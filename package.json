@@ -14,7 +14,8 @@
     "check-all": "pnpm lint && pnpm type-check",
     "type-check:watch": "tsc --noEmit --watch",
     "clean": "rm -rf .next out dist",
-    "db:rls": "tsx scripts/apply-rls.ts"
+    "db:rls": "tsx scripts/apply-rls.ts",
+    "db:seed": "tsx scripts/insert-test-data-auto.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

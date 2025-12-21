@@ -19,7 +19,7 @@ SELECT
   email,
   created_at
 FROM auth.users
-WHERE email = 'your-email@example.com';
+WHERE email = 'test@example.com';
 
 -- Method 3: Get the most recent user (usually you)
 SELECT 
