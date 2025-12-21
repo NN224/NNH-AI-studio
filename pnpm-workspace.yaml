@@ -1,11 +1,3 @@
-<<<<<<< HEAD
 ignoredBuiltDependencies:
   - esbuild
   - protobufjs
-  - sharp
-  - unrs-resolver
-=======
-onlyBuiltDependencies:
-  - esbuild
-  - protobufjs
->>>>>>> fef1661 (Adds initial AI capabilities and dependencies)
