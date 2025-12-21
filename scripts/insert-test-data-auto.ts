@@ -1,8 +1,8 @@
 import postgres from 'postgres';
 import 'dotenv/config';
 
-const USER_ID = '0e5bd052-e874-4903-ac56-2f329f0ea920';
-const USER_EMAIL = 'test@example.com';
+const USER_ID = 'c7f73832-23c0-47f4-ada2-803631a4572a';
+const USER_EMAIL = 'info@nnh.ae';
 
 async function insertTestData() {
   const databaseUrl = process.env.DATABASE_URL;
@@ -20,15 +20,45 @@ async function insertTestData() {
 
   try {
     await sql.begin(async (sql) => {
-      // 1. Insert Profile
-      console.log('1️⃣  Inserting profile...');
-      await sql`
-        INSERT INTO profiles (id, email, full_name, avatar_url)
-        VALUES (${USER_ID}, ${USER_EMAIL}, 'Test User', NULL)
-        ON CONFLICT (id) DO UPDATE
-        SET full_name = EXCLUDED.full_name, email = EXCLUDED.email
+      // 1. Insert/Update Profile
+      console.log('1️⃣  Inserting/updating profile...');
+      // Check if profile exists by ID or email
+      const existingById = await sql`
+        SELECT id FROM profiles WHERE id = ${USER_ID} LIMIT 1
       `;
-      console.log('   ✅ Profile inserted/updated\n');
+      const existingByEmail = await sql`
+        SELECT id FROM profiles WHERE email = ${USER_EMAIL} LIMIT 1
+      `;
+      
+      if (existingById.length > 0) {
+        // Profile exists with this ID, just update
+        await sql`
+          UPDATE profiles 
+          SET full_name = 'Test User', email = ${USER_EMAIL}
+          WHERE id = ${USER_ID}
+        `;
+        console.log('   ✅ Profile updated (existing ID)\n');
+      } else {
+        // Profile doesn't exist with this ID
+        if (existingByEmail.length > 0 && existingByEmail[0]) {
+          // Profile exists with this email but different ID
+          // Delete old data first (cascade will handle related records)
+          const oldId = existingByEmail[0].id;
+          console.log(`   ⚠️  Profile exists with different ID: ${oldId}`);
+          console.log('   🗑️  Deleting old profile and related data...');
+          await sql`DELETE FROM profiles WHERE id = ${oldId}`;
+          console.log('   ✅ Old profile deleted');
+        }
+        
+        // Insert new profile (only if not already updated above)
+        await sql`
+          INSERT INTO profiles (id, email, full_name, avatar_url)
+          VALUES (${USER_ID}, ${USER_EMAIL}, 'Test User', NULL)
+          ON CONFLICT (id) DO UPDATE
+          SET full_name = EXCLUDED.full_name, email = EXCLUDED.email
+        `;
+        console.log('   ✅ Profile inserted/updated\n');
+      }
 
       // 2. Insert GMB Account
       console.log('2️⃣  Inserting GMB account...');

@@ -14,8 +14,8 @@ BEGIN;
 -- Note: Replace 'test@example.com' with your actual email
 INSERT INTO profiles (id, email, full_name, avatar_url)
 VALUES (
-  '0e5bd052-e874-4903-ac56-2f329f0ea920',  -- Must match auth.users.id
-  'test@example.com',
+  'c7f73832-23c0-47f4-ada2-803631a4572a',  -- Must match auth.users.id
+  'info@nnh.ae',
   'Test User',
   NULL
 )
@@ -139,9 +139,9 @@ COMMIT;
 -- ============================================
 -- Verify Data (run these after successful insert)
 -- ============================================
--- SELECT * FROM profiles WHERE id = '0e5bd052-e874-4903-ac56-2f329f0ea920';
--- SELECT * FROM gmb_accounts WHERE profile_id = '0e5bd052-e874-4903-ac56-2f329f0ea920';
--- SELECT * FROM gmb_locations WHERE account_id IN (SELECT id FROM gmb_accounts WHERE profile_id = '0e5bd052-e874-4903-ac56-2f329f0ea920');
--- SELECT * FROM gmb_reviews WHERE location_id IN (SELECT id FROM gmb_locations WHERE account_id IN (SELECT id FROM gmb_accounts WHERE profile_id = '0e5bd052-e874-4903-ac56-2f329f0ea920'));
--- SELECT * FROM gmb_questions WHERE location_id IN (SELECT id FROM gmb_locations WHERE account_id IN (SELECT id FROM gmb_accounts WHERE profile_id = '0e5bd052-e874-4903-ac56-2f329f0ea920'));
+-- SELECT * FROM profiles WHERE id = 'c7f73832-23c0-47f4-ada2-803631a4572a';
+-- SELECT * FROM gmb_accounts WHERE profile_id = 'c7f73832-23c0-47f4-ada2-803631a4572a';
+-- SELECT * FROM gmb_locations WHERE account_id IN (SELECT id FROM gmb_accounts WHERE profile_id = 'c7f73832-23c0-47f4-ada2-803631a4572a');
+-- SELECT * FROM gmb_reviews WHERE location_id IN (SELECT id FROM gmb_locations WHERE account_id IN (SELECT id FROM gmb_accounts WHERE profile_id = 'c7f73832-23c0-47f4-ada2-803631a4572a'));
+-- SELECT * FROM gmb_questions WHERE location_id IN (SELECT id FROM gmb_locations WHERE account_id IN (SELECT id FROM gmb_accounts WHERE profile_id = 'c7f73832-23c0-47f4-ada2-803631a4572a'));
 

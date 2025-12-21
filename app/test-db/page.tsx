@@ -3,6 +3,9 @@ import { createClient } from '@/lib/supabase/server';
 export default async function TestDbPage() {
   const supabase = await createClient();
 
+  // Check authentication
+  const { data: { user } } = await supabase.auth.getUser();
+
   // Test queries - get data from multiple tables
   const [
     { data: profiles, error: profilesError },
@@ -34,15 +37,53 @@ export default async function TestDbPage() {
           🔌 Database Connection Test
         </h1>
 
+        {/* Authentication Warning */}
+        {!user && (
+          <div className="bg-yellow-950 border border-yellow-500 rounded-lg p-6 mb-6">
+            <h2 className="text-yellow-400 text-xl font-semibold mb-2">
+              ⚠️ Authentication Required
+            </h2>
+            <p className="text-yellow-300 mb-2">
+              RLS (Row Level Security) is enabled. You need to be authenticated to see data.
+            </p>
+            <p className="text-yellow-200 text-sm">
+              <strong>Note:</strong> Data exists in the database, but RLS policies require authentication.
+              <br />
+              For testing, you can temporarily disable RLS or use Service Role Key.
+            </p>
+          </div>
+        )}
+
+        {/* User Info */}
+        {user && (
+          <div className="bg-blue-950 border border-blue-500 rounded-lg p-4 mb-6">
+            <p className="text-blue-300 text-sm">
+              ✅ Authenticated as: <strong>{user.email}</strong> (ID: {user.id})
+            </p>
+          </div>
+        )}
+
         {hasError ? (
           <div className="bg-red-950 border border-red-500 rounded-lg p-6">
             <h2 className="text-red-400 text-xl font-semibold mb-2">
-              ❌ Connection Error
+              ❌ Query Error
             </h2>
-            <p className="text-red-300 mb-2">{error?.message}</p>
+            <p className="text-red-300 mb-2">
+              {error?.message || 'Unknown error occurred'}
+            </p>
+            {error?.message?.includes('permission') || error?.message?.includes('RLS') ? (
+              <div className="mt-4 p-4 bg-red-900/50 rounded">
+                <p className="text-red-200 text-sm mb-2">
+                  <strong>RLS Error:</strong> This is likely a Row Level Security policy blocking access.
+                </p>
+                <p className="text-red-200 text-sm">
+                  Make sure you're authenticated and the user ID matches the profile ID in the database.
+                </p>
+              </div>
+            ) : null}
             <details className="mt-4">
               <summary className="text-red-400 cursor-pointer mb-2">
-                Error Details
+                Full Error Details
               </summary>
               <pre className="p-4 bg-red-900/50 rounded text-sm overflow-auto">
                 {JSON.stringify(error, null, 2)}
