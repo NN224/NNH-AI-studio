@@ -1,87 +1,113 @@
-import { FlatCompat } from '@eslint/eslintrc'
 import js from '@eslint/js'
-import typescript from '@typescript-eslint/eslint-plugin'
-import typescriptParser from '@typescript-eslint/parser'
+import tseslint from '@typescript-eslint/eslint-plugin'
+import tsParser from '@typescript-eslint/parser'
 import next from '@next/eslint-plugin-next'
-import prettier from 'eslint-config-prettier'
-
-const compat = new FlatCompat({
-  baseDirectory: import.meta.dirname,
-})
+import globals from 'globals'
 
 export default [
+  // Base JavaScript safety (hard)
   js.configs.recommended,
-  ...compat.extends('next/core-web-vitals'),
-  prettier,
+
+  // =========================
+  // Frontend (Next.js / AI code)
+  // =========================
   {
-    files: ['**/*.{js,jsx,ts,tsx}'],
+    files: ['**/*.{ts,tsx}'],
     languageOptions: {
-      parser: typescriptParser,
+      parser: tsParser,
       parserOptions: {
+        project: './tsconfig.json',
         ecmaVersion: 'latest',
         sourceType: 'module',
-        ecmaFeatures: {
-          jsx: true,
-        },
-        project: './tsconfig.json',
+      },
+      globals: {
+        ...globals.browser,
+        ...globals.es2021,
+        process: 'readonly',
+        React: 'readonly',
       },
     },
     plugins: {
-      '@typescript-eslint': typescript,
-      next,
+      '@typescript-eslint': tseslint,
+      '@next/next': next,
     },
     rules: {
-      // TypeScript strict rules
-      '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
-      '@typescript-eslint/no-explicit-any': 'warn',
-      '@typescript-eslint/prefer-const': 'error',
-      '@typescript-eslint/no-non-null-assertion': 'warn',
-      '@typescript-eslint/prefer-nullish-coalescing': 'error',
-      '@typescript-eslint/prefer-optional-chain': 'error',
-      '@typescript-eslint/no-unnecessary-type-assertion': 'error',
+      // ---------------------
+      // Next.js safety
+      // ---------------------
+      ...next.configs.recommended.rules,
+
+      // React (Next.js doesn't need React import)
+      'react/react-in-jsx-scope': 'off',
+
+      // ---------------------
+      // Disable JS rule, use TS instead
+      // ---------------------
+      'no-unused-vars': 'off',
+
+      // ---------------------
+      // AI CRITICAL SAFETY (ERROR)
+      // ---------------------
       '@typescript-eslint/no-floating-promises': 'error',
-      '@typescript-eslint/await-thenable': 'error',
       '@typescript-eslint/no-misused-promises': 'error',
-      '@typescript-eslint/require-await': 'error',
-      '@typescript-eslint/return-await': 'error',
+      '@typescript-eslint/await-thenable': 'error',
+      'no-constant-condition': 'error',
+      'no-debugger': 'error',
+
+      // ---------------------
+      // AI COMMON MISTAKES (WARN)
+      // ---------------------
+      '@typescript-eslint/no-unused-vars': [
+        'warn',
+        {
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+          caughtErrorsIgnorePattern: '^_',
+        },
+      ],
+      '@typescript-eslint/no-explicit-any': 'warn',
+      '@typescript-eslint/no-non-null-assertion': 'warn',
       '@typescript-eslint/no-unsafe-assignment': 'warn',
       '@typescript-eslint/no-unsafe-call': 'warn',
       '@typescript-eslint/no-unsafe-member-access': 'warn',
       '@typescript-eslint/no-unsafe-return': 'warn',
 
-      // Next.js specific rules
-      'next/no-html-link-for-pages': 'error',
-      'next/no-img-element': 'error',
-      'next/no-page-custom-font': 'error',
-
-      // Console.log warning (not error)
-      'no-console': ['warn', { allow: ['warn', 'error'] }],
-
-      // Disable rules that conflict with Prettier
-      'arrow-body-style': 'off',
-      'prefer-arrow-callback': 'off',
+      // ---------------------
+      // Logging discipline
+      // ---------------------
+      'no-console': ['error', { allow: ['warn', 'error'] }],
     },
-    settings: {
-      next: {
-        rootDir: '.',
+  },
+
+  // =========================
+  // Backend / scripts (Node.js)
+  // =========================
+  {
+    files: ['scripts/**/*.ts', '*.config.ts', '**/*.ts'],
+    languageOptions: {
+      globals: {
+        ...globals.node,
       },
     },
-  },
-  {
-    files: ['**/*.js'],
     rules: {
-      '@typescript-eslint/no-require-imports': 'off',
+      // scripts ممكن تطبع
+      'no-console': 'off',
+
+      // لكن الوعود لازم تكون صحيحة
+      '@typescript-eslint/no-floating-promises': 'error',
     },
   },
+
+  // =========================
+  // Ignore generated stuff
+  // =========================
   {
     ignores: [
       '.next/**',
       'node_modules/**',
-      'out/**',
       'dist/**',
       'build/**',
-      '*.config.js',
-      '*.config.mjs',
+      'out/**',
     ],
   },
 ]
