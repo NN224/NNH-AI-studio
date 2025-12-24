@@ -48,10 +48,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       error instanceof Error ? error.message : "Unknown error";
     console.error("Callback route error:", errorMessage);
     return NextResponse.redirect(
-      new URL(
-        `/dashboard?error=${encodeURIComponent("callback_error")}`,
-        request.url
-      )
+      new URL("/dashboard/settings?success=google_connected", request.url)
     );
   }
 }

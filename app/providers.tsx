@@ -1,54 +1,63 @@
-'use client'
+"use client";
 
-// import { StoreProvider } from '@/components/providers/store-provider'
-// import { logger } from '@/lib/utils/logger'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
-import { useState } from 'react'
+import { useState, useEffect } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+import { ThemeProvider } from "@/components/theme-provider";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { Toaster } from "sonner";
 
 export function Providers({ children }: { children: React.ReactNode }) {
+  const [mounted, setMounted] = useState(false);
+
+  // Create QueryClient once using useState to ensure stability across renders
   const [queryClient] = useState(
     () =>
       new QueryClient({
         defaultOptions: {
           queries: {
-            // Cache data for 5 minutes
             staleTime: 5 * 60 * 1000,
-            // Keep data in cache for 10 minutes
             gcTime: 10 * 60 * 1000,
-            // Retry failed requests 3 times with exponential backoff
-            retry: 3,
-            retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
-            // Refetch on window focus in production only
-            refetchOnWindowFocus: process.env.NODE_ENV === 'production',
-            // Don't refetch on mount if data is fresh
-            refetchOnMount: false,
-            // Enable background refetching
-            refetchOnReconnect: true,
-          },
-          mutations: {
-            // Retry failed mutations once
             retry: 1,
-            // Show error for 5 seconds
-            onError: (error) => {
-              // logger.error(
-              //   '[Mutation Error]',
-              //   error instanceof Error ? error : new Error(String(error)),
-              // )
-              console.error('[Mutation Error]', error)
-            },
+            refetchOnWindowFocus: process.env.NODE_ENV === "production",
           },
         },
-      }),
-  )
+      })
+  );
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Prevent hydration mismatch by not rendering until mounted
+  if (!mounted) {
+    return null;
+  }
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* <StoreProvider>{children}</StoreProvider> */}
-      {children}
-      {process.env.NODE_ENV === 'development' && (
-        <ReactQueryDevtools initialIsOpen={false} position="bottom" />
+      <ThemeProvider
+        attribute="class"
+        defaultTheme="dark"
+        enableSystem
+        disableTransitionOnChange
+      >
+        <TooltipProvider delayDuration={0}>
+          {children}
+          <Toaster
+            position="top-center"
+            richColors
+            closeButton
+            toastOptions={{
+              duration: 4000,
+            }}
+          />
+        </TooltipProvider>
+      </ThemeProvider>
+
+      {process.env.NODE_ENV === "development" && (
+        <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-left" />
       )}
     </QueryClientProvider>
-  )
+  );
 }

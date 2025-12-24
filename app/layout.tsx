@@ -1,18 +1,21 @@
-// import { Analytics } from "@vercel/analytics/react";
-// import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata } from "next";
 import type React from "react";
-// import { inter } from "@/lib/fonts";
-// import { WebSocketBlocker } from "@/components/websocket-blocker";
+import { Providers } from "./providers";
+import { cn } from "@/lib/utils";
 import "./globals.css";
 
-// import { getBaseUrl } from "@/lib/utils/env-url";
-
 export const metadata: Metadata = {
-  // metadataBase: new URL(getBaseUrl()),
   title: "NNH AI Studio - Google My Business & YouTube Management Platform",
   description:
     "Manage your Google My Business locations, YouTube channel, reviews, and content with AI-powered tools",
+  keywords: [
+    "Google Business Profile",
+    "GMB Management",
+    "Review Management",
+    "Local SEO",
+    "AI Reviews",
+  ],
+  authors: [{ name: "NNH AI Studio" }],
   icons: {
     icon: [
       { url: "/favicon.png", sizes: "any" },
@@ -30,19 +33,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html className="dark" lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <body
-        className={`min-h-screen bg-background font-sans antialiased`}
+        className={cn(
+          "min-h-screen bg-background font-sans antialiased"
+        )}
         suppressHydrationWarning
       >
-        {/* <WebSocketBlocker /> */}
-        {children}
-        {/* {process.env.VERCEL_URL && (
-          <>
-            <SpeedInsights />
-            <Analytics />
-          </>
-        )} */}
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

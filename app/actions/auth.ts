@@ -2,6 +2,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache"; // <--- هام جداً للتحديث الفوري
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { googleAccounts } from "@/lib/db/schema";
@@ -12,10 +13,6 @@ import {
   getGoogleUserInfo,
 } from "@/lib/google/auth";
 
-/**
- * Server action to initiate Google OAuth flow
- * Redirects user to Google's authorization page
- */
 export async function signInWithGoogleAction(): Promise<never> {
   const supabase = createClient();
   const {
@@ -35,15 +32,10 @@ interface HandleGoogleCallbackResult {
   error?: string;
 }
 
-/**
- * Server action to handle Google OAuth callback
- * Exchanges code for tokens and upserts user data
- */
 export async function handleGoogleCallbackAction(
   code: string
 ): Promise<HandleGoogleCallbackResult> {
   try {
-    // 1. Verify user is logged in via Supabase
     const supabase = createClient();
     const {
       data: { user },
@@ -53,11 +45,10 @@ export async function handleGoogleCallbackAction(
     if (authError || !user) {
       return {
         success: false,
-        error: "User not authenticated. Please log in first.",
+        error: "User not authenticated.",
       };
     }
 
-    // 2. Exchange code for tokens
     const tokens = await exchangeCodeForTokens(code);
 
     if (!tokens.access_token || !tokens.refresh_token) {
@@ -67,7 +58,6 @@ export async function handleGoogleCallbackAction(
       };
     }
 
-    // 3. Get Google user info
     const googleUser = await getGoogleUserInfo(tokens.access_token);
 
     if (!googleUser.id || !googleUser.email) {
@@ -77,12 +67,11 @@ export async function handleGoogleCallbackAction(
       };
     }
 
-    // 4. Calculate token expiration time
     const tokenExpiresAt = tokens.expiry_date
       ? new Date(tokens.expiry_date)
       : null;
 
-    // 5. Upsert into googleAccounts table
+    // تحديث أو إنشاء السجل في قاعدة البيانات
     const existingAccount = await db
       .select()
       .from(googleAccounts)
@@ -90,7 +79,6 @@ export async function handleGoogleCallbackAction(
       .limit(1);
 
     if (existingAccount.length > 0) {
-      // Update existing account
       await db
         .update(googleAccounts)
         .set({
@@ -103,7 +91,6 @@ export async function handleGoogleCallbackAction(
         })
         .where(eq(googleAccounts.googleAccountId, googleUser.id));
     } else {
-      // Insert new account
       await db.insert(googleAccounts).values({
         profileId: user.id,
         googleAccountId: googleUser.id,
@@ -115,6 +102,11 @@ export async function handleGoogleCallbackAction(
       });
     }
 
+    // --- السحر هنا: إجبار الصفحات على التحديث ---
+    revalidatePath("/dashboard");
+    revalidatePath("/dashboard/settings"); 
+    // ------------------------------------------
+
     return { success: true };
   } catch (error) {
     const errorMessage =
@@ -125,4 +117,41 @@ export async function handleGoogleCallbackAction(
       error: `Failed to complete Google authentication: ${errorMessage}`,
     };
   }
+}
+
+// دالة الفصل (Disconnect) التي طلبناها سابقاً
+export async function disconnectGoogleAction() {
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { success: false, error: "Not authenticated" };
+
+  await db
+    .update(googleAccounts)
+    .set({ status: "disconnected" })
+    .where(eq(googleAccounts.profileId, user.id));
+
+  revalidatePath("/dashboard/settings");
+  return { success: true };
+}
+
+// دالة جلب الحالة لعرضها في البطاقة
+export async function getGoogleConnectionStatusAction() {
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { isConnected: false, status: "disconnected" };
+
+  const account = await db.query.googleAccounts.findFirst({
+    where: eq(googleAccounts.profileId, user.id),
+  });
+
+  if (!account || account.status !== 'connected') {
+    return { isConnected: false, status: account?.status || 'disconnected' };
+  }
+
+  return {
+    isConnected: true,
+    email: account.googleEmail,
+    lastSync: account.updatedAt,
+    status: 'connected'
+  };
 }

@@ -1,4 +1,3 @@
-import { authLogger } from "@/lib/utils/logger";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -35,27 +34,26 @@ export async function updateSession(
     },
   );
 
-  // التحقق من المستخدم
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   const pathname = request.nextUrl.pathname;
-  const pathnameWithoutLocale = pathname.replace(/^\/(en|ar)/, "") || "/";
 
   const publicRoutes = [
     "/",
+    "/login",
     "/privacy",
     "/terms",
     "/about",
     "/contact",
     "/pricing",
+    "/auth/callback",
   ];
-  const isPublicRoute = publicRoutes.some(
-    (route) => pathnameWithoutLocale === route,
-  );
-  const isAuthRoute = pathnameWithoutLocale.startsWith("/auth");
 
+  const isPublicRoute = publicRoutes.some(
+    (route) => pathname === route || pathname.startsWith(route + "/")
+  );
+
+  const isAuthRoute = pathname === "/login" || pathname.startsWith("/auth");
+
+  // Get user session
   let user = null;
 
   try {
@@ -65,37 +63,20 @@ export async function updateSession(
     } = await supabase.auth.getUser();
 
     if (error) {
-      // Only log actual errors, not missing sessions (which are expected)
-      if (
-        !isPublicRoute &&
-        !isAuthRoute &&
-        error.name !== "AuthSessionMissingError"
-      ) {
-        authLogger.error(
-          "Auth error in middleware",
-          error instanceof Error ? error : new Error(String(error)),
-        );
-      }
-
-      // If session expired or invalid, clear cookies and redirect to login (only for protected routes)
       if (
         error.message?.includes("session") ||
         error.message?.includes("expired") ||
         error.message?.includes("Invalid") ||
         error.message?.includes("refresh_token_not_found") ||
-        error.message?.includes("Refresh Token") ||
         error.name === "AuthSessionMissingError"
       ) {
         if (!isPublicRoute && !isAuthRoute) {
-          const locale = pathname.match(/^\/(en|ar)/)?.[1] || "en";
           const url = request.nextUrl.clone();
-          url.pathname = `/${locale}/auth/login`;
-          const response = NextResponse.redirect(url);
+          url.pathname = "/login";
 
-          // Clear all auth cookies
+          const response = NextResponse.redirect(url);
           response.cookies.delete("sb-access-token");
           response.cookies.delete("sb-refresh-token");
-          response.cookies.delete("sb-auth-token");
 
           return response;
         }
@@ -103,43 +84,21 @@ export async function updateSession(
     }
 
     user = authUser;
-  } catch (error) {
-    // Only log critical errors for protected routes
-    if (!isPublicRoute && !isAuthRoute) {
-      authLogger.error(
-        "Middleware authentication error",
-        error instanceof Error ? error : new Error(String(error)),
-      );
-    }
-    // On any auth error, treat as unauthenticated
+  } catch {
     user = null;
   }
 
-  // Get locale from pathname
-  const locale = pathname.match(/^\/(en|ar)/)?.[1] || "en";
-
-  // Redirect to login if not authenticated and trying to access protected routes
+  // Protect private routes
   if (!user && !isAuthRoute && !isPublicRoute) {
     const url = request.nextUrl.clone();
-    url.pathname = `/${locale}/auth/login`;
-    const response = NextResponse.redirect(url);
-
-    // Clear all auth cookies
-    response.cookies.delete("sb-access-token");
-    response.cookies.delete("sb-refresh-token");
-    response.cookies.delete("sb-auth-token");
-
-    return response;
+    url.pathname = "/login";
+    return NextResponse.redirect(url);
   }
 
-  // Redirect to home if authenticated and trying to access auth pages (except signout)
-  if (
-    user &&
-    isAuthRoute &&
-    !pathnameWithoutLocale.startsWith("/auth/signout")
-  ) {
+  // Redirect logged-in users away from login page
+  if (user && isAuthRoute) {
     const url = request.nextUrl.clone();
-    url.pathname = `/${locale}/home`;
+    url.pathname = "/dashboard";
     return NextResponse.redirect(url);
   }
 
