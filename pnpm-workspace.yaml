@@ -1,8 +1,0 @@
-ignoredBuiltDependencies:
-  - es5-ext
-  - esbuild
-  - protobufjs
-
-onlyBuiltDependencies:
-  - sharp
-  - unrs-resolver
