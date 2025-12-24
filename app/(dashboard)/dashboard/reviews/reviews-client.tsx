@@ -9,6 +9,7 @@ import {
   MapPin,
   Calendar,
   MessageCircle,
+  Wand2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -42,6 +43,7 @@ import {
   replyToReviewAction,
 } from "@/app/actions/reviews";
 import { signInWithGoogleAction } from "@/app/actions/auth";
+import { generateAIResponseAction } from "@/app/actions/ai-reply";
 
 interface Review {
   id: string;
@@ -257,6 +259,9 @@ export function ReviewsClient({
   const [isReplying, setIsReplying] = useState(false);
   const [replyError, setReplyError] = useState<string | null>(null);
 
+  // AI generation state
+  const [isGeneratingAI, setIsGeneratingAI] = useState(false);
+
   const handleConnect = () => {
     startTransition(async () => {
       await signInWithGoogleAction();
@@ -323,6 +328,32 @@ export function ReviewsClient({
       setReplyError("Failed to post reply. Please try again.");
     } finally {
       setIsReplying(false);
+    }
+  };
+
+  const handleGenerateAIReply = async () => {
+    if (!selectedReview) return;
+
+    setReplyError(null);
+    setIsGeneratingAI(true);
+
+    try {
+      const result = await generateAIResponseAction(
+        selectedReview.reviewerName,
+        selectedReview.comment,
+        selectedReview.starRating,
+        selectedReview.locationName
+      );
+
+      if (!result.success) {
+        setReplyError(result.error ?? "Failed to generate AI response");
+      } else if (result.reply) {
+        setReplyText(result.reply);
+      }
+    } catch {
+      setReplyError("Failed to generate AI response. Please try again.");
+    } finally {
+      setIsGeneratingAI(false);
     }
   };
 
@@ -435,14 +466,36 @@ export function ReviewsClient({
 
             {/* Reply Input */}
             <div className="space-y-2">
-              <label htmlFor="reply" className="text-sm font-medium">
-                Your Reply
-              </label>
+              <div className="flex items-center justify-between">
+                <label htmlFor="reply" className="text-sm font-medium">
+                  Your Reply
+                </label>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleGenerateAIReply}
+                  disabled={isGeneratingAI || isReplying}
+                  className="gap-2"
+                >
+                  {isGeneratingAI ? (
+                    <>
+                      <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                      Generating...
+                    </>
+                  ) : (
+                    <>
+                      <Wand2 className="h-3.5 w-3.5" />
+                      AI Suggest
+                    </>
+                  )}
+                </Button>
+              </div>
               <Textarea
                 id="reply"
                 value={replyText}
                 onChange={(e) => setReplyText(e.target.value)}
-                placeholder="Write your response..."
+                placeholder="Write your response or use AI to generate one..."
                 className="min-h-[120px] resize-none"
                 maxLength={4096}
               />

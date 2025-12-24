@@ -1,0 +1,259 @@
+"use client";
+
+import {
+  Star,
+  MessageSquare,
+  TrendingUp,
+  TrendingDown,
+  Minus,
+  CheckCircle2,
+  Clock,
+} from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  ReviewsTrendChart,
+  RatingDistributionChart,
+} from "@/components/dashboard/charts";
+import { cn } from "@/lib/utils";
+
+interface ReviewStats {
+  totalReviews: number;
+  previousMonthReviews: number;
+  averageRating: number;
+  previousMonthAverageRating: number;
+  repliedCount: number;
+  unrepliedCount: number;
+}
+
+interface RatingDistribution {
+  rating: number;
+  count: number;
+}
+
+interface DailyReviewCount {
+  date: string;
+  count: number;
+}
+
+interface DashboardClientProps {
+  stats: ReviewStats;
+  ratingDistribution: RatingDistribution[];
+  dailyReviews: DailyReviewCount[];
+}
+
+function calculatePercentageChange(current: number, previous: number): number {
+  if (previous === 0) {
+    return current > 0 ? 100 : 0;
+  }
+  return ((current - previous) / previous) * 100;
+}
+
+interface TrendIndicatorProps {
+  change: number;
+  suffix?: string;
+}
+
+function TrendIndicator({ change, suffix = "from last month" }: TrendIndicatorProps) {
+  const isPositive = change > 0;
+  const isNeutral = change === 0;
+  const absChange = Math.abs(change).toFixed(1);
+
+  if (isNeutral) {
+    return (
+      <div className="flex items-center gap-1 text-xs text-muted-foreground">
+        <Minus className="h-3 w-3" />
+        <span>No change {suffix}</span>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={cn(
+        "flex items-center gap-1 text-xs",
+        isPositive ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"
+      )}
+    >
+      {isPositive ? (
+        <TrendingUp className="h-3 w-3" />
+      ) : (
+        <TrendingDown className="h-3 w-3" />
+      )}
+      <span>
+        {isPositive ? "+" : "-"}
+        {absChange}% {suffix}
+      </span>
+    </div>
+  );
+}
+
+interface StatCardProps {
+  title: string;
+  value: string | number;
+  icon: React.ReactNode;
+  trend?: number;
+  trendSuffix?: string;
+  description?: string;
+}
+
+function StatCard({
+  title,
+  value,
+  icon,
+  trend,
+  trendSuffix,
+  description,
+}: StatCardProps) {
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <CardTitle className="text-sm font-medium text-muted-foreground">
+          {title}
+        </CardTitle>
+        <div className="text-muted-foreground">{icon}</div>
+      </CardHeader>
+      <CardContent>
+        <div className="text-2xl font-bold">{value}</div>
+        {trend !== undefined && (
+          <TrendIndicator change={trend} suffix={trendSuffix} />
+        )}
+        {description && (
+          <p className="mt-1 text-xs text-muted-foreground">{description}</p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+export function DashboardClient({
+  stats,
+  ratingDistribution,
+  dailyReviews,
+}: DashboardClientProps) {
+  // Calculate trends
+  const reviewsTrend = calculatePercentageChange(
+    stats.totalReviews,
+    stats.previousMonthReviews
+  );
+
+  const ratingTrend = calculatePercentageChange(
+    stats.averageRating,
+    stats.previousMonthAverageRating
+  );
+
+  // Calculate response rate
+  const responseRate =
+    stats.totalReviews > 0
+      ? ((stats.repliedCount / stats.totalReviews) * 100).toFixed(1)
+      : "0";
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
+        <p className="text-sm text-muted-foreground">
+          Overview of your Google Business reviews performance
+        </p>
+      </div>
+
+      {/* Stats Grid */}
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          title="Total Reviews"
+          value={stats.totalReviews.toLocaleString()}
+          icon={<MessageSquare className="h-4 w-4" />}
+          trend={reviewsTrend}
+          trendSuffix="from last month"
+        />
+        <StatCard
+          title="Average Rating"
+          value={stats.averageRating.toFixed(1)}
+          icon={<Star className="h-4 w-4" />}
+          trend={ratingTrend}
+          trendSuffix="from last month"
+        />
+        <StatCard
+          title="Response Rate"
+          value={`${responseRate}%`}
+          icon={<CheckCircle2 className="h-4 w-4" />}
+          description={`${stats.repliedCount} of ${stats.totalReviews} replied`}
+        />
+        <StatCard
+          title="Pending Replies"
+          value={stats.unrepliedCount}
+          icon={<Clock className="h-4 w-4" />}
+          description="Reviews awaiting your response"
+        />
+      </div>
+
+      {/* Charts Grid */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Reviews Trend Chart */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base font-semibold">
+              Reviews Over Time
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Daily review count for the last 30 days
+            </p>
+          </CardHeader>
+          <CardContent>
+            <ReviewsTrendChart data={dailyReviews} />
+          </CardContent>
+        </Card>
+
+        {/* Rating Distribution Chart */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base font-semibold">
+              Rating Distribution
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Breakdown of reviews by star rating
+            </p>
+          </CardHeader>
+          <CardContent>
+            <RatingDistributionChart data={ratingDistribution} />
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Quick Stats Summary */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base font-semibold">
+            Quick Summary
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="rounded-lg bg-muted/50 p-4 text-center">
+              <div className="text-3xl font-bold text-green-600 dark:text-green-400">
+                {ratingDistribution.find((r) => r.rating === 5)?.count ?? 0}
+              </div>
+              <p className="text-sm text-muted-foreground">5-Star Reviews</p>
+            </div>
+            <div className="rounded-lg bg-muted/50 p-4 text-center">
+              <div className="text-3xl font-bold text-yellow-600 dark:text-yellow-400">
+                {ratingDistribution
+                  .filter((r) => r.rating >= 3 && r.rating <= 4)
+                  .reduce((sum, r) => sum + r.count, 0)}
+              </div>
+              <p className="text-sm text-muted-foreground">3-4 Star Reviews</p>
+            </div>
+            <div className="rounded-lg bg-muted/50 p-4 text-center">
+              <div className="text-3xl font-bold text-red-600 dark:text-red-400">
+                {ratingDistribution
+                  .filter((r) => r.rating <= 2)
+                  .reduce((sum, r) => sum + r.count, 0)}
+              </div>
+              <p className="text-sm text-muted-foreground">1-2 Star Reviews</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
