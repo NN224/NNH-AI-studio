@@ -35,6 +35,11 @@ export async function updateSession(
     },
   );
 
+  // التحقق من المستخدم
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
   const pathname = request.nextUrl.pathname;
   const pathnameWithoutLocale = pathname.replace(/^\/(en|ar)/, "") || "/";
 

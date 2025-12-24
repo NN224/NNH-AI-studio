@@ -104,6 +104,7 @@
     "exceljs": "^4.4.0",
     "flags": "^4.0.2",
     "framer-motion": "^12.23.24",
+    "googleapis": "^169.0.0",
     "groq-sdk": "^0.37.0",
     "html2canvas": "^1.4.1",
     "i18next-browser-languagedetector": "^8.2.0",
