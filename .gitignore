@@ -1,0 +1,168 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# logs
+logs*.csv
+*.log
+
+# env files
+.env*
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+.env
+
+# Supabase configuration with secrets (keep template)
+supabase/config.toml
+!supabase/config.toml.template
+
+# config files with potential secrets
+.config/
+
+# Local exports
+exports/
+
+.env.local
+
+*storybook.log
+storybook-static
+
+# Sentry Config File
+.env.sentry-build-plugin
+
+# Cursor
+.cursor/
+.vscode/
+# Testing
+coverage/
+.nyc_output/
+test-results/
+playwright-results/
+playwright-report/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Temporary files
+*.tmp
+*.temp
+*.log
+*.md.backup
+tsconfig.tsbuildinfo
+
+# Documentation (keep only README)
+*_SUMMARY.md
+*_PROGRESS.md
+*_COMPLETE.md
+*_FIXES*.md
+*_ISSUES.md
+COMMIT_MESSAGE*.txt
+
+# Database exports
+full_export.sql
+.env*.local
+
+
+
+.nx/cache
+.nx/workspace-data
+.cursor/rules/nx-rules.mdc
+.github/instructions/nx.instructions.md
+-e
+# Environment files
+*.env
+*.env.*
+-e
+# Environment files
+*.env
+*.env.*
+-e
+# Environment files
+*.env
+*.env.*
+-e
+# Environment files
+*.env
+*.env.*
+-e
+# Environment files
+*.env
+*.env.*
+-e
+# Environment files
+*.env
+*.env.*
+-e
+# Environment files
+*.env
+*.env.*
+-e
+# Environment files
+*.env
+*.env.*
+-e
+# Environment files
+*.env
+*.env.*
+-e
+# Environment files
+*.env
+*.env.*
+-e
+# Environment files
+*.env
+*.env.*
+-e
+# Environment files
+*.env
+*.env.*
+-e 
+# Environment files
+*.env
+*.env.*
+-e 
+# Environment files
+*.env
+*.env.*
+-e 
+# Environment files
+*.env
+*.env.*
+-e 
+# Environment files
+*.env
+*.env.*
+-e 
+# Environment files
+*.env
+*.env.*
+-e 
+# Environment files
+*.env
+*.env.*
+-e 
+# Environment files
+*.env
+*.env.*
+.aider*
