@@ -1,14 +1,15 @@
-import { getLocationsAction } from "@/app/actions/locations";
-import { LocationsClient } from "./locations-client";
+import { getOrSyncLocationsAction } from "@/app/actions/locations";
+import { LocationsContainer } from "@/components/locations";
 
 export default async function LocationsPage() {
-  const { locations, hasGoogleAccount, error } = await getLocationsAction();
+  const { locations, hasGoogleAccount, error, errorCode } = await getOrSyncLocationsAction();
 
   return (
-    <LocationsClient
+    <LocationsContainer
       initialLocations={locations}
-      hasGoogleAccount={hasGoogleAccount ?? true}
+      hasGoogleAccount={hasGoogleAccount ?? false}
       error={error}
+      errorCode={errorCode}
     />
   );
 }

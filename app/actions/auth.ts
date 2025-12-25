@@ -13,6 +13,80 @@ import {
   getGoogleUserInfo,
 } from "@/lib/google/auth";
 
+// ===================================
+// Email/Password Authentication
+// ===================================
+
+export interface AuthActionResult {
+  success: boolean;
+  error?: string;
+}
+
+// Login with email/password
+export async function loginAction(
+  email: string,
+  password: string
+): Promise<AuthActionResult> {
+  const supabase = createClient();
+
+  const { error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  });
+
+  if (error) {
+    return {
+      success: false,
+      error: error.message,
+    };
+  }
+
+  revalidatePath("/", "layout");
+  redirect("/dashboard");
+}
+
+// Sign up with email/password
+export async function signupAction(
+  email: string,
+  password: string,
+  fullName: string
+): Promise<AuthActionResult> {
+  const supabase = createClient();
+
+  const { error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      data: {
+        full_name: fullName,
+      },
+    },
+  });
+
+  if (error) {
+    return {
+      success: false,
+      error: error.message,
+    };
+  }
+
+  return {
+    success: true,
+  };
+}
+
+// Sign out
+export async function signOutAction(): Promise<void> {
+  const supabase = createClient();
+  await supabase.auth.signOut();
+  revalidatePath("/", "layout");
+  redirect("/login");
+}
+
+// ===================================
+// Google Business Profile OAuth
+// ===================================
+
 // 1. بدء عملية الدخول
 export async function signInWithGoogleAction(): Promise<never> {
   const supabase = createClient();

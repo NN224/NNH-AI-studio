@@ -36,22 +36,28 @@ export async function updateSession(
 
   const pathname = request.nextUrl.pathname;
 
+  // Public routes - accessible without authentication
   const publicRoutes = [
     "/",
     "/login",
+    "/signup",
     "/privacy",
     "/terms",
     "/about",
     "/contact",
     "/pricing",
     "/auth/callback",
+    "/auth/supabase",
+    "/forgot-password",
   ];
 
+  // Check if path matches a public route
   const isPublicRoute = publicRoutes.some(
     (route) => pathname === route || pathname.startsWith(route + "/")
   );
 
-  const isAuthRoute = pathname === "/login" || pathname.startsWith("/auth");
+  // Auth routes (login, signup, etc.)
+  const isAuthRoute = pathname === "/login" || pathname === "/signup" || pathname.startsWith("/auth");
 
   // Get user session
   let user = null;

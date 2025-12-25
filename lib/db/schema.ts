@@ -1,14 +1,13 @@
-// lib/db/schema.ts
-import { pgTable, text, timestamp, boolean, uuid, jsonb, integer, pgEnum } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, uuid, jsonb, integer, pgEnum, index } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 
-// 1. تعريف الأنواع (Enums) لتنظيم البيانات
+// 1. Enums - تعريف الأنواع الثابتة
 export const subscriptionTierEnum = pgEnum("subscription_tier", ["free", "pro", "agency"]);
 export const connectionStatusEnum = pgEnum("connection_status", ["connected", "disconnected", "expired"]);
 
-// 2. جدول المستخدمين (Profiles) - مرتبط بـ Supabase Auth
+// 2. Profiles - المستخدمين
 export const profiles = pgTable("profiles", {
-  id: uuid("id").primaryKey().notNull(), // هذا الـ ID يطابق auth.users.id من Supabase
+  id: uuid("id").primaryKey().notNull(), // مرتبط بـ Supabase Auth ID
   email: text("email").notNull(),
   fullName: text("full_name"),
   avatarUrl: text("avatar_url"),
@@ -17,55 +16,66 @@ export const profiles = pgTable("profiles", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// 3. جدول حسابات جوجل (Google Accounts) - لتخزين التوكن
+// 3. Google Accounts - حسابات جوجل المربوطة
 export const googleAccounts = pgTable("google_accounts", {
   id: uuid("id").defaultRandom().primaryKey(),
   profileId: uuid("profile_id").references(() => profiles.id, { onDelete: "cascade" }).notNull(),
-  googleAccountId: text("google_account_id").notNull(), // Google ID الفريد
+  googleAccountId: text("google_account_id").notNull(),
   googleEmail: text("google_email").notNull(),
-  accessToken: text("access_token").notNull(), // ضروري للـ API
-  refreshToken: text("refresh_token").notNull(), // لتجديد الاتصال تلقائياً
+  accessToken: text("access_token").notNull(),
+  refreshToken: text("refresh_token").notNull(),
   tokenExpiresAt: timestamp("token_expires_at"),
   status: connectionStatusEnum("status").default("connected").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-// 4. جدول المواقع (Locations) - الفروع التي تم جلبها من GMB
+// 4. Locations - المواقع (الفروع)
 export const locations = pgTable("locations", {
   id: uuid("id").defaultRandom().primaryKey(),
   accountId: uuid("account_id").references(() => googleAccounts.id, { onDelete: "cascade" }).notNull(),
-  googleLocationId: text("google_location_id").unique().notNull(), // ID الموقع عند جوجل
+  googleLocationId: text("google_location_id").unique().notNull(),
   locationName: text("location_name").notNull(),
-  storeCode: text("store_code"), // كود الفرع الداخلي
-  address: jsonb("address"), // نخزن العنوان كاملاً كـ JSON للمرونة
+  storeCode: text("store_code"),
+  address: jsonb("address"),
   primaryCategory: text("primary_category"),
-  latitude: text("latitude"), // نخزنها كنص للدقة
+  latitude: text("latitude"),
   longitude: text("longitude"),
-  averageRating: text("average_rating"), // مثال: "4.8"
+  averageRating: text("average_rating"),
   totalReviewCount: integer("total_review_count").default(0),
-  metadata: jsonb("metadata"), // أي بيانات إضافية من جوجل
-  isSyncing: boolean("is_syncing").default(false), // حالة المزامنة الحالية
+  metadata: jsonb("metadata"),
+  isSyncing: boolean("is_syncing").default(false),
   lastSyncAt: timestamp("last_sync_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    accountIdIdx: index("locations_account_id_idx").on(table.accountId),
+    googleLocIdIdx: index("locations_google_id_idx").on(table.googleLocationId),
+  };
 });
 
-// 5. جدول المراجعات (Reviews)
+// 5. Reviews - المراجعات
 export const reviews = pgTable("reviews", {
   id: uuid("id").defaultRandom().primaryKey(),
   locationId: uuid("location_id").references(() => locations.id, { onDelete: "cascade" }).notNull(),
   googleReviewId: text("google_review_id").unique().notNull(),
   reviewerName: text("reviewer_name").notNull(),
   reviewerPhotoUrl: text("reviewer_photo_url"),
-  starRating: integer("star_rating").notNull(), // 1-5
+  starRating: integer("star_rating").notNull(),
   comment: text("comment"),
-  reply: text("reply"), // رد صاحب العمل
+  reply: text("reply"),
   isReplied: boolean("is_replied").default(false),
   reviewDate: timestamp("review_date").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    locationIdIdx: index("reviews_location_id_idx").on(table.locationId),
+    starRatingIdx: index("reviews_star_rating_idx").on(table.starRating),
+    isRepliedIdx: index("reviews_is_replied_idx").on(table.isReplied),
+  };
 });
 
-// --- تعريف العلاقات (Relations) لتسهيل الاستدعاء --- //
+// --- تعريف العلاقات (Relations) --- //
 
 export const profilesRelations = relations(profiles, ({ many }) => ({
   googleAccounts: many(googleAccounts),

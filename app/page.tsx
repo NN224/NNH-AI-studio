@@ -1,5 +1,19 @@
-import { redirect } from "next/navigation";
+import {
+  HeroSection,
+  BentoFeatures,
+  LogoTicker,
+  CTASection,
+  Footer,
+} from "@/components/landing";
 
 export default function HomePage() {
-  redirect("/dashboard");
+  return (
+    <main className="min-h-screen bg-black">
+      <HeroSection />
+      <LogoTicker />
+      <BentoFeatures />
+      <CTASection />
+      <Footer />
+    </main>
+  );
 }

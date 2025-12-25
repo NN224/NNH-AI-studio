@@ -1,5 +1,149 @@
 {
   "Metadata": {
-    "title": "NNH AI Studio"
+    "title": "NNH AI Studio",
+    "description": "AI-powered local presence management"
+  },
+  "Navigation": {
+    "features": "Features",
+    "pricing": "Pricing",
+    "about": "About",
+    "signIn": "Sign In",
+    "getStarted": "Get Started"
+  },
+  "Hero": {
+    "badge": "AI-Powered Review Management",
+    "headlineStart": "Master Your",
+    "headlineHighlight": "Local Presence",
+    "subheadline": "Streamline your Google Business Profile management with AI-powered review responses, multi-location sync, and real-time analytics. Built for agencies and enterprises.",
+    "ctaPrimary": "Start Free Trial",
+    "ctaSecondary": "Watch Demo",
+    "stats": {
+      "reviews": "Reviews Managed",
+      "locations": "Active Locations",
+      "uptime": "Uptime",
+      "responseTime": "Avg Response Time"
+    }
+  },
+  "Features": {
+    "badge": "Features",
+    "title": "Everything you need to",
+    "titleHighlight": "dominate local search",
+    "subtitle": "Powerful tools designed for agencies and enterprises to manage, respond, and grow their local presence at scale.",
+    "aiPowered": {
+      "title": "AI-Powered Review Management",
+      "description": "Our AI analyzes review sentiment, generates personalized responses, and learns from your brand voice to deliver consistent, professional replies across all locations."
+    },
+    "multiLocation": {
+      "title": "Multi-Location Sync",
+      "description": "Manage hundreds of locations from a single dashboard. Sync reviews, posts, and insights across all your business profiles."
+    },
+    "analytics": {
+      "title": "Real-Time Analytics",
+      "description": "Track review sentiment, response rates, and performance metrics with beautiful, actionable dashboards."
+    },
+    "templates": {
+      "title": "Smart Templates",
+      "description": "Create and manage response templates that maintain your brand voice while personalizing each reply."
+    },
+    "multiLanguage": {
+      "title": "Multi-Language Support",
+      "description": "Respond to reviews in 20+ languages with automatic translation and localized AI suggestions."
+    },
+    "security": {
+      "title": "Enterprise Security",
+      "description": "SOC 2 compliant with role-based access control, audit logs, and encrypted data storage."
+    }
+  },
+  "LogoTicker": {
+    "title": "Trusted by leading businesses managing reviews on"
+  },
+  "CTA": {
+    "title": "Ready to transform your",
+    "titleHighlight": "local presence",
+    "subtitle": "Join hundreds of businesses using NNH Studio to manage reviews, boost ratings, and grow their local footprint.",
+    "ctaPrimary": "Start Free Trial",
+    "ctaSecondary": "Contact Sales",
+    "disclaimer": "No credit card required • 14-day free trial • Cancel anytime"
+  },
+  "Footer": {
+    "tagline": "AI-powered local presence management for modern businesses.",
+    "product": "Product",
+    "company": "Company",
+    "legal": "Legal",
+    "links": {
+      "features": "Features",
+      "pricing": "Pricing",
+      "integrations": "Integrations",
+      "changelog": "Changelog",
+      "about": "About",
+      "blog": "Blog",
+      "careers": "Careers",
+      "contact": "Contact",
+      "privacy": "Privacy",
+      "terms": "Terms",
+      "security": "Security",
+      "cookies": "Cookies"
+    },
+    "copyright": "© {year} NNH Studio. All rights reserved."
+  },
+  "Auth": {
+    "login": {
+      "title": "Welcome back",
+      "subtitle": "Sign in to your account to continue",
+      "email": "Email",
+      "emailPlaceholder": "name@example.com",
+      "password": "Password",
+      "passwordPlaceholder": "••••••••",
+      "forgotPassword": "Forgot password?",
+      "submit": "Sign In",
+      "continueWithGoogle": "Continue with Google",
+      "orContinueWith": "or continue with email",
+      "noAccount": "Don't have an account?",
+      "signUp": "Sign up",
+      "errors": {
+        "invalidEmail": "Please enter a valid email address",
+        "passwordMinLength": "Password must be at least 6 characters",
+        "googleFailed": "Failed to initiate Google sign in."
+      }
+    },
+    "signup": {
+      "title": "Create account",
+      "subtitle": "Get started with your free account",
+      "fullName": "Full Name",
+      "fullNamePlaceholder": "John Doe",
+      "email": "Email",
+      "emailPlaceholder": "name@example.com",
+      "password": "Password",
+      "passwordPlaceholder": "••••••••",
+      "confirmPassword": "Confirm Password",
+      "submit": "Create Account",
+      "continueWithGoogle": "Continue with Google",
+      "orContinueWith": "or continue with email",
+      "hasAccount": "Already have an account?",
+      "signIn": "Sign in",
+      "termsPrefix": "By creating an account, you agree to our",
+      "termsOfService": "Terms of Service",
+      "and": "and",
+      "privacyPolicy": "Privacy Policy",
+      "passwordRequirements": {
+        "minLength": "At least 8 characters",
+        "uppercase": "One uppercase letter",
+        "number": "One number"
+      },
+      "success": {
+        "title": "Check your email",
+        "message": "We've sent a confirmation link to your email address. Please click the link to verify your account.",
+        "backToLogin": "Back to Sign In"
+      },
+      "errors": {
+        "nameMinLength": "Name must be at least 2 characters",
+        "invalidEmail": "Please enter a valid email address",
+        "passwordMinLength": "Password must be at least 8 characters",
+        "passwordUppercase": "Password must contain at least one uppercase letter",
+        "passwordNumber": "Password must contain at least one number",
+        "passwordsMismatch": "Passwords don't match",
+        "googleFailed": "Failed to initiate Google sign in."
+      }
+    }
   }
 }

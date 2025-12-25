@@ -10,10 +10,11 @@ import {
   Clock,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  ReviewsTrendChart,
-  RatingDistributionChart,
-} from "@/components/dashboard/charts";
+// TODO: Replace with new Server Actions-based chart components
+// import {
+//   ReviewsTrendChart,
+//   RatingDistributionChart,
+// } from "@/components/dashboard/charts";
 import { cn } from "@/lib/utils";
 
 interface ReviewStats {
@@ -200,7 +201,11 @@ export function DashboardClient({
             </p>
           </CardHeader>
           <CardContent>
-            <ReviewsTrendChart data={dailyReviews} />
+            {/* TODO: Replace with new Server Actions-based chart component */}
+            <div className="flex h-[200px] items-center justify-center text-sm text-muted-foreground">
+              Chart component will be rebuilt with Server Actions
+            </div>
+            {/* <ReviewsTrendChart data={dailyReviews} /> */}
           </CardContent>
         </Card>
 
@@ -215,7 +220,11 @@ export function DashboardClient({
             </p>
           </CardHeader>
           <CardContent>
-            <RatingDistributionChart data={ratingDistribution} />
+            {/* TODO: Replace with new Server Actions-based chart component */}
+            <div className="flex h-[200px] items-center justify-center text-sm text-muted-foreground">
+              Chart component will be rebuilt with Server Actions
+            </div>
+            {/* <RatingDistributionChart data={ratingDistribution} /> */}
           </CardContent>
         </Card>
       </div>

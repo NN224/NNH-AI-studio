@@ -45,6 +45,25 @@ interface GoogleAccount {
   name?: string | null;
 }
 
+// Media item interface from Google API
+interface MediaItem {
+  name?: string | null;
+  mediaFormat?: string | null;
+  googleUrl?: string | null;
+  thumbnailUrl?: string | null;
+  locationAssociation?: {
+    category?: "COVER" | "PROFILE" | "LOGO" | "EXTERIOR" | "INTERIOR" | "PRODUCT" | "AT_WORK" | "FOOD_AND_DRINK" | "MENU" | "COMMON_AREA" | "ROOMS" | "TEAMS" | "ADDITIONAL" | null;
+  } | null;
+}
+
+// Extended metadata with images
+interface LocationMetadata {
+  mapsUri?: string | null;
+  placeId?: string | null;
+  logoUrl?: string | null;
+  coverUrl?: string | null;
+}
+
 /**
  * Refresh Google access token using refresh token
  */
@@ -100,6 +119,81 @@ async function getValidAccessToken(
   }
 
   return account.accessToken;
+}
+
+/**
+ * Fetch media (logo & cover) for a location
+ * Uses: GET https://mybusiness.googleapis.com/v4/{accountName}/{locationName}/media
+ */
+async function fetchLocationMedia(
+  accountName: string,
+  locationName: string,
+  accessToken: string
+): Promise<{ logoUrl: string | null; coverUrl: string | null }> {
+  try {
+    // Build the correct endpoint
+    // accountName = "accounts/123456789"
+    // locationName = "locations/987654321"
+    // Full path = "accounts/123456789/locations/987654321/media"
+    const mediaPath = `${accountName}/${locationName}/media`;
+    
+    // Try v4 API first (recommended by Google)
+    const response = await fetch(
+      `https://mybusiness.googleapis.com/v4/${mediaPath}`,
+      {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      }
+    );
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.log(`Media fetch returned ${response.status} for ${mediaPath}:`, errorText);
+      return { logoUrl: null, coverUrl: null };
+    }
+
+    const data = await response.json();
+    const mediaItems: MediaItem[] = data.mediaItems || [];
+
+    let logoUrl: string | null = null;
+    let coverUrl: string | null = null;
+    let fallbackUrl: string | null = null;
+
+    for (const item of mediaItems) {
+      const category = item.locationAssociation?.category;
+      const url = item.googleUrl || item.thumbnailUrl;
+
+      if (!url) continue;
+
+      // Find PROFILE/LOGO for logo
+      if (category === "PROFILE" || category === "LOGO") {
+        logoUrl = url;
+      }
+      // Find COVER for cover
+      else if (category === "COVER") {
+        coverUrl = url;
+      }
+      // Keep first image as fallback
+      else if (!fallbackUrl) {
+        fallbackUrl = url;
+      }
+    }
+
+    // Use fallback if no specific images found
+    if (!logoUrl && fallbackUrl) {
+      logoUrl = fallbackUrl;
+    }
+    if (!coverUrl && fallbackUrl) {
+      coverUrl = fallbackUrl;
+    }
+
+    console.log(`Media fetched for ${locationName}: logo=${!!logoUrl}, cover=${!!coverUrl}`);
+    return { logoUrl, coverUrl };
+  } catch (error) {
+    console.error(`Error fetching media for ${locationName}:`, error);
+    return { logoUrl: null, coverUrl: null };
+  }
 }
 
 /**
@@ -212,7 +306,7 @@ export async function syncLocationsAction(): Promise<SyncResult> {
 
         const fetchedLocations = (locationsResponse.data.locations || []) as GoogleLocation[];
 
-        // 7. Upsert locations
+        // 7. Upsert locations with media
         for (const loc of fetchedLocations) {
           if (!loc.name || !loc.title) continue;
 
@@ -227,14 +321,37 @@ export async function syncLocationsAction(): Promise<SyncResult> {
               }
             : null;
 
+          // Fetch media (logo & cover) for this location
+          const { logoUrl, coverUrl } = await fetchLocationMedia(
+            gmbAccount.name,
+            loc.name,
+            accessToken
+          );
+
+          // Build enhanced metadata with images
+          const enhancedMetadata: LocationMetadata = {
+            mapsUri: loc.metadata?.mapsUri ?? null,
+            logoUrl,
+            coverUrl,
+          };
+
           // Check if location exists
           const existing = await db
-            .select({ id: locations.id })
+            .select({ id: locations.id, metadata: locations.metadata })
             .from(locations)
             .where(eq(locations.googleLocationId, googleLocationId))
             .limit(1);
 
           if (existing.length > 0) {
+            // Preserve existing images if new ones weren't found
+            const existingMeta = existing[0].metadata as LocationMetadata | null;
+            if (!logoUrl && existingMeta?.logoUrl) {
+              enhancedMetadata.logoUrl = existingMeta.logoUrl;
+            }
+            if (!coverUrl && existingMeta?.coverUrl) {
+              enhancedMetadata.coverUrl = existingMeta.coverUrl;
+            }
+
             // Update existing location
             await db
               .update(locations)
@@ -245,7 +362,7 @@ export async function syncLocationsAction(): Promise<SyncResult> {
                 primaryCategory: loc.categories?.primaryCategory?.displayName ?? null,
                 latitude: loc.latlng?.latitude?.toString() ?? null,
                 longitude: loc.latlng?.longitude?.toString() ?? null,
-                metadata: loc.metadata ?? null,
+                metadata: enhancedMetadata,
                 lastSyncAt: new Date(),
               })
               .where(eq(locations.googleLocationId, googleLocationId));
@@ -260,7 +377,7 @@ export async function syncLocationsAction(): Promise<SyncResult> {
               primaryCategory: loc.categories?.primaryCategory?.displayName ?? null,
               latitude: loc.latlng?.latitude?.toString() ?? null,
               longitude: loc.latlng?.longitude?.toString() ?? null,
-              metadata: loc.metadata ?? null,
+              metadata: enhancedMetadata,
               lastSyncAt: new Date(),
             });
           }
@@ -295,6 +412,7 @@ export async function syncLocationsAction(): Promise<SyncResult> {
 
 /**
  * Get all locations for the current user
+ * If no locations exist, automatically sync from Google
  */
 export async function getLocationsAction() {
   try {
@@ -310,7 +428,7 @@ export async function getLocationsAction() {
 
     // Get user's Google account
     const googleAccount = await db
-      .select({ id: googleAccounts.id })
+      .select({ id: googleAccounts.id, status: googleAccounts.status })
       .from(googleAccounts)
       .where(eq(googleAccounts.profileId, user.id))
       .limit(1);
@@ -319,11 +437,14 @@ export async function getLocationsAction() {
       return { locations: [], hasGoogleAccount: false };
     }
 
+    const account = googleAccount[0];
+
     // Fetch locations for this account
     const userLocations = await db
       .select({
         id: locations.id,
         locationName: locations.locationName,
+        storeCode: locations.storeCode,
         address: locations.address,
         averageRating: locations.averageRating,
         totalReviewCount: locations.totalReviewCount,
@@ -332,12 +453,160 @@ export async function getLocationsAction() {
         isSyncing: locations.isSyncing,
       })
       .from(locations)
-      .where(eq(locations.accountId, googleAccount[0].id))
+      .where(eq(locations.accountId, account.id))
       .orderBy(locations.locationName);
 
-    return { locations: userLocations, hasGoogleAccount: true };
+    // Cast the address field to proper type
+    const typedLocations = userLocations.map((loc) => ({
+      ...loc,
+      address: loc.address as {
+        addressLines?: string[] | null;
+        locality?: string | null;
+        administrativeArea?: string | null;
+        postalCode?: string | null;
+        regionCode?: string | null;
+      } | null,
+    }));
+
+    return { 
+      locations: typedLocations, 
+      hasGoogleAccount: true,
+      needsSync: typedLocations.length === 0 && account.status === "connected",
+    };
   } catch (error) {
     console.error("Get locations error:", error);
     return { locations: [], error: "Failed to fetch locations" };
+  }
+}
+
+/**
+ * Get locations with automatic sync if empty
+ * This is the main function to use on page load
+ */
+export async function getOrSyncLocationsAction() {
+  try {
+    const supabase = createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return { 
+        locations: [], 
+        hasGoogleAccount: false,
+        error: "Not authenticated",
+        errorCode: "NO_AUTH" as const,
+      };
+    }
+
+    // Get user's Google account
+    const googleAccount = await db
+      .select({ 
+        id: googleAccounts.id, 
+        status: googleAccounts.status,
+        accessToken: googleAccounts.accessToken,
+        refreshToken: googleAccounts.refreshToken,
+        tokenExpiresAt: googleAccounts.tokenExpiresAt,
+      })
+      .from(googleAccounts)
+      .where(eq(googleAccounts.profileId, user.id))
+      .limit(1);
+
+    if (googleAccount.length === 0) {
+      return { 
+        locations: [], 
+        hasGoogleAccount: false,
+        error: "No Google account connected",
+        errorCode: "NO_GOOGLE_ACCOUNT" as const,
+      };
+    }
+
+    const account = googleAccount[0];
+
+    // Check if account is disconnected or expired
+    if (account.status === "disconnected" || account.status === "expired") {
+      return { 
+        locations: [], 
+        hasGoogleAccount: true,
+        error: "Google account connection expired. Please reconnect.",
+        errorCode: "TOKEN_EXPIRED" as const,
+      };
+    }
+
+    // Fetch existing locations
+    let userLocations = await db
+      .select({
+        id: locations.id,
+        locationName: locations.locationName,
+        storeCode: locations.storeCode,
+        address: locations.address,
+        averageRating: locations.averageRating,
+        totalReviewCount: locations.totalReviewCount,
+        primaryCategory: locations.primaryCategory,
+        lastSyncAt: locations.lastSyncAt,
+        isSyncing: locations.isSyncing,
+        metadata: locations.metadata,
+      })
+      .from(locations)
+      .where(eq(locations.accountId, account.id))
+      .orderBy(locations.locationName);
+
+    // AUTO-SYNC: If no locations found, try to sync from Google
+    if (userLocations.length === 0) {
+      console.log("No locations found, initiating auto-sync...");
+      
+      const syncResult = await syncLocationsAction();
+      
+      if (syncResult.success && syncResult.syncedCount && syncResult.syncedCount > 0) {
+        // Re-fetch locations after sync
+        userLocations = await db
+          .select({
+            id: locations.id,
+            locationName: locations.locationName,
+            storeCode: locations.storeCode,
+            address: locations.address,
+            averageRating: locations.averageRating,
+            totalReviewCount: locations.totalReviewCount,
+            primaryCategory: locations.primaryCategory,
+            lastSyncAt: locations.lastSyncAt,
+            isSyncing: locations.isSyncing,
+            metadata: locations.metadata,
+          })
+          .from(locations)
+          .where(eq(locations.accountId, account.id))
+          .orderBy(locations.locationName);
+      }
+    }
+
+    // Cast the address and metadata fields to proper types
+    const typedLocations = userLocations.map((loc) => ({
+      ...loc,
+      address: loc.address as {
+        addressLines?: string[] | null;
+        locality?: string | null;
+        administrativeArea?: string | null;
+        postalCode?: string | null;
+        regionCode?: string | null;
+      } | null,
+      metadata: loc.metadata as {
+        mapsUri?: string | null;
+        placeId?: string | null;
+      } | null,
+      pendingReviewsCount: 0, // TODO: Calculate from reviews table
+    }));
+
+    return { 
+      locations: typedLocations, 
+      hasGoogleAccount: true,
+    };
+  } catch (error) {
+    console.error("Get or sync locations error:", error);
+    return { 
+      locations: [], 
+      hasGoogleAccount: true,
+      error: "Failed to fetch locations",
+      errorCode: "SYNC_ERROR" as const,
+    };
   }
 }

@@ -1,7 +1,12 @@
 // lib/google/auth.ts
 import { google } from "googleapis";
 
-const SCOPES = ["https://www.googleapis.com/auth/business.manage"];
+// ✅ التصحيح: إضافة Scopes الخاصة بمعلومات المستخدم
+const SCOPES = [
+  "https://www.googleapis.com/auth/business.manage",
+  "https://www.googleapis.com/auth/userinfo.email",   // ضروري لجلب الإيميل
+  "https://www.googleapis.com/auth/userinfo.profile", // ضروري لجلب الاسم والصورة
+];
 
 /**
  * Initialize and return the OAuth2 client instance
@@ -10,10 +15,6 @@ export function getOAuth2Client() {
   const clientId = process.env.GOOGLE_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
   const redirectUri = process.env.GOOGLE_REDIRECT_URI;
-
-// --- أضف هذا السطر لطباعة القيمة في التيرمينال ---
-  console.log("🚀 DEBUG: Using Redirect URI:", redirectUri);
-  // --------------------------------------------------
 
   if (!clientId || !clientSecret || !redirectUri) {
     throw new Error(
@@ -33,6 +34,7 @@ export function getAuthUrl(): string {
   const authUrl = oauth2Client.generateAuthUrl({
     access_type: "offline", // Required to get refresh_token
     scope: SCOPES,
+    include_granted_scopes: true, // ممارسة جيدة لدمج الصلاحيات القديمة والجديدة
     prompt: "consent", // Force consent to always get refresh_token
   });
 
@@ -55,6 +57,7 @@ export async function getGoogleUserInfo(accessToken: string) {
   const oauth2Client = getOAuth2Client();
   oauth2Client.setCredentials({ access_token: accessToken });
 
+  // هذه الدالة كانت تفشل سابقاً لأن التوكن لا يملك صلاحية قراءة البروفايل
   const oauth2 = google.oauth2({ version: "v2", auth: oauth2Client });
   const { data } = await oauth2.userinfo.get();
 
