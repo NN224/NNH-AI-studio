@@ -113,7 +113,7 @@ export function AIDescriptionGenerator({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="absolute left-0 right-0 top-full z-50 mt-2"
+            className="absolute right-0 top-full z-50 mt-2 w-72"
           >
             <div className="rounded-xl border border-white/10 bg-zinc-900/95 p-4 shadow-xl backdrop-blur-lg">
               {/* Tone Selection */}

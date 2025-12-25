@@ -79,6 +79,7 @@ import { AIDescriptionGenerator } from "@/components/locations/ai-description-ge
 import { BusinessPreview } from "@/components/locations/business-preview";
 import { SocialProfilesEditor, SocialProfilesDisplay, type SocialProfiles } from "@/components/locations/social-profiles-editor";
 import { CategorySearch } from "@/components/locations/category-search";
+import { MediaUploader } from "@/components/locations/media-uploader";
 
 
 // Form validation schema
@@ -464,8 +465,8 @@ export default function BusinessInfoPage() {
             {/* ══════════════════════════════════════════════════════════
                 STICKY HEADER
             ══════════════════════════════════════════════════════════ */}
-            <div className="sticky top-0 z-40 border-b border-white/[0.06] bg-zinc-950/80 backdrop-blur-xl">
-              <div className="mx-auto max-w-6xl px-4 py-3">
+            <div className="sticky top-0 z-40 -mx-6 -mt-6 mb-6 bg-zinc-950 border-b border-zinc-800 px-6 py-3">
+              <div className="mx-auto max-w-6xl">
                 <div className="flex items-center justify-between gap-4">
                   {/* Left: Back + Title */}
                   <div className="flex items-center gap-3 min-w-0">
@@ -544,7 +545,7 @@ export default function BusinessInfoPage() {
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="relative mb-6 overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-800"
+                className="group/hero relative mb-6 overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-800"
               >
                 {/* Cover Background */}
                 <div className="absolute inset-0 h-32">
@@ -559,11 +560,31 @@ export default function BusinessInfoPage() {
                   )}
                   <div className="absolute inset-0 bg-gradient-to-b from-transparent via-zinc-900/80 to-zinc-900" />
                 </div>
+                
+                {/* Edit Cover Button - positioned at top right of hero */}
+                <div className="absolute top-3 right-3 z-10 opacity-0 group-hover/hero:opacity-100 transition-opacity">
+                  <MediaUploader
+                    locationId={locationId}
+                    category="COVER"
+                    currentImageUrl={location.metadata?.coverUrl}
+                    title="Upload Cover Photo"
+                    description="Upload a cover photo for your business"
+                    aspectRatio="video"
+                    minWidth={1080}
+                    minHeight={608}
+                    trigger={
+                      <button className="flex items-center gap-1.5 rounded-lg bg-black/50 backdrop-blur-sm border border-white/10 px-2.5 py-1.5 text-xs text-zinc-300 hover:bg-black/70 hover:text-white">
+                        <Camera className="h-3 w-3" />
+                        Edit Cover
+                      </button>
+                    }
+                  />
+                </div>
 
                 {/* Content */}
                 <div className="relative flex flex-col sm:flex-row gap-6 p-6 pt-16">
-                  {/* Logo */}
-                  <div className="shrink-0">
+                  {/* Logo with Edit Button */}
+                  <div className="shrink-0 relative group">
                     <div className="h-24 w-24 overflow-hidden rounded-2xl border-4 border-zinc-900 bg-zinc-800 shadow-xl ring-1 ring-white/10">
                       {location.metadata?.logoUrl ? (
                         <img 
@@ -576,6 +597,24 @@ export default function BusinessInfoPage() {
                           <span className="text-3xl font-bold text-primary">{firstLetter}</span>
                         </div>
                       )}
+                    </div>
+                    {/* Edit Logo Button */}
+                    <div className="absolute -bottom-1 -right-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <MediaUploader
+                        locationId={locationId}
+                        category="LOGO"
+                        currentImageUrl={location.metadata?.logoUrl}
+                        title="Upload Logo"
+                        description="Upload your business logo"
+                        aspectRatio="square"
+                        minWidth={250}
+                        minHeight={250}
+                        trigger={
+                          <button className="flex h-7 w-7 items-center justify-center rounded-full bg-zinc-800 border border-zinc-700 text-zinc-400 hover:bg-zinc-700 hover:text-white">
+                            <Camera className="h-3.5 w-3.5" />
+                          </button>
+                        }
+                      />
                     </div>
                   </div>
 
@@ -680,8 +719,7 @@ export default function BusinessInfoPage() {
                               'websiteUrl': 'contact',
                               'regularHours': 'hours',
                               'description': 'description',
-                              'media-logo': 'media',
-                              'media-cover': 'media',
+                              'socialProfiles': 'social',
                             };
                             setActiveTab(tabMap[topRecommendation.targetId] || 'overview');
                           }}
@@ -729,13 +767,6 @@ export default function BusinessInfoPage() {
                   >
                     <FileText className="h-4 w-4" />
                     <span className="hidden sm:inline">Description</span>
-                  </TabsTrigger>
-                  <TabsTrigger 
-                    value="media" 
-                    className="gap-2 rounded-lg data-[state=active]:bg-zinc-800 data-[state=active]:text-white"
-                  >
-                    <Camera className="h-4 w-4" />
-                    <span className="hidden sm:inline">Media</span>
                   </TabsTrigger>
                   <TabsTrigger 
                     value="social" 
@@ -1193,113 +1224,6 @@ export default function BusinessInfoPage() {
                         <li>• Add your location for local SEO</li>
                         <li>• Include a call-to-action</li>
                       </ul>
-                    </div>
-                  </div>
-                </TabsContent>
-
-
-                {/* ═══════════════════════════════════════════════════════
-                    TAB: MEDIA
-                ═══════════════════════════════════════════════════════ */}
-                <TabsContent value="media" className="mt-6">
-                  <div className="rounded-xl border border-white/[0.06] bg-zinc-900/50 p-6">
-                    <div className="flex items-center justify-between mb-6">
-                      <div>
-                        <h3 className="text-lg font-semibold text-white">Photos & Media</h3>
-                        <p className="text-sm text-zinc-500 mt-1">Manage your business images</p>
-                      </div>
-                      {location.metadata?.mapsUri && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          asChild
-                          className="gap-2 border-white/10 text-zinc-300 hover:text-white"
-                        >
-                          <a href={location.metadata.mapsUri} target="_blank" rel="noopener noreferrer">
-                            <Upload className="h-4 w-4" />
-                            Upload on Google
-                            <ExternalLink className="h-3 w-3" />
-                          </a>
-                        </Button>
-                      )}
-                    </div>
-
-                    <div className="grid gap-6 sm:grid-cols-2">
-                      {/* Logo */}
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between">
-                          <span className="text-sm font-medium text-zinc-300">Logo</span>
-                          {location.metadata?.logoUrl ? (
-                            <Badge className="bg-emerald-500/10 text-emerald-400 border-0">
-                              <Check className="h-3 w-3 mr-1" /> Uploaded
-                            </Badge>
-                          ) : (
-                            <Badge className="bg-amber-500/10 text-amber-400 border-0">
-                              <AlertTriangle className="h-3 w-3 mr-1" /> Missing
-                            </Badge>
-                          )}
-                        </div>
-                        <div className="relative aspect-square w-full max-w-[160px] overflow-hidden rounded-2xl border-2 border-dashed border-white/10 bg-zinc-800/30">
-                          {location.metadata?.logoUrl ? (
-                            <img 
-                              src={location.metadata.logoUrl} 
-                              alt="Logo"
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            <div className="flex h-full w-full flex-col items-center justify-center text-zinc-600">
-                              <ImageIcon className="h-10 w-10 mb-2" />
-                              <span className="text-xs">No logo</span>
-                            </div>
-                          )}
-                        </div>
-                        <p className="text-xs text-zinc-500">
-                          Square image, min 250×250px
-                        </p>
-                      </div>
-
-                      {/* Cover */}
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between">
-                          <span className="text-sm font-medium text-zinc-300">Cover Photo</span>
-                          {location.metadata?.coverUrl ? (
-                            <Badge className="bg-emerald-500/10 text-emerald-400 border-0">
-                              <Check className="h-3 w-3 mr-1" /> Uploaded
-                            </Badge>
-                          ) : (
-                            <Badge className="bg-amber-500/10 text-amber-400 border-0">
-                              <AlertTriangle className="h-3 w-3 mr-1" /> Missing
-                            </Badge>
-                          )}
-                        </div>
-                        <div className="relative aspect-video w-full overflow-hidden rounded-2xl border-2 border-dashed border-white/10 bg-zinc-800/30">
-                          {location.metadata?.coverUrl ? (
-                            <img 
-                              src={location.metadata.coverUrl} 
-                              alt="Cover"
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            <div className="flex h-full w-full flex-col items-center justify-center text-zinc-600">
-                              <ImageIcon className="h-10 w-10 mb-2" />
-                              <span className="text-xs">No cover photo</span>
-                            </div>
-                          )}
-                        </div>
-                        <p className="text-xs text-zinc-500">
-                          Wide image, min 1080×608px
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Info Banner */}
-                    <div className="mt-6 flex items-start gap-3 rounded-lg bg-blue-500/5 border border-blue-500/10 p-4">
-                      <Info className="h-5 w-5 text-blue-400 shrink-0 mt-0.5" />
-                      <div className="text-sm text-zinc-400">
-                        <p className="font-medium text-blue-400 mb-1">Photo Management</p>
-                        <p>Photos are managed directly through Google Business Profile. Click "Upload on Google" to add or change your images. Changes may take a few hours to appear.</p>
-                      </div>
                     </div>
                   </div>
                 </TabsContent>

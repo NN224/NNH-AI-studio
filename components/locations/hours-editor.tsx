@@ -83,13 +83,16 @@ function periodsToSchedule(periods?: TimePeriod[]): Record<string, DaySchedule> 
     const day = period.openDay;
     if (day && schedule[day]) {
       schedule[day].isOpen = true;
+      
+      // Handle Google's 24-hour format: openTime: {} means 00:00, closeTime: {hours: 24} means 24:00
+      const openHours = period.openTime?.hours ?? 0;  // Empty object = 0 (midnight)
+      const openMinutes = period.openTime?.minutes ?? 0;
+      const closeHours = period.closeTime?.hours ?? 24; // Default to 24 if missing
+      const closeMinutes = period.closeTime?.minutes ?? 0;
+      
       schedule[day].periods.push({
-        openTime: period.openTime && typeof period.openTime.hours === 'number'
-          ? period.openTime
-          : { hours: 9, minutes: 0 },
-        closeTime: period.closeTime && typeof period.closeTime.hours === 'number'
-          ? period.closeTime
-          : { hours: 17, minutes: 0 },
+        openTime: { hours: openHours, minutes: openMinutes },
+        closeTime: { hours: closeHours, minutes: closeMinutes },
       });
     }
   });

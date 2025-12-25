@@ -9,6 +9,7 @@ import {
   Settings,
   ChevronLeft,
   ChevronRight,
+  Building2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,11 @@ const navItems: NavItem[] = [
     title: "Locations",
     href: "/dashboard/locations",
     icon: MapPin,
+  },
+  {
+    title: "Business Info",
+    href: "/dashboard/business-info",
+    icon: Building2,
   },
   {
     title: "Reviews",

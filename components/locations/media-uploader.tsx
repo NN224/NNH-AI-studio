@@ -1,0 +1,273 @@
+"use client";
+
+import { useState, useCallback } from "react";
+import { useDropzone } from "react-dropzone";
+import { Camera, Upload, X, Loader2, Check, AlertCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+
+type MediaCategory = "COVER" | "PROFILE" | "LOGO" | "EXTERIOR" | "INTERIOR" | "PRODUCT" | "ADDITIONAL";
+
+interface MediaUploaderProps {
+  locationId: string;
+  category: MediaCategory;
+  currentImageUrl?: string | null;
+  onUploadComplete?: () => void;
+  trigger?: React.ReactNode;
+  title?: string;
+  description?: string;
+  aspectRatio?: "square" | "video" | "auto";
+  minWidth?: number;
+  minHeight?: number;
+}
+
+export function MediaUploader({
+  locationId,
+  category,
+  currentImageUrl,
+  onUploadComplete,
+  trigger,
+  title = "Upload Image",
+  description = "Drag and drop or click to upload",
+  aspectRatio = "auto",
+  minWidth = 250,
+  minHeight = 250,
+}: MediaUploaderProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const onDrop = useCallback((acceptedFiles: File[]) => {
+    setError(null);
+    const selectedFile = acceptedFiles[0];
+    
+    if (!selectedFile) return;
+
+    // Validate file type
+    if (!selectedFile.type.startsWith("image/")) {
+      setError("Please upload an image file (JPG, PNG)");
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (selectedFile.size > 5 * 1024 * 1024) {
+      setError("Image must be less than 5MB");
+      return;
+    }
+
+    // Create preview
+    const reader = new FileReader();
+    reader.onload = () => {
+      setPreview(reader.result as string);
+    };
+    reader.readAsDataURL(selectedFile);
+    setFile(selectedFile);
+  }, []);
+
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    onDrop,
+    accept: {
+      "image/jpeg": [".jpg", ".jpeg"],
+      "image/png": [".png"],
+    },
+    maxFiles: 1,
+    multiple: false,
+  });
+
+  const handleUpload = async () => {
+    if (!file || !preview) return;
+
+    setIsUploading(true);
+    setError(null);
+
+    try {
+      // Convert to base64 (remove data:image/...;base64, prefix)
+      const base64Data = preview.split(",")[1];
+
+      const response = await fetch(`/api/google/locations/${locationId}/media`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          category,
+          base64Data,
+          mediaFormat: "PHOTO",
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Upload failed");
+      }
+
+      toast.success("Image uploaded!", {
+        description: "It may take 24-48 hours to appear on Google.",
+      });
+
+      setIsOpen(false);
+      setPreview(null);
+      setFile(null);
+      onUploadComplete?.();
+
+    } catch (err) {
+      console.error("Upload error:", err);
+      setError(err instanceof Error ? err.message : "Upload failed");
+      toast.error("Upload failed", {
+        description: err instanceof Error ? err.message : "Please try again",
+      });
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleCancel = () => {
+    setPreview(null);
+    setFile(null);
+    setError(null);
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <DialogTrigger asChild>
+        {trigger || (
+          <Button variant="ghost" size="icon" className="h-7 w-7">
+            <Camera className="h-4 w-4" />
+          </Button>
+        )}
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          {/* Current Image */}
+          {currentImageUrl && !preview && (
+            <div className="space-y-2">
+              <p className="text-sm text-zinc-500">Current image:</p>
+              <div className={cn(
+                "relative overflow-hidden rounded-lg border border-zinc-700 bg-zinc-800",
+                aspectRatio === "square" && "aspect-square max-w-[200px]",
+                aspectRatio === "video" && "aspect-video",
+              )}>
+                <img
+                  src={currentImageUrl}
+                  alt="Current"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Upload Area */}
+          {!preview ? (
+            <div
+              {...getRootProps()}
+              className={cn(
+                "relative cursor-pointer rounded-xl border-2 border-dashed p-8 transition-all",
+                isDragActive
+                  ? "border-primary bg-primary/5"
+                  : "border-zinc-700 hover:border-zinc-600 hover:bg-zinc-800/50",
+              )}
+            >
+              <input {...getInputProps()} />
+              <div className="flex flex-col items-center gap-3 text-center">
+                <div className="rounded-full bg-zinc-800 p-3">
+                  <Upload className="h-6 w-6 text-zinc-400" />
+                </div>
+                <div>
+                  <p className="font-medium text-white">{description}</p>
+                  <p className="text-sm text-zinc-500 mt-1">
+                    JPG or PNG, max 5MB
+                  </p>
+                  <p className="text-xs text-zinc-600 mt-1">
+                    Min {minWidth}×{minHeight}px
+                  </p>
+                </div>
+              </div>
+            </div>
+          ) : (
+            /* Preview */
+            <div className="space-y-4">
+              <div className={cn(
+                "relative overflow-hidden rounded-xl border border-zinc-700",
+                aspectRatio === "square" && "aspect-square",
+                aspectRatio === "video" && "aspect-video",
+              )}>
+                <img
+                  src={preview}
+                  alt="Preview"
+                  className="h-full w-full object-cover"
+                />
+                <button
+                  onClick={handleCancel}
+                  className="absolute top-2 right-2 rounded-full bg-black/50 p-1.5 text-white hover:bg-black/70"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {file && (
+                <p className="text-sm text-zinc-400 truncate">
+                  {file.name} ({(file.size / 1024).toFixed(0)} KB)
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Error */}
+          {error && (
+            <div className="flex items-center gap-2 rounded-lg bg-red-500/10 border border-red-500/20 p-3 text-sm text-red-400">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              {error}
+            </div>
+          )}
+
+          {/* Actions */}
+          <div className="flex gap-3">
+            <Button
+              variant="outline"
+              className="flex-1"
+              onClick={() => setIsOpen(false)}
+              disabled={isUploading}
+            >
+              Cancel
+            </Button>
+            <Button
+              className="flex-1 gap-2"
+              onClick={handleUpload}
+              disabled={!preview || isUploading}
+            >
+              {isUploading ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Uploading...
+                </>
+              ) : (
+                <>
+                  <Check className="h-4 w-4" />
+                  Upload to Google
+                </>
+              )}
+            </Button>
+          </div>
+
+          {/* Info */}
+          <p className="text-xs text-zinc-500 text-center">
+            Photos may take 24-48 hours to appear on Google
+          </p>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

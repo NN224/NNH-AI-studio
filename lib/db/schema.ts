@@ -1,6 +1,21 @@
 import { pgTable, text, timestamp, boolean, uuid, jsonb, integer, pgEnum, index } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 
+// 0. Google Categories - الكاتيجوريز من Google (cached)
+export const googleCategories = pgTable("google_categories", {
+  name: text("name").primaryKey(), // e.g., "gcid:restaurant"
+  displayName: text("display_name").notNull(),
+  regionCode: text("region_code").notNull(), // AE, US, etc
+  languageCode: text("language_code").notNull(), // en, ar
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    regionLangIdx: index("categories_region_lang_idx").on(table.regionCode, table.languageCode),
+    displayNameIdx: index("categories_display_name_idx").on(table.displayName),
+  };
+});
+
 // 1. Enums - تعريف الأنواع الثابتة
 export const subscriptionTierEnum = pgEnum("subscription_tier", ["free", "pro", "agency"]);
 export const connectionStatusEnum = pgEnum("connection_status", ["connected", "disconnected", "expired"]);
