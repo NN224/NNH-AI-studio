@@ -16,6 +16,7 @@ import {
 import {
   Sheet,
   SheetContent,
+  SheetDescription,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
@@ -171,6 +172,9 @@ export function Header({ user, onSignOut, sidebarCollapsed }: HeaderProps) {
                 </div>
                 NNH Studio
               </SheetTitle>
+              <SheetDescription className="sr-only">
+                Main navigation menu for accessing dashboard pages
+              </SheetDescription>
             </SheetHeader>
             <MobileSidebarContent onNavigate={() => setMobileMenuOpen(false)} />
           </SheetContent>

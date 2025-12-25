@@ -2,7 +2,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache"; // <--- هام جداً للتحديث الفوري
+import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { googleAccounts } from "@/lib/db/schema";
@@ -13,6 +13,7 @@ import {
   getGoogleUserInfo,
 } from "@/lib/google/auth";
 
+// 1. بدء عملية الدخول
 export async function signInWithGoogleAction(): Promise<never> {
   const supabase = createClient();
   const {
@@ -32,6 +33,7 @@ interface HandleGoogleCallbackResult {
   error?: string;
 }
 
+// 2. استقبال الرد من جوجل وحفظ التوكن
 export async function handleGoogleCallbackAction(
   code: string
 ): Promise<HandleGoogleCallbackResult> {
@@ -45,37 +47,31 @@ export async function handleGoogleCallbackAction(
     if (authError || !user) {
       return {
         success: false,
-        error: "User not authenticated.",
+        error: "User not authenticated. Please log in first.",
       };
     }
 
+    // تبادل الكود بالتوكن
     const tokens = await exchangeCodeForTokens(code);
-
     if (!tokens.access_token || !tokens.refresh_token) {
-      return {
-        success: false,
-        error: "Failed to obtain tokens from Google.",
-      };
+      return { success: false, error: "Failed to obtain tokens from Google." };
     }
 
+    // جلب معلومات المستخدم من جوجل
     const googleUser = await getGoogleUserInfo(tokens.access_token);
-
     if (!googleUser.id || !googleUser.email) {
-      return {
-        success: false,
-        error: "Failed to retrieve Google user information.",
-      };
+      return { success: false, error: "Failed to retrieve Google user information." };
     }
 
     const tokenExpiresAt = tokens.expiry_date
       ? new Date(tokens.expiry_date)
       : null;
 
-    // تحديث أو إنشاء السجل في قاعدة البيانات
+    // حفظ أو تحديث البيانات في قاعدة البيانات
     const existingAccount = await db
       .select()
       .from(googleAccounts)
-      .where(eq(googleAccounts.googleAccountId, googleUser.id))
+      .where(eq(googleAccounts.profileId, user.id)) // البحث عن طريق profileId لضمان عدم تكرار الحساب لنفس المستخدم
       .limit(1);
 
     if (existingAccount.length > 0) {
@@ -86,10 +82,11 @@ export async function handleGoogleCallbackAction(
           refreshToken: tokens.refresh_token,
           tokenExpiresAt,
           googleEmail: googleUser.email,
+          googleAccountId: googleUser.id,
           status: "connected",
           updatedAt: new Date(),
         })
-        .where(eq(googleAccounts.googleAccountId, googleUser.id));
+        .where(eq(googleAccounts.profileId, user.id));
     } else {
       await db.insert(googleAccounts).values({
         profileId: user.id,
@@ -102,29 +99,58 @@ export async function handleGoogleCallbackAction(
       });
     }
 
-    // --- السحر هنا: إجبار الصفحات على التحديث ---
+    // تحديث كل الصفحات ذات العلاقة
     revalidatePath("/dashboard");
-    revalidatePath("/dashboard/settings"); 
-    // ------------------------------------------
+    revalidatePath("/dashboard/settings");
 
     return { success: true };
   } catch (error) {
-    const errorMessage =
-      error instanceof Error ? error.message : "Unknown error occurred";
-    console.error("Google callback error:", errorMessage);
+    console.error("Google callback error:", error);
     return {
       success: false,
-      error: `Failed to complete Google authentication: ${errorMessage}`,
+      error: error instanceof Error ? error.message : "Unknown error occurred",
     };
   }
 }
 
-// دالة الفصل (Disconnect) التي طلبناها سابقاً
+// 3. دالة التحقق من حالة الاتصال (كانت مفقودة وهي سبب المشكلة!)
+export async function getGoogleConnectionStatusAction() {
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) return { isConnected: false, status: "disconnected" };
+
+  const account = await db
+    .select()
+    .from(googleAccounts)
+    .where(eq(googleAccounts.profileId, user.id))
+    .limit(1);
+
+  const data = account[0];
+
+  if (!data || data.status !== 'connected') {
+    return { 
+      isConnected: false, 
+      status: data?.status || 'disconnected',
+      email: null 
+    };
+  }
+
+  return {
+    isConnected: true,
+    email: data.googleEmail,
+    lastSync: data.updatedAt,
+    status: 'connected'
+  };
+}
+
+// 4. دالة فصل الحساب
 export async function disconnectGoogleAction() {
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { success: false, error: "Not authenticated" };
 
+  // نقوم بتحديث الحالة فقط ولا نحذف السجل بالكامل للاحتفاظ بالتاريخ
   await db
     .update(googleAccounts)
     .set({ status: "disconnected" })
@@ -132,26 +158,4 @@ export async function disconnectGoogleAction() {
 
   revalidatePath("/dashboard/settings");
   return { success: true };
-}
-
-// دالة جلب الحالة لعرضها في البطاقة
-export async function getGoogleConnectionStatusAction() {
-  const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { isConnected: false, status: "disconnected" };
-
-  const account = await db.query.googleAccounts.findFirst({
-    where: eq(googleAccounts.profileId, user.id),
-  });
-
-  if (!account || account.status !== 'connected') {
-    return { isConnected: false, status: account?.status || 'disconnected' };
-  }
-
-  return {
-    isConnected: true,
-    email: account.googleEmail,
-    lastSync: account.updatedAt,
-    status: 'connected'
-  };
 }

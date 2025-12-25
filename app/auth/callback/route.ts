@@ -3,52 +3,43 @@ import { NextRequest, NextResponse } from "next/server";
 import { handleGoogleCallbackAction } from "@/app/actions/auth";
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
+  const searchParams = request.nextUrl.searchParams;
+  const code = searchParams.get("code");
+  const error = searchParams.get("error");
+  
+  // الاحتفاظ بالمسار الأساسي لإعادة التوجيه الصحيحة
+  const baseUrl = new URL(request.url).origin;
+
   try {
-    const searchParams = request.nextUrl.searchParams;
-    const code = searchParams.get("code");
-    const error = searchParams.get("error");
-
-    // Handle OAuth errors from Google
     if (error) {
-      const errorDescription =
-        searchParams.get("error_description") || "Unknown error";
-      console.error("Google OAuth error:", error, errorDescription);
       return NextResponse.redirect(
-        new URL(`/dashboard?error=${encodeURIComponent(errorDescription)}`, request.url)
+        `${baseUrl}/dashboard/settings?error=${encodeURIComponent(error)}`
       );
     }
 
-    // Validate code parameter
     if (!code) {
-      console.error("Missing authorization code in callback");
       return NextResponse.redirect(
-        new URL("/dashboard?error=missing_code", request.url)
+        `${baseUrl}/dashboard/settings?error=missing_code`
       );
     }
 
-    // Process the callback
     const result = await handleGoogleCallbackAction(code);
 
     if (!result.success) {
-      console.error("Callback action failed:", result.error);
       return NextResponse.redirect(
-        new URL(
-          `/dashboard?error=${encodeURIComponent(result.error || "auth_failed")}`,
-          request.url
-        )
+        `${baseUrl}/dashboard/settings?error=${encodeURIComponent(result.error || "auth_failed")}`
       );
     }
 
-    // Success - redirect to dashboard
+    // النجاح! توجيه لصفحة الإعدادات لرؤية العلامة الخضراء
     return NextResponse.redirect(
-      new URL("/dashboard?success=google_connected", request.url)
+      `${baseUrl}/dashboard/settings?success=google_connected`
     );
-  } catch (error) {
-    const errorMessage =
-      error instanceof Error ? error.message : "Unknown error";
-    console.error("Callback route error:", errorMessage);
+
+  } catch (err) {
+    console.error("Callback route error:", err);
     return NextResponse.redirect(
-      new URL("/dashboard/settings?success=google_connected", request.url)
+      `${baseUrl}/dashboard/settings?error=server_error`
     );
   }
 }

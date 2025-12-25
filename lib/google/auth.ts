@@ -11,6 +11,10 @@ export function getOAuth2Client() {
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
   const redirectUri = process.env.GOOGLE_REDIRECT_URI;
 
+// --- أضف هذا السطر لطباعة القيمة في التيرمينال ---
+  console.log("🚀 DEBUG: Using Redirect URI:", redirectUri);
+  // --------------------------------------------------
+
   if (!clientId || !clientSecret || !redirectUri) {
     throw new Error(
       "Missing required Google OAuth environment variables: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI"

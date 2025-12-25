@@ -96,7 +96,9 @@ export async function updateSession(
   }
 
   // Redirect logged-in users away from login page
-  if (user && isAuthRoute) {
+  // لكن نستثني /auth/callback لأنه يحتاج يشتغل حتى لو المستخدم مسجل
+  const isGoogleCallback = pathname.startsWith("/auth/callback");
+  if (user && isAuthRoute && !isGoogleCallback) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     return NextResponse.redirect(url);
