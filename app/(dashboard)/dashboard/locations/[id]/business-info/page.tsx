@@ -463,73 +463,24 @@ export default function BusinessInfoPage() {
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>
             {/* ══════════════════════════════════════════════════════════
-                STICKY HEADER
+                PAGE HEADER (non-sticky)
             ══════════════════════════════════════════════════════════ */}
-            <div className="sticky top-0 z-40 -mx-6 -mt-6 mb-6 bg-zinc-950 border-b border-zinc-800 px-6 py-3">
-              <div className="mx-auto max-w-6xl">
-                <div className="flex items-center justify-between gap-4">
-                  {/* Left: Back + Title */}
-                  <div className="flex items-center gap-3 min-w-0">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => isDirty ? setShowUnsavedWarning(true) : router.back()}
-                      className="shrink-0 text-zinc-400 hover:text-white"
-                    >
-                      <ArrowLeft className="h-5 w-5" />
-                    </Button>
-                    <div className="min-w-0">
-                      <h1 className="truncate text-lg font-semibold text-white">
-                        {location.locationName}
-                      </h1>
-                      <p className="text-xs text-zinc-500">{location.primaryCategory || "Business"}</p>
-                    </div>
-                    {isDirty && (
-                      <Badge className="shrink-0 border-amber-500/30 bg-amber-500/10 text-amber-400">
-                        Unsaved
-                      </Badge>
-                    )}
-                  </div>
-
-                  {/* Right: Actions */}
-                  <div className="flex items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setShowPreview(true)}
-                      className="hidden sm:flex gap-1.5 text-zinc-400 hover:text-white"
-                    >
-                      <Eye className="h-4 w-4" />
-                      Preview
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={isSyncing}
-                      onClick={handleSyncToGoogle}
-                      className="gap-1.5 border-white/10 bg-transparent text-white hover:bg-white/5"
-                    >
-                      {isSyncing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-                      <span className="hidden sm:inline">{isSyncing ? "Syncing..." : "Sync to Google"}</span>
-                    </Button>
-                    <Button
-                      type="submit"
-                      size="sm"
-                      disabled={isPending || !isDirty}
-                      className={cn(
-                        "gap-1.5",
-                        isDirty 
-                          ? "bg-primary text-white shadow-lg shadow-primary/25 hover:bg-primary/90" 
-                          : "bg-zinc-800 text-zinc-500"
-                      )}
-                    >
-                      {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                      <span className="hidden sm:inline">{isPending ? "Saving..." : "Save"}</span>
-                    </Button>
-                  </div>
+            <div className="mb-6">
+              <div className="flex items-center gap-3">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => isDirty ? setShowUnsavedWarning(true) : router.back()}
+                  className="shrink-0 text-zinc-400 hover:text-white"
+                >
+                  <ArrowLeft className="h-5 w-5" />
+                </Button>
+                <div className="min-w-0 flex-1">
+                  <h1 className="truncate text-xl font-semibold text-white">
+                    {location.locationName}
+                  </h1>
+                  <p className="text-sm text-zinc-500">{location.primaryCategory || "Business"}</p>
                 </div>
               </div>
             </div>
@@ -538,7 +489,7 @@ export default function BusinessInfoPage() {
             {/* ══════════════════════════════════════════════════════════
                 MAIN CONTENT
             ══════════════════════════════════════════════════════════ */}
-            <div className="mx-auto max-w-6xl px-4 py-6">
+            <div className="mx-auto max-w-6xl">
               {/* ────────────────────────────────────────────────────────
                   HERO SECTION - Business Card Style
               ──────────────────────────────────────────────────────── */}
@@ -1279,6 +1230,57 @@ export default function BusinessInfoPage() {
                 </TabsContent>
               </Tabs>
             </div>
+
+            {/* ══════════════════════════════════════════════════════════
+                FLOATING ACTION BAR
+            ══════════════════════════════════════════════════════════ */}
+            <AnimatePresence>
+              {isDirty && (
+                <motion.div
+                  initial={{ y: 100, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  exit={{ y: 100, opacity: 0 }}
+                  className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50"
+                >
+                  <div className="flex items-center gap-3 rounded-full border border-zinc-700 bg-zinc-900/95 backdrop-blur-xl px-4 py-2.5 shadow-2xl shadow-black/50">
+                    <Badge className="border-amber-500/30 bg-amber-500/10 text-amber-400">
+                      Unsaved changes
+                    </Badge>
+                    <div className="h-4 w-px bg-zinc-700" />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowPreview(true)}
+                      className="gap-1.5 text-zinc-400 hover:text-white"
+                    >
+                      <Eye className="h-4 w-4" />
+                      Preview
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={isSyncing}
+                      onClick={handleSyncToGoogle}
+                      className="gap-1.5 text-zinc-400 hover:text-white"
+                    >
+                      {isSyncing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                      Sync
+                    </Button>
+                    <Button
+                      type="submit"
+                      size="sm"
+                      disabled={isPending}
+                      className="gap-1.5 bg-primary text-white hover:bg-primary/90"
+                    >
+                      {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                      Save
+                    </Button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </form>
         </Form>
       </div>
