@@ -30,7 +30,22 @@ interface GoogleLocation {
   categories?: {
     primaryCategory?: {
       displayName?: string | null;
+      name?: string | null;
     } | null;
+    additionalCategories?: Array<{
+      displayName?: string | null;
+      name?: string | null;
+    }> | null;
+  } | null;
+  serviceArea?: {
+    businessType?: string | null;
+    places?: {
+      placeInfos?: Array<{
+        placeName?: string | null;
+        placeId?: string | null;
+      }> | null;
+    } | null;
+    regionCode?: string | null;
   } | null;
   latlng?: {
     latitude?: number | null;
@@ -329,10 +344,16 @@ export async function syncLocationsAction(): Promise<SyncResult> {
         const locationsResponse =
           await mybusinessbusinessinformation.accounts.locations.list({
             parent: gmbAccount.name,
-            readMask: "name,title,storeCode,storefrontAddress,categories,latlng,metadata,phoneNumbers,websiteUri,regularHours,profile",
+            readMask: "name,title,storeCode,storefrontAddress,categories,serviceArea,latlng,metadata,phoneNumbers,websiteUri,regularHours,profile",
           });
 
         const fetchedLocations = (locationsResponse.data.locations || []) as GoogleLocation[];
+
+        // Debug log for categories
+        if (fetchedLocations.length > 0) {
+          console.log("=== SYNC DEBUG: Categories from Google ===");
+          console.log(JSON.stringify(fetchedLocations[0].categories, null, 2));
+        }
 
         // 7. Upsert locations with media
         for (const loc of fetchedLocations) {
@@ -372,6 +393,12 @@ export async function syncLocationsAction(): Promise<SyncResult> {
             coverUrl,
           };
 
+          // Extract additional categories
+          const additionalCats = loc.categories?.additionalCategories?.map(cat => ({
+            displayName: cat.displayName ?? "",
+            categoryId: cat.name?.replace("categories/", "") ?? "",
+          })) ?? null;
+
           // Check if location exists
           const existing = await db
             .select({ id: locations.id, metadata: locations.metadata })
@@ -397,7 +424,9 @@ export async function syncLocationsAction(): Promise<SyncResult> {
                 storeCode: loc.storeCode ?? null,
                 address,
                 primaryCategory: loc.categories?.primaryCategory?.displayName ?? null,
-                primaryCategoryId: loc.categories?.primaryCategory?.name ?? null,
+                primaryCategoryId: loc.categories?.primaryCategory?.name?.replace("categories/", "") ?? null,
+                additionalCategories: additionalCats,
+                serviceArea: loc.serviceArea ?? null,
                 latitude: loc.latlng?.latitude?.toString() ?? null,
                 longitude: loc.latlng?.longitude?.toString() ?? null,
                 metadata: enhancedMetadata,
@@ -418,7 +447,9 @@ export async function syncLocationsAction(): Promise<SyncResult> {
               storeCode: loc.storeCode ?? null,
               address,
               primaryCategory: loc.categories?.primaryCategory?.displayName ?? null,
-              primaryCategoryId: loc.categories?.primaryCategory?.name ?? null,
+              primaryCategoryId: loc.categories?.primaryCategory?.name?.replace("categories/", "") ?? null,
+              additionalCategories: additionalCats,
+              serviceArea: loc.serviceArea ?? null,
               latitude: loc.latlng?.latitude?.toString() ?? null,
               longitude: loc.latlng?.longitude?.toString() ?? null,
               metadata: enhancedMetadata,

@@ -1,37 +1,51 @@
-import { pgTable, text, timestamp, boolean, uuid, jsonb, integer, pgEnum, index } from "drizzle-orm/pg-core";
-import { relations } from "drizzle-orm";
+import { pgTable, text, timestamp, boolean, uuid, jsonb, integer, pgEnum, index, pgPolicy } from "drizzle-orm/pg-core";
+import { relations, sql } from "drizzle-orm";
+
+// --- Helpers for Supabase RLS ---
+// تعريف المتغيرات المساعدة يدوياً لأنها غير موجودة في المكتبة
+const authenticatedRole = "authenticated";
+const authUid = sql`auth.uid()`;
 
 // 0. Google Categories - الكاتيجوريز من Google (cached)
 export const googleCategories = pgTable("google_categories", {
-  name: text("name").primaryKey(), // e.g., "gcid:restaurant"
+  name: text("name").primaryKey(), 
   displayName: text("display_name").notNull(),
-  regionCode: text("region_code").notNull(), // AE, US, etc
-  languageCode: text("language_code").notNull(), // en, ar
+  regionCode: text("region_code").notNull(), 
+  languageCode: text("language_code").notNull(), 
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 }, (table) => {
   return {
     regionLangIdx: index("categories_region_lang_idx").on(table.regionCode, table.languageCode),
     displayNameIdx: index("categories_display_name_idx").on(table.displayName),
+    // السماح للجميع بالقراءة
+    allowPublicRead: pgPolicy("allow_public_read", { for: "select", to: "public", using: sql`true` }),
   };
 });
 
-// 1. Enums - تعريف الأنواع الثابتة
+// 1. Enums
 export const subscriptionTierEnum = pgEnum("subscription_tier", ["free", "pro", "agency"]);
 export const connectionStatusEnum = pgEnum("connection_status", ["connected", "disconnected", "expired"]);
 
 // 2. Profiles - المستخدمين
 export const profiles = pgTable("profiles", {
-  id: uuid("id").primaryKey().notNull(), // مرتبط بـ Supabase Auth ID
+  id: uuid("id").primaryKey().notNull(),
   email: text("email").notNull(),
   fullName: text("full_name"),
   avatarUrl: text("avatar_url"),
   subscriptionTier: subscriptionTierEnum("subscription_tier").default("free").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    // السياسات
+    selectOwn: pgPolicy("profiles_select_own", { for: "select", to: authenticatedRole, using: sql`auth.uid() = ${table.id}` }),
+    updateOwn: pgPolicy("profiles_update_own", { for: "update", to: authenticatedRole, using: sql`auth.uid() = ${table.id}` }),
+    insertOwn: pgPolicy("profiles_insert_own", { for: "insert", to: authenticatedRole, withCheck: sql`auth.uid() = ${table.id}` }),
+  }
 });
 
-// 3. Google Accounts - حسابات جوجل المربوطة
+// 3. Google Accounts
 export const googleAccounts = pgTable("google_accounts", {
   id: uuid("id").defaultRandom().primaryKey(),
   profileId: uuid("profile_id").references(() => profiles.id, { onDelete: "cascade" }).notNull(),
@@ -43,9 +57,17 @@ export const googleAccounts = pgTable("google_accounts", {
   status: connectionStatusEnum("status").default("connected").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    // السياسات
+    selectOwn: pgPolicy("google_accounts_select_own", { for: "select", to: authenticatedRole, using: sql`${table.profileId} = auth.uid()` }),
+    insertOwn: pgPolicy("google_accounts_insert_own", { for: "insert", to: authenticatedRole, withCheck: sql`${table.profileId} = auth.uid()` }),
+    updateOwn: pgPolicy("google_accounts_update_own", { for: "update", to: authenticatedRole, using: sql`${table.profileId} = auth.uid()` }),
+    deleteOwn: pgPolicy("google_accounts_delete_own", { for: "delete", to: authenticatedRole, using: sql`${table.profileId} = auth.uid()` }),
+  }
 });
 
-// 4. Locations - المواقع (الفروع)
+// 4. Locations
 export const locations = pgTable("locations", {
   id: uuid("id").defaultRandom().primaryKey(),
   accountId: uuid("account_id").references(() => googleAccounts.id, { onDelete: "cascade" }).notNull(),
@@ -54,20 +76,19 @@ export const locations = pgTable("locations", {
   storeCode: text("store_code"),
   address: jsonb("address"),
   primaryCategory: text("primary_category"),
-  primaryCategoryId: text("primary_category_id"), // Google category ID e.g., "gcid:restaurant"
-  additionalCategories: jsonb("additional_categories"), // Array of { displayName, categoryId }
+  primaryCategoryId: text("primary_category_id"),
+  additionalCategories: jsonb("additional_categories"),
   latitude: text("latitude"),
   longitude: text("longitude"),
   averageRating: text("average_rating"),
   totalReviewCount: integer("total_review_count").default(0),
   metadata: jsonb("metadata"),
-  // SEO Profile fields
   phone: text("phone"),
   websiteUrl: text("website_url"),
   regularHours: jsonb("regular_hours"),
   description: text("description"),
-  socialProfiles: jsonb("social_profiles"), // { facebook, instagram, linkedin, pinterest, tiktok, twitter, youtube }
-  serviceArea: jsonb("service_area"), // For Service Area Businesses
+  socialProfiles: jsonb("social_profiles"),
+  serviceArea: jsonb("service_area"),
   isSyncing: boolean("is_syncing").default(false),
   lastSyncAt: timestamp("last_sync_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -75,10 +96,32 @@ export const locations = pgTable("locations", {
   return {
     accountIdIdx: index("locations_account_id_idx").on(table.accountId),
     googleLocIdIdx: index("locations_google_id_idx").on(table.googleLocationId),
+    
+    // السياسات
+    selectOwn: pgPolicy("locations_select_own", { 
+      for: "select", 
+      to: authenticatedRole, 
+      using: sql`${table.accountId} IN (SELECT id FROM google_accounts WHERE profile_id = auth.uid())` 
+    }),
+    insertOwn: pgPolicy("locations_insert_own", { 
+      for: "insert", 
+      to: authenticatedRole, 
+      withCheck: sql`${table.accountId} IN (SELECT id FROM google_accounts WHERE profile_id = auth.uid())` 
+    }),
+    updateOwn: pgPolicy("locations_update_own", { 
+      for: "update", 
+      to: authenticatedRole, 
+      using: sql`${table.accountId} IN (SELECT id FROM google_accounts WHERE profile_id = auth.uid())` 
+    }),
+    deleteOwn: pgPolicy("locations_delete_own", { 
+      for: "delete", 
+      to: authenticatedRole, 
+      using: sql`${table.accountId} IN (SELECT id FROM google_accounts WHERE profile_id = auth.uid())` 
+    }),
   };
 });
 
-// 5. Reviews - المراجعات
+// 5. Reviews
 export const reviews = pgTable("reviews", {
   id: uuid("id").defaultRandom().primaryKey(),
   locationId: uuid("location_id").references(() => locations.id, { onDelete: "cascade" }).notNull(),
@@ -96,6 +139,44 @@ export const reviews = pgTable("reviews", {
     locationIdIdx: index("reviews_location_id_idx").on(table.locationId),
     starRatingIdx: index("reviews_star_rating_idx").on(table.starRating),
     isRepliedIdx: index("reviews_is_replied_idx").on(table.isReplied),
+
+    // السياسات
+    selectOwn: pgPolicy("reviews_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    insertOwn: pgPolicy("reviews_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    updateOwn: pgPolicy("reviews_update_own", {
+      for: "update",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    deleteOwn: pgPolicy("reviews_delete_own", {
+      for: "delete",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
   };
 });
 

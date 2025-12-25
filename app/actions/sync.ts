@@ -271,6 +271,14 @@ export async function syncLocationsAction(): Promise<SyncResult> {
           const fetchedLocations = (locationsResponse.data.locations || []) as GoogleLocation[];
           pageToken = locationsResponse.data.nextPageToken ?? undefined;
 
+          // Debug: Log first location's full data
+          if (fetchedLocations.length > 0) {
+            console.log("=== SYNC DEBUG: First location RAW data ===");
+            console.log("Categories:", JSON.stringify(fetchedLocations[0].categories, null, 2));
+            console.log("Has additionalCategories:", !!fetchedLocations[0].categories?.additionalCategories);
+            console.log("additionalCategories count:", fetchedLocations[0].categories?.additionalCategories?.length ?? 0);
+          }
+
           // 6. Upsert each location
           for (const loc of fetchedLocations) {
             if (!loc.name || !loc.title) continue;
@@ -285,11 +293,20 @@ export async function syncLocationsAction(): Promise<SyncResult> {
               .where(eq(locations.googleLocationId, googleLocationId))
               .limit(1);
 
+            // Extract category IDs
+            const primaryCategoryId = loc.categories?.primaryCategory?.name?.replace("categories/", "") ?? null;
+            const additionalCats = loc.categories?.additionalCategories?.map((cat: any) => ({
+              displayName: cat.displayName ?? "",
+              categoryId: cat.name?.replace("categories/", "") ?? "",
+            })) ?? null;
+
             const locationData = {
               locationName: loc.title,
               storeCode: loc.storeCode ?? null,
               address: loc.storefrontAddress ?? null,
               primaryCategory: loc.categories?.primaryCategory?.displayName ?? null,
+              primaryCategoryId,
+              additionalCategories: additionalCats,
               latitude: loc.latlng?.latitude?.toString() ?? null,
               longitude: loc.latlng?.longitude?.toString() ?? null,
               metadata: {

@@ -27,6 +27,20 @@ export interface GoogleLocation {
       displayName?: string | null;
       name?: string | null;
     } | null;
+    additionalCategories?: Array<{
+      displayName?: string | null;
+      name?: string | null;
+    }> | null;
+  } | null;
+  serviceArea?: {
+    businessType?: string | null;
+    places?: {
+      placeInfos?: Array<{
+        placeName?: string | null;
+        placeId?: string | null;
+      }> | null;
+    } | null;
+    regionCode?: string | null;
   } | null;
   metadata?: {
     duplicateLocation?: string | null;
