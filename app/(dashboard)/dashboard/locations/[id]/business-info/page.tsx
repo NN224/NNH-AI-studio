@@ -1033,25 +1033,59 @@ export default function BusinessInfoPage() {
                         )}
                       />
 
-                      {/* Additional Categories - Read Only Display */}
-                      {location.additionalCategories && location.additionalCategories.length > 0 && (
-                        <div className="col-span-full">
-                          <label className="text-xs text-zinc-400 mb-2 block">Additional Categories</label>
-                          <div className="flex flex-wrap gap-2">
-                            {location.additionalCategories.map((cat, index) => (
-                              <span 
-                                key={index}
-                                className="inline-flex items-center gap-1.5 rounded-full bg-zinc-800 border border-white/10 px-3 py-1.5 text-sm text-zinc-300"
-                              >
-                                {cat.displayName}
-                              </span>
-                            ))}
-                          </div>
-                          <p className="text-xs text-zinc-600 mt-2">
-                            Additional categories help customers find your business. Manage them in Google Business Profile.
-                          </p>
+                      {/* Additional Categories Section */}
+                      <div className="col-span-full">
+                        <div className="flex items-center justify-between mb-2">
+                          <label className="text-xs text-zinc-400">Additional Categories</label>
+                          {location.metadata?.mapsUri && (
+                            <a 
+                              href={location.metadata.mapsUri}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-xs text-orange-400/80 hover:text-orange-400 flex items-center gap-1 transition-colors"
+                            >
+                              <ExternalLink className="h-3 w-3" />
+                              Edit in Google
+                            </a>
+                          )}
                         </div>
-                      )}
+                        
+                        {location.additionalCategories && location.additionalCategories.length > 0 ? (
+                          <>
+                            <div className="flex flex-wrap gap-2">
+                              {location.additionalCategories.map((cat, index) => (
+                                <span 
+                                  key={index}
+                                  className="inline-flex items-center gap-1.5 rounded-full bg-zinc-800 border border-white/10 px-3 py-1.5 text-sm text-zinc-300"
+                                >
+                                  <Tag className="h-3 w-3 text-zinc-500" />
+                                  {cat.displayName}
+                                </span>
+                              ))}
+                            </div>
+                            <p className="text-xs text-zinc-600 mt-2">
+                              Additional categories help customers find your business in more searches.
+                            </p>
+                          </>
+                        ) : (
+                          <div className="rounded-lg border border-dashed border-zinc-700 bg-zinc-800/30 p-4">
+                            <p className="text-sm text-zinc-400">
+                              No additional categories set. Adding more categories can help customers find your business.
+                            </p>
+                            {location.metadata?.mapsUri && (
+                              <a 
+                                href={location.metadata.mapsUri}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 mt-2 text-sm text-orange-400/80 hover:text-orange-400 transition-colors"
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" />
+                                Add categories in Google Business Profile
+                              </a>
+                            )}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </TabsContent>

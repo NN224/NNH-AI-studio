@@ -40,6 +40,8 @@ export async function GET(
         locationName: locations.locationName,
         primaryCategory: locations.primaryCategory,
         primaryCategoryId: locations.primaryCategoryId,
+        additionalCategories: locations.additionalCategories,
+        serviceArea: locations.serviceArea,
         address: locations.address,
         phone: locations.phone,
         websiteUrl: locations.websiteUrl,
