@@ -136,6 +136,10 @@ interface LocationData {
   locationName: string;
   primaryCategory: string | null;
   primaryCategoryId: string | null;
+  additionalCategories: Array<{
+    displayName: string;
+    categoryId: string;
+  }> | null;
   address: {
     addressLines?: string[] | null;
     locality?: string | null;
@@ -1028,6 +1032,26 @@ export default function BusinessInfoPage() {
                           </FormItem>
                         )}
                       />
+
+                      {/* Additional Categories - Read Only Display */}
+                      {location.additionalCategories && location.additionalCategories.length > 0 && (
+                        <div className="col-span-full">
+                          <label className="text-xs text-zinc-400 mb-2 block">Additional Categories</label>
+                          <div className="flex flex-wrap gap-2">
+                            {location.additionalCategories.map((cat, index) => (
+                              <span 
+                                key={index}
+                                className="inline-flex items-center gap-1.5 rounded-full bg-zinc-800 border border-white/10 px-3 py-1.5 text-sm text-zinc-300"
+                              >
+                                {cat.displayName}
+                              </span>
+                            ))}
+                          </div>
+                          <p className="text-xs text-zinc-600 mt-2">
+                            Additional categories help customers find your business. Manage them in Google Business Profile.
+                          </p>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </TabsContent>

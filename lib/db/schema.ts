@@ -55,6 +55,7 @@ export const locations = pgTable("locations", {
   address: jsonb("address"),
   primaryCategory: text("primary_category"),
   primaryCategoryId: text("primary_category_id"), // Google category ID e.g., "gcid:restaurant"
+  additionalCategories: jsonb("additional_categories"), // Array of { displayName, categoryId }
   latitude: text("latitude"),
   longitude: text("longitude"),
   averageRating: text("average_rating"),
@@ -66,6 +67,7 @@ export const locations = pgTable("locations", {
   regularHours: jsonb("regular_hours"),
   description: text("description"),
   socialProfiles: jsonb("social_profiles"), // { facebook, instagram, linkedin, pinterest, tiktok, twitter, youtube }
+  serviceArea: jsonb("service_area"), // For Service Area Businesses
   isSyncing: boolean("is_syncing").default(false),
   lastSyncAt: timestamp("last_sync_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),

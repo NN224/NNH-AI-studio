@@ -7,6 +7,11 @@ import { googleAccounts, locations } from "@/lib/db/schema";
 import { getOAuth2Client } from "@/lib/google/auth";
 
 // Types for Google My Business API responses
+interface GoogleCategory {
+  displayName?: string | null;
+  name?: string | null; // e.g., "categories/gcid:night_club"
+}
+
 interface GoogleLocation {
   name?: string | null;
   storeCode?: string | null;
@@ -18,9 +23,21 @@ interface GoogleLocation {
     postalCode?: string | null;
     regionCode?: string | null;
   } | null;
-  primaryCategory?: {
-    displayName?: string | null;
+  categories?: {
+    primaryCategory?: GoogleCategory | null;
+    additionalCategories?: GoogleCategory[] | null;
   } | null;
+  serviceArea?: {
+    businessType?: string | null;
+    places?: {
+      placeInfos?: Array<{
+        placeName?: string | null;
+        placeId?: string | null;
+      }> | null;
+    } | null;
+    regionCode?: string | null;
+  } | null;
+  primaryCategory?: GoogleCategory | null; // Legacy field
   latlng?: {
     latitude?: number | null;
     longitude?: number | null;
@@ -200,7 +217,7 @@ export const syncLocations = inngest.createFunction(
                 parent: accountName,
                 pageSize: 100,
                 pageToken,
-                readMask: "name,storeCode,title,storefrontAddress,primaryCategory,latlng,metadata,phoneNumbers,websiteUri,regularHours,profile",
+                readMask: "name,storeCode,title,storefrontAddress,categories,serviceArea,latlng,metadata,phoneNumbers,websiteUri,regularHours,profile",
               });
 
               const data = response.data as ListLocationsResponse;
@@ -220,13 +237,26 @@ export const syncLocations = inngest.createFunction(
                   .where(eq(locations.googleLocationId, googleLocationId))
                   .limit(1);
 
+                // Extract primary category from categories object or legacy field
+                const primaryCat = loc.categories?.primaryCategory ?? loc.primaryCategory;
+                const primaryCategoryId = primaryCat?.name?.replace("categories/", "") ?? null;
+                
+                // Extract additional categories
+                const additionalCats = loc.categories?.additionalCategories?.map(cat => ({
+                  displayName: cat.displayName ?? "",
+                  categoryId: cat.name?.replace("categories/", "") ?? "",
+                })) ?? null;
+
                 const locationData = {
                   accountId: account.id,
                   googleLocationId,
                   locationName: loc.title ?? "Unnamed Location",
                   storeCode: loc.storeCode ?? null,
                   address: loc.storefrontAddress ?? null,
-                  primaryCategory: loc.primaryCategory?.displayName ?? null,
+                  primaryCategory: primaryCat?.displayName ?? null,
+                  primaryCategoryId,
+                  additionalCategories: additionalCats,
+                  serviceArea: loc.serviceArea ?? null,
                   latitude: loc.latlng?.latitude?.toString() ?? null,
                   longitude: loc.latlng?.longitude?.toString() ?? null,
                   metadata: loc.metadata ?? null,
