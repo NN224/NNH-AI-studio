@@ -399,6 +399,7 @@ export async function syncReviewsAction(locationId?: string): Promise<SyncResult
     const googleAccount = await db
       .select({
         id: googleAccounts.id,
+        googleAccountId: googleAccounts.googleAccountId,
         accessToken: googleAccounts.accessToken,
         refreshToken: googleAccounts.refreshToken,
         tokenExpiresAt: googleAccounts.tokenExpiresAt,
@@ -487,13 +488,27 @@ export async function syncReviewsAction(locationId?: string): Promise<SyncResult
           .set({ isSyncing: true })
           .where(eq(locations.id, loc.id));
 
+        // Construct proper parent ID for Google My Business API v4
+        // Format: accounts/{accountId}/locations/{locationId}
+        let accountName = account.googleAccountId;
+        // If the ID doesn't start with "accounts/", prepend it
+        if (!accountName.startsWith("accounts/")) {
+          accountName = `accounts/${accountName}`;
+        }
+
+        // Combine account and location to form the complete parent path
+        const validParent = `${accountName}/${loc.googleLocationId}`;
+
+        // Debug log to verify the parent format
+        console.log(`Fetching reviews for parent: ${validParent}`);
+
         let pageToken: string | undefined;
 
         do {
           await delay(500); // Rate limit protection
 
           const reviewsResponse = await mybusiness.accounts.locations.reviews.list({
-            parent: loc.googleLocationId,
+            parent: validParent,
             pageSize: 50,
             pageToken,
           });
