@@ -39,6 +39,23 @@ interface GoogleLocation {
   metadata?: {
     mapsUri?: string | null;
   } | null;
+  // New SEO fields
+  phoneNumbers?: {
+    primaryPhone?: string | null;
+    additionalPhones?: string[] | null;
+  } | null;
+  websiteUri?: string | null;
+  regularHours?: {
+    periods?: Array<{
+      openDay?: string | null;
+      openTime?: { hours?: number; minutes?: number } | null;
+      closeDay?: string | null;
+      closeTime?: { hours?: number; minutes?: number } | null;
+    }> | null;
+  } | null;
+  profile?: {
+    description?: string | null;
+  } | null;
 }
 
 interface GoogleAccount {
@@ -312,7 +329,7 @@ export async function syncLocationsAction(): Promise<SyncResult> {
         const locationsResponse =
           await mybusinessbusinessinformation.accounts.locations.list({
             parent: gmbAccount.name,
-            readMask: "name,title,storeCode,storefrontAddress,categories,latlng,metadata",
+            readMask: "name,title,storeCode,storefrontAddress,categories,latlng,metadata,phoneNumbers,websiteUri,regularHours,profile",
           });
 
         const fetchedLocations = (locationsResponse.data.locations || []) as GoogleLocation[];
@@ -331,6 +348,12 @@ export async function syncLocationsAction(): Promise<SyncResult> {
                 regionCode: loc.storefrontAddress.regionCode,
               }
             : null;
+
+          // Extract new SEO fields
+          const phone = loc.phoneNumbers?.primaryPhone ?? null;
+          const websiteUrl = loc.websiteUri ?? null;
+          const regularHours = loc.regularHours ?? null;
+          const description = loc.profile?.description ?? null;
 
           // Fetch media (logo & cover) for this location
           const { logoUrl, coverUrl } = await fetchLocationMedia(
@@ -374,6 +397,10 @@ export async function syncLocationsAction(): Promise<SyncResult> {
                 latitude: loc.latlng?.latitude?.toString() ?? null,
                 longitude: loc.latlng?.longitude?.toString() ?? null,
                 metadata: enhancedMetadata,
+                phone,
+                websiteUrl,
+                regularHours,
+                description,
                 lastSyncAt: new Date(),
               })
               .where(eq(locations.googleLocationId, googleLocationId));
@@ -389,6 +416,10 @@ export async function syncLocationsAction(): Promise<SyncResult> {
               latitude: loc.latlng?.latitude?.toString() ?? null,
               longitude: loc.latlng?.longitude?.toString() ?? null,
               metadata: enhancedMetadata,
+              phone,
+              websiteUrl,
+              regularHours,
+              description,
               lastSyncAt: new Date(),
             });
           }
@@ -621,5 +652,226 @@ export async function getOrSyncLocationsAction() {
       error: "Failed to fetch locations",
       errorCode: "SYNC_ERROR" as const,
     };
+  }
+}
+
+/**
+ * Update location data (phone, website, hours, description)
+ */
+interface UpdateLocationData {
+  phone?: string | null;
+  websiteUrl?: string | null;
+  regularHours?: {
+    periods?: Array<{
+      openDay?: string | null;
+      openTime?: { hours?: number; minutes?: number } | null;
+      closeDay?: string | null;
+      closeTime?: { hours?: number; minutes?: number } | null;
+    }> | null;
+  } | null;
+  description?: string | null;
+}
+
+export async function updateLocationAction(
+  locationId: string,
+  data: UpdateLocationData
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    // 1. Verify user is authenticated
+    const supabase = createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return { success: false, error: "Not authenticated" };
+    }
+
+    // 2. Get user's Google account
+    const googleAccount = await db
+      .select({ id: googleAccounts.id })
+      .from(googleAccounts)
+      .where(eq(googleAccounts.profileId, user.id))
+      .limit(1);
+
+    if (googleAccount.length === 0) {
+      return { success: false, error: "No Google account connected" };
+    }
+
+    // 3. Verify user owns this location
+    const location = await db
+      .select({ id: locations.id, accountId: locations.accountId })
+      .from(locations)
+      .where(eq(locations.id, locationId))
+      .limit(1);
+
+    if (location.length === 0) {
+      return { success: false, error: "Location not found" };
+    }
+
+    if (location[0].accountId !== googleAccount[0].id) {
+      return { success: false, error: "You don't have permission to update this location" };
+    }
+
+    // 4. Update the location
+    await db
+      .update(locations)
+      .set({
+        phone: data.phone,
+        websiteUrl: data.websiteUrl,
+        regularHours: data.regularHours,
+        description: data.description,
+      })
+      .where(eq(locations.id, locationId));
+
+    // 5. Revalidate the dashboard
+    revalidatePath("/dashboard/locations");
+    revalidatePath("/dashboard");
+
+    return { success: true };
+  } catch (error) {
+    console.error("Update location error:", error);
+    return { success: false, error: "Failed to update location" };
+  }
+}
+
+/**
+ * Sync local changes to Google Business Profile
+ * This pushes our local DB changes to the actual Google listing
+ */
+export async function syncToGoogleAction(
+  locationId: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    // 1. Verify user is authenticated
+    const supabase = createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return { success: false, error: "Not authenticated" };
+    }
+
+    // 2. Get user's Google account with tokens
+    const googleAccount = await db
+      .select()
+      .from(googleAccounts)
+      .where(eq(googleAccounts.profileId, user.id))
+      .limit(1);
+
+    if (googleAccount.length === 0) {
+      return { success: false, error: "No Google account connected" };
+    }
+
+    const account = googleAccount[0];
+
+    // 3. Get the location data
+    const locationData = await db
+      .select()
+      .from(locations)
+      .where(eq(locations.id, locationId))
+      .limit(1);
+
+    if (locationData.length === 0) {
+      return { success: false, error: "Location not found" };
+    }
+
+    const loc = locationData[0];
+
+    // Verify ownership
+    if (loc.accountId !== account.id) {
+      return { success: false, error: "You don't have permission to sync this location" };
+    }
+
+    // 4. Get valid access token
+    let accessToken = account.accessToken;
+    
+    if (account.refreshToken) {
+      const newToken = await refreshAccessToken(account.id, account.refreshToken);
+      if (newToken) {
+        accessToken = newToken;
+      }
+    }
+
+    if (!accessToken) {
+      return { success: false, error: "Invalid access token" };
+    }
+
+    // 5. Build the update payload for Google API
+    const updatePayload: Record<string, unknown> = {};
+    const updateMaskFields: string[] = [];
+
+    // Phone numbers
+    if (loc.phone) {
+      updatePayload.phoneNumbers = {
+        primaryPhone: loc.phone,
+      };
+      updateMaskFields.push("phoneNumbers");
+    }
+
+    // Website
+    if (loc.websiteUrl) {
+      updatePayload.websiteUri = loc.websiteUrl;
+      updateMaskFields.push("websiteUri");
+    }
+
+    // Regular hours
+    if (loc.regularHours) {
+      updatePayload.regularHours = loc.regularHours;
+      updateMaskFields.push("regularHours");
+    }
+
+    // Description (profile)
+    if (loc.description) {
+      updatePayload.profile = {
+        description: loc.description,
+      };
+      updateMaskFields.push("profile.description");
+    }
+
+    if (updateMaskFields.length === 0) {
+      return { success: false, error: "No changes to sync" };
+    }
+
+    // 6. Call Google API to update the location
+    // Format: PATCH https://mybusinessbusinessinformation.googleapis.com/v1/locations/{locationId}
+    const googleLocationId = loc.googleLocationId; // e.g., "locations/3408342999417754239"
+    const apiUrl = `https://mybusinessbusinessinformation.googleapis.com/v1/${googleLocationId}?updateMask=${updateMaskFields.join(",")}`;
+
+    const response = await fetch(apiUrl, {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(updatePayload),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      console.error("Google API error:", errorData);
+      return { 
+        success: false, 
+        error: errorData.error?.message || `Google API error: ${response.status}` 
+      };
+    }
+
+    // 7. Update last sync time
+    await db
+      .update(locations)
+      .set({ lastSyncAt: new Date() })
+      .where(eq(locations.id, locationId));
+
+    // 8. Revalidate
+    revalidatePath("/dashboard/locations");
+    revalidatePath(`/dashboard/locations/${locationId}`);
+
+    return { success: true };
+  } catch (error) {
+    console.error("Sync to Google error:", error);
+    return { success: false, error: "Failed to sync to Google" };
   }
 }

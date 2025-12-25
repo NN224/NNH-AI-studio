@@ -1,7 +1,8 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { MapPin, Star, MessageSquare, ExternalLink, MoreHorizontal } from "lucide-react";
+import { MapPin, Star, MessageSquare, ExternalLink, MoreHorizontal, Settings2 } from "lucide-react";
+import { calculateProfileStrength } from "@/lib/seo/profile-score";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -38,6 +39,10 @@ export interface LocationData {
   isSyncing: boolean | null;
   pendingReviewsCount?: number;
   metadata?: Metadata | null;
+  // For profile score calculation
+  phone?: string | null;
+  websiteUrl?: string | null;
+  regularHours?: { periods?: unknown[] | null } | null;
 }
 
 interface LocationCardProps {
@@ -111,6 +116,10 @@ export function LocationCard({ location, index }: LocationCardProps) {
   // Get images from metadata
   const logoUrl = location.metadata?.logoUrl;
   const coverUrl = location.metadata?.coverUrl;
+  
+  // Calculate profile strength score
+  const profileScore = calculateProfileStrength(location);
+  const needsAttention = profileScore.score < 70;
 
   return (
     <motion.div
@@ -193,46 +202,93 @@ export function LocationCard({ location, index }: LocationCardProps) {
           </div>
         </div>
 
-        {/* Stats */}
-        <div className="flex items-center gap-1.5">
-          <div className="flex items-center gap-1 rounded-md bg-white/[0.03] px-2 py-1">
-            <Star
-              className={`h-3 w-3 ${rating ? "fill-amber-400 text-amber-400" : "text-zinc-600"}`}
-            />
-            <span className="text-xs font-medium text-white">
-              {rating ?? "—"}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1 rounded-md bg-white/[0.03] px-2 py-1">
-            <MessageSquare className="h-3 w-3 text-zinc-500" />
-            <span className="text-xs text-zinc-400">
-              {location.totalReviewCount ?? 0}
-            </span>
-          </div>
-
-          {(location.pendingReviewsCount ?? 0) > 0 && (
-            <div className="flex items-center rounded-md bg-orange-500/10 px-2 py-1">
-              <span className="text-[11px] font-medium text-orange-400">
-                {location.pendingReviewsCount} pending
+        {/* Stats Row */}
+        <div className="flex items-center justify-between gap-2">
+          {/* Left: Rating & Reviews */}
+          <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1 rounded-md bg-white/[0.03] px-2 py-1">
+              <Star
+                className={`h-3 w-3 ${rating ? "fill-amber-400 text-amber-400" : "text-zinc-600"}`}
+              />
+              <span className="text-xs font-medium text-white">
+                {rating ?? "—"}
               </span>
             </div>
-          )}
+
+            <div className="flex items-center gap-1 rounded-md bg-white/[0.03] px-2 py-1">
+              <MessageSquare className="h-3 w-3 text-zinc-500" />
+              <span className="text-xs text-zinc-400">
+                {location.totalReviewCount ?? 0}
+              </span>
+            </div>
+
+            {(location.pendingReviewsCount ?? 0) > 0 && (
+              <div className="flex items-center rounded-md bg-orange-500/10 px-2 py-1">
+                <span className="text-[11px] font-medium text-orange-400">
+                  {location.pendingReviewsCount} pending
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* Right: Profile Strength Badge - Clickable */}
+          <Link 
+            href={`/dashboard/locations/${location.id}/business-info`}
+            className={`
+              flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium
+              transition-all duration-200 hover:scale-105
+              ${profileScore.score >= 85 
+                ? "bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20" 
+                : profileScore.score >= 70 
+                  ? "bg-green-500/10 text-green-400 hover:bg-green-500/20"
+                  : profileScore.score >= 50 
+                    ? "bg-yellow-500/10 text-yellow-400 hover:bg-yellow-500/20"
+                    : "bg-red-500/10 text-red-400 hover:bg-red-500/20"
+              }
+            `}
+            title="Click to improve profile"
+          >
+            <span>{profileScore.score}%</span>
+            <span className="opacity-70">·</span>
+            <span>{profileScore.status.label}</span>
+          </Link>
         </div>
 
         {/* Actions */}
         <div className="flex items-center justify-between border-t border-white/[0.04] pt-3">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="-ml-2 h-8 gap-1.5 px-2 text-xs font-medium text-primary/90 transition-colors hover:bg-primary/[0.08] hover:text-primary"
-            asChild
-          >
-            <Link href={`/dashboard/reviews?location=${location.id}`}>
-              <MessageSquare className="h-3.5 w-3.5" />
-              Manage Reviews
-            </Link>
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="-ml-2 h-8 gap-1.5 px-2 text-xs font-medium text-primary/90 transition-colors hover:bg-primary/[0.08] hover:text-primary"
+              asChild
+            >
+              <Link href={`/dashboard/reviews?location=${location.id}`}>
+                <MessageSquare className="h-3.5 w-3.5" />
+                Reviews
+              </Link>
+            </Button>
+
+            {/* Edit Info Button - prominent when score is low */}
+            <Button
+              variant="ghost"
+              size="sm"
+              className={`relative h-8 gap-1.5 px-2 text-xs font-medium transition-colors ${
+                needsAttention 
+                  ? "text-orange-400 hover:bg-orange-500/10 hover:text-orange-300" 
+                  : "text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-300"
+              }`}
+              asChild
+            >
+              <Link href={`/dashboard/locations/${location.id}/business-info`}>
+                <Settings2 className="h-3.5 w-3.5" />
+                Edit Info
+                {needsAttention && (
+                  <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-orange-500 animate-pulse" />
+                )}
+              </Link>
+            </Button>
+          </div>
 
           <div className="flex items-center gap-0.5 opacity-0 transition-all duration-200 group-hover:opacity-100">
             {location.metadata?.mapsUri && (

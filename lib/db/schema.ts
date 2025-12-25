@@ -44,6 +44,11 @@ export const locations = pgTable("locations", {
   averageRating: text("average_rating"),
   totalReviewCount: integer("total_review_count").default(0),
   metadata: jsonb("metadata"),
+  // SEO Profile fields
+  phone: text("phone"),
+  websiteUrl: text("website_url"),
+  regularHours: jsonb("regular_hours"),
+  description: text("description"),
   isSyncing: boolean("is_syncing").default(false),
   lastSyncAt: timestamp("last_sync_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
