@@ -596,6 +596,9 @@ export async function getOrSyncLocationsAction() {
         lastSyncAt: locations.lastSyncAt,
         isSyncing: locations.isSyncing,
         metadata: locations.metadata,
+        phone: locations.phone,
+        websiteUrl: locations.websiteUrl,
+        regularHours: locations.regularHours,
       })
       .from(locations)
       .where(eq(locations.accountId, account.id))
@@ -621,6 +624,9 @@ export async function getOrSyncLocationsAction() {
             lastSyncAt: locations.lastSyncAt,
             isSyncing: locations.isSyncing,
             metadata: locations.metadata,
+            phone: locations.phone,
+            websiteUrl: locations.websiteUrl,
+            regularHours: locations.regularHours,
           })
           .from(locations)
           .where(eq(locations.accountId, account.id))
@@ -643,6 +649,14 @@ export async function getOrSyncLocationsAction() {
         placeId?: string | null;
         logoUrl?: string | null;
         coverUrl?: string | null;
+      } | null,
+      regularHours: loc.regularHours as {
+        periods?: Array<{
+          openDay: string;
+          closeDay: string;
+          openTime?: { hours?: number; minutes?: number };
+          closeTime?: { hours?: number; minutes?: number };
+        }> | null;
       } | null,
       pendingReviewsCount: 0, // TODO: Calculate from reviews table
     }));

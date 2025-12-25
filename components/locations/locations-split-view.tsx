@@ -1,18 +1,236 @@
 "use client";
 
 import { useState, useMemo, useCallback } from "react";
-import { Search, MapPin, List, Map as MapIcon } from "lucide-react";
+import { motion } from "framer-motion";
+import { Search, MapPin, List, Map as MapIcon, Star, MessageSquare, Phone, Globe, Clock, ExternalLink, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { LocationCard, type LocationData } from "./location-card";
 import { LocationsMap } from "./locations-map";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { calculateProfileStrength } from "@/lib/seo/profile-score";
+import Link from "next/link";
+import Image from "next/image";
 
 interface LocationsSplitViewProps {
   locations: LocationData[];
   searchQuery: string;
   onSearchChange: (query: string) => void;
+}
+
+// Get Open/Closed status
+function getOpenStatus(regularHours: any): { isOpen: boolean; text: string } | null {
+  if (!regularHours?.periods?.length) return null;
+
+  const now = new Date();
+  const days = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+  const today = days[now.getDay()];
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+  const todayPeriods = regularHours.periods.filter((p: any) => p.openDay === today);
+  if (todayPeriods.length === 0) return { isOpen: false, text: "Closed today" };
+
+  for (const period of todayPeriods) {
+    const openHours = period.openTime?.hours ?? 0;
+    const openMinutes = period.openTime?.minutes ?? 0;
+    const closeHours = period.closeTime?.hours ?? 24;
+    const closeMinutes = period.closeTime?.minutes ?? 0;
+    
+    const openTime = openHours * 60 + openMinutes;
+    const closeTime = closeHours * 60 + closeMinutes;
+
+    if (openHours === 0 && closeHours === 24) {
+      return { isOpen: true, text: "Open 24h" };
+    }
+
+    if (currentMinutes >= openTime && currentMinutes < closeTime) {
+      const closeFormatted = `${closeHours > 12 ? closeHours - 12 : closeHours}:${closeMinutes.toString().padStart(2, '0')} ${closeHours >= 12 ? 'PM' : 'AM'}`;
+      return { isOpen: true, text: `Closes ${closeFormatted}` };
+    }
+  }
+
+  return { isOpen: false, text: "Closed" };
+}
+
+function formatAddress(address: any): string {
+  if (!address) return "No address";
+  const parts: string[] = [];
+  if (address.addressLines?.[0]) parts.push(address.addressLines[0]);
+  if (address.locality) parts.push(address.locality);
+  return parts.length > 0 ? parts.join(", ") : "No address";
+}
+
+// Expanded Location Card for Split View
+function LocationDetailCard({ location }: { location: LocationData }) {
+  const rating = location.averageRating ? parseFloat(location.averageRating) : 0;
+  const profileScore = calculateProfileStrength(location as any);
+  const openStatus = getOpenStatus(location.regularHours);
+
+  const getScoreColor = (score: number) => {
+    if (score >= 85) return "text-emerald-400 bg-emerald-500/10";
+    if (score >= 70) return "text-green-400 bg-green-500/10";
+    if (score >= 50) return "text-yellow-400 bg-yellow-500/10";
+    return "text-red-400 bg-red-500/10";
+  };
+
+  const getScoreLabel = (score: number) => {
+    if (score >= 85) return "Excellent";
+    if (score >= 70) return "Good";
+    if (score >= 50) return "Fair";
+    return "Needs Work";
+  };
+
+  const getRatingColor = (r: number) => {
+    if (r >= 4.5) return "text-emerald-400";
+    if (r >= 4.0) return "text-green-400";
+    if (r >= 3.5) return "text-yellow-400";
+    return "text-red-400";
+  };
+
+  return (
+    <Link href={`/dashboard/locations/${location.id}/business-info`} className="block h-full">
+      <div className="h-full rounded-xl border border-white/10 bg-zinc-900/80 overflow-hidden hover:border-primary/50 transition-all duration-300 flex flex-col">
+        {/* Cover Image */}
+        <div className="relative h-32 bg-gradient-to-br from-zinc-800 to-zinc-900 flex-shrink-0">
+          {location.metadata?.coverUrl ? (
+            <Image
+              src={location.metadata.coverUrl}
+              alt={location.locationName}
+              fill
+              className="object-cover"
+            />
+          ) : (
+            <div className="absolute inset-0 bg-gradient-to-br from-primary/20 to-primary/5" />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-zinc-900 via-transparent to-transparent" />
+          
+          {/* Logo */}
+          <div className="absolute -bottom-8 left-4">
+            <div className="w-16 h-16 rounded-xl border-2 border-zinc-800 bg-zinc-900 overflow-hidden shadow-xl">
+              {location.metadata?.logoUrl ? (
+                <Image
+                  src={location.metadata.logoUrl}
+                  alt={location.locationName}
+                  width={64}
+                  height={64}
+                  className="object-cover w-full h-full"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/30 to-primary/10 text-2xl font-bold text-primary">
+                  {location.locationName.charAt(0)}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Score Badge */}
+          <div className={cn("absolute top-3 right-3 px-2.5 py-1 rounded-full text-xs font-semibold", getScoreColor(profileScore.score))}>
+            {getScoreLabel(profileScore.score)}
+          </div>
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 p-4 pt-10 flex flex-col">
+          {/* Title & Category */}
+          <div className="mb-3">
+            <h3 className="font-semibold text-white text-base leading-tight line-clamp-2 mb-1">
+              {location.locationName}
+            </h3>
+            {location.primaryCategory && (
+              <span className="text-xs text-zinc-500">{location.primaryCategory}</span>
+            )}
+          </div>
+
+          {/* Rating & Reviews */}
+          <div className="flex items-center gap-4 mb-3">
+            <div className="flex items-center gap-1.5">
+              <Star className={cn("h-4 w-4 fill-current", getRatingColor(rating))} />
+              <span className={cn("font-semibold", getRatingColor(rating))}>
+                {rating > 0 ? rating.toFixed(1) : "—"}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 text-zinc-400">
+              <MessageSquare className="h-3.5 w-3.5" />
+              <span className="text-sm">{location.totalReviewCount ?? 0} reviews</span>
+            </div>
+          </div>
+
+          {/* Address */}
+          <div className="flex items-start gap-2 mb-3 text-zinc-400">
+            <MapPin className="h-4 w-4 flex-shrink-0 mt-0.5" />
+            <span className="text-sm line-clamp-2">{formatAddress(location.address)}</span>
+          </div>
+
+          {/* Open Status */}
+          {openStatus && (
+            <div className="flex items-center gap-2 mb-3">
+              <Clock className="h-4 w-4 text-zinc-500" />
+              <div className="flex items-center gap-2">
+                <span className={cn(
+                  "w-2 h-2 rounded-full",
+                  openStatus.isOpen ? "bg-emerald-500 animate-pulse" : "bg-red-500"
+                )} />
+                <span className={cn(
+                  "text-sm font-medium",
+                  openStatus.isOpen ? "text-emerald-400" : "text-red-400"
+                )}>
+                  {openStatus.text}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Contact Info */}
+          <div className="space-y-2 mb-4">
+            {location.phone && (
+              <div className="flex items-center gap-2 text-zinc-400">
+                <Phone className="h-3.5 w-3.5" />
+                <span className="text-sm">{location.phone}</span>
+              </div>
+            )}
+            {location.websiteUrl && (
+              <div className="flex items-center gap-2 text-zinc-400">
+                <Globe className="h-3.5 w-3.5" />
+                <span className="text-sm truncate">{location.websiteUrl.replace(/^https?:\/\//, '').split('/')[0]}</span>
+              </div>
+            )}
+          </div>
+
+          {/* Profile Completion */}
+          <div className="mt-auto">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs text-zinc-500">Profile Completion</span>
+              <span className={cn("text-xs font-semibold", getScoreColor(profileScore.score).split(' ')[0])}>
+                {profileScore.score}%
+              </span>
+            </div>
+            <div className="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+              <motion.div
+                initial={{ width: 0 }}
+                animate={{ width: `${profileScore.score}%` }}
+                transition={{ duration: 0.8, ease: "easeOut" }}
+                className={cn(
+                  "h-full rounded-full",
+                  profileScore.score >= 85 ? "bg-emerald-500" :
+                  profileScore.score >= 70 ? "bg-green-500" :
+                  profileScore.score >= 50 ? "bg-yellow-500" : "bg-red-500"
+                )}
+              />
+            </div>
+          </div>
+
+          {/* Action Button */}
+          <div className="mt-4 pt-3 border-t border-white/5">
+            <div className="flex items-center justify-between text-primary text-sm font-medium group-hover:translate-x-1 transition-transform">
+              <span>Edit Business Info</span>
+              <ChevronRight className="h-4 w-4" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </Link>
+  );
 }
 
 export function LocationsSplitView({ 
@@ -24,7 +242,6 @@ export function LocationsSplitView({
   const [hoveredLocationId, setHoveredLocationId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"split" | "list" | "map">("split");
 
-  // Filter locations based on search
   const filteredLocations = useMemo(() => {
     if (!searchQuery.trim()) return locations;
     const query = searchQuery.toLowerCase();
@@ -36,7 +253,6 @@ export function LocationsSplitView({
     );
   }, [locations, searchQuery]);
 
-  // Stable callbacks
   const handleLocationSelect = useCallback((locationId: string | null) => {
     setSelectedLocationId(locationId);
     if (locationId) {
@@ -52,11 +268,13 @@ export function LocationsSplitView({
   const showCards = viewMode === "split" || viewMode === "list";
   const showMap = viewMode === "split" || viewMode === "map";
 
+  // For split view, get the first location to show detailed card
+  const selectedLocation = filteredLocations.find(l => l.id === selectedLocationId) || filteredLocations[0];
+
   return (
     <div className="flex flex-col h-full">
       {/* Toolbar */}
       <div className="flex-shrink-0 flex items-center justify-between gap-4 mb-4">
-        {/* Search */}
         <div className="relative max-w-sm flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
           <Input
@@ -68,7 +286,6 @@ export function LocationsSplitView({
           />
         </div>
 
-        {/* View Toggle */}
         <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-zinc-900/50 p-1">
           <Button
             variant="ghost"
@@ -120,62 +337,61 @@ export function LocationsSplitView({
 
       {/* Content */}
       <div className="flex-1 flex gap-4 overflow-hidden min-h-0">
-        {/* Cards List - Always rendered, hidden with CSS */}
-        <div 
-          className={cn(
-            "flex-shrink-0 overflow-hidden transition-all duration-300",
-            showCards ? "opacity-100" : "opacity-0 w-0 pointer-events-none",
-            viewMode === "split" ? "w-[400px]" : viewMode === "list" ? "w-full" : "w-0"
-          )}
-        >
-          <ScrollArea className="h-full pr-3">
-            <div className={cn(
-              "pb-4",
-              viewMode === "split" 
-                ? "space-y-3" 
-                : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
-            )}>
-              {filteredLocations.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-12 text-center">
-                  <MapPin className="h-12 w-12 text-zinc-600 mb-4" />
-                  <h3 className="text-lg font-semibold text-white mb-2">No Results Found</h3>
-                  <p className="text-sm text-zinc-400 mb-4">
-                    No locations match &quot;{searchQuery}&quot;
-                  </p>
-                  <Button
-                    variant="outline"
-                    onClick={() => onSearchChange("")}
-                    className="border-white/10 text-zinc-300 hover:bg-white/5"
-                  >
-                    Clear Search
-                  </Button>
-                </div>
-              ) : (
-                filteredLocations.map((location, index) => (
-                  <div
-                    key={location.id}
-                    id={`location-card-${location.id}`}
-                    onMouseEnter={() => handleLocationHover(location.id)}
-                    onMouseLeave={() => handleLocationHover(null)}
-                    className={cn(
-                      "transition-all duration-200 rounded-xl",
-                      selectedLocationId === location.id && "ring-2 ring-primary ring-offset-2 ring-offset-zinc-950",
-                      hoveredLocationId === location.id && selectedLocationId !== location.id && "ring-1 ring-primary/50 ring-offset-1 ring-offset-zinc-950"
-                    )}
-                  >
-                    <LocationCard location={location} index={index} />
-                  </div>
-                ))
-              )}
-            </div>
-          </ScrollArea>
-        </div>
+        {/* Split View - Detail Card */}
+        {viewMode === "split" && selectedLocation && (
+          <div className="w-[320px] flex-shrink-0">
+            <LocationDetailCard location={selectedLocation} />
+          </div>
+        )}
 
-        {/* Map - Always rendered, hidden with CSS */}
+        {/* List View - Grid of Cards */}
+        {viewMode === "list" && (
+          <div className="flex-1 overflow-hidden">
+            <ScrollArea className="h-full pr-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 pb-4">
+                {filteredLocations.length === 0 ? (
+                  <div className="col-span-full flex flex-col items-center justify-center py-12 text-center">
+                    <MapPin className="h-12 w-12 text-zinc-600 mb-4" />
+                    <h3 className="text-lg font-semibold text-white mb-2">No Results Found</h3>
+                    <p className="text-sm text-zinc-400 mb-4">
+                      No locations match &quot;{searchQuery}&quot;
+                    </p>
+                    <Button
+                      variant="outline"
+                      onClick={() => onSearchChange("")}
+                      className="border-white/10 text-zinc-300 hover:bg-white/5"
+                    >
+                      Clear Search
+                    </Button>
+                  </div>
+                ) : (
+                  filteredLocations.map((location, index) => (
+                    <div
+                      key={location.id}
+                      id={`location-card-${location.id}`}
+                      onMouseEnter={() => handleLocationHover(location.id)}
+                      onMouseLeave={() => handleLocationHover(null)}
+                      className={cn(
+                        "transition-all duration-200 rounded-xl",
+                        selectedLocationId === location.id && "ring-2 ring-primary ring-offset-2 ring-offset-zinc-950"
+                      )}
+                    >
+                      <LocationCard location={location} index={index} />
+                    </div>
+                  ))
+                )}
+              </div>
+            </ScrollArea>
+          </div>
+        )}
+
+        {/* Map */}
         <div 
           className={cn(
             "flex-1 min-w-0 transition-all duration-300",
-            showMap && filteredLocations.length > 0 ? "opacity-100" : "opacity-0 pointer-events-none absolute -left-[9999px]"
+            (viewMode === "split" || viewMode === "map") && filteredLocations.length > 0 
+              ? "opacity-100" 
+              : "opacity-0 pointer-events-none absolute -left-[9999px]"
           )}
         >
           <LocationsMap
