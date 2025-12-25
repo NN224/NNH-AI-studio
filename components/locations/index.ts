@@ -1,6 +1,8 @@
 export { LocationCard, type LocationData } from "./location-card";
 export { LocationsGrid } from "./locations-grid";
 export { LocationsContainer } from "./locations-container";
+export { LocationsSplitView } from "./locations-split-view";
+export { LocationsMap } from "./locations-map";
 export { LocationsSkeleton } from "./locations-skeleton";
 export { EmptyLocationsState } from "./empty-state";
 export { HoursEditor, HoursDisplay } from "./hours-editor";

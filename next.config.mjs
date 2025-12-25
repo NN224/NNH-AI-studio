@@ -1,13 +1,7 @@
 import createNextIntlPlugin from 'next-intl/plugin';
-import withBundleAnalyzer from '@next/bundle-analyzer';
 
 // 1. إعداد إضافة تعدد اللغات (Internationalization)
 const withNextIntl = createNextIntlPlugin();
-
-// 2. إعداد محلل الحجم (Bundle Analyzer) ليعمل فقط عند الحاجة
-const bundleAnalyzer = withBundleAnalyzer({
-  enabled: process.env.ANALYZE === 'true',
-});
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -69,16 +63,11 @@ const nextConfig = {
 
   // إعدادات تجريبية لتحسين الأداء (اختياري)
   experimental: {
-    // optimizePackageImports: ['lucide-react'], // تفعيل هذا السطر إذا لاحظت بطء في التحميل
     serverActions: {
       bodySizeLimit: '2mb', // زيادة حد حجم البيانات المرسلة للسيرفر (مفيد لرفع الصور)
     },
   },
-
-  // تجاهل أخطاء الـ Linting والـ Types أثناء البناء (لضمان عدم توقف الـ Deploy بسبب أخطاء بسيطة)
-  // eslint: { ignoreDuringBuilds: true },
-  // typescript: { ignoreBuildErrors: true },
 };
 
 // 3. تصدير الإعدادات مع دمج الإضافات (Plugins)
-export default bundleAnalyzer(withNextIntl(nextConfig));
+export default withNextIntl(nextConfig);
