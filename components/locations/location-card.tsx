@@ -1,13 +1,14 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { MapPin, Star, MessageSquare, ExternalLink, MoreHorizontal, Settings2 } from "lucide-react";
+import { MapPin, Star, MessageSquare, ExternalLink, MoreHorizontal, Clock } from "lucide-react";
 import { calculateProfileStrength } from "@/lib/seo/profile-score";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import Link from "next/link";
@@ -27,6 +28,17 @@ interface Metadata {
   coverUrl?: string | null;
 }
 
+interface TimePeriod {
+  openDay: string;
+  closeDay: string;
+  openTime?: { hours?: number; minutes?: number };
+  closeTime?: { hours?: number; minutes?: number };
+}
+
+interface RegularHours {
+  periods?: TimePeriod[] | null;
+}
+
 export interface LocationData {
   id: string;
   locationName: string;
@@ -39,10 +51,9 @@ export interface LocationData {
   isSyncing: boolean | null;
   pendingReviewsCount?: number;
   metadata?: Metadata | null;
-  // For profile score calculation
   phone?: string | null;
   websiteUrl?: string | null;
-  regularHours?: { periods?: unknown[] | null } | null;
+  regularHours?: RegularHours | null;
 }
 
 interface LocationCardProps {
@@ -53,10 +64,57 @@ interface LocationCardProps {
 function formatAddress(address: Address | null): string {
   if (!address) return "No address";
   const parts: string[] = [];
-  if (address.addressLines?.length) parts.push(address.addressLines[0]);
   if (address.locality) parts.push(address.locality);
   if (address.administrativeArea) parts.push(address.administrativeArea);
   return parts.length > 0 ? parts.join(", ") : "No address";
+}
+
+// Get Open/Closed status
+function getOpenStatus(regularHours: RegularHours | null | undefined): { isOpen: boolean; text: string } | null {
+  if (!regularHours?.periods?.length) return null;
+
+  const now = new Date();
+  const days = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+  const today = days[now.getDay()];
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+  const todayPeriods = regularHours.periods.filter(p => p.openDay === today);
+  if (todayPeriods.length === 0) return { isOpen: false, text: "Closed today" };
+
+  for (const period of todayPeriods) {
+    const openHours = period.openTime?.hours ?? 0;
+    const openMinutes = period.openTime?.minutes ?? 0;
+    const closeHours = period.closeTime?.hours ?? 24;
+    const closeMinutes = period.closeTime?.minutes ?? 0;
+    
+    const openTime = openHours * 60 + openMinutes;
+    const closeTime = closeHours * 60 + closeMinutes;
+
+    // Handle 24-hour business (openTime: 0, closeTime: 24*60)
+    if (openHours === 0 && closeHours === 24) {
+      return { isOpen: true, text: "Open 24h" };
+    }
+
+    if (currentMinutes >= openTime && currentMinutes < closeTime) {
+      const closeFormatted = `${closeHours > 12 ? closeHours - 12 : closeHours}:${closeMinutes.toString().padStart(2, '0')} ${closeHours >= 12 ? 'PM' : 'AM'}`;
+      return { isOpen: true, text: `Closes ${closeFormatted}` };
+    }
+  }
+
+  // Find next opening
+  const nextPeriod = todayPeriods.find(p => {
+    const openMinutes = (p.openTime?.hours ?? 0) * 60 + (p.openTime?.minutes ?? 0);
+    return currentMinutes < openMinutes;
+  });
+
+  if (nextPeriod) {
+    const openHours = nextPeriod.openTime?.hours ?? 0;
+    const openMinutes = nextPeriod.openTime?.minutes ?? 0;
+    const openFormatted = `${openHours > 12 ? openHours - 12 : openHours}:${openMinutes.toString().padStart(2, '0')} ${openHours >= 12 ? 'PM' : 'AM'}`;
+    return { isOpen: false, text: `Opens ${openFormatted}` };
+  }
+
+  return { isOpen: false, text: "Closed" };
 }
 
 // Health score calculation
@@ -92,6 +150,14 @@ function getCategoryGradient(category: string | null): string {
   return "from-zinc-600/80 to-zinc-800/90";
 }
 
+// Profile score color
+function getScoreColor(score: number) {
+  if (score >= 85) return { bg: "bg-emerald-500", text: "text-emerald-400", bgLight: "bg-emerald-500/20" };
+  if (score >= 70) return { bg: "bg-green-500", text: "text-green-400", bgLight: "bg-green-500/20" };
+  if (score >= 50) return { bg: "bg-yellow-500", text: "text-yellow-400", bgLight: "bg-yellow-500/20" };
+  return { bg: "bg-red-500", text: "text-red-400", bgLight: "bg-red-500/20" };
+}
+
 const cardVariants = {
   hidden: { opacity: 0, y: 20 },
   visible: (i: number) => ({
@@ -113,99 +179,160 @@ export function LocationCard({ location, index }: LocationCardProps) {
   const categoryGradient = getCategoryGradient(location.primaryCategory);
   const firstLetter = location.locationName.charAt(0).toUpperCase();
   
-  // Get images from metadata
   const logoUrl = location.metadata?.logoUrl;
   const coverUrl = location.metadata?.coverUrl;
   
-  // Calculate profile strength score
   const profileScore = calculateProfileStrength(location);
-  const needsAttention = profileScore.score < 70;
+  const scoreColor = getScoreColor(profileScore.score);
+  const openStatus = getOpenStatus(location.regularHours);
 
   return (
-    <motion.div
-      variants={cardVariants}
-      initial="hidden"
-      animate="visible"
-      custom={index}
-      whileHover={{ y: -4 }}
-      transition={{ type: "spring", stiffness: 300, damping: 20 }}
-      className="group relative overflow-hidden rounded-xl border border-white/[0.06] bg-gradient-to-b from-zinc-900 to-zinc-950 shadow-lg shadow-black/20 transition-all duration-[250ms] ease-out hover:border-white/[0.12] hover:shadow-xl hover:shadow-black/30"
-    >
-      {/* ═══════════════════════════════════════════════════════════════
-          COVER SECTION
-      ═══════════════════════════════════════════════════════════════ */}
-      <div className="relative h-[130px] overflow-hidden">
-        {coverUrl ? (
-          <img 
-            src={coverUrl} 
-            alt=""
-            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-            loading="lazy"
-          />
-        ) : (
-          <div className={`h-full w-full bg-gradient-to-br ${categoryGradient}`} />
-        )}
-        
-        {/* Multi-layer gradient overlay for depth */}
-        <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-900/60 to-zinc-900/20" />
-        <div className="absolute inset-0 bg-gradient-to-br from-black/10 via-transparent to-black/20" />
-        
-        {/* Health badge */}
-        <div className="absolute right-3 top-3">
-          <span className={`inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-black/40 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider backdrop-blur-sm ${health.textColor}`}>
-            <span className={`h-1.5 w-1.5 rounded-full ${health.color} shadow-sm`} />
-            {health.label}
-          </span>
-        </div>
-      </div>
-
-      {/* ═══════════════════════════════════════════════════════════════
-          LOGO
-      ═══════════════════════════════════════════════════════════════ */}
-      <div className="absolute left-4 top-[98px] z-10">
-        <div className="h-[60px] w-[60px] overflow-hidden rounded-full border-[3px] border-zinc-950 bg-zinc-900 shadow-lg shadow-black/40 ring-1 ring-white/[0.08] transition-shadow duration-300 group-hover:shadow-xl group-hover:shadow-black/50">
-          {logoUrl ? (
+    <Link href={`/dashboard/locations/${location.id}/business-info`}>
+      <motion.div
+        variants={cardVariants}
+        initial="hidden"
+        animate="visible"
+        custom={index}
+        whileHover={{ y: -4 }}
+        transition={{ type: "spring", stiffness: 300, damping: 20 }}
+        className="group relative overflow-hidden rounded-xl border border-white/[0.06] bg-gradient-to-b from-zinc-900 to-zinc-950 shadow-lg shadow-black/20 transition-all duration-[250ms] ease-out hover:border-primary/30 hover:shadow-xl hover:shadow-black/30 cursor-pointer"
+      >
+        {/* ═══════════════════════════════════════════════════════════════
+            COVER SECTION
+        ═══════════════════════════════════════════════════════════════ */}
+        <div className="relative h-[130px] overflow-hidden">
+          {coverUrl ? (
             <img 
-              src={logoUrl} 
-              alt={location.locationName}
-              className="h-full w-full object-cover"
+              src={coverUrl} 
+              alt=""
+              className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
               loading="lazy"
             />
           ) : (
-            <div className={`flex h-full w-full items-center justify-center bg-gradient-to-br ${categoryGradient}`}>
-              <span className="text-xl font-bold text-white/90">{firstLetter}</span>
-            </div>
+            <div className={`h-full w-full bg-gradient-to-br ${categoryGradient}`} />
           )}
-        </div>
-      </div>
-
-      {/* ═══════════════════════════════════════════════════════════════
-          CONTENT
-      ═══════════════════════════════════════════════════════════════ */}
-      <div className="space-y-3 px-4 pb-4 pt-9">
-        {/* Business Name */}
-        <h3 className="text-base font-semibold leading-snug tracking-tight text-white line-clamp-1">
-          {location.locationName}
-        </h3>
-
-        {/* Category + Address Stack */}
-        <div className="space-y-2">
-          {location.primaryCategory && (
-            <span className="inline-flex items-center rounded-md bg-white/[0.05] px-2 py-0.5 text-[11px] font-medium text-zinc-400">
-              {location.primaryCategory}
+          
+          <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-900/60 to-zinc-900/20" />
+          <div className="absolute inset-0 bg-gradient-to-br from-black/10 via-transparent to-black/20" />
+          
+          {/* Health badge */}
+          <div className="absolute right-3 top-3">
+            <span className={`inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-black/40 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider backdrop-blur-sm ${health.textColor}`}>
+              <span className={`h-1.5 w-1.5 rounded-full ${health.color} shadow-sm`} />
+              {health.label}
             </span>
-          )}
+          </div>
 
-          <div className="flex items-center gap-1.5 text-[12px] text-zinc-500">
-            <MapPin className="h-3 w-3 flex-shrink-0 opacity-60" />
-            <span className="truncate">{formatAddress(location.address)}</span>
+          {/* 3-dot menu */}
+          <div className="absolute right-3 bottom-3 opacity-0 group-hover:opacity-100 transition-opacity">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild onClick={(e) => e.preventDefault()}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 bg-black/40 backdrop-blur-sm text-white hover:bg-black/60"
+                >
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                className="border-white/[0.08] bg-zinc-900/95 backdrop-blur-lg"
+              >
+                <DropdownMenuItem 
+                  className="text-xs text-zinc-300 focus:bg-white/[0.06] focus:text-white"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    window.location.href = `/dashboard/locations/${location.id}/business-info`;
+                  }}
+                >
+                  Edit Business Info
+                </DropdownMenuItem>
+                <DropdownMenuItem 
+                  className="text-xs text-zinc-300 focus:bg-white/[0.06] focus:text-white"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    window.location.href = `/dashboard/reviews?location=${location.id}`;
+                  }}
+                >
+                  Manage Reviews
+                </DropdownMenuItem>
+                {location.metadata?.mapsUri && (
+                  <>
+                    <DropdownMenuSeparator className="bg-white/[0.06]" />
+                    <DropdownMenuItem 
+                      className="text-xs text-zinc-400 focus:bg-white/[0.06] focus:text-white"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        window.open(location.metadata?.mapsUri!, '_blank');
+                      }}
+                    >
+                      <ExternalLink className="h-3 w-3 mr-2" />
+                      View on Google Maps
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
 
-        {/* Stats Row */}
-        <div className="flex items-center justify-between gap-2">
-          {/* Left: Rating & Reviews */}
-          <div className="flex items-center gap-1.5">
+        {/* ═══════════════════════════════════════════════════════════════
+            LOGO
+        ═══════════════════════════════════════════════════════════════ */}
+        <div className="absolute left-4 top-[98px] z-10">
+          <div className="h-[60px] w-[60px] overflow-hidden rounded-full border-[3px] border-zinc-950 bg-zinc-900 shadow-lg shadow-black/40 ring-1 ring-white/[0.08] transition-all duration-300 group-hover:shadow-xl group-hover:ring-primary/30">
+            {logoUrl ? (
+              <img 
+                src={logoUrl} 
+                alt={location.locationName}
+                className="h-full w-full object-cover"
+                loading="lazy"
+              />
+            ) : (
+              <div className={`flex h-full w-full items-center justify-center bg-gradient-to-br ${categoryGradient}`}>
+                <span className="text-xl font-bold text-white/90">{firstLetter}</span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* ═══════════════════════════════════════════════════════════════
+            CONTENT
+        ═══════════════════════════════════════════════════════════════ */}
+        <div className="space-y-3 px-4 pb-4 pt-9">
+          {/* Business Name */}
+          <h3 className="text-base font-semibold leading-snug tracking-tight text-white line-clamp-1 group-hover:text-primary transition-colors">
+            {location.locationName}
+          </h3>
+
+          {/* Category + Address */}
+          <div className="space-y-2">
+            {location.primaryCategory && (
+              <span className="inline-flex items-center rounded-md bg-white/[0.05] px-2 py-0.5 text-[11px] font-medium text-zinc-400">
+                {location.primaryCategory}
+              </span>
+            )}
+
+            <div className="flex items-center gap-1.5 text-[12px] text-zinc-500">
+              <MapPin className="h-3 w-3 flex-shrink-0 opacity-60" />
+              <span className="truncate">{formatAddress(location.address)}</span>
+            </div>
+
+            {/* Open/Closed Status */}
+            {openStatus && (
+              <div className="flex items-center gap-1.5 text-[12px]">
+                <Clock className="h-3 w-3 flex-shrink-0 opacity-60" />
+                <span className={openStatus.isOpen ? "text-emerald-400" : "text-zinc-500"}>
+                  {openStatus.isOpen && <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400 mr-1.5 animate-pulse" />}
+                  {openStatus.text}
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* Stats Row */}
+          <div className="flex items-center gap-2">
             <div className="flex items-center gap-1 rounded-md bg-white/[0.03] px-2 py-1">
               <Star
                 className={`h-3 w-3 ${rating ? "fill-amber-400 text-amber-400" : "text-zinc-600"}`}
@@ -231,107 +358,25 @@ export function LocationCard({ location, index }: LocationCardProps) {
             )}
           </div>
 
-          {/* Right: Profile Strength Badge - Clickable */}
-          <Link 
-            href={`/dashboard/locations/${location.id}/business-info`}
-            className={`
-              flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium
-              transition-all duration-200 hover:scale-105
-              ${profileScore.score >= 85 
-                ? "bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20" 
-                : profileScore.score >= 70 
-                  ? "bg-green-500/10 text-green-400 hover:bg-green-500/20"
-                  : profileScore.score >= 50 
-                    ? "bg-yellow-500/10 text-yellow-400 hover:bg-yellow-500/20"
-                    : "bg-red-500/10 text-red-400 hover:bg-red-500/20"
-              }
-            `}
-            title="Click to improve profile"
-          >
-            <span>{profileScore.score}%</span>
-            <span className="opacity-70">·</span>
-            <span>{profileScore.status.label}</span>
-          </Link>
-        </div>
-
-        {/* Actions */}
-        <div className="flex items-center justify-between border-t border-white/[0.04] pt-3">
-          <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="-ml-2 h-8 gap-1.5 px-2 text-xs font-medium text-primary/90 transition-colors hover:bg-primary/[0.08] hover:text-primary"
-              asChild
-            >
-              <Link href={`/dashboard/reviews?location=${location.id}`}>
-                <MessageSquare className="h-3.5 w-3.5" />
-                Reviews
-              </Link>
-            </Button>
-
-            {/* Edit Info Button - prominent when score is low */}
-            <Button
-              variant="ghost"
-              size="sm"
-              className={`relative h-8 gap-1.5 px-2 text-xs font-medium transition-colors ${
-                needsAttention 
-                  ? "text-orange-400 hover:bg-orange-500/10 hover:text-orange-300" 
-                  : "text-zinc-400 hover:bg-white/[0.05] hover:text-zinc-300"
-              }`}
-              asChild
-            >
-              <Link href={`/dashboard/locations/${location.id}/business-info`}>
-                <Settings2 className="h-3.5 w-3.5" />
-                Edit Info
-                {needsAttention && (
-                  <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-orange-500 animate-pulse" />
-                )}
-              </Link>
-            </Button>
-          </div>
-
-          <div className="flex items-center gap-0.5 opacity-0 transition-all duration-200 group-hover:opacity-100">
-            {location.metadata?.mapsUri && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7 text-zinc-500 transition-colors hover:bg-white/[0.05] hover:text-zinc-300"
-                asChild
-              >
-                <a href={location.metadata.mapsUri} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-              </Button>
-            )}
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7 text-zinc-500 transition-colors hover:bg-white/[0.05] hover:text-zinc-300"
-                >
-                  <MoreHorizontal className="h-3.5 w-3.5" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                className="border-white/[0.08] bg-zinc-900/95 backdrop-blur-lg"
-              >
-                <DropdownMenuItem className="text-xs text-zinc-400 focus:bg-white/[0.06] focus:text-white">
-                  Sync Reviews
-                </DropdownMenuItem>
-                <DropdownMenuItem className="text-xs text-zinc-400 focus:bg-white/[0.06] focus:text-white">
-                  View Analytics
-                </DropdownMenuItem>
-                <DropdownMenuItem className="text-xs text-zinc-400 focus:bg-white/[0.06] focus:text-white">
-                  Edit Settings
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+          {/* Profile Completion Bar */}
+          <div className="pt-2 border-t border-white/[0.04]">
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-[11px] text-zinc-500">Profile Completion</span>
+              <span className={`text-[11px] font-medium ${scoreColor.text}`}>
+                {profileScore.score}%
+              </span>
+            </div>
+            <div className="h-1.5 w-full rounded-full bg-zinc-800 overflow-hidden">
+              <motion.div 
+                initial={{ width: 0 }}
+                animate={{ width: `${profileScore.score}%` }}
+                transition={{ duration: 0.8, delay: index * 0.1, ease: "easeOut" }}
+                className={`h-full rounded-full ${scoreColor.bg}`}
+              />
+            </div>
           </div>
         </div>
-      </div>
-    </motion.div>
+      </motion.div>
+    </Link>
   );
 }
