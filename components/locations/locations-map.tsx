@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
-import { Loader } from "@googlemaps/js-api-loader";
 
 interface Location {
   id: string;
@@ -38,6 +37,18 @@ function getMarkerColor(rating: string | null): string {
   return "#ef4444"; // red
 }
 
+// Dark map styles
+const darkMapStyles = [
+  { elementType: "geometry", stylers: [{ color: "#1a1a1a" }] },
+  { elementType: "labels.text.stroke", stylers: [{ color: "#1a1a1a" }] },
+  { elementType: "labels.text.fill", stylers: [{ color: "#757575" }] },
+  { featureType: "road", elementType: "geometry", stylers: [{ color: "#2c2c2c" }] },
+  { featureType: "road", elementType: "labels.text.fill", stylers: [{ color: "#8a8a8a" }] },
+  { featureType: "water", elementType: "geometry", stylers: [{ color: "#0e0e0e" }] },
+  { featureType: "poi", elementType: "labels", stylers: [{ visibility: "off" }] },
+  { featureType: "transit", stylers: [{ visibility: "off" }] },
+];
+
 export function LocationsMap({ 
   locations, 
   selectedLocationId, 
@@ -48,46 +59,63 @@ export function LocationsMap({
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const [markers, setMarkers] = useState<Map<string, google.maps.marker.AdvancedMarkerElement>>(new Map());
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  // Initialize map
+  // Load Google Maps using script tag
   useEffect(() => {
     const initMap = async () => {
-      const loader = new Loader({
-        apiKey: process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || "",
-        version: "weekly",
-        libraries: ["places", "marker"],
-      });
+      // Check if already loaded
+      if (window.google?.maps) {
+        createMap();
+        return;
+      }
+
+      // Load the script
+      const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+      if (!apiKey) {
+        setError("Google Maps API key not configured");
+        setIsLoading(false);
+        return;
+      }
+
+      const script = document.createElement("script");
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places,marker&v=weekly`;
+      script.async = true;
+      script.defer = true;
+      
+      script.onload = () => {
+        createMap();
+      };
+      
+      script.onerror = () => {
+        setError("Failed to load Google Maps");
+        setIsLoading(false);
+      };
+
+      document.head.appendChild(script);
+    };
+
+    const createMap = () => {
+      if (!mapRef.current || !window.google?.maps) return;
 
       try {
-        const google = await loader.load();
-        
-        if (!mapRef.current) return;
-
         const mapInstance = new google.maps.Map(mapRef.current, {
           center: { lat: 25.2048, lng: 55.2708 }, // Dubai default
           zoom: 11,
-          mapId: "locations-map",
+          mapId: "locations-map-dark",
           disableDefaultUI: true,
           zoomControl: true,
           mapTypeControl: false,
           streetViewControl: false,
           fullscreenControl: false,
-          styles: [
-            { elementType: "geometry", stylers: [{ color: "#1a1a1a" }] },
-            { elementType: "labels.text.stroke", stylers: [{ color: "#1a1a1a" }] },
-            { elementType: "labels.text.fill", stylers: [{ color: "#757575" }] },
-            { featureType: "road", elementType: "geometry", stylers: [{ color: "#2c2c2c" }] },
-            { featureType: "road", elementType: "labels.text.fill", stylers: [{ color: "#8a8a8a" }] },
-            { featureType: "water", elementType: "geometry", stylers: [{ color: "#0e0e0e" }] },
-            { featureType: "poi", elementType: "labels", stylers: [{ visibility: "off" }] },
-            { featureType: "transit", stylers: [{ visibility: "off" }] },
-          ],
+          styles: darkMapStyles,
         });
 
         setMap(mapInstance);
         setIsLoading(false);
-      } catch (error) {
-        console.error("Error loading Google Maps:", error);
+      } catch (err) {
+        console.error("Error creating map:", err);
+        setError("Failed to initialize map");
         setIsLoading(false);
       }
     };
@@ -97,7 +125,7 @@ export function LocationsMap({
 
   // Create/update markers when map or locations change
   useEffect(() => {
-    if (!map || locations.length === 0) return;
+    if (!map || locations.length === 0 || !window.google?.maps) return;
 
     const geocoder = new google.maps.Geocoder();
     const bounds = new google.maps.LatLngBounds();
@@ -242,10 +270,21 @@ export function LocationsMap({
     });
   }, [selectedLocationId, markers]);
 
+  if (error) {
+    return (
+      <div className="relative h-full w-full rounded-xl overflow-hidden border border-white/[0.06] bg-zinc-900 flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-400 mb-2">{error}</p>
+          <p className="text-sm text-zinc-500">Please check your Google Maps API configuration</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="relative h-full w-full rounded-xl overflow-hidden border border-white/[0.06]">
       {isLoading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-zinc-900">
+        <div className="absolute inset-0 flex items-center justify-center bg-zinc-900 z-10">
           <div className="flex flex-col items-center gap-3">
             <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
             <span className="text-sm text-zinc-400">Loading map...</span>
