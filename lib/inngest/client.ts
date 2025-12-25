@@ -1,27 +1,52 @@
 // lib/inngest/client.ts
-import { Inngest } from "inngest";
+import { EventSchemas, Inngest } from "inngest";
 
-// Define event types for type-safety
-type Events = {
-  "app/sync.locations": {
+/**
+ * Production-Grade Event Schema Definitions
+ * Following strict type-safety and fan-out architecture patterns
+ */
+const eventSchemas = new EventSchemas().fromRecord<{
+  /**
+   * CRON trigger - Initiates the fan-out sync process
+   * Dispatched every 6 hours to sync all connected accounts
+   */
+  "app/cron.sync_all": {
+    data: Record<string, never>;
+  };
+
+  /**
+   * Account-level sync - Fetches locations for a single Google Account
+   * Part of the fan-out pattern from cron-scheduler
+   */
+  "app/sync.account_locations": {
     data: {
-      accountId?: string; // Optional: sync specific account only
+      accountId: string; // Required: Specific Google Account ID to sync
     };
   };
-  "app/sync.reviews": {
+
+  /**
+   * Location-level sync - Fetches reviews for a single Location
+   * Part of the fan-out pattern from sync-locations
+   */
+  "app/sync.location_reviews": {
     data: {
-      locationId?: string; // Optional: sync specific location only
+      locationId: string; // Required: Specific Location ID to sync
+      accountId: string; // Required: For proper concurrency grouping
     };
   };
-  "app/sync.all": {
-    data: Record<string, never>; // Trigger both sync operations
-  };
-};
+}>();
 
+/**
+ * Inngest Client Instance
+ * Configured with strict event schemas for type-safety
+ */
 export const inngest = new Inngest({
   id: "nnh-ai-studio",
-  schemas: new Map() as never, // Type workaround for events
+  schemas: eventSchemas,
 });
 
-// Export typed event sender
-export type InngestEvents = Events;
+/**
+ * Type-safe event schemas export
+ * Use this for sendEvent calls throughout the application
+ */
+export type InngestEvents = typeof eventSchemas.types;

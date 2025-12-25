@@ -5,6 +5,7 @@ import { inngest } from "../client";
 import { db } from "@/lib/db";
 import { googleAccounts, locations, reviews } from "@/lib/db/schema";
 import { getOAuth2Client } from "@/lib/google/auth";
+import { getValidAccessToken } from "../utils/auth";
 
 // Types for Google My Business API responses
 interface GoogleReview {
@@ -47,327 +48,276 @@ function parseStarRating(rating: string | null | undefined): number {
 }
 
 /**
- * Refresh access token if expired
- */
-async function refreshAccessToken(
-  accountId: string,
-  refreshToken: string
-): Promise<string | null> {
-  try {
-    const oauth2Client = getOAuth2Client();
-    oauth2Client.setCredentials({ refresh_token: refreshToken });
-
-    const { credentials } = await oauth2Client.refreshAccessToken();
-
-    if (!credentials.access_token) {
-      return null;
-    }
-
-    // Update token in database
-    await db
-      .update(googleAccounts)
-      .set({
-        accessToken: credentials.access_token,
-        tokenExpiresAt: credentials.expiry_date
-          ? new Date(credentials.expiry_date)
-          : null,
-        updatedAt: new Date(),
-      })
-      .where(eq(googleAccounts.id, accountId));
-
-    return credentials.access_token;
-  } catch (error) {
-    console.error("Failed to refresh token:", error);
-    return null;
-  }
-}
-
-/**
- * Get valid access token, refreshing if necessary
- */
-async function getValidAccessToken(account: {
-  id: string;
-  accessToken: string;
-  refreshToken: string;
-  tokenExpiresAt: Date | null;
-}): Promise<string | null> {
-  const now = new Date();
-  const bufferMs = 5 * 60 * 1000; // 5 minute buffer
-
-  if (
-    account.tokenExpiresAt &&
-    account.tokenExpiresAt.getTime() - bufferMs < now.getTime()
-  ) {
-    return refreshAccessToken(account.id, account.refreshToken);
-  }
-
-  return account.accessToken;
-}
-
-/**
- * Sync Reviews Function
- * Fetches reviews from Google My Business API and upserts into database
- * Runs on event trigger OR every 6 hours via CRON
+ * Location-Level Review Sync Function
+ *
+ * Triggered by: `app/sync.location_reviews`
+ * Processes: Single Location
+ * Fan-out: None (leaf node in the architecture)
+ *
+ * Concurrency: Limited to 1 run per locationId
+ * Rate Limiting: Strict key-based rate limiting per location
+ *
+ * Architecture Flow:
+ * 1. Fetch location and account details
+ * 2. Get valid access token
+ * 3. Fetch reviews from Google My Business API
+ * 4. Upsert reviews to database
+ * 5. Update location statistics
+ *
+ * Error Handling:
+ * - Individual location failures don't affect other locations
+ * - Automatic retries with exponential backoff
+ * - Rate limit protection with step.sleep
  */
 export const syncReviews = inngest.createFunction(
   {
     id: "sync-reviews",
-    name: "Sync Google Business Reviews",
+    name: "Sync Reviews for Single Location",
     retries: 3,
-    throttle: {
-      limit: 5,
-      period: "1m", // Max 5 runs per minute
+    concurrency: [
+      {
+        // Strict: Only 1 concurrent run per location
+        limit: 1,
+        key: "event.data.locationId",
+      },
+    ],
+    rateLimit: {
+      // Global rate limit: Max 10 review syncs per minute
+      limit: 10,
+      period: "1m",
+      key: "event.data.accountId", // Rate limit per account
     },
   },
-  [
-    { event: "app/sync.reviews" },
-    { cron: "0 */6 * * *" }, // Every 6 hours
-  ],
+  { event: "app/sync.location_reviews" },
   async ({ event, step, logger }) => {
-    const locationId = event?.data?.locationId;
+    const { locationId, accountId } = event.data;
 
-    // Step 1: Get locations to sync
-    const locationsToSync = await step.run("fetch-locations", async () => {
-      if (locationId) {
-        // Sync specific location
-        return db
-          .select({
-            id: locations.id,
-            googleLocationId: locations.googleLocationId,
-            locationName: locations.locationName,
-            accountId: locations.accountId,
-          })
-          .from(locations)
-          .where(eq(locations.id, locationId));
-      }
+    logger.info(`Starting review sync for location: ${locationId}`);
 
-      // Sync all locations
-      return db
+    // Step 1: Fetch location details
+    const location = await step.run("fetch-location-details", async () => {
+      const result = await db
         .select({
           id: locations.id,
           googleLocationId: locations.googleLocationId,
           locationName: locations.locationName,
           accountId: locations.accountId,
         })
-        .from(locations);
+        .from(locations)
+        .where(eq(locations.id, locationId))
+        .limit(1);
+
+      if (result.length === 0) {
+        throw new Error(`Location not found: ${locationId}`);
+      }
+
+      return result[0];
     });
 
-    if (locationsToSync.length === 0) {
-      logger.info("No locations to sync");
-      return { success: true, message: "No locations found", synced: 0 };
-    }
+    // Step 2: Fetch account details
+    const account = await step.run("fetch-account-details", async () => {
+      const result = await db
+        .select({
+          id: googleAccounts.id,
+          accessToken: googleAccounts.accessToken,
+          refreshToken: googleAccounts.refreshToken,
+          tokenExpiresAt: googleAccounts.tokenExpiresAt,
+          status: googleAccounts.status,
+        })
+        .from(googleAccounts)
+        .where(eq(googleAccounts.id, accountId))
+        .limit(1);
 
-    let totalSynced = 0;
-    let locationsProcessed = 0;
-
-    // Group locations by account for efficient token management
-    const locationsByAccount = locationsToSync.reduce(
-      (acc, loc) => {
-        if (!acc[loc.accountId]) {
-          acc[loc.accountId] = [];
-        }
-        acc[loc.accountId].push(loc);
-        return acc;
-      },
-      {} as Record<string, typeof locationsToSync>
-    );
-
-    // Step 2: Process each account's locations
-    for (const [accountId, accountLocations] of Object.entries(
-      locationsByAccount
-    )) {
-      // Get account details
-      const account = await step.run(
-        `get-account-${accountId}`,
-        async () => {
-          const result = await db
-            .select({
-              id: googleAccounts.id,
-              accessToken: googleAccounts.accessToken,
-              refreshToken: googleAccounts.refreshToken,
-              tokenExpiresAt: googleAccounts.tokenExpiresAt,
-              status: googleAccounts.status,
-            })
-            .from(googleAccounts)
-            .where(eq(googleAccounts.id, accountId))
-            .limit(1);
-
-          return result[0] ?? null;
-        }
-      );
-
-      if (!account || account.status !== "connected") {
-        logger.warn(`Skipping disconnected account ${accountId}`);
-        continue;
+      if (result.length === 0) {
+        throw new Error(`Account not found: ${accountId}`);
       }
 
-      // Get valid access token
-      const accessToken = await step.run(
-        `get-token-${accountId}`,
-        async () => getValidAccessToken(account)
-      );
+      if (result[0].status !== "connected") {
+        throw new Error(`Account is not connected: ${accountId}`);
+      }
 
-      if (!accessToken) {
-        await step.run(`mark-expired-${accountId}`, async () => {
-          await db
-            .update(googleAccounts)
-            .set({ status: "expired", updatedAt: new Date() })
-            .where(eq(googleAccounts.id, accountId));
+      return result[0];
+    });
+
+    // Step 3: Get valid access token
+    const accessToken = await step.run("get-valid-token", async () => {
+      const token = await getValidAccessToken(account);
+
+      if (!token) {
+        // Mark account as expired
+        await db
+          .update(googleAccounts)
+          .set({ status: "expired", updatedAt: new Date() })
+          .where(eq(googleAccounts.id, accountId));
+
+        throw new Error(`Failed to get valid token for account: ${accountId}`);
+      }
+
+      return token;
+    });
+
+    // Step 4: Mark location as syncing
+    await step.run("mark-location-syncing", async () => {
+      await db
+        .update(locations)
+        .set({ isSyncing: true })
+        .where(eq(locations.id, locationId));
+    });
+
+    // Step 5: Fetch and upsert reviews
+    let syncResult;
+    try {
+      syncResult = await step.run("fetch-and-upsert-reviews", async () => {
+        // Initialize Google My Business API
+        const oauth2Client = getOAuth2Client();
+        oauth2Client.setCredentials({ access_token: accessToken });
+
+        const mybusiness = google.mybusiness({
+          version: "v4",
+          auth: oauth2Client,
         });
-        logger.warn(`Token expired for account ${accountId}`);
-        continue;
-      }
 
-      // Process each location for this account
-      for (const location of accountLocations) {
-        const syncResult = await step.run(
-          `sync-reviews-${location.id}`,
-          async () => {
-            // Mark location as syncing
-            await db
-              .update(locations)
-              .set({ isSyncing: true })
-              .where(eq(locations.id, location.id));
+        let pageToken: string | undefined;
+        let syncedCount = 0;
+        let avgRating: number | null = null;
+        let totalCount: number | null = null;
 
-            try {
-              // Initialize Google My Business API
-              const oauth2Client = getOAuth2Client();
-              oauth2Client.setCredentials({ access_token: accessToken });
+        do {
+          try {
+            const response = await mybusiness.accounts.locations.reviews.list({
+              parent: location.googleLocationId,
+              pageSize: 50,
+              pageToken,
+            });
 
-              const mybusiness = google.mybusiness({
-                version: "v4",
-                auth: oauth2Client,
-              });
+            const data = response.data as ListReviewsResponse;
+            const fetchedReviews = data.reviews ?? [];
+            pageToken = data.nextPageToken ?? undefined;
 
-              let pageToken: string | undefined;
-              let syncedCount = 0;
-              let avgRating: number | null = null;
-              let totalCount: number | null = null;
-
-              do {
-                try {
-                  const response = await mybusiness.accounts.locations.reviews.list({
-                    parent: location.googleLocationId,
-                    pageSize: 50,
-                    pageToken,
-                  });
-
-                  const data = response.data as ListReviewsResponse;
-                  const fetchedReviews = data.reviews ?? [];
-                  pageToken = data.nextPageToken ?? undefined;
-
-                  // Capture rating stats from first page
-                  if (avgRating === null) {
-                    avgRating = data.averageRating ?? null;
-                    totalCount = data.totalReviewCount ?? null;
-                  }
-
-                  // Upsert each review
-                  for (const review of fetchedReviews) {
-                    if (!review.reviewId) continue;
-
-                    const googleReviewId = review.reviewId;
-                    const starRating = parseStarRating(review.starRating);
-                    const reviewDate = review.createTime
-                      ? new Date(review.createTime)
-                      : new Date();
-
-                    // Check if review exists
-                    const existing = await db
-                      .select({ id: reviews.id })
-                      .from(reviews)
-                      .where(eq(reviews.googleReviewId, googleReviewId))
-                      .limit(1);
-
-                    const reviewData = {
-                      locationId: location.id,
-                      googleReviewId,
-                      reviewerName: review.reviewer?.displayName ?? "Anonymous",
-                      reviewerPhotoUrl: review.reviewer?.profilePhotoUrl ?? null,
-                      starRating,
-                      comment: review.comment ?? null,
-                      reply: review.reviewReply?.comment ?? null,
-                      isReplied: !!review.reviewReply?.comment,
-                      reviewDate,
-                    };
-
-                    if (existing.length > 0) {
-                      // Update existing review
-                      await db
-                        .update(reviews)
-                        .set(reviewData)
-                        .where(eq(reviews.googleReviewId, googleReviewId));
-                    } else {
-                      // Insert new review
-                      await db.insert(reviews).values(reviewData);
-                    }
-
-                    syncedCount++;
-                  }
-
-                  // Rate limit protection
-                  if (pageToken) {
-                    await new Promise((resolve) => setTimeout(resolve, 500));
-                  }
-                } catch (error) {
-                  // Handle rate limit errors
-                  if (
-                    error &&
-                    typeof error === "object" &&
-                    "code" in error &&
-                    (error as { code: number }).code === 429
-                  ) {
-                    logger.warn(
-                      `Rate limit hit for location ${location.id}, will retry`
-                    );
-                    throw error; // Let Inngest retry
-                  }
-                  throw error;
-                }
-              } while (pageToken);
-
-              // Update location stats
-              await db
-                .update(locations)
-                .set({
-                  averageRating: avgRating?.toString() ?? null,
-                  totalReviewCount: totalCount ?? syncedCount,
-                  lastSyncAt: new Date(),
-                  isSyncing: false,
-                })
-                .where(eq(locations.id, location.id));
-
-              return { synced: syncedCount };
-            } catch (error) {
-              // Reset syncing flag on error
-              await db
-                .update(locations)
-                .set({ isSyncing: false })
-                .where(eq(locations.id, location.id));
-              throw error;
+            // Capture rating stats from first page
+            if (avgRating === null) {
+              avgRating = data.averageRating ?? null;
+              totalCount = data.totalReviewCount ?? null;
             }
+
+            // Upsert each review
+            for (const review of fetchedReviews) {
+              if (!review.reviewId) continue;
+
+              const googleReviewId = review.reviewId;
+              const starRating = parseStarRating(review.starRating);
+              const reviewDate = review.createTime
+                ? new Date(review.createTime)
+                : new Date();
+
+              // Check if review exists
+              const existing = await db
+                .select({ id: reviews.id })
+                .from(reviews)
+                .where(eq(reviews.googleReviewId, googleReviewId))
+                .limit(1);
+
+              const reviewData = {
+                locationId: location.id,
+                googleReviewId,
+                reviewerName: review.reviewer?.displayName ?? "Anonymous",
+                reviewerPhotoUrl: review.reviewer?.profilePhotoUrl ?? null,
+                starRating,
+                comment: review.comment ?? null,
+                reply: review.reviewReply?.comment ?? null,
+                isReplied: !!review.reviewReply?.comment,
+                reviewDate,
+              };
+
+              if (existing.length > 0) {
+                // Update existing review
+                await db
+                  .update(reviews)
+                  .set(reviewData)
+                  .where(eq(reviews.googleReviewId, googleReviewId));
+              } else {
+                // Insert new review
+                await db.insert(reviews).values(reviewData);
+              }
+
+              syncedCount++;
+            }
+
+            // Rate limit protection between pages
+            if (pageToken) {
+              await new Promise((resolve) => setTimeout(resolve, 500));
+            }
+          } catch (error) {
+            // Handle rate limit errors
+            if (
+              error &&
+              typeof error === "object" &&
+              "code" in error &&
+              (error as { code: number }).code === 429
+            ) {
+              logger.warn(
+                `Rate limit hit for location ${locationId}, will retry`
+              );
+              throw error; // Let Inngest retry
+            }
+
+            logger.error(`Error fetching reviews: ${error}`);
+            throw error;
           }
+        } while (pageToken);
+
+        logger.info(
+          `Synced ${syncedCount} reviews for location ${locationId}`
         );
 
-        totalSynced += syncResult.synced;
-        locationsProcessed++;
+        return {
+          syncedCount,
+          avgRating,
+          totalCount,
+        };
+      });
+    } catch (error) {
+      // Reset syncing flag on error
+      await step.run("reset-syncing-flag-error", async () => {
+        await db
+          .update(locations)
+          .set({ isSyncing: false })
+          .where(eq(locations.id, locationId));
+      });
 
-        // Add delay between locations to avoid rate limits
-        if (locationsProcessed < locationsToSync.length) {
-          await step.sleep("rate-limit-delay", "1s");
-        }
-      }
+      throw error;
     }
 
+    // Step 6: Update location stats and reset syncing flag
+    await step.run("update-location-stats", async () => {
+      await db
+        .update(locations)
+        .set({
+          averageRating: syncResult.avgRating?.toString() ?? null,
+          totalReviewCount: syncResult.totalCount ?? syncResult.syncedCount,
+          lastSyncAt: new Date(),
+          isSyncing: false,
+        })
+        .where(eq(locations.id, locationId));
+    });
+
+    // Step 7: Add small delay to avoid hammering the API
+    await step.sleep("rate-limit-cooldown", "1s");
+
     logger.info(
-      `Sync complete. Total reviews synced: ${totalSynced} from ${locationsProcessed} locations`
+      `Successfully synced ${syncResult.syncedCount} reviews for location ${locationId}`
     );
 
     return {
       success: true,
-      message: `Synced ${totalSynced} reviews from ${locationsProcessed} location(s)`,
-      synced: totalSynced,
-      locationsProcessed,
+      message: `Synced ${syncResult.syncedCount} review(s)`,
+      reviewsSynced: syncResult.syncedCount,
+      location: {
+        id: location.id,
+        name: location.locationName,
+        averageRating: syncResult.avgRating,
+        totalReviewCount: syncResult.totalCount,
+      },
     };
   }
 );
