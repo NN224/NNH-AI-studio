@@ -5,6 +5,7 @@ import {
   getReviewStatsAction,
   getLocationsForSyncAction,
 } from "@/app/actions/reviews";
+import { getLocationSettingsAction } from "@/app/actions/location-settings";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MapPin } from "lucide-react";
 
@@ -129,6 +130,15 @@ export default async function ReviewsPage({ searchParams }: ReviewsPageProps) {
     getLocationsForSyncAction(),
   ]);
 
+  // Fetch location settings if a specific location is selected
+  let initialSettings = null;
+  if (locationId) {
+    const settingsResult = await getLocationSettingsAction(locationId);
+    if (settingsResult.success && settingsResult.settings) {
+      initialSettings = settingsResult.settings;
+    }
+  }
+
   // Handle error cases
   if (!reviewsResult.success && reviewsResult.error) {
     return (
@@ -188,6 +198,7 @@ export default async function ReviewsPage({ searchParams }: ReviewsPageProps) {
         initialStats={stats}
         locations={locations}
         selectedLocationId={locationId}
+        initialSettings={initialSettings}
       />
     </div>
   );

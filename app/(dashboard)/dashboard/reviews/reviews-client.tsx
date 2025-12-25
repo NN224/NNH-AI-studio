@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCw, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,12 @@ import { AutoReplySettings } from "@/components/reviews/auto-reply-settings";
 import { AIReplyDialog } from "@/components/reviews/ai-reply-dialog";
 import { toast } from "sonner";
 import type { PaginatedReviewsResult } from "@/app/actions/reviews";
+import {
+  getLocationSettingsAction,
+  saveLocationSettingsAction,
+  toggleAutoReplyAction,
+} from "@/app/actions/location-settings";
+import type { LocationSettings } from "@/lib/db/schema";
 
 interface ReviewsClientProps {
   initialReviews: PaginatedReviewsResult["reviews"];
@@ -32,7 +38,33 @@ interface ReviewsClientProps {
   };
   locations: Array<{ id: string; name: string }>;
   selectedLocationId?: string;
+  initialSettings?: LocationSettings | null;
 }
+
+// Default settings when no location is selected or no settings exist
+const defaultAutoReplySettings = {
+  enabled: false,
+  rules: {
+    fiveStar: {
+      action: "auto" as const,
+      tone: "grateful" as const,
+      delay: "immediate" as const,
+    },
+    fourStar: {
+      action: "auto" as const,
+      tone: "professional" as const,
+      delay: "1h" as const,
+    },
+    threeStar: {
+      action: "manual" as const,
+      notify: true,
+    },
+    negative: {
+      action: "manual" as const,
+      notifyEmail: true,
+    },
+  },
+};
 
 export function ReviewsClient({
   initialReviews,
@@ -40,6 +72,7 @@ export function ReviewsClient({
   initialStats,
   locations,
   selectedLocationId: initialLocationId,
+  initialSettings,
 }: ReviewsClientProps) {
   const router = useRouter();
   const [selectedLocation, setSelectedLocation] = useState<string>(
@@ -52,6 +85,7 @@ export function ReviewsClient({
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [aiReplyDialogOpen, setAiReplyDialogOpen] = useState(false);
+  const [isLoadingSettings, setIsLoadingSettings] = useState(false);
   const [selectedReview, setSelectedReview] = useState<{
     id: string;
     reviewerName: string;
@@ -59,35 +93,41 @@ export function ReviewsClient({
     comment: string | null;
   } | null>(null);
 
-  // Auto-reply settings (will be fetched from location settings in real implementation)
-  const [autoReplySettings, setAutoReplySettings] = useState({
-    enabled: false,
-    rules: {
-      fiveStar: {
-        action: "auto" as const,
-        tone: "grateful" as const,
-        delay: "immediate" as const,
-      },
-      fourStar: {
-        action: "auto" as const,
-        tone: "professional" as const,
-        delay: "1h" as const,
-      },
-      threeStar: {
-        action: "manual" as const,
-        notify: true,
-      },
-      negative: {
-        action: "manual" as const,
-        notifyEmail: true,
-      },
-    },
-  });
+  // Auto-reply settings - initialized from server or default
+  const [autoReplySettings, setAutoReplySettings] = useState(
+    initialSettings?.autoReply ?? defaultAutoReplySettings
+  );
+
+  // Load settings when location changes
+  useEffect(() => {
+    async function loadSettings() {
+      if (selectedLocation === "all") {
+        setAutoReplySettings(defaultAutoReplySettings);
+        return;
+      }
+
+      setIsLoadingSettings(true);
+      try {
+        const result = await getLocationSettingsAction(selectedLocation);
+        if (result.success && result.settings) {
+          setAutoReplySettings(result.settings.autoReply);
+        } else {
+          setAutoReplySettings(defaultAutoReplySettings);
+        }
+      } catch (error) {
+        console.error("Failed to load settings:", error);
+        setAutoReplySettings(defaultAutoReplySettings);
+      } finally {
+        setIsLoadingSettings(false);
+      }
+    }
+
+    loadSettings();
+  }, [selectedLocation]);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
     router.refresh();
-    // Small delay for UX
     setTimeout(() => {
       setIsRefreshing(false);
       toast.success("Reviews refreshed successfully!");
@@ -115,14 +155,12 @@ export function ReviewsClient({
   };
 
   const handleReplySuccess = () => {
-    // Refresh page to get updated data
     router.refresh();
     toast.success("Reply posted successfully!");
   };
 
   const handleTabChange = (tab: "all" | "pending" | "replied" | "negative") => {
     setActiveTab(tab);
-    // Navigate with new filters
     const params = new URLSearchParams();
     if (selectedLocation !== "all") params.set("locationId", selectedLocation);
     if (tab !== "all") params.set("status", tab);
@@ -132,7 +170,6 @@ export function ReviewsClient({
 
   const handleSearchChange = (query: string) => {
     setSearchQuery(query);
-    // Navigate with search query
     const params = new URLSearchParams();
     if (selectedLocation !== "all") params.set("locationId", selectedLocation);
     if (activeTab !== "all") params.set("status", activeTab);
@@ -142,7 +179,6 @@ export function ReviewsClient({
 
   const handleLocationChange = (locationId: string) => {
     setSelectedLocation(locationId);
-    // Navigate with new location
     const params = new URLSearchParams();
     if (locationId !== "all") params.set("locationId", locationId);
     if (activeTab !== "all") params.set("status", activeTab);
@@ -151,7 +187,6 @@ export function ReviewsClient({
   };
 
   const handlePageChange = (page: number) => {
-    // Navigate with new page
     const params = new URLSearchParams();
     if (selectedLocation !== "all") params.set("locationId", selectedLocation);
     if (activeTab !== "all") params.set("status", activeTab);
@@ -160,23 +195,55 @@ export function ReviewsClient({
     router.push(`/dashboard/reviews?${params.toString()}`);
   };
 
-  const handleAutoReplyToggle = () => {
+  const handleAutoReplyToggle = async () => {
+    // Must select a specific location to configure auto-reply
+    if (selectedLocation === "all") {
+      toast.error("Please select a specific location to configure auto-reply");
+      return;
+    }
+
     if (autoReplySettings.enabled) {
-      // If turning off, just toggle
-      setAutoReplySettings((prev) => ({ ...prev, enabled: false }));
-      toast.info("Auto-reply disabled");
+      // Turning off - save to database
+      const result = await toggleAutoReplyAction(selectedLocation, false);
+      if (result.success) {
+        setAutoReplySettings((prev) => ({ ...prev, enabled: false }));
+        toast.info("Auto-reply disabled");
+      } else {
+        toast.error(result.error || "Failed to disable auto-reply");
+      }
     } else {
-      // If turning on, open settings drawer
+      // Turning on - open settings drawer
       setSettingsOpen(true);
     }
   };
 
-  const handleSaveSettings = (settings: typeof autoReplySettings) => {
-    setAutoReplySettings(settings);
-    toast.success(
-      settings.enabled ? "Auto-reply enabled successfully!" : "Auto-reply disabled"
-    );
+  const handleSaveSettings = async (settings: typeof autoReplySettings) => {
+    if (selectedLocation === "all") {
+      toast.error("Please select a specific location to save settings");
+      return;
+    }
+
+    // Save to database
+    const fullSettings: LocationSettings = {
+      autoReply: settings,
+    };
+
+    const result = await saveLocationSettingsAction(selectedLocation, fullSettings);
+
+    if (result.success) {
+      setAutoReplySettings(settings);
+      toast.success(
+        settings.enabled
+          ? "Auto-reply enabled successfully!"
+          : "Settings saved successfully!"
+      );
+    } else {
+      toast.error(result.error || "Failed to save settings");
+    }
   };
+
+  // Check if auto-reply can be configured (need specific location)
+  const canConfigureAutoReply = selectedLocation !== "all";
 
   return (
     <div className="space-y-6">
@@ -237,6 +304,7 @@ export function ReviewsClient({
         onSearchChange={handleSearchChange}
         autoReplyEnabled={autoReplySettings.enabled}
         onAutoReplyToggle={handleAutoReplyToggle}
+        autoReplyDisabled={!canConfigureAutoReply || isLoadingSettings}
         counts={{
           all: initialStats.totalReviews,
           pending: initialStats.pendingCount,
@@ -251,6 +319,7 @@ export function ReviewsClient({
         onOpenChange={setSettingsOpen}
         initialSettings={autoReplySettings}
         onSave={handleSaveSettings}
+        locationId={selectedLocation !== "all" ? selectedLocation : undefined}
       />
 
       {/* AI Reply Dialog */}

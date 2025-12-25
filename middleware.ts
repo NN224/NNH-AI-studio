@@ -12,7 +12,7 @@ export const config = {
      * تطبيق الميدل وير على كل المسارات ما عدا:
      * - ملفات الـ api (ما عدا الراوتات الخاصة بنا)
      * - الملفات الثابتة (_next/static, _next/image, favicon.ico)
-     * - الصور (svg, png, jpg, etc)
+     * - الصور (svg, png, jpg, jpeg, gif, webp)
      */
     '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],

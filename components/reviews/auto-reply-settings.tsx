@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -77,7 +77,8 @@ interface AutoReplySettingsProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialSettings?: AutoReplySettingsFormValues;
-  onSave?: (settings: AutoReplySettingsFormValues) => void;
+  onSave?: (settings: AutoReplySettingsFormValues) => Promise<void> | void;
+  locationId?: string;
 }
 
 const defaultSettings: AutoReplySettingsFormValues = {
@@ -109,6 +110,7 @@ export function AutoReplySettings({
   onOpenChange,
   initialSettings = defaultSettings,
   onSave,
+  locationId,
 }: AutoReplySettingsProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -117,17 +119,24 @@ export function AutoReplySettings({
     defaultValues: initialSettings,
   });
 
+  // Reset form when initialSettings change (location switch)
+  useEffect(() => {
+    form.reset(initialSettings);
+  }, [initialSettings, form]);
+
   const watchEnabled = form.watch("enabled");
   const watchFiveStarAction = form.watch("rules.fiveStar.action");
   const watchFourStarAction = form.watch("rules.fourStar.action");
 
   const onSubmit = async (data: AutoReplySettingsFormValues) => {
+    if (!locationId) {
+      toast.error("Please select a location first");
+      return;
+    }
+
     setIsSubmitting(true);
     try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      onSave?.(data);
-      toast.success("Auto-reply settings saved successfully!");
+      await onSave?.(data);
       onOpenChange(false);
     } catch (error) {
       toast.error("Failed to save settings. Please try again.");

@@ -1,10 +1,14 @@
-"use client";
-
-import { Search, Zap } from "lucide-react";
+import { Search, Zap, Loader2 } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 interface ReviewFiltersProps {
@@ -14,6 +18,7 @@ interface ReviewFiltersProps {
   onSearchChange: (query: string) => void;
   autoReplyEnabled: boolean;
   onAutoReplyToggle: () => void;
+  autoReplyDisabled?: boolean;
   counts?: {
     all: number;
     pending: number;
@@ -29,6 +34,7 @@ export function ReviewFilters({
   onSearchChange,
   autoReplyEnabled,
   onAutoReplyToggle,
+  autoReplyDisabled = false,
   counts,
 }: ReviewFiltersProps) {
   return (
@@ -74,23 +80,42 @@ export function ReviewFilters({
         </Tabs>
 
         {/* Auto-Reply Toggle */}
-        <Button
-          onClick={onAutoReplyToggle}
-          variant={autoReplyEnabled ? "default" : "outline"}
-          className={cn(
-            "gap-2 transition-all",
-            autoReplyEnabled &&
-              "bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white shadow-md"
-          )}
-        >
-          <Zap
-            className={cn(
-              "h-4 w-4",
-              autoReplyEnabled && "fill-yellow-300 text-yellow-300"
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div>
+                <Button
+                  onClick={onAutoReplyToggle}
+                  variant={autoReplyEnabled ? "default" : "outline"}
+                  disabled={autoReplyDisabled}
+                  className={cn(
+                    "gap-2 transition-all",
+                    autoReplyEnabled &&
+                      "bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white shadow-md",
+                    autoReplyDisabled && "opacity-50 cursor-not-allowed"
+                  )}
+                >
+                  {autoReplyDisabled ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Zap
+                      className={cn(
+                        "h-4 w-4",
+                        autoReplyEnabled && "fill-yellow-300 text-yellow-300"
+                      )}
+                    />
+                  )}
+                  Auto-Reply: {autoReplyEnabled ? "ON" : "OFF"}
+                </Button>
+              </div>
+            </TooltipTrigger>
+            {autoReplyDisabled && (
+              <TooltipContent>
+                <p>Select a specific location to configure auto-reply</p>
+              </TooltipContent>
             )}
-          />
-          Auto-Reply: {autoReplyEnabled ? "ON" : "OFF"}
-        </Button>
+          </Tooltip>
+        </TooltipProvider>
       </div>
 
       {/* Search Bar */}
