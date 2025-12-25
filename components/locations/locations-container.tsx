@@ -92,171 +92,147 @@ export function LocationsContainer({
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
-      >
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white">
-            Locations
-          </h1>
-          <p className="text-sm text-zinc-400">
-            Manage your Google Business Profile locations
-          </p>
-        </div>
-
-        {hasGoogleAccount && (
-          <Button
-            onClick={handleSync}
-            disabled={isPending}
-            className="group gap-2 bg-primary text-white shadow-[0_0_15px_rgba(255,107,0,0.2)] transition-all hover:bg-primary/90 hover:shadow-[0_0_25px_rgba(255,107,0,0.4)]"
-          >
-            <RefreshCw
-              className={cn("h-4 w-4", isPending && "animate-spin")}
-            />
-            {isPending ? "Syncing..." : "Sync Now"}
-          </Button>
-        )}
-      </motion.div>
-
-      {/* Summary Stats Bar */}
-      {initialLocations.length > 0 && (
+    <div className="flex flex-col h-[calc(100vh-7rem)]">
+      {/* Header Row - Title + Stats + Sync Button */}
+      <div className="flex-shrink-0 space-y-4 pb-4">
+        {/* Title & Sync */}
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.05 }}
-          className="grid grid-cols-2 gap-3 sm:grid-cols-4"
+          className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
         >
-          {/* Total Locations */}
-          <div className="rounded-xl border border-white/10 bg-zinc-900/50 p-4 backdrop-blur-sm">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-500/10">
-                <MapPin className="h-5 w-5 text-blue-400" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-white">{stats.total}</p>
-                <p className="text-xs text-zinc-500">Total</p>
-              </div>
-            </div>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-white">
+              Locations
+            </h1>
+            <p className="text-sm text-zinc-400">
+              Manage your Google Business Profile locations
+            </p>
           </div>
 
-          {/* Average Rating */}
-          <div className="rounded-xl border border-white/10 bg-zinc-900/50 p-4 backdrop-blur-sm">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-500/10">
-                <Star className="h-5 w-5 text-amber-400" />
+          {hasGoogleAccount && (
+            <Button
+              onClick={handleSync}
+              disabled={isPending}
+              className="group gap-2 bg-primary text-white shadow-[0_0_15px_rgba(255,107,0,0.2)] transition-all hover:bg-primary/90 hover:shadow-[0_0_25px_rgba(255,107,0,0.4)]"
+            >
+              <RefreshCw
+                className={cn("h-4 w-4", isPending && "animate-spin")}
+              />
+              {isPending ? "Syncing..." : "Sync Now"}
+            </Button>
+          )}
+        </motion.div>
+
+        {/* Summary Stats Bar - Compact */}
+        {initialLocations.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.05 }}
+            className="grid grid-cols-4 gap-2"
+          >
+            {/* Total */}
+            <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-zinc-900/50 px-3 py-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-blue-500/10">
+                <MapPin className="h-4 w-4 text-blue-400" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-white">
+                <p className="text-lg font-bold text-white leading-none">{stats.total}</p>
+                <p className="text-[10px] text-zinc-500">Locations</p>
+              </div>
+            </div>
+
+            {/* Rating */}
+            <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-zinc-900/50 px-3 py-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-amber-500/10">
+                <Star className="h-4 w-4 text-amber-400" />
+              </div>
+              <div>
+                <p className="text-lg font-bold text-white leading-none">
                   {stats.avgRating > 0 ? stats.avgRating.toFixed(1) : "—"}
                 </p>
-                <p className="text-xs text-zinc-500">Avg Rating</p>
+                <p className="text-[10px] text-zinc-500">Avg Rating</p>
               </div>
             </div>
-          </div>
 
-          {/* Pending Reviews */}
-          <div className="rounded-xl border border-white/10 bg-zinc-900/50 p-4 backdrop-blur-sm">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-orange-500/10">
-                <MessageSquare className="h-5 w-5 text-orange-400" />
+            {/* Pending */}
+            <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-zinc-900/50 px-3 py-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-orange-500/10">
+                <MessageSquare className="h-4 w-4 text-orange-400" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-white">{stats.totalPending}</p>
-                <p className="text-xs text-zinc-500">Pending</p>
+                <p className="text-lg font-bold text-white leading-none">{stats.totalPending}</p>
+                <p className="text-[10px] text-zinc-500">Pending</p>
               </div>
             </div>
-          </div>
 
-          {/* Needs Attention */}
-          <div className="rounded-xl border border-white/10 bg-zinc-900/50 p-4 backdrop-blur-sm">
-            <div className="flex items-center gap-3">
+            {/* Attention */}
+            <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-zinc-900/50 px-3 py-2">
               <div className={cn(
-                "flex h-10 w-10 items-center justify-center rounded-lg",
+                "flex h-8 w-8 items-center justify-center rounded-md",
                 stats.needsAttention > 0 ? "bg-red-500/10" : "bg-green-500/10"
               )}>
                 <AlertTriangle className={cn(
-                  "h-5 w-5",
+                  "h-4 w-4",
                   stats.needsAttention > 0 ? "text-red-400" : "text-green-400"
                 )} />
               </div>
               <div>
-                <p className="text-2xl font-bold text-white">{stats.needsAttention}</p>
-                <p className="text-xs text-zinc-500">Need Attention</p>
+                <p className="text-lg font-bold text-white leading-none">{stats.needsAttention}</p>
+                <p className="text-[10px] text-zinc-500">Attention</p>
               </div>
             </div>
-          </div>
-        </motion.div>
-      )}
+          </motion.div>
+        )}
+      </div>
 
-      {/* Content */}
-      {errorCode === "TOKEN_EXPIRED" ? (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-amber-500/20 bg-amber-500/5 px-8 py-16 text-center"
-        >
-          <div className="relative mb-6">
-            <div className="absolute inset-0 rounded-full bg-amber-500/20 blur-xl" />
-            <div className="relative flex h-20 w-20 items-center justify-center rounded-full border border-amber-500/20 bg-zinc-900/80">
-              <AlertCircle className="h-10 w-10 text-amber-500" />
-            </div>
-          </div>
-          <h3 className="mb-2 text-xl font-semibold text-white">
-            Connection Expired
-          </h3>
-          <p className="mb-6 max-w-md text-sm text-zinc-400">
-            Your Google Business Profile connection has expired. Please reconnect to continue managing your locations.
-          </p>
-          <Button
-            className="gap-2 bg-primary text-white shadow-[0_0_15px_rgba(255,107,0,0.2)] hover:bg-primary/90"
-            asChild
+      {/* Main Content - Split View */}
+      <div className="flex-1 min-h-0">
+        {errorCode === "TOKEN_EXPIRED" ? (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex flex-col items-center justify-center h-full rounded-2xl border border-dashed border-amber-500/20 bg-amber-500/5 px-8 py-16 text-center"
           >
-            <Link href="/dashboard/settings?tab=integrations">
-              Reconnect Google Account
-            </Link>
-          </Button>
-        </motion.div>
-      ) : initialLocations.length === 0 ? (
-        <EmptyLocationsState hasGoogleAccount={hasGoogleAccount} />
-      ) : (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-        >
-          <LocationsSplitView
-            locations={initialLocations}
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-          />
-        </motion.div>
-      )}
-
-      {/* Last Synced */}
-      {initialLocations.length > 0 && initialLocations[0]?.lastSyncAt && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.3 }}
-          className="text-right text-xs text-zinc-500"
-        >
-          Last synced:{" "}
-          {new Date(initialLocations[0].lastSyncAt).toLocaleDateString(
-            "en-US",
-            {
-              month: "short",
-              day: "numeric",
-              year: "numeric",
-              hour: "2-digit",
-              minute: "2-digit",
-            }
-          )}
-        </motion.div>
-      )}
+            <div className="relative mb-6">
+              <div className="absolute inset-0 rounded-full bg-amber-500/20 blur-xl" />
+              <div className="relative flex h-20 w-20 items-center justify-center rounded-full border border-amber-500/20 bg-zinc-900/80">
+                <AlertCircle className="h-10 w-10 text-amber-500" />
+              </div>
+            </div>
+            <h3 className="mb-2 text-xl font-semibold text-white">
+              Connection Expired
+            </h3>
+            <p className="mb-6 max-w-md text-sm text-zinc-400">
+              Your Google Business Profile connection has expired. Please reconnect to continue managing your locations.
+            </p>
+            <Button
+              className="gap-2 bg-primary text-white shadow-[0_0_15px_rgba(255,107,0,0.2)] hover:bg-primary/90"
+              asChild
+            >
+              <Link href="/dashboard/settings?tab=integrations">
+                Reconnect Google Account
+              </Link>
+            </Button>
+          </motion.div>
+        ) : initialLocations.length === 0 ? (
+          <EmptyLocationsState hasGoogleAccount={hasGoogleAccount} />
+        ) : (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            className="h-full"
+          >
+            <LocationsSplitView
+              locations={initialLocations}
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+            />
+          </motion.div>
+        )}
+      </div>
     </div>
   );
 }
