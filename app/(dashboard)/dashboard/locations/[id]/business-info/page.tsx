@@ -513,24 +513,27 @@ export default function BusinessInfoPage() {
             <RecommendedAction recommendation={topRecommendation} />
           )}
 
-          {/* Grid Layout */}
-          <div className="grid gap-6 md:grid-cols-2">
+          {/* Grid Layout - Increased gap for better breathing room */}
+          <div className="grid gap-8 md:grid-cols-2">
             {/* Basic Info Card */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.1 }}
             >
-              <Card className="border-white/10 bg-zinc-900/50 backdrop-blur-sm">
-                <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="flex items-center gap-2 text-white">
+              {/* Section Card: Stronger border + subtle shadow for prominence */}
+              <Card className="border-white/[0.12] bg-zinc-900/60 backdrop-blur-sm shadow-lg shadow-black/20 hover:border-white/[0.18] transition-colors">
+                <CardHeader className="pb-4">
+                  <div className="flex items-center justify-between mb-1">
+                    {/* Section title: Largest text, clear visual anchor */}
+                    <CardTitle className="flex items-center gap-2.5 text-lg font-semibold text-white">
                       <Building2 className="h-5 w-5 text-primary" />
                       Basic Information
                     </CardTitle>
                     <SectionStatusBadge status={basicInfoStatus} />
                   </div>
-                  <CardDescription className="flex items-center justify-between">
+                  {/* Subtitle: Secondary, lighter weight */}
+                  <CardDescription className="flex items-center justify-between text-zinc-500 text-sm">
                     <span>{basicInfoStatus.reason}</span>
                     {basicInfoStatus.missingItems.length > 0 && (
                       <div className="flex gap-1">
@@ -545,11 +548,13 @@ export default function BusinessInfoPage() {
                     )}
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                {/* Card Content: Increased spacing between fields */}
+                <CardContent className="space-y-5 pt-2">
                   {/* Business Name - Read Only */}
                   <div className="space-y-2">
                     <div className="flex items-center gap-2">
-                      <FormLabel className="text-zinc-300">Business Name</FormLabel>
+                      {/* Field labels: Smaller than section title, subtle */}
+                      <FormLabel className="text-sm text-zinc-400">Business Name</FormLabel>
                       <FieldStatus hasData={!!location.locationName} />
                     </div>
                     <Input
@@ -562,8 +567,8 @@ export default function BusinessInfoPage() {
                   {/* Category - Read Only */}
                   <div className="space-y-2">
                     <div className="flex items-center gap-2">
-                      <FormLabel className="text-zinc-300">
-                        <Tag className="inline h-4 w-4 mr-1" />
+                      <FormLabel className="text-sm text-zinc-400">
+                        <Tag className="inline h-3.5 w-3.5 mr-1.5 opacity-70" />
                         Category
                       </FormLabel>
                       <FieldStatus hasData={!!location.primaryCategory} />
@@ -578,8 +583,8 @@ export default function BusinessInfoPage() {
                   {/* Address - Read Only */}
                   <div className="space-y-2">
                     <div className="flex items-center gap-2">
-                      <FormLabel className="text-zinc-300">
-                        <MapPin className="inline h-4 w-4 mr-1" />
+                      <FormLabel className="text-sm text-zinc-400">
+                        <MapPin className="inline h-3.5 w-3.5 mr-1.5 opacity-70" />
                         Address
                       </FormLabel>
                       <FieldStatus hasData={!!location.address} />
@@ -596,10 +601,10 @@ export default function BusinessInfoPage() {
                     control={form.control}
                     name="description"
                     render={({ field }) => (
-                      <FormItem id="description">
+                      <FormItem id="description" className="pt-2">
                         <div className="flex items-center gap-2">
-                          <FormLabel className="text-zinc-300">
-                            <FileText className="inline h-4 w-4 mr-1" />
+                          <FormLabel className="text-sm text-zinc-400">
+                            <FileText className="inline h-3.5 w-3.5 mr-1.5 opacity-70" />
                             Description
                           </FormLabel>
                           <FieldStatus hasData={!!watchedValues.description} />
@@ -629,16 +634,17 @@ export default function BusinessInfoPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.15 }}
             >
-              <Card className="border-white/10 bg-zinc-900/50 backdrop-blur-sm">
-                <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="flex items-center gap-2 text-white">
+              {/* Section Card: Matching prominence with Basic Info */}
+              <Card className="border-white/[0.12] bg-zinc-900/60 backdrop-blur-sm shadow-lg shadow-black/20 hover:border-white/[0.18] transition-colors">
+                <CardHeader className="pb-4">
+                  <div className="flex items-center justify-between mb-1">
+                    <CardTitle className="flex items-center gap-2.5 text-lg font-semibold text-white">
                       <Phone className="h-5 w-5 text-primary" />
                       Contact & Operations
                     </CardTitle>
                     <SectionStatusBadge status={contactStatus} />
                   </div>
-                  <CardDescription className="flex items-center justify-between">
+                  <CardDescription className="flex items-center justify-between text-zinc-500 text-sm">
                     <span>{contactStatus.reason}</span>
                     {contactStatus.missingItems.length > 0 && (
                       <div className="flex gap-1">
@@ -653,7 +659,7 @@ export default function BusinessInfoPage() {
                     )}
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-5 pt-2">
                   {/* Phone Number */}
                   <FormField
                     control={form.control}
@@ -661,8 +667,8 @@ export default function BusinessInfoPage() {
                     render={({ field }) => (
                       <FormItem id="phone">
                         <div className="flex items-center gap-2">
-                          <FormLabel className="text-zinc-300">
-                            <Phone className="inline h-4 w-4 mr-1" />
+                          <FormLabel className="text-sm text-zinc-400">
+                            <Phone className="inline h-3.5 w-3.5 mr-1.5 opacity-70" />
                             Phone Number
                           </FormLabel>
                           <FieldStatus hasData={!!watchedValues.phone} />
@@ -688,8 +694,8 @@ export default function BusinessInfoPage() {
                     render={({ field }) => (
                       <FormItem id="websiteUrl">
                         <div className="flex items-center gap-2">
-                          <FormLabel className="text-zinc-300">
-                            <Globe className="inline h-4 w-4 mr-1" />
+                          <FormLabel className="text-sm text-zinc-400">
+                            <Globe className="inline h-3.5 w-3.5 mr-1.5 opacity-70" />
                             Website URL
                           </FormLabel>
                           <FieldStatus hasData={!!watchedValues.websiteUrl} />
@@ -713,10 +719,10 @@ export default function BusinessInfoPage() {
                     control={form.control}
                     name="regularHours"
                     render={({ field }) => (
-                      <FormItem id="regularHours">
+                      <FormItem id="regularHours" className="pt-2">
                         <div className="flex items-center gap-2">
-                          <FormLabel className="text-zinc-300">
-                            <Clock className="inline h-4 w-4 mr-1" />
+                          <FormLabel className="text-sm text-zinc-400">
+                            <Clock className="inline h-3.5 w-3.5 mr-1.5 opacity-70" />
                             Regular Hours
                           </FormLabel>
                           <FieldStatus hasData={!!field.value?.periods?.length} />
@@ -739,23 +745,23 @@ export default function BusinessInfoPage() {
               </Card>
             </motion.div>
 
-            {/* Media Health Card */}
+            {/* Media Health Card - Full width with extra top margin for separation */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2 }}
-              className="md:col-span-2"
+              className="md:col-span-2 mt-2"
             >
-              <Card className="border-white/10 bg-zinc-900/50 backdrop-blur-sm">
-                <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="flex items-center gap-2 text-white">
+              <Card className="border-white/[0.12] bg-zinc-900/60 backdrop-blur-sm shadow-lg shadow-black/20 hover:border-white/[0.18] transition-colors">
+                <CardHeader className="pb-4">
+                  <div className="flex items-center justify-between mb-1">
+                    <CardTitle className="flex items-center gap-2.5 text-lg font-semibold text-white">
                       <ImageIcon className="h-5 w-5 text-primary" />
                       Media Health
                     </CardTitle>
                     <SectionStatusBadge status={mediaStatus} />
                   </div>
-                  <CardDescription className="flex items-center justify-between">
+                  <CardDescription className="flex items-center justify-between text-zinc-500 text-sm">
                     <span>{mediaStatus.reason}</span>
                     {mediaStatus.status !== 'complete' && location.metadata?.mapsUri && (
                       <Button
@@ -773,12 +779,12 @@ export default function BusinessInfoPage() {
                     )}
                   </CardDescription>
                 </CardHeader>
-                <CardContent>
-                  <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                <CardContent className="pt-2">
+                  <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
                     {/* Logo Preview */}
                     <div className="space-y-3" id="media-logo">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium text-zinc-300">Logo</span>
+                        <span className="text-sm text-zinc-400">Logo</span>
                         <FieldStatus hasData={!!location.metadata?.logoUrl} />
                       </div>
                       <div className="relative aspect-square w-full max-w-[120px] rounded-xl border border-white/10 bg-zinc-800/50 overflow-hidden">
@@ -800,7 +806,7 @@ export default function BusinessInfoPage() {
                     {/* Cover Preview */}
                     <div className="space-y-3" id="media-cover">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium text-zinc-300">Cover Photo</span>
+                        <span className="text-sm text-zinc-400">Cover Photo</span>
                         <FieldStatus hasData={!!location.metadata?.coverUrl} />
                       </div>
                       <div className="relative aspect-video w-full rounded-xl border border-white/10 bg-zinc-800/50 overflow-hidden">
@@ -821,8 +827,9 @@ export default function BusinessInfoPage() {
 
                     {/* Status List */}
                     <div className="space-y-3">
-                      <span className="text-sm font-medium text-zinc-300">Status</span>
-                      <div className="space-y-2 rounded-xl border border-white/10 bg-zinc-800/30 p-4">
+                      <span className="text-sm text-zinc-400">Status</span>
+                      {/* Inner container: Softer border than section card */}
+                      <div className="space-y-3 rounded-lg border border-white/[0.08] bg-zinc-800/40 p-4">
                         <div className="flex items-center justify-between">
                           <span className="text-sm text-zinc-400">Logo</span>
                           {location.metadata?.logoUrl ? (
