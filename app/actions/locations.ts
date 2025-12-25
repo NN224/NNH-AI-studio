@@ -2,10 +2,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { eq } from "drizzle-orm";
+import { eq, sql, and } from "drizzle-orm";
 import { google } from "googleapis";
 import { db } from "@/lib/db";
-import { googleAccounts, locations } from "@/lib/db/schema";
+import { googleAccounts, locations, reviews } from "@/lib/db/schema";
 import { createClient } from "@/lib/supabase/server";
 import { getOAuth2Client } from "@/lib/google/auth";
 
@@ -665,6 +665,25 @@ export async function getOrSyncLocationsAction() {
       }
     }
 
+    // Get pending review counts for all locations
+    const locationIds = userLocations.map(l => l.id);
+    const pendingCounts = locationIds.length > 0 
+      ? await db
+          .select({
+            locationId: reviews.locationId,
+            count: sql<number>`count(*)`,
+          })
+          .from(reviews)
+          .where(and(
+            sql`${reviews.locationId} IN (${sql.join(locationIds.map(id => sql`${id}`), sql`, `)})`,
+            eq(reviews.isReplied, false)
+          ))
+          .groupBy(reviews.locationId)
+      : [];
+    
+    // Create a map for quick lookup
+    const pendingMap = new Map(pendingCounts.map(p => [p.locationId, Number(p.count)]));
+
     // Cast the address and metadata fields to proper types
     const typedLocations = userLocations.map((loc) => ({
       ...loc,
@@ -689,7 +708,7 @@ export async function getOrSyncLocationsAction() {
           closeTime?: { hours?: number; minutes?: number };
         }> | null;
       } | null,
-      pendingReviewsCount: 0, // TODO: Calculate from reviews table
+      pendingReviewsCount: pendingMap.get(loc.id) ?? 0,
     }));
 
     return { 

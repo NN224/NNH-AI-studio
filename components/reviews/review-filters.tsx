@@ -19,6 +19,7 @@ interface ReviewFiltersProps {
   autoReplyEnabled: boolean;
   onAutoReplyToggle: () => void;
   autoReplyDisabled?: boolean;
+  isLoadingSettings?: boolean;
   counts?: {
     all: number;
     pending: number;
@@ -35,6 +36,7 @@ export function ReviewFilters({
   autoReplyEnabled,
   onAutoReplyToggle,
   autoReplyDisabled = false,
+  isLoadingSettings = false,
   counts,
 }: ReviewFiltersProps) {
   return (
@@ -87,15 +89,15 @@ export function ReviewFilters({
                 <Button
                   onClick={onAutoReplyToggle}
                   variant={autoReplyEnabled ? "default" : "outline"}
-                  disabled={autoReplyDisabled}
+                  disabled={autoReplyDisabled || isLoadingSettings}
                   className={cn(
                     "gap-2 transition-all",
                     autoReplyEnabled &&
                       "bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white shadow-md",
-                    autoReplyDisabled && "opacity-50 cursor-not-allowed"
+                    (autoReplyDisabled || isLoadingSettings) && "opacity-50 cursor-not-allowed"
                   )}
                 >
-                  {autoReplyDisabled ? (
+                  {isLoadingSettings ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
                     <Zap

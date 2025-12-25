@@ -5,7 +5,8 @@ import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { googleAccounts, locations, reviews } from "@/lib/db/schema";
 import { createClient } from "@/lib/supabase/server";
-import OpenAI from "openai";
+import { generateText, type AIMessage } from "@/lib/ai/adapter";
+import { ACTIVE_PROVIDER } from "@/lib/ai/config";
 
 interface GenerateDescriptionResult {
   success: boolean;
@@ -41,19 +42,36 @@ async function getReviewKeywords(locationId: string): Promise<string[]> {
 
     // Simple keyword extraction - get frequently mentioned words
     const allText = recentReviews
-      .map(r => r.comment || "")
+      .map((r) => r.comment || "")
       .join(" ")
       .toLowerCase();
 
     // Common positive keywords to look for
     const positiveKeywords = [
-      "friendly", "professional", "quality", "excellent", "amazing",
-      "helpful", "clean", "fast", "delicious", "fresh", "cozy",
-      "atmosphere", "service", "staff", "food", "experience",
-      "recommend", "best", "great", "fantastic", "wonderful"
+      "friendly",
+      "professional",
+      "quality",
+      "excellent",
+      "amazing",
+      "helpful",
+      "clean",
+      "fast",
+      "delicious",
+      "fresh",
+      "cozy",
+      "atmosphere",
+      "service",
+      "staff",
+      "food",
+      "experience",
+      "recommend",
+      "best",
+      "great",
+      "fantastic",
+      "wonderful",
     ];
 
-    const foundKeywords = positiveKeywords.filter(kw => allText.includes(kw));
+    const foundKeywords = positiveKeywords.filter((kw) => allText.includes(kw));
     return foundKeywords.slice(0, 5);
   } catch {
     return [];
@@ -62,6 +80,7 @@ async function getReviewKeywords(locationId: string): Promise<string[]> {
 
 /**
  * Generate an optimized business description using AI
+ * Now supports OpenAI, Google Gemini, and Anthropic Claude
  */
 export async function generateDescriptionAction(
   locationId: string,
@@ -111,7 +130,10 @@ export async function generateDescriptionAction(
     const loc = locationData[0];
 
     if (loc.accountId !== googleAccount[0].id) {
-      return { success: false, error: "You don't have permission to access this location" };
+      return {
+        success: false,
+        error: "You don't have permission to access this location",
+      };
     }
 
     // 4. Get review keywords
@@ -126,23 +148,26 @@ export async function generateDescriptionAction(
       topReviewKeywords,
     };
 
-    // 6. Generate description with OpenAI
-    const openai = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY,
-    });
-
+    // 6. Generate description with unified AI adapter
     const toneInstructions = {
-      professional: "Write in a professional, informative tone that builds trust and credibility.",
-      friendly: "Write in a warm, welcoming, and conversational tone that feels approachable.",
-      luxury: "Write in an elegant, sophisticated tone that conveys premium quality and exclusivity.",
+      professional:
+        "Write in a professional, informative tone that builds trust and credibility.",
+      friendly:
+        "Write in a warm, welcoming, and conversational tone that feels approachable.",
+      luxury:
+        "Write in an elegant, sophisticated tone that conveys premium quality and exclusivity.",
     };
 
-    const locationCity = context.address?.locality || context.address?.administrativeArea || "";
-    const keywordsText = topReviewKeywords.length > 0 
-      ? `Customers often mention: ${topReviewKeywords.join(", ")}.` 
-      : "";
+    const locationCity =
+      context.address?.locality || context.address?.administrativeArea || "";
+    const keywordsText =
+      topReviewKeywords.length > 0
+        ? `Customers often mention: ${topReviewKeywords.join(", ")}.`
+        : "";
 
-    const prompt = `Generate an SEO-optimized Google Business Profile description for:
+    const systemPrompt = `You are an expert at writing Google Business Profile descriptions that rank well in local search. You write concise, engaging descriptions that convert viewers into customers.`;
+
+    const userPrompt = `Generate an SEO-optimized Google Business Profile description for:
 
 Business Name: ${context.locationName}
 Category: ${context.primaryCategory || "Business"}
@@ -163,40 +188,39 @@ Requirements:
 
 Return ONLY the description text, nothing else.`;
 
-    const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
-      messages: [
-        {
-          role: "system",
-          content: "You are an expert at writing Google Business Profile descriptions that rank well in local search. You write concise, engaging descriptions that convert viewers into customers.",
-        },
-        {
-          role: "user",
-          content: prompt,
-        },
-      ],
-      max_tokens: 300,
+    const messages: AIMessage[] = [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: userPrompt },
+    ];
+
+    // Use unified AI adapter
+    const result = await generateText(messages, {
+      maxTokens: 300,
       temperature: 0.7,
     });
 
-    const generatedDescription = completion.choices[0]?.message?.content?.trim();
-
-    if (!generatedDescription) {
-      return { success: false, error: "Failed to generate description" };
+    if (!result.success || !result.text) {
+      return {
+        success: false,
+        error: result.error || "Failed to generate description",
+      };
     }
 
     // Ensure it's within 750 characters
-    const finalDescription = generatedDescription.slice(0, 750);
+    const finalDescription = result.text.slice(0, 750);
 
     return {
       success: true,
       description: finalDescription,
     };
   } catch (error) {
-    console.error("Generate description error:", error);
-    return { 
-      success: false, 
-      error: error instanceof Error ? error.message : "Failed to generate description" 
+    console.error(`[${ACTIVE_PROVIDER}] Generate description error:`, error);
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to generate description",
     };
   }
 }
@@ -215,8 +239,8 @@ export async function generateDescriptionVariationsAction(
     ]);
 
     const variations = results
-      .filter(r => r.success && r.description)
-      .map(r => r.description!);
+      .filter((r) => r.success && r.description)
+      .map((r) => r.description!);
 
     if (variations.length === 0) {
       return { success: false, error: "Failed to generate descriptions" };

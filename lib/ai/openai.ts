@@ -1,4 +1,19 @@
 // lib/ai/openai.ts
-// Re-export OpenAI client and utilities for convenient imports
-export { openai, AI_CONFIG } from "./config";
+// Re-export AI utilities for convenient imports
+// Now supports OpenAI, Google Gemini, and Anthropic Claude
+
+export {
+  openai,
+  gemini,
+  claude,
+  ACTIVE_PROVIDER,
+  AI_CONFIG,
+  AI_MODELS,
+  getActiveConfig,
+  type AIProvider,
+  type AIProviderConfig,
+} from "./config";
+
+export { generateText, type AIMessage, type GenerateOptions, type GenerateResult } from "./adapter";
+
 export { generateReviewReply } from "./generate-reply";

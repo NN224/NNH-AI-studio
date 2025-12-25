@@ -175,16 +175,74 @@ export function createAccountManagementClient(accessToken: string) {
 }
 
 /**
- * Create an authenticated Google My Business v4 client (for reviews)
+ * CUSTOM IMPLEMENTATION FOR REVIEWS (Since google.mybusiness v4 is removed from library)
+ * This mimics the library structure but uses direct fetch calls.
  */
 export function createMyBusinessClient(accessToken: string) {
-  const oauth2Client = getOAuth2Client();
-  oauth2Client.setCredentials({ access_token: accessToken });
+  return {
+    accounts: {
+      locations: {
+        reviews: {
+          list: async (params: {
+            parent: string;
+            pageSize?: number;
+            pageToken?: string;
+          }) => {
+            const url = new URL(
+              `https://mybusiness.googleapis.com/v4/${params.parent}/reviews`
+            );
+            if (params.pageSize)
+              url.searchParams.append("pageSize", params.pageSize.toString());
+            if (params.pageToken)
+              url.searchParams.append("pageToken", params.pageToken);
 
-  return google.mybusiness({
-    version: "v4",
-    auth: oauth2Client,
-  });
+            const response = await fetch(url.toString(), {
+              method: "GET",
+              headers: {
+                Authorization: `Bearer ${accessToken}`,
+                "Content-Type": "application/json",
+              },
+            });
+
+            if (!response.ok) {
+              const errorBody = await response.text();
+              throw new Error(
+                `Google API Error (${response.status}): ${errorBody}`
+              );
+            }
+
+            const data = await response.json();
+            return { data }; // Mimic the Axios response structure used by the library
+          },
+          updateReply: async (params: {
+            name: string;
+            requestBody: { comment: string };
+          }) => {
+            const url = `https://mybusiness.googleapis.com/v4/${params.name}/reply`;
+            
+            const response = await fetch(url, {
+              method: "PUT",
+              headers: {
+                Authorization: `Bearer ${accessToken}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify(params.requestBody),
+            });
+
+            if (!response.ok) {
+              const errorBody = await response.text();
+              throw new Error(
+                `Google API Reply Error (${response.status}): ${errorBody}`
+              );
+            }
+
+            const data = await response.json();
+            return { data };
+          },
+        },
+      },
+    },
+  };
 }
 
 /**

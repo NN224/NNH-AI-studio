@@ -1,5 +1,6 @@
 // lib/ai/generate-reply.ts
-import { openai, AI_CONFIG } from "./config";
+import { generateText, type AIMessage } from "./adapter";
+import { ACTIVE_PROVIDER } from "./config";
 
 interface ReviewInput {
   reviewerName: string;
@@ -16,6 +17,7 @@ interface GenerateReplyResult {
 
 /**
  * Generate a professional reply to a customer review using AI
+ * Now supports OpenAI, Google Gemini, and Anthropic Claude
  */
 export async function generateReviewReply(
   review: ReviewInput,
@@ -27,14 +29,6 @@ export async function generateReviewReply(
       success: false,
       error: "Missing required fields",
       errorCode: "INVALID_INPUT",
-    };
-  }
-
-  if (!process.env.OPENAI_API_KEY) {
-    return {
-      success: false,
-      error: "AI features are not configured. Please contact support.",
-      errorCode: "NO_API_KEY",
     };
   }
 
@@ -75,20 +69,25 @@ Comment: "${reviewContent}"
 
 Generate a professional, empathetic response.`;
 
+  // Build messages array
+  const messages: AIMessage[] = [
+    { role: "system", content: systemPrompt },
+    { role: "user", content: userPrompt },
+  ];
+
   try {
-    const response = await openai.chat.completions.create({
-      model: AI_CONFIG.model,
-      max_tokens: AI_CONFIG.maxTokens,
-      temperature: AI_CONFIG.temperature,
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt },
-      ],
-    });
+    // Use the unified AI adapter (automatically uses active provider)
+    const result = await generateText(messages);
 
-    const generatedReply = response.choices[0]?.message?.content?.trim();
+    if (!result.success) {
+      return {
+        success: false,
+        error: result.error || "Failed to generate AI response",
+        errorCode: result.errorCode || "API_ERROR",
+      };
+    }
 
-    if (!generatedReply) {
+    if (!result.text) {
       return {
         success: false,
         error: "AI did not generate a response. Please try again.",
@@ -98,36 +97,10 @@ Generate a professional, empathetic response.`;
 
     return {
       success: true,
-      reply: generatedReply,
+      reply: result.text,
     };
   } catch (error) {
-    // Handle specific OpenAI errors
-    if (error instanceof Error) {
-      const errorMessage = error.message.toLowerCase();
-
-      if (
-        errorMessage.includes("quota") ||
-        errorMessage.includes("rate limit") ||
-        errorMessage.includes("insufficient_quota")
-      ) {
-        return {
-          success: false,
-          error:
-            "AI service quota exceeded. Please try again later or contact support.",
-          errorCode: "QUOTA_EXCEEDED",
-        };
-      }
-
-      if (errorMessage.includes("invalid_api_key")) {
-        return {
-          success: false,
-          error: "AI service configuration error. Please contact support.",
-          errorCode: "NO_API_KEY",
-        };
-      }
-    }
-
-    console.error("OpenAI API error:", error);
+    console.error(`[${ACTIVE_PROVIDER}] Review reply generation error:`, error);
 
     return {
       success: false,

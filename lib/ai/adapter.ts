@@ -1,0 +1,397 @@
+// lib/ai/adapter.ts
+import {
+  openai,
+  gemini,
+  claude,
+  ACTIVE_PROVIDER,
+  getActiveConfig,
+  type AIProvider,
+} from "./config";
+
+// ==================== TYPES ====================
+
+export interface AIMessage {
+  role: "system" | "user" | "assistant";
+  content: string;
+}
+
+export interface GenerateOptions {
+  provider?: AIProvider;
+  model?: string;
+  maxTokens?: number;
+  temperature?: number;
+}
+
+export interface GenerateResult {
+  success: boolean;
+  text?: string;
+  error?: string;
+  errorCode?:
+    | "API_ERROR"
+    | "QUOTA_EXCEEDED"
+    | "INVALID_INPUT"
+    | "NO_API_KEY"
+    | "RATE_LIMIT";
+}
+
+// ==================== UNIFIED AI GENERATION ====================
+
+/**
+ * Unified function to generate text using any AI provider
+ * Automatically routes to the active provider or specified provider
+ */
+export async function generateText(
+  messages: AIMessage[],
+  options: GenerateOptions = {}
+): Promise<GenerateResult> {
+  // Determine which provider to use
+  const provider = options.provider || ACTIVE_PROVIDER;
+  const config = getActiveConfig();
+
+  // Use provided options or fall back to config
+  const model = options.model || config.model;
+  const maxTokens = options.maxTokens || config.maxTokens;
+  const temperature = options.temperature ?? config.temperature;
+
+  try {
+    switch (provider) {
+      case "openai":
+        return await generateWithOpenAI(messages, model, maxTokens, temperature);
+
+      case "gemini":
+        return await generateWithGemini(messages, model, maxTokens, temperature);
+
+      case "claude":
+        return await generateWithClaude(messages, model, maxTokens, temperature);
+
+      default:
+        return {
+          success: false,
+          error: `Unknown AI provider: ${provider}`,
+          errorCode: "API_ERROR",
+        };
+    }
+  } catch (error) {
+    console.error(`[AI Adapter] Error with ${provider}:`, error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error",
+      errorCode: "API_ERROR",
+    };
+  }
+}
+
+// ==================== OPENAI IMPLEMENTATION ====================
+
+async function generateWithOpenAI(
+  messages: AIMessage[],
+  model: string,
+  maxTokens: number,
+  temperature: number
+): Promise<GenerateResult> {
+  if (!openai) {
+    return {
+      success: false,
+      error: "OpenAI is not configured. Set OPENAI_API_KEY environment variable.",
+      errorCode: "NO_API_KEY",
+    };
+  }
+
+  try {
+    const response = await openai.chat.completions.create({
+      model,
+      max_tokens: maxTokens,
+      temperature,
+      messages: messages.map((msg) => ({
+        role: msg.role,
+        content: msg.content,
+      })),
+    });
+
+    const text = response.choices[0]?.message?.content?.trim();
+
+    if (!text) {
+      return {
+        success: false,
+        error: "OpenAI did not generate a response",
+        errorCode: "API_ERROR",
+      };
+    }
+
+    return {
+      success: true,
+      text,
+    };
+  } catch (error: any) {
+    // Handle specific OpenAI errors
+    const errorMessage = error.message?.toLowerCase() || "";
+
+    if (errorMessage.includes("quota") || errorMessage.includes("insufficient_quota")) {
+      return {
+        success: false,
+        error: "OpenAI quota exceeded. Please check your billing.",
+        errorCode: "QUOTA_EXCEEDED",
+      };
+    }
+
+    if (errorMessage.includes("rate limit")) {
+      return {
+        success: false,
+        error: "OpenAI rate limit exceeded. Please try again later.",
+        errorCode: "RATE_LIMIT",
+      };
+    }
+
+    if (errorMessage.includes("invalid_api_key")) {
+      return {
+        success: false,
+        error: "Invalid OpenAI API key.",
+        errorCode: "NO_API_KEY",
+      };
+    }
+
+    throw error;
+  }
+}
+
+// ==================== GEMINI IMPLEMENTATION ====================
+
+async function generateWithGemini(
+  messages: AIMessage[],
+  model: string,
+  maxTokens: number,
+  temperature: number
+): Promise<GenerateResult> {
+  if (!gemini) {
+    return {
+      success: false,
+      error: "Gemini is not configured. Set GOOGLE_AI_API_KEY environment variable.",
+      errorCode: "NO_API_KEY",
+    };
+  }
+
+  try {
+    // Try with the requested model first, fallback to stable version if it fails
+    let modelToUse = model;
+
+    // List of models to try in order (fallback chain)
+    // Gemini 2.0 models are experimental but available
+    const modelFallbacks = [
+      model,
+      "gemini-2.0-flash-exp",
+      "gemini-1.5-flash",
+      "gemini-1.5-pro",
+    ];
+
+    let lastError: any = null;
+
+    for (const tryModel of modelFallbacks) {
+      try {
+        const geminiModel = gemini.getGenerativeModel({
+          model: tryModel,
+          generationConfig: {
+            maxOutputTokens: maxTokens,
+            temperature,
+          },
+        });
+
+        modelToUse = tryModel;
+
+        // Convert messages to Gemini format
+        // Gemini doesn't have a separate system role, so we prepend system message to first user message
+        const systemMessage = messages.find((m) => m.role === "system");
+        const userMessages = messages.filter((m) => m.role === "user");
+        const assistantMessages = messages.filter((m) => m.role === "assistant");
+
+        // Build conversation history for Gemini
+        const history: Array<{ role: "user" | "model"; parts: string }> = [];
+
+        for (let i = 0; i < Math.max(userMessages.length, assistantMessages.length); i++) {
+          if (userMessages[i]) {
+            history.push({
+              role: "user",
+              parts: userMessages[i].content,
+            });
+          }
+          if (assistantMessages[i]) {
+            history.push({
+              role: "model",
+              parts: assistantMessages[i].content,
+            });
+          }
+        }
+
+        // Get the last user message and prepend system message if exists
+        const lastUserMessage =
+          userMessages.length > 0 ? userMessages[userMessages.length - 1].content : "";
+        const finalPrompt = systemMessage
+          ? `${systemMessage.content}\n\n${lastUserMessage}`
+          : lastUserMessage;
+
+        // Remove last user message from history as it will be sent as the current prompt
+        if (history.length > 0 && history[history.length - 1].role === "user") {
+          history.pop();
+        }
+
+        // Start chat with history
+        const chat = geminiModel.startChat({
+          history,
+        });
+
+        const result = await chat.sendMessage(finalPrompt);
+        const text = result.response.text().trim();
+
+        if (!text) {
+          return {
+            success: false,
+            error: "Gemini did not generate a response",
+            errorCode: "API_ERROR",
+          };
+        }
+
+        console.log(`✅ Gemini: Successfully used model "${modelToUse}"`);
+
+        return {
+          success: true,
+          text,
+        };
+      } catch (modelError: any) {
+        lastError = modelError;
+        const errorMsg = modelError.message?.toLowerCase() || "";
+
+        // If it's a 404 model not found, try next model in fallback chain
+        if (errorMsg.includes("404") || errorMsg.includes("not found")) {
+          console.warn(`⚠️ Gemini model "${tryModel}" not available, trying fallback...`);
+          continue;
+        }
+
+        // For other errors, throw immediately (don't try fallback)
+        throw modelError;
+      }
+    }
+
+    // If we exhausted all fallbacks, throw the last error
+    throw lastError || new Error("All Gemini model fallbacks failed");
+  } catch (error: any) {
+    // Handle specific Gemini errors
+    const errorMessage = error.message?.toLowerCase() || "";
+
+    if (errorMessage.includes("quota") || errorMessage.includes("resource exhausted")) {
+      return {
+        success: false,
+        error: "Gemini quota exceeded. Please check your billing at https://aistudio.google.com/",
+        errorCode: "QUOTA_EXCEEDED",
+      };
+    }
+
+    if (errorMessage.includes("rate limit")) {
+      return {
+        success: false,
+        error: "Gemini rate limit exceeded. Please try again later.",
+        errorCode: "RATE_LIMIT",
+      };
+    }
+
+    if (errorMessage.includes("api key") || errorMessage.includes("invalid_argument")) {
+      return {
+        success: false,
+        error: "Invalid Gemini API key. Get one at https://aistudio.google.com/app/apikey",
+        errorCode: "NO_API_KEY",
+      };
+    }
+
+    if (errorMessage.includes("404") || errorMessage.includes("not found")) {
+      return {
+        success: false,
+        error: `Gemini model not available. All fallback models failed. Please check your API key has access to Gemini models. Visit https://aistudio.google.com/ to verify.`,
+        errorCode: "API_ERROR",
+      };
+    }
+
+    console.error("[Gemini] Unexpected error:", error);
+    throw error;
+  }
+}
+
+// ==================== CLAUDE IMPLEMENTATION ====================
+
+async function generateWithClaude(
+  messages: AIMessage[],
+  model: string,
+  maxTokens: number,
+  temperature: number
+): Promise<GenerateResult> {
+  if (!claude) {
+    return {
+      success: false,
+      error: "Claude is not configured. Set ANTHROPIC_API_KEY environment variable.",
+      errorCode: "NO_API_KEY",
+    };
+  }
+
+  try {
+    // Claude requires system message to be separate from messages array
+    const systemMessage = messages.find((m) => m.role === "system");
+    const conversationMessages = messages
+      .filter((m) => m.role !== "system")
+      .map((msg) => ({
+        role: msg.role as "user" | "assistant",
+        content: msg.content,
+      }));
+
+    const response = await claude.messages.create({
+      model,
+      max_tokens: maxTokens,
+      temperature,
+      system: systemMessage?.content,
+      messages: conversationMessages,
+    });
+
+    const text = response.content[0]?.type === "text"
+      ? response.content[0].text.trim()
+      : "";
+
+    if (!text) {
+      return {
+        success: false,
+        error: "Claude did not generate a response",
+        errorCode: "API_ERROR",
+      };
+    }
+
+    return {
+      success: true,
+      text,
+    };
+  } catch (error: any) {
+    // Handle specific Claude errors
+    const errorMessage = error.message?.toLowerCase() || "";
+    const errorType = error.type || "";
+
+    if (errorMessage.includes("credit") || errorType === "insufficient_quota") {
+      return {
+        success: false,
+        error: "Claude credits exhausted. Please check your billing.",
+        errorCode: "QUOTA_EXCEEDED",
+      };
+    }
+
+    if (errorMessage.includes("rate limit") || errorType === "rate_limit_error") {
+      return {
+        success: false,
+        error: "Claude rate limit exceeded. Please try again later.",
+        errorCode: "RATE_LIMIT",
+      };
+    }
+
+    if (errorMessage.includes("api key") || errorType === "authentication_error") {
+      return {
+        success: false,
+        error: "Invalid Claude API key.",
+        errorCode: "NO_API_KEY",
+      };
+    }
+
+    throw error;
+  }
+}

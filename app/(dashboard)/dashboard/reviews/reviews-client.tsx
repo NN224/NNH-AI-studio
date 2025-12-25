@@ -1,6 +1,6 @@
 "use client";
-
-import { useState, useEffect } from "react";
+import { syncReviewsAction } from "@/app/actions/sync";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCw, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -75,9 +75,11 @@ export function ReviewsClient({
   initialSettings,
 }: ReviewsClientProps) {
   const router = useRouter();
-  const [selectedLocation, setSelectedLocation] = useState<string>(
-    initialLocationId || "all"
-  );
+  
+  // إذا عنده location واحد بس، نختاره تلقائياً
+  const defaultLocationId = initialLocationId || (locations.length === 1 ? locations[0].id : "all");
+  
+  const [selectedLocation, setSelectedLocation] = useState<string>(defaultLocationId);
   const [activeTab, setActiveTab] = useState<
     "all" | "pending" | "replied" | "negative"
   >("all");
@@ -98,14 +100,24 @@ export function ReviewsClient({
     initialSettings?.autoReply ?? defaultAutoReplySettings
   );
 
-  // Load settings when location changes
-  useEffect(() => {
-    async function loadSettings() {
-      if (selectedLocation === "all") {
-        setAutoReplySettings(defaultAutoReplySettings);
-        return;
-      }
+  // Track the location we loaded settings for to avoid re-fetching
+  const loadedLocationRef = useRef<string>(defaultLocationId);
 
+  // Load settings when location changes (only if different from loaded)
+  useEffect(() => {
+    // Skip if we already have settings for this location
+    if (selectedLocation === loadedLocationRef.current) {
+      return;
+    }
+
+    // Handle "all" selection
+    if (selectedLocation === "all") {
+      setAutoReplySettings(defaultAutoReplySettings);
+      loadedLocationRef.current = "all";
+      return;
+    }
+
+    async function loadSettings() {
       setIsLoadingSettings(true);
       try {
         const result = await getLocationSettingsAction(selectedLocation);
@@ -114,9 +126,11 @@ export function ReviewsClient({
         } else {
           setAutoReplySettings(defaultAutoReplySettings);
         }
+        loadedLocationRef.current = selectedLocation;
       } catch (error) {
         console.error("Failed to load settings:", error);
         setAutoReplySettings(defaultAutoReplySettings);
+        loadedLocationRef.current = selectedLocation;
       } finally {
         setIsLoadingSettings(false);
       }
@@ -127,11 +141,28 @@ export function ReviewsClient({
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    router.refresh();
-    setTimeout(() => {
+    
+    try {
+      // 1. تحديد ما إذا كنا سنحدث موقعاً محدداً أم الكل
+      const locationIdToSync = selectedLocation === "all" ? undefined : selectedLocation;
+      
+      // 2. استدعاء الدالة التي أصلحناها (هنا سيظهر اللوج في التيرمينال)
+      toast.info("Starting sync with Google...");
+      const result = await syncReviewsAction(locationIdToSync);
+      
+      if (result.success) {
+        toast.success(result.message || "Reviews synced successfully from Google!");
+        // 3. تحديث الواجهة لعرض البيانات الجديدة
+        router.refresh();
+      } else {
+        toast.error(result.error || "Failed to sync reviews");
+      }
+    } catch (error) {
+      console.error(error);
+      toast.error("Something went wrong during sync");
+    } finally {
       setIsRefreshing(false);
-      toast.success("Reviews refreshed successfully!");
-    }, 1000);
+    }
   };
 
   const handleGenerateAIReply = (review: {
@@ -183,7 +214,7 @@ export function ReviewsClient({
     if (locationId !== "all") params.set("locationId", locationId);
     if (activeTab !== "all") params.set("status", activeTab);
     if (searchQuery) params.set("search", searchQuery);
-    router.push(`/dashboard/reviews?${params.toString()}`);
+    router.replace(`/dashboard/reviews?${params.toString()}`, { scroll: false });
   };
 
   const handlePageChange = (page: number) => {
@@ -304,7 +335,8 @@ export function ReviewsClient({
         onSearchChange={handleSearchChange}
         autoReplyEnabled={autoReplySettings.enabled}
         onAutoReplyToggle={handleAutoReplyToggle}
-        autoReplyDisabled={!canConfigureAutoReply || isLoadingSettings}
+        autoReplyDisabled={!canConfigureAutoReply}
+        isLoadingSettings={isLoadingSettings}
         counts={{
           all: initialStats.totalReviews,
           pending: initialStats.pendingCount,

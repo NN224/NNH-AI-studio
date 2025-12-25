@@ -41,6 +41,7 @@
     "migrate-logger:apply": "npx tsx scripts/replace-console-with-logger.ts --apply",
     "migrate-logger:rollback": "npx tsx scripts/replace-console-with-logger.ts --rollback",
     "verify-db": "npx dotenv -e .env.local -- tsx scripts/verify-db-data.ts",
+    "test:ai": "npx tsx lib/ai/test-providers.ts",
     "prepare": "node -e \"try { require('child_process').execSync('husky', {stdio: 'ignore'}) } catch {}\""
   },
   "dependencies": {
