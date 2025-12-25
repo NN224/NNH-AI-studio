@@ -59,85 +59,32 @@ function getHealthInfo(rating: string | null, pendingCount: number = 0) {
   const ratingNum = rating ? parseFloat(rating) : 0;
   
   if (ratingNum >= 4.5 && pendingCount <= 3) {
-    return { label: "Excellent", color: "bg-emerald-500", textColor: "text-emerald-400", bgGlow: "from-emerald-500/20" };
+    return { label: "Excellent", color: "bg-emerald-500", textColor: "text-emerald-400" };
   }
   if (ratingNum >= 4.0 && pendingCount <= 10) {
-    return { label: "Good", color: "bg-green-500", textColor: "text-green-400", bgGlow: "from-green-500/20" };
+    return { label: "Good", color: "bg-green-500", textColor: "text-green-400" };
   }
   if (ratingNum >= 3.5 || (ratingNum === 0 && pendingCount <= 5)) {
-    return { label: "Fair", color: "bg-yellow-500", textColor: "text-yellow-400", bgGlow: "from-yellow-500/20" };
+    return { label: "Fair", color: "bg-yellow-500", textColor: "text-yellow-400" };
   }
   if (ratingNum >= 3.0 || pendingCount > 10) {
-    return { label: "Attention", color: "bg-orange-500", textColor: "text-orange-400", bgGlow: "from-orange-500/20" };
+    return { label: "Attention", color: "bg-orange-500", textColor: "text-orange-400" };
   }
-  return { label: "Critical", color: "bg-red-500", textColor: "text-red-400", bgGlow: "from-red-500/20" };
+  return { label: "Critical", color: "bg-red-500", textColor: "text-red-400" };
 }
 
-// Category gradient colors - returns full class names
-function getCategoryStyle(category: string | null): { gradient: string; iconBg: string } {
+// Category gradient colors
+function getCategoryGradient(category: string | null): string {
   const cat = category?.toLowerCase() || "";
   
-  if (cat.includes("coffee") || cat.includes("cafe")) {
-    return { 
-      gradient: "bg-gradient-to-b from-amber-900 via-amber-800/50 to-zinc-900",
-      iconBg: "bg-gradient-to-br from-amber-700 to-amber-900"
-    };
-  }
-  if (cat.includes("restaurant") || cat.includes("food")) {
-    return { 
-      gradient: "bg-gradient-to-b from-orange-900 via-orange-800/50 to-zinc-900",
-      iconBg: "bg-gradient-to-br from-orange-700 to-orange-900"
-    };
-  }
-  if (cat.includes("nightclub") || cat.includes("bar") || cat.includes("lounge")) {
-    return { 
-      gradient: "bg-gradient-to-b from-purple-900 via-purple-800/50 to-zinc-900",
-      iconBg: "bg-gradient-to-br from-purple-700 to-purple-900"
-    };
-  }
-  if (cat.includes("hotel") || cat.includes("resort")) {
-    return { 
-      gradient: "bg-gradient-to-b from-blue-900 via-blue-800/50 to-zinc-900",
-      iconBg: "bg-gradient-to-br from-blue-700 to-blue-900"
-    };
-  }
-  if (cat.includes("spa") || cat.includes("salon") || cat.includes("beauty")) {
-    return { 
-      gradient: "bg-gradient-to-b from-pink-900 via-pink-800/50 to-zinc-900",
-      iconBg: "bg-gradient-to-br from-pink-700 to-pink-900"
-    };
-  }
-  if (cat.includes("gym") || cat.includes("fitness")) {
-    return { 
-      gradient: "bg-gradient-to-b from-red-900 via-red-800/50 to-zinc-900",
-      iconBg: "bg-gradient-to-br from-red-700 to-red-900"
-    };
-  }
-  if (cat.includes("shop") || cat.includes("store") || cat.includes("retail")) {
-    return { 
-      gradient: "bg-gradient-to-b from-cyan-900 via-cyan-800/50 to-zinc-900",
-      iconBg: "bg-gradient-to-br from-cyan-700 to-cyan-900"
-    };
-  }
-  // Default
-  return { 
-    gradient: "bg-gradient-to-b from-zinc-700 via-zinc-800/50 to-zinc-900",
-    iconBg: "bg-gradient-to-br from-zinc-600 to-zinc-800"
-  };
-}
-
-// Category icon/emoji
-function getCategoryIcon(category: string | null): string {
-  const cat = category?.toLowerCase() || "";
-  
-  if (cat.includes("coffee") || cat.includes("cafe")) return "☕";
-  if (cat.includes("restaurant") || cat.includes("food")) return "🍽️";
-  if (cat.includes("nightclub") || cat.includes("bar") || cat.includes("lounge")) return "🍸";
-  if (cat.includes("hotel") || cat.includes("resort")) return "🏨";
-  if (cat.includes("spa") || cat.includes("salon") || cat.includes("beauty")) return "💆";
-  if (cat.includes("gym") || cat.includes("fitness")) return "💪";
-  if (cat.includes("shop") || cat.includes("store") || cat.includes("retail")) return "🛍️";
-  return "🏢";
+  if (cat.includes("coffee") || cat.includes("cafe")) return "from-amber-600/80 to-amber-900/90";
+  if (cat.includes("restaurant") || cat.includes("food")) return "from-orange-600/80 to-orange-900/90";
+  if (cat.includes("nightclub") || cat.includes("bar") || cat.includes("lounge")) return "from-purple-600/80 to-purple-900/90";
+  if (cat.includes("hotel") || cat.includes("resort")) return "from-blue-600/80 to-blue-900/90";
+  if (cat.includes("spa") || cat.includes("salon") || cat.includes("beauty")) return "from-pink-600/80 to-pink-900/90";
+  if (cat.includes("gym") || cat.includes("fitness")) return "from-red-600/80 to-red-900/90";
+  if (cat.includes("shop") || cat.includes("store") || cat.includes("retail")) return "from-cyan-600/80 to-cyan-900/90";
+  return "from-zinc-600/80 to-zinc-800/90";
 }
 
 const cardVariants = {
@@ -158,8 +105,7 @@ export function LocationCard({ location, index }: LocationCardProps) {
     ? parseFloat(location.averageRating).toFixed(1)
     : null;
   const health = getHealthInfo(location.averageRating, location.pendingReviewsCount);
-  const categoryStyle = getCategoryStyle(location.primaryCategory);
-  const categoryIcon = getCategoryIcon(location.primaryCategory);
+  const categoryGradient = getCategoryGradient(location.primaryCategory);
   const firstLetter = location.locationName.charAt(0).toUpperCase();
   
   // Get images from metadata
@@ -172,105 +118,102 @@ export function LocationCard({ location, index }: LocationCardProps) {
       initial="hidden"
       animate="visible"
       custom={index}
-      whileHover={{ scale: 1.02, y: -4 }}
+      whileHover={{ y: -4 }}
       transition={{ type: "spring", stiffness: 300, damping: 20 }}
-      className="group relative overflow-hidden rounded-2xl border border-white/10 bg-zinc-900 backdrop-blur-md transition-all duration-300 hover:border-white/20 hover:shadow-[0_8px_40px_rgba(0,0,0,0.4),0_0_30px_rgba(255,107,0,0.08)]"
+      className="group relative overflow-hidden rounded-xl border border-white/[0.06] bg-gradient-to-b from-zinc-900 to-zinc-950 shadow-lg shadow-black/20 transition-all duration-[250ms] ease-out hover:border-white/[0.12] hover:shadow-xl hover:shadow-black/30"
     >
-      {/* Cover header - with real image or gradient fallback */}
-      <div className="relative h-28 overflow-hidden">
+      {/* ═══════════════════════════════════════════════════════════════
+          COVER SECTION
+      ═══════════════════════════════════════════════════════════════ */}
+      <div className="relative h-[130px] overflow-hidden">
         {coverUrl ? (
-          <>
-            {/* Real cover image */}
-            <img 
-              src={coverUrl} 
-              alt={`${location.locationName} cover`}
-              className="h-full w-full object-cover"
-            />
-            {/* Overlay for readability */}
-            <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-zinc-900" />
-          </>
+          <img 
+            src={coverUrl} 
+            alt=""
+            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+            loading="lazy"
+          />
         ) : (
-          /* Gradient fallback */
-          <div className={`h-full w-full ${categoryStyle.gradient}`} />
+          <div className={`h-full w-full bg-gradient-to-br ${categoryGradient}`} />
         )}
         
-        {/* Category icon floating */}
-        <div className="absolute right-4 top-4 text-3xl opacity-60 drop-shadow-lg">
-          {categoryIcon}
-        </div>
+        {/* Multi-layer gradient overlay for depth */}
+        <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-900/60 to-zinc-900/20" />
+        <div className="absolute inset-0 bg-gradient-to-br from-black/10 via-transparent to-black/20" />
         
         {/* Health badge */}
-        <div className="absolute left-4 top-4 z-10">
-          <span className={`inline-flex items-center gap-1.5 rounded-full bg-black/40 px-2.5 py-1 text-xs font-medium backdrop-blur-sm ${health.textColor}`}>
-            <span className={`h-2 w-2 rounded-full ${health.color}`} />
+        <div className="absolute right-3 top-3">
+          <span className={`inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-black/40 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider backdrop-blur-sm ${health.textColor}`}>
+            <span className={`h-1.5 w-1.5 rounded-full ${health.color} shadow-sm`} />
             {health.label}
           </span>
         </div>
+      </div>
 
-        {/* Logo - positioned at bottom, overlapping */}
-        <div className="absolute -bottom-7 left-4 z-10">
+      {/* ═══════════════════════════════════════════════════════════════
+          LOGO
+      ═══════════════════════════════════════════════════════════════ */}
+      <div className="absolute left-4 top-[98px] z-10">
+        <div className="h-[60px] w-[60px] overflow-hidden rounded-full border-[3px] border-zinc-950 bg-zinc-900 shadow-lg shadow-black/40 ring-1 ring-white/[0.08] transition-shadow duration-300 group-hover:shadow-xl group-hover:shadow-black/50">
           {logoUrl ? (
-            /* Real logo image */
-            <div className="h-14 w-14 overflow-hidden rounded-xl border-2 border-zinc-900 shadow-xl">
-              <img 
-                src={logoUrl} 
-                alt={`${location.locationName} logo`}
-                className="h-full w-full object-cover"
-              />
-            </div>
+            <img 
+              src={logoUrl} 
+              alt={location.locationName}
+              className="h-full w-full object-cover"
+              loading="lazy"
+            />
           ) : (
-            /* Letter fallback */
-            <div className={`flex h-14 w-14 items-center justify-center rounded-xl border-2 border-zinc-900 ${categoryStyle.iconBg} shadow-xl`}>
-              <span className="text-2xl font-bold text-white drop-shadow-lg">{firstLetter}</span>
+            <div className={`flex h-full w-full items-center justify-center bg-gradient-to-br ${categoryGradient}`}>
+              <span className="text-xl font-bold text-white/90">{firstLetter}</span>
             </div>
           )}
         </div>
       </div>
 
-      {/* Content */}
-      <div className="px-4 pb-4 pt-10">
-        {/* Location name */}
-        <h3 className="mb-1 text-lg font-semibold text-white line-clamp-1">
+      {/* ═══════════════════════════════════════════════════════════════
+          CONTENT
+      ═══════════════════════════════════════════════════════════════ */}
+      <div className="space-y-3 px-4 pb-4 pt-9">
+        {/* Business Name */}
+        <h3 className="text-base font-semibold leading-snug tracking-tight text-white line-clamp-1">
           {location.locationName}
         </h3>
 
-        {/* Category badge */}
-        {location.primaryCategory && (
-          <span className="mb-3 inline-flex items-center rounded-md bg-white/10 px-2 py-0.5 text-xs text-zinc-300">
-            {location.primaryCategory}
-          </span>
-        )}
+        {/* Category + Address Stack */}
+        <div className="space-y-2">
+          {location.primaryCategory && (
+            <span className="inline-flex items-center rounded-md bg-white/[0.05] px-2 py-0.5 text-[11px] font-medium text-zinc-400">
+              {location.primaryCategory}
+            </span>
+          )}
 
-        {/* Address */}
-        <div className="mb-4 flex items-start gap-2 text-sm text-zinc-400">
-          <MapPin className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-zinc-500" />
-          <span className="line-clamp-1">{formatAddress(location.address)}</span>
+          <div className="flex items-center gap-1.5 text-[12px] text-zinc-500">
+            <MapPin className="h-3 w-3 flex-shrink-0 opacity-60" />
+            <span className="truncate">{formatAddress(location.address)}</span>
+          </div>
         </div>
 
-        {/* Stats row */}
-        <div className="mb-4 flex items-center gap-3">
-          {/* Rating */}
-          <div className="flex items-center gap-1.5 rounded-lg bg-white/5 px-2.5 py-1.5">
+        {/* Stats */}
+        <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1 rounded-md bg-white/[0.03] px-2 py-1">
             <Star
-              className={`h-4 w-4 ${rating ? "fill-amber-400 text-amber-400" : "text-zinc-600"}`}
+              className={`h-3 w-3 ${rating ? "fill-amber-400 text-amber-400" : "text-zinc-600"}`}
             />
-            <span className="text-sm font-semibold text-white">
+            <span className="text-xs font-medium text-white">
               {rating ?? "—"}
             </span>
           </div>
 
-          {/* Reviews count */}
-          <div className="flex items-center gap-1.5 rounded-lg bg-white/5 px-2.5 py-1.5">
-            <MessageSquare className="h-4 w-4 text-zinc-400" />
-            <span className="text-sm text-zinc-300">
+          <div className="flex items-center gap-1 rounded-md bg-white/[0.03] px-2 py-1">
+            <MessageSquare className="h-3 w-3 text-zinc-500" />
+            <span className="text-xs text-zinc-400">
               {location.totalReviewCount ?? 0}
             </span>
           </div>
 
-          {/* Pending badge */}
           {(location.pendingReviewsCount ?? 0) > 0 && (
-            <div className="flex items-center gap-1.5 rounded-lg bg-orange-500/10 px-2.5 py-1.5">
-              <span className="text-sm font-medium text-orange-400">
+            <div className="flex items-center rounded-md bg-orange-500/10 px-2 py-1">
+              <span className="text-[11px] font-medium text-orange-400">
                 {location.pendingReviewsCount} pending
               </span>
             </div>
@@ -278,28 +221,29 @@ export function LocationCard({ location, index }: LocationCardProps) {
         </div>
 
         {/* Actions */}
-        <div className="flex items-center justify-between border-t border-white/5 pt-3">
+        <div className="flex items-center justify-between border-t border-white/[0.04] pt-3">
           <Button
             variant="ghost"
             size="sm"
-            className="h-8 gap-1.5 px-3 text-sm font-medium text-primary hover:bg-primary/10 hover:text-primary"
+            className="-ml-2 h-8 gap-1.5 px-2 text-xs font-medium text-primary/90 transition-colors hover:bg-primary/[0.08] hover:text-primary"
             asChild
           >
             <Link href={`/dashboard/reviews?location=${location.id}`}>
+              <MessageSquare className="h-3.5 w-3.5" />
               Manage Reviews
             </Link>
           </Button>
 
-          <div className="flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+          <div className="flex items-center gap-0.5 opacity-0 transition-all duration-200 group-hover:opacity-100">
             {location.metadata?.mapsUri && (
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 text-zinc-400 hover:text-white"
+                className="h-7 w-7 text-zinc-500 transition-colors hover:bg-white/[0.05] hover:text-zinc-300"
                 asChild
               >
                 <a href={location.metadata.mapsUri} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink className="h-4 w-4" />
+                  <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               </Button>
             )}
@@ -309,22 +253,22 @@ export function LocationCard({ location, index }: LocationCardProps) {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8 text-zinc-400 hover:text-white"
+                  className="h-7 w-7 text-zinc-500 transition-colors hover:bg-white/[0.05] hover:text-zinc-300"
                 >
-                  <MoreHorizontal className="h-4 w-4" />
+                  <MoreHorizontal className="h-3.5 w-3.5" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="end"
-                className="border-white/10 bg-zinc-900"
+                className="border-white/[0.08] bg-zinc-900/95 backdrop-blur-lg"
               >
-                <DropdownMenuItem className="text-zinc-300 focus:bg-white/10 focus:text-white">
+                <DropdownMenuItem className="text-xs text-zinc-400 focus:bg-white/[0.06] focus:text-white">
                   Sync Reviews
                 </DropdownMenuItem>
-                <DropdownMenuItem className="text-zinc-300 focus:bg-white/10 focus:text-white">
+                <DropdownMenuItem className="text-xs text-zinc-400 focus:bg-white/[0.06] focus:text-white">
                   View Analytics
                 </DropdownMenuItem>
-                <DropdownMenuItem className="text-zinc-300 focus:bg-white/10 focus:text-white">
+                <DropdownMenuItem className="text-xs text-zinc-400 focus:bg-white/[0.06] focus:text-white">
                   Edit Settings
                 </DropdownMenuItem>
               </DropdownMenuContent>

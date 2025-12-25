@@ -188,6 +188,17 @@ async function fetchLocationMedia(
       coverUrl = fallbackUrl;
     }
 
+    // Fix Google image URLs - replace =s0 with proper size
+    // Logo: 200px, Cover: 800px
+    if (logoUrl) {
+      logoUrl = logoUrl.replace(/=s\d+$/, '=s200').replace(/=s0$/, '=s200');
+      if (!logoUrl.includes('=s')) logoUrl += '=s200';
+    }
+    if (coverUrl) {
+      coverUrl = coverUrl.replace(/=s\d+$/, '=s800').replace(/=s0$/, '=s800');
+      if (!coverUrl.includes('=s')) coverUrl += '=s800';
+    }
+
     console.log(`Media fetched for ${locationName}: logo=${!!logoUrl}, cover=${!!coverUrl}`);
     return { logoUrl, coverUrl };
   } catch (error) {
@@ -592,6 +603,8 @@ export async function getOrSyncLocationsAction() {
       metadata: loc.metadata as {
         mapsUri?: string | null;
         placeId?: string | null;
+        logoUrl?: string | null;
+        coverUrl?: string | null;
       } | null,
       pendingReviewsCount: 0, // TODO: Calculate from reviews table
     }));
