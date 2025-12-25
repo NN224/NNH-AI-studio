@@ -1,7 +1,7 @@
 // components/locations/social-profiles-editor.tsx
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   Facebook, 
@@ -12,11 +12,13 @@ import {
   Plus,
   X,
   Check,
-  ExternalLink
+  ExternalLink,
+  Loader2
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { getLocationAttributesAction, updateLocationAttributesAction, type LocationAttribute } from "@/app/actions/attributes";
 
 // Social platform configuration
 const SOCIAL_PLATFORMS = [
@@ -93,6 +95,18 @@ const SOCIAL_PLATFORMS = [
   },
 ] as const;
 
+// Mapping from platform ID to Google attribute ID
+const PLATFORM_TO_ATTRIBUTE: Record<string, string> = {
+  facebook: "url_facebook",
+  instagram: "url_instagram",
+  linkedin: "url_linkedin",
+  twitter: "url_twitter",
+  youtube: "url_youtube",
+  tiktok: "url_tiktok",
+  pinterest: "url_pinterest",
+  whatsapp: "url_whatsapp",
+};
+
 export interface SocialProfiles {
   facebook?: string | null;
   instagram?: string | null;
@@ -101,24 +115,70 @@ export interface SocialProfiles {
   youtube?: string | null;
   tiktok?: string | null;
   pinterest?: string | null;
+  whatsapp?: string | null;
 }
 
 interface SocialProfilesEditorProps {
   value: SocialProfiles | null;
   onChange: (value: SocialProfiles) => void;
   disabled?: boolean;
+  locationId?: string; // Optional: if provided, will load from Google attributes
 }
 
 export function SocialProfilesEditor({ 
   value, 
   onChange, 
-  disabled 
+  disabled,
+  locationId
 }: SocialProfilesEditorProps) {
   const [editingPlatform, setEditingPlatform] = useState<string | null>(null);
   const [inputValue, setInputValue] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [attributeProfiles, setAttributeProfiles] = useState<SocialProfiles>({});
 
-  const profiles = value || {};
+  // Load social URLs from Google attributes if locationId is provided
+  useEffect(() => {
+    if (!locationId) return;
+
+    const loadFromAttributes = async () => {
+      setIsLoading(true);
+      try {
+        const result = await getLocationAttributesAction(locationId);
+        if (result.success && result.attributes) {
+          const socialUrls: SocialProfiles = {};
+          
+          for (const attr of result.attributes) {
+            // Extract attribute ID from name (e.g., "attributes/url_facebook" -> "url_facebook")
+            const attrId = attr.name.replace("attributes/", "");
+            
+            // Find matching platform
+            for (const [platformId, googleAttrId] of Object.entries(PLATFORM_TO_ATTRIBUTE)) {
+              if (attrId === googleAttrId && attr.uriValues?.[0]?.uri) {
+                socialUrls[platformId as keyof SocialProfiles] = attr.uriValues[0].uri;
+              }
+            }
+          }
+          
+          setAttributeProfiles(socialUrls);
+          
+          // If no value was provided, use the attribute profiles
+          if (!value || Object.keys(value).length === 0) {
+            onChange(socialUrls);
+          }
+        }
+      } catch (err) {
+        console.error("Failed to load social profiles from attributes:", err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadFromAttributes();
+  }, [locationId]);
+
+  // Merge provided value with attribute profiles
+  const profiles = { ...attributeProfiles, ...(value || {}) };
 
   // Get platforms that have values
   const activePlatforms = SOCIAL_PLATFORMS.filter(
@@ -170,13 +230,23 @@ export function SocialProfilesEditor({
 
   return (
     <div className="space-y-4">
-      {/* Active Social Profiles */}
-      <div className="space-y-2">
-        <AnimatePresence mode="popLayout">
-          {activePlatforms.map((platform) => {
-            const Icon = platform.icon;
-            const url = profiles[platform.id as keyof SocialProfiles];
-            const isEditing = editingPlatform === platform.id;
+      {/* Loading State */}
+      {isLoading && (
+        <div className="flex items-center justify-center py-8">
+          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          <span className="ml-2 text-sm text-zinc-400">Loading social profiles...</span>
+        </div>
+      )}
+
+      {!isLoading && (
+        <>
+          {/* Active Social Profiles */}
+          <div className="space-y-2">
+            <AnimatePresence mode="popLayout">
+              {activePlatforms.map((platform) => {
+                const Icon = platform.icon;
+                const url = profiles[platform.id as keyof SocialProfiles];
+                const isEditing = editingPlatform === platform.id;
 
             return (
               <motion.div
@@ -366,12 +436,14 @@ export function SocialProfilesEditor({
       )}
 
       {/* Empty State */}
-      {activePlatforms.length === 0 && !editingPlatform && (
+      {!isLoading && activePlatforms.length === 0 && !editingPlatform && (
         <div className="rounded-lg border border-dashed border-white/[0.08] bg-zinc-800/20 p-6 text-center">
           <p className="text-sm text-zinc-500">
             No social profiles added yet. Click a platform above to add one.
           </p>
         </div>
+      )}
+      </>
       )}
     </div>
   );

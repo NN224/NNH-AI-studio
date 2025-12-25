@@ -1,0 +1,512 @@
+"use client";
+
+import { useEffect, useState, useTransition } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { 
+  Check, 
+  X, 
+  Loader2, 
+  ChevronDown,
+  ChevronRight,
+  Wifi,
+  Car,
+  CreditCard,
+  Accessibility,
+  Baby,
+  Dog,
+  Utensils,
+  Music,
+  Tv,
+  Dumbbell,
+  Waves,
+  Flame,
+  Wind,
+  Sparkles,
+  AlertCircle,
+  Save,
+  RefreshCw,
+  ExternalLink,
+  Search,
+  Globe
+} from "lucide-react";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  getGroupedAttributesAction,
+  updateLocationAttributesAction,
+  type AttributeGroup,
+  type AttributeMetadata,
+  type LocationAttribute,
+} from "@/app/actions/attributes";
+
+interface AttributesEditorProps {
+  locationId: string;
+  categoryId: string | null;
+  regionCode?: string;
+}
+
+// Icon mapping for common attribute groups
+const groupIcons: Record<string, React.ReactNode> = {
+  "Accessibility": <Accessibility className="h-4 w-4" />,
+  "Amenities": <Sparkles className="h-4 w-4" />,
+  "Children": <Sparkles className="h-4 w-4" />,
+  "Crowd": <Utensils className="h-4 w-4" />,
+  "Dining options": <Utensils className="h-4 w-4" />,
+  "From the business": <Sparkles className="h-4 w-4" />,
+  "Highlights": <Flame className="h-4 w-4" />,
+  "Offerings": <Utensils className="h-4 w-4" />,
+  "Parking": <Car className="h-4 w-4" />,
+  "Payments": <CreditCard className="h-4 w-4" />,
+  "Place page URLs": <Globe className="h-4 w-4" />,
+  "Planning": <Sparkles className="h-4 w-4" />,
+  "Popular for": <Flame className="h-4 w-4" />,
+  "Service options": <Sparkles className="h-4 w-4" />,
+  "Health & safety": <Sparkles className="h-4 w-4" />,
+};
+
+export function AttributesEditor({ 
+  locationId, 
+  categoryId,
+  regionCode = "AE"
+}: AttributesEditorProps) {
+  const [groups, setGroups] = useState<AttributeGroup[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
+  const [modifiedAttributes, setModifiedAttributes] = useState<Map<string, LocationAttribute>>(new Map());
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isPending, startTransition] = useTransition();
+
+  // Load attributes
+  useEffect(() => {
+    async function loadAttributes() {
+      console.log("Loading attributes for:", { locationId, categoryId, regionCode });
+      
+      if (!categoryId) {
+        setError("No category set for this location. Please set a primary category first.");
+        setIsLoading(false);
+        return;
+      }
+
+      setIsLoading(true);
+      setError(null);
+
+      const result = await getGroupedAttributesAction(locationId, categoryId, regionCode);
+      console.log("Attributes result:", result);
+
+      if (result.success && result.groups) {
+        setGroups(result.groups);
+        // Expand first group by default
+        if (result.groups.length > 0) {
+          setExpandedGroups(new Set([result.groups[0].groupName]));
+        }
+      } else {
+        setError(result.error || "Failed to load attributes");
+      }
+
+      setIsLoading(false);
+    }
+
+    loadAttributes();
+  }, [locationId, categoryId, regionCode]);
+
+  // Toggle group expansion
+  const toggleGroup = (groupName: string) => {
+    setExpandedGroups(prev => {
+      const next = new Set(prev);
+      if (next.has(groupName)) {
+        next.delete(groupName);
+      } else {
+        next.add(groupName);
+      }
+      return next;
+    });
+  };
+
+  // Handle attribute value change
+  const handleAttributeChange = (
+    attributeId: string,
+    valueType: string,
+    value: boolean | string | string[]
+  ) => {
+    setModifiedAttributes(prev => {
+      const next = new Map(prev);
+      
+      const attr: LocationAttribute = {
+        name: `locations/${locationId}/attributes/${attributeId}`,
+        valueType: valueType as LocationAttribute["valueType"],
+      };
+
+      if (valueType === "BOOL") {
+        attr.values = value ? ["true"] : ["false"];
+      } else if (valueType === "ENUM") {
+        attr.values = [value as string];
+      } else if (valueType === "REPEATED_ENUM") {
+        attr.repeatedEnumValue = {
+          setValues: value as string[],
+        };
+      } else if (valueType === "URL") {
+        attr.uriValues = [{ uri: value as string }];
+      }
+
+      next.set(attributeId, attr);
+      return next;
+    });
+  };
+
+  // Get current value for an attribute
+  const getCurrentValue = (metadata: AttributeMetadata, existingValue: LocationAttribute | null) => {
+    // Check if modified
+    const modified = modifiedAttributes.get(metadata.attributeId);
+    if (modified) {
+      if (metadata.valueType === "BOOL") {
+        const val = modified.values?.[0];
+        return val === true || val === "true";
+      } else if (metadata.valueType === "ENUM") {
+        return modified.values?.[0] || "";
+      } else if (metadata.valueType === "REPEATED_ENUM") {
+        return modified.repeatedEnumValue?.setValues || [];
+      } else if (metadata.valueType === "URL") {
+        return modified.uriValues?.[0]?.uri || "";
+      }
+    }
+
+    // Use existing value
+    if (existingValue) {
+      if (metadata.valueType === "BOOL") {
+        // API returns actual boolean, not string
+        const val = existingValue.values?.[0];
+        return val === true || val === "true";
+      } else if (metadata.valueType === "ENUM") {
+        return existingValue.values?.[0] || "";
+      } else if (metadata.valueType === "REPEATED_ENUM") {
+        return existingValue.repeatedEnumValue?.setValues || [];
+      } else if (metadata.valueType === "URL") {
+        return existingValue.uriValues?.[0]?.uri || "";
+      }
+    }
+
+    // Default values
+    if (metadata.valueType === "BOOL") return false;
+    if (metadata.valueType === "REPEATED_ENUM") return [];
+    return "";
+  };
+
+  // Save changes
+  const handleSave = () => {
+    if (modifiedAttributes.size === 0) return;
+
+    startTransition(async () => {
+      const attributes = Array.from(modifiedAttributes.values());
+      const result = await updateLocationAttributesAction(locationId, attributes);
+
+      if (result.success) {
+        toast.success("Attributes updated successfully");
+        setModifiedAttributes(new Map());
+        // Reload attributes
+        const reloadResult = await getGroupedAttributesAction(locationId, categoryId!, regionCode);
+        if (reloadResult.success && reloadResult.groups) {
+          setGroups(reloadResult.groups);
+        }
+      } else {
+        toast.error(result.error || "Failed to update attributes");
+      }
+    });
+  };
+
+  // Filter groups based on search
+  const filteredGroups = groups.map(group => ({
+    ...group,
+    attributes: group.attributes.filter(attr =>
+      attr.metadata.displayName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      attr.metadata.groupDisplayName.toLowerCase().includes(searchQuery.toLowerCase())
+    ),
+  })).filter(group => group.attributes.length > 0);
+
+  // Count total and set attributes
+  const totalAttributes = groups.reduce((sum, g) => sum + g.attributes.length, 0);
+  const setAttributes = groups.reduce((sum, g) => 
+    sum + g.attributes.filter(a => a.value !== null).length, 0
+  );
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12">
+        <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
+        <p className="text-sm text-zinc-400">Loading attributes...</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12">
+        <AlertCircle className="h-12 w-12 text-red-400 mb-4" />
+        <p className="text-sm text-red-400 mb-4">{error}</p>
+        <Button
+          variant="outline"
+          onClick={() => window.location.reload()}
+          className="border-white/10"
+        >
+          <RefreshCw className="h-4 w-4 mr-2" />
+          Retry
+        </Button>
+      </div>
+    );
+  }
+
+  if (groups.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12">
+        <Sparkles className="h-12 w-12 text-zinc-600 mb-4" />
+        <p className="text-sm text-zinc-400">No attributes available for this category</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="text-lg font-semibold text-white">Business Attributes</h3>
+          <p className="text-sm text-zinc-400">
+            {setAttributes} of {totalAttributes} attributes set
+          </p>
+        </div>
+        
+        {modifiedAttributes.size > 0 && (
+          <Button
+            onClick={handleSave}
+            disabled={isPending}
+            className="gap-2"
+          >
+            {isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Save className="h-4 w-4" />
+            )}
+            Save {modifiedAttributes.size} Change{modifiedAttributes.size > 1 ? "s" : ""}
+          </Button>
+        )}
+      </div>
+
+      {/* Search */}
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
+        <Input
+          type="search"
+          placeholder="Search attributes..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="pl-10 bg-zinc-900/50 border-white/10"
+        />
+      </div>
+
+      {/* Attributes Groups */}
+      <ScrollArea className="h-[500px] pr-4">
+        <div className="space-y-3">
+          {filteredGroups.map((group) => (
+            <Collapsible
+              key={group.groupName}
+              open={expandedGroups.has(group.groupName)}
+              onOpenChange={() => toggleGroup(group.groupName)}
+            >
+              <CollapsibleTrigger className="w-full">
+                <div className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-zinc-900/50 p-4 hover:border-white/10 transition-colors">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      {groupIcons[group.groupName] || <Sparkles className="h-4 w-4" />}
+                    </div>
+                    <div className="text-left">
+                      <h4 className="font-medium text-white">{group.groupName}</h4>
+                      <p className="text-xs text-zinc-500">
+                        {group.attributes.filter(a => a.value !== null).length} / {group.attributes.length} set
+                      </p>
+                    </div>
+                  </div>
+                  <ChevronDown className={cn(
+                    "h-5 w-5 text-zinc-500 transition-transform",
+                    expandedGroups.has(group.groupName) && "rotate-180"
+                  )} />
+                </div>
+              </CollapsibleTrigger>
+
+              <CollapsibleContent>
+                <div className="mt-2 space-y-2 pl-2">
+                  {group.attributes.map(({ metadata, value }) => (
+                    <AttributeItem
+                      key={metadata.attributeId}
+                      metadata={metadata}
+                      value={getCurrentValue(metadata, value)}
+                      isModified={modifiedAttributes.has(metadata.attributeId)}
+                      onChange={(newValue) => 
+                        handleAttributeChange(metadata.attributeId, metadata.valueType, newValue)
+                      }
+                    />
+                  ))}
+                </div>
+              </CollapsibleContent>
+            </Collapsible>
+          ))}
+        </div>
+      </ScrollArea>
+    </div>
+  );
+}
+
+// Individual Attribute Item Component
+interface AttributeItemProps {
+  metadata: AttributeMetadata;
+  value: boolean | string | string[];
+  isModified: boolean;
+  onChange: (value: boolean | string | string[]) => void;
+}
+
+function AttributeItem({ metadata, value, isModified, onChange }: AttributeItemProps) {
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  return (
+    <div className={cn(
+      "rounded-lg border p-3 transition-all",
+      isModified 
+        ? "border-primary/30 bg-primary/5" 
+        : "border-white/[0.06] bg-zinc-900/30"
+    )}>
+      <div className="flex items-center justify-between">
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium text-white truncate">
+              {metadata.displayName}
+            </span>
+            {isModified && (
+              <Badge variant="outline" className="text-xs border-primary/30 text-primary">
+                Modified
+              </Badge>
+            )}
+          </div>
+        </div>
+
+        {/* Value Control */}
+        <div className="flex-shrink-0 ml-4">
+          {metadata.valueType === "BOOL" && (
+            <Switch
+              checked={value as boolean}
+              onCheckedChange={(checked) => onChange(checked)}
+            />
+          )}
+
+          {metadata.valueType === "ENUM" && metadata.valueMetadata && (
+            <Select
+              value={value as string || "__not_set__"}
+              onValueChange={(v) => onChange(v === "__not_set__" ? "" : v)}
+            >
+              <SelectTrigger className="w-[180px] bg-zinc-800 border-white/10">
+                <SelectValue placeholder="Select..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__not_set__">Not set</SelectItem>
+                {metadata.valueMetadata
+                  .filter((option) => option.value !== undefined && option.value !== null && String(option.value) !== "")
+                  .map((option) => (
+                    <SelectItem key={String(option.value)} value={String(option.value)}>
+                      {option.displayName}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+          )}
+
+          {metadata.valueType === "REPEATED_ENUM" && metadata.valueMetadata && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsExpanded(!isExpanded)}
+              className="gap-2 border-white/10"
+            >
+              {(value as string[]).length} selected
+              <ChevronRight className={cn(
+                "h-4 w-4 transition-transform",
+                isExpanded && "rotate-90"
+              )} />
+            </Button>
+          )}
+
+          {metadata.valueType === "URL" && (
+            <Input
+              type="url"
+              value={value as string}
+              onChange={(e) => onChange(e.target.value)}
+              placeholder="Enter URL..."
+              className="w-[200px] bg-zinc-800 border-white/10"
+            />
+          )}
+        </div>
+      </div>
+
+      {/* Expanded options for REPEATED_ENUM */}
+      <AnimatePresence>
+        {isExpanded && metadata.valueType === "REPEATED_ENUM" && metadata.valueMetadata && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            className="overflow-hidden"
+          >
+            <div className="mt-3 pt-3 border-t border-white/[0.06] grid grid-cols-2 gap-2">
+              {metadata.valueMetadata
+                .filter((option) => option.value !== undefined && option.value !== null && String(option.value) !== "")
+                .map((option) => {
+                const optionValue = String(option.value);
+                const isSelected = (value as string[]).includes(optionValue);
+                return (
+                  <button
+                    key={optionValue}
+                    onClick={() => {
+                      const current = value as string[];
+                      if (isSelected) {
+                        onChange(current.filter(v => v !== optionValue));
+                      } else {
+                        onChange([...current, optionValue]);
+                      }
+                    }}
+                    className={cn(
+                      "flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition-all text-left",
+                      isSelected
+                        ? "bg-primary/20 text-primary border border-primary/30"
+                        : "bg-zinc-800/50 text-zinc-400 border border-white/[0.06] hover:bg-zinc-800"
+                    )}
+                  >
+                    {isSelected ? (
+                      <Check className="h-4 w-4 flex-shrink-0" />
+                    ) : (
+                      <X className="h-4 w-4 flex-shrink-0 opacity-0" />
+                    )}
+                    <span className="truncate">{option.displayName}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

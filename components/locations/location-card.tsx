@@ -61,7 +61,19 @@ interface LocationCardProps {
   index: number;
 }
 
-function formatAddress(address: Address | null): string {
+function formatAddress(address: Address | null, serviceArea?: any): string {
+  // Service Area Business (no physical address)
+  if (serviceArea && !address) {
+    if (serviceArea.businessType === "CUSTOMER_LOCATION_ONLY") {
+      const places = serviceArea.places?.placeInfos;
+      if (places?.length) {
+        const names = places.slice(0, 2).map((p: any) => p.placeName).join(", ");
+        return places.length > 2 ? `${names} +${places.length - 2}` : names;
+      }
+      return "Service Area";
+    }
+  }
+  
   if (!address) return "No address";
   const parts: string[] = [];
   if (address.locality) parts.push(address.locality);

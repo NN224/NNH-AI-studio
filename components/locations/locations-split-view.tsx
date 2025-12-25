@@ -53,7 +53,18 @@ function getOpenStatus(regularHours: any): { isOpen: boolean; text: string } | n
   return { isOpen: false, text: "Closed" };
 }
 
-function formatAddress(address: any): string {
+function formatAddress(address: any, serviceArea?: any): string {
+  // Service Area Business (no physical address)
+  if (serviceArea && !address) {
+    if (serviceArea.businessType === "CUSTOMER_LOCATION_ONLY") {
+      const places = serviceArea.places?.placeInfos;
+      if (places?.length) {
+        return `Serves: ${places.map((p: any) => p.placeName).join(", ")}`;
+      }
+      return "Service Area Business";
+    }
+  }
+  
   if (!address) return "No address";
   const parts: string[] = [];
   if (address.addressLines?.[0]) parts.push(address.addressLines[0]);
@@ -159,7 +170,7 @@ function LocationDetailCard({ location }: { location: LocationData }) {
           {/* Address */}
           <div className="flex items-start gap-2 mb-3 text-zinc-400">
             <MapPin className="h-4 w-4 flex-shrink-0 mt-0.5" />
-            <span className="text-sm line-clamp-2">{formatAddress(location.address)}</span>
+            <span className="text-sm line-clamp-2">{formatAddress(location.address, (location as any).serviceArea)}</span>
           </div>
 
           {/* Open Status */}

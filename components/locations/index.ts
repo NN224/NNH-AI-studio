@@ -10,3 +10,4 @@ export { HoursTemplates } from "./hours-templates";
 export { AIDescriptionGenerator } from "./ai-description-generator";
 export { BusinessPreview } from "./business-preview";
 export { SocialProfilesEditor, SocialProfilesDisplay, type SocialProfiles } from "./social-profiles-editor";
+export { AttributesEditor } from "./attributes-editor";

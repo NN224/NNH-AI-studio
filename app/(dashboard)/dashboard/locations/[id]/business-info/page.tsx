@@ -31,7 +31,8 @@ import {
   Camera,
   CheckCircle2,
   Info,
-  Share2
+  Share2,
+  Settings2
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -80,6 +81,7 @@ import { BusinessPreview } from "@/components/locations/business-preview";
 import { SocialProfilesEditor, SocialProfilesDisplay, type SocialProfiles } from "@/components/locations/social-profiles-editor";
 import { CategorySearch } from "@/components/locations/category-search";
 import { MediaUploader } from "@/components/locations/media-uploader";
+import { AttributesEditor } from "@/components/locations/attributes-editor";
 
 
 // Form validation schema
@@ -160,6 +162,16 @@ interface LocationData {
     logoUrl?: string | null;
     coverUrl?: string | null;
     mapsUri?: string | null;
+  } | null;
+  serviceArea?: {
+    businessType?: string | null;
+    places?: {
+      placeInfos?: Array<{
+        placeName?: string | null;
+        placeId?: string | null;
+      }> | null;
+    } | null;
+    regionCode?: string | null;
   } | null;
 }
 
@@ -380,8 +392,19 @@ export default function BusinessInfoPage() {
   const topRecommendation = profileStrength ? getTopRecommendation(profileStrength.missingFields) : null;
   const todayStatus = currentState ? getTodayStatus(currentState.regularHours) : null;
 
-  // Format address
-  const formatAddress = (address: LocationData["address"]) => {
+  // Format address (supports Service Area Businesses)
+  const formatAddress = (address: LocationData["address"], serviceArea?: LocationData["serviceArea"]) => {
+    // Service Area Business (no physical address)
+    if (serviceArea && !address) {
+      if (serviceArea.businessType === "CUSTOMER_LOCATION_ONLY") {
+        const places = serviceArea.places?.placeInfos;
+        if (places?.length) {
+          return `Serves: ${places.map(p => p.placeName).filter(Boolean).join(", ")}`;
+        }
+        return "Service Area Business";
+      }
+    }
+    
     if (!address) return "No address";
     const parts = [address.locality, address.administrativeArea, address.regionCode].filter(Boolean);
     return parts.join(", ") || "No address";
@@ -580,7 +603,7 @@ export default function BusinessInfoPage() {
                         <div className="flex flex-wrap gap-2">
                           <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-800/80 px-3 py-1 text-xs text-zinc-300">
                             <MapPin className="h-3 w-3 text-zinc-500" />
-                            {formatAddress(location.address)}
+                            {formatAddress(location.address, location.serviceArea)}
                           </span>
                           {todayStatus && (
                             <span className={cn(
@@ -725,6 +748,13 @@ export default function BusinessInfoPage() {
                   >
                     <Share2 className="h-4 w-4" />
                     <span className="hidden sm:inline">Social</span>
+                  </TabsTrigger>
+                  <TabsTrigger 
+                    value="attributes" 
+                    className="gap-2 rounded-lg data-[state=active]:bg-zinc-800 data-[state=active]:text-white"
+                  >
+                    <Settings2 className="h-4 w-4" />
+                    <span className="hidden sm:inline">Attributes</span>
                   </TabsTrigger>
                 </TabsList>
 
@@ -1200,6 +1230,7 @@ export default function BusinessInfoPage() {
                             <SocialProfilesEditor
                               value={field.value || null}
                               onChange={field.onChange}
+                              locationId={locationId}
                             />
                           </FormControl>
                           <FormMessage />
@@ -1226,6 +1257,19 @@ export default function BusinessInfoPage() {
                         <p>Google supports one link per platform: Facebook, Instagram, LinkedIn, X (Twitter), YouTube, TikTok, and Pinterest.</p>
                       </div>
                     </div>
+                  </div>
+                </TabsContent>
+
+                {/* ═══════════════════════════════════════════════════════
+                    TAB: ATTRIBUTES
+                ═══════════════════════════════════════════════════════ */}
+                <TabsContent value="attributes" className="mt-6">
+                  <div className="rounded-xl border border-white/[0.06] bg-zinc-900/50 p-6">
+                    <AttributesEditor
+                      locationId={locationId}
+                      categoryId={location.primaryCategoryId || null}
+                      regionCode={location.address?.regionCode || "AE"}
+                    />
                   </div>
                 </TabsContent>
               </Tabs>
