@@ -8,6 +8,13 @@
       "when": 1766648875926,
       "tag": "0000_bored_queen_noir",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1766664081551,
+      "tag": "0001_add-social-profiles",
+      "breakpoints": true
     }
   ]
 }

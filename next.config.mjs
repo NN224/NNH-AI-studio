@@ -31,7 +31,32 @@ const nextConfig = {
         protocol: 'https',
         hostname: 'maps.gstatic.com',
       },
-      // 3. تخزين Supabase (لصور المستخدمين المرفوعة يدوياً)
+      // 3. صور Google Business Profile (Logo & Cover)
+      {
+        protocol: 'https',
+        hostname: 'streetviewpixels-pa.googleapis.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'lh5.googleusercontent.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'lh4.googleusercontent.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'lh6.googleusercontent.com',
+      },
+      {
+        protocol: 'https',
+        hostname: '*.ggpht.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'business.google.com',
+      },
+      // 4. تخزين Supabase (لصور المستخدمين المرفوعة يدوياً)
       {
         protocol: 'https',
         hostname: '**.supabase.co', // يسمح بكل الدومينات الفرعية لـ Supabase

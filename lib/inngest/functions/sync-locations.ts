@@ -200,7 +200,7 @@ export const syncLocations = inngest.createFunction(
                 parent: accountName,
                 pageSize: 100,
                 pageToken,
-                readMask: "name,storeCode,title,storefrontAddress,primaryCategory,latlng,metadata",
+                readMask: "name,storeCode,title,storefrontAddress,primaryCategory,latlng,metadata,phoneNumbers,websiteUri,regularHours,profile",
               });
 
               const data = response.data as ListLocationsResponse;

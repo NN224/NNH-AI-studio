@@ -355,6 +355,9 @@ export async function syncLocationsAction(): Promise<SyncResult> {
           const regularHours = loc.regularHours ?? null;
           const description = loc.profile?.description ?? null;
 
+          // Note: socialMediaUrls cannot be read from Google API (only write)
+          // Social profiles must be added manually by users
+
           // Fetch media (logo & cover) for this location
           const { logoUrl, coverUrl } = await fetchLocationMedia(
             gmbAccount.name,
@@ -394,6 +397,7 @@ export async function syncLocationsAction(): Promise<SyncResult> {
                 storeCode: loc.storeCode ?? null,
                 address,
                 primaryCategory: loc.categories?.primaryCategory?.displayName ?? null,
+                primaryCategoryId: loc.categories?.primaryCategory?.name ?? null,
                 latitude: loc.latlng?.latitude?.toString() ?? null,
                 longitude: loc.latlng?.longitude?.toString() ?? null,
                 metadata: enhancedMetadata,
@@ -401,6 +405,7 @@ export async function syncLocationsAction(): Promise<SyncResult> {
                 websiteUrl,
                 regularHours,
                 description,
+                // Note: socialProfiles not synced from Google (read not supported)
                 lastSyncAt: new Date(),
               })
               .where(eq(locations.googleLocationId, googleLocationId));
@@ -413,6 +418,7 @@ export async function syncLocationsAction(): Promise<SyncResult> {
               storeCode: loc.storeCode ?? null,
               address,
               primaryCategory: loc.categories?.primaryCategory?.displayName ?? null,
+              primaryCategoryId: loc.categories?.primaryCategory?.name ?? null,
               latitude: loc.latlng?.latitude?.toString() ?? null,
               longitude: loc.latlng?.longitude?.toString() ?? null,
               metadata: enhancedMetadata,
@@ -420,6 +426,7 @@ export async function syncLocationsAction(): Promise<SyncResult> {
               websiteUrl,
               regularHours,
               description,
+              // Note: socialProfiles not synced from Google (read not supported)
               lastSyncAt: new Date(),
             });
           }
@@ -659,6 +666,7 @@ export async function getOrSyncLocationsAction() {
  * Update location data (phone, website, hours, description)
  */
 interface UpdateLocationData {
+  // Safe fields
   phone?: string | null;
   websiteUrl?: string | null;
   regularHours?: {
@@ -670,6 +678,29 @@ interface UpdateLocationData {
     }> | null;
   } | null;
   description?: string | null;
+  socialProfiles?: {
+    facebook?: string | null;
+    instagram?: string | null;
+    linkedin?: string | null;
+    twitter?: string | null;
+    youtube?: string | null;
+    tiktok?: string | null;
+    pinterest?: string | null;
+  } | null;
+  // Sensitive fields (may trigger re-verification)
+  title?: string | null;
+  primaryCategory?: {
+    displayName: string;
+    categoryId: string;
+  } | null;
+  storefrontAddress?: {
+    regionCode?: string;
+    languageCode?: string;
+    postalCode?: string;
+    administrativeArea?: string;
+    locality?: string;
+    addressLines?: string[];
+  } | null;
 }
 
 export async function updateLocationAction(
@@ -714,15 +745,30 @@ export async function updateLocationAction(
       return { success: false, error: "You don't have permission to update this location" };
     }
 
-    // 4. Update the location
+    // 4. Update the location in DB
+    const updateData: Record<string, unknown> = {
+      phone: data.phone,
+      websiteUrl: data.websiteUrl,
+      regularHours: data.regularHours,
+      description: data.description,
+      socialProfiles: data.socialProfiles,
+    };
+
+    // Update sensitive fields if provided
+    if (data.title !== undefined) {
+      updateData.locationName = data.title;
+    }
+    if (data.primaryCategory !== undefined) {
+      updateData.primaryCategory = data.primaryCategory?.displayName || null;
+      updateData.primaryCategoryId = data.primaryCategory?.categoryId || null;
+    }
+    if (data.storefrontAddress !== undefined) {
+      updateData.address = data.storefrontAddress;
+    }
+
     await db
       .update(locations)
-      .set({
-        phone: data.phone,
-        websiteUrl: data.websiteUrl,
-        regularHours: data.regularHours,
-        description: data.description,
-      })
+      .set(updateData)
       .where(eq(locations.id, locationId));
 
     // 5. Revalidate the dashboard
@@ -804,6 +850,8 @@ export async function syncToGoogleAction(
     const updatePayload: Record<string, unknown> = {};
     const updateMaskFields: string[] = [];
 
+    // === SAFE FIELDS (no re-verification needed) ===
+    
     // Phone numbers
     if (loc.phone) {
       updatePayload.phoneNumbers = {
@@ -830,6 +878,90 @@ export async function syncToGoogleAction(
         description: loc.description,
       };
       updateMaskFields.push("profile.description");
+    }
+
+    // Social Media URLs (Google API format)
+    const socialProfiles = loc.socialProfiles as {
+      facebook?: string | null;
+      instagram?: string | null;
+      linkedin?: string | null;
+      twitter?: string | null;
+      youtube?: string | null;
+      tiktok?: string | null;
+      pinterest?: string | null;
+    } | null;
+
+    if (socialProfiles && Object.keys(socialProfiles).length > 0) {
+      const socialMediaUrls: Array<{ platform: string; url: string }> = [];
+      
+      if (socialProfiles.facebook) {
+        socialMediaUrls.push({ platform: "FACEBOOK", url: socialProfiles.facebook });
+      }
+      if (socialProfiles.instagram) {
+        socialMediaUrls.push({ platform: "INSTAGRAM", url: socialProfiles.instagram });
+      }
+      if (socialProfiles.linkedin) {
+        socialMediaUrls.push({ platform: "LINKEDIN", url: socialProfiles.linkedin });
+      }
+      if (socialProfiles.twitter) {
+        socialMediaUrls.push({ platform: "TWITTER", url: socialProfiles.twitter });
+      }
+      if (socialProfiles.youtube) {
+        socialMediaUrls.push({ platform: "YOUTUBE", url: socialProfiles.youtube });
+      }
+      if (socialProfiles.tiktok) {
+        socialMediaUrls.push({ platform: "TIKTOK", url: socialProfiles.tiktok });
+      }
+      if (socialProfiles.pinterest) {
+        socialMediaUrls.push({ platform: "PINTEREST", url: socialProfiles.pinterest });
+      }
+
+      if (socialMediaUrls.length > 0) {
+        updatePayload.socialMediaUrls = socialMediaUrls;
+        updateMaskFields.push("socialMediaUrls");
+      }
+    }
+
+    // === SENSITIVE FIELDS (may trigger re-verification) ===
+    // Note: These fields are synced but may require Google review
+    
+    // Business Name (title)
+    if (loc.locationName) {
+      updatePayload.title = loc.locationName;
+      updateMaskFields.push("title");
+    }
+
+    // Address (storefrontAddress)
+    const address = loc.address as {
+      addressLines?: string[] | null;
+      locality?: string | null;
+      administrativeArea?: string | null;
+      postalCode?: string | null;
+      regionCode?: string | null;
+      languageCode?: string | null;
+    } | null;
+
+    if (address) {
+      updatePayload.storefrontAddress = {
+        regionCode: address.regionCode || "AE",
+        languageCode: address.languageCode || "en",
+        postalCode: address.postalCode || "",
+        administrativeArea: address.administrativeArea || "",
+        locality: address.locality || "",
+        addressLines: address.addressLines || [],
+      };
+      updateMaskFields.push("storefrontAddress");
+    }
+
+    // Primary Category
+    const primaryCategoryId = loc.primaryCategoryId as string | null;
+    if (primaryCategoryId) {
+      updatePayload.categories = {
+        primaryCategory: {
+          name: primaryCategoryId,
+        },
+      };
+      updateMaskFields.push("categories.primaryCategory");
     }
 
     if (updateMaskFields.length === 0) {

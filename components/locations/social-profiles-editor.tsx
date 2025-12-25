@@ -1,0 +1,414 @@
+// components/locations/social-profiles-editor.tsx
+"use client";
+
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { 
+  Facebook, 
+  Instagram, 
+  Linkedin, 
+  Twitter,
+  Youtube,
+  Plus,
+  X,
+  Check,
+  ExternalLink
+} from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+// Social platform configuration
+const SOCIAL_PLATFORMS = [
+  {
+    id: "facebook",
+    name: "Facebook",
+    icon: Facebook,
+    color: "bg-[#1877F2]",
+    placeholder: "https://facebook.com/yourbusiness",
+    pattern: /^https?:\/\/(www\.)?facebook\.com\/.+$/i,
+    format: "https://www.facebook.com/{username}",
+  },
+  {
+    id: "instagram",
+    name: "Instagram",
+    icon: Instagram,
+    color: "bg-gradient-to-br from-[#833AB4] via-[#FD1D1D] to-[#F77737]",
+    placeholder: "https://instagram.com/yourbusiness",
+    pattern: /^https?:\/\/(www\.)?instagram\.com\/.+$/i,
+    format: "https://www.instagram.com/{username}",
+  },
+  {
+    id: "linkedin",
+    name: "LinkedIn",
+    icon: Linkedin,
+    color: "bg-[#0A66C2]",
+    placeholder: "https://linkedin.com/company/yourbusiness",
+    pattern: /^https?:\/\/(www\.)?linkedin\.com\/(company|in)\/.+$/i,
+    format: "https://www.linkedin.com/company/{name}",
+  },
+  {
+    id: "twitter",
+    name: "X (Twitter)",
+    icon: Twitter,
+    color: "bg-black",
+    placeholder: "https://x.com/yourbusiness",
+    pattern: /^https?:\/\/(www\.)?(twitter|x)\.com\/.+$/i,
+    format: "https://x.com/{username}",
+  },
+  {
+    id: "youtube",
+    name: "YouTube",
+    icon: Youtube,
+    color: "bg-[#FF0000]",
+    placeholder: "https://youtube.com/@yourbusiness",
+    pattern: /^https?:\/\/(www\.)?youtube\.com\/.+$/i,
+    format: "https://www.youtube.com/@{channel}",
+  },
+  {
+    id: "tiktok",
+    name: "TikTok",
+    icon: () => (
+      <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
+        <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
+      </svg>
+    ),
+    color: "bg-black",
+    placeholder: "https://tiktok.com/@yourbusiness",
+    pattern: /^https?:\/\/(www\.)?tiktok\.com\/@.+$/i,
+    format: "https://www.tiktok.com/@{username}",
+  },
+  {
+    id: "pinterest",
+    name: "Pinterest",
+    icon: () => (
+      <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
+        <path d="M12 0a12 12 0 0 0-4.37 23.17c-.1-.94-.2-2.38.04-3.4l1.4-5.96s-.36-.72-.36-1.78c0-1.67.97-2.92 2.17-2.92 1.02 0 1.52.77 1.52 1.7 0 1.03-.66 2.58-1 4.01-.28 1.2.6 2.17 1.78 2.17 2.14 0 3.78-2.26 3.78-5.52 0-2.89-2.08-4.9-5.04-4.9-3.44 0-5.46 2.57-5.46 5.23 0 1.04.4 2.15.9 2.75a.36.36 0 0 1 .08.35l-.34 1.36c-.05.22-.18.27-.4.16-1.5-.7-2.43-2.88-2.43-4.64 0-3.78 2.75-7.26 7.92-7.26 4.16 0 7.4 2.97 7.4 6.93 0 4.14-2.6 7.46-6.22 7.46-1.21 0-2.36-.63-2.75-1.38l-.75 2.85c-.27 1.04-1 2.35-1.49 3.15A12 12 0 1 0 12 0z"/>
+      </svg>
+    ),
+    color: "bg-[#E60023]",
+    placeholder: "https://pinterest.com/yourbusiness",
+    pattern: /^https?:\/\/(www\.)?pinterest\.com\/.+$/i,
+    format: "https://www.pinterest.com/{username}",
+  },
+] as const;
+
+export interface SocialProfiles {
+  facebook?: string | null;
+  instagram?: string | null;
+  linkedin?: string | null;
+  twitter?: string | null;
+  youtube?: string | null;
+  tiktok?: string | null;
+  pinterest?: string | null;
+}
+
+interface SocialProfilesEditorProps {
+  value: SocialProfiles | null;
+  onChange: (value: SocialProfiles) => void;
+  disabled?: boolean;
+}
+
+export function SocialProfilesEditor({ 
+  value, 
+  onChange, 
+  disabled 
+}: SocialProfilesEditorProps) {
+  const [editingPlatform, setEditingPlatform] = useState<string | null>(null);
+  const [inputValue, setInputValue] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const profiles = value || {};
+
+  // Get platforms that have values
+  const activePlatforms = SOCIAL_PLATFORMS.filter(
+    (p) => profiles[p.id as keyof SocialProfiles]
+  );
+
+  // Get platforms that don't have values yet
+  const availablePlatforms = SOCIAL_PLATFORMS.filter(
+    (p) => !profiles[p.id as keyof SocialProfiles]
+  );
+
+  const handleStartEdit = (platformId: string) => {
+    const currentValue = profiles[platformId as keyof SocialProfiles] || "";
+    setInputValue(currentValue);
+    setEditingPlatform(platformId);
+    setError(null);
+  };
+
+  const handleSave = (platformId: string) => {
+    const platform = SOCIAL_PLATFORMS.find((p) => p.id === platformId);
+    if (!platform) return;
+
+    // Validate URL
+    if (inputValue && !platform.pattern.test(inputValue)) {
+      setError(`Please enter a valid ${platform.name} URL`);
+      return;
+    }
+
+    onChange({
+      ...profiles,
+      [platformId]: inputValue || null,
+    });
+    setEditingPlatform(null);
+    setInputValue("");
+    setError(null);
+  };
+
+  const handleRemove = (platformId: string) => {
+    const newProfiles = { ...profiles };
+    delete newProfiles[platformId as keyof SocialProfiles];
+    onChange(newProfiles);
+  };
+
+  const handleCancel = () => {
+    setEditingPlatform(null);
+    setInputValue("");
+    setError(null);
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Active Social Profiles */}
+      <div className="space-y-2">
+        <AnimatePresence mode="popLayout">
+          {activePlatforms.map((platform) => {
+            const Icon = platform.icon;
+            const url = profiles[platform.id as keyof SocialProfiles];
+            const isEditing = editingPlatform === platform.id;
+
+            return (
+              <motion.div
+                key={platform.id}
+                layout
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                className="flex items-center gap-3 rounded-lg border border-white/[0.08] bg-zinc-800/30 p-3"
+              >
+                {/* Platform Icon */}
+                <div className={cn(
+                  "flex h-9 w-9 items-center justify-center rounded-lg text-white",
+                  platform.color
+                )}>
+                  <Icon className="h-4 w-4" />
+                </div>
+
+                {isEditing ? (
+                  /* Edit Mode */
+                  <div className="flex flex-1 items-center gap-2">
+                    <Input
+                      value={inputValue}
+                      onChange={(e) => {
+                        setInputValue(e.target.value);
+                        setError(null);
+                      }}
+                      placeholder={platform.placeholder}
+                      className="h-9 flex-1 border-white/10 bg-zinc-900/50 text-sm"
+                      disabled={disabled}
+                      autoFocus
+                    />
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => handleSave(platform.id)}
+                      disabled={disabled}
+                      className="h-9 w-9 text-emerald-500 hover:bg-emerald-500/10 hover:text-emerald-400"
+                    >
+                      <Check className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      onClick={handleCancel}
+                      disabled={disabled}
+                      className="h-9 w-9 text-zinc-400 hover:bg-zinc-700 hover:text-white"
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ) : (
+                  /* Display Mode */
+                  <>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-zinc-300">{platform.name}</p>
+                      <p className="truncate text-xs text-zinc-500">{url}</p>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      {url && (
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          asChild
+                          className="h-8 w-8 text-zinc-400 hover:text-white"
+                        >
+                          <a href={url} target="_blank" rel="noopener noreferrer">
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </a>
+                        </Button>
+                      )}
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => handleStartEdit(platform.id)}
+                        disabled={disabled}
+                        className="h-8 text-xs text-zinc-400 hover:text-white"
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => handleRemove(platform.id)}
+                        disabled={disabled}
+                        className="h-8 w-8 text-zinc-500 hover:bg-red-500/10 hover:text-red-400"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </>
+                )}
+              </motion.div>
+            );
+          })}
+        </AnimatePresence>
+      </div>
+
+      {/* Error Message */}
+      {error && (
+        <p className="text-sm text-red-400">{error}</p>
+      )}
+
+      {/* Add New Platform */}
+      {availablePlatforms.length > 0 && (
+        <div className="pt-2">
+          <p className="mb-3 text-xs font-medium text-zinc-500">Add Social Profile</p>
+          <div className="flex flex-wrap gap-2">
+            {availablePlatforms.map((platform) => {
+              const Icon = platform.icon;
+              const isAdding = editingPlatform === platform.id;
+
+              if (isAdding) {
+                return (
+                  <motion.div
+                    key={platform.id}
+                    initial={{ width: 40 }}
+                    animate={{ width: "100%" }}
+                    className="flex items-center gap-2 rounded-lg border border-white/10 bg-zinc-800/50 p-2"
+                  >
+                    <div className={cn(
+                      "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white",
+                      platform.color
+                    )}>
+                      <Icon className="h-3.5 w-3.5" />
+                    </div>
+                    <Input
+                      value={inputValue}
+                      onChange={(e) => {
+                        setInputValue(e.target.value);
+                        setError(null);
+                      }}
+                      placeholder={platform.placeholder}
+                      className="h-8 flex-1 border-0 bg-transparent p-0 text-sm focus-visible:ring-0"
+                      disabled={disabled}
+                      autoFocus
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") handleSave(platform.id);
+                        if (e.key === "Escape") handleCancel();
+                      }}
+                    />
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => handleSave(platform.id)}
+                      disabled={disabled}
+                      className="h-8 w-8 text-emerald-500 hover:bg-emerald-500/10"
+                    >
+                      <Check className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      onClick={handleCancel}
+                      className="h-8 w-8 text-zinc-400 hover:bg-zinc-700"
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </motion.div>
+                );
+              }
+
+              return (
+                <button
+                  key={platform.id}
+                  type="button"
+                  onClick={() => handleStartEdit(platform.id)}
+                  disabled={disabled}
+                  className={cn(
+                    "flex h-10 w-10 items-center justify-center rounded-lg border border-white/[0.08] bg-zinc-800/30 text-zinc-400 transition-all hover:border-white/20 hover:bg-zinc-800 hover:text-white disabled:opacity-50",
+                  )}
+                  title={`Add ${platform.name}`}
+                >
+                  <Icon className="h-4 w-4" />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Empty State */}
+      {activePlatforms.length === 0 && !editingPlatform && (
+        <div className="rounded-lg border border-dashed border-white/[0.08] bg-zinc-800/20 p-6 text-center">
+          <p className="text-sm text-zinc-500">
+            No social profiles added yet. Click a platform above to add one.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Display-only component for overview
+export function SocialProfilesDisplay({ profiles }: { profiles: SocialProfiles | null }) {
+  if (!profiles) return null;
+  
+  const activeProfiles = SOCIAL_PLATFORMS.filter(
+    (p) => profiles[p.id as keyof SocialProfiles]
+  );
+
+  if (activeProfiles.length === 0) return null;
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      {activeProfiles.map((platform) => {
+        const Icon = platform.icon;
+        const url = profiles[platform.id as keyof SocialProfiles];
+        
+        return (
+          <a
+            key={platform.id}
+            href={url || "#"}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(
+              "flex h-8 w-8 items-center justify-center rounded-lg text-white transition-transform hover:scale-110",
+              platform.color
+            )}
+            title={platform.name}
+          >
+            <Icon className="h-4 w-4" />
+          </a>
+        );
+      })}
+    </div>
+  );
+}

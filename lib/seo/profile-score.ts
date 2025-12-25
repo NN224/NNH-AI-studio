@@ -53,11 +53,12 @@ export interface SectionStatus {
 // Field weights (must sum to 100)
 const FIELD_WEIGHTS = {
   businessName: 10,
-  category: 15,
-  address: 15,
+  category: 12,
+  address: 12,
   phone: 10,
-  website: 10,
+  website: 8,
   hours: 10,
+  description: 8, // NEW: Description is important for SEO
   logo: 15,
   cover: 15,
 } as const;
@@ -135,6 +136,17 @@ export function calculateProfileStrength(location: LocationData): ProfileStrengt
     score += FIELD_WEIGHTS.hours;
   } else {
     missingFields.push("Business Hours");
+  }
+
+  // Description (8%) - NEW
+  if (location.description && location.description.trim().length >= 50) {
+    score += FIELD_WEIGHTS.description;
+  } else if (location.description && location.description.trim().length > 0) {
+    // Partial credit for short descriptions
+    score += Math.round(FIELD_WEIGHTS.description * 0.5);
+    missingFields.push("Description (too short)");
+  } else {
+    missingFields.push("Description");
   }
 
   // Logo (15%)
@@ -410,29 +422,43 @@ const RECOMMENDATION_PRIORITY: Record<string, {
     targetId: 'phone',
     impact: '+10% profile strength'
   },
-  'Website URL': {
+  'Description': {
     priority: 5,
+    message: 'Add a description to tell customers about your business',
+    action: 'Add Description',
+    targetId: 'description',
+    impact: '+8% profile strength'
+  },
+  'Description (too short)': {
+    priority: 6,
+    message: 'Expand your description (at least 50 characters recommended)',
+    action: 'Improve Description',
+    targetId: 'description',
+    impact: '+4% profile strength'
+  },
+  'Website URL': {
+    priority: 7,
     message: 'Add your website to increase trust and traffic',
     action: 'Add Website',
     targetId: 'websiteUrl',
-    impact: '+10% profile strength'
+    impact: '+8% profile strength'
   },
   'Category': {
-    priority: 6,
+    priority: 8,
     message: 'Set your business category for better search visibility',
     action: 'Set Category',
     targetId: 'category',
-    impact: '+15% profile strength'
+    impact: '+12% profile strength'
   },
   'Address': {
-    priority: 7,
+    priority: 9,
     message: 'Add your address to appear in local searches',
     action: 'Add Address',
     targetId: 'address',
-    impact: '+15% profile strength'
+    impact: '+12% profile strength'
   },
   'Business Name': {
-    priority: 8,
+    priority: 10,
     message: 'Your business name is required',
     action: 'Add Name',
     targetId: 'name',

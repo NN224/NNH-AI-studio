@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { 
   ArrowLeft, 
   Save, 
@@ -23,17 +23,23 @@ import {
   Loader2,
   Upload,
   ChevronRight,
-  ExternalLink
+  ExternalLink,
+  Eye,
+  AlertCircle,
+  Sparkles,
+  Calendar,
+  Camera,
+  CheckCircle2,
+  Info,
+  Share2
 } from "lucide-react";
 import { toast } from "sonner";
-import Link from "next/link";
-import Image from "next/image";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Form,
   FormControl,
@@ -43,27 +49,80 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { updateLocationAction, syncToGoogleAction } from "@/app/actions/locations";
 import { 
   calculateProfileStrength, 
-  getActionableMessage,
   getTopRecommendation,
-  getBasicInfoStatus,
-  getContactStatus,
-  getMediaStatus,
-  type SectionStatus,
   type TopRecommendation 
 } from "@/lib/seo/profile-score";
 import { HoursEditor } from "@/components/locations/hours-editor";
+import { HoursTemplates } from "@/components/locations/hours-templates";
+import { AIDescriptionGenerator } from "@/components/locations/ai-description-generator";
+import { BusinessPreview } from "@/components/locations/business-preview";
+import { SocialProfilesEditor, SocialProfilesDisplay, type SocialProfiles } from "@/components/locations/social-profiles-editor";
+import { CategorySearch } from "@/components/locations/category-search";
+
 
 // Form validation schema
 const businessInfoSchema = z.object({
-  phone: z.string().optional().nullable(),
-  websiteUrl: z.string().url("Please enter a valid URL").optional().nullable().or(z.literal("")),
+  // Safe fields (no re-verification needed)
+  phone: z.string()
+    .refine((val) => !val || /^\+?[\d\s\-()]{7,20}$/.test(val), {
+      message: "Please enter a valid phone number"
+    })
+    .optional()
+    .nullable(),
+  websiteUrl: z.string()
+    .url("Please enter a valid URL")
+    .optional()
+    .nullable()
+    .or(z.literal("")),
   regularHours: z.any().optional().nullable(),
-  description: z.string().max(750, "Description must be less than 750 characters").optional().nullable(),
+  description: z.string()
+    .max(750, "Description must be less than 750 characters")
+    .optional()
+    .nullable(),
+  socialProfiles: z.object({
+    facebook: z.string().url().optional().nullable(),
+    instagram: z.string().url().optional().nullable(),
+    linkedin: z.string().url().optional().nullable(),
+    twitter: z.string().url().optional().nullable(),
+    youtube: z.string().url().optional().nullable(),
+    tiktok: z.string().url().optional().nullable(),
+    pinterest: z.string().url().optional().nullable(),
+  }).optional().nullable(),
+  // Sensitive fields (may trigger re-verification)
+  title: z.string().min(1, "Business name is required").optional().nullable(),
+  primaryCategory: z.object({
+    displayName: z.string(),
+    categoryId: z.string(),
+  }).optional().nullable(),
+  storefrontAddress: z.object({
+    regionCode: z.string().optional(),
+    languageCode: z.string().optional(),
+    postalCode: z.string().optional(),
+    administrativeArea: z.string().optional(),
+    locality: z.string().optional(),
+    addressLines: z.array(z.string()).optional(),
+  }).optional().nullable(),
 });
 
 type BusinessInfoFormData = z.infer<typeof businessInfoSchema>;
@@ -73,18 +132,29 @@ interface LocationData {
   id: string;
   locationName: string;
   primaryCategory: string | null;
+  primaryCategoryId: string | null;
   address: {
     addressLines?: string[] | null;
     locality?: string | null;
     administrativeArea?: string | null;
+    postalCode?: string | null;
     regionCode?: string | null;
+    languageCode?: string | null;
   } | null;
   phone: string | null;
   websiteUrl: string | null;
   regularHours: {
-    periods?: Array<unknown> | null;
+    periods?: Array<{
+      openDay?: string | null;
+      openTime?: { hours?: number; minutes?: number } | null;
+      closeDay?: string | null;
+      closeTime?: { hours?: number; minutes?: number } | null;
+    }> | null;
   } | null;
   description: string | null;
+  socialProfiles: SocialProfiles | null;
+  averageRating?: string | null;
+  totalReviewCount?: number | null;
   metadata: {
     logoUrl?: string | null;
     coverUrl?: string | null;
@@ -92,145 +162,68 @@ interface LocationData {
   } | null;
 }
 
-// Status indicator component
-function FieldStatus({ hasData }: { hasData: boolean }) {
-  return hasData ? (
-    <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-500/20">
-      <Check className="w-3 h-3 text-emerald-500" />
-    </span>
-  ) : (
-    <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-red-500/20">
-      <X className="w-3 h-3 text-red-500" />
-    </span>
-  );
+// Format time helper
+function formatTime(time: { hours?: number; minutes?: number } | null | undefined): string {
+  if (!time || typeof time.hours !== "number") return "";
+  const h = time.hours;
+  const m = time.minutes || 0;
+  const ampm = h >= 12 ? "PM" : "AM";
+  const hour = h === 0 ? 12 : h > 12 ? h - 12 : h;
+  return `${hour}:${m.toString().padStart(2, "0")} ${ampm}`;
 }
 
-// Section Status Badge Component
-function SectionStatusBadge({ status }: { status: SectionStatus }) {
-  return (
-    <Badge 
-      variant="outline" 
-      className={cn(
-        "font-medium border-0",
-        status.bgColor,
-        status.color
-      )}
-    >
-      {status.status === 'complete' && <Check className="w-3 h-3 mr-1" />}
-      {status.status === 'needs-improvement' && <AlertTriangle className="w-3 h-3 mr-1" />}
-      {status.status === 'missing' && <X className="w-3 h-3 mr-1" />}
-      {status.label}
-    </Badge>
-  );
-}
+// Get today's hours
+function getTodayStatus(regularHours: LocationData["regularHours"]): { isOpen: boolean; text: string } {
+  if (!regularHours?.periods || regularHours.periods.length === 0) {
+    return { isOpen: false, text: "Hours not set" };
+  }
 
-// Action Button for missing fields - scrolls to the target input
-function ActionButton({ 
-  action, 
-  targetId, 
-  onClick 
-}: { 
-  action: string; 
-  targetId: string;
-  onClick?: () => void;
-}) {
-  const handleClick = () => {
-    const element = document.getElementById(targetId);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      // Focus the input if it's focusable
-      setTimeout(() => {
-        const input = element.querySelector('input, textarea');
-        if (input instanceof HTMLElement) {
-          input.focus();
-        }
-      }, 500);
+  const days = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+  const now = new Date();
+  const today = days[now.getDay()];
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  
+  const todayPeriods = regularHours.periods.filter(p => p?.openDay === today);
+  
+  if (todayPeriods.length === 0) {
+    return { isOpen: false, text: "Closed today" };
+  }
+
+  for (const period of todayPeriods) {
+    const openMinutes = (period.openTime?.hours || 0) * 60 + (period.openTime?.minutes || 0);
+    const closeMinutes = (period.closeTime?.hours || 0) * 60 + (period.closeTime?.minutes || 0);
+    
+    if (currentMinutes >= openMinutes && currentMinutes < closeMinutes) {
+      return { isOpen: true, text: `Open · Closes ${formatTime(period.closeTime)}` };
     }
-    onClick?.();
-  };
+  }
 
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      onClick={handleClick}
-      className="h-7 px-2 text-xs text-primary hover:text-primary hover:bg-primary/10"
-    >
-      {action}
-      <ChevronRight className="w-3 h-3 ml-1" />
-    </Button>
-  );
-}
+  // Find next opening
+  const nextPeriod = todayPeriods.find(p => {
+    const openMinutes = (p.openTime?.hours || 0) * 60 + (p.openTime?.minutes || 0);
+    return currentMinutes < openMinutes;
+  });
 
-// Recommended Action Component - Shows single most important action
-function RecommendedAction({ 
-  recommendation,
-  onAction 
-}: { 
-  recommendation: TopRecommendation;
-  onAction?: () => void;
-}) {
-  const handleClick = () => {
-    const element = document.getElementById(recommendation.targetId);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      setTimeout(() => {
-        const input = element.querySelector('input, textarea');
-        if (input instanceof HTMLElement) {
-          input.focus();
-        }
-      }, 500);
-    }
-    onAction?.();
-  };
+  if (nextPeriod) {
+    return { isOpen: false, text: `Closed · Opens ${formatTime(nextPeriod.openTime)}` };
+  }
 
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: -5 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="flex items-center justify-between gap-4 rounded-lg border border-primary/20 bg-primary/5 p-4"
-    >
-      <div className="flex-1">
-        <p className="text-sm font-medium text-white mb-1">
-          {recommendation.message}
-        </p>
-        <p className="text-xs text-primary/70">
-          {recommendation.impact}
-        </p>
-      </div>
-      <Button
-        type="button"
-        size="sm"
-        onClick={handleClick}
-        className="gap-1.5 bg-primary text-white hover:bg-primary/90 shadow-[0_0_10px_rgba(255,107,0,0.15)]"
-      >
-        {recommendation.action}
-        <ChevronRight className="w-3.5 h-3.5" />
-      </Button>
-    </motion.div>
-  );
+  return { isOpen: false, text: "Closed" };
 }
 
 // Loading skeleton
 function BusinessInfoSkeleton() {
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="space-y-2">
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-4 w-64" />
-        </div>
-        <Skeleton className="h-10 w-32" />
-      </div>
-      <div className="grid gap-6 md:grid-cols-2">
-        <Skeleton className="h-[400px] rounded-xl" />
-        <Skeleton className="h-[400px] rounded-xl" />
-        <Skeleton className="h-[300px] rounded-xl md:col-span-2" />
+    <div className="min-h-screen bg-zinc-950 p-6">
+      <div className="mx-auto max-w-6xl space-y-6">
+        <Skeleton className="h-10 w-48" />
+        <Skeleton className="h-[200px] w-full rounded-2xl" />
+        <Skeleton className="h-[400px] w-full rounded-2xl" />
       </div>
     </div>
   );
 }
+
 
 export default function BusinessInfoPage() {
   const params = useParams();
@@ -241,6 +234,9 @@ export default function BusinessInfoPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isPending, startTransition] = useTransition();
   const [isSyncing, setIsSyncing] = useState(false);
+  const [activeTab, setActiveTab] = useState("overview");
+  const [showPreview, setShowPreview] = useState(false);
+  const [showUnsavedWarning, setShowUnsavedWarning] = useState(false);
 
   const form = useForm<BusinessInfoFormData>({
     resolver: zodResolver(businessInfoSchema),
@@ -249,40 +245,61 @@ export default function BusinessInfoPage() {
       websiteUrl: "",
       regularHours: null,
       description: "",
+      socialProfiles: null,
+      title: "",
+      primaryCategory: null,
+      storefrontAddress: null,
     },
   });
+
+  const { isDirty } = form.formState;
+
+  // Unsaved changes warning
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (isDirty) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isDirty]);
 
   // Fetch location data
   useEffect(() => {
     async function fetchLocation() {
       try {
         const response = await fetch(`/api/locations/${locationId}`);
-        if (!response.ok) {
-          throw new Error("Location not found");
-        }
+        if (!response.ok) throw new Error("Location not found");
         const data = await response.json();
         setLocation(data);
-        
-        // Set form values
         form.reset({
           phone: data.phone || "",
           websiteUrl: data.websiteUrl || "",
           regularHours: data.regularHours || null,
           description: data.description || "",
+          socialProfiles: data.socialProfiles || null,
+          // Sensitive fields
+          title: data.locationName || "",
+          // Show existing category even if categoryId is missing (from old syncs)
+          primaryCategory: data.primaryCategory ? {
+            displayName: data.primaryCategory,
+            categoryId: data.primaryCategoryId || "",
+          } : null,
+          storefrontAddress: data.address || null,
         });
       } catch (error) {
-        console.error("Error fetching location:", error);
         toast.error("Failed to load location data");
         router.push("/dashboard/locations");
       } finally {
         setIsLoading(false);
       }
     }
-
     fetchLocation();
   }, [locationId, form, router]);
 
-  // Handle form submission (Save to DB)
+  // Form submission
   const onSubmit = (data: BusinessInfoFormData) => {
     startTransition(async () => {
       try {
@@ -291,587 +308,1056 @@ export default function BusinessInfoPage() {
           websiteUrl: data.websiteUrl || null,
           regularHours: data.regularHours,
           description: data.description || null,
+          socialProfiles: data.socialProfiles || null,
+          // Sensitive fields
+          title: data.title || null,
+          primaryCategory: data.primaryCategory || null,
+          storefrontAddress: data.storefrontAddress || null,
         });
 
         if (result.success) {
-          toast.success("Changes saved locally", {
-            description: "Click 'Sync to Google' to push changes to your Google listing"
+          toast.success("Changes saved!", {
+            description: "Click 'Sync to Google' to publish"
           });
-          // Update local state
           setLocation(prev => prev ? {
             ...prev,
             phone: data.phone || null,
             websiteUrl: data.websiteUrl || null,
             regularHours: data.regularHours,
             description: data.description || null,
+            socialProfiles: data.socialProfiles || null,
+            locationName: data.title || prev.locationName,
+            primaryCategory: data.primaryCategory?.displayName || prev.primaryCategory,
+            address: data.storefrontAddress || prev.address,
           } : null);
+          form.reset(data);
         } else {
           toast.error(result.error || "Failed to save");
         }
-      } catch (error) {
-        console.error("Error updating location:", error);
+      } catch {
         toast.error("An unexpected error occurred");
       }
     });
   };
 
-  // Handle Sync to Google
+  // Sync to Google
   const handleSyncToGoogle = async () => {
+    if (isDirty) {
+      await form.handleSubmit(onSubmit)();
+    }
     setIsSyncing(true);
     try {
       const result = await syncToGoogleAction(locationId);
-      
       if (result.success) {
         toast.success("Synced to Google!", {
-          description: "Your changes are now live on Google Business Profile"
+          description: "Changes are being reviewed by Google. They may take a few minutes to appear publicly.",
+          duration: 5000,
         });
       } else {
-        toast.error(result.error || "Failed to sync to Google");
+        toast.error(result.error || "Failed to sync");
       }
-    } catch (error) {
-      console.error("Error syncing to Google:", error);
-      toast.error("Failed to sync to Google");
+    } catch {
+      toast.error("Failed to sync");
     } finally {
       setIsSyncing(false);
     }
   };
 
-  // Watch form values for status indicators - must be at top level of component
+  // Watch form values for live updates
   const watchedValues = form.watch();
 
-  // Calculate profile strength and section statuses
-  const profileStrength = location ? calculateProfileStrength(location) : null;
-  const actionableMessage = profileStrength ? getActionableMessage(profileStrength.score, profileStrength.missingFields) : "";
-  
-  // Get the single most important recommendation
-  const topRecommendation = profileStrength ? getTopRecommendation(profileStrength.missingFields) : null;
-  
-  // Calculate section statuses based on current form values + location data
-  const currentLocationState = location ? {
+  // Calculate profile strength
+  const currentState = location ? {
     ...location,
     phone: watchedValues.phone || location.phone,
     websiteUrl: watchedValues.websiteUrl || location.websiteUrl,
     regularHours: watchedValues.regularHours || location.regularHours,
     description: watchedValues.description || location.description,
   } : null;
-  const basicInfoStatus = currentLocationState ? getBasicInfoStatus(currentLocationState) : null;
-  const contactStatus = currentLocationState ? getContactStatus(currentLocationState) : null;
-  const mediaStatus = location ? getMediaStatus(location) : null; // Media is not editable from here
 
-  // Format address for display
+  const profileStrength = currentState ? calculateProfileStrength(currentState) : null;
+  const topRecommendation = profileStrength ? getTopRecommendation(profileStrength.missingFields) : null;
+  const todayStatus = currentState ? getTodayStatus(currentState.regularHours) : null;
+
+  // Format address
   const formatAddress = (address: LocationData["address"]) => {
-    if (!address) return "Not set";
-    const parts = [
-      ...(address.addressLines || []),
-      address.locality,
-      address.administrativeArea,
-      address.regionCode,
-    ].filter(Boolean);
-    return parts.join(", ") || "Not set";
+    if (!address) return "No address";
+    const parts = [address.locality, address.administrativeArea, address.regionCode].filter(Boolean);
+    return parts.join(", ") || "No address";
   };
 
-  if (isLoading) {
-    return (
-      <div className="container mx-auto px-4 py-6">
-        <BusinessInfoSkeleton />
-      </div>
-    );
-  }
+  // Character count
+  const descLength = watchedValues.description?.length || 0;
 
-  if (!location || !basicInfoStatus || !contactStatus || !mediaStatus) {
-    return null;
-  }
+  if (isLoading) return <BusinessInfoSkeleton />;
+  if (!location) return null;
+
+
+  const firstLetter = location.locationName.charAt(0).toUpperCase();
 
   return (
-    <div className="container mx-auto px-4 py-6">
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-          {/* Header */}
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <div className="flex items-center gap-4">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
+    <TooltipProvider>
+      <div className="min-h-screen bg-zinc-950">
+        {/* Unsaved Changes Dialog */}
+        <AlertDialog open={showUnsavedWarning} onOpenChange={setShowUnsavedWarning}>
+          <AlertDialogContent className="border-white/10 bg-zinc-900">
+            <AlertDialogHeader>
+              <AlertDialogTitle className="flex items-center gap-2 text-white">
+                <AlertCircle className="h-5 w-5 text-amber-500" />
+                Unsaved Changes
+              </AlertDialogTitle>
+              <AlertDialogDescription className="text-zinc-400">
+                You have unsaved changes. What would you like to do?
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel 
                 onClick={() => router.back()}
-                className="text-zinc-400 hover:text-white"
+                className="border-white/10 bg-zinc-800 text-white hover:bg-zinc-700"
               >
-                <ArrowLeft className="h-5 w-5" />
-              </Button>
-              <div>
-                <h1 className="text-2xl font-bold tracking-tight text-white">
-                  Business Information
-                </h1>
-                <p className="text-sm text-zinc-400">
-                  {location.locationName}
-                </p>
-              </div>
-            </div>
+                Discard
+              </AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => {
+                  form.handleSubmit(onSubmit)();
+                  setShowUnsavedWarning(false);
+                }}
+                className="bg-primary text-white hover:bg-primary/90"
+              >
+                Save Changes
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
 
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={isSyncing || isPending}
-                onClick={handleSyncToGoogle}
-                className="gap-2 border-white/10 bg-zinc-800/50 text-white hover:bg-zinc-700/50"
-              >
-                {isSyncing ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Upload className="h-4 w-4" />
-                )}
-                {isSyncing ? "Syncing..." : "Sync to Google"}
-              </Button>
-              
-              <Button
-                type="submit"
-                disabled={isPending || isSyncing}
-                className="gap-2 bg-primary text-white shadow-[0_0_15px_rgba(255,107,0,0.2)] transition-all hover:bg-primary/90 hover:shadow-[0_0_25px_rgba(255,107,0,0.4)]"
-              >
-                {isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Save className="h-4 w-4" />
-                )}
-                {isPending ? "Saving..." : "Save Changes"}
-              </Button>
-            </div>
-          </motion.div>
-
-          {/* Profile Strength Bar - Enhanced */}
-          {profileStrength && (
+        {/* Preview Modal */}
+        <AnimatePresence>
+          {showPreview && (
             <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.05 }}
-              className="rounded-xl border border-white/10 bg-zinc-900/50 p-5 backdrop-blur-sm"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+              onClick={() => setShowPreview(false)}
             >
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
-                <div>
-                  <h3 className="text-base font-semibold text-white mb-1">Profile Strength</h3>
-                  <p className="text-sm text-zinc-400">{actionableMessage}</p>
-                </div>
-                <div className={cn(
-                  "flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-semibold",
-                  profileStrength.score >= 85 ? "bg-emerald-500/20 text-emerald-400" :
-                  profileStrength.score >= 70 ? "bg-green-500/20 text-green-400" :
-                  profileStrength.score >= 50 ? "bg-yellow-500/20 text-yellow-400" : "bg-red-500/20 text-red-400"
-                )}>
-                  <span className="text-lg">{profileStrength.score}%</span>
-                  <span className="text-xs opacity-80">· {profileStrength.status.label}</span>
+              <motion.div
+                initial={{ scale: 0.9, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.9, opacity: 0 }}
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-md"
+              >
+                <BusinessPreview data={currentState!} />
+                <Button
+                  onClick={() => setShowPreview(false)}
+                  className="mt-4 w-full bg-zinc-800 text-white hover:bg-zinc-700"
+                >
+                  Close Preview
+                </Button>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)}>
+            {/* ══════════════════════════════════════════════════════════
+                STICKY HEADER
+            ══════════════════════════════════════════════════════════ */}
+            <div className="sticky top-0 z-40 border-b border-white/[0.06] bg-zinc-950/80 backdrop-blur-xl">
+              <div className="mx-auto max-w-6xl px-4 py-3">
+                <div className="flex items-center justify-between gap-4">
+                  {/* Left: Back + Title */}
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => isDirty ? setShowUnsavedWarning(true) : router.back()}
+                      className="shrink-0 text-zinc-400 hover:text-white"
+                    >
+                      <ArrowLeft className="h-5 w-5" />
+                    </Button>
+                    <div className="min-w-0">
+                      <h1 className="truncate text-lg font-semibold text-white">
+                        {location.locationName}
+                      </h1>
+                      <p className="text-xs text-zinc-500">{location.primaryCategory || "Business"}</p>
+                    </div>
+                    {isDirty && (
+                      <Badge className="shrink-0 border-amber-500/30 bg-amber-500/10 text-amber-400">
+                        Unsaved
+                      </Badge>
+                    )}
+                  </div>
+
+                  {/* Right: Actions */}
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowPreview(true)}
+                      className="hidden sm:flex gap-1.5 text-zinc-400 hover:text-white"
+                    >
+                      <Eye className="h-4 w-4" />
+                      Preview
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={isSyncing}
+                      onClick={handleSyncToGoogle}
+                      className="gap-1.5 border-white/10 bg-transparent text-white hover:bg-white/5"
+                    >
+                      {isSyncing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                      <span className="hidden sm:inline">{isSyncing ? "Syncing..." : "Sync to Google"}</span>
+                    </Button>
+                    <Button
+                      type="submit"
+                      size="sm"
+                      disabled={isPending || !isDirty}
+                      className={cn(
+                        "gap-1.5",
+                        isDirty 
+                          ? "bg-primary text-white shadow-lg shadow-primary/25 hover:bg-primary/90" 
+                          : "bg-zinc-800 text-zinc-500"
+                      )}
+                    >
+                      {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                      <span className="hidden sm:inline">{isPending ? "Saving..." : "Save"}</span>
+                    </Button>
+                  </div>
                 </div>
               </div>
-              <div className="h-2.5 w-full rounded-full bg-zinc-800 overflow-hidden">
-                <motion.div
-                  initial={{ width: 0 }}
-                  animate={{ width: `${profileStrength.score}%` }}
-                  transition={{ duration: 0.8, ease: "easeOut" }}
-                  className={cn(
-                    "h-full rounded-full transition-all",
-                    profileStrength.score >= 85 ? "bg-gradient-to-r from-emerald-600 to-emerald-400" :
-                    profileStrength.score >= 70 ? "bg-gradient-to-r from-green-600 to-green-400" :
-                    profileStrength.score >= 50 ? "bg-gradient-to-r from-yellow-600 to-yellow-400" : "bg-gradient-to-r from-red-600 to-red-400"
+            </div>
+
+
+            {/* ══════════════════════════════════════════════════════════
+                MAIN CONTENT
+            ══════════════════════════════════════════════════════════ */}
+            <div className="mx-auto max-w-6xl px-4 py-6">
+              {/* ────────────────────────────────────────────────────────
+                  HERO SECTION - Business Card Style
+              ──────────────────────────────────────────────────────── */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="relative mb-6 overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-800"
+              >
+                {/* Cover Background */}
+                <div className="absolute inset-0 h-32">
+                  {location.metadata?.coverUrl ? (
+                    <img 
+                      src={location.metadata.coverUrl} 
+                      alt="" 
+                      className="h-full w-full object-cover opacity-40"
+                    />
+                  ) : (
+                    <div className="h-full w-full bg-gradient-to-br from-primary/20 via-primary/10 to-transparent" />
                   )}
-                />
-              </div>
-              
-              {/* Quick Actions for Missing Fields */}
-              {profileStrength.missingFields.length > 0 && (
-                <div className="mt-4 pt-4 border-t border-white/5">
-                  <p className="text-xs text-zinc-500 mb-2">Quick actions:</p>
-                  <div className="flex flex-wrap gap-2">
-                    {profileStrength.missingFields.slice(0, 4).map((field) => {
-                      const targetMap: Record<string, string> = {
-                        'Phone Number': 'phone',
-                        'Website URL': 'websiteUrl',
-                        'Business Hours': 'regularHours',
-                        'Description': 'description',
-                        'Logo': 'media-logo',
-                        'Cover Photo': 'media-cover',
-                      };
-                      return (
-                        <ActionButton
-                          key={field}
-                          action={`Add ${field}`}
-                          targetId={targetMap[field] || field.toLowerCase()}
+                  <div className="absolute inset-0 bg-gradient-to-b from-transparent via-zinc-900/80 to-zinc-900" />
+                </div>
+
+                {/* Content */}
+                <div className="relative flex flex-col sm:flex-row gap-6 p-6 pt-16">
+                  {/* Logo */}
+                  <div className="shrink-0">
+                    <div className="h-24 w-24 overflow-hidden rounded-2xl border-4 border-zinc-900 bg-zinc-800 shadow-xl ring-1 ring-white/10">
+                      {location.metadata?.logoUrl ? (
+                        <img 
+                          src={location.metadata.logoUrl} 
+                          alt={location.locationName}
+                          className="h-full w-full object-cover"
                         />
-                      );
-                    })}
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary/30 to-primary/10">
+                          <span className="text-3xl font-bold text-primary">{firstLetter}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Info */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div>
+                        <h2 className="text-xl font-bold text-white mb-1">{location.locationName}</h2>
+                        <p className="text-sm text-zinc-400 mb-3">{location.primaryCategory || "Business"}</p>
+                        
+                        {/* Quick Info Pills */}
+                        <div className="flex flex-wrap gap-2">
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-800/80 px-3 py-1 text-xs text-zinc-300">
+                            <MapPin className="h-3 w-3 text-zinc-500" />
+                            {formatAddress(location.address)}
+                          </span>
+                          {todayStatus && (
+                            <span className={cn(
+                              "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs",
+                              todayStatus.isOpen 
+                                ? "bg-emerald-500/10 text-emerald-400" 
+                                : "bg-zinc-800/80 text-zinc-400"
+                            )}>
+                              <Clock className="h-3 w-3" />
+                              {todayStatus.text}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Profile Score Badge */}
+                      {profileStrength && (
+                        <div className={cn(
+                          "flex items-center gap-3 rounded-xl border px-4 py-2.5",
+                          profileStrength.score >= 85 
+                            ? "border-emerald-500/20 bg-emerald-500/10" 
+                            : profileStrength.score >= 70 
+                            ? "border-green-500/20 bg-green-500/10"
+                            : profileStrength.score >= 50 
+                            ? "border-yellow-500/20 bg-yellow-500/10"
+                            : "border-red-500/20 bg-red-500/10"
+                        )}>
+                          <div className="text-right">
+                            <p className="text-xs text-zinc-400">Profile Score</p>
+                            <p className={cn(
+                              "text-2xl font-bold",
+                              profileStrength.score >= 85 ? "text-emerald-400" :
+                              profileStrength.score >= 70 ? "text-green-400" :
+                              profileStrength.score >= 50 ? "text-yellow-400" : "text-red-400"
+                            )}>
+                              {profileStrength.score}%
+                            </p>
+                          </div>
+                          <div className="h-12 w-12">
+                            <svg viewBox="0 0 36 36" className="h-full w-full -rotate-90">
+                              <circle
+                                cx="18" cy="18" r="16"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="3"
+                                className="text-zinc-800"
+                              />
+                              <circle
+                                cx="18" cy="18" r="16"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="3"
+                                strokeDasharray={`${profileStrength.score} 100`}
+                                strokeLinecap="round"
+                                className={cn(
+                                  profileStrength.score >= 85 ? "text-emerald-500" :
+                                  profileStrength.score >= 70 ? "text-green-500" :
+                                  profileStrength.score >= 50 ? "text-yellow-500" : "text-red-500"
+                                )}
+                              />
+                            </svg>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Recommendation Banner */}
+                    {topRecommendation && profileStrength && profileStrength.score < 100 && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.2 }}
+                        className="mt-4 flex items-center gap-3 rounded-lg bg-primary/10 border border-primary/20 px-4 py-2.5"
+                      >
+                        <Sparkles className="h-4 w-4 text-primary shrink-0" />
+                        <p className="flex-1 text-sm text-zinc-300">
+                          <span className="text-primary font-medium">{topRecommendation.action}:</span>{" "}
+                          {topRecommendation.message}
+                        </p>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => {
+                            const tabMap: Record<string, string> = {
+                              'phone': 'contact',
+                              'websiteUrl': 'contact',
+                              'regularHours': 'hours',
+                              'description': 'description',
+                              'media-logo': 'media',
+                              'media-cover': 'media',
+                            };
+                            setActiveTab(tabMap[topRecommendation.targetId] || 'overview');
+                          }}
+                          className="shrink-0 text-primary hover:text-primary hover:bg-primary/10"
+                        >
+                          Fix Now
+                          <ChevronRight className="h-4 w-4 ml-1" />
+                        </Button>
+                      </motion.div>
+                    )}
                   </div>
                 </div>
-              )}
-            </motion.div>
-          )}
+              </motion.div>
 
-          {/* Recommended Action - Single Most Important */}
-          {topRecommendation && profileStrength && profileStrength.score < 100 && (
-            <RecommendedAction recommendation={topRecommendation} />
-          )}
 
-          {/* Grid Layout - Increased gap for better breathing room */}
-          <div className="grid gap-8 md:grid-cols-2">
-            {/* Basic Info Card */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 }}
-            >
-              {/* Section Card: Stronger border + subtle shadow for prominence */}
-              <Card className="border-white/[0.12] bg-zinc-900/60 backdrop-blur-sm shadow-lg shadow-black/20 hover:border-white/[0.18] transition-colors">
-                <CardHeader className="pb-4">
-                  <div className="flex items-center justify-between mb-1">
-                    {/* Section title: Largest text, clear visual anchor */}
-                    <CardTitle className="flex items-center gap-2.5 text-lg font-semibold text-white">
-                      <Building2 className="h-5 w-5 text-primary" />
-                      Basic Information
-                    </CardTitle>
-                    <SectionStatusBadge status={basicInfoStatus} />
-                  </div>
-                  {/* Subtitle: Secondary, lighter weight */}
-                  <CardDescription className="flex items-center justify-between text-zinc-500 text-sm">
-                    <span>{basicInfoStatus.reason}</span>
-                    {basicInfoStatus.missingItems.length > 0 && (
-                      <div className="flex gap-1">
-                        {basicInfoStatus.missingItems.map((item) => (
-                          <ActionButton
-                            key={item.field}
-                            action={item.action}
-                            targetId={item.targetId}
-                          />
-                        ))}
-                      </div>
-                    )}
-                  </CardDescription>
-                </CardHeader>
-                {/* Card Content: Increased spacing between fields */}
-                <CardContent className="space-y-5 pt-2">
-                  {/* Business Name - Read Only */}
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2">
-                      {/* Field labels: Smaller than section title, subtle */}
-                      <FormLabel className="text-sm text-zinc-400">Business Name</FormLabel>
-                      <FieldStatus hasData={!!location.locationName} />
-                    </div>
-                    <Input
-                      value={location.locationName}
-                      disabled
-                      className="border-white/10 bg-zinc-800/50 text-zinc-400"
-                    />
-                  </div>
+              {/* ────────────────────────────────────────────────────────
+                  TABS SECTION
+              ──────────────────────────────────────────────────────── */}
+              <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+                <TabsList className="w-full justify-start gap-1 rounded-xl border border-white/[0.06] bg-zinc-900/50 p-1.5">
+                  <TabsTrigger 
+                    value="overview" 
+                    className="gap-2 rounded-lg data-[state=active]:bg-zinc-800 data-[state=active]:text-white"
+                  >
+                    <Building2 className="h-4 w-4" />
+                    <span className="hidden sm:inline">Overview</span>
+                  </TabsTrigger>
+                  <TabsTrigger 
+                    value="contact" 
+                    className="gap-2 rounded-lg data-[state=active]:bg-zinc-800 data-[state=active]:text-white"
+                  >
+                    <Phone className="h-4 w-4" />
+                    <span className="hidden sm:inline">Contact</span>
+                  </TabsTrigger>
+                  <TabsTrigger 
+                    value="hours" 
+                    className="gap-2 rounded-lg data-[state=active]:bg-zinc-800 data-[state=active]:text-white"
+                  >
+                    <Clock className="h-4 w-4" />
+                    <span className="hidden sm:inline">Hours</span>
+                  </TabsTrigger>
+                  <TabsTrigger 
+                    value="description" 
+                    className="gap-2 rounded-lg data-[state=active]:bg-zinc-800 data-[state=active]:text-white"
+                  >
+                    <FileText className="h-4 w-4" />
+                    <span className="hidden sm:inline">Description</span>
+                  </TabsTrigger>
+                  <TabsTrigger 
+                    value="media" 
+                    className="gap-2 rounded-lg data-[state=active]:bg-zinc-800 data-[state=active]:text-white"
+                  >
+                    <Camera className="h-4 w-4" />
+                    <span className="hidden sm:inline">Media</span>
+                  </TabsTrigger>
+                  <TabsTrigger 
+                    value="social" 
+                    className="gap-2 rounded-lg data-[state=active]:bg-zinc-800 data-[state=active]:text-white"
+                  >
+                    <Share2 className="h-4 w-4" />
+                    <span className="hidden sm:inline">Social</span>
+                  </TabsTrigger>
+                </TabsList>
 
-                  {/* Category - Read Only */}
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2">
-                      <FormLabel className="text-sm text-zinc-400">
-                        <Tag className="inline h-3.5 w-3.5 mr-1.5 opacity-70" />
-                        Category
-                      </FormLabel>
-                      <FieldStatus hasData={!!location.primaryCategory} />
-                    </div>
-                    <Input
-                      value={location.primaryCategory || "Not set"}
-                      disabled
-                      className="border-white/10 bg-zinc-800/50 text-zinc-400"
-                    />
-                  </div>
-
-                  {/* Address - Read Only */}
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2">
-                      <FormLabel className="text-sm text-zinc-400">
-                        <MapPin className="inline h-3.5 w-3.5 mr-1.5 opacity-70" />
-                        Address
-                      </FormLabel>
-                      <FieldStatus hasData={!!location.address} />
-                    </div>
-                    <Input
-                      value={formatAddress(location.address)}
-                      disabled
-                      className="border-white/10 bg-zinc-800/50 text-zinc-400"
-                    />
-                  </div>
-
-                  {/* Description - Editable */}
-                  <FormField
-                    control={form.control}
-                    name="description"
-                    render={({ field }) => (
-                      <FormItem id="description" className="pt-2">
-                        <div className="flex items-center gap-2">
-                          <FormLabel className="text-sm text-zinc-400">
-                            <FileText className="inline h-3.5 w-3.5 mr-1.5 opacity-70" />
-                            Description
-                          </FormLabel>
-                          <FieldStatus hasData={!!watchedValues.description} />
+                {/* ═══════════════════════════════════════════════════════
+                    TAB: OVERVIEW
+                ═══════════════════════════════════════════════════════ */}
+                <TabsContent value="overview" className="mt-6 space-y-6">
+                  {/* Editable Fields Summary */}
+                  <div className="grid gap-4 grid-cols-2 lg:grid-cols-5">
+                    {/* Phone */}
+                    <div 
+                      onClick={() => setActiveTab("contact")}
+                      className="cursor-pointer rounded-xl border border-white/[0.06] bg-zinc-900/50 p-4 transition-all hover:border-primary/30 hover:bg-zinc-900"
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-2 text-zinc-500">
+                          <Phone className="h-4 w-4" />
+                          <span className="text-xs uppercase tracking-wider">Phone</span>
                         </div>
-                        <FormControl>
-                          <Textarea
-                            placeholder="Describe your business..."
-                            className="min-h-[100px] border-white/10 bg-zinc-800/50 text-white placeholder:text-zinc-500 focus-visible:border-primary focus-visible:ring-primary/50"
-                            {...field}
-                            value={field.value || ""}
-                          />
-                        </FormControl>
-                        <FormDescription className="text-zinc-500">
-                          {(watchedValues.description?.length || 0)}/750 characters
-                        </FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </CardContent>
-              </Card>
-            </motion.div>
-
-            {/* Contact & Operations Card */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.15 }}
-            >
-              {/* Section Card: Matching prominence with Basic Info */}
-              <Card className="border-white/[0.12] bg-zinc-900/60 backdrop-blur-sm shadow-lg shadow-black/20 hover:border-white/[0.18] transition-colors">
-                <CardHeader className="pb-4">
-                  <div className="flex items-center justify-between mb-1">
-                    <CardTitle className="flex items-center gap-2.5 text-lg font-semibold text-white">
-                      <Phone className="h-5 w-5 text-primary" />
-                      Contact & Operations
-                    </CardTitle>
-                    <SectionStatusBadge status={contactStatus} />
-                  </div>
-                  <CardDescription className="flex items-center justify-between text-zinc-500 text-sm">
-                    <span>{contactStatus.reason}</span>
-                    {contactStatus.missingItems.length > 0 && (
-                      <div className="flex gap-1">
-                        {contactStatus.missingItems.map((item) => (
-                          <ActionButton
-                            key={item.field}
-                            action={item.action}
-                            targetId={item.targetId}
-                          />
-                        ))}
-                      </div>
-                    )}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-5 pt-2">
-                  {/* Phone Number */}
-                  <FormField
-                    control={form.control}
-                    name="phone"
-                    render={({ field }) => (
-                      <FormItem id="phone">
-                        <div className="flex items-center gap-2">
-                          <FormLabel className="text-sm text-zinc-400">
-                            <Phone className="inline h-3.5 w-3.5 mr-1.5 opacity-70" />
-                            Phone Number
-                          </FormLabel>
-                          <FieldStatus hasData={!!watchedValues.phone} />
-                        </div>
-                        <FormControl>
-                          <Input
-                            type="tel"
-                            placeholder="+971 50 123 4567"
-                            className="border-white/10 bg-zinc-800/50 text-white placeholder:text-zinc-500 focus-visible:border-primary focus-visible:ring-primary/50"
-                            {...field}
-                            value={field.value || ""}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  {/* Website URL */}
-                  <FormField
-                    control={form.control}
-                    name="websiteUrl"
-                    render={({ field }) => (
-                      <FormItem id="websiteUrl">
-                        <div className="flex items-center gap-2">
-                          <FormLabel className="text-sm text-zinc-400">
-                            <Globe className="inline h-3.5 w-3.5 mr-1.5 opacity-70" />
-                            Website URL
-                          </FormLabel>
-                          <FieldStatus hasData={!!watchedValues.websiteUrl} />
-                        </div>
-                        <FormControl>
-                          <Input
-                            type="url"
-                            placeholder="https://example.com"
-                            className="border-white/10 bg-zinc-800/50 text-white placeholder:text-zinc-500 focus-visible:border-primary focus-visible:ring-primary/50"
-                            {...field}
-                            value={field.value || ""}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  {/* Regular Hours - Visual Editor */}
-                  <FormField
-                    control={form.control}
-                    name="regularHours"
-                    render={({ field }) => (
-                      <FormItem id="regularHours" className="pt-2">
-                        <div className="flex items-center gap-2">
-                          <FormLabel className="text-sm text-zinc-400">
-                            <Clock className="inline h-3.5 w-3.5 mr-1.5 opacity-70" />
-                            Regular Hours
-                          </FormLabel>
-                          <FieldStatus hasData={!!field.value?.periods?.length} />
-                        </div>
-                        <FormControl>
-                          <HoursEditor
-                            value={field.value}
-                            onChange={field.onChange}
-                            disabled={isPending || isSyncing}
-                          />
-                        </FormControl>
-                        <FormDescription className="text-zinc-500">
-                          Set your business operating hours
-                        </FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </CardContent>
-              </Card>
-            </motion.div>
-
-            {/* Media Health Card - Full width with extra top margin for separation */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
-              className="md:col-span-2 mt-2"
-            >
-              <Card className="border-white/[0.12] bg-zinc-900/60 backdrop-blur-sm shadow-lg shadow-black/20 hover:border-white/[0.18] transition-colors">
-                <CardHeader className="pb-4">
-                  <div className="flex items-center justify-between mb-1">
-                    <CardTitle className="flex items-center gap-2.5 text-lg font-semibold text-white">
-                      <ImageIcon className="h-5 w-5 text-primary" />
-                      Media Health
-                    </CardTitle>
-                    <SectionStatusBadge status={mediaStatus} />
-                  </div>
-                  <CardDescription className="flex items-center justify-between text-zinc-500 text-sm">
-                    <span>{mediaStatus.reason}</span>
-                    {mediaStatus.status !== 'complete' && location.metadata?.mapsUri && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        asChild
-                        className="h-7 px-2 text-xs text-primary hover:text-primary hover:bg-primary/10"
-                      >
-                        <a href={location.metadata.mapsUri} target="_blank" rel="noopener noreferrer">
-                          Upload on Google
-                          <ExternalLink className="w-3 h-3 ml-1" />
-                        </a>
-                      </Button>
-                    )}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="pt-2">
-                  <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-                    {/* Logo Preview */}
-                    <div className="space-y-3" id="media-logo">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm text-zinc-400">Logo</span>
-                        <FieldStatus hasData={!!location.metadata?.logoUrl} />
-                      </div>
-                      <div className="relative aspect-square w-full max-w-[120px] rounded-xl border border-white/10 bg-zinc-800/50 overflow-hidden">
-                        {location.metadata?.logoUrl ? (
-                          <Image
-                            src={location.metadata.logoUrl}
-                            alt="Business Logo"
-                            fill
-                            className="object-cover"
-                          />
+                        {watchedValues.phone ? (
+                          <CheckCircle2 className="h-4 w-4 text-emerald-500" />
                         ) : (
-                          <div className="flex items-center justify-center h-full">
-                            <ImageIcon className="h-8 w-8 text-zinc-600" />
-                          </div>
+                          <AlertCircle className="h-4 w-4 text-amber-500" />
                         )}
                       </div>
+                      <p className={cn(
+                        "font-medium truncate",
+                        watchedValues.phone ? "text-white" : "text-zinc-600"
+                      )}>
+                        {watchedValues.phone || "Click to add"}
+                      </p>
                     </div>
 
-                    {/* Cover Preview */}
-                    <div className="space-y-3" id="media-cover">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm text-zinc-400">Cover Photo</span>
-                        <FieldStatus hasData={!!location.metadata?.coverUrl} />
-                      </div>
-                      <div className="relative aspect-video w-full rounded-xl border border-white/10 bg-zinc-800/50 overflow-hidden">
-                        {location.metadata?.coverUrl ? (
-                          <Image
-                            src={location.metadata.coverUrl}
-                            alt="Cover Photo"
-                            fill
-                            className="object-cover"
-                          />
+                    {/* Website */}
+                    <div 
+                      onClick={() => setActiveTab("contact")}
+                      className="cursor-pointer rounded-xl border border-white/[0.06] bg-zinc-900/50 p-4 transition-all hover:border-primary/30 hover:bg-zinc-900"
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-2 text-zinc-500">
+                          <Globe className="h-4 w-4" />
+                          <span className="text-xs uppercase tracking-wider">Website</span>
+                        </div>
+                        {watchedValues.websiteUrl ? (
+                          <CheckCircle2 className="h-4 w-4 text-emerald-500" />
                         ) : (
-                          <div className="flex items-center justify-center h-full">
-                            <ImageIcon className="h-8 w-8 text-zinc-600" />
-                          </div>
+                          <AlertCircle className="h-4 w-4 text-amber-500" />
                         )}
                       </div>
+                      <p className={cn(
+                        "font-medium truncate",
+                        watchedValues.websiteUrl ? "text-white" : "text-zinc-600"
+                      )}>
+                        {watchedValues.websiteUrl || "Click to add"}
+                      </p>
                     </div>
 
-                    {/* Status List */}
-                    <div className="space-y-3">
-                      <span className="text-sm text-zinc-400">Status</span>
-                      {/* Inner container: Softer border than section card */}
-                      <div className="space-y-3 rounded-lg border border-white/[0.08] bg-zinc-800/40 p-4">
-                        <div className="flex items-center justify-between">
-                          <span className="text-sm text-zinc-400">Logo</span>
-                          {location.metadata?.logoUrl ? (
-                            <span className="flex items-center gap-1 text-emerald-500 text-sm">
-                              <Check className="h-4 w-4" /> Uploaded
-                            </span>
-                          ) : (
-                            <span className="flex items-center gap-1 text-red-500 text-sm">
-                              <X className="h-4 w-4" /> Missing
-                            </span>
-                          )}
+                    {/* Hours */}
+                    <div 
+                      onClick={() => setActiveTab("hours")}
+                      className="cursor-pointer rounded-xl border border-white/[0.06] bg-zinc-900/50 p-4 transition-all hover:border-primary/30 hover:bg-zinc-900"
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-2 text-zinc-500">
+                          <Clock className="h-4 w-4" />
+                          <span className="text-xs uppercase tracking-wider">Hours</span>
                         </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-sm text-zinc-400">Cover Photo</span>
-                          {location.metadata?.coverUrl ? (
-                            <span className="flex items-center gap-1 text-emerald-500 text-sm">
-                              <Check className="h-4 w-4" /> Uploaded
-                            </span>
-                          ) : (
-                            <span className="flex items-center gap-1 text-red-500 text-sm">
-                              <X className="h-4 w-4" /> Missing
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-sm text-zinc-400">Additional Photos</span>
-                          <span className="flex items-center gap-1 text-yellow-500 text-sm">
-                            <AlertTriangle className="h-4 w-4" /> Add more
-                          </span>
-                        </div>
+                        {watchedValues.regularHours?.periods?.length ? (
+                          <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                        ) : (
+                          <AlertCircle className="h-4 w-4 text-amber-500" />
+                        )}
                       </div>
-                      <p className="text-xs text-zinc-500">
-                        Upload more photos in Google Business Profile to improve SEO
+                      <p className={cn(
+                        "font-medium truncate",
+                        watchedValues.regularHours?.periods?.length ? "text-white" : "text-zinc-600"
+                      )}>
+                        {todayStatus?.text || "Click to set"}
+                      </p>
+                    </div>
+
+                    {/* Description */}
+                    <div 
+                      onClick={() => setActiveTab("description")}
+                      className="cursor-pointer rounded-xl border border-white/[0.06] bg-zinc-900/50 p-4 transition-all hover:border-primary/30 hover:bg-zinc-900"
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-2 text-zinc-500">
+                          <FileText className="h-4 w-4" />
+                          <span className="text-xs uppercase tracking-wider">Description</span>
+                        </div>
+                        {descLength >= 50 ? (
+                          <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                        ) : (
+                          <AlertCircle className="h-4 w-4 text-amber-500" />
+                        )}
+                      </div>
+                      <p className={cn(
+                        "font-medium truncate",
+                        descLength > 0 ? "text-white" : "text-zinc-600"
+                      )}>
+                        {descLength > 0 ? `${descLength} characters` : "Click to add"}
+                      </p>
+                    </div>
+
+                    {/* Social Profiles */}
+                    <div 
+                      onClick={() => setActiveTab("social")}
+                      className="cursor-pointer rounded-xl border border-white/[0.06] bg-zinc-900/50 p-4 transition-all hover:border-primary/30 hover:bg-zinc-900"
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-2 text-zinc-500">
+                          <Share2 className="h-4 w-4" />
+                          <span className="text-xs uppercase tracking-wider">Social</span>
+                        </div>
+                        {Object.values(watchedValues.socialProfiles || {}).some(Boolean) ? (
+                          <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                        ) : (
+                          <AlertCircle className="h-4 w-4 text-amber-500" />
+                        )}
+                      </div>
+                      <p className={cn(
+                        "font-medium truncate",
+                        Object.values(watchedValues.socialProfiles || {}).some(Boolean) ? "text-white" : "text-zinc-600"
+                      )}>
+                        {Object.values(watchedValues.socialProfiles || {}).filter(Boolean).length > 0 
+                          ? `${Object.values(watchedValues.socialProfiles || {}).filter(Boolean).length} connected`
+                          : "Click to add"}
                       </p>
                     </div>
                   </div>
-                </CardContent>
-              </Card>
-            </motion.div>
-          </div>
-        </form>
-      </Form>
-    </div>
+
+                  {/* Sensitive Fields (May Trigger Re-verification) */}
+                  <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-5">
+                    <div className="flex items-start gap-3 mb-4">
+                      <AlertTriangle className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
+                      <div>
+                        <h4 className="text-sm font-medium text-amber-400">Sensitive Information</h4>
+                        <p className="text-xs text-zinc-400 mt-1">
+                          Changes to these fields may trigger Google re-verification. Your listing might be temporarily suspended during review.
+                        </p>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-4">
+                      {/* Business Name */}
+                      <FormField
+                        control={form.control}
+                        name="title"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs text-zinc-400">Business Name</FormLabel>
+                            <FormControl>
+                              <Input
+                                placeholder="Your Business Name"
+                                className="h-10 border-amber-500/20 bg-zinc-900/50 text-white placeholder:text-zinc-600 focus-visible:border-amber-500"
+                                {...field}
+                                value={field.value || ""}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      {/* Address Fields */}
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <FormField
+                          control={form.control}
+                          name="storefrontAddress.addressLines"
+                          render={({ field }) => (
+                            <FormItem className="sm:col-span-2">
+                              <FormLabel className="text-xs text-zinc-400">Street Address</FormLabel>
+                              <FormControl>
+                                <Input
+                                  placeholder="123 Business Street"
+                                  className="h-10 border-amber-500/20 bg-zinc-900/50 text-white placeholder:text-zinc-600 focus-visible:border-amber-500"
+                                  value={field.value?.[0] || ""}
+                                  onChange={(e) => field.onChange([e.target.value])}
+                                />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="storefrontAddress.locality"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-xs text-zinc-400">City</FormLabel>
+                              <FormControl>
+                                <Input
+                                  placeholder="Dubai"
+                                  className="h-10 border-amber-500/20 bg-zinc-900/50 text-white placeholder:text-zinc-600 focus-visible:border-amber-500"
+                                  {...field}
+                                  value={field.value || ""}
+                                />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="storefrontAddress.administrativeArea"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-xs text-zinc-400">State/Emirate</FormLabel>
+                              <FormControl>
+                                <Input
+                                  placeholder="Dubai"
+                                  className="h-10 border-amber-500/20 bg-zinc-900/50 text-white placeholder:text-zinc-600 focus-visible:border-amber-500"
+                                  {...field}
+                                  value={field.value || ""}
+                                />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="storefrontAddress.postalCode"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-xs text-zinc-400">Postal Code</FormLabel>
+                              <FormControl>
+                                <Input
+                                  placeholder="12345"
+                                  className="h-10 border-amber-500/20 bg-zinc-900/50 text-white placeholder:text-zinc-600 focus-visible:border-amber-500"
+                                  {...field}
+                                  value={field.value || ""}
+                                />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="storefrontAddress.regionCode"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-xs text-zinc-400">Country Code</FormLabel>
+                              <FormControl>
+                                <Input
+                                  placeholder="AE"
+                                  className="h-10 border-amber-500/20 bg-zinc-900/50 text-white placeholder:text-zinc-600 focus-visible:border-amber-500"
+                                  {...field}
+                                  value={field.value || ""}
+                                />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      {/* Category */}
+                      <FormField
+                        control={form.control}
+                        name="primaryCategory"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs text-zinc-400">Primary Category</FormLabel>
+                            <FormControl>
+                              <CategorySearch
+                                value={field.value}
+                                onChange={field.onChange}
+                                regionCode={location.address?.regionCode || "AE"}
+                                languageCode="en"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </div>
+                </TabsContent>
+
+
+                {/* ═══════════════════════════════════════════════════════
+                    TAB: CONTACT
+                ═══════════════════════════════════════════════════════ */}
+                <TabsContent value="contact" className="mt-6">
+                  <div className="rounded-xl border border-white/[0.06] bg-zinc-900/50 p-6">
+                    <h3 className="text-lg font-semibold text-white mb-6">Contact Information</h3>
+                    
+                    <div className="grid gap-6 sm:grid-cols-2">
+                      {/* Phone */}
+                      <FormField
+                        control={form.control}
+                        name="phone"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="flex items-center gap-2 text-zinc-400">
+                              <Phone className="h-4 w-4" />
+                              Phone Number
+                            </FormLabel>
+                            <FormControl>
+                              <Input
+                                type="tel"
+                                placeholder="+971 50 123 4567"
+                                className="h-12 border-white/10 bg-zinc-800/50 text-white placeholder:text-zinc-600 focus-visible:border-primary"
+                                {...field}
+                                value={field.value || ""}
+                              />
+                            </FormControl>
+                            <FormDescription className="text-zinc-600">
+                              Include country code for international calls
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      {/* Website */}
+                      <FormField
+                        control={form.control}
+                        name="websiteUrl"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="flex items-center gap-2 text-zinc-400">
+                              <Globe className="h-4 w-4" />
+                              Website URL
+                            </FormLabel>
+                            <FormControl>
+                              <Input
+                                type="url"
+                                placeholder="https://example.com"
+                                className="h-12 border-white/10 bg-zinc-800/50 text-white placeholder:text-zinc-600 focus-visible:border-primary"
+                                {...field}
+                                value={field.value || ""}
+                              />
+                            </FormControl>
+                            <FormDescription className="text-zinc-600">
+                              Your business website or booking page
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </div>
+                </TabsContent>
+
+                {/* ═══════════════════════════════════════════════════════
+                    TAB: HOURS
+                ═══════════════════════════════════════════════════════ */}
+                <TabsContent value="hours" className="mt-6">
+                  <div className="rounded-xl border border-white/[0.06] bg-zinc-900/50 p-6">
+                    <div className="flex items-center justify-between mb-6">
+                      <div>
+                        <h3 className="text-lg font-semibold text-white">Business Hours</h3>
+                        <p className="text-sm text-zinc-500 mt-1">Set when your business is open</p>
+                      </div>
+                      <HoursTemplates
+                        onApply={(periods) => {
+                          form.setValue("regularHours", { periods }, { shouldDirty: true });
+                          toast.success("Template applied!");
+                        }}
+                      />
+                    </div>
+
+                    <FormField
+                      control={form.control}
+                      name="regularHours"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <HoursEditor
+                              value={field.value}
+                              onChange={field.onChange}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </TabsContent>
+
+
+                {/* ═══════════════════════════════════════════════════════
+                    TAB: DESCRIPTION
+                ═══════════════════════════════════════════════════════ */}
+                <TabsContent value="description" className="mt-6">
+                  <div className="rounded-xl border border-white/[0.06] bg-zinc-900/50 p-6">
+                    <div className="flex items-center justify-between mb-6">
+                      <div>
+                        <h3 className="text-lg font-semibold text-white">Business Description</h3>
+                        <p className="text-sm text-zinc-500 mt-1">Tell customers about your business</p>
+                      </div>
+                      <AIDescriptionGenerator
+                        locationId={locationId}
+                        currentDescription={watchedValues.description || ""}
+                        onApply={(desc) => form.setValue("description", desc, { shouldDirty: true })}
+                      />
+                    </div>
+
+                    <FormField
+                      control={form.control}
+                      name="description"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <Textarea
+                              placeholder="Describe what makes your business special, the services you offer, and why customers should choose you..."
+                              className={cn(
+                                "min-h-[200px] resize-none border-white/10 bg-zinc-800/50 text-white placeholder:text-zinc-600 focus-visible:border-primary",
+                                descLength > 700 && "border-yellow-500/50",
+                                descLength > 740 && "border-red-500/50"
+                              )}
+                              {...field}
+                              value={field.value || ""}
+                            />
+                          </FormControl>
+                          <div className="flex items-center justify-between mt-2">
+                            <FormDescription className={cn(
+                              descLength === 0 && "text-zinc-600",
+                              descLength > 0 && descLength < 50 && "text-amber-500",
+                              descLength >= 50 && descLength <= 700 && "text-emerald-500",
+                              descLength > 700 && descLength <= 740 && "text-yellow-500",
+                              descLength > 740 && "text-red-500"
+                            )}>
+                              {descLength === 0 && "Add a description to improve your local SEO"}
+                              {descLength > 0 && descLength < 50 && "⚠️ Too short - aim for at least 50 characters"}
+                              {descLength >= 50 && descLength <= 700 && "✓ Good length"}
+                              {descLength > 700 && descLength <= 740 && "⚠️ Getting close to the limit"}
+                              {descLength > 740 && "⚠️ Almost at maximum length"}
+                            </FormDescription>
+                            <span className={cn(
+                              "text-sm tabular-nums",
+                              descLength <= 700 ? "text-zinc-500" : 
+                              descLength <= 740 ? "text-yellow-500" : "text-red-500"
+                            )}>
+                              {descLength}/750
+                            </span>
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    {/* Tips */}
+                    <div className="mt-6 rounded-lg bg-zinc-800/30 p-4">
+                      <h4 className="text-sm font-medium text-zinc-300 mb-2">💡 Tips for a great description</h4>
+                      <ul className="text-sm text-zinc-500 space-y-1">
+                        <li>• Include your main products or services</li>
+                        <li>• Mention what makes you unique</li>
+                        <li>• Add your location for local SEO</li>
+                        <li>• Include a call-to-action</li>
+                      </ul>
+                    </div>
+                  </div>
+                </TabsContent>
+
+
+                {/* ═══════════════════════════════════════════════════════
+                    TAB: MEDIA
+                ═══════════════════════════════════════════════════════ */}
+                <TabsContent value="media" className="mt-6">
+                  <div className="rounded-xl border border-white/[0.06] bg-zinc-900/50 p-6">
+                    <div className="flex items-center justify-between mb-6">
+                      <div>
+                        <h3 className="text-lg font-semibold text-white">Photos & Media</h3>
+                        <p className="text-sm text-zinc-500 mt-1">Manage your business images</p>
+                      </div>
+                      {location.metadata?.mapsUri && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          asChild
+                          className="gap-2 border-white/10 text-zinc-300 hover:text-white"
+                        >
+                          <a href={location.metadata.mapsUri} target="_blank" rel="noopener noreferrer">
+                            <Upload className="h-4 w-4" />
+                            Upload on Google
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        </Button>
+                      )}
+                    </div>
+
+                    <div className="grid gap-6 sm:grid-cols-2">
+                      {/* Logo */}
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-medium text-zinc-300">Logo</span>
+                          {location.metadata?.logoUrl ? (
+                            <Badge className="bg-emerald-500/10 text-emerald-400 border-0">
+                              <Check className="h-3 w-3 mr-1" /> Uploaded
+                            </Badge>
+                          ) : (
+                            <Badge className="bg-amber-500/10 text-amber-400 border-0">
+                              <AlertTriangle className="h-3 w-3 mr-1" /> Missing
+                            </Badge>
+                          )}
+                        </div>
+                        <div className="relative aspect-square w-full max-w-[160px] overflow-hidden rounded-2xl border-2 border-dashed border-white/10 bg-zinc-800/30">
+                          {location.metadata?.logoUrl ? (
+                            <img 
+                              src={location.metadata.logoUrl} 
+                              alt="Logo"
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full flex-col items-center justify-center text-zinc-600">
+                              <ImageIcon className="h-10 w-10 mb-2" />
+                              <span className="text-xs">No logo</span>
+                            </div>
+                          )}
+                        </div>
+                        <p className="text-xs text-zinc-500">
+                          Square image, min 250×250px
+                        </p>
+                      </div>
+
+                      {/* Cover */}
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-medium text-zinc-300">Cover Photo</span>
+                          {location.metadata?.coverUrl ? (
+                            <Badge className="bg-emerald-500/10 text-emerald-400 border-0">
+                              <Check className="h-3 w-3 mr-1" /> Uploaded
+                            </Badge>
+                          ) : (
+                            <Badge className="bg-amber-500/10 text-amber-400 border-0">
+                              <AlertTriangle className="h-3 w-3 mr-1" /> Missing
+                            </Badge>
+                          )}
+                        </div>
+                        <div className="relative aspect-video w-full overflow-hidden rounded-2xl border-2 border-dashed border-white/10 bg-zinc-800/30">
+                          {location.metadata?.coverUrl ? (
+                            <img 
+                              src={location.metadata.coverUrl} 
+                              alt="Cover"
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full flex-col items-center justify-center text-zinc-600">
+                              <ImageIcon className="h-10 w-10 mb-2" />
+                              <span className="text-xs">No cover photo</span>
+                            </div>
+                          )}
+                        </div>
+                        <p className="text-xs text-zinc-500">
+                          Wide image, min 1080×608px
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Info Banner */}
+                    <div className="mt-6 flex items-start gap-3 rounded-lg bg-blue-500/5 border border-blue-500/10 p-4">
+                      <Info className="h-5 w-5 text-blue-400 shrink-0 mt-0.5" />
+                      <div className="text-sm text-zinc-400">
+                        <p className="font-medium text-blue-400 mb-1">Photo Management</p>
+                        <p>Photos are managed directly through Google Business Profile. Click "Upload on Google" to add or change your images. Changes may take a few hours to appear.</p>
+                      </div>
+                    </div>
+                  </div>
+                </TabsContent>
+
+                {/* ═══════════════════════════════════════════════════════
+                    TAB: SOCIAL PROFILES
+                ═══════════════════════════════════════════════════════ */}
+                <TabsContent value="social" className="mt-6">
+                  <div className="rounded-xl border border-white/[0.06] bg-zinc-900/50 p-6">
+                    <div className="flex items-center justify-between mb-6">
+                      <div>
+                        <h3 className="text-lg font-semibold text-white">Social Media Profiles</h3>
+                        <p className="text-sm text-zinc-500 mt-1">Connect your social accounts to your Google Business Profile</p>
+                      </div>
+                    </div>
+
+                    <FormField
+                      control={form.control}
+                      name="socialProfiles"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <SocialProfilesEditor
+                              value={field.value || null}
+                              onChange={field.onChange}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    {/* Tips */}
+                    <div className="mt-6 rounded-lg bg-zinc-800/30 p-4">
+                      <h4 className="text-sm font-medium text-zinc-300 mb-2">💡 Why add social profiles?</h4>
+                      <ul className="text-sm text-zinc-500 space-y-1">
+                        <li>• Increases brand visibility on Google Search & Maps</li>
+                        <li>• Your latest social posts may appear on your listing</li>
+                        <li>• Builds trust with potential customers</li>
+                        <li>• Improves local SEO ranking</li>
+                      </ul>
+                    </div>
+
+                    {/* Supported Platforms Info */}
+                    <div className="mt-4 flex items-start gap-3 rounded-lg bg-primary/5 border border-primary/10 p-4">
+                      <Info className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                      <div className="text-sm text-zinc-400">
+                        <p className="font-medium text-primary mb-1">Supported Platforms</p>
+                        <p>Google supports one link per platform: Facebook, Instagram, LinkedIn, X (Twitter), YouTube, TikTok, and Pinterest.</p>
+                      </div>
+                    </div>
+                  </div>
+                </TabsContent>
+              </Tabs>
+            </div>
+          </form>
+        </Form>
+      </div>
+    </TooltipProvider>
   );
 }
