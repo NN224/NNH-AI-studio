@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { google } from "googleapis";
 import { inngest } from "../client";
 import { db } from "@/lib/db";
-import { googleAccounts, locations, reviews, users } from "@/lib/db/schema";
+import { googleAccounts, locations, reviews, profiles } from "@/lib/db/schema";
 import { getOAuth2Client } from "@/lib/google/auth";
 import { getValidAccessToken } from "../utils/auth";
 import {
@@ -105,7 +105,7 @@ export const syncReviews = inngest.createFunction(
 
     logger.info(`Starting review sync for location: ${locationId}`);
 
-    // Step 1: Fetch location details (including settings and user email)
+    // Step 1: Fetch location details (including settings)
     const location = await step.run("fetch-location-details", async () => {
       const result = await db
         .select({
@@ -114,7 +114,6 @@ export const syncReviews = inngest.createFunction(
           locationName: locations.locationName,
           accountId: locations.accountId,
           settings: locations.settings,
-          userId: locations.userId,
         })
         .from(locations)
         .where(eq(locations.id, locationId))
@@ -127,12 +126,15 @@ export const syncReviews = inngest.createFunction(
       return result[0];
     });
 
-    // Step 1b: Fetch user email for notifications
+    // Step 1b: Fetch user email for notifications through account relationship
     const userEmail = await step.run("fetch-user-email", async () => {
       const result = await db
-        .select({ email: users.email })
-        .from(users)
-        .where(eq(users.id, location.userId))
+        .select({ 
+          email: profiles.email,
+        })
+        .from(googleAccounts)
+        .innerJoin(profiles, eq(googleAccounts.profileId, profiles.id))
+        .where(eq(googleAccounts.id, location.accountId))
         .limit(1);
 
       return result.length > 0 ? result[0].email : null;
@@ -165,7 +167,13 @@ export const syncReviews = inngest.createFunction(
 
     // Step 3: Get valid access token
     const accessToken = await step.run("get-valid-token", async () => {
-      const token = await getValidAccessToken(account);
+      // Convert tokenExpiresAt to Date if it's a string
+      const accountWithDate = {
+        ...account,
+        tokenExpiresAt: account.tokenExpiresAt ? new Date(account.tokenExpiresAt) : null
+      };
+      
+      const token = await getValidAccessToken(accountWithDate);
 
       if (!token) {
         // Mark account as expired
@@ -189,13 +197,14 @@ export const syncReviews = inngest.createFunction(
     });
 
     // Step 5: Fetch and upsert reviews
-    let syncResult;
+    let syncResult = { syncedCount: 0, avgRating: null as number | null, totalCount: null as number | null };
     try {
-      syncResult = await step.run("fetch-and-upsert-reviews", async () => {
+      syncResult = (await step.run("fetch-and-upsert-reviews", async () => {
         // Initialize Google My Business API
         const oauth2Client = getOAuth2Client();
         oauth2Client.setCredentials({ access_token: accessToken });
 
+        // @ts-expect-error - google.mybusiness is not in the types but exists in runtime
         const mybusiness = google.mybusiness({
           version: "v4",
           auth: oauth2Client,
@@ -432,7 +441,7 @@ export const syncReviews = inngest.createFunction(
           avgRating,
           totalCount,
         };
-      });
+      })) as unknown as { syncedCount: number; avgRating: number | null; totalCount: number | null };
     } catch (error) {
       // Reset syncing flag on error
       await step.run("reset-syncing-flag-error", async () => {
