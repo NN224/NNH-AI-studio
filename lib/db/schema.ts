@@ -27,6 +27,38 @@ export const googleCategories = pgTable("google_categories", {
 export const subscriptionTierEnum = pgEnum("subscription_tier", ["free", "pro", "agency"]);
 export const connectionStatusEnum = pgEnum("connection_status", ["connected", "disconnected", "expired"]);
 
+// --- TypeScript Interfaces for JSON Fields ---
+
+/**
+ * Location Settings Interface
+ * Defines the structure for Auto-Reply configurations stored in the settings field
+ */
+export interface LocationSettings {
+  autoReply: {
+    enabled: boolean;
+    rules: {
+      fiveStar: {
+        action: "auto" | "manual";
+        tone: "friendly" | "grateful";
+        delay: "immediate" | "1h";
+      };
+      fourStar: {
+        action: "auto" | "manual";
+        tone: "professional";
+        delay: "1h" | "6h";
+      };
+      threeStar: {
+        action: "manual";
+        notify: boolean;
+      };
+      negative: {
+        action: "manual";
+        notifyEmail: boolean;
+      };
+    };
+  };
+}
+
 // 2. Profiles - المستخدمين
 export const profiles = pgTable("profiles", {
   id: uuid("id").primaryKey().notNull(),
@@ -89,6 +121,7 @@ export const locations = pgTable("locations", {
   description: text("description"),
   socialProfiles: jsonb("social_profiles"),
   serviceArea: jsonb("service_area"),
+  settings: jsonb("settings").$type<LocationSettings>(),
   isSyncing: boolean("is_syncing").default(false),
   lastSyncAt: timestamp("last_sync_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),

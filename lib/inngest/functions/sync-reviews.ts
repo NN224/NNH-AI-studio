@@ -3,9 +3,20 @@ import { eq } from "drizzle-orm";
 import { google } from "googleapis";
 import { inngest } from "../client";
 import { db } from "@/lib/db";
-import { googleAccounts, locations, reviews } from "@/lib/db/schema";
+import { googleAccounts, locations, reviews, users } from "@/lib/db/schema";
 import { getOAuth2Client } from "@/lib/google/auth";
 import { getValidAccessToken } from "../utils/auth";
+import {
+  generateAutoReply,
+  postAutoReplyToGoogle,
+  markReviewAsReplied,
+  getAutoReplyRule,
+  getDelayDuration,
+} from "../utils/auto-reply";
+import {
+  sendNegativeReviewNotification,
+  sendThreeStarNotification,
+} from "../utils/notifications";
 
 // Types for Google My Business API responses
 interface GoogleReview {
@@ -94,7 +105,7 @@ export const syncReviews = inngest.createFunction(
 
     logger.info(`Starting review sync for location: ${locationId}`);
 
-    // Step 1: Fetch location details
+    // Step 1: Fetch location details (including settings and user email)
     const location = await step.run("fetch-location-details", async () => {
       const result = await db
         .select({
@@ -102,6 +113,8 @@ export const syncReviews = inngest.createFunction(
           googleLocationId: locations.googleLocationId,
           locationName: locations.locationName,
           accountId: locations.accountId,
+          settings: locations.settings,
+          userId: locations.userId,
         })
         .from(locations)
         .where(eq(locations.id, locationId))
@@ -112,6 +125,17 @@ export const syncReviews = inngest.createFunction(
       }
 
       return result[0];
+    });
+
+    // Step 1b: Fetch user email for notifications
+    const userEmail = await step.run("fetch-user-email", async () => {
+      const result = await db
+        .select({ email: users.email })
+        .from(users)
+        .where(eq(users.id, location.userId))
+        .limit(1);
+
+      return result.length > 0 ? result[0].email : null;
     });
 
     // Step 2: Fetch account details
@@ -229,6 +253,8 @@ export const syncReviews = inngest.createFunction(
                 reviewDate,
               };
 
+              const isNewReview = existing.length === 0;
+
               if (existing.length > 0) {
                 // Update existing review
                 await db
@@ -241,6 +267,137 @@ export const syncReviews = inngest.createFunction(
               }
 
               syncedCount++;
+
+              // ========================================
+              // AUTO-REPLY LOGIC FOR NEW REVIEWS
+              // ========================================
+              if (isNewReview && !reviewData.isReplied) {
+                // Check if auto-reply is enabled and get the rule
+                const autoReplySettings = location.settings?.autoReply;
+
+                if (autoReplySettings?.enabled) {
+                  const rule = getAutoReplyRule(starRating, autoReplySettings);
+
+                  if (rule) {
+                    logger.info(
+                      `Auto-reply rule matched for ${starRating}-star review: ${googleReviewId}`
+                    );
+
+                    // Handle auto-reply action
+                    if (rule.action === "auto" && rule.tone && rule.delay) {
+                      // Generate AI reply with specific tone
+                      const aiReplyResult = await step.run(
+                        `generate-ai-reply-${googleReviewId}`,
+                        async () => {
+                          return await generateAutoReply(
+                            reviewData.reviewerName,
+                            reviewData.comment,
+                            starRating,
+                            location.locationName,
+                            rule.tone!
+                          );
+                        }
+                      );
+
+                      if (aiReplyResult.success && aiReplyResult.reply) {
+                        // Apply delay if configured
+                        const delayDuration = getDelayDuration(rule.delay);
+                        if (delayDuration !== "0s") {
+                          logger.info(
+                            `Applying delay of ${delayDuration} before posting reply`
+                          );
+                          await step.sleep(
+                            `delay-reply-${googleReviewId}`,
+                            delayDuration
+                          );
+                        }
+
+                        // Post reply to Google API
+                        const postResult = await step.run(
+                          `post-reply-to-google-${googleReviewId}`,
+                          async () => {
+                            return await postAutoReplyToGoogle(
+                              location.googleLocationId,
+                              googleReviewId,
+                              aiReplyResult.reply!,
+                              accessToken
+                            );
+                          }
+                        );
+
+                        if (postResult.success) {
+                          // Update database to mark as replied
+                          await step.run(
+                            `mark-review-replied-${googleReviewId}`,
+                            async () => {
+                              // Find the newly inserted review ID
+                              const insertedReview = await db
+                                .select({ id: reviews.id })
+                                .from(reviews)
+                                .where(
+                                  eq(reviews.googleReviewId, googleReviewId)
+                                )
+                                .limit(1);
+
+                              if (insertedReview.length > 0) {
+                                await markReviewAsReplied(
+                                  insertedReview[0].id,
+                                  aiReplyResult.reply!
+                                );
+                              }
+                            }
+                          );
+
+                          logger.info(
+                            `Successfully auto-replied to ${starRating}-star review: ${googleReviewId}`
+                          );
+                        } else {
+                          logger.error(
+                            `Failed to post auto-reply to Google: ${postResult.error}`
+                          );
+                        }
+                      } else {
+                        logger.error(
+                          `Failed to generate AI reply: ${aiReplyResult.error}`
+                        );
+                      }
+                    }
+
+                    // Handle notifications for 3-star reviews
+                    if (starRating === 3 && rule.notify) {
+                      await step.run(
+                        `notify-3star-${googleReviewId}`,
+                        async () => {
+                          await sendThreeStarNotification({
+                            reviewerName: reviewData.reviewerName,
+                            starRating,
+                            comment: reviewData.comment,
+                            locationName: location.locationName,
+                            reviewDate,
+                          });
+                        }
+                      );
+                    }
+
+                    // Handle email notifications for negative reviews (1-2 stars)
+                    if (starRating <= 2 && rule.notifyEmail && userEmail) {
+                      await step.run(
+                        `notify-negative-${googleReviewId}`,
+                        async () => {
+                          await sendNegativeReviewNotification({
+                            reviewerName: reviewData.reviewerName,
+                            starRating,
+                            comment: reviewData.comment,
+                            locationName: location.locationName,
+                            reviewDate,
+                            userEmail,
+                          });
+                        }
+                      );
+                    }
+                  }
+                }
+              }
             }
 
             // Rate limit protection between pages

@@ -1,16 +1,8 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  RefreshCw,
-  MessageSquare,
-  MapPin,
-  Settings,
-  Wand2,
-} from "lucide-react";
-import { toast } from "sonner";
-import { cn } from "@/lib/utils";
+import { RefreshCw, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -19,362 +11,312 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Textarea } from "@/components/ui/textarea";
-import { ReviewsDataTable, type ReviewTableRow } from "@/components/reviews/table";
-import {
-  fetchAndSyncReviewsAction,
-  replyToReviewAction,
-} from "@/app/actions/reviews";
-import { generateAIResponseAction } from "@/app/actions/ai-reply";
-
-interface Location {
-  id: string;
-  locationName: string;
-}
+import { ReviewStats } from "@/components/reviews/review-stats";
+import { ReviewFilters } from "@/components/reviews/review-filters";
+import { ReviewCardNew } from "@/components/reviews/review-card-new";
+import { ReviewPagination } from "@/components/reviews/review-pagination";
+import { AutoReplySettings } from "@/components/reviews/auto-reply-settings";
+import { AIReplyDialog } from "@/components/reviews/ai-reply-dialog";
+import { toast } from "sonner";
+import type { PaginatedReviewsResult } from "@/app/actions/reviews";
 
 interface ReviewsClientProps {
-  initialReviews: ReviewTableRow[];
-  locations: Location[];
-  hasGoogleAccount: boolean;
-  hasLocations: boolean;
-  error?: string;
-}
-
-function EmptyState({
-  hasGoogleAccount,
-  hasLocations,
-}: {
-  hasGoogleAccount: boolean;
-  hasLocations: boolean;
-}) {
-  if (!hasGoogleAccount) {
-    return (
-      <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-muted/10 p-12 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted">
-          <MessageSquare className="h-8 w-8 text-muted-foreground" />
-        </div>
-        <h3 className="mt-4 text-lg font-semibold">Connect Google Business</h3>
-        <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-          Connect your Google Business Profile to manage your reviews.
-        </p>
-        <Button asChild className="mt-6 gap-2">
-          <a href="/dashboard/settings?tab=integrations">
-            <Settings className="h-4 w-4" />
-            Go to Settings
-          </a>
-        </Button>
-      </div>
-    );
-  }
-
-  if (!hasLocations) {
-    return (
-      <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-muted/10 p-12 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted">
-          <MapPin className="h-8 w-8 text-muted-foreground" />
-        </div>
-        <h3 className="mt-4 text-lg font-semibold">No Locations Found</h3>
-        <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-          Sync your locations first before you can view and manage reviews.
-        </p>
-        <Button asChild className="mt-6">
-          <a href="/dashboard/locations">Go to Locations</a>
-        </Button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-muted/10 p-12 text-center">
-      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted">
-        <MessageSquare className="h-8 w-8 text-muted-foreground" />
-      </div>
-      <h3 className="mt-4 text-lg font-semibold">No Reviews Yet</h3>
-      <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-        Select a location and sync to fetch reviews from Google.
-      </p>
-    </div>
-  );
+  initialReviews: PaginatedReviewsResult["reviews"];
+  initialPagination: PaginatedReviewsResult["pagination"];
+  initialStats: {
+    totalReviews: number;
+    averageRating: number;
+    repliedPercentage: number;
+    pendingCount: number;
+    negativeCount: number;
+  };
+  locations: Array<{ id: string; name: string }>;
+  selectedLocationId?: string;
 }
 
 export function ReviewsClient({
   initialReviews,
+  initialPagination,
+  initialStats,
   locations,
-  hasGoogleAccount,
-  hasLocations,
-  error: initialError,
+  selectedLocationId: initialLocationId,
 }: ReviewsClientProps) {
   const router = useRouter();
+  const [selectedLocation, setSelectedLocation] = useState<string>(
+    initialLocationId || "all"
+  );
+  const [activeTab, setActiveTab] = useState<
+    "all" | "pending" | "replied" | "negative"
+  >("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [aiReplyDialogOpen, setAiReplyDialogOpen] = useState(false);
+  const [selectedReview, setSelectedReview] = useState<{
+    id: string;
+    reviewerName: string;
+    starRating: number;
+    comment: string | null;
+  } | null>(null);
 
-  // Sync state
-  const [selectedLocationId, setSelectedLocationId] = useState<string>("all");
-  const [isSyncing, setIsSyncing] = useState(false);
+  // Auto-reply settings (will be fetched from location settings in real implementation)
+  const [autoReplySettings, setAutoReplySettings] = useState({
+    enabled: false,
+    rules: {
+      fiveStar: {
+        action: "auto" as const,
+        tone: "grateful" as const,
+        delay: "immediate" as const,
+      },
+      fourStar: {
+        action: "auto" as const,
+        tone: "professional" as const,
+        delay: "1h" as const,
+      },
+      threeStar: {
+        action: "manual" as const,
+        notify: true,
+      },
+      negative: {
+        action: "manual" as const,
+        notifyEmail: true,
+      },
+    },
+  });
 
-  // Reply dialog state
-  const [replyDialogOpen, setReplyDialogOpen] = useState(false);
-  const [selectedReview, setSelectedReview] = useState<ReviewTableRow | null>(null);
-  const [replyText, setReplyText] = useState("");
-  const [isReplying, setIsReplying] = useState(false);
-  const [isGeneratingAI, setIsGeneratingAI] = useState(false);
-
-  // Show initial error
-  if (initialError) {
-    toast.error(initialError);
-  }
-
-  // Stats
-  const stats = useMemo(() => {
-    const total = initialReviews.length;
-    const replied = initialReviews.filter((r) => r.isReplied).length;
-    const pending = total - replied;
-    const avgRating =
-      total > 0
-        ? (initialReviews.reduce((sum, r) => sum + r.starRating, 0) / total).toFixed(1)
-        : "0";
-    return { total, replied, pending, avgRating };
-  }, [initialReviews]);
-
-  const handleSync = async () => {
-    if (selectedLocationId === "all") {
-      toast.error("Please select a location to sync");
-      return;
-    }
-
-    setIsSyncing(true);
-    try {
-      const result = await fetchAndSyncReviewsAction(selectedLocationId);
-      if (!result.success) {
-        toast.error(result.error ?? "Failed to sync reviews");
-      } else {
-        toast.success(
-          result.syncedCount
-            ? `Synced ${result.syncedCount} review${result.syncedCount > 1 ? "s" : ""}`
-            : "Sync complete"
-        );
-        router.refresh();
-      }
-    } catch {
-      toast.error("Failed to sync reviews");
-    } finally {
-      setIsSyncing(false);
-    }
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    router.refresh();
+    // Small delay for UX
+    setTimeout(() => {
+      setIsRefreshing(false);
+      toast.success("Reviews refreshed successfully!");
+    }, 1000);
   };
 
-  const handleOpenReplyDialog = (review: ReviewTableRow) => {
+  const handleGenerateAIReply = (review: {
+    id: string;
+    reviewerName: string;
+    starRating: number;
+    comment: string | null;
+  }) => {
     setSelectedReview(review);
-    setReplyText(review.reply ?? "");
-    setReplyDialogOpen(true);
+    setAiReplyDialogOpen(true);
   };
 
-  const handleSubmitReply = async () => {
-    if (!selectedReview || !replyText.trim()) {
-      toast.error("Please enter a reply");
-      return;
-    }
+  const handleWriteReply = (review: {
+    id: string;
+    reviewerName: string;
+    starRating: number;
+    comment: string | null;
+  }) => {
+    setSelectedReview(review);
+    setAiReplyDialogOpen(true);
+  };
 
-    setIsReplying(true);
-    try {
-      const result = await replyToReviewAction(selectedReview.id, replyText);
-      if (!result.success) {
-        toast.error(result.error ?? "Failed to post reply");
-      } else {
-        toast.success("Reply posted successfully!");
-        setReplyDialogOpen(false);
-        router.refresh();
-      }
-    } catch {
-      toast.error("Failed to post reply");
-    } finally {
-      setIsReplying(false);
+  const handleReplySuccess = () => {
+    // Refresh page to get updated data
+    router.refresh();
+    toast.success("Reply posted successfully!");
+  };
+
+  const handleTabChange = (tab: "all" | "pending" | "replied" | "negative") => {
+    setActiveTab(tab);
+    // Navigate with new filters
+    const params = new URLSearchParams();
+    if (selectedLocation !== "all") params.set("locationId", selectedLocation);
+    if (tab !== "all") params.set("status", tab);
+    if (searchQuery) params.set("search", searchQuery);
+    router.push(`/dashboard/reviews?${params.toString()}`);
+  };
+
+  const handleSearchChange = (query: string) => {
+    setSearchQuery(query);
+    // Navigate with search query
+    const params = new URLSearchParams();
+    if (selectedLocation !== "all") params.set("locationId", selectedLocation);
+    if (activeTab !== "all") params.set("status", activeTab);
+    if (query) params.set("search", query);
+    router.push(`/dashboard/reviews?${params.toString()}`);
+  };
+
+  const handleLocationChange = (locationId: string) => {
+    setSelectedLocation(locationId);
+    // Navigate with new location
+    const params = new URLSearchParams();
+    if (locationId !== "all") params.set("locationId", locationId);
+    if (activeTab !== "all") params.set("status", activeTab);
+    if (searchQuery) params.set("search", searchQuery);
+    router.push(`/dashboard/reviews?${params.toString()}`);
+  };
+
+  const handlePageChange = (page: number) => {
+    // Navigate with new page
+    const params = new URLSearchParams();
+    if (selectedLocation !== "all") params.set("locationId", selectedLocation);
+    if (activeTab !== "all") params.set("status", activeTab);
+    if (searchQuery) params.set("search", searchQuery);
+    params.set("page", page.toString());
+    router.push(`/dashboard/reviews?${params.toString()}`);
+  };
+
+  const handleAutoReplyToggle = () => {
+    if (autoReplySettings.enabled) {
+      // If turning off, just toggle
+      setAutoReplySettings((prev) => ({ ...prev, enabled: false }));
+      toast.info("Auto-reply disabled");
+    } else {
+      // If turning on, open settings drawer
+      setSettingsOpen(true);
     }
   };
 
-  const handleGenerateAIReply = async () => {
-    if (!selectedReview) return;
-
-    setIsGeneratingAI(true);
-    try {
-      const result = await generateAIResponseAction(
-        selectedReview.reviewerName,
-        selectedReview.comment,
-        selectedReview.starRating,
-        selectedReview.locationName
-      );
-      if (!result.success) {
-        toast.error(result.error ?? "Failed to generate AI response");
-      } else if (result.reply) {
-        setReplyText(result.reply);
-        toast.success("AI response generated!");
-      }
-    } catch {
-      toast.error("Failed to generate AI response");
-    } finally {
-      setIsGeneratingAI(false);
-    }
+  const handleSaveSettings = (settings: typeof autoReplySettings) => {
+    setAutoReplySettings(settings);
+    toast.success(
+      settings.enabled ? "Auto-reply enabled successfully!" : "Auto-reply disabled"
+    );
   };
 
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Reviews Management</h1>
-          <p className="text-sm text-muted-foreground">
-            {stats.total} total • {stats.avgRating} avg rating • {stats.pending} pending
+          <h1 className="text-3xl font-bold tracking-tight">Reviews</h1>
+          <p className="text-muted-foreground mt-1">
+            Manage and respond to customer reviews
           </p>
         </div>
 
-        {/* Sync Controls */}
-        {hasGoogleAccount && hasLocations && locations.length > 0 && (
-          <div className="flex items-center gap-3">
-            <Select value={selectedLocationId} onValueChange={setSelectedLocationId}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Select location" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Select location</SelectItem>
-                {locations.map((location) => (
-                  <SelectItem key={location.id} value={location.id}>
-                    {location.locationName}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button
-              onClick={handleSync}
-              disabled={isSyncing || selectedLocationId === "all"}
-              className="gap-2"
-            >
-              <RefreshCw className={cn("h-4 w-4", isSyncing && "animate-spin")} />
-              {isSyncing ? "Syncing..." : "Sync"}
-            </Button>
-          </div>
-        )}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          {/* Location Selector */}
+          <Select value={selectedLocation} onValueChange={handleLocationChange}>
+            <SelectTrigger className="w-full sm:w-[200px]">
+              <MapPin className="h-4 w-4 mr-2" />
+              <SelectValue placeholder="Select location" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Locations</SelectItem>
+              {locations.map((location) => (
+                <SelectItem key={location.id} value={location.id}>
+                  {location.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {/* Refresh Button */}
+          <Button
+            variant="outline"
+            onClick={handleRefresh}
+            disabled={isRefreshing}
+            className="gap-2"
+          >
+            <RefreshCw
+              className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`}
+            />
+            Refresh
+          </Button>
+        </div>
       </div>
 
-      {/* Content */}
-      {initialReviews.length === 0 ? (
-        <EmptyState hasGoogleAccount={hasGoogleAccount} hasLocations={hasLocations} />
-      ) : (
-        <ReviewsDataTable
-          data={initialReviews}
-          locations={locations}
-          onReply={handleOpenReplyDialog}
+      {/* Stats Bar */}
+      <ReviewStats
+        totalReviews={initialStats.totalReviews}
+        averageRating={initialStats.averageRating}
+        repliedPercentage={initialStats.repliedPercentage}
+        pendingCount={initialStats.pendingCount}
+      />
+
+      {/* Filters */}
+      <ReviewFilters
+        activeTab={activeTab}
+        onTabChange={handleTabChange}
+        searchQuery={searchQuery}
+        onSearchChange={handleSearchChange}
+        autoReplyEnabled={autoReplySettings.enabled}
+        onAutoReplyToggle={handleAutoReplyToggle}
+        counts={{
+          all: initialStats.totalReviews,
+          pending: initialStats.pendingCount,
+          replied: initialStats.totalReviews - initialStats.pendingCount,
+          negative: initialStats.negativeCount,
+        }}
+      />
+
+      {/* Auto-Reply Settings Drawer */}
+      <AutoReplySettings
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        initialSettings={autoReplySettings}
+        onSave={handleSaveSettings}
+      />
+
+      {/* AI Reply Dialog */}
+      {selectedReview && (
+        <AIReplyDialog
+          open={aiReplyDialogOpen}
+          onOpenChange={setAiReplyDialogOpen}
+          review={selectedReview}
+          locationName={
+            locations.find((loc) => loc.id === selectedLocation)?.name ||
+            "Your Business"
+          }
+          onSuccess={handleReplySuccess}
         />
       )}
 
-      {/* Reply Dialog */}
-      <Dialog open={replyDialogOpen} onOpenChange={setReplyDialogOpen}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Reply to Review</DialogTitle>
-            <DialogDescription>
-              {selectedReview && (
-                <>Responding to {selectedReview.reviewerName}&apos;s review</>
-              )}
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-4 py-4">
-            {/* Original Review Preview */}
-            {selectedReview && (
-              <div className="rounded-lg bg-muted/50 p-4">
-                <div className="mb-2 flex items-center gap-2">
-                  <div className="flex">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <span
-                        key={i}
-                        className={
-                          i < selectedReview.starRating
-                            ? "text-yellow-400"
-                            : "text-muted"
-                        }
-                      >
-                        ★
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  {selectedReview.comment || "No comment provided"}
-                </p>
-              </div>
-            )}
-
-            {/* Reply Input */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <label htmlFor="reply" className="text-sm font-medium">
-                  Your Reply
-                </label>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleGenerateAIReply}
-                  disabled={isGeneratingAI || isReplying}
-                  className="gap-2"
-                >
-                  {isGeneratingAI ? (
-                    <>
-                      <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                      Generating...
-                    </>
-                  ) : (
-                    <>
-                      <Wand2 className="h-3.5 w-3.5" />
-                      AI Suggest
-                    </>
-                  )}
-                </Button>
-              </div>
-              <Textarea
-                id="reply"
-                value={replyText}
-                onChange={(e) => setReplyText(e.target.value)}
-                placeholder="Write your response or use AI to generate one..."
-                className="min-h-[120px] resize-none"
-                maxLength={4096}
-              />
-              <p className="text-xs text-muted-foreground">
-                {replyText.length}/4096 characters
-              </p>
+      {/* Review List */}
+      <div className="space-y-4">
+        {initialReviews.length > 0 ? (
+          <>
+            <div className="grid gap-4">
+              {initialReviews.map((review) => (
+                <ReviewCardNew
+                  key={review.id}
+                  review={{
+                    id: review.id,
+                    reviewerName: review.reviewerName,
+                    reviewerPhotoUrl: review.reviewerPhotoUrl,
+                    starRating: review.starRating,
+                    comment: review.comment,
+                    reply: review.reply,
+                    isReplied: review.isReplied ?? false,
+                    reviewDate: review.reviewDate,
+                  }}
+                  locationName={review.locationName}
+                  onGenerateAIReply={handleGenerateAIReply}
+                  onWriteReply={handleWriteReply}
+                />
+              ))}
             </div>
-          </div>
 
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setReplyDialogOpen(false)}
-              disabled={isReplying}
-            >
-              Cancel
-            </Button>
-            <Button
-              onClick={handleSubmitReply}
-              disabled={isReplying || !replyText.trim()}
-              className="gap-2"
-            >
-              {isReplying ? (
-                <>
-                  <RefreshCw className="h-4 w-4 animate-spin" />
-                  Posting...
-                </>
-              ) : (
-                "Post Reply"
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            {/* Pagination */}
+            {initialPagination.totalPages > 1 && (
+              <ReviewPagination
+                currentPage={initialPagination.page}
+                totalPages={initialPagination.totalPages}
+                onPageChange={handlePageChange}
+                totalItems={initialPagination.total}
+                itemsPerPage={initialPagination.limit}
+              />
+            )}
+          </>
+        ) : (
+          <div className="flex flex-col items-center justify-center py-12 text-center">
+            <div className="rounded-full bg-muted p-6 mb-4">
+              <MapPin className="h-12 w-12 text-muted-foreground" />
+            </div>
+            <h3 className="text-lg font-semibold mb-2">No reviews found</h3>
+            <p className="text-muted-foreground max-w-sm">
+              {searchQuery
+                ? "Try adjusting your search or filters"
+                : "No reviews match the selected criteria"}
+            </p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
