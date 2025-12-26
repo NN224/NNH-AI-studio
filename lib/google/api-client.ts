@@ -481,8 +481,7 @@ export async function fetchLocationMedia(
       console.log(`   → Using fallback for cover`);
     }
 
-    const formatGoogleImageUrl = (url: string | null, size: string): string | null => {
-      if (!url) return null;
+    const formatGoogleImageUrl = (url: string, size: string): string => {
       let normalized = url.replace(/=s\d+$/, `=${size}`).replace(/=s0$/, `=${size}`);
       if (!normalized.includes("=s")) {
         normalized = `${normalized}=${size}`;
@@ -490,8 +489,17 @@ export async function fetchLocationMedia(
       return normalized;
     };
 
-    logoUrl = formatGoogleImageUrl(logoUrl, "s200");
-    coverUrl = formatGoogleImageUrl(coverUrl, "s800");
+    if (logoUrl && typeof logoUrl === "string") {
+      logoUrl = formatGoogleImageUrl(logoUrl, "s200");
+    } else {
+      logoUrl = null;
+    }
+
+    if (coverUrl && typeof coverUrl === "string") {
+      coverUrl = formatGoogleImageUrl(coverUrl, "s800");
+    } else {
+      coverUrl = null;
+    }
 
     console.log(`✅ [API Client] Media fetch result:`, {
       hasLogo: !!logoUrl,

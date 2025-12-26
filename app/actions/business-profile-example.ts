@@ -64,7 +64,7 @@ export async function updateBusinessNameOldPattern(
     // ❌ Business logic mixed with validation
     const result = await db
       .update(locations)
-      .set({ locationName: name.trim(), updatedAt: new Date() })
+      .set({ locationName: name.trim() })
       .where(eq(locations.id, locationId))
       .returning();
 
@@ -131,7 +131,6 @@ export const updateBusinessName = createSafeAction(
       .update(locations)
       .set({
         locationName: input.name,
-        updatedAt: new Date(),
       })
       .where(eq(locations.id, input.locationId))
       .returning();
@@ -263,7 +262,6 @@ export const batchUpdateLocations = createSafeAction(
         .update(locations)
         .set({
           ...input.updates,
-          updatedAt: new Date(),
         })
         .where(eq(locations.id, locationId))
         .returning();

@@ -5,10 +5,11 @@ import { revalidatePath } from "next/cache";
 import { eq, sql, and } from "drizzle-orm";
 import { google } from "googleapis";
 import { z } from "zod";
-import { db } from "@/lib/db";
 import { googleAccounts, locations, reviews } from "@/lib/db/schema";
 import { getOAuth2Client } from "@/lib/google/auth";
 import { createSafeAction } from "@/lib/safe-action";
+
+type DbClient = typeof import("@/lib/db").db;
 
 interface GoogleLocation {
   name?: string | null;
@@ -90,6 +91,7 @@ interface LocationMetadata {
  * Refresh Google access token using refresh token
  */
 async function refreshAccessToken(
+  dbClient: DbClient,
   accountId: string,
   refreshToken: string
 ): Promise<string | null> {
@@ -104,7 +106,7 @@ async function refreshAccessToken(
     }
 
     // Update token in database
-    await db
+    await dbClient
       .update(googleAccounts)
       .set({
         accessToken: credentials.access_token,
@@ -125,6 +127,7 @@ async function refreshAccessToken(
  * Get valid access token, refreshing if necessary
  */
 async function getValidAccessToken(
+  dbClient: DbClient,
   account: {
     id: string;
     accessToken: string;
@@ -137,7 +140,7 @@ async function getValidAccessToken(
 
   // Check if token is expired or about to expire
   if (account.tokenExpiresAt && account.tokenExpiresAt.getTime() - bufferMs < now.getTime()) {
-    return refreshAccessToken(account.id, account.refreshToken);
+    return refreshAccessToken(dbClient, account.id, account.refreshToken);
   }
 
   return account.accessToken;
@@ -197,18 +200,19 @@ const syncLocationsSchema = z.object({});
 const syncLocationsAction = createSafeAction(
   syncLocationsSchema,
   async (_input, ctx) => {
+    const { db, user, requestId } = ctx;
     const startTime = Date.now();
 
     console.log("\n🔄 [Sync Locations] Starting", {
       timestamp: new Date().toISOString(),
-      userId: ctx.user.id,
-      userEmail: ctx.user.email,
-      requestId: ctx.requestId,
+      userId: user.id,
+      userEmail: user.email,
+      requestId,
     });
 
     try {
       // 1. Get Google account for this user
-      const googleAccount = await ctx.db
+      const googleAccount = await db
       .select({
         id: googleAccounts.id,
         accessToken: googleAccounts.accessToken,
@@ -217,7 +221,7 @@ const syncLocationsAction = createSafeAction(
         status: googleAccounts.status,
       })
       .from(googleAccounts)
-      .where(eq(googleAccounts.profileId, ctx.user.id))
+      .where(eq(googleAccounts.profileId, user.id))
       .limit(1);
 
       if (googleAccount.length === 0) {
@@ -232,11 +236,11 @@ const syncLocationsAction = createSafeAction(
       }
 
     // 3. Get valid access token
-    const accessToken = await getValidAccessToken(account);
+    const accessToken = await getValidAccessToken(db, account);
 
       if (!accessToken) {
         // Mark account as expired
-        await ctx.db
+        await db
           .update(googleAccounts)
           .set({ status: "expired", updatedAt: new Date() })
           .where(eq(googleAccounts.id, account.id));
@@ -265,10 +269,10 @@ const syncLocationsAction = createSafeAction(
       if (accounts.length === 0) {
         const duration = Date.now() - startTime;
         console.log("✅ [Sync Locations] Success (No accounts)", {
-          userId: ctx.user.id,
+          userId: user.id,
           syncedCount: 0,
           duration: `${duration}ms`,
-          requestId: ctx.requestId,
+          requestId,
         });
 
         return {
@@ -295,11 +299,11 @@ const syncLocationsAction = createSafeAction(
           // Debug log for categories (structured)
           if (fetchedLocations.length > 0) {
             console.log("📋 [Sync Locations] Categories from Google", {
-              userId: ctx.user.id,
+              userId: user.id,
               accountName: gmbAccount.name,
               locationCount: fetchedLocations.length,
               categories: fetchedLocations[0].categories,
-              requestId: ctx.requestId,
+              requestId,
             });
           }
 
@@ -348,7 +352,7 @@ const syncLocationsAction = createSafeAction(
           })) ?? null;
 
           // Check if location exists
-          const existing = await ctx.db
+          const existing = await db
             .select({ id: locations.id, metadata: locations.metadata })
             .from(locations)
             .where(eq(locations.googleLocationId, googleLocationId))
@@ -365,7 +369,7 @@ const syncLocationsAction = createSafeAction(
             }
 
             // Update existing location
-            await ctx.db
+            await db
               .update(locations)
               .set({
                 locationName: loc.title,
@@ -388,7 +392,7 @@ const syncLocationsAction = createSafeAction(
               .where(eq(locations.googleLocationId, googleLocationId));
           } else {
             // Insert new location
-            await ctx.db.insert(locations).values({
+            await db.insert(locations).values({
               accountId: account.id,
               googleLocationId,
               locationName: loc.title,
@@ -414,10 +418,10 @@ const syncLocationsAction = createSafeAction(
         }
       } catch (locationError) {
         console.error("❌ [Sync Locations] Account error", {
-          userId: ctx.user.id,
+          userId: user.id,
           accountName: gmbAccount.name,
           error: locationError instanceof Error ? locationError.message : String(locationError),
-          requestId: ctx.requestId,
+          requestId,
         });
         // Continue with other accounts
       }
@@ -428,10 +432,10 @@ const syncLocationsAction = createSafeAction(
 
     const duration = Date.now() - startTime;
     console.log("✅ [Sync Locations] Success", {
-      userId: ctx.user.id,
+      userId: user.id,
       syncedCount,
       duration: `${duration}ms`,
-      requestId: ctx.requestId,
+      requestId,
     });
 
     return {
@@ -441,11 +445,11 @@ const syncLocationsAction = createSafeAction(
     } catch (error) {
       const duration = Date.now() - startTime;
       console.error("❌ [Sync Locations] Failed", {
-        userId: ctx.user.id,
+        userId: user.id,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
         duration: `${duration}ms`,
-        requestId: ctx.requestId,
+        requestId,
       });
       throw error;
     }
@@ -463,31 +467,32 @@ const getLocationsSchema = z.object({});
 export const getLocationsAction = createSafeAction(
   getLocationsSchema,
   async (input, ctx) => {
+    const { db, user, requestId } = ctx;
     const startTime = Date.now();
 
     console.log("\n📋 [Get Locations] Starting", {
       timestamp: new Date().toISOString(),
-      userId: ctx.user.id,
-      userEmail: ctx.user.email,
-      requestId: ctx.requestId,
+      userId: user.id,
+      userEmail: user.email,
+      requestId,
     });
 
     try {
       // Get user's Google account
-      const googleAccount = await ctx.db
+      const googleAccount = await db
         .select({ id: googleAccounts.id, status: googleAccounts.status })
         .from(googleAccounts)
-        .where(eq(googleAccounts.profileId, ctx.user.id))
+        .where(eq(googleAccounts.profileId, user.id))
         .limit(1);
 
       // If no Google account, return empty array (not an error - user just needs to connect)
       if (googleAccount.length === 0) {
         const duration = Date.now() - startTime;
         console.log("✅ [Get Locations] Success (No Google account)", {
-          userId: ctx.user.id,
+          userId: user.id,
           locationCount: 0,
           duration: `${duration}ms`,
-          requestId: ctx.requestId,
+          requestId,
         });
 
         return { 
@@ -500,7 +505,7 @@ export const getLocationsAction = createSafeAction(
       const account = googleAccount[0];
 
       // Fetch locations for this account
-      const userLocations = await ctx.db
+      const userLocations = await db
         .select({
           id: locations.id,
           locationName: locations.locationName,
@@ -530,10 +535,10 @@ export const getLocationsAction = createSafeAction(
 
       const duration = Date.now() - startTime;
       console.log("✅ [Get Locations] Success", {
-        userId: ctx.user.id,
+        userId: user.id,
         locationCount: typedLocations.length,
         duration: `${duration}ms`,
-        requestId: ctx.requestId,
+        requestId,
       });
 
       return { 
@@ -544,11 +549,11 @@ export const getLocationsAction = createSafeAction(
     } catch (error) {
       const duration = Date.now() - startTime;
       console.error("❌ [Get Locations] Failed", {
-        userId: ctx.user.id,
+        userId: user.id,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
         duration: `${duration}ms`,
-        requestId: ctx.requestId,
+        requestId,
       });
       throw new Error("Failed to fetch locations");
     }
@@ -564,18 +569,19 @@ const getOrSyncLocationsSchema = z.object({});
 export const getOrSyncLocationsAction = createSafeAction(
   getOrSyncLocationsSchema,
   async (input, ctx) => {
+    const { db, user, requestId } = ctx;
     const startTime = Date.now();
 
     console.log("\n📥 [Get Or Sync Locations] Starting", {
       timestamp: new Date().toISOString(),
-      userId: ctx.user.id,
-      userEmail: ctx.user.email,
-      requestId: ctx.requestId,
+      userId: user.id,
+      userEmail: user.email,
+      requestId,
     });
 
     try {
       // Get user's Google account
-      const googleAccount = await ctx.db
+      const googleAccount = await db
         .select({ 
           id: googleAccounts.id, 
           status: googleAccounts.status,
@@ -584,16 +590,16 @@ export const getOrSyncLocationsAction = createSafeAction(
           tokenExpiresAt: googleAccounts.tokenExpiresAt,
         })
         .from(googleAccounts)
-        .where(eq(googleAccounts.profileId, ctx.user.id))
+        .where(eq(googleAccounts.profileId, user.id))
         .limit(1);
 
       if (googleAccount.length === 0) {
         const duration = Date.now() - startTime;
         console.log("✅ [Get Or Sync Locations] Success (No Google account)", {
-          userId: ctx.user.id,
+          userId: user.id,
           locationCount: 0,
           duration: `${duration}ms`,
-          requestId: ctx.requestId,
+          requestId,
         });
 
         return { 
@@ -608,10 +614,10 @@ export const getOrSyncLocationsAction = createSafeAction(
       if (account.status === "disconnected" || account.status === "expired") {
         const duration = Date.now() - startTime;
         console.log("⚠️ [Get Or Sync Locations] Token expired", {
-          userId: ctx.user.id,
+          userId: user.id,
           accountStatus: account.status,
           duration: `${duration}ms`,
-          requestId: ctx.requestId,
+          requestId,
         });
 
         return { 
@@ -623,7 +629,7 @@ export const getOrSyncLocationsAction = createSafeAction(
       }
 
       // Fetch existing locations
-      let userLocations = await ctx.db
+      let userLocations = await db
       .select({
         id: locations.id,
         locationName: locations.locationName,
@@ -646,15 +652,15 @@ export const getOrSyncLocationsAction = createSafeAction(
     // AUTO-SYNC: If no locations found, try to sync from Google
     if (userLocations.length === 0) {
       console.log("📥 [Get Locations] No locations found, initiating auto-sync...", {
-        userId: ctx.user.id,
-        requestId: ctx.requestId,
+        userId: user.id,
+        requestId,
       });
       
       const syncResult = await syncLocationsAction({});
       
       if (syncResult.success && syncResult.data?.syncedCount && syncResult.data.syncedCount > 0) {
         // Re-fetch locations after sync
-        userLocations = await ctx.db
+        userLocations = await db
           .select({
             id: locations.id,
             locationName: locations.locationName,
@@ -679,7 +685,7 @@ export const getOrSyncLocationsAction = createSafeAction(
       // Get pending review counts for all locations
       const locationIds = userLocations.map(l => l.id);
       const pendingCounts = locationIds.length > 0 
-        ? await ctx.db
+        ? await db
             .select({
               locationId: reviews.locationId,
               count: sql<number>`count(*)`,
@@ -724,10 +730,10 @@ export const getOrSyncLocationsAction = createSafeAction(
 
       const duration = Date.now() - startTime;
       console.log("✅ [Get Or Sync Locations] Success", {
-        userId: ctx.user.id,
+        userId: user.id,
         locationCount: typedLocations.length,
         duration: `${duration}ms`,
-        requestId: ctx.requestId,
+        requestId,
       });
 
       return { 
@@ -737,11 +743,11 @@ export const getOrSyncLocationsAction = createSafeAction(
     } catch (error) {
       const duration = Date.now() - startTime;
       console.error("❌ [Get Or Sync Locations] Failed", {
-        userId: ctx.user.id,
+        userId: user.id,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
         duration: `${duration}ms`,
-        requestId: ctx.requestId,
+        requestId,
       });
       throw new Error("Failed to fetch locations");
     }
@@ -815,19 +821,20 @@ const updateLocationSchema = z.object({
 export const updateLocation = createSafeAction(
   updateLocationSchema,
   async (input, ctx) => {
+    const { db, user, requestId, helpers } = ctx;
     const startTime = Date.now();
 
     console.log("\n✏️ [Update Location] Starting", {
       timestamp: new Date().toISOString(),
-      userId: ctx.user.id,
-      userEmail: ctx.user.email,
+      userId: user.id,
+      userEmail: user.email,
       locationId: input.locationId,
-      requestId: ctx.requestId,
+      requestId,
     });
 
     try {
       // Step 1: Verify ownership using helper
-      if (!(await ctx.helpers.verifyLocationOwnership(input.locationId))) {
+      if (!(await helpers.verifyLocationOwnership(input.locationId))) {
         throw new Error("Location not found or you don't have permission to update it.");
       }
 
@@ -853,8 +860,8 @@ export const updateLocation = createSafeAction(
         updateData.address = input.data.storefrontAddress;
       }
 
-      // Step 3: Update the location in DB using ctx.db
-      await ctx.db
+      // Step 3: Update the location in DB using db
+      await db
         .update(locations)
         .set(updateData)
         .where(eq(locations.id, input.locationId));
@@ -866,10 +873,10 @@ export const updateLocation = createSafeAction(
 
       const duration = Date.now() - startTime;
       console.log("✅ [Update Location] Success", {
-        userId: ctx.user.id,
+        userId: user.id,
         locationId: input.locationId,
         duration: `${duration}ms`,
-        requestId: ctx.requestId,
+        requestId,
       });
 
       return {
@@ -879,11 +886,11 @@ export const updateLocation = createSafeAction(
       };
     } catch (error) {
       console.error("❌ [Update Location] Failed", {
-        userId: ctx.user.id,
+        userId: user.id,
         locationId: input.locationId,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
-        requestId: ctx.requestId,
+        requestId,
       });
       throw error;
     }
@@ -907,24 +914,25 @@ const syncToGoogleSchema = z.object({
 export const syncLocationToGoogle = createSafeAction(
   syncToGoogleSchema,
   async (input, ctx) => {
+    const { db, user, requestId, helpers } = ctx;
     const startTime = Date.now();
 
     console.log("\n🔄 [Sync Location to Google] Starting", {
       timestamp: new Date().toISOString(),
-      userId: ctx.user.id,
-      userEmail: ctx.user.email,
+      userId: user.id,
+      userEmail: user.email,
       locationId: input.locationId,
-      requestId: ctx.requestId,
+      requestId,
     });
 
     try {
       // Step 1: Verify ownership using helper
-      if (!(await ctx.helpers.verifyLocationOwnership(input.locationId))) {
+      if (!(await helpers.verifyLocationOwnership(input.locationId))) {
         throw new Error("Location not found or you don't have permission to sync it.");
       }
 
-      // Step 2: Get the location data using ctx.db
-      const locationData = await ctx.db
+      // Step 2: Get the location data using db
+      const locationData = await db
         .select()
         .from(locations)
         .where(eq(locations.id, input.locationId))
@@ -938,7 +946,7 @@ export const syncLocationToGoogle = createSafeAction(
 
       // Step 3: Get Google account with tokens for token refresh
       // Ownership already verified, so we can safely use loc.accountId
-      const accountData = await ctx.db
+      const accountData = await db
         .select()
         .from(googleAccounts)
         .where(eq(googleAccounts.id, loc.accountId))
@@ -954,7 +962,7 @@ export const syncLocationToGoogle = createSafeAction(
       let accessToken = account.accessToken;
 
       if (account.refreshToken) {
-        const newToken = await refreshAccessToken(account.id, account.refreshToken);
+        const newToken = await refreshAccessToken(db, account.id, account.refreshToken);
         if (newToken) {
           accessToken = newToken;
         }
@@ -1106,8 +1114,8 @@ export const syncLocationToGoogle = createSafeAction(
       );
     }
 
-      // Step 7: Update last sync time using ctx.db
-      await ctx.db
+      // Step 7: Update last sync time using db
+      await db
         .update(locations)
         .set({ lastSyncAt: new Date() })
         .where(eq(locations.id, input.locationId));
@@ -1118,11 +1126,11 @@ export const syncLocationToGoogle = createSafeAction(
 
       const duration = Date.now() - startTime;
       console.log("✅ [Sync Location to Google] Success", {
-        userId: ctx.user.id,
+        userId: user.id,
         locationId: input.locationId,
         syncedFields: updateMaskFields,
         duration: `${duration}ms`,
-        requestId: ctx.requestId,
+        requestId,
       });
 
       return {
@@ -1133,11 +1141,11 @@ export const syncLocationToGoogle = createSafeAction(
       };
     } catch (error) {
       console.error("❌ [Sync Location to Google] Failed", {
-        userId: ctx.user.id,
+        userId: user.id,
         locationId: input.locationId,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
-        requestId: ctx.requestId,
+        requestId,
       });
       throw error;
     }
