@@ -1,0 +1,317 @@
+// app/actions/sync-enhanced.ts
+"use server";
+
+import { z } from "zod";
+import { revalidatePath } from "next/cache";
+import { createSafeAction } from "@/lib/safe-action";
+import { createEnhancedAction } from "@/lib/safe-action-enhanced";
+
+/**
+ * Example: Migrating sync actions to Safe Action Factory
+ *
+ * This demonstrates how to integrate the Safe Action pattern
+ * with the Inngest orchestrator architecture
+ */
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// Schema Definitions
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+const triggerGlobalSyncSchema = z.object({
+  manual: z.boolean().default(true).describe("Whether sync was manually triggered"),
+});
+
+const triggerLocationSyncSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+  syncReviews: z.boolean().default(true),
+  syncMedia: z.boolean().default(false),
+});
+
+const batchSyncLocationsSchema = z.object({
+  locationIds: z.array(z.string().uuid()).min(1).max(50),
+  options: z.object({
+    syncReviews: z.boolean().default(true),
+    syncMedia: z.boolean().default(false),
+    parallelLimit: z.number().min(1).max(10).default(5),
+  }).optional(),
+});
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// Global Sync Orchestrator (Integrates with Inngest)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+/**
+ * Trigger global sync for all user's accounts
+ * This is the primary entry point that triggers the Inngest orchestrator
+ */
+export const triggerGlobalSync = createEnhancedAction(
+  triggerGlobalSyncSchema,
+  async (input, ctx) => {
+    // Get user's Google account
+    const account = await ctx.helpers.getUserGoogleAccount();
+
+    if (!account) {
+      throw new Error("No Google Business Profile account connected. Please connect your account first.");
+    }
+
+    // Trigger the Inngest orchestrator
+    await ctx.helpers.triggerEvent("app/sync.all", {
+      userId: ctx.user.id,
+      manual: input.manual,
+    });
+
+    // Log sync initiation
+    console.log(`[Global Sync] Initiated for user ${ctx.user.id} (manual: ${input.manual})`);
+
+    // Revalidate relevant pages
+    revalidatePath("/dashboard");
+    revalidatePath("/dashboard/locations");
+
+    return {
+      message: "Sync started successfully. Your data will be updated in the background.",
+      triggeredAt: new Date(),
+      accountId: account.id,
+      manual: input.manual,
+    };
+  }
+);
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// Location-Level Sync (Fine-grained control)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+/**
+ * Trigger sync for a specific location
+ * Useful for immediate updates after user actions
+ */
+export const triggerLocationSync = createEnhancedAction(
+  triggerLocationSyncSchema,
+  async (input, ctx) => {
+    // Verify ownership
+    if (!await ctx.helpers.verifyLocationOwnership(input.locationId)) {
+      throw new Error("You don't have permission to sync this location");
+    }
+
+    // Get location details for the account ID
+    const location = await ctx.db
+      .select({
+        id: locations.id,
+        accountId: locations.accountId,
+        locationName: locations.locationName,
+      })
+      .from(locations)
+      .where(eq(locations.id, input.locationId))
+      .limit(1);
+
+    if (location.length === 0) {
+      throw new Error("Location not found");
+    }
+
+    // Trigger appropriate sync events based on options
+    const events = [];
+
+    if (input.syncReviews) {
+      events.push(
+        ctx.helpers.triggerEvent("app/sync.location_reviews", {
+          locationId: input.locationId,
+          accountId: location[0].accountId,
+        })
+      );
+    }
+
+    // Future: Add media sync when implemented
+    // if (input.syncMedia) {
+    //   events.push(
+    //     ctx.helpers.triggerEvent("app/sync.location_media", {
+    //       locationId: input.locationId,
+    //       accountId: location[0].accountId,
+    //     })
+    //   );
+    // }
+
+    await Promise.all(events);
+
+    // Revalidate location-specific pages
+    revalidatePath(`/dashboard/locations/${input.locationId}`);
+    revalidatePath(`/dashboard/reviews`);
+
+    return {
+      locationId: input.locationId,
+      locationName: location[0].locationName,
+      syncedFeatures: {
+        reviews: input.syncReviews,
+        media: input.syncMedia,
+      },
+      triggeredAt: new Date(),
+    };
+  }
+);
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// Batch Operations (Multiple locations at once)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+/**
+ * Batch sync multiple locations
+ * Useful for selective sync after bulk operations
+ */
+export const batchSyncLocations = createEnhancedAction(
+  batchSyncLocationsSchema,
+  async (input, ctx) => {
+    const results = {
+      total: input.locationIds.length,
+      synced: 0,
+      failed: 0,
+      errors: [] as { locationId: string; error: string }[],
+    };
+
+    // Process in batches to avoid overwhelming the system
+    const batchSize = input.options?.parallelLimit || 5;
+
+    for (let i = 0; i < input.locationIds.length; i += batchSize) {
+      const batch = input.locationIds.slice(i, i + batchSize);
+
+      await Promise.all(
+        batch.map(async (locationId) => {
+          try {
+            // Verify ownership for each location
+            if (!await ctx.helpers.verifyLocationOwnership(locationId)) {
+              results.failed++;
+              results.errors.push({
+                locationId,
+                error: "No permission",
+              });
+              return;
+            }
+
+            // Get location's account ID
+            const location = await ctx.db
+              .select({ accountId: locations.accountId })
+              .from(locations)
+              .where(eq(locations.id, locationId))
+              .limit(1);
+
+            if (location.length === 0) {
+              results.failed++;
+              results.errors.push({
+                locationId,
+                error: "Not found",
+              });
+              return;
+            }
+
+            // Trigger sync events
+            if (input.options?.syncReviews) {
+              await ctx.helpers.triggerEvent("app/sync.location_reviews", {
+                locationId,
+                accountId: location[0].accountId,
+              });
+            }
+
+            results.synced++;
+          } catch (error) {
+            results.failed++;
+            results.errors.push({
+              locationId,
+              error: error instanceof Error ? error.message : "Unknown error",
+            });
+          }
+        })
+      );
+    }
+
+    // Revalidate pages
+    revalidatePath("/dashboard/locations");
+    revalidatePath("/dashboard/reviews");
+
+    return {
+      summary: `Successfully triggered sync for ${results.synced} out of ${results.total} locations`,
+      results,
+      triggeredAt: new Date(),
+    };
+  }
+);
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// Sync Status Check (Query sync status)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+const getSyncStatusSchema = z.object({
+  locationId: z.string().uuid().optional(),
+});
+
+/**
+ * Get current sync status for user's account or specific location
+ */
+export const getSyncStatus = createSafeAction(
+  getSyncStatusSchema,
+  async (input, user) => {
+    // This would integrate with Inngest's run status API
+    // For now, we'll return mock data showing the pattern
+
+    const lastSyncQuery = input.locationId
+      ? db
+          .select({
+            updatedAt: locations.updatedAt,
+            syncedAt: locations.syncedAt,
+          })
+          .from(locations)
+          .where(eq(locations.id, input.locationId))
+          .limit(1)
+      : db
+          .select({
+            updatedAt: googleAccounts.updatedAt,
+          })
+          .from(googleAccounts)
+          .where(eq(googleAccounts.profileId, user.id))
+          .limit(1);
+
+    const lastSync = await lastSyncQuery;
+
+    if (lastSync.length === 0) {
+      return {
+        status: "never_synced" as const,
+        lastSyncedAt: null,
+        nextSyncAt: null,
+      };
+    }
+
+    const lastSyncedAt = lastSync[0].updatedAt;
+    const hoursSinceSync = lastSyncedAt
+      ? (Date.now() - lastSyncedAt.getTime()) / (1000 * 60 * 60)
+      : Infinity;
+
+    // Determine status based on time since last sync
+    let status: "syncing" | "synced" | "pending" | "error" | "never_synced";
+
+    if (hoursSinceSync < 0.1) {
+      status = "syncing"; // Recently triggered, probably still running
+    } else if (hoursSinceSync < 6) {
+      status = "synced"; // Synced within the last 6 hours
+    } else {
+      status = "pending"; // Due for sync
+    }
+
+    return {
+      status,
+      lastSyncedAt,
+      nextSyncAt: lastSyncedAt
+        ? new Date(lastSyncedAt.getTime() + 6 * 60 * 60 * 1000) // 6 hours later
+        : null,
+      hoursSinceSync: Math.round(hoursSinceSync * 10) / 10,
+    };
+  }
+);
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// Export Types for Client Components
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+export type GlobalSyncResult = Awaited<ReturnType<typeof triggerGlobalSync>>;
+export type LocationSyncResult = Awaited<ReturnType<typeof triggerLocationSync>>;
+export type BatchSyncResult = Awaited<ReturnType<typeof batchSyncLocations>>;
+export type SyncStatusResult = Awaited<ReturnType<typeof getSyncStatus>>;
+
+// Import required for enhanced action
+import { eq } from "drizzle-orm";
+import { locations, googleAccounts } from "@/lib/db/schema";
