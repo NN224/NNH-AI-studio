@@ -29,42 +29,55 @@ export function getOAuth2Client() {
  * Generate the Google OAuth2 authorization URL
  */
 export function getAuthUrl(): string {
-  const oauth2Client = getOAuth2Client();
+  try {
+    const oauth2Client = getOAuth2Client();
 
-  const authUrl = oauth2Client.generateAuthUrl({
-    access_type: "offline", // Required to get refresh_token
-    scope: SCOPES,
-    include_granted_scopes: true, // ممارسة جيدة لدمج الصلاحيات القديمة والجديدة
-    prompt: "consent", // Force consent to always get refresh_token
-  });
-
-  return authUrl;
+    return oauth2Client.generateAuthUrl({
+      access_type: "offline", // Required to get refresh_token
+      scope: SCOPES,
+      include_granted_scopes: true, // ممارسة جيدة لدمج الصلاحيات القديمة والجديدة
+      prompt: "consent", // Force consent to always get refresh_token
+    });
+  } catch (error) {
+    console.error("Failed to generate Auth URL:", error);
+    throw new Error("Could not generate Google Auth URL");
+  }
 }
 
 /**
- * Exchange authorization code for tokens
+ * Exchange authorization code for tokens (With Error Handling)
  */
 export async function exchangeCodeForTokens(code: string) {
-  const oauth2Client = getOAuth2Client();
-  const { tokens } = await oauth2Client.getToken(code);
-  return tokens;
+  try {
+    const oauth2Client = getOAuth2Client();
+    const { tokens } = await oauth2Client.getToken(code);
+    return tokens;
+  } catch (error) {
+    console.error("Failed to exchange code for tokens:", error);
+    throw new Error("Failed to authenticate with Google. The code might be invalid or expired.");
+  }
 }
 
 /**
- * Get Google user info using access token
+ * Get Google user info using access token (With Error Handling)
  */
 export async function getGoogleUserInfo(accessToken: string) {
-  const oauth2Client = getOAuth2Client();
-  oauth2Client.setCredentials({ access_token: accessToken });
+  try {
+    const oauth2Client = getOAuth2Client();
+    oauth2Client.setCredentials({ access_token: accessToken });
 
-  // هذه الدالة كانت تفشل سابقاً لأن التوكن لا يملك صلاحية قراءة البروفايل
-  const oauth2 = google.oauth2({ version: "v2", auth: oauth2Client });
-  const { data } = await oauth2.userinfo.get();
+    // هذه الدالة كانت تفشل سابقاً لأن التوكن لا يملك صلاحية قراءة البروفايل
+    const oauth2 = google.oauth2({ version: "v2", auth: oauth2Client });
+    const { data } = await oauth2.userinfo.get();
 
-  return {
-    id: data.id,
-    email: data.email,
-    name: data.name,
-    picture: data.picture,
-  };
+    return {
+      id: data.id,
+      email: data.email,
+      name: data.name,
+      picture: data.picture,
+    };
+  } catch (error) {
+    console.error("Failed to fetch Google user info:", error);
+    throw new Error("Failed to retrieve user profile from Google.");
+  }
 }

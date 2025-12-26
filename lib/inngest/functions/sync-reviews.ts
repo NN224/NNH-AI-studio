@@ -1,10 +1,9 @@
 // lib/inngest/functions/sync-reviews.ts
 import { eq } from "drizzle-orm";
-import { google } from "googleapis";
 import { inngest } from "../client";
 import { db } from "@/lib/db";
 import { googleAccounts, locations, reviews, profiles } from "@/lib/db/schema";
-import { getOAuth2Client } from "@/lib/google/auth";
+import { createMyBusinessClient } from "@/lib/google/api-client";
 import { getValidAccessToken } from "../utils/auth";
 import {
   generateAutoReply,
@@ -200,15 +199,8 @@ export const syncReviews = inngest.createFunction(
     let syncResult = { syncedCount: 0, avgRating: null as number | null, totalCount: null as number | null };
     try {
       syncResult = (await step.run("fetch-and-upsert-reviews", async () => {
-        // Initialize Google My Business API
-        const oauth2Client = getOAuth2Client();
-        oauth2Client.setCredentials({ access_token: accessToken });
-
-        // @ts-expect-error - google.mybusiness is not in the types but exists in runtime
-        const mybusiness = google.mybusiness({
-          version: "v4",
-          auth: oauth2Client,
-        });
+        // استخدام الدالة المخصصة التي تضمن العمل مع V4
+        const mybusiness = createMyBusinessClient(accessToken);
 
         let pageToken: string | undefined;
         let syncedCount = 0;

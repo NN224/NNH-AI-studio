@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { createSafeAction } from "@/lib/safe-action";
-import { createEnhancedAction } from "@/lib/safe-action-enhanced";
+import { createEnhancedAction } from "@/lib/safe-action";
 
 /**
  * Example: Migrating sync actions to Safe Action Factory

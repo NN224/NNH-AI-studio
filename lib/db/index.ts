@@ -1,19 +1,26 @@
-import { config } from 'dotenv';
-import { drizzle } from 'drizzle-orm/postgres-js';
-import postgres from 'postgres';
-import * as schema from './schema';
-
-config({ path: '.env.local' });
+// lib/db/index.ts
+import { drizzle } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
+import * as schema from "./schema";
 
 const connectionString = process.env.DATABASE_URL!;
 
-// Optimized for Supabase Nano plan (15 pool connections)
+// تحقق مما إذا كنا نستخدم Transaction Pool (المنفذ 6543)
+// عادةً ما يكون المنفذ 6543 لـ Transaction Pool و 5432 لـ Session Pool
+const isTransactionMode = connectionString.includes(":6543");
+
 const client = postgres(connectionString, {
-  prepare: false,
-  max: 5, // Keep low to avoid exhausting Supabase pool
-  idle_timeout: 10, // Close idle connections faster
-  connect_timeout: 10,
-  max_lifetime: 60 * 5, // 5 minutes max connection lifetime
+  // التحسين 1: تفعيل الـ Prepare إلا في وضع Transaction Mode
+  prepare: !isTransactionMode, 
+  
+  // التحسين 2: زيادة عدد الاتصالات (Connection Pool)
+  // القيمة 10-20 مناسبة جداً لتطبيقات Serverless/Edge
+  // القيمة 40-50 مناسبة للسيرفرات الدائمة (VPS/Docker)
+  max: process.env.DB_MAX_CONNECTIONS ? parseInt(process.env.DB_MAX_CONNECTIONS) : 20,
+  
+  // إعدادات إضافية للأداء والاستقرار
+  idle_timeout: 20, // إغلاق الاتصالات الخاملة بعد 20 ثانية
+  connect_timeout: 10, // مهلة الاتصال
 });
 
 export const db = drizzle(client, { schema });

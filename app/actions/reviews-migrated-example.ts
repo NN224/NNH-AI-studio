@@ -3,7 +3,7 @@
 
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
-import { createEnhancedAction } from "@/lib/safe-action-enhanced";
+import { createEnhancedAction } from "@/lib/safe-action";
 import { eq, and } from "drizzle-orm";
 import { reviews, locations } from "@/lib/db/schema";
 import {

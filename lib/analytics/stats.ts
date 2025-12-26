@@ -1,5 +1,5 @@
 // lib/analytics/stats.ts
-import { eq, sql, and, gte, lt, count } from "drizzle-orm";
+import { eq, sql, and, gte, lt, count, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { reviews, locations, googleAccounts } from "@/lib/db/schema";
 
@@ -83,7 +83,7 @@ export async function getReviewStats(userId: string): Promise<ReviewStats> {
   const locationFilter =
     locationIds.length === 1
       ? eq(reviews.locationId, locationIds[0])
-      : sql`${reviews.locationId} = ANY(${locationIds})`;
+      : inArray(reviews.locationId, locationIds);
 
   // Current month stats
   const currentMonthStats = await db
@@ -154,7 +154,7 @@ export async function getRatingDistribution(
   const locationFilter =
     locationIds.length === 1
       ? eq(reviews.locationId, locationIds[0])
-      : sql`${reviews.locationId} = ANY(${locationIds})`;
+      : inArray(reviews.locationId, locationIds);
 
   const distribution = await db
     .select({
@@ -195,7 +195,7 @@ export async function getDailyReviewCounts(
   const locationFilter =
     locationIds.length === 1
       ? eq(reviews.locationId, locationIds[0])
-      : sql`${reviews.locationId} = ANY(${locationIds})`;
+      : inArray(reviews.locationId, locationIds);
 
   const dailyCounts = await db
     .select({

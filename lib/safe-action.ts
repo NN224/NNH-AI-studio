@@ -1,321 +1,313 @@
 // lib/safe-action.ts
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceRoleClient } from "@/lib/supabase/server";
 import type { User } from "@supabase/supabase-js";
+import { db } from "@/lib/db";
+import { eq } from "drizzle-orm";
+import { googleAccounts, locations } from "@/lib/db/schema";
 
 /**
- * Standardized Action State
- *
- * All Server Actions return this consistent structure for predictable client-side handling.
+ * Enhanced Action State
  */
 export type ActionState<T = void> = {
   success: boolean;
   data?: T;
   error?: string;
-  fieldErrors?: Record<string, string[]>; // For form field validation errors
+  fieldErrors?: Record<string, string[]>;
+  requestId?: string;
+  timestamp?: Date;
 };
 
 /**
- * Action Handler Function Type
- *
- * Receives:
- * - `input`: Validated input data (after Zod parsing)
- * - `user`: Authenticated Supabase user object
- *
- * Returns: The data payload (will be wrapped in ActionState)
+ * Context object passed to action handlers
  */
-type ActionHandler<TInput, TOutput> = (
-  input: TInput,
-  user: User
-) => Promise<TOutput>;
+export type ActionContext = {
+  user: User;
+  db: typeof db;
+  supabase: ReturnType<typeof createClient>;
+  requestId: string;
+  helpers: {
+    verifyAccountOwnership: (accountId: string) => Promise<boolean>;
+    verifyLocationOwnership: (locationId: string) => Promise<boolean>;
+    getUserGoogleAccount: () => Promise<{ id: string; email: string } | null>;
+    triggerEvent: <T extends keyof import("@/lib/inngest/client").InngestEvents>(
+      event: T,
+      data: import("@/lib/inngest/client").InngestEvents[T]["data"]
+    ) => Promise<void>;
+  };
+};
 
-/**
- * Enhanced Server-Side Error Logger
- *
- * Logs detailed error information to the server console for debugging.
- * This is CRITICAL for solo developers who need immediate visibility into failures.
- */
-function logServerError(
-  actionName: string,
-  error: unknown,
-  context: {
-    input?: unknown;
-    userId?: string;
-    timestamp?: string;
-  }
-) {
-  const timestamp = context.timestamp || new Date().toISOString();
+// --- Helpers ---
 
-  console.error("\n" + "━".repeat(80));
-  console.error(`❌ [SAFE ACTION ERROR] ${actionName}`);
-  console.error("━".repeat(80));
-  console.error(`⏰ Timestamp: ${timestamp}`);
-
-  if (context.userId) {
-    console.error(`👤 User ID: ${context.userId}`);
-  }
-
-  if (context.input) {
-    console.error(`📥 Input Data:`, JSON.stringify(context.input, null, 2));
-  }
-
-  console.error(`\n🔥 Error Details:`);
-
-  if (error instanceof Error) {
-    console.error(`   Name: ${error.name}`);
-    console.error(`   Message: ${error.message}`);
-    if (error.stack) {
-      console.error(`\n📚 Stack Trace:`);
-      console.error(error.stack);
-    }
-  } else if (error && typeof error === "object") {
-    console.error(JSON.stringify(error, null, 2));
-  } else {
-    console.error(error);
-  }
-
-  console.error("━".repeat(80) + "\n");
+function generateRequestId(): string {
+  return `req_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 }
 
+function createHelpers(user: User): ActionContext["helpers"] {
+  const verifyAccountOwnership = async (accountId: string): Promise<boolean> => {
+    const account = await db
+      .select({ profileId: googleAccounts.profileId })
+      .from(googleAccounts)
+      .where(eq(googleAccounts.id, accountId))
+      .limit(1);
+    return account.length > 0 && account[0].profileId === user.id;
+  };
+
+  return {
+    verifyAccountOwnership,
+
+    async verifyLocationOwnership(locationId: string): Promise<boolean> {
+      const location = await db
+        .select({ accountId: locations.accountId })
+        .from(locations)
+        .where(eq(locations.id, locationId))
+        .limit(1);
+      if (location.length === 0) return false;
+      return verifyAccountOwnership(location[0].accountId);
+    },
+
+    async getUserGoogleAccount() {
+      const account = await db
+        .select({ id: googleAccounts.id, email: googleAccounts.googleEmail })
+        .from(googleAccounts)
+        .where(eq(googleAccounts.profileId, user.id))
+        .limit(1);
+      return account[0] || null;
+    },
+
+    async triggerEvent<T extends keyof import("@/lib/inngest/client").InngestEvents>(
+      event: T,
+      data: import("@/lib/inngest/client").InngestEvents[T]["data"]
+    ): Promise<void> {
+      const { inngest } = await import("@/lib/inngest/client");
+      // @ts-expect-error - Dynamic import typing handling
+      await inngest.send({ name: event, data });
+    }
+  };
+}
+
+// --- Main Factory ---
+
 /**
- * Safe Action Factory (Factory Pattern) - Solo Developer Edition
- *
- * Creates production-grade Server Actions with:
- * - ✅ Automatic authentication guard
- * - ✅ Type-safe input validation (Zod)
- * - ✅ ENHANCED server-side error logging (detailed visibility)
- * - ✅ Standardized error handling
- * - ✅ Consistent return type (ActionState<T>)
- * - ✅ Full TypeScript inference
- *
- * @example
- * ```typescript
- * // Define schema
- * const updateNameSchema = z.object({
- *   name: z.string().min(1, "Name is required"),
- * });
- *
- * // Create action
- * export const updateName = createSafeAction(
- *   "updateName", // Action name for logging
- *   updateNameSchema,
- *   async (input, user) => {
- *     await db.update(profiles)
- *       .set({ name: input.name })
- *       .where(eq(profiles.userId, user.id));
- *
- *     return { name: input.name, updatedAt: new Date() };
- *   }
- * );
- *
- * // Client-side usage with hook
- * const { execute, isPending } = useServerAction(updateName);
- * await execute({ name: "John Doe" });
- * ```
- *
- * @param actionName - Descriptive name for logging/debugging
- * @param schema - Zod schema for input validation
- * @param handler - Async function containing business logic
- * @returns Type-safe Server Action function
+ * Create Authenticated Safe Action (The Standard)
+ * 
+ * New signature: createSafeAction(schema, handler) where handler receives (input, ctx)
+ * Legacy signature: createSafeAction(actionName, schema, handler) where handler receives (input, user)
+ * 
+ * For backward compatibility, both signatures are supported.
+ * New code should use the context-based signature.
  */
-export function createSafeAction<
-  TInput extends z.ZodTypeAny,
-  TOutput
->(
-  actionName: string,
-  schema: TInput,
-  handler: ActionHandler<z.infer<TInput>, TOutput>
-) {
-  return async (
-    input: z.infer<TInput>
-  ): Promise<ActionState<TOutput>> => {
-    const timestamp = new Date().toISOString();
-    let userId: string | undefined;
+export function createSafeAction<TInput extends z.ZodTypeAny, TOutput>(
+  schemaOrActionName: TInput | string,
+  schemaOrHandler: TInput | ((input: z.infer<TInput>, ctx: ActionContext) => Promise<TOutput>),
+  handler?: (input: z.infer<TInput>, user: User) => Promise<TOutput>
+): (input: z.infer<TInput>) => Promise<ActionState<TOutput>> {
+  // Legacy signature: createSafeAction(actionName, schema, handler)
+  if (typeof schemaOrActionName === "string" && handler) {
+    const actionName = schemaOrActionName;
+    const schema = schemaOrHandler as TInput;
+    const legacyHandler = handler as (input: z.infer<TInput>, user: User) => Promise<TOutput>;
+    
+    return async (input: z.infer<TInput>): Promise<ActionState<TOutput>> => {
+      const requestId = generateRequestId();
+      const timestamp = new Date();
+
+      try {
+        const supabase = createClient();
+        const { data: { user }, error: authError } = await supabase.auth.getUser();
+
+        if (authError || !user) {
+          return { success: false, error: "Unauthorized", requestId, timestamp };
+        }
+
+        const validation = schema.safeParse(input);
+        if (!validation.success) {
+          return {
+            success: false,
+            error: "Invalid input",
+            fieldErrors: validation.error.flatten().fieldErrors as Record<string, string[]>,
+            requestId,
+            timestamp
+          };
+        }
+
+        const data = await legacyHandler(validation.data, user);
+        return { success: true, data, requestId, timestamp };
+      } catch (error) {
+        console.error(`[Action Error ${actionName} ${requestId}]:`, error);
+        return handleServerError<TOutput>(error, requestId);
+      }
+    };
+  }
+
+  // New signature: createSafeAction(schema, handler)
+  const schema = schemaOrActionName as TInput;
+  const contextHandler = schemaOrHandler as (input: z.infer<TInput>, ctx: ActionContext) => Promise<TOutput>;
+  
+  return async (input: z.infer<TInput>): Promise<ActionState<TOutput>> => {
+    const requestId = generateRequestId();
+    const timestamp = new Date();
 
     try {
-      // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-      // Step 1: Authentication Guard
-      // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
       const supabase = createClient();
-      const {
-        data: { user },
-        error: authError,
-      } = await supabase.auth.getUser();
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
 
       if (authError || !user) {
-        // Log auth failure (but don't expose sensitive details to client)
-        console.warn(
-          `⚠️  [${actionName}] Authentication failed at ${timestamp}`,
-          authError ? `Error: ${authError.message}` : "No user session"
-        );
+        return { success: false, error: "Unauthorized", requestId, timestamp };
+      }
 
+      const validation = schema.safeParse(input);
+      if (!validation.success) {
         return {
           success: false,
-          error: "Unauthorized. Please log in to continue.",
+          error: "Invalid input",
+          fieldErrors: validation.error.flatten().fieldErrors as Record<string, string[]>,
+          requestId,
+          timestamp
         };
       }
 
-      userId = user.id;
-
-      // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-      // Step 2: Input Validation (Zod)
-      // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-      const validationResult = schema.safeParse(input);
-
-      if (!validationResult.success) {
-        const fieldErrors = validationResult.error.flatten()
-          .fieldErrors as Record<string, string[]>;
-
-        // Log validation failure with input data
-        logServerError(actionName, validationResult.error, {
-          input,
-          userId,
-          timestamp,
-        });
-
-        return {
-          success: false,
-          error: "Invalid input data. Please check the form fields.",
-          fieldErrors,
-        };
-      }
-
-      // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-      // Step 3: Execute Handler (Business Logic)
-      // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-      const data = await handler(validationResult.data, user);
-
-      // Success log (optional - can be disabled in production)
-      if (process.env.NODE_ENV === "development") {
-        console.log(`✅ [${actionName}] Success for user ${userId}`);
-      }
-
-      return {
-        success: true,
-        data,
+      const ctx: ActionContext = {
+        user,
+        db,
+        supabase,
+        requestId,
+        helpers: createHelpers(user),
       };
+
+      const data = await contextHandler(validation.data, ctx);
+
+      return { success: true, data, requestId, timestamp };
+
     } catch (error) {
-      // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-      // Step 4: Global Error Handling with ENHANCED LOGGING
-      // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-      // 🔥 CRITICAL: Log full error details to server console
-      logServerError(actionName, error, { input, userId, timestamp });
-
-      // Handle Zod validation errors (defensive - shouldn't reach here)
-      if (error instanceof z.ZodError) {
-        return {
-          success: false,
-          error: "Validation error occurred.",
-          fieldErrors: error.flatten().fieldErrors as Record<
-            string,
-            string[]
-          >,
-        };
-      }
-
-      // Handle Supabase/Database errors
-      if (error && typeof error === "object" && "code" in error) {
-        const dbError = error as { code: string; message: string };
-
-        // Map common database error codes to user-friendly messages
-        const errorMessages: Record<string, string> = {
-          "23505": "This record already exists.",
-          "23503": "Cannot delete - this record is referenced by other data.",
-          "23502": "Required field is missing.",
-          "42P01": "Database table not found.",
-          "PGRST116": "Row not found or insufficient permissions.",
-        };
-
-        return {
-          success: false,
-          error: errorMessages[dbError.code] || `Database error: ${dbError.message}`,
-        };
-      }
-
-      // Handle generic errors
-      return {
-        success: false,
-        error:
-          error instanceof Error
-            ? error.message
-            : "An unexpected error occurred. Please try again.",
-      };
+      console.error(`[Action Error ${requestId}]:`, error);
+      return handleServerError<TOutput>(error, requestId);
     }
   };
 }
 
 /**
- * Helper: Create Safe Action without Authentication
- *
- * Use this for public actions that don't require authentication (e.g., newsletter signup).
- *
- * @example
- * ```typescript
- * export const subscribeNewsletter = createPublicAction(
- *   "subscribeNewsletter",
- *   z.object({ email: z.string().email() }),
- *   async (input) => {
- *     await db.insert(subscribers).values({ email: input.email });
- *     return { subscribed: true };
- *   }
- * );
- * ```
+ * Create Public Action (No Auth Required)
  */
-export function createPublicAction<
-  TInput extends z.ZodTypeAny,
-  TOutput
->(
-  actionName: string,
+export function createPublicAction<TInput extends z.ZodTypeAny, TOutput>(
   schema: TInput,
   handler: (input: z.infer<TInput>) => Promise<TOutput>
 ) {
-  return async (
-    input: z.infer<TInput>
-  ): Promise<ActionState<TOutput>> => {
-    const timestamp = new Date().toISOString();
-
+  return async (input: z.infer<TInput>): Promise<ActionState<TOutput>> => {
+    const requestId = generateRequestId();
     try {
-      // Input Validation
-      const validationResult = schema.safeParse(input);
-
-      if (!validationResult.success) {
-        logServerError(actionName, validationResult.error, {
-          input,
-          timestamp,
-        });
-
+      const validation = schema.safeParse(input);
+      if (!validation.success) {
         return {
           success: false,
-          error: "Invalid input data.",
-          fieldErrors: validationResult.error.flatten().fieldErrors as Record<
-            string,
-            string[]
-          >,
+          error: "Invalid input",
+          fieldErrors: validation.error.flatten().fieldErrors as Record<string, string[]>
         };
       }
-
-      // Execute Handler
-      const data = await handler(validationResult.data);
-
-      if (process.env.NODE_ENV === "development") {
-        console.log(`✅ [${actionName}] Public action succeeded`);
-      }
-
-      return {
-        success: true,
-        data,
-      };
+      const data = await handler(validation.data);
+      return { success: true, data };
     } catch (error) {
-      logServerError(actionName, error, { input, timestamp });
-
-      return {
-        success: false,
-        error:
-          error instanceof Error
-            ? error.message
-            : "An unexpected error occurred.",
-      };
+      console.error(`[Public Action Error ${requestId}]:`, error);
+      return handleServerError<TOutput>(error, requestId);
     }
   };
+}
+
+// --- Error Handler Utility ---
+function handleServerError<TOutput>(error: unknown, requestId: string): ActionState<TOutput> {
+  const timestamp = new Date();
+  
+  // Handle Database Errors (Postgres/Supabase)
+  if (error && typeof error === "object" && "code" in error) {
+    const dbError = error as { code: string; message: string };
+    
+    // PostgreSQL error codes
+    const pgErrorMessages: Record<string, string> = {
+      "23505": "This record already exists.",
+      "23503": "Cannot delete - this record is referenced by other data.",
+      "23502": "Required field is missing.",
+      "23514": "Check constraint violation.",
+      "42P01": "Database table not found.",
+      "42501": "Insufficient privileges.",
+      "42601": "Syntax error in query.",
+      "42703": "Column does not exist.",
+      "42883": "Function does not exist.",
+    };
+
+    // Supabase-specific error codes
+    const supabaseErrorMessages: Record<string, string> = {
+      "PGRST116": "The requested resource was not found.",
+      "PGRST301": "JWT expired. Please log in again.",
+      "PGRST202": "Schema cache expired.",
+      "PGRST204": "Relationship not found.",
+    };
+
+    const errorMessage =
+      pgErrorMessages[dbError.code] ||
+      supabaseErrorMessages[dbError.code] ||
+      `Database error: ${dbError.message}`;
+
+    return { success: false, error: errorMessage, requestId, timestamp };
+  }
+
+  if (error instanceof Error) {
+    return { success: false, error: error.message, requestId, timestamp };
+  }
+
+  return { success: false, error: "Unexpected error", requestId, timestamp };
+}
+
+/**
+ * Alias for backward compatibility with existing code that uses createEnhancedAction
+ * This allows gradual migration without breaking existing code
+ */
+export const createEnhancedAction = createSafeAction;
+
+/**
+ * Create Action with Custom RLS Policy (Service Role)
+ * 
+ * This function creates an action that uses the Service Role client to bypass Row Level Security (RLS).
+ * Use this only for admin operations or when you need to bypass RLS policies.
+ * 
+ * @example
+ * ```typescript
+ * export const adminAction = createServiceRoleAction(
+ *   adminSchema,
+ *   async (input, ctx) => {
+ *     // This has access to service role client
+ *     const { data } = await ctx.serviceSupabase
+ *       .from("restricted_table")
+ *       .select("*");
+ * 
+ *     return data;
+ *   }
+ * );
+ * ```
+ */
+export function createServiceRoleAction<
+  TInput extends z.ZodTypeAny,
+  TOutput
+>(
+  schema: TInput,
+  handler: (
+    input: z.infer<TInput>,
+    ctx: ActionContext & {
+      serviceSupabase: ReturnType<typeof createServiceRoleClient>
+    }
+  ) => Promise<TOutput>
+) {
+  // نعيد استخدام المنطق الأساسي (التحقق من المستخدم + Zod)
+  return createSafeAction(schema, async (data, ctx) => {
+    // 1. إنشاء عميل Supabase بصلاحيات الأدمن (Service Role)
+    const serviceSupabase = createServiceRoleClient();
+
+    // 2. دمج العميل الجديد في السياق (Context)
+    const enhancedCtx = {
+      ...ctx,
+      serviceSupabase,
+    };
+
+    // 3. تنفيذ الدالة بالصلاحيات الجديدة
+    return handler(data, enhancedCtx);
+  });
 }
