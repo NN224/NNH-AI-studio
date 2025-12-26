@@ -34,7 +34,19 @@ const eventSchemas = new EventSchemas().fromRecord<{
       accountId: string; // Required: For proper concurrency grouping
     };
   };
-}>();
+
+  /**
+   * Global sync orchestrator - Triggers complete sync for a specific user
+   * Can be manually triggered or automated
+   * Fans out to all accounts owned by the user
+   */
+  "app/sync.all": {
+    data: {
+      userId: string; // Required: User/Profile ID to sync all accounts for
+      manual: boolean; // Required: Whether this was manually triggered or automated
+    };
+  };
+}());
 
 /**
  * Inngest Client Instance

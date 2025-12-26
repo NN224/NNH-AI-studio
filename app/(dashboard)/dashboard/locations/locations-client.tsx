@@ -1,11 +1,9 @@
 "use client";
 
-import { useTransition, useState, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useMemo } from "react";
 import { RefreshCw, MapPin, Star, Search, Settings } from "lucide-react";
 import { cva } from "class-variance-authority";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -16,7 +14,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { syncLocationsAction } from "@/app/actions/locations";
 
 interface Address {
   addressLines?: string[] | null;
@@ -132,7 +129,10 @@ function EmptyState({ hasGoogleAccount }: { hasGoogleAccount: boolean }) {
       </div>
       <h3 className="mt-4 text-lg font-semibold">No Locations Found</h3>
       <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-        Click "Sync Now" to import your locations from Google Business Profile.
+        Your Google Business account is connected but no locations were found.
+      </p>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Use the sync button in the header (top-right) to import locations from Google Business Profile.
       </p>
     </div>
   );
@@ -143,8 +143,6 @@ export function LocationsClient({
   hasGoogleAccount,
   error: initialError,
 }: LocationsClientProps) {
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
   const [searchQuery, setSearchQuery] = useState("");
 
   // Show initial error as toast
@@ -165,47 +163,14 @@ export function LocationsClient({
     );
   }, [initialLocations, searchQuery]);
 
-  const handleSync = () => {
-    startTransition(async () => {
-      const result = await syncLocationsAction();
-
-      if (!result.success) {
-        toast.error(result.error ?? "Failed to sync locations");
-
-        if (result.errorCode === "TOKEN_EXPIRED" || result.errorCode === "NO_GOOGLE_ACCOUNT") {
-          toast.error("Please reconnect your Google account in Settings");
-        }
-      } else {
-        toast.success(
-          result.syncedCount
-            ? `Successfully synced ${result.syncedCount} location${result.syncedCount > 1 ? "s" : ""}`
-            : "Sync complete. No new locations found."
-        );
-        router.refresh();
-      }
-    });
-  };
-
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Locations</h1>
-          <p className="text-sm text-muted-foreground">
-            Manage your Google Business Profile locations
-          </p>
-        </div>
-        {hasGoogleAccount && (
-          <Button
-            onClick={handleSync}
-            disabled={isPending}
-            className="gap-2"
-          >
-            <RefreshCw className={cn("h-4 w-4", isPending && "animate-spin")} />
-            {isPending ? "Syncing..." : "Sync Now"}
-          </Button>
-        )}
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">Locations</h1>
+        <p className="text-sm text-muted-foreground">
+          Manage your Google Business Profile locations
+        </p>
       </div>
 
       {/* Search Bar */}

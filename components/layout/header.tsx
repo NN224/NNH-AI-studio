@@ -22,6 +22,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { MobileSidebarContent } from "./app-sidebar";
+import { GlobalSyncButton } from "./global-sync-button";
 
 interface UserNavProps {
   user: {
@@ -188,8 +189,11 @@ export function Header({ user, onSignOut, sidebarCollapsed }: HeaderProps) {
         />
       </div>
 
-      {/* User Navigation */}
-      <UserNav user={user} onSignOut={onSignOut} />
+      {/* Actions & User Navigation */}
+      <div className="flex items-center gap-2">
+        <GlobalSyncButton />
+        <UserNav user={user} onSignOut={onSignOut} />
+      </div>
     </header>
   );
 }

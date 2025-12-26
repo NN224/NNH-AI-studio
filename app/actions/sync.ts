@@ -32,6 +32,54 @@ interface SyncResult {
 }
 
 /**
+ * Trigger global sync orchestrator for all user accounts
+ * This is the new unified entry point that triggers sync for all accounts owned by the user
+ */
+export async function triggerGlobalSync(): Promise<SyncResult> {
+  try {
+    const supabase = createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return {
+        success: false,
+        error: "Please log in to start sync.",
+        errorCode: "NO_AUTH",
+      };
+    }
+
+    // Send event to the sync orchestrator
+    await inngest.send({
+      name: "app/sync.all",
+      data: {
+        userId: user.id,
+        manual: true,
+      },
+    });
+
+    // Revalidate all relevant paths
+    revalidatePath("/dashboard");
+    revalidatePath("/dashboard/locations");
+    revalidatePath("/dashboard/reviews");
+
+    return {
+      success: true,
+      message: "Global sync started! All your locations and reviews will be updated shortly.",
+    };
+  } catch (error) {
+    console.error("Trigger global sync error:", error);
+    return {
+      success: false,
+      error: "Failed to start global sync. Please try again.",
+      errorCode: "API_ERROR",
+    };
+  }
+}
+
+/**
  * Trigger manual sync for locations
  */
 export async function triggerLocationsSyncAction(

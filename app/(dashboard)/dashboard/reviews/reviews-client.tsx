@@ -1,9 +1,7 @@
 "use client";
-import { syncReviewsAction } from "@/app/actions/sync";
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { RefreshCw, MapPin } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { MapPin } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -84,7 +82,6 @@ export function ReviewsClient({
     "all" | "pending" | "replied" | "negative"
   >("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [aiReplyDialogOpen, setAiReplyDialogOpen] = useState(false);
   const [isLoadingSettings, setIsLoadingSettings] = useState(false);
@@ -138,32 +135,6 @@ export function ReviewsClient({
 
     loadSettings();
   }, [selectedLocation]);
-
-  const handleRefresh = async () => {
-    setIsRefreshing(true);
-    
-    try {
-      // 1. تحديد ما إذا كنا سنحدث موقعاً محدداً أم الكل
-      const locationIdToSync = selectedLocation === "all" ? undefined : selectedLocation;
-      
-      // 2. استدعاء الدالة التي أصلحناها (هنا سيظهر اللوج في التيرمينال)
-      toast.info("Starting sync with Google...");
-      const result = await syncReviewsAction(locationIdToSync);
-      
-      if (result.success) {
-        toast.success(result.message || "Reviews synced successfully from Google!");
-        // 3. تحديث الواجهة لعرض البيانات الجديدة
-        router.refresh();
-      } else {
-        toast.error(result.error || "Failed to sync reviews");
-      }
-    } catch (error) {
-      console.error(error);
-      toast.error("Something went wrong during sync");
-    } finally {
-      setIsRefreshing(false);
-    }
-  };
 
   const handleGenerateAIReply = (review: {
     id: string;
@@ -287,36 +258,21 @@ export function ReviewsClient({
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          {/* Location Selector */}
-          <Select value={selectedLocation} onValueChange={handleLocationChange}>
-            <SelectTrigger className="w-full sm:w-[200px]">
-              <MapPin className="h-4 w-4 mr-2" />
-              <SelectValue placeholder="Select location" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Locations</SelectItem>
-              {locations.map((location) => (
-                <SelectItem key={location.id} value={location.id}>
-                  {location.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          {/* Refresh Button */}
-          <Button
-            variant="outline"
-            onClick={handleRefresh}
-            disabled={isRefreshing}
-            className="gap-2"
-          >
-            <RefreshCw
-              className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`}
-            />
-            Refresh
-          </Button>
-        </div>
+        {/* Location Selector */}
+        <Select value={selectedLocation} onValueChange={handleLocationChange}>
+          <SelectTrigger className="w-full sm:w-[200px]">
+            <MapPin className="h-4 w-4 mr-2" />
+            <SelectValue placeholder="Select location" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Locations</SelectItem>
+            {locations.map((location) => (
+              <SelectItem key={location.id} value={location.id}>
+                {location.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       {/* Stats Bar */}

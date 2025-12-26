@@ -5,6 +5,7 @@ import {
   cronScheduler,
   syncLocations,
   syncReviews,
+  syncOrchestrator,
 } from "@/lib/inngest/functions";
 
 /**
@@ -15,11 +16,19 @@ import {
  * Architecture Overview:
  * ┌─────────────────────────────────────────────────────────────┐
  * │                     CRON Scheduler                          │
- * │              (Every 6 hours or manual trigger)              │
+ * │              (Every hour - automated sync)                  │
  * │                  app/cron.sync_all                          │
  * └────────────────────┬────────────────────────────────────────┘
  *                      │
- *                      │ Fans out to...
+ *                      │ Fans out to active users (batched)
+ *                      ▼
+ * ┌─────────────────────────────────────────────────────────────┐
+ * │              Sync Orchestrator (N users)                    │
+ * │              app/sync.all (manual: false)                   │
+ * │         Processes all accounts per user                     │
+ * └────────────────────┬────────────────────────────────────────┘
+ *                      │
+ *                      │ Fans out to user's accounts
  *                      ▼
  * ┌─────────────────────────────────────────────────────────────┐
  * │              Account Location Sync (N accounts)             │
@@ -27,7 +36,7 @@ import {
  * │         Concurrency: 2 per accountId                        │
  * └────────────────────┬────────────────────────────────────────┘
  *                      │
- *                      │ Fans out to...
+ *                      │ Fans out to locations
  *                      ▼
  * ┌─────────────────────────────────────────────────────────────┐
  * │           Location Review Sync (N locations)                │
@@ -36,6 +45,10 @@ import {
  * │         Rate Limit: 10/min per accountId                    │
  * └─────────────────────────────────────────────────────────────┘
  *
+ * Sync Triggers:
+ * 1. Automated: CRON runs every hour → syncs all active users
+ * 2. Manual: User clicks header sync button → syncs their accounts
+ *
  * Production Features:
  * - Strict type-safety with EventSchemas
  * - Granular concurrency control
@@ -43,6 +56,7 @@ import {
  * - Independent error handling (failures don't cascade)
  * - Observable execution tracking per entity
  * - Automatic retries with exponential backoff
+ * - Batched processing to prevent queue overload
  *
  * Environment Variables Required:
  * - INNGEST_EVENT_KEY: Event key for sending events
@@ -52,6 +66,7 @@ export const { GET, POST, PUT } = serve({
   client: inngest,
   functions: [
     cronScheduler, // Entry point: CRON-based orchestrator
+    syncOrchestrator, // Entry point: User-level manual/programmatic orchestrator
     syncLocations, // Mid-level: Account location sync
     syncReviews, // Leaf-level: Location review sync
   ],

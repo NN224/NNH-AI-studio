@@ -71,8 +71,8 @@ export function EmptyLocationsState({
       </h3>
       <p className="mb-6 max-w-md text-sm leading-relaxed text-zinc-400">
         Your Google Business account is connected but no locations were found.
-        Click &quot;Sync Now&quot; to import your locations from Google Business
-        Profile.
+        Use the sync button in the header (top-right corner) to import your
+        locations from Google Business Profile.
       </p>
 
       <p className="text-xs text-zinc-600">
