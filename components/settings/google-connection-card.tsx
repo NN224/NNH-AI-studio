@@ -90,7 +90,24 @@ export function GoogleConnectionCard() {
     lastSyncAt: null,
   });
 
-  // ✅ NEW: Use Safe Action hook for disconnect
+  // ✅ Use Safe Action hook for getting connection status
+  const { execute: executeGetStatus } = useServerAction(
+    getGoogleConnectionStatusAction,
+    {
+      showSuccessToast: false,
+      showErrorToast: false,
+      onSuccess: (data) => {
+        setConnectionStatus(data as ConnectionStatus);
+        setIsLoading(false);
+      },
+      onError: (error) => {
+        console.error("Failed to fetch connection status:", error);
+        setIsLoading(false);
+      },
+    }
+  );
+
+  // ✅ Use Safe Action hook for disconnect
   const { execute: executeDisconnect, isPending: isDisconnecting } = useServerAction(
     disconnectGoogleAction,
     {
@@ -108,23 +125,24 @@ export function GoogleConnectionCard() {
   );
 
   useEffect(() => {
-    async function fetchStatus() {
-      try {
-        const status = await getGoogleConnectionStatusAction();
-        setConnectionStatus(status);
-      } catch (error) {
-        console.error("Failed to fetch connection status:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    fetchStatus();
-  }, []);
+    // ✅ FIXED: Call with no arguments (z.void() schema)
+    executeGetStatus();
+  }, [executeGetStatus]);
 
   const handleConnect = async () => {
     setIsConnecting(true);
     try {
-      await signInWithGoogleAction();
+      // ✅ CRITICAL FIX: Capture the auth URL and redirect manually
+      const authUrl = await signInWithGoogleAction();
+
+      if (authUrl && typeof authUrl === "string") {
+        console.log("🔗 Redirecting to Google OAuth:", authUrl);
+        // Force navigation to Google OAuth page
+        window.location.href = authUrl;
+      } else {
+        console.error("❌ Invalid auth URL received:", authUrl);
+        setIsConnecting(false);
+      }
     } catch (error) {
       console.error("Failed to initiate Google connection:", error);
       setIsConnecting(false);
@@ -132,13 +150,24 @@ export function GoogleConnectionCard() {
   };
 
   const handleDisconnect = async () => {
-    await executeDisconnect({});
+    // ✅ FIXED: Call with no arguments (z.void() schema)
+    await executeDisconnect();
   };
 
   const handleReconnect = async () => {
     setIsConnecting(true);
     try {
-      await signInWithGoogleAction();
+      // ✅ CRITICAL FIX: Capture the auth URL and redirect manually
+      const authUrl = await signInWithGoogleAction();
+
+      if (authUrl && typeof authUrl === "string") {
+        console.log("🔗 Redirecting to Google OAuth for reconnect:", authUrl);
+        // Force navigation to Google OAuth page
+        window.location.href = authUrl;
+      } else {
+        console.error("❌ Invalid auth URL received:", authUrl);
+        setIsConnecting(false);
+      }
     } catch (error) {
       console.error("Failed to reconnect Google account:", error);
       setIsConnecting(false);
