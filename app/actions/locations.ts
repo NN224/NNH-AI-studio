@@ -79,16 +79,12 @@ interface GoogleAccount {
   name?: string | null;
 }
 
-// Media item interface from Google API
-interface MediaItem {
-  name?: string | null;
-  mediaFormat?: string | null;
-  googleUrl?: string | null;
-  thumbnailUrl?: string | null;
-  locationAssociation?: {
-    category?: "COVER" | "PROFILE" | "LOGO" | "EXTERIOR" | "INTERIOR" | "PRODUCT" | "AT_WORK" | "FOOD_AND_DRINK" | "MENU" | "COMMON_AREA" | "ROOMS" | "TEAMS" | "ADDITIONAL" | null;
-  } | null;
-}
+// Import media helpers from centralized API client
+import {
+  fetchLocationMedia as fetchMediaFromAPI,
+  buildResourceName,
+  parseResourceName,
+} from "@/lib/google/api-client";
 
 // Extended metadata with images
 interface LocationMetadata {
@@ -157,88 +153,47 @@ async function getValidAccessToken(
 
 /**
  * Fetch media (logo & cover) for a location
- * Uses: GET https://mybusiness.googleapis.com/v4/{accountName}/{locationName}/media
+ * UPDATED: Now uses centralized API client helper with proper resource name construction
+ *
+ * @param accountName - Google account resource name (e.g., "accounts/123456789")
+ * @param locationName - Google location resource name (e.g., "accounts/123/locations/456")
+ * @param accessToken - Valid Google OAuth access token
  */
 async function fetchLocationMedia(
   accountName: string,
   locationName: string,
   accessToken: string
 ): Promise<{ logoUrl: string | null; coverUrl: string | null }> {
-  try {
-    // Build the correct endpoint
-    // accountName = "accounts/123456789"
-    // locationName = "locations/987654321"
-    // Full path = "accounts/123456789/locations/987654321/media"
-    const mediaPath = `${accountName}/${locationName}/media`;
-    
-    // Try v4 API first (recommended by Google)
-    const response = await fetch(
-      `https://mybusiness.googleapis.com/v4/${mediaPath}`,
-      {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
-      }
-    );
+  // ✅ CRITICAL FIX: Ensure we have the full resource name
+  // The locationName should be in format: "accounts/{accountId}/locations/{locationId}"
+  let fullResourceName = locationName;
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.log(`Media fetch returned ${response.status} for ${mediaPath}:`, errorText);
+  // If locationName doesn't include accounts prefix, build it
+  if (!locationName.startsWith("accounts/")) {
+    console.warn(`⚠️ [Sync] Location resource name missing accounts prefix: ${locationName}`);
+
+    // Parse what we have
+    const parsed = parseResourceName(locationName);
+
+    if (parsed.locationId && accountName) {
+      // Build the full resource name
+      fullResourceName = buildResourceName(accountName, parsed.locationId);
+      console.log(`📸 [Sync] Reconstructed resource name: ${fullResourceName}`);
+    } else {
+      console.error(`❌ [Sync] Cannot construct full resource name`);
+      console.error(`   accountName: ${accountName}`);
+      console.error(`   locationName: ${locationName}`);
       return { logoUrl: null, coverUrl: null };
     }
-
-    const data = await response.json();
-    const mediaItems: MediaItem[] = data.mediaItems || [];
-
-    let logoUrl: string | null = null;
-    let coverUrl: string | null = null;
-    let fallbackUrl: string | null = null;
-
-    for (const item of mediaItems) {
-      const category = item.locationAssociation?.category;
-      const url = item.googleUrl || item.thumbnailUrl;
-
-      if (!url) continue;
-
-      // Find PROFILE/LOGO for logo
-      if (category === "PROFILE" || category === "LOGO") {
-        logoUrl = url;
-      }
-      // Find COVER for cover
-      else if (category === "COVER") {
-        coverUrl = url;
-      }
-      // Keep first image as fallback
-      else if (!fallbackUrl) {
-        fallbackUrl = url;
-      }
-    }
-
-    // Use fallback if no specific images found
-    if (!logoUrl && fallbackUrl) {
-      logoUrl = fallbackUrl;
-    }
-    if (!coverUrl && fallbackUrl) {
-      coverUrl = fallbackUrl;
-    }
-
-    // Fix Google image URLs - replace =s0 with proper size
-    // Logo: 200px, Cover: 800px
-    if (logoUrl) {
-      logoUrl = logoUrl.replace(/=s\d+$/, '=s200').replace(/=s0$/, '=s200');
-      if (!logoUrl.includes('=s')) logoUrl += '=s200';
-    }
-    if (coverUrl) {
-      coverUrl = coverUrl.replace(/=s\d+$/, '=s800').replace(/=s0$/, '=s800');
-      if (!coverUrl.includes('=s')) coverUrl += '=s800';
-    }
-
-    console.log(`Media fetched for ${locationName}: logo=${!!logoUrl}, cover=${!!coverUrl}`);
-    return { logoUrl, coverUrl };
-  } catch (error) {
-    console.error(`Error fetching media for ${locationName}:`, error);
-    return { logoUrl: null, coverUrl: null };
   }
+
+  // Use the centralized API client helper
+  const result = await fetchMediaFromAPI(fullResourceName, accessToken);
+
+  return {
+    logoUrl: result.logoUrl,
+    coverUrl: result.coverUrl,
+  };
 }
 
 /**

@@ -109,9 +109,7 @@ export const signupAction = createPublicAction(
  *
  * Returns success state - client handles redirect
  */
-const signOutSchema = z.object({
-  // Empty schema - just need auth check
-});
+const signOutSchema = z.void();
 
 export const signOutAction = createSafeAction(
   "signOutAction",
@@ -215,9 +213,7 @@ export const handleGoogleCallbackAction = createSafeAction(
  *
  * Returns current connection status for authenticated user
  */
-const getConnectionStatusSchema = z.object({
-  // Empty - just need auth
-});
+const getConnectionStatusSchema = z.void();
 
 export const getGoogleConnectionStatusAction = createSafeAction(
   "getGoogleConnectionStatusAction",
@@ -253,9 +249,7 @@ export const getGoogleConnectionStatusAction = createSafeAction(
  *
  * Updates account status to disconnected (keeps historical data)
  */
-const disconnectGoogleSchema = z.object({
-  // Empty - just need auth
-});
+const disconnectGoogleSchema = z.void();
 
 export const disconnectGoogleAction = createSafeAction(
   "disconnectGoogleAction",

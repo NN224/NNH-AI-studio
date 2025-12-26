@@ -11,8 +11,8 @@ const eventSchemas = new EventSchemas().fromRecord<{
    * Dispatched every 6 hours to sync all connected accounts
    */
   "app/cron.sync_all": {
-    data: Record<string, never>
-  },
+    data: Record<string, never>;
+  };
 
   /**
    * Account-level sync - Fetches locations for a single Google Account
@@ -20,9 +20,9 @@ const eventSchemas = new EventSchemas().fromRecord<{
    */
   "app/sync.account_locations": {
     data: {
-      accountId: string // Required: Specific Google Account ID to sync
-    }
-  },
+      accountId: string; // Required: Specific Google Account ID to sync
+    };
+  };
 
   /**
    * Location-level sync - Fetches reviews for a single Location
@@ -30,10 +30,10 @@ const eventSchemas = new EventSchemas().fromRecord<{
    */
   "app/sync.location_reviews": {
     data: {
-      locationId: string // Required: Specific Location ID to sync
-      accountId: string // Required: For proper concurrency grouping
-    }
-  },
+      locationId: string; // Required: Specific Location ID to sync
+      accountId: string;  // Required: For proper concurrency grouping
+    };
+  };
 
   /**
    * Global sync orchestrator - Triggers complete sync for a specific user
@@ -42,11 +42,11 @@ const eventSchemas = new EventSchemas().fromRecord<{
    */
   "app/sync.all": {
     data: {
-      userId: string // Required: User/Profile ID to sync all accounts for
-      manual: boolean // Required: Whether this was manually triggered or automated
-    }
-  }
-}());
+      userId: string; // Required: User/Profile ID to sync all accounts for
+      manual: boolean; // Required: Whether this was manually triggered or automated
+    };
+  };
+}>();
 
 /**
  * Inngest Client Instance

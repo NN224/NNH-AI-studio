@@ -111,12 +111,16 @@ export function MediaUploader({
       }
 
       toast.success("Image uploaded!", {
-        description: "It may take 24-48 hours to appear on Google.",
+        description: "Refreshing... It may take 24-48 hours to appear on Google.",
       });
 
       setIsOpen(false);
       setPreview(null);
       setFile(null);
+
+      // Refresh the page to show the new image immediately
+      window.location.reload();
+
       onUploadComplete?.();
 
     } catch (err) {

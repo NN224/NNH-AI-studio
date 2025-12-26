@@ -197,7 +197,7 @@ export const triggerReviewsSyncAction = createSafeAction(
  */
 export const triggerFullSyncAction = createSafeAction(
   "triggerFullSyncAction",
-  z.object({}),
+  z.void(),
   async (input, user) => {
     // Trigger global sync which handles everything
     await inngest.send({

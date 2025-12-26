@@ -330,3 +330,262 @@ export function isAuthError(error: unknown): boolean {
 export function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
+
+/**
+ * Parse a Google Business resource name to extract account and location IDs
+ * Input: "accounts/123456789/locations/987654321" or "locations/987654321"
+ * Output: { accountId: "123456789", locationId: "987654321" } or { accountId: null, locationId: "987654321" }
+ */
+export function parseResourceName(resourceName: string): {
+  accountId: string | null;
+  locationId: string | null;
+} {
+  // Handle full resource name: "accounts/123/locations/456"
+  const fullMatch = resourceName.match(/accounts\/([^/]+)\/locations\/([^/]+)/);
+  if (fullMatch) {
+    return {
+      accountId: fullMatch[1],
+      locationId: fullMatch[2],
+    };
+  }
+
+  // Handle location-only format: "locations/456"
+  const locationMatch = resourceName.match(/locations\/([^/]+)/);
+  if (locationMatch) {
+    return {
+      accountId: null,
+      locationId: locationMatch[1],
+    };
+  }
+
+  // If no match, assume it's just the ID
+  return {
+    accountId: null,
+    locationId: resourceName,
+  };
+}
+
+/**
+ * Build a full Google resource name from account and location IDs
+ * Output: "accounts/123456789/locations/987654321"
+ */
+export function buildResourceName(accountId: string, locationId: string): string {
+  // If locationId already contains "locations/", extract just the ID
+  const locId = locationId.replace(/^locations\//, '');
+  const accId = accountId.replace(/^accounts\//, '');
+
+  return `accounts/${accId}/locations/${locId}`;
+}
+
+/**
+ * Media item interface from Google Business Profile API
+ */
+export interface MediaItem {
+  name?: string | null;
+  mediaFormat?: string | null;
+  googleUrl?: string | null;
+  thumbnailUrl?: string | null;
+  locationAssociation?: {
+    category?: "COVER" | "PROFILE" | "LOGO" | "EXTERIOR" | "INTERIOR" | "PRODUCT" | "AT_WORK" | "FOOD_AND_DRINK" | "MENU" | "COMMON_AREA" | "ROOMS" | "TEAMS" | "ADDITIONAL" | null;
+  } | null;
+}
+
+/**
+ * Fetch media (photos) for a location
+ * Uses: GET https://mybusiness.googleapis.com/v4/{parent}/media
+ */
+export async function fetchLocationMedia(
+  locationResourceName: string,
+  accessToken: string
+): Promise<{ logoUrl: string | null; coverUrl: string | null; mediaItems: MediaItem[] }> {
+  try {
+    console.log(`\n📸 [API Client] Fetching media for: ${locationResourceName}`);
+
+    // Ensure we have the full resource name
+    // If it doesn't start with "accounts/", it's incomplete
+    if (!locationResourceName.startsWith("accounts/")) {
+      console.error(`❌ [API Client] Invalid resource name format: ${locationResourceName}`);
+      console.error(`   Expected: "accounts/{accountId}/locations/{locationId}"`);
+      console.error(`   Received: "${locationResourceName}"`);
+      return { logoUrl: null, coverUrl: null, mediaItems: [] };
+    }
+
+    // Build the media endpoint URL
+    const mediaUrl = `https://mybusiness.googleapis.com/v4/${locationResourceName}/media`;
+
+    console.log(`📸 [API Client] Request URL: ${mediaUrl}`);
+
+    const response = await fetch(mediaUrl, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.warn(`⚠️ [API Client] Media fetch failed (${response.status}):`, {
+        status: response.status,
+        statusText: response.statusText,
+        error: errorText.substring(0, 300),
+        url: mediaUrl,
+      });
+
+      // Common error cases
+      if (response.status === 404) {
+        console.warn(`   → Location not found or media API not available for this location`);
+      } else if (response.status === 403) {
+        console.warn(`   → Permission denied. Check API scopes and account access`);
+      } else if (response.status === 401) {
+        console.warn(`   → Unauthorized. Token may be expired`);
+      }
+
+      return { logoUrl: null, coverUrl: null, mediaItems: [] };
+    }
+
+    const data = await response.json();
+    const mediaItems: MediaItem[] = data.mediaItems || [];
+
+    console.log(`📸 [API Client] Found ${mediaItems.length} media items`);
+
+    // Extract logo and cover URLs
+    let logoUrl: string | null = null;
+    let coverUrl: string | null = null;
+    let fallbackUrl: string | null = null;
+
+    mediaItems.forEach((item, index) => {
+      const category = item.locationAssociation?.category;
+      const url = item.googleUrl || item.thumbnailUrl;
+
+      if (!url) return;
+
+      console.log(`   [${index + 1}] Category: ${category || "UNKNOWN"}, Has URL: ✓`);
+
+      if (category === "PROFILE" || category === "LOGO") {
+        logoUrl = url;
+      } else if (category === "COVER") {
+        coverUrl = url;
+      } else if (!fallbackUrl) {
+        fallbackUrl = url;
+      }
+    });
+
+    // Use fallback if no specific images found
+    if (!logoUrl && fallbackUrl) {
+      logoUrl = fallbackUrl;
+      console.log(`   → Using fallback for logo`);
+    }
+    if (!coverUrl && fallbackUrl) {
+      coverUrl = fallbackUrl;
+      console.log(`   → Using fallback for cover`);
+    }
+
+    // Fix Google image URLs - add proper size parameters
+    if (logoUrl) {
+      logoUrl = logoUrl.replace(/=s\d+$/, "=s200").replace(/=s0$/, "=s200");
+      if (!logoUrl.includes("=s")) logoUrl += "=s200";
+    }
+    if (coverUrl) {
+      coverUrl = coverUrl.replace(/=s\d+$/, "=s800").replace(/=s0$/, "=s800");
+      if (!coverUrl.includes("=s")) coverUrl += "=s800";
+    }
+
+    console.log(`✅ [API Client] Media fetch result:`, {
+      hasLogo: !!logoUrl,
+      hasCover: !!coverUrl,
+    });
+
+    return { logoUrl, coverUrl, mediaItems };
+  } catch (error) {
+    console.error(`❌ [API Client] Media fetch error:`, {
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+    });
+    return { logoUrl: null, coverUrl: null, mediaItems: [] };
+  }
+}
+
+/**
+ * Upload media to a Google Business Profile location
+ * Uses: POST https://mybusiness.googleapis.com/v4/{parent}/media
+ */
+export async function uploadLocationMedia(
+  locationResourceName: string,
+  category: "COVER" | "PROFILE" | "LOGO" | "EXTERIOR" | "INTERIOR" | "PRODUCT" | "ADDITIONAL",
+  base64Data: string,
+  accessToken: string
+): Promise<{ success: boolean; url?: string; error?: string }> {
+  try {
+    console.log(`\n📤 [API Client] Uploading ${category} media for: ${locationResourceName}`);
+
+    // Ensure we have the full resource name
+    if (!locationResourceName.startsWith("accounts/")) {
+      const error = `Invalid resource name format: ${locationResourceName}. Expected: "accounts/{accountId}/locations/{locationId}"`;
+      console.error(`❌ [API Client] ${error}`);
+      return { success: false, error };
+    }
+
+    const mediaUrl = `https://mybusiness.googleapis.com/v4/${locationResourceName}/media`;
+
+    console.log(`📤 [API Client] Upload URL: ${mediaUrl}`);
+
+    const response = await fetch(mediaUrl, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        locationAssociation: {
+          category,
+        },
+        mediaFormat: "PHOTO",
+        sourceUrl: `data:image/jpeg;base64,${base64Data}`,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({ error: { message: response.statusText } }));
+      const errorMessage = errorData.error?.message || `Upload failed with status ${response.status}`;
+
+      console.error(`❌ [API Client] Upload failed (${response.status}):`, {
+        status: response.status,
+        error: errorMessage,
+      });
+
+      return { success: false, error: errorMessage };
+    }
+
+    const data = await response.json();
+    const uploadedUrl = data.googleUrl || data.thumbnailUrl;
+
+    // Fix the URL with proper size parameters
+    let finalUrl = uploadedUrl;
+    if (finalUrl) {
+      if (category === "LOGO" || category === "PROFILE") {
+        finalUrl = finalUrl.replace(/=s\d+$/, "=s200").replace(/=s0$/, "=s200");
+        if (!finalUrl.includes("=s")) finalUrl += "=s200";
+      } else if (category === "COVER") {
+        finalUrl = finalUrl.replace(/=s\d+$/, "=s800").replace(/=s0$/, "=s800");
+        if (!finalUrl.includes("=s")) finalUrl += "=s800";
+      }
+    }
+
+    console.log(`✅ [API Client] Upload successful:`, {
+      category,
+      hasUrl: !!finalUrl,
+    });
+
+    return { success: true, url: finalUrl };
+  } catch (error) {
+    console.error(`❌ [API Client] Upload error:`, {
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+    });
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Upload failed",
+    };
+  }
+}
