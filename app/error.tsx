@@ -12,7 +12,6 @@ import {
 } from "@/components/ui/card";
 import { Home, RefreshCw, AlertTriangle } from "lucide-react";
 import Image from "next/image";
-// import { logger } from "@/lib/utils/logger";
 
 export default function Error({
   error,
@@ -22,7 +21,6 @@ export default function Error({
   reset: () => void;
 }) {
   useEffect(() => {
-    // logger.error("Application error", error);
     console.error("Application error", error);
   }, [error]);
 

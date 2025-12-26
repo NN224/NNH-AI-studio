@@ -569,23 +569,3 @@ export async function getGroupedAttributesAction(
   }
 }
 
-/**
- * @deprecated Use updateLocationAttributes instead
- */
-export async function updateLocationAttributesAction(
-  locationId: string,
-  attributes: LocationAttribute[]
-): Promise<{
-  success: boolean;
-  error?: string;
-}> {
-  try {
-    const result = await updateLocationAttributes({ locationId, attributes });
-    return { success: true };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Failed to update location attributes",
-    };
-  }
-}

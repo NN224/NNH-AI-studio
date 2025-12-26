@@ -6,6 +6,7 @@ import { createBrowserClient } from "@supabase/ssr";
 import { cn } from "@/lib/utils";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { Header } from "@/components/layout/header";
+import { BetaBanner } from "@/components/layout/beta-banner";
 
 interface DashboardLayoutClientProps {
   children: React.ReactNode;
@@ -40,6 +41,9 @@ export function DashboardLayoutClient({
 
   return (
     <div className="min-h-screen bg-background">
+      {/* Beta Banner */}
+      <BetaBanner />
+
       {/* Desktop Sidebar - hidden on mobile */}
       <div className="hidden lg:block">
         <AppSidebar
@@ -56,9 +60,10 @@ export function DashboardLayoutClient({
       />
 
       {/* Main Content */}
+      {/* pt-24 = 96px (Beta Banner 32px + Header 64px) to prevent content overlap */}
       <main
         className={cn(
-          "min-h-screen pt-16 transition-all duration-300",
+          "min-h-screen pt-24 transition-all duration-300",
           sidebarCollapsed ? "lg:pl-16" : "lg:pl-64"
         )}
       >

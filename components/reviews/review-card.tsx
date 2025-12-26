@@ -29,8 +29,9 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { StarRating } from "@/components/ui/star-rating";
-import { replyToReviewAction } from "@/app/actions/reviews";
-import { generateAIResponseAction } from "@/app/actions/ai-reply";
+import { postReply } from "@/app/actions/reviews";
+import { generateAIResponse } from "@/app/actions/ai-reply";
+import { useServerAction } from "@/hooks/use-server-action";
 
 interface ReviewCardProps {
   review: {
@@ -86,9 +87,19 @@ export function ReviewCard({ review, onReplySuccess }: ReviewCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [replyDialogOpen, setReplyDialogOpen] = useState(false);
   const [replyText, setReplyText] = useState("");
-  const [isReplying, setIsReplying] = useState(false);
-  const [isGeneratingAI, setIsGeneratingAI] = useState(false);
   const [replyError, setReplyError] = useState<string | null>(null);
+
+  const { execute: executePostReply, isPending: isReplying } = useServerAction(
+    postReply,
+    {
+      successMessage: "Reply posted successfully!",
+      showErrorToast: true,
+      onSuccess: () => {
+        setReplyDialogOpen(false);
+        onReplySuccess?.();
+      },
+    }
+  );
 
   const initials = review.reviewerName
     .split(" ")
@@ -110,28 +121,26 @@ export function ReviewCard({ review, onReplySuccess }: ReviewCardProps) {
     setReplyDialogOpen(true);
   };
 
+  const { execute: executeGenerateAI, isPending: isGeneratingAIPending } =
+    useServerAction(generateAIResponse, {
+      onSuccess: (data) => {
+        if (data.reply) {
+          setReplyText(data.reply);
+        }
+      },
+      onError: (error) => {
+        setReplyError(error ?? "Failed to generate AI response");
+      },
+    });
+
   const handleGenerateAIReply = async () => {
     setReplyError(null);
-    setIsGeneratingAI(true);
-
-    try {
-      const result = await generateAIResponseAction(
-        review.reviewerName,
-        review.comment,
-        review.starRating,
-        review.locationName
-      );
-
-      if (!result.success) {
-        setReplyError(result.error ?? "Failed to generate AI response");
-      } else if (result.reply) {
-        setReplyText(result.reply);
-      }
-    } catch {
-      setReplyError("Failed to generate AI response. Please try again.");
-    } finally {
-      setIsGeneratingAI(false);
-    }
+    await executeGenerateAI({
+      reviewerName: review.reviewerName,
+      comment: review.comment,
+      rating: review.starRating,
+      businessName: review.locationName,
+    });
   };
 
   const handleSubmitReply = async () => {
@@ -141,23 +150,10 @@ export function ReviewCard({ review, onReplySuccess }: ReviewCardProps) {
     }
 
     setReplyError(null);
-    setIsReplying(true);
-
-    try {
-      const result = await replyToReviewAction(review.id, replyText);
-
-      if (!result.success) {
-        setReplyError(result.error ?? "Failed to post reply");
-      } else {
-        toast.success("Reply posted successfully!");
-        setReplyDialogOpen(false);
-        onReplySuccess?.();
-      }
-    } catch {
-      setReplyError("Failed to post reply. Please try again.");
-    } finally {
-      setIsReplying(false);
-    }
+    executePostReply({
+      reviewId: review.id,
+      replyText: replyText.trim(),
+    });
   };
 
   return (
@@ -293,10 +289,10 @@ export function ReviewCard({ review, onReplySuccess }: ReviewCardProps) {
                   variant="outline"
                   size="sm"
                   onClick={handleGenerateAIReply}
-                  disabled={isGeneratingAI || isReplying}
+                  disabled={isGeneratingAIPending || isReplying}
                   className="gap-2"
                 >
-                  {isGeneratingAI ? (
+                  {isGeneratingAIPending ? (
                     <>
                       <RefreshCw className="h-3.5 w-3.5 animate-spin" />
                       Generating...

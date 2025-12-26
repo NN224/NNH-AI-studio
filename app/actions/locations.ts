@@ -450,19 +450,24 @@ export async function syncLocationsAction(): Promise<SyncResult> {
 /**
  * Get all locations for the current user
  * If no locations exist, automatically sync from Google
+ * 
+ * @throws {Error} "Unauthorized" if user is not authenticated
+ * @throws {Error} "Failed to fetch locations" if database query fails
+ * 
+ * Note: Returns empty locations array if no Google account is connected (not an error state)
  */
 export async function getLocationsAction() {
+  const supabase = createClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    throw new Error("Unauthorized");
+  }
+
   try {
-    const supabase = createClient();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return { locations: [], error: "Not authenticated" };
-    }
-
     // Get user's Google account
     const googleAccount = await db
       .select({ id: googleAccounts.id, status: googleAccounts.status })
@@ -470,8 +475,13 @@ export async function getLocationsAction() {
       .where(eq(googleAccounts.profileId, user.id))
       .limit(1);
 
+    // If no Google account, return empty array (not an error - user just needs to connect)
     if (googleAccount.length === 0) {
-      return { locations: [], hasGoogleAccount: false };
+      return { 
+        locations: [], 
+        hasGoogleAccount: false,
+        needsSync: false,
+      };
     }
 
     const account = googleAccount[0];
@@ -512,7 +522,7 @@ export async function getLocationsAction() {
     };
   } catch (error) {
     console.error("Get locations error:", error);
-    return { locations: [], error: "Failed to fetch locations" };
+    throw new Error("Failed to fetch locations");
   }
 }
 
@@ -745,136 +755,86 @@ const updateLocationSchema = z.object({
  * Update Location (Safe Action)
  *
  * Updates location data with strict ownership verification
+ * Uses Enhanced Safe Action Context pattern
  */
 export const updateLocation = createSafeAction(
-  "updateLocation",
   updateLocationSchema,
-  async (input, user) => {
-    // Step 1: Get user's Google account
-    const googleAccount = await db
-      .select({ id: googleAccounts.id })
-      .from(googleAccounts)
-      .where(eq(googleAccounts.profileId, user.id))
-      .limit(1);
+  async (input, ctx) => {
+    const startTime = Date.now();
 
-    if (googleAccount.length === 0) {
-      throw new Error("No Google account connected. Please connect your account first.");
-    }
-
-    // Step 2: Verify user owns this location (ownership check)
-    const location = await db
-      .select({ id: locations.id, accountId: locations.accountId })
-      .from(locations)
-      .where(
-        and(
-          eq(locations.id, input.locationId),
-          eq(locations.accountId, googleAccount[0].id) // ✅ Ownership check
-        )
-      )
-      .limit(1);
-
-    if (location.length === 0) {
-      throw new Error("Location not found or you don't have permission to update it.");
-    }
-
-    // Step 3: Build update data
-    const updateData: Record<string, unknown> = {
-      phone: input.data.phone,
-      websiteUrl: input.data.websiteUrl,
-      regularHours: input.data.regularHours,
-      description: input.data.description,
-      socialProfiles: input.data.socialProfiles,
-      updatedAt: new Date(),
-    };
-
-    // Update sensitive fields if provided
-    if (input.data.title !== undefined) {
-      updateData.locationName = input.data.title;
-    }
-    if (input.data.primaryCategory !== undefined) {
-      updateData.primaryCategory = input.data.primaryCategory?.displayName || null;
-      updateData.primaryCategoryId = input.data.primaryCategory?.categoryId || null;
-    }
-    if (input.data.storefrontAddress !== undefined) {
-      updateData.address = input.data.storefrontAddress;
-    }
-
-    // Step 4: Update the location in DB
-    await db
-      .update(locations)
-      .set(updateData)
-      .where(eq(locations.id, input.locationId));
-
-    // Step 5: Revalidate paths
-    revalidatePath("/dashboard/locations");
-    revalidatePath(`/dashboard/locations/${input.locationId}`);
-    revalidatePath("/dashboard");
-
-    return {
-      success: true,
+    console.log("\n✏️ [Update Location] Starting", {
+      timestamp: new Date().toISOString(),
+      userId: ctx.user.id,
+      userEmail: ctx.user.email,
       locationId: input.locationId,
-      message: "Location updated successfully!",
-    };
+      requestId: ctx.requestId,
+    });
+
+    try {
+      // Step 1: Verify ownership using helper
+      if (!(await ctx.helpers.verifyLocationOwnership(input.locationId))) {
+        throw new Error("Location not found or you don't have permission to update it.");
+      }
+
+      // Step 2: Build update data
+      const updateData: Record<string, unknown> = {
+        phone: input.data.phone,
+        websiteUrl: input.data.websiteUrl,
+        regularHours: input.data.regularHours,
+        description: input.data.description,
+        socialProfiles: input.data.socialProfiles,
+        updatedAt: new Date(),
+      };
+
+      // Update sensitive fields if provided
+      if (input.data.title !== undefined) {
+        updateData.locationName = input.data.title;
+      }
+      if (input.data.primaryCategory !== undefined) {
+        updateData.primaryCategory = input.data.primaryCategory?.displayName || null;
+        updateData.primaryCategoryId = input.data.primaryCategory?.categoryId || null;
+      }
+      if (input.data.storefrontAddress !== undefined) {
+        updateData.address = input.data.storefrontAddress;
+      }
+
+      // Step 3: Update the location in DB using ctx.db
+      await ctx.db
+        .update(locations)
+        .set(updateData)
+        .where(eq(locations.id, input.locationId));
+
+      // Step 4: Revalidate paths
+      revalidatePath("/dashboard/locations");
+      revalidatePath(`/dashboard/locations/${input.locationId}`);
+      revalidatePath("/dashboard");
+
+      const duration = Date.now() - startTime;
+      console.log("✅ [Update Location] Success", {
+        userId: ctx.user.id,
+        locationId: input.locationId,
+        duration: `${duration}ms`,
+        requestId: ctx.requestId,
+      });
+
+      return {
+        success: true,
+        locationId: input.locationId,
+        message: "Location updated successfully!",
+      };
+    } catch (error) {
+      console.error("❌ [Update Location] Failed", {
+        userId: ctx.user.id,
+        locationId: input.locationId,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        requestId: ctx.requestId,
+      });
+      throw error;
+    }
   }
 );
 
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// LEGACY ACTIONS (Keep for backward compatibility)
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-/**
- * @deprecated Use updateLocation instead
- */
-interface UpdateLocationData {
-  phone?: string | null;
-  websiteUrl?: string | null;
-  regularHours?: {
-    periods?: Array<{
-      openDay?: string | null;
-      openTime?: { hours?: number; minutes?: number } | null;
-      closeDay?: string | null;
-      closeTime?: { hours?: number; minutes?: number } | null;
-    }> | null;
-  } | null;
-  description?: string | null;
-  socialProfiles?: {
-    facebook?: string | null;
-    instagram?: string | null;
-    linkedin?: string | null;
-    twitter?: string | null;
-    youtube?: string | null;
-    tiktok?: string | null;
-    pinterest?: string | null;
-  } | null;
-  title?: string | null;
-  primaryCategory?: {
-    displayName: string;
-    categoryId: string;
-  } | null;
-  storefrontAddress?: {
-    regionCode?: string;
-    languageCode?: string;
-    postalCode?: string;
-    administrativeArea?: string;
-    locality?: string;
-    addressLines?: string[];
-  } | null;
-}
-
-export async function updateLocationAction(
-  locationId: string,
-  data: UpdateLocationData
-): Promise<{ success: boolean; error?: string }> {
-  try {
-    const result = await updateLocation({ locationId, data });
-    return { success: true };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Failed to update location",
-    };
-  }
-}
 
 /**
  * Sync to Google Schema
@@ -887,57 +847,69 @@ const syncToGoogleSchema = z.object({
  * Sync Location to Google (Safe Action)
  *
  * Syncs local changes to Google Business Profile with ownership verification
+ * Uses Enhanced Safe Action Context pattern
  */
 export const syncLocationToGoogle = createSafeAction(
-  "syncLocationToGoogle",
   syncToGoogleSchema,
-  async (input, user) => {
-    // Step 1: Get user's Google account with tokens
-    const googleAccount = await db
-      .select()
-      .from(googleAccounts)
-      .where(eq(googleAccounts.profileId, user.id))
-      .limit(1);
+  async (input, ctx) => {
+    const startTime = Date.now();
 
-    if (googleAccount.length === 0) {
-      throw new Error("No Google account connected. Please connect your account first.");
-    }
+    console.log("\n🔄 [Sync Location to Google] Starting", {
+      timestamp: new Date().toISOString(),
+      userId: ctx.user.id,
+      userEmail: ctx.user.email,
+      locationId: input.locationId,
+      requestId: ctx.requestId,
+    });
 
-    const account = googleAccount[0];
-
-    // Step 2: Get the location data with ownership verification
-    const locationData = await db
-      .select()
-      .from(locations)
-      .where(
-        and(
-          eq(locations.id, input.locationId),
-          eq(locations.accountId, account.id) // ✅ Ownership check
-        )
-      )
-      .limit(1);
-
-    if (locationData.length === 0) {
-      throw new Error("Location not found or you don't have permission to sync it.");
-    }
-
-    const loc = locationData[0];
-
-    // Step 3: Get valid access token
-    let accessToken = account.accessToken;
-
-    if (account.refreshToken) {
-      const newToken = await refreshAccessToken(account.id, account.refreshToken);
-      if (newToken) {
-        accessToken = newToken;
+    try {
+      // Step 1: Verify ownership using helper
+      if (!(await ctx.helpers.verifyLocationOwnership(input.locationId))) {
+        throw new Error("Location not found or you don't have permission to sync it.");
       }
-    }
 
-    if (!accessToken) {
-      throw new Error("Invalid access token. Please reconnect your Google account.");
-    }
+      // Step 2: Get the location data using ctx.db
+      const locationData = await ctx.db
+        .select()
+        .from(locations)
+        .where(eq(locations.id, input.locationId))
+        .limit(1);
 
-    // Step 4: Build the update payload for Google API
+      if (locationData.length === 0) {
+        throw new Error("Location not found.");
+      }
+
+      const loc = locationData[0];
+
+      // Step 3: Get Google account with tokens for token refresh
+      // Ownership already verified, so we can safely use loc.accountId
+      const accountData = await ctx.db
+        .select()
+        .from(googleAccounts)
+        .where(eq(googleAccounts.id, loc.accountId))
+        .limit(1);
+
+      if (accountData.length === 0) {
+        throw new Error("Google account not found.");
+      }
+
+      const account = accountData[0];
+
+      // Step 4: Get valid access token
+      let accessToken = account.accessToken;
+
+      if (account.refreshToken) {
+        const newToken = await refreshAccessToken(account.id, account.refreshToken);
+        if (newToken) {
+          accessToken = newToken;
+        }
+      }
+
+      if (!accessToken) {
+        throw new Error("Invalid access token. Please reconnect your Google account.");
+      }
+
+      // Step 5: Build the update payload for Google API
     const updatePayload: Record<string, unknown> = {};
     const updateMaskFields: string[] = [];
 
@@ -1054,11 +1026,11 @@ export const syncLocationToGoogle = createSafeAction(
       updateMaskFields.push("categories.primaryCategory");
     }
 
-    if (updateMaskFields.length === 0) {
-      throw new Error("No changes to sync. Please make some updates first.");
-    }
+      if (updateMaskFields.length === 0) {
+        throw new Error("No changes to sync. Please make some updates first.");
+      }
 
-    // Step 5: Call Google API to update the location
+      // Step 6: Call Google API to update the location
     const googleLocationId = loc.googleLocationId;
     const apiUrl = `https://mybusinessbusinessinformation.googleapis.com/v1/${googleLocationId}?updateMask=${updateMaskFields.join(",")}`;
 
@@ -1079,38 +1051,41 @@ export const syncLocationToGoogle = createSafeAction(
       );
     }
 
-    // Step 6: Update last sync time
-    await db
-      .update(locations)
-      .set({ lastSyncAt: new Date() })
-      .where(eq(locations.id, input.locationId));
+      // Step 7: Update last sync time using ctx.db
+      await ctx.db
+        .update(locations)
+        .set({ lastSyncAt: new Date() })
+        .where(eq(locations.id, input.locationId));
 
-    // Step 7: Revalidate paths
-    revalidatePath("/dashboard/locations");
-    revalidatePath(`/dashboard/locations/${input.locationId}`);
+      // Step 8: Revalidate paths
+      revalidatePath("/dashboard/locations");
+      revalidatePath(`/dashboard/locations/${input.locationId}`);
 
-    return {
-      success: true,
-      locationId: input.locationId,
-      message: "Changes synced to Google successfully!",
-      syncedFields: updateMaskFields,
-    };
+      const duration = Date.now() - startTime;
+      console.log("✅ [Sync Location to Google] Success", {
+        userId: ctx.user.id,
+        locationId: input.locationId,
+        syncedFields: updateMaskFields,
+        duration: `${duration}ms`,
+        requestId: ctx.requestId,
+      });
+
+      return {
+        success: true,
+        locationId: input.locationId,
+        message: "Changes synced to Google successfully!",
+        syncedFields: updateMaskFields,
+      };
+    } catch (error) {
+      console.error("❌ [Sync Location to Google] Failed", {
+        userId: ctx.user.id,
+        locationId: input.locationId,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        requestId: ctx.requestId,
+      });
+      throw error;
+    }
   }
 );
 
-/**
- * @deprecated Use syncLocationToGoogle instead
- */
-export async function syncToGoogleAction(
-  locationId: string
-): Promise<{ success: boolean; error?: string }> {
-  try {
-    const result = await syncLocationToGoogle({ locationId });
-    return { success: true };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Failed to sync to Google",
-    };
-  }
-}

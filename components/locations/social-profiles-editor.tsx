@@ -18,7 +18,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { getLocationAttributesAction, updateLocationAttributesAction, type LocationAttribute } from "@/app/actions/attributes";
+import { getLocationAttributesAction, updateLocationAttributes, type LocationAttribute } from "@/app/actions/attributes";
+import { useServerAction } from "@/hooks/use-server-action";
 
 // Social platform configuration
 const SOCIAL_PLATFORMS = [

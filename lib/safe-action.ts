@@ -269,12 +269,15 @@ export const createEnhancedAction = createSafeAction;
  * This function creates an action that uses the Service Role client to bypass Row Level Security (RLS).
  * Use this only for admin operations or when you need to bypass RLS policies.
  * 
+ * **Important:** Requires `SUPABASE_SERVICE_ROLE_KEY` in your `.env.local` file.
+ * You can find this key in your Supabase project settings under API > Service Role Key.
+ * 
  * @example
  * ```typescript
  * export const adminAction = createServiceRoleAction(
  *   adminSchema,
  *   async (input, ctx) => {
- *     // This has access to service role client
+ *     // This has access to service role client (bypasses RLS)
  *     const { data } = await ctx.serviceSupabase
  *       .from("restricted_table")
  *       .select("*");
@@ -283,6 +286,8 @@ export const createEnhancedAction = createSafeAction;
  *   }
  * );
  * ```
+ * 
+ * @throws {Error} If SUPABASE_SERVICE_ROLE_KEY is not defined in environment variables
  */
 export function createServiceRoleAction<
   TInput extends z.ZodTypeAny,
@@ -296,18 +301,18 @@ export function createServiceRoleAction<
     }
   ) => Promise<TOutput>
 ) {
-  // نعيد استخدام المنطق الأساسي (التحقق من المستخدم + Zod)
+  // Reuse the base Safe Action logic (user auth + Zod validation)
   return createSafeAction(schema, async (data, ctx) => {
-    // 1. إنشاء عميل Supabase بصلاحيات الأدمن (Service Role)
+    // 1. Create Supabase client with Service Role permissions (bypasses RLS)
     const serviceSupabase = createServiceRoleClient();
 
-    // 2. دمج العميل الجديد في السياق (Context)
+    // 2. Merge the service role client into the context
     const enhancedCtx = {
       ...ctx,
       serviceSupabase,
     };
 
-    // 3. تنفيذ الدالة بالصلاحيات الجديدة
+    // 3. Execute the handler with enhanced context (includes serviceSupabase)
     return handler(data, enhancedCtx);
   });
 }
