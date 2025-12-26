@@ -195,9 +195,8 @@ const syncLocationsSchema = z.object({});
 
 // Internal function - not exported anymore (use global sync button instead)
 const syncLocationsAction = createSafeAction(
-  "syncLocations",
   syncLocationsSchema,
-  async (input, ctx) => {
+  async (_input, ctx) => {
     const startTime = Date.now();
 
     console.log("\n🔄 [Sync Locations] Starting", {
@@ -1144,4 +1143,3 @@ export const syncLocationToGoogle = createSafeAction(
     }
   }
 );
-

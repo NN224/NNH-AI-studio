@@ -67,6 +67,16 @@ interface ListLocationsResponse {
  * 2. Upsert locations to database
  * 3. Fan-out: Dispatch review sync for each location
  */
+type AccountRecord = {
+  id: string;
+  googleAccountId: string;
+  email: string;
+  accessToken: string;
+  refreshToken: string;
+  tokenExpiresAt: Date | null;
+  status: "connected" | "disconnected" | "expired";
+};
+
 export const syncLocations = inngest.createFunction(
   {
     id: "sync-locations",
@@ -92,7 +102,7 @@ export const syncLocations = inngest.createFunction(
         .select({
           id: googleAccounts.id,
           googleAccountId: googleAccounts.googleAccountId,
-          email: googleAccounts.email,
+          googleEmail: googleAccounts.googleEmail,
           accessToken: googleAccounts.accessToken,
           refreshToken: googleAccounts.refreshToken,
           tokenExpiresAt: googleAccounts.tokenExpiresAt,
@@ -110,8 +120,18 @@ export const syncLocations = inngest.createFunction(
         throw new Error(`Account is not connected: ${accountId}`);
       }
 
-      return result[0];
-    });
+      const [record] = result;
+
+      return {
+        id: record.id,
+        googleAccountId: record.googleAccountId,
+        email: record.googleEmail,
+        accessToken: record.accessToken,
+        refreshToken: record.refreshToken,
+        tokenExpiresAt: record.tokenExpiresAt,
+        status: record.status,
+      } as AccountRecord;
+    }) as AccountRecord;
 
     // Step 2: Get valid access token
     const accessToken = await step.run("get-valid-token", async () => {

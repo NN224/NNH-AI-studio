@@ -40,15 +40,20 @@ const CLOSE_TIME_OPTIONS = [
   { value: { hours: 24, minutes: 0 }, label: "24:00" },
 ];
 
+interface DayTime {
+  hours?: number;
+  minutes?: number;
+}
+
 interface TimePeriod {
-  openDay: string;
-  openTime: { hours: number; minutes: number };
-  closeDay: string;
-  closeTime: { hours: number; minutes: number };
+  openDay?: string | null;
+  openTime?: DayTime | null;
+  closeDay?: string | null;
+  closeTime?: DayTime | null;
 }
 
 interface RegularHours {
-  periods?: TimePeriod[];
+  periods?: TimePeriod[] | null;
 }
 
 interface DaySchedule {
@@ -66,7 +71,7 @@ interface HoursEditorProps {
 }
 
 // Convert periods array to day-based schedule
-function periodsToSchedule(periods?: TimePeriod[]): Record<string, DaySchedule> {
+function periodsToSchedule(periods?: TimePeriod[] | null): Record<string, DaySchedule> {
   const schedule: Record<string, DaySchedule> = {};
   
   // Initialize all days as closed
@@ -136,13 +141,17 @@ function TimeSelect({
   options,
   disabled,
 }: {
-  value: { hours: number; minutes: number } | undefined | null;
+  value: DayTime | undefined | null;
   onChange: (value: { hours: number; minutes: number }) => void;
   options: typeof TIME_OPTIONS;
   disabled?: boolean;
 }) {
-  // Ensure we have a valid value
-  const safeValue = value && typeof value.hours === 'number' && typeof value.minutes === 'number'
+  const isCompleteTime = (
+    candidate: DayTime | undefined | null
+  ): candidate is { hours: number; minutes: number } =>
+    typeof candidate?.hours === "number" && typeof candidate.minutes === "number";
+
+  const safeValue = isCompleteTime(value)
     ? value
     : { hours: 9, minutes: 0 };
   

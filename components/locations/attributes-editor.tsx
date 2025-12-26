@@ -144,11 +144,11 @@ export function AttributesEditor({
       const result = await executeFetch({ locationId, categoryId, regionCode });
       console.log("Attributes result:", result);
 
-      if (result?.success && result?.groups) {
-        setGroups(result.groups);
+      if (result?.success && result.data?.groups) {
+        setGroups(result.data.groups);
         // Expand first group by default
-        if (result.groups.length > 0) {
-          setExpandedGroups(new Set([result.groups[0].groupName]));
+        if (result.data.groups.length > 0) {
+          setExpandedGroups(new Set([result.data.groups[0].groupName]));
         }
       }
     }
@@ -242,15 +242,20 @@ export function AttributesEditor({
   const handleSave = async () => {
     if (modifiedAttributes.size === 0) return;
 
-    const attributes = Array.from(modifiedAttributes.values());
+    const attributes = Array.from(modifiedAttributes.values()).map((attr) => ({
+      ...attr,
+      values: attr.values?.map((val) =>
+        typeof val === "boolean" ? (val ? "true" : "false") : val
+      ),
+    }));
     const result = await executeUpdate({ locationId, attributes });
 
     if (result?.success) {
       setModifiedAttributes(new Map());
       // Reload attributes to show updated values
       const reloadResult = await executeFetch({ locationId, categoryId: categoryId!, regionCode });
-      if (reloadResult?.success && reloadResult?.groups) {
-        setGroups(reloadResult.groups);
+      if (reloadResult?.success && reloadResult.data?.groups) {
+        setGroups(reloadResult.data.groups);
       }
     }
   };

@@ -290,6 +290,8 @@ export const batchUpdateLocations = createSafeAction(
  */
 const createLocationSchema = z
   .object({
+    accountId: z.string().uuid("Account ID is required"),
+    googleLocationId: z.string().min(1, "Google location ID is required"),
     locationName: z.string().min(1).max(100),
     address: z.object({
       street: z.string().min(1),
@@ -315,6 +317,8 @@ export const createLocation = createSafeAction(
     const newLocation = await db
       .insert(locations)
       .values({
+        accountId: input.accountId,
+        googleLocationId: input.googleLocationId,
         locationName: input.locationName,
         address: input.address as {
           street: string;

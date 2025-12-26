@@ -52,26 +52,26 @@ const autoReplySettingsSchema = z.object({
   rules: z.object({
     fiveStar: z.object({
       action: z.enum(["auto", "manual"]),
-      tone: z.enum(["friendly", "grateful"]),
-      delay: z.enum(["immediate", "1h"]),
+      tone: z.enum(["friendly", "grateful", "professional"]),
+      delay: z.enum(["immediate", "1h", "24h"]),
     }),
     fourStar: z.object({
       action: z.enum(["auto", "manual"]),
-      tone: z.enum(["professional"]),
-      delay: z.enum(["1h", "6h"]),
+      tone: z.enum(["professional", "friendly", "grateful"]),
+      delay: z.enum(["immediate", "1h", "6h", "24h"]),
     }),
     threeStar: z.object({
-      action: z.literal("manual"),
+      action: z.enum(["auto", "manual"]),
       notify: z.boolean(),
     }),
     negative: z.object({
-      action: z.literal("manual"),
+      action: z.enum(["auto", "manual"]),
       notifyEmail: z.boolean(),
     }),
   }),
 });
 
-type AutoReplySettingsFormValues = z.infer<typeof autoReplySettingsSchema>;
+export type AutoReplySettingsFormValues = z.infer<typeof autoReplySettingsSchema>;
 
 interface AutoReplySettingsProps {
   open: boolean;

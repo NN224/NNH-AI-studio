@@ -39,21 +39,22 @@ export interface LocationSettings {
     rules: {
       fiveStar: {
         action: "auto" | "manual";
-        tone: "friendly" | "grateful";
-        delay: "immediate" | "1h";
+        tone?: "friendly" | "grateful" | "professional";
+        delay?: "immediate" | "1h" | "24h";
       };
       fourStar: {
         action: "auto" | "manual";
-        tone: "professional";
-        delay: "1h" | "6h";
+        tone?: "professional" | "friendly" | "grateful";
+        delay?: "immediate" | "1h" | "6h" | "24h";
       };
       threeStar: {
-        action: "manual";
-        notify: boolean;
+        action: "auto" | "manual";
+        notify?: boolean;
       };
       negative: {
-        action: "manual";
+        action: "auto" | "manual";
         notifyEmail: boolean;
+        notify?: boolean;
       };
     };
   };
@@ -124,6 +125,7 @@ export const locations = pgTable("locations", {
   settings: jsonb("settings").$type<LocationSettings>(),
   isSyncing: boolean("is_syncing").default(false),
   lastSyncAt: timestamp("last_sync_at"),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (table) => {
   return {

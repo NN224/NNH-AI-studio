@@ -368,12 +368,12 @@ export default function BusinessInfoPage() {
         ...prev,
         phone: data.phone || null,
         websiteUrl: data.websiteUrl || null,
-        regularHours: data.regularHours,
+        regularHours: data.regularHours ?? prev.regularHours ?? null,
         description: data.description || null,
         socialProfiles: data.socialProfiles || null,
         locationName: data.title || prev.locationName,
         primaryCategory: data.primaryCategory?.displayName || prev.primaryCategory,
-        address: data.storefrontAddress || prev.address,
+        address: data.storefrontAddress || prev.address || null,
       } : null);
       form.reset(data);
     }
@@ -1191,8 +1191,8 @@ export default function BusinessInfoPage() {
                         <FormItem>
                           <FormControl>
                             <HoursEditor
-                              value={field.value}
-                              onChange={field.onChange}
+                              value={field.value ?? null}
+                              onChange={(value) => field.onChange(value)}
                             />
                           </FormControl>
                           <FormMessage />

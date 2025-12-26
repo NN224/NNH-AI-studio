@@ -98,7 +98,7 @@ export function getAutoReplyRule(
 ): {
   action: "auto" | "manual";
   tone?: "friendly" | "grateful" | "professional";
-  delay?: "immediate" | "1h" | "6h";
+  delay?: "immediate" | "1h" | "6h" | "24h";
   notify?: boolean;
   notifyEmail?: boolean;
 } | null {
@@ -144,7 +144,7 @@ export function getAutoReplyRule(
  * Convert delay string to milliseconds for step.sleep
  */
 export function getDelayInMs(
-  delay: "immediate" | "1h" | "6h" | undefined
+  delay: "immediate" | "1h" | "6h" | "24h" | undefined
 ): number {
   if (!delay || delay === "immediate") {
     return 0;
@@ -158,6 +158,10 @@ export function getDelayInMs(
     return 6 * 60 * 60 * 1000; // 6 hours
   }
 
+  if (delay === "24h") {
+    return 24 * 60 * 60 * 1000; // 24 hours
+  }
+
   return 0;
 }
 
@@ -165,7 +169,7 @@ export function getDelayInMs(
  * Convert delay to Inngest sleep duration string
  */
 export function getDelayDuration(
-  delay: "immediate" | "1h" | "6h" | undefined
+  delay: "immediate" | "1h" | "6h" | "24h" | undefined
 ): string {
   if (!delay || delay === "immediate") {
     return "0s";
@@ -177,6 +181,10 @@ export function getDelayDuration(
 
   if (delay === "6h") {
     return "6h";
+  }
+
+  if (delay === "24h") {
+    return "24h";
   }
 
   return "0s";

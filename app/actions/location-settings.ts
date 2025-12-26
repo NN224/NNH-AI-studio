@@ -1,13 +1,11 @@
 // app/actions/location-settings.ts
 "use server";
 
-import { eq, and } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { db } from "@/lib/db";
 import {
   locations,
-  googleAccounts,
   type LocationSettings,
 } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
@@ -59,34 +57,20 @@ const getLocationSettingsSchema = z.object({
 });
 
 export const getLocationSettings = createSafeAction(
-  "getLocationSettings",
   getLocationSettingsSchema,
-  async (input, user) => {
-    // Step 1: Get user's Google account
-    const googleAccount = await db
-      .select({ id: googleAccounts.id })
-      .from(googleAccounts)
-      .where(eq(googleAccounts.profileId, user.id))
-      .limit(1);
-
-    if (googleAccount.length === 0) {
-      throw new Error("No Google account connected. Please connect your account first.");
+  async (input, ctx) => {
+    if (!(await ctx.helpers.verifyLocationOwnership(input.locationId))) {
+      throw new Error("Location not found or you don't have permission to access it.");
     }
 
-    // Step 2: Get location with ownership verification
-    const location = await db
+    const location = await ctx.db
       .select({
         id: locations.id,
         settings: locations.settings,
         locationName: locations.locationName,
       })
       .from(locations)
-      .where(
-        and(
-          eq(locations.id, input.locationId),
-          eq(locations.accountId, googleAccount[0].id) // ✅ Ownership check
-        )
-      )
+      .where(eq(locations.id, input.locationId))
       .limit(1);
 
     if (location.length === 0) {
@@ -121,7 +105,7 @@ const saveLocationSettingsSchema = z.object({
         fourStar: z.object({
           action: z.enum(["auto", "manual"]),
           tone: z.enum(["grateful", "professional", "friendly"]).optional(),
-          delay: z.enum(["immediate", "1h", "24h"]).optional(),
+          delay: z.enum(["immediate", "1h", "6h", "24h"]).optional(),
         }),
         threeStar: z.object({
           action: z.enum(["auto", "manual"]),
@@ -129,7 +113,7 @@ const saveLocationSettingsSchema = z.object({
         }),
         negative: z.object({
           action: z.enum(["auto", "manual"]),
-          notifyEmail: z.boolean().optional(),
+          notifyEmail: z.boolean(),
         }),
       }),
     }),
@@ -137,30 +121,16 @@ const saveLocationSettingsSchema = z.object({
 });
 
 export const saveLocationSettings = createSafeAction(
-  "saveLocationSettings",
   saveLocationSettingsSchema,
-  async (input, user) => {
-    // Step 1: Get user's Google account
-    const googleAccount = await db
-      .select({ id: googleAccounts.id })
-      .from(googleAccounts)
-      .where(eq(googleAccounts.profileId, user.id))
-      .limit(1);
-
-    if (googleAccount.length === 0) {
-      throw new Error("No Google account connected.");
+  async (input, ctx) => {
+    if (!(await ctx.helpers.verifyLocationOwnership(input.locationId))) {
+      throw new Error("Location not found or you don't have permission to modify it.");
     }
 
-    // Step 2: Verify ownership before updating
-    const location = await db
+    const location = await ctx.db
       .select({ id: locations.id, locationName: locations.locationName })
       .from(locations)
-      .where(
-        and(
-          eq(locations.id, input.locationId),
-          eq(locations.accountId, googleAccount[0].id) // ✅ Ownership check
-        )
-      )
+      .where(eq(locations.id, input.locationId))
       .limit(1);
 
     if (location.length === 0) {
@@ -168,7 +138,7 @@ export const saveLocationSettings = createSafeAction(
     }
 
     // Step 3: Update settings
-    await db
+    await ctx.db
       .update(locations)
       .set({
         settings: input.settings,
@@ -201,25 +171,23 @@ const toggleAutoReplySchema = z.object({
 });
 
 export const toggleAutoReply = createSafeAction(
-  "toggleAutoReply",
   toggleAutoReplySchema,
-  async (input, user) => {
-    // Step 1: Get current settings (includes ownership verification)
-    const currentResult = await getLocationSettings(
-      { locationId: input.locationId }
-    );
+  async (input) => {
+    const currentResult = await getLocationSettings({ locationId: input.locationId });
 
-    // Step 2: Update only the enabled flag
+    if (!currentResult.success || !currentResult.data) {
+      throw new Error(currentResult.error || "Failed to load current settings");
+    }
+
     const updatedSettings: LocationSettings = {
-      ...currentResult.settings,
+      ...currentResult.data.settings,
       autoReply: {
-        ...currentResult.settings.autoReply,
+        ...currentResult.data.settings.autoReply,
         enabled: input.enabled,
       },
     };
 
-    // Step 3: Save updated settings (includes ownership verification)
-    const saveResult = await saveLocationSettings({
+    await saveLocationSettings({
       locationId: input.locationId,
       settings: updatedSettings,
     });
@@ -245,9 +213,12 @@ export const toggleAutoReply = createSafeAction(
 export async function getLocationSettingsAction(locationId: string) {
   try {
     const result = await getLocationSettings({ locationId });
+    if (!result.success || !result.data) {
+      throw new Error(result.error || "Failed to load settings");
+    }
     return {
       success: true,
-      settings: result.settings,
+      settings: result.data.settings,
     };
   } catch (error) {
     return {
@@ -266,9 +237,12 @@ export async function saveLocationSettingsAction(
 ) {
   try {
     const result = await saveLocationSettings({ locationId, settings });
+    if (!result.success || !result.data) {
+      throw new Error(result.error || "Failed to save settings");
+    }
     return {
       success: true,
-      settings: result.settings,
+      settings: result.data.settings,
     };
   } catch (error) {
     return {

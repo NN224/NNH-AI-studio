@@ -7,6 +7,7 @@ import { z } from "zod";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { createBrowserClient } from "@supabase/ssr";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Chrome, Mail, Lock, ArrowRight, Eye, EyeOff, User, Check } from "lucide-react";
@@ -40,6 +41,7 @@ const signupSchema = z
 
 type LoginFormData = z.infer<typeof loginSchema>;
 type SignupFormData = z.infer<typeof signupSchema>;
+type RouterInstance = ReturnType<typeof useRouter>;
 
 export function LoginForm({ defaultTab = "signin" }: { defaultTab?: "signin" | "signup" }) {
   const [activeTab, setActiveTab] = useState<"signin" | "signup">(defaultTab);
@@ -77,6 +79,7 @@ export function LoginForm({ defaultTab = "signin" }: { defaultTab?: "signin" | "
             setShowSuccess={setShowSuccess}
             router={router}
             supabase={supabase}
+            onSwitchToSignup={() => setActiveTab("signup")}
           />
         ) : signupSuccess ? (
           <SignUpSuccess key="signup-success" />
@@ -85,6 +88,7 @@ export function LoginForm({ defaultTab = "signin" }: { defaultTab?: "signin" | "
             key="signup" 
             setSignupSuccess={setSignupSuccess}
             supabase={supabase}
+            onSwitchToSignin={() => setActiveTab("signin")}
           />
         )}
       </AnimatePresence>
@@ -110,11 +114,13 @@ export function LoginForm({ defaultTab = "signin" }: { defaultTab?: "signin" | "
 function SignInForm({ 
   setShowSuccess, 
   router,
-  supabase
+  supabase,
+  onSwitchToSignup,
 }: { 
   setShowSuccess: (show: boolean) => void;
-  router: any;
-  supabase: any;
+  router: RouterInstance;
+  supabase: SupabaseClient;
+  onSwitchToSignup: () => void;
 }) {
   const [showPassword, setShowPassword] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
@@ -295,7 +301,7 @@ function SignInForm({
       <p className="text-center text-sm text-zinc-400">
         Don't have an account?{" "}
         <button
-          onClick={() => setActiveTab("signup")}
+          onClick={onSwitchToSignup}
           className="font-medium text-primary hover:text-primary/80 transition-colors"
         >
           Sign up
@@ -308,10 +314,12 @@ function SignInForm({
 // Sign Up Form Component
 function SignUpForm({ 
   setSignupSuccess,
-  supabase
+  supabase,
+  onSwitchToSignin,
 }: { 
   setSignupSuccess: (success: boolean) => void;
-  supabase: any;
+  supabase: SupabaseClient;
+  onSwitchToSignin: () => void;
 }) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -556,7 +564,7 @@ function SignUpForm({
       <p className="text-center text-sm text-zinc-400">
         Already have an account?{" "}
         <button
-          onClick={() => setActiveTab("signin")}
+          onClick={onSwitchToSignin}
           className="font-medium text-primary hover:text-primary/80 transition-colors"
         >
           Sign in

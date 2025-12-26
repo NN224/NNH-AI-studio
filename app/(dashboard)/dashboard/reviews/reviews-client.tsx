@@ -13,7 +13,10 @@ import { ReviewStats } from "@/components/reviews/review-stats";
 import { ReviewFilters } from "@/components/reviews/review-filters";
 import { ReviewCardNew } from "@/components/reviews/review-card-new";
 import { ReviewPagination } from "@/components/reviews/review-pagination";
-import { AutoReplySettings } from "@/components/reviews/auto-reply-settings";
+import {
+  AutoReplySettings,
+  type AutoReplySettingsFormValues,
+} from "@/components/reviews/auto-reply-settings";
 import { AIReplyDialog } from "@/components/reviews/ai-reply-dialog";
 import { toast } from "sonner";
 import type { PaginatedReviewsResult } from "@/app/actions/reviews";
@@ -40,7 +43,7 @@ interface ReviewsClientProps {
 }
 
 // Default settings when no location is selected or no settings exist
-const defaultAutoReplySettings = {
+const defaultAutoReplySettings: AutoReplySettingsFormValues = {
   enabled: false,
   rules: {
     fiveStar: {
@@ -62,6 +65,36 @@ const defaultAutoReplySettings = {
       notifyEmail: true,
     },
   },
+};
+
+const normalizeAutoReplySettings = (
+  settings?: LocationSettings | null
+): AutoReplySettingsFormValues => {
+  const source = settings?.autoReply;
+
+  return {
+    enabled: source?.enabled ?? defaultAutoReplySettings.enabled,
+    rules: {
+      fiveStar: {
+        action: source?.rules.fiveStar.action ?? defaultAutoReplySettings.rules.fiveStar.action,
+        tone: source?.rules.fiveStar.tone ?? defaultAutoReplySettings.rules.fiveStar.tone,
+        delay: source?.rules.fiveStar.delay ?? defaultAutoReplySettings.rules.fiveStar.delay,
+      },
+      fourStar: {
+        action: source?.rules.fourStar.action ?? defaultAutoReplySettings.rules.fourStar.action,
+        tone: source?.rules.fourStar.tone ?? defaultAutoReplySettings.rules.fourStar.tone,
+        delay: source?.rules.fourStar.delay ?? defaultAutoReplySettings.rules.fourStar.delay,
+      },
+      threeStar: {
+        action: source?.rules.threeStar.action ?? defaultAutoReplySettings.rules.threeStar.action,
+        notify: source?.rules.threeStar.notify ?? defaultAutoReplySettings.rules.threeStar.notify,
+      },
+      negative: {
+        action: source?.rules.negative.action ?? defaultAutoReplySettings.rules.negative.action,
+        notifyEmail: source?.rules.negative.notifyEmail ?? defaultAutoReplySettings.rules.negative.notifyEmail,
+      },
+    },
+  };
 };
 
 export function ReviewsClient({
@@ -93,8 +126,8 @@ export function ReviewsClient({
   } | null>(null);
 
   // Auto-reply settings - initialized from server or default
-  const [autoReplySettings, setAutoReplySettings] = useState(
-    initialSettings?.autoReply ?? defaultAutoReplySettings
+  const [autoReplySettings, setAutoReplySettings] = useState<AutoReplySettingsFormValues>(
+    normalizeAutoReplySettings(initialSettings)
   );
 
   // Track the location we loaded settings for to avoid re-fetching
@@ -119,7 +152,7 @@ export function ReviewsClient({
       try {
         const result = await getLocationSettingsAction(selectedLocation);
         if (result.success && result.settings) {
-          setAutoReplySettings(result.settings.autoReply);
+          setAutoReplySettings(normalizeAutoReplySettings(result.settings));
         } else {
           setAutoReplySettings(defaultAutoReplySettings);
         }
@@ -219,7 +252,7 @@ export function ReviewsClient({
     }
   };
 
-  const handleSaveSettings = async (settings: typeof autoReplySettings) => {
+  const handleSaveSettings = async (settings: AutoReplySettingsFormValues) => {
     if (selectedLocation === "all") {
       toast.error("Please select a specific location to save settings");
       return;

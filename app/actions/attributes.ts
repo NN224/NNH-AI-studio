@@ -26,7 +26,7 @@ export interface AttributeMetadata {
 export interface LocationAttribute {
   name: string; // e.g., "locations/123/attributes/has_wifi"
   valueType: "BOOL" | "ENUM" | "REPEATED_ENUM" | "URL";
-  values?: string[];
+  values?: Array<string | boolean>;
   repeatedEnumValue?: {
     setValues?: string[];
     unsetValues?: string[];
@@ -375,54 +375,32 @@ const getGroupedAttributesSchema = z.object({
  * Fetches available attributes for a category and combines with location's current values
  */
 export const getGroupedAttributes = createSafeAction(
-  "getGroupedAttributes",
   getGroupedAttributesSchema,
-  async (input, user) => {
-    // Step 1: Get user's Google account
-    const googleAccount = await db
-      .select({
-        id: googleAccounts.id,
-        accessToken: googleAccounts.accessToken,
-        refreshToken: googleAccounts.refreshToken,
-        tokenExpiresAt: googleAccounts.tokenExpiresAt,
-      })
-      .from(googleAccounts)
-      .where(eq(googleAccounts.profileId, user.id))
-      .limit(1);
+  async (input, ctx) => {
+    console.log("\n📋 [Get Grouped Attributes] Starting", {
+      timestamp: new Date().toISOString(),
+      userId: ctx.user.id,
+      locationId: input.locationId,
+      categoryId: input.categoryId,
+      regionCode: input.regionCode,
+      requestId: ctx.requestId,
+    });
 
-    if (googleAccount.length === 0) {
-      throw new Error("No Google account connected. Please connect your account first.");
-    }
-
-    const account = googleAccount[0];
-
-    // Step 2: Verify location ownership
-    const locationData = await db
-      .select({
-        id: locations.id,
-        googleLocationId: locations.googleLocationId,
-        accountId: locations.accountId,
-      })
-      .from(locations)
-      .where(
-        and(
-          eq(locations.id, input.locationId),
-          eq(locations.accountId, account.id) // ✅ Ownership check
-        )
-      )
-      .limit(1);
-
-    if (locationData.length === 0) {
+    // Ensure user owns the location before proceeding
+    if (!(await ctx.helpers.verifyLocationOwnership(input.locationId))) {
       throw new Error("Location not found or you don't have permission to access it.");
     }
 
-    // Step 3: Fetch both available attributes and location attributes in parallel
+    // Fetch both available attributes and current location attributes in parallel
     const [availableResult, locationResult] = await Promise.all([
-      getAvailableAttributesAction(input.categoryId, input.regionCode),
-      getLocationAttributesAction(input.locationId),
+      getAvailableAttributesAction({
+        categoryId: input.categoryId,
+        regionCode: input.regionCode,
+      }),
+      getLocationAttributesAction({ locationId: input.locationId }),
     ]);
 
-    if (!availableResult.success || !availableResult.attributes) {
+    if (!availableResult.success || !availableResult.data?.attributes) {
       throw new Error(availableResult.error || "Failed to fetch available attributes");
     }
 
@@ -430,10 +408,10 @@ export const getGroupedAttributes = createSafeAction(
       throw new Error(locationResult.error || "Failed to fetch location attributes");
     }
 
-    const availableAttributes = availableResult.attributes;
-    const locationAttributes = locationResult.attributes || [];
+    const availableAttributes = availableResult.data.attributes;
+    const locationAttributes = locationResult.data?.attributes || [];
 
-    // Step 4: Create a map of location attributes by ID
+    // Create a map of location attributes by ID
     const locationAttrMap = new Map<string, LocationAttribute>();
     for (const attr of locationAttributes) {
       let attrId = attr.name;
@@ -446,13 +424,6 @@ export const getGroupedAttributes = createSafeAction(
       locationAttrMap.set(attrId, attr);
     }
 
-    console.log("=== ATTRIBUTE MATCHING DEBUG ===");
-    console.log("Location attributes count:", locationAttributes.length);
-    console.log("Location attr map keys (first 5):", Array.from(locationAttrMap.keys()).slice(0, 5));
-    console.log("Available attributes count:", availableAttributes.length);
-    console.log("Available attr IDs (first 5):", availableAttributes.slice(0, 5).map(a => a.attributeId));
-
-    // Step 5: Group attributes by groupDisplayName
     const groupsMap = new Map<string, AttributeGroup>();
 
     for (const metadata of availableAttributes) {
@@ -467,26 +438,21 @@ export const getGroupedAttributes = createSafeAction(
         });
       }
 
-      const group = groupsMap.get(groupName)!;
-      const matchedValue = locationAttrMap.get(metadata.attributeId);
-      if (matchedValue) {
-        console.log("MATCHED:", metadata.attributeId);
-      }
+      const group = groupsMap.get(groupName);
+      if (!group) continue;
+
+      const matchedValue = locationAttrMap.get(metadata.attributeId) || null;
       group.attributes.push({
         metadata,
-        value: matchedValue || null,
+        value: matchedValue,
       });
     }
 
-    // Step 6: Convert map to array and sort
-    const groups = Array.from(groupsMap.values()).sort((a, b) =>
-      a.groupName.localeCompare(b.groupName)
+    const groups = Array.from(groupsMap.values()).sort(
+      (a: AttributeGroup, b: AttributeGroup) => a.groupName.localeCompare(b.groupName)
     );
 
-    return {
-      success: true,
-      groups,
-    };
+    return { groups };
   }
 );
 
@@ -538,11 +504,9 @@ const updateLocationAttributesSchema = z.object({
  * Updates location attributes on Google Business Profile with ownership verification
  */
 export const updateLocationAttributes = createSafeAction(
-  "updateLocationAttributes",
   updateLocationAttributesSchema,
-  async (input, user) => {
-    // Step 1: Get user's Google account
-    const googleAccount = await db
+  async (input, ctx) => {
+    const googleAccount = await ctx.db
       .select({
         id: googleAccounts.id,
         accessToken: googleAccounts.accessToken,
@@ -550,7 +514,7 @@ export const updateLocationAttributes = createSafeAction(
         tokenExpiresAt: googleAccounts.tokenExpiresAt,
       })
       .from(googleAccounts)
-      .where(eq(googleAccounts.profileId, user.id))
+      .where(eq(googleAccounts.profileId, ctx.user.id))
       .limit(1);
 
     if (googleAccount.length === 0) {
@@ -560,7 +524,7 @@ export const updateLocationAttributes = createSafeAction(
     const account = googleAccount[0];
 
     // Step 2: Verify location ownership and get Google location ID
-    const locationData = await db
+    const locationData = await ctx.db
       .select({
         googleLocationId: locations.googleLocationId,
         accountId: locations.accountId,
@@ -626,5 +590,3 @@ export const updateLocationAttributes = createSafeAction(
     };
   }
 );
-
-

@@ -13,22 +13,26 @@ import {
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 
-interface Location {
+export interface BusinessInfoLocation {
   id: string;
   locationName: string;
   primaryCategory: string | null;
   address: {
-    locality?: string;
-    administrativeArea?: string;
+    addressLines?: string[] | null;
+    locality?: string | null;
+    administrativeArea?: string | null;
+    postalCode?: string | null;
+    regionCode?: string | null;
   } | null;
   metadata?: {
-    logoUrl?: string;
+    logoUrl?: string | null;
   } | null;
   averageRating?: number | null;
+  websiteUrl?: string | null;
 }
 
 interface BusinessInfoLocationSelectorProps {
-  locations: Location[];
+  locations: BusinessInfoLocation[];
   error?: string | null;
 }
 

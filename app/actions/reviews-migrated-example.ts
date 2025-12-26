@@ -4,14 +4,13 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { createEnhancedAction } from "@/lib/safe-action";
-import { eq, and } from "drizzle-orm";
-import { reviews, locations } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
+import { reviews, locations, googleAccounts } from "@/lib/db/schema";
 import {
   createMyBusinessClient,
   isRateLimitError,
   type GoogleReview
 } from "@/lib/google/api-client";
-import { getOAuth2Client } from "@/lib/google/auth";
 
 /**
  * Example: Migrating the Review Reply Action to Safe Action Factory
@@ -93,7 +92,7 @@ export const replyToReview = createEnhancedAction(
         id: reviews.id,
         googleReviewId: reviews.googleReviewId,
         locationId: reviews.locationId,
-        reviewer: reviews.reviewer,
+        reviewerName: reviews.reviewerName,
         starRating: reviews.starRating,
         comment: reviews.comment,
         reply: reviews.reply,
@@ -139,17 +138,11 @@ export const replyToReview = createEnhancedAction(
     }
 
     // 5. Initialize Google API client
-    const oauth2Client = getOAuth2Client();
-    oauth2Client.setCredentials({
-      access_token: googleAccount[0].accessToken,
-      refresh_token: googleAccount[0].refreshToken,
-    });
-
-    const mybusiness = createMyBusinessClient(oauth2Client);
+    const mybusiness = createMyBusinessClient(googleAccount[0].accessToken);
 
     // 6. Send reply to Google with rate limit handling
     try {
-      const response = await mybusiness.accounts.locations.reviews.reply({
+      await mybusiness.accounts.locations.reviews.updateReply({
         name: `${review[0].location.googleLocationId}/reviews/${review[0].googleReviewId}`,
         requestBody: {
           comment: input.replyText,
@@ -161,8 +154,7 @@ export const replyToReview = createEnhancedAction(
         .update(reviews)
         .set({
           reply: input.replyText,
-          repliedAt: new Date(),
-          updatedAt: new Date(),
+          isReplied: true,
         })
         .where(eq(reviews.id, input.reviewId));
 
@@ -179,8 +171,7 @@ export const replyToReview = createEnhancedAction(
       return {
         reviewId: input.reviewId,
         reply: input.replyText,
-        repliedAt: new Date(),
-        reviewer: review[0].reviewer,
+        reviewer: review[0].reviewerName,
         locationName: review[0].location.locationName,
       };
     } catch (error) {
@@ -191,7 +182,11 @@ export const replyToReview = createEnhancedAction(
         );
       }
 
-      if (error?.response?.status === 403) {
+      const errorResponse =
+        error && typeof error === "object" && "response" in error
+          ? (error as { response?: { status?: number } }).response
+          : undefined;
+      if (errorResponse?.status === 403) {
         throw new Error(
           "Permission denied. Please reconnect your Google Business Profile account."
         );
@@ -289,7 +284,10 @@ export const updateAutoReplySettings = createEnhancedAction(
         updatedAt: new Date(),
       })
       .where(eq(locations.id, input.locationId))
-      .returning();
+      .returning({
+        id: locations.id,
+        accountId: locations.accountId,
+      });
 
     if (result.length === 0) {
       throw new Error("Failed to update settings");
@@ -297,9 +295,9 @@ export const updateAutoReplySettings = createEnhancedAction(
 
     // If auto-reply is enabled, trigger a check for pending reviews
     if (input.settings.enabled) {
-      await ctx.helpers.triggerEvent("app/check.pending_reviews", {
+      await ctx.helpers.triggerEvent("app/sync.location_reviews", {
         locationId: input.locationId,
-        userId: ctx.user.id,
+        accountId: result[0].accountId,
       });
     }
 
@@ -321,6 +319,3 @@ export const updateAutoReplySettings = createEnhancedAction(
 export type ReplyResult = Awaited<ReturnType<typeof replyToReview>>;
 export type BatchReplyResult = Awaited<ReturnType<typeof batchReplyToReviews>>;
 export type AutoReplySettingsResult = Awaited<ReturnType<typeof updateAutoReplySettings>>;
-
-// Import required
-import { googleAccounts } from "@/lib/db/schema";

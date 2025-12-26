@@ -481,15 +481,17 @@ export async function fetchLocationMedia(
       console.log(`   → Using fallback for cover`);
     }
 
-    // Fix Google image URLs - add proper size parameters
-    if (logoUrl) {
-      logoUrl = logoUrl.replace(/=s\d+$/, "=s200").replace(/=s0$/, "=s200");
-      if (!logoUrl.includes("=s")) logoUrl += "=s200";
-    }
-    if (coverUrl) {
-      coverUrl = coverUrl.replace(/=s\d+$/, "=s800").replace(/=s0$/, "=s800");
-      if (!coverUrl.includes("=s")) coverUrl += "=s800";
-    }
+    const formatGoogleImageUrl = (url: string | null, size: string): string | null => {
+      if (!url) return null;
+      let normalized = url.replace(/=s\d+$/, `=${size}`).replace(/=s0$/, `=${size}`);
+      if (!normalized.includes("=s")) {
+        normalized = `${normalized}=${size}`;
+      }
+      return normalized;
+    };
+
+    logoUrl = formatGoogleImageUrl(logoUrl, "s200");
+    coverUrl = formatGoogleImageUrl(coverUrl, "s800");
 
     console.log(`✅ [API Client] Media fetch result:`, {
       hasLogo: !!logoUrl,

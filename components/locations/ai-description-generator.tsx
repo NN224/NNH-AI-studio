@@ -52,7 +52,7 @@ export function AIDescriptionGenerator({
   const {
     execute,
     isPending,
-    result,
+    data,
     error,
   } = useServerAction(generateDescription, {
     showSuccessToast: false,
@@ -64,8 +64,8 @@ export function AIDescriptionGenerator({
   };
 
   const handleApply = () => {
-    if (result?.data?.description) {
-      onApply(result.data.description);
+    if (data?.description) {
+      onApply(data.description);
       setIsOpen(false);
     }
   };
@@ -129,7 +129,7 @@ export function AIDescriptionGenerator({
               </div>
 
               {/* Generate Button */}
-              {!result?.data?.description && (
+              {!data?.description && (
                 <Button
                   type="button"
                   onClick={handleGenerate}
@@ -158,7 +158,7 @@ export function AIDescriptionGenerator({
               )}
 
               {/* Generated Description Preview */}
-              {result?.data?.description && (
+              {data?.description && (
                 <motion.div
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: "auto" }}
@@ -166,10 +166,10 @@ export function AIDescriptionGenerator({
                 >
                   <div className="mb-3 rounded-lg border border-white/10 bg-zinc-800/50 p-3">
                     <p className="text-sm leading-relaxed text-zinc-300">
-                      {result.data.description}
+                      {data.description}
                     </p>
                     <p className="mt-2 text-right text-xs text-zinc-500">
-                      {result.data.description.length}/750 characters
+                      {data.description.length}/750 characters
                     </p>
                   </div>
 

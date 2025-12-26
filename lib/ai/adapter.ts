@@ -7,6 +7,7 @@ import {
   getActiveConfig,
   type AIProvider,
 } from "./config";
+import type { Content, Part } from "@google/generative-ai";
 
 // ==================== TYPES ====================
 
@@ -204,19 +205,25 @@ async function generateWithGemini(
         const assistantMessages = messages.filter((m) => m.role === "assistant");
 
         // Build conversation history for Gemini
-        const history: Array<{ role: "user" | "model"; parts: string }> = [];
+        const history: Content[] = [];
+
+        const toParts = (content: string): Part[] => [
+          {
+            text: content,
+          },
+        ];
 
         for (let i = 0; i < Math.max(userMessages.length, assistantMessages.length); i++) {
           if (userMessages[i]) {
             history.push({
               role: "user",
-              parts: userMessages[i].content,
+              parts: toParts(userMessages[i].content),
             });
           }
           if (assistantMessages[i]) {
             history.push({
               role: "model",
-              parts: assistantMessages[i].content,
+              parts: toParts(assistantMessages[i].content),
             });
           }
         }

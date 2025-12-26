@@ -48,7 +48,6 @@ export function AIReplyDialog({
   const {
     execute: executeGenerate,
     isPending: isGenerating,
-    result: generateResult,
     error: generateError,
   } = useServerAction(generateAIResponse, {
     showSuccessToast: false,

@@ -3,8 +3,9 @@
 
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
-import { createSafeAction } from "@/lib/safe-action";
-import { createEnhancedAction } from "@/lib/safe-action";
+import { eq } from "drizzle-orm";
+import { locations, googleAccounts } from "@/lib/db/schema";
+import { createSafeAction, createEnhancedAction } from "@/lib/safe-action";
 
 /**
  * Example: Migrating sync actions to Safe Action Factory
@@ -245,25 +246,25 @@ const getSyncStatusSchema = z.object({
  */
 export const getSyncStatus = createSafeAction(
   getSyncStatusSchema,
-  async (input, user) => {
+  async (input, ctx) => {
     // This would integrate with Inngest's run status API
     // For now, we'll return mock data showing the pattern
 
     const lastSyncQuery = input.locationId
-      ? db
+      ? ctx.db
           .select({
             updatedAt: locations.updatedAt,
-            syncedAt: locations.syncedAt,
+            lastSyncAt: locations.lastSyncAt,
           })
           .from(locations)
           .where(eq(locations.id, input.locationId))
           .limit(1)
-      : db
+      : ctx.db
           .select({
             updatedAt: googleAccounts.updatedAt,
           })
           .from(googleAccounts)
-          .where(eq(googleAccounts.profileId, user.id))
+          .where(eq(googleAccounts.profileId, ctx.user.id))
           .limit(1);
 
     const lastSync = await lastSyncQuery;
@@ -276,7 +277,11 @@ export const getSyncStatus = createSafeAction(
       };
     }
 
-    const lastSyncedAt = lastSync[0].updatedAt;
+    const lastSyncRecord = lastSync[0];
+    const lastSyncedAt =
+      "lastSyncAt" in lastSyncRecord && lastSyncRecord.lastSyncAt
+        ? lastSyncRecord.lastSyncAt
+        : lastSyncRecord.updatedAt;
     const hoursSinceSync = lastSyncedAt
       ? (Date.now() - lastSyncedAt.getTime()) / (1000 * 60 * 60)
       : Infinity;
@@ -311,7 +316,3 @@ export type GlobalSyncResult = Awaited<ReturnType<typeof triggerGlobalSync>>;
 export type LocationSyncResult = Awaited<ReturnType<typeof triggerLocationSync>>;
 export type BatchSyncResult = Awaited<ReturnType<typeof batchSyncLocations>>;
 export type SyncStatusResult = Awaited<ReturnType<typeof getSyncStatus>>;
-
-// Import required for enhanced action
-import { eq } from "drizzle-orm";
-import { locations, googleAccounts } from "@/lib/db/schema";

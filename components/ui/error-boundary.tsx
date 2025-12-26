@@ -7,7 +7,6 @@
  */
 
 import { Button } from "@/components/ui/button";
-import { logger } from "@/lib/utils/logger";
 import { AlertCircle } from "lucide-react";
 import { Component, ErrorInfo, ReactNode } from "react";
 
@@ -31,8 +30,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    // تسجيل الخطأ للمراجعة لاحقاً
-    logger.error("Component error:", {
+    console.error("[ErrorBoundary] Component error", {
       error: error.message,
       stack: error.stack,
       componentStack: errorInfo.componentStack,

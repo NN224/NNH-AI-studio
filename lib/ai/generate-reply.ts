@@ -12,7 +12,7 @@ interface GenerateReplyResult {
   success: boolean;
   reply?: string;
   error?: string;
-  errorCode?: "API_ERROR" | "QUOTA_EXCEEDED" | "INVALID_INPUT" | "NO_API_KEY";
+  errorCode?: "API_ERROR" | "QUOTA_EXCEEDED" | "INVALID_INPUT" | "NO_API_KEY" | "RATE_LIMIT";
 }
 
 /**

@@ -1,13 +1,24 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { switchLocaleInPathname } from "@/lib/i18n/utils";
-import { usePathname } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
-import { logger } from "@/lib/utils/logger";
 import { Globe } from "lucide-react";
 import { useLocale } from "next-intl";
+import { usePathname } from "next/navigation";
 import { useTransition } from "react";
+
+function buildLocalizedPath(pathname: string | null, currentLocale: string, targetLocale: string) {
+  const basePath = pathname || "/";
+  const segments = basePath.split("/").filter(Boolean);
+
+  if (segments[0] === currentLocale) {
+    segments[0] = targetLocale;
+  } else {
+    segments.unshift(targetLocale);
+  }
+
+  return `/${segments.join("/")}` || `/${targetLocale}`;
+}
 
 export default function LanguageSwitcher() {
   const locale = useLocale();
@@ -18,8 +29,7 @@ export default function LanguageSwitcher() {
     if (isPending || newLocale === locale) return;
 
     try {
-      // Get new path with switched locale
-      const newPath = switchLocaleInPathname(pathname || "/", newLocale);
+      const newPath = buildLocalizedPath(pathname, locale, newLocale);
 
       // Get current search params and hash
       const searchParams =
@@ -53,10 +63,12 @@ export default function LanguageSwitcher() {
         }
       });
     } catch (error) {
-      logger.error(
-        "Error switching locale",
-        error instanceof Error ? error : new Error(String(error)),
-      );
+      console.error("[LanguageSwitcher] Error switching locale", {
+        error: error instanceof Error ? error.message : String(error),
+        from: locale,
+        to: newLocale,
+        pathname,
+      });
     }
   };
 

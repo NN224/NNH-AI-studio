@@ -4,7 +4,6 @@
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "@/lib/db";
 import { googleAccounts } from "@/lib/db/schema";
 import { createClient } from "@/lib/supabase/server";
 import { createSafeAction, createPublicAction } from "@/lib/safe-action";
@@ -31,7 +30,6 @@ const loginSchema = z.object({
  * Returns success state - client handles redirect
  */
 export const loginAction = createPublicAction(
-  "loginAction",
   loginSchema,
   async (input) => {
     const supabase = createClient();
@@ -77,7 +75,6 @@ const signupSchema = z.object({
  * Returns success state - client handles redirect/confirmation
  */
 export const signupAction = createPublicAction(
-  "signupAction",
   signupSchema,
   async (input) => {
     const supabase = createClient();
@@ -112,11 +109,9 @@ export const signupAction = createPublicAction(
 const signOutSchema = z.void();
 
 export const signOutAction = createSafeAction(
-  "signOutAction",
   signOutSchema,
-  async (input, user) => {
-    const supabase = createClient();
-    await supabase.auth.signOut();
+  async (_input, ctx) => {
+    await ctx.supabase.auth.signOut();
 
     revalidatePath("/", "layout");
 
@@ -141,9 +136,8 @@ const googleCallbackSchema = z.object({
 });
 
 export const handleGoogleCallbackAction = createSafeAction(
-  "handleGoogleCallbackAction",
   googleCallbackSchema,
-  async (input, user) => {
+  async (input, ctx) => {
     // Exchange code for tokens
     const tokens = await exchangeCodeForTokens(input.code);
 
@@ -163,15 +157,15 @@ export const handleGoogleCallbackAction = createSafeAction(
       : null;
 
     // Check if account already exists for this user
-    const existingAccount = await db
+    const existingAccount = await ctx.db
       .select()
       .from(googleAccounts)
-      .where(eq(googleAccounts.profileId, user.id))
+      .where(eq(googleAccounts.profileId, ctx.user.id))
       .limit(1);
 
     if (existingAccount.length > 0) {
       // Update existing account
-      await db
+      await ctx.db
         .update(googleAccounts)
         .set({
           accessToken: tokens.access_token,
@@ -182,11 +176,11 @@ export const handleGoogleCallbackAction = createSafeAction(
           status: "connected",
           updatedAt: new Date(),
         })
-        .where(eq(googleAccounts.profileId, user.id));
+        .where(eq(googleAccounts.profileId, ctx.user.id));
     } else {
       // Insert new account
-      await db.insert(googleAccounts).values({
-        profileId: user.id,
+      await ctx.db.insert(googleAccounts).values({
+        profileId: ctx.user.id,
         googleAccountId: googleUser.id,
         googleEmail: googleUser.email,
         accessToken: tokens.access_token,
@@ -216,13 +210,12 @@ export const handleGoogleCallbackAction = createSafeAction(
 const getConnectionStatusSchema = z.void();
 
 export const getGoogleConnectionStatusAction = createSafeAction(
-  "getGoogleConnectionStatusAction",
   getConnectionStatusSchema,
-  async (input, user) => {
-    const account = await db
+  async (_input, ctx) => {
+    const account = await ctx.db
       .select()
       .from(googleAccounts)
-      .where(eq(googleAccounts.profileId, user.id))
+      .where(eq(googleAccounts.profileId, ctx.user.id))
       .limit(1);
 
     const data = account[0];
@@ -252,17 +245,16 @@ export const getGoogleConnectionStatusAction = createSafeAction(
 const disconnectGoogleSchema = z.void();
 
 export const disconnectGoogleAction = createSafeAction(
-  "disconnectGoogleAction",
   disconnectGoogleSchema,
-  async (input, user) => {
+  async (_input, ctx) => {
     // Update status to disconnected (don't delete for history)
-    await db
+    await ctx.db
       .update(googleAccounts)
       .set({
         status: "disconnected",
         updatedAt: new Date(),
       })
-      .where(eq(googleAccounts.profileId, user.id));
+      .where(eq(googleAccounts.profileId, ctx.user.id));
 
     revalidatePath("/dashboard/settings");
 
