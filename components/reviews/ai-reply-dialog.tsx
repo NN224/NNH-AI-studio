@@ -15,8 +15,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { StarRating } from "@/components/ui/star-rating";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { generateAIResponseAction } from "@/app/actions/ai-reply";
-import { postReplyAction } from "@/app/actions/reviews";
+import { generateAIResponse } from "@/app/actions/ai-reply";
+import { postReply } from "@/app/actions/reviews";
+import { useServerAction } from "@/hooks/use-server-action";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -41,10 +42,41 @@ export function AIReplyDialog({
   onSuccess,
 }: AIReplyDialogProps) {
   const [replyText, setReplyText] = useState("");
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [hasGenerated, setHasGenerated] = useState(false);
+
+  // ✅ NEW: Use Safe Action hook for AI generation
+  const {
+    execute: executeGenerate,
+    isPending: isGenerating,
+    result: generateResult,
+    error: generateError,
+  } = useServerAction(generateAIResponse, {
+    showSuccessToast: false,
+    showErrorToast: false, // We handle errors manually for better UX
+    onSuccess: (data) => {
+      if (data?.reply) {
+        setReplyText(data.reply);
+        setHasGenerated(true);
+        toast.success("AI reply generated! You can edit it before sending.");
+      }
+    },
+    onError: (error) => {
+      toast.error("Failed to generate AI reply");
+    },
+  });
+
+  // ✅ NEW: Use Safe Action hook for posting reply
+  const {
+    execute: executePostReply,
+    isPending: isSubmitting,
+  } = useServerAction(postReply, {
+    successMessage: "Reply posted successfully!",
+    showErrorToast: true,
+    onSuccess: () => {
+      handleOpenChange(false);
+      onSuccess?.();
+    },
+  });
 
   // Reset state when dialog opens/closes
   const handleOpenChange = (newOpen: boolean) => {
@@ -52,71 +84,34 @@ export function AIReplyDialog({
       // Reset state when closing
       setReplyText("");
       setHasGenerated(false);
-      setError(null);
     }
     onOpenChange(newOpen);
   };
 
   const handleGenerateAI = async () => {
-    setError(null);
-    setIsGenerating(true);
-
-    try {
-      const result = await generateAIResponseAction(
-        review.reviewerName,
-        review.comment,
-        review.starRating,
-        locationName
-      );
-
-      if (!result.success) {
-        setError(result.error ?? "Failed to generate AI response");
-        toast.error("Failed to generate AI reply");
-      } else if (result.reply) {
-        setReplyText(result.reply);
-        setHasGenerated(true);
-        toast.success("AI reply generated! You can edit it before sending.");
-      }
-    } catch (err) {
-      setError("Failed to generate AI response. Please try again.");
-      toast.error("An error occurred");
-    } finally {
-      setIsGenerating(false);
-    }
+    await executeGenerate({
+      reviewerName: review.reviewerName,
+      comment: review.comment,
+      rating: review.starRating,
+      businessName: locationName,
+    });
   };
 
   const handleSubmit = async () => {
     if (!replyText.trim()) {
-      setError("Please enter a reply or generate one with AI.");
+      toast.error("Please enter a reply or generate one with AI.");
       return;
     }
 
-    setError(null);
-    setIsSubmitting(true);
-
-    try {
-      const result = await postReplyAction(review.id, replyText);
-
-      if (!result.success) {
-        setError(result.error ?? "Failed to post reply");
-        toast.error("Failed to post reply");
-      } else {
-        toast.success("Reply posted successfully!");
-        handleOpenChange(false);
-        onSuccess?.();
-      }
-    } catch (err) {
-      setError("Failed to post reply. Please try again.");
-      toast.error("An error occurred");
-    } finally {
-      setIsSubmitting(false);
-    }
+    await executePostReply({
+      reviewId: review.id,
+      replyText: replyText.trim(),
+    });
   };
 
   const handleRegenerate = () => {
     setReplyText("");
     setHasGenerated(false);
-    setError(null);
     handleGenerateAI();
   };
 
@@ -232,9 +227,9 @@ export function AIReplyDialog({
           </div>
 
           {/* Error Message */}
-          {error && (
+          {generateError && (
             <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
+              <AlertDescription>{generateError}</AlertDescription>
             </Alert>
           )}
 

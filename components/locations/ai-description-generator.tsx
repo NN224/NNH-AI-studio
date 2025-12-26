@@ -6,10 +6,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, Loader2, Check, RotateCcw, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { 
-  generateDescriptionAction, 
-  generateDescriptionVariationsAction 
-} from "@/app/actions/ai-description";
+import { generateDescription } from "@/app/actions/ai-description";
+import { useServerAction } from "@/hooks/use-server-action";
 
 type Tone = "professional" | "friendly" | "luxury";
 
@@ -48,36 +46,27 @@ export function AIDescriptionGenerator({
   disabled,
 }: AIDescriptionGeneratorProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [isGenerating, setIsGenerating] = useState(false);
   const [selectedTone, setSelectedTone] = useState<Tone>("professional");
-  const [generatedDescription, setGeneratedDescription] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+
+  // ✅ NEW: Use Safe Action hook
+  const {
+    execute,
+    isPending,
+    result,
+    error,
+  } = useServerAction(generateDescription, {
+    showSuccessToast: false,
+    showErrorToast: true,
+  });
 
   const handleGenerate = async () => {
-    setIsGenerating(true);
-    setError(null);
-    setGeneratedDescription(null);
-
-    try {
-      const result = await generateDescriptionAction(locationId, selectedTone);
-      
-      if (result.success && result.description) {
-        setGeneratedDescription(result.description);
-      } else {
-        setError(result.error || "Failed to generate description");
-      }
-    } catch (err) {
-      setError("An unexpected error occurred");
-    } finally {
-      setIsGenerating(false);
-    }
+    await execute({ locationId, tone: selectedTone });
   };
 
   const handleApply = () => {
-    if (generatedDescription) {
-      onApply(generatedDescription);
+    if (result?.data?.description) {
+      onApply(result.data.description);
       setIsOpen(false);
-      setGeneratedDescription(null);
     }
   };
 
@@ -140,14 +129,14 @@ export function AIDescriptionGenerator({
               </div>
 
               {/* Generate Button */}
-              {!generatedDescription && (
+              {!result?.data?.description && (
                 <Button
                   type="button"
                   onClick={handleGenerate}
-                  disabled={isGenerating}
+                  disabled={isPending}
                   className="w-full gap-2 bg-primary text-white hover:bg-primary/90"
                 >
-                  {isGenerating ? (
+                  {isPending ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
                       Generating...
@@ -169,7 +158,7 @@ export function AIDescriptionGenerator({
               )}
 
               {/* Generated Description Preview */}
-              {generatedDescription && (
+              {result?.data?.description && (
                 <motion.div
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: "auto" }}
@@ -177,10 +166,10 @@ export function AIDescriptionGenerator({
                 >
                   <div className="mb-3 rounded-lg border border-white/10 bg-zinc-800/50 p-3">
                     <p className="text-sm leading-relaxed text-zinc-300">
-                      {generatedDescription}
+                      {result.data.description}
                     </p>
                     <p className="mt-2 text-right text-xs text-zinc-500">
-                      {generatedDescription.length}/750 characters
+                      {result.data.description.length}/750 characters
                     </p>
                   </div>
 
@@ -190,10 +179,10 @@ export function AIDescriptionGenerator({
                       variant="outline"
                       size="sm"
                       onClick={handleRegenerate}
-                      disabled={isGenerating}
+                      disabled={isPending}
                       className="flex-1 gap-1.5 border-white/10 text-zinc-300 hover:bg-white/5"
                     >
-                      <RotateCcw className={cn("h-3.5 w-3.5", isGenerating && "animate-spin")} />
+                      <RotateCcw className={cn("h-3.5 w-3.5", isPending && "animate-spin")} />
                       Regenerate
                     </Button>
                     <Button

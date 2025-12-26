@@ -2,13 +2,17 @@
 "use server";
 
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { createSafeAction } from "@/lib/safe-action";
 import { generateReviewReply } from "@/lib/ai/generate-reply";
+
+// ============================================================================
+// Zod Schemas
+// ============================================================================
 
 const generateReplySchema = z.object({
   reviewerName: z.string().min(1, "Reviewer name is required"),
   comment: z.string().nullable(),
-  rating: z.number().min(1).max(5),
+  rating: z.number().min(1, "Rating is required").max(5, "Rating must be between 1 and 5"),
   businessName: z.string().min(1, "Business name is required"),
 });
 
@@ -18,8 +22,81 @@ interface GenerateAIResponseResult {
   error?: string;
 }
 
+// ============================================================================
+// Safe Actions
+// ============================================================================
+
 /**
- * Server action to generate an AI-powered review reply
+ * Generate an AI-powered review reply
+ * Note: This action doesn't require location ownership verification as it only
+ * uses AI to generate text based on provided review data (no database access)
+ */
+export const generateAIResponse = createSafeAction(
+  "generateAIResponse",
+  generateReplySchema,
+  async (input, user) => {
+    const startTime = Date.now();
+
+    console.log("\n💬 [AI Reply] Starting generation", {
+      timestamp: new Date().toISOString(),
+      userId: user.id,
+      userEmail: user.email,
+      reviewerName: input.reviewerName,
+      rating: input.rating,
+      businessName: input.businessName,
+      hasComment: !!input.comment,
+    });
+
+    try {
+      // Generate AI reply using the AI adapter
+      const result = await generateReviewReply(
+        {
+          reviewerName: input.reviewerName,
+          comment: input.comment,
+          rating: input.rating,
+        },
+        input.businessName
+      );
+
+      if (!result.success) {
+        console.error("❌ [AI Reply] Generation failed", {
+          userId: user.id,
+          error: result.error,
+        });
+        throw new Error(result.error ?? "Failed to generate AI response");
+      }
+
+      const duration = Date.now() - startTime;
+      console.log("✅ [AI Reply] Generation successful", {
+        userId: user.id,
+        replyLength: result.reply?.length || 0,
+        duration: `${duration}ms`,
+      });
+
+      return { reply: result.reply };
+    } catch (error) {
+      const duration = Date.now() - startTime;
+      console.error("❌ [AI Reply] Generation failed", {
+        timestamp: new Date().toISOString(),
+        userId: user.id,
+        reviewerName: input.reviewerName,
+        rating: input.rating,
+        duration: `${duration}ms`,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+      });
+      throw error;
+    }
+  }
+);
+
+// ============================================================================
+// Legacy Wrappers (for backward compatibility)
+// ============================================================================
+
+/**
+ * @deprecated Use `generateAIResponse` Safe Action directly
+ * Legacy wrapper for backward compatibility
  */
 export async function generateAIResponseAction(
   reviewerName: string,
@@ -28,61 +105,20 @@ export async function generateAIResponseAction(
   businessName: string
 ): Promise<GenerateAIResponseResult> {
   try {
-    // 1. Verify user is authenticated
-    const supabase = createClient();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return {
-        success: false,
-        error: "Please log in to use AI features.",
-      };
-    }
-
-    // 2. Validate input
-    const validation = generateReplySchema.safeParse({
+    const result = await generateAIResponse({
       reviewerName,
       comment,
       rating,
       businessName,
     });
-
-    if (!validation.success) {
-      return {
-        success: false,
-        error: validation.error.errors[0]?.message ?? "Invalid input",
-      };
-    }
-
-    // 3. Generate AI reply
-    const result = await generateReviewReply(
-      {
-        reviewerName: validation.data.reviewerName,
-        comment: validation.data.comment,
-        rating: validation.data.rating,
-      },
-      validation.data.businessName
-    );
-
-    if (!result.success) {
-      return {
-        success: false,
-        error: result.error ?? "Failed to generate AI response",
-      };
-    }
-
     return {
       success: true,
       reply: result.reply,
     };
   } catch (error) {
-    console.error("Generate AI response error:", error);
     return {
       success: false,
-      error: "An unexpected error occurred. Please try again.",
+      error: error instanceof Error ? error.message : "Failed to generate AI response",
     };
   }
 }

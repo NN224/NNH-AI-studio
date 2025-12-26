@@ -1,16 +1,16 @@
 "use client";
 
-import { useEffect, useState, useTransition, useCallback } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { motion, AnimatePresence } from "framer-motion";
-import { 
-  ArrowLeft, 
-  Save, 
-  Check, 
-  X, 
+import {
+  ArrowLeft,
+  Save,
+  Check,
+  X,
   AlertTriangle,
   Phone,
   Globe,
@@ -68,7 +68,8 @@ import {
 } from "@/components/ui/tooltip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { updateLocationAction, syncToGoogleAction } from "@/app/actions/locations";
+import { updateLocation, syncLocationToGoogle } from "@/app/actions/locations";
+import { useServerAction } from "@/hooks/use-server-action";
 import { 
   calculateProfileStrength, 
   getTopRecommendation,
@@ -246,14 +247,29 @@ export default function BusinessInfoPage() {
   const params = useParams();
   const router = useRouter();
   const locationId = params.id as string;
-  
+
   const [location, setLocation] = useState<LocationData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isPending, startTransition] = useTransition();
-  const [isSyncing, setIsSyncing] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
   const [showPreview, setShowPreview] = useState(false);
   const [showUnsavedWarning, setShowUnsavedWarning] = useState(false);
+
+  // ✅ NEW: Use Safe Action hooks
+  const { execute: executeUpdate, isPending: isUpdating } = useServerAction(
+    updateLocation,
+    {
+      successMessage: "Changes saved! Click 'Sync to Google' to publish.",
+      showErrorToast: true,
+    }
+  );
+
+  const { execute: executeSync, isPending: isSyncing } = useServerAction(
+    syncLocationToGoogle,
+    {
+      successMessage: "Synced to Google! Changes are being reviewed and may take a few minutes to appear publicly.",
+      showErrorToast: true,
+    }
+  );
 
   const form = useForm<BusinessInfoFormData>({
     resolver: zodResolver(businessInfoSchema),
@@ -317,67 +333,48 @@ export default function BusinessInfoPage() {
   }, [locationId, form, router]);
 
   // Form submission
-  const onSubmit = (data: BusinessInfoFormData) => {
-    startTransition(async () => {
-      try {
-        const result = await updateLocationAction(locationId, {
-          phone: data.phone || null,
-          websiteUrl: data.websiteUrl || null,
-          regularHours: data.regularHours,
-          description: data.description || null,
-          socialProfiles: data.socialProfiles || null,
-          // Sensitive fields
-          title: data.title || null,
-          primaryCategory: data.primaryCategory || null,
-          storefrontAddress: data.storefrontAddress || null,
-        });
-
-        if (result.success) {
-          toast.success("Changes saved!", {
-            description: "Click 'Sync to Google' to publish"
-          });
-          setLocation(prev => prev ? {
-            ...prev,
-            phone: data.phone || null,
-            websiteUrl: data.websiteUrl || null,
-            regularHours: data.regularHours,
-            description: data.description || null,
-            socialProfiles: data.socialProfiles || null,
-            locationName: data.title || prev.locationName,
-            primaryCategory: data.primaryCategory?.displayName || prev.primaryCategory,
-            address: data.storefrontAddress || prev.address,
-          } : null);
-          form.reset(data);
-        } else {
-          toast.error(result.error || "Failed to save");
-        }
-      } catch {
-        toast.error("An unexpected error occurred");
-      }
+  const onSubmit = async (data: BusinessInfoFormData) => {
+    const result = await executeUpdate({
+      locationId,
+      data: {
+        phone: data.phone || null,
+        websiteUrl: data.websiteUrl || null,
+        regularHours: data.regularHours,
+        description: data.description || null,
+        socialProfiles: data.socialProfiles || null,
+        // Sensitive fields
+        title: data.title || null,
+        primaryCategory: data.primaryCategory || null,
+        storefrontAddress: data.storefrontAddress || null,
+      },
     });
+
+    if (result?.success) {
+      // Update local state after successful save
+      setLocation(prev => prev ? {
+        ...prev,
+        phone: data.phone || null,
+        websiteUrl: data.websiteUrl || null,
+        regularHours: data.regularHours,
+        description: data.description || null,
+        socialProfiles: data.socialProfiles || null,
+        locationName: data.title || prev.locationName,
+        primaryCategory: data.primaryCategory?.displayName || prev.primaryCategory,
+        address: data.storefrontAddress || prev.address,
+      } : null);
+      form.reset(data);
+    }
   };
 
   // Sync to Google
   const handleSyncToGoogle = async () => {
+    // Save first if there are unsaved changes
     if (isDirty) {
       await form.handleSubmit(onSubmit)();
     }
-    setIsSyncing(true);
-    try {
-      const result = await syncToGoogleAction(locationId);
-      if (result.success) {
-        toast.success("Synced to Google!", {
-          description: "Changes are being reviewed by Google. They may take a few minutes to appear publicly.",
-          duration: 5000,
-        });
-      } else {
-        toast.error(result.error || "Failed to sync");
-      }
-    } catch {
-      toast.error("Failed to sync");
-    } finally {
-      setIsSyncing(false);
-    }
+
+    // Then sync to Google
+    await executeSync({ locationId });
   };
 
   // Watch form values for live updates
@@ -1373,10 +1370,10 @@ export default function BusinessInfoPage() {
                     <Button
                       type="submit"
                       size="sm"
-                      disabled={isPending}
+                      disabled={isUpdating || isSyncing}
                       className="gap-1.5 bg-primary text-white hover:bg-primary/90"
                     >
-                      {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                      {isUpdating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                       Save
                     </Button>
                   </div>

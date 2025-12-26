@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { createBrowserClient } from "@supabase/ssr";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Chrome, Loader2, Mail, Lock, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { loginAction } from "@/app/actions/auth";
+import { useServerAction } from "@/hooks/use-server-action";
 
 const loginSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -21,14 +23,23 @@ const loginSchema = z.object({
 type LoginFormData = z.infer<typeof loginSchema>;
 
 export function LoginForm() {
-  const [isPending, startTransition] = useTransition();
+  const router = useRouter();
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   );
+
+  // ✅ NEW: Use Safe Action hook
+  const { execute, isPending, error: actionError } = useServerAction(loginAction, {
+    onSuccess: (data) => {
+      // Client handles redirect
+      router.push("/dashboard");
+    },
+    showSuccessToast: false, // Don't show toast, just redirect
+    showErrorToast: false, // We'll handle errors manually for better UX
+  });
 
   const {
     register,
@@ -39,19 +50,12 @@ export function LoginForm() {
   });
 
   const onSubmit = async (data: LoginFormData) => {
-    setError(null);
-
-    startTransition(async () => {
-      const result = await loginAction(data.email, data.password);
-      if (!result.success && result.error) {
-        setError(result.error);
-      }
-    });
+    // Execute the safe action
+    await execute(data);
   };
 
   const handleGoogleLogin = async () => {
     setIsGoogleLoading(true);
-    setError(null);
 
     try {
       await supabase.auth.signInWithOAuth({
@@ -60,8 +64,8 @@ export function LoginForm() {
           redirectTo: `${window.location.origin}/auth/supabase`,
         },
       });
-    } catch {
-      setError("Failed to initiate Google sign in.");
+    } catch (error) {
+      console.error("Google login error:", error);
       setIsGoogleLoading(false);
     }
   };
@@ -94,13 +98,13 @@ export function LoginForm() {
         </div>
 
         {/* Error message */}
-        {error && (
+        {actionError && (
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             className="mb-6 rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400"
           >
-            {error}
+            {actionError}
           </motion.div>
         )}
 

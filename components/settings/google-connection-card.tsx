@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, useEffect, useTransition } from "react";
+import { useState, useEffect } from "react";
 import { RefreshCw, Plug, Trash2, AlertCircle, CheckCircle2 } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -17,6 +16,7 @@ import {
   getGoogleConnectionStatusAction,
   disconnectGoogleAction,
 } from "@/app/actions/auth";
+import { useServerAction } from "@/hooks/use-server-action";
 
 interface ConnectionStatus {
   isConnected: boolean;
@@ -81,14 +81,31 @@ function StatusBadge({ status }: { status: ConnectionStatus["status"] }) {
 }
 
 export function GoogleConnectionCard() {
-  const [isPending, startTransition] = useTransition();
   const [isLoading, setIsLoading] = useState(true);
+  const [isConnecting, setIsConnecting] = useState(false);
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>({
     isConnected: false,
     status: null,
     email: null,
     lastSyncAt: null,
   });
+
+  // ✅ NEW: Use Safe Action hook for disconnect
+  const { execute: executeDisconnect, isPending: isDisconnecting } = useServerAction(
+    disconnectGoogleAction,
+    {
+      successMessage: "Google account disconnected successfully",
+      onSuccess: () => {
+        // Update local state after successful disconnect
+        setConnectionStatus({
+          isConnected: false,
+          status: "disconnected",
+          email: connectionStatus.email,
+          lastSyncAt: connectionStatus.lastSyncAt,
+        });
+      },
+    }
+  );
 
   useEffect(() => {
     async function fetchStatus() {
@@ -104,41 +121,28 @@ export function GoogleConnectionCard() {
     fetchStatus();
   }, []);
 
-  const handleConnect = () => {
-    startTransition(async () => {
-      try {
-        await signInWithGoogleAction();
-      } catch {
-        toast.error("Failed to initiate Google connection");
-      }
-    });
+  const handleConnect = async () => {
+    setIsConnecting(true);
+    try {
+      await signInWithGoogleAction();
+    } catch (error) {
+      console.error("Failed to initiate Google connection:", error);
+      setIsConnecting(false);
+    }
   };
 
-  const handleDisconnect = () => {
-    startTransition(async () => {
-      const result = await disconnectGoogleAction();
-      if (result.success) {
-        toast.success("Google account disconnected successfully");
-        setConnectionStatus({
-          isConnected: false,
-          status: "disconnected",
-          email: connectionStatus.email,
-          lastSyncAt: connectionStatus.lastSyncAt,
-        });
-      } else {
-        toast.error(result.error || "Failed to disconnect");
-      }
-    });
+  const handleDisconnect = async () => {
+    await executeDisconnect({});
   };
 
-  const handleReconnect = () => {
-    startTransition(async () => {
-      try {
-        await signInWithGoogleAction();
-      } catch {
-        toast.error("Failed to reconnect Google account");
-      }
-    });
+  const handleReconnect = async () => {
+    setIsConnecting(true);
+    try {
+      await signInWithGoogleAction();
+    } catch (error) {
+      console.error("Failed to reconnect Google account:", error);
+      setIsConnecting(false);
+    }
   };
 
   const formatDate = (date: Date | null) => {
@@ -226,10 +230,10 @@ export function GoogleConnectionCard() {
           {!connectionStatus.status || connectionStatus.status === "disconnected" ? (
             <Button
               onClick={handleConnect}
-              disabled={isPending}
+              disabled={isConnecting || isDisconnecting}
               className="gap-2"
             >
-              {isPending ? (
+              {isConnecting ? (
                 <RefreshCw className="h-4 w-4 animate-spin" />
               ) : (
                 <Plug className="h-4 w-4" />
@@ -239,11 +243,11 @@ export function GoogleConnectionCard() {
           ) : connectionStatus.status === "expired" ? (
             <Button
               onClick={handleReconnect}
-              disabled={isPending}
+              disabled={isConnecting || isDisconnecting}
               variant="outline"
               className="gap-2 border-yellow-500/50 text-yellow-600 hover:bg-yellow-500/10 dark:text-yellow-400"
             >
-              {isPending ? (
+              {isConnecting ? (
                 <RefreshCw className="h-4 w-4 animate-spin" />
               ) : (
                 <RefreshCw className="h-4 w-4" />
@@ -253,11 +257,11 @@ export function GoogleConnectionCard() {
           ) : (
             <Button
               onClick={handleDisconnect}
-              disabled={isPending}
+              disabled={isDisconnecting || isConnecting}
               variant="outline"
               className="gap-2 border-destructive/50 text-destructive hover:bg-destructive/10"
             >
-              {isPending ? (
+              {isDisconnecting ? (
                 <RefreshCw className="h-4 w-4 animate-spin" />
               ) : (
                 <Trash2 className="h-4 w-4" />

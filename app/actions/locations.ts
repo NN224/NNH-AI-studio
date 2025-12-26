@@ -4,10 +4,12 @@
 import { revalidatePath } from "next/cache";
 import { eq, sql, and } from "drizzle-orm";
 import { google } from "googleapis";
+import { z } from "zod";
 import { db } from "@/lib/db";
 import { googleAccounts, locations, reviews } from "@/lib/db/schema";
 import { createClient } from "@/lib/supabase/server";
 import { getOAuth2Client } from "@/lib/google/auth";
+import { createSafeAction } from "@/lib/safe-action";
 
 interface SyncResult {
   success: boolean;
@@ -726,11 +728,149 @@ export async function getOrSyncLocationsAction() {
   }
 }
 
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// LOCATION UPDATE ACTIONS (With Ownership Verification)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// Ownership Chain: User → GoogleAccount → Location
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
 /**
- * Update location data (phone, website, hours, description)
+ * Update Location Schema
+ *
+ * Matches BusinessInfoFormData from the client
+ */
+const updateLocationSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+  data: z.object({
+    // Safe fields (no re-verification needed)
+    phone: z.string().nullable().optional(),
+    websiteUrl: z.string().url("Invalid website URL").nullable().optional().or(z.literal("")),
+    regularHours: z.object({
+      periods: z.array(z.object({
+        openDay: z.string().nullable().optional(),
+        openTime: z.object({
+          hours: z.number().min(0).max(23).optional(),
+          minutes: z.number().min(0).max(59).optional(),
+        }).nullable().optional(),
+        closeDay: z.string().nullable().optional(),
+        closeTime: z.object({
+          hours: z.number().min(0).max(23).optional(),
+          minutes: z.number().min(0).max(59).optional(),
+        }).nullable().optional(),
+      })).nullable().optional(),
+    }).nullable().optional(),
+    description: z.string().max(750, "Description must be less than 750 characters").nullable().optional(),
+    socialProfiles: z.object({
+      facebook: z.string().url().nullable().optional(),
+      instagram: z.string().url().nullable().optional(),
+      linkedin: z.string().url().nullable().optional(),
+      twitter: z.string().url().nullable().optional(),
+      youtube: z.string().url().nullable().optional(),
+      tiktok: z.string().url().nullable().optional(),
+      pinterest: z.string().url().nullable().optional(),
+    }).nullable().optional(),
+    // Sensitive fields (may trigger re-verification)
+    title: z.string().min(1, "Business name is required").nullable().optional(),
+    primaryCategory: z.object({
+      displayName: z.string(),
+      categoryId: z.string(),
+    }).nullable().optional(),
+    storefrontAddress: z.object({
+      regionCode: z.string().optional(),
+      languageCode: z.string().optional(),
+      postalCode: z.string().optional(),
+      administrativeArea: z.string().optional(),
+      locality: z.string().optional(),
+      addressLines: z.array(z.string()).optional(),
+    }).nullable().optional(),
+  }),
+});
+
+/**
+ * Update Location (Safe Action)
+ *
+ * Updates location data with strict ownership verification
+ */
+export const updateLocation = createSafeAction(
+  "updateLocation",
+  updateLocationSchema,
+  async (input, user) => {
+    // Step 1: Get user's Google account
+    const googleAccount = await db
+      .select({ id: googleAccounts.id })
+      .from(googleAccounts)
+      .where(eq(googleAccounts.profileId, user.id))
+      .limit(1);
+
+    if (googleAccount.length === 0) {
+      throw new Error("No Google account connected. Please connect your account first.");
+    }
+
+    // Step 2: Verify user owns this location (ownership check)
+    const location = await db
+      .select({ id: locations.id, accountId: locations.accountId })
+      .from(locations)
+      .where(
+        and(
+          eq(locations.id, input.locationId),
+          eq(locations.accountId, googleAccount[0].id) // ✅ Ownership check
+        )
+      )
+      .limit(1);
+
+    if (location.length === 0) {
+      throw new Error("Location not found or you don't have permission to update it.");
+    }
+
+    // Step 3: Build update data
+    const updateData: Record<string, unknown> = {
+      phone: input.data.phone,
+      websiteUrl: input.data.websiteUrl,
+      regularHours: input.data.regularHours,
+      description: input.data.description,
+      socialProfiles: input.data.socialProfiles,
+      updatedAt: new Date(),
+    };
+
+    // Update sensitive fields if provided
+    if (input.data.title !== undefined) {
+      updateData.locationName = input.data.title;
+    }
+    if (input.data.primaryCategory !== undefined) {
+      updateData.primaryCategory = input.data.primaryCategory?.displayName || null;
+      updateData.primaryCategoryId = input.data.primaryCategory?.categoryId || null;
+    }
+    if (input.data.storefrontAddress !== undefined) {
+      updateData.address = input.data.storefrontAddress;
+    }
+
+    // Step 4: Update the location in DB
+    await db
+      .update(locations)
+      .set(updateData)
+      .where(eq(locations.id, input.locationId));
+
+    // Step 5: Revalidate paths
+    revalidatePath("/dashboard/locations");
+    revalidatePath(`/dashboard/locations/${input.locationId}`);
+    revalidatePath("/dashboard");
+
+    return {
+      success: true,
+      locationId: input.locationId,
+      message: "Location updated successfully!",
+    };
+  }
+);
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// LEGACY ACTIONS (Keep for backward compatibility)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+/**
+ * @deprecated Use updateLocation instead
  */
 interface UpdateLocationData {
-  // Safe fields
   phone?: string | null;
   websiteUrl?: string | null;
   regularHours?: {
@@ -751,7 +891,6 @@ interface UpdateLocationData {
     tiktok?: string | null;
     pinterest?: string | null;
   } | null;
-  // Sensitive fields (may trigger re-verification)
   title?: string | null;
   primaryCategory?: {
     displayName: string;
@@ -772,100 +911,33 @@ export async function updateLocationAction(
   data: UpdateLocationData
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    // 1. Verify user is authenticated
-    const supabase = createClient();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return { success: false, error: "Not authenticated" };
-    }
-
-    // 2. Get user's Google account
-    const googleAccount = await db
-      .select({ id: googleAccounts.id })
-      .from(googleAccounts)
-      .where(eq(googleAccounts.profileId, user.id))
-      .limit(1);
-
-    if (googleAccount.length === 0) {
-      return { success: false, error: "No Google account connected" };
-    }
-
-    // 3. Verify user owns this location
-    const location = await db
-      .select({ id: locations.id, accountId: locations.accountId })
-      .from(locations)
-      .where(eq(locations.id, locationId))
-      .limit(1);
-
-    if (location.length === 0) {
-      return { success: false, error: "Location not found" };
-    }
-
-    if (location[0].accountId !== googleAccount[0].id) {
-      return { success: false, error: "You don't have permission to update this location" };
-    }
-
-    // 4. Update the location in DB
-    const updateData: Record<string, unknown> = {
-      phone: data.phone,
-      websiteUrl: data.websiteUrl,
-      regularHours: data.regularHours,
-      description: data.description,
-      socialProfiles: data.socialProfiles,
-    };
-
-    // Update sensitive fields if provided
-    if (data.title !== undefined) {
-      updateData.locationName = data.title;
-    }
-    if (data.primaryCategory !== undefined) {
-      updateData.primaryCategory = data.primaryCategory?.displayName || null;
-      updateData.primaryCategoryId = data.primaryCategory?.categoryId || null;
-    }
-    if (data.storefrontAddress !== undefined) {
-      updateData.address = data.storefrontAddress;
-    }
-
-    await db
-      .update(locations)
-      .set(updateData)
-      .where(eq(locations.id, locationId));
-
-    // 5. Revalidate the dashboard
-    revalidatePath("/dashboard/locations");
-    revalidatePath("/dashboard");
-
+    const result = await updateLocation({ locationId, data });
     return { success: true };
   } catch (error) {
-    console.error("Update location error:", error);
-    return { success: false, error: "Failed to update location" };
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to update location",
+    };
   }
 }
 
 /**
- * Sync local changes to Google Business Profile
- * This pushes our local DB changes to the actual Google listing
+ * Sync to Google Schema
  */
-export async function syncToGoogleAction(
-  locationId: string
-): Promise<{ success: boolean; error?: string }> {
-  try {
-    // 1. Verify user is authenticated
-    const supabase = createClient();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
+const syncToGoogleSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+});
 
-    if (authError || !user) {
-      return { success: false, error: "Not authenticated" };
-    }
-
-    // 2. Get user's Google account with tokens
+/**
+ * Sync Location to Google (Safe Action)
+ *
+ * Syncs local changes to Google Business Profile with ownership verification
+ */
+export const syncLocationToGoogle = createSafeAction(
+  "syncLocationToGoogle",
+  syncToGoogleSchema,
+  async (input, user) => {
+    // Step 1: Get user's Google account with tokens
     const googleAccount = await db
       .select()
       .from(googleAccounts)
@@ -873,32 +945,32 @@ export async function syncToGoogleAction(
       .limit(1);
 
     if (googleAccount.length === 0) {
-      return { success: false, error: "No Google account connected" };
+      throw new Error("No Google account connected. Please connect your account first.");
     }
 
     const account = googleAccount[0];
 
-    // 3. Get the location data
+    // Step 2: Get the location data with ownership verification
     const locationData = await db
       .select()
       .from(locations)
-      .where(eq(locations.id, locationId))
+      .where(
+        and(
+          eq(locations.id, input.locationId),
+          eq(locations.accountId, account.id) // ✅ Ownership check
+        )
+      )
       .limit(1);
 
     if (locationData.length === 0) {
-      return { success: false, error: "Location not found" };
+      throw new Error("Location not found or you don't have permission to sync it.");
     }
 
     const loc = locationData[0];
 
-    // Verify ownership
-    if (loc.accountId !== account.id) {
-      return { success: false, error: "You don't have permission to sync this location" };
-    }
-
-    // 4. Get valid access token
+    // Step 3: Get valid access token
     let accessToken = account.accessToken;
-    
+
     if (account.refreshToken) {
       const newToken = await refreshAccessToken(account.id, account.refreshToken);
       if (newToken) {
@@ -907,15 +979,15 @@ export async function syncToGoogleAction(
     }
 
     if (!accessToken) {
-      return { success: false, error: "Invalid access token" };
+      throw new Error("Invalid access token. Please reconnect your Google account.");
     }
 
-    // 5. Build the update payload for Google API
+    // Step 4: Build the update payload for Google API
     const updatePayload: Record<string, unknown> = {};
     const updateMaskFields: string[] = [];
 
     // === SAFE FIELDS (no re-verification needed) ===
-    
+
     // Phone numbers
     if (loc.phone) {
       updatePayload.phoneNumbers = {
@@ -957,7 +1029,7 @@ export async function syncToGoogleAction(
 
     if (socialProfiles && Object.keys(socialProfiles).length > 0) {
       const socialMediaUrls: Array<{ platform: string; url: string }> = [];
-      
+
       if (socialProfiles.facebook) {
         socialMediaUrls.push({ platform: "FACEBOOK", url: socialProfiles.facebook });
       }
@@ -987,8 +1059,7 @@ export async function syncToGoogleAction(
     }
 
     // === SENSITIVE FIELDS (may trigger re-verification) ===
-    // Note: These fields are synced but may require Google review
-    
+
     // Business Name (title)
     if (loc.locationName) {
       updatePayload.title = loc.locationName;
@@ -1029,12 +1100,11 @@ export async function syncToGoogleAction(
     }
 
     if (updateMaskFields.length === 0) {
-      return { success: false, error: "No changes to sync" };
+      throw new Error("No changes to sync. Please make some updates first.");
     }
 
-    // 6. Call Google API to update the location
-    // Format: PATCH https://mybusinessbusinessinformation.googleapis.com/v1/locations/{locationId}
-    const googleLocationId = loc.googleLocationId; // e.g., "locations/3408342999417754239"
+    // Step 5: Call Google API to update the location
+    const googleLocationId = loc.googleLocationId;
     const apiUrl = `https://mybusinessbusinessinformation.googleapis.com/v1/${googleLocationId}?updateMask=${updateMaskFields.join(",")}`;
 
     const response = await fetch(apiUrl, {
@@ -1049,25 +1119,43 @@ export async function syncToGoogleAction(
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
       console.error("Google API error:", errorData);
-      return { 
-        success: false, 
-        error: errorData.error?.message || `Google API error: ${response.status}` 
-      };
+      throw new Error(
+        errorData.error?.message || `Google API error: ${response.status}`
+      );
     }
 
-    // 7. Update last sync time
+    // Step 6: Update last sync time
     await db
       .update(locations)
       .set({ lastSyncAt: new Date() })
-      .where(eq(locations.id, locationId));
+      .where(eq(locations.id, input.locationId));
 
-    // 8. Revalidate
+    // Step 7: Revalidate paths
     revalidatePath("/dashboard/locations");
-    revalidatePath(`/dashboard/locations/${locationId}`);
+    revalidatePath(`/dashboard/locations/${input.locationId}`);
 
+    return {
+      success: true,
+      locationId: input.locationId,
+      message: "Changes synced to Google successfully!",
+      syncedFields: updateMaskFields,
+    };
+  }
+);
+
+/**
+ * @deprecated Use syncLocationToGoogle instead
+ */
+export async function syncToGoogleAction(
+  locationId: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const result = await syncLocationToGoogle({ locationId });
     return { success: true };
   } catch (error) {
-    console.error("Sync to Google error:", error);
-    return { success: false, error: "Failed to sync to Google" };
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to sync to Google",
+    };
   }
 }

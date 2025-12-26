@@ -1,154 +1,178 @@
 // app/actions/auth.ts
 "use server";
 
-import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
+import { z } from "zod";
 import { db } from "@/lib/db";
 import { googleAccounts } from "@/lib/db/schema";
 import { createClient } from "@/lib/supabase/server";
+import { createSafeAction, createPublicAction } from "@/lib/safe-action";
 import {
-  getAuthUrl,
   exchangeCodeForTokens,
   getGoogleUserInfo,
 } from "@/lib/google/auth";
 
-// ===================================
-// Email/Password Authentication
-// ===================================
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// Email/Password Authentication (Public Actions - No Auth Required)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-export interface AuthActionResult {
-  success: boolean;
-  error?: string;
-}
+/**
+ * Login Schema
+ */
+const loginSchema = z.object({
+  email: z.string().email("Invalid email address"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+});
 
-// Login with email/password
-export async function loginAction(
-  email: string,
-  password: string
-): Promise<AuthActionResult> {
-  const supabase = createClient();
-
-  const { error } = await supabase.auth.signInWithPassword({
-    email,
-    password,
-  });
-
-  if (error) {
-    return {
-      success: false,
-      error: error.message,
-    };
-  }
-
-  revalidatePath("/", "layout");
-  redirect("/dashboard");
-}
-
-// Sign up with email/password
-export async function signupAction(
-  email: string,
-  password: string,
-  fullName: string
-): Promise<AuthActionResult> {
-  const supabase = createClient();
-
-  const { error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      data: {
-        full_name: fullName,
-      },
-    },
-  });
-
-  if (error) {
-    return {
-      success: false,
-      error: error.message,
-    };
-  }
-
-  return {
-    success: true,
-  };
-}
-
-// Sign out
-export async function signOutAction(): Promise<void> {
-  const supabase = createClient();
-  await supabase.auth.signOut();
-  revalidatePath("/", "layout");
-  redirect("/login");
-}
-
-// ===================================
-// Google Business Profile OAuth
-// ===================================
-
-// 1. بدء عملية الدخول
-export async function signInWithGoogleAction(): Promise<never> {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    redirect("/login");
-  }
-
-  const authUrl = getAuthUrl();
-  redirect(authUrl);
-}
-
-interface HandleGoogleCallbackResult {
-  success: boolean;
-  error?: string;
-}
-
-// 2. استقبال الرد من جوجل وحفظ التوكن
-export async function handleGoogleCallbackAction(
-  code: string
-): Promise<HandleGoogleCallbackResult> {
-  try {
+/**
+ * Login Action (Public - No Auth Required)
+ *
+ * Returns success state - client handles redirect
+ */
+export const loginAction = createPublicAction(
+  "loginAction",
+  loginSchema,
+  async (input) => {
     const supabase = createClient();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
 
-    if (authError || !user) {
-      return {
-        success: false,
-        error: "User not authenticated. Please log in first.",
-      };
+    const { error } = await supabase.auth.signInWithPassword({
+      email: input.email,
+      password: input.password,
+    });
+
+    if (error) {
+      throw new Error(error.message);
     }
 
-    // تبادل الكود بالتوكن
-    const tokens = await exchangeCodeForTokens(code);
+    // Revalidate layout to update auth state
+    revalidatePath("/", "layout");
+
+    // ✅ Return success - client will handle redirect
+    return {
+      success: true,
+      message: "Login successful!",
+    };
+  }
+);
+
+/**
+ * Signup Schema
+ */
+const signupSchema = z.object({
+  email: z.string().email("Invalid email address"),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters")
+    .regex(
+      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
+      "Password must contain uppercase, lowercase, and number"
+    ),
+  fullName: z.string().min(2, "Full name must be at least 2 characters"),
+});
+
+/**
+ * Signup Action (Public - No Auth Required)
+ *
+ * Returns success state - client handles redirect/confirmation
+ */
+export const signupAction = createPublicAction(
+  "signupAction",
+  signupSchema,
+  async (input) => {
+    const supabase = createClient();
+
+    const { error } = await supabase.auth.signUp({
+      email: input.email,
+      password: input.password,
+      options: {
+        data: {
+          full_name: input.fullName,
+        },
+      },
+    });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return {
+      success: true,
+      message: "Account created! Please check your email to verify your account.",
+      email: input.email,
+    };
+  }
+);
+
+/**
+ * Sign Out Action (Authenticated)
+ *
+ * Returns success state - client handles redirect
+ */
+const signOutSchema = z.object({
+  // Empty schema - just need auth check
+});
+
+export const signOutAction = createSafeAction(
+  "signOutAction",
+  signOutSchema,
+  async (input, user) => {
+    const supabase = createClient();
+    await supabase.auth.signOut();
+
+    revalidatePath("/", "layout");
+
+    return {
+      success: true,
+      message: "Signed out successfully",
+    };
+  }
+);
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// Google Business Profile OAuth
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+/**
+ * Handle Google OAuth Callback
+ *
+ * Called after user authorizes app via Google OAuth
+ */
+const googleCallbackSchema = z.object({
+  code: z.string().min(1, "Authorization code is required"),
+});
+
+export const handleGoogleCallbackAction = createSafeAction(
+  "handleGoogleCallbackAction",
+  googleCallbackSchema,
+  async (input, user) => {
+    // Exchange code for tokens
+    const tokens = await exchangeCodeForTokens(input.code);
+
     if (!tokens.access_token || !tokens.refresh_token) {
-      return { success: false, error: "Failed to obtain tokens from Google." };
+      throw new Error("Failed to obtain tokens from Google.");
     }
 
-    // جلب معلومات المستخدم من جوجل
+    // Get Google user info
     const googleUser = await getGoogleUserInfo(tokens.access_token);
+
     if (!googleUser.id || !googleUser.email) {
-      return { success: false, error: "Failed to retrieve Google user information." };
+      throw new Error("Failed to retrieve Google user information.");
     }
 
     const tokenExpiresAt = tokens.expiry_date
       ? new Date(tokens.expiry_date)
       : null;
 
-    // حفظ أو تحديث البيانات في قاعدة البيانات
+    // Check if account already exists for this user
     const existingAccount = await db
       .select()
       .from(googleAccounts)
-      .where(eq(googleAccounts.profileId, user.id)) // البحث عن طريق profileId لضمان عدم تكرار الحساب لنفس المستخدم
+      .where(eq(googleAccounts.profileId, user.id))
       .limit(1);
 
     if (existingAccount.length > 0) {
+      // Update existing account
       await db
         .update(googleAccounts)
         .set({
@@ -162,6 +186,7 @@ export async function handleGoogleCallbackAction(
         })
         .where(eq(googleAccounts.profileId, user.id));
     } else {
+      // Insert new account
       await db.insert(googleAccounts).values({
         profileId: user.id,
         googleAccountId: googleUser.id,
@@ -173,63 +198,110 @@ export async function handleGoogleCallbackAction(
       });
     }
 
-    // تحديث كل الصفحات ذات العلاقة
+    // Revalidate relevant paths
     revalidatePath("/dashboard");
     revalidatePath("/dashboard/settings");
 
-    return { success: true };
-  } catch (error) {
-    console.error("Google callback error:", error);
     return {
-      success: false,
-      error: error instanceof Error ? error.message : "Unknown error occurred",
+      success: true,
+      message: "Google account connected successfully!",
+      googleEmail: googleUser.email,
     };
   }
-}
+);
 
-// 3. دالة التحقق من حالة الاتصال (كانت مفقودة وهي سبب المشكلة!)
-export async function getGoogleConnectionStatusAction() {
-  const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+/**
+ * Get Google Connection Status
+ *
+ * Returns current connection status for authenticated user
+ */
+const getConnectionStatusSchema = z.object({
+  // Empty - just need auth
+});
 
-  if (!user) return { isConnected: false, status: "disconnected" };
+export const getGoogleConnectionStatusAction = createSafeAction(
+  "getGoogleConnectionStatusAction",
+  getConnectionStatusSchema,
+  async (input, user) => {
+    const account = await db
+      .select()
+      .from(googleAccounts)
+      .where(eq(googleAccounts.profileId, user.id))
+      .limit(1);
 
-  const account = await db
-    .select()
-    .from(googleAccounts)
-    .where(eq(googleAccounts.profileId, user.id))
-    .limit(1);
+    const data = account[0];
 
-  const data = account[0];
+    if (!data || data.status !== "connected") {
+      return {
+        isConnected: false,
+        status: data?.status || "disconnected",
+        email: null,
+      };
+    }
 
-  if (!data || data.status !== 'connected') {
-    return { 
-      isConnected: false, 
-      status: data?.status || 'disconnected',
-      email: null 
+    return {
+      isConnected: true,
+      email: data.googleEmail,
+      lastSync: data.updatedAt,
+      status: "connected",
     };
   }
+);
 
-  return {
-    isConnected: true,
-    email: data.googleEmail,
-    lastSync: data.updatedAt,
-    status: 'connected'
-  };
-}
+/**
+ * Disconnect Google Account
+ *
+ * Updates account status to disconnected (keeps historical data)
+ */
+const disconnectGoogleSchema = z.object({
+  // Empty - just need auth
+});
 
-// 4. دالة فصل الحساب
-export async function disconnectGoogleAction() {
+export const disconnectGoogleAction = createSafeAction(
+  "disconnectGoogleAction",
+  disconnectGoogleSchema,
+  async (input, user) => {
+    // Update status to disconnected (don't delete for history)
+    await db
+      .update(googleAccounts)
+      .set({
+        status: "disconnected",
+        updatedAt: new Date(),
+      })
+      .where(eq(googleAccounts.profileId, user.id));
+
+    revalidatePath("/dashboard/settings");
+
+    return {
+      success: true,
+      message: "Google account disconnected successfully",
+    };
+  }
+);
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// Legacy OAuth Initiation (Keep as-is - Requires redirect)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+/**
+ * Initiate Google OAuth Flow
+ *
+ * This cannot use Safe Action because it MUST redirect to Google.
+ * Keep this as a traditional server action.
+ */
+export async function signInWithGoogleAction(): Promise<string> {
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { success: false, error: "Not authenticated" };
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  // نقوم بتحديث الحالة فقط ولا نحذف السجل بالكامل للاحتفاظ بالتاريخ
-  await db
-    .update(googleAccounts)
-    .set({ status: "disconnected" })
-    .where(eq(googleAccounts.profileId, user.id));
+  if (!user) {
+    throw new Error("Please log in first before connecting Google");
+  }
 
-  revalidatePath("/dashboard/settings");
-  return { success: true };
+  // Import getAuthUrl here to avoid circular dependencies
+  const { getAuthUrl } = await import("@/lib/google/auth");
+  const authUrl = getAuthUrl();
+
+  return authUrl;
 }

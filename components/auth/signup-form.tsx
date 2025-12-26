@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -12,10 +12,11 @@ import { Label } from "@/components/ui/label";
 import { Chrome, Loader2, Mail, Lock, User, ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
 import { signupAction } from "@/app/actions/auth";
+import { useServerAction } from "@/hooks/use-server-action";
 
 const signupSchema = z
   .object({
-    name: z.string().min(2, "Name must be at least 2 characters"),
+    fullName: z.string().min(2, "Name must be at least 2 characters"),
     email: z.string().email("Please enter a valid email address"),
     password: z
       .string()
@@ -32,15 +33,23 @@ const signupSchema = z
 type SignupFormData = z.infer<typeof signupSchema>;
 
 export function SignupForm() {
-  const [isPending, startTransition] = useTransition();
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   );
+
+  // ✅ NEW: Use Safe Action hook
+  const { execute, isPending, error: actionError } = useServerAction(signupAction, {
+    onSuccess: () => {
+      // Show success state
+      setSuccess(true);
+    },
+    showSuccessToast: false, // We'll show custom success UI
+    showErrorToast: false, // We'll handle errors manually
+  });
 
   const {
     register,
@@ -60,21 +69,16 @@ export function SignupForm() {
   ];
 
   const onSubmit = async (data: SignupFormData) => {
-    setError(null);
-
-    startTransition(async () => {
-      const result = await signupAction(data.email, data.password, data.name);
-      if (!result.success && result.error) {
-        setError(result.error);
-      } else if (result.success) {
-        setSuccess(true);
-      }
+    // Execute the safe action
+    await execute({
+      email: data.email,
+      password: data.password,
+      fullName: data.fullName,
     });
   };
 
   const handleGoogleLogin = async () => {
     setIsGoogleLoading(true);
-    setError(null);
 
     try {
       await supabase.auth.signInWithOAuth({
@@ -83,8 +87,8 @@ export function SignupForm() {
           redirectTo: `${window.location.origin}/auth/supabase`,
         },
       });
-    } catch {
-      setError("Failed to initiate Google sign in.");
+    } catch (error) {
+      console.error("Google login error:", error);
       setIsGoogleLoading(false);
     }
   };
@@ -140,13 +144,13 @@ export function SignupForm() {
         </div>
 
         {/* Error message */}
-        {error && (
+        {actionError && (
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             className="mb-6 rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400"
           >
-            {error}
+            {actionError}
           </motion.div>
         )}
 
@@ -190,12 +194,12 @@ export function SignupForm() {
                 id="name"
                 type="text"
                 placeholder="John Doe"
-                {...register("name")}
+                {...register("fullName")}
                 className="h-11 border-white/10 bg-white/5 pl-10 text-white placeholder:text-zinc-500 focus-visible:border-primary focus-visible:ring-primary/50"
               />
             </div>
-            {errors.name && (
-              <p className="text-xs text-red-400">{errors.name.message}</p>
+            {errors.fullName && (
+              <p className="text-xs text-red-400">{errors.fullName.message}</p>
             )}
           </div>
 

@@ -1,10 +1,11 @@
 // app/actions/ai-description.ts
 "use server";
 
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
+import { z } from "zod";
 import { db } from "@/lib/db";
 import { googleAccounts, locations, reviews } from "@/lib/db/schema";
-import { createClient } from "@/lib/supabase/server";
+import { createSafeAction } from "@/lib/safe-action";
 import { generateText, type AIMessage } from "@/lib/ai/adapter";
 import { ACTIVE_PROVIDER } from "@/lib/ai/config";
 
@@ -25,6 +26,21 @@ interface LocationContext {
   existingDescription: string | null;
   topReviewKeywords: string[];
 }
+
+// ============================================================================
+// Zod Schemas
+// ============================================================================
+
+const generateDescriptionSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+  tone: z.enum(["professional", "friendly", "luxury"], {
+    errorMap: () => ({ message: "Tone must be 'professional', 'friendly', or 'luxury'" }),
+  }),
+});
+
+// ============================================================================
+// Helper Functions
+// ============================================================================
 
 /**
  * Extract top keywords from reviews for better description generation
@@ -78,96 +94,106 @@ async function getReviewKeywords(locationId: string): Promise<string[]> {
   }
 }
 
+// ============================================================================
+// Safe Actions
+// ============================================================================
+
 /**
  * Generate an optimized business description using AI
  * Now supports OpenAI, Google Gemini, and Anthropic Claude
  */
-export async function generateDescriptionAction(
-  locationId: string,
-  tone: "professional" | "friendly" | "luxury" = "professional"
-): Promise<GenerateDescriptionResult> {
-  try {
-    // 1. Verify user is authenticated
-    const supabase = createClient();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
+export const generateDescription = createSafeAction(
+  "generateDescription",
+  generateDescriptionSchema,
+  async (input, user) => {
+    const startTime = Date.now();
 
-    if (authError || !user) {
-      return { success: false, error: "Not authenticated" };
-    }
+    console.log("\n📝 [AI Description] Starting generation", {
+      timestamp: new Date().toISOString(),
+      userId: user.id,
+      userEmail: user.email,
+      locationId: input.locationId,
+      tone: input.tone,
+    });
 
-    // 2. Get user's Google account
-    const googleAccount = await db
-      .select({ id: googleAccounts.id })
-      .from(googleAccounts)
-      .where(eq(googleAccounts.profileId, user.id))
-      .limit(1);
+    try {
+      // Step 1: Get user's Google account
+      const googleAccount = await db
+        .select({
+          id: googleAccounts.id,
+        })
+        .from(googleAccounts)
+        .where(eq(googleAccounts.profileId, user.id))
+        .limit(1);
 
-    if (googleAccount.length === 0) {
-      return { success: false, error: "No Google account connected" };
-    }
+      if (googleAccount.length === 0) {
+        console.error("❌ [AI Description] No Google account found", {
+          userId: user.id,
+        });
+        throw new Error("No Google account connected");
+      }
 
-    // 3. Verify user owns this location and get location data
-    const locationData = await db
-      .select({
-        id: locations.id,
-        accountId: locations.accountId,
-        locationName: locations.locationName,
-        primaryCategory: locations.primaryCategory,
-        address: locations.address,
-        description: locations.description,
-      })
-      .from(locations)
-      .where(eq(locations.id, locationId))
-      .limit(1);
+      // Step 2: Verify ownership and get location data in single query
+      const locationData = await db
+        .select({
+          id: locations.id,
+          accountId: locations.accountId,
+          locationName: locations.locationName,
+          primaryCategory: locations.primaryCategory,
+          address: locations.address,
+          description: locations.description,
+        })
+        .from(locations)
+        .where(
+          and(
+            eq(locations.id, input.locationId),
+            eq(locations.accountId, googleAccount[0].id) // ✅ Ownership verification
+          )
+        )
+        .limit(1);
 
-    if (locationData.length === 0) {
-      return { success: false, error: "Location not found" };
-    }
+      if (locationData.length === 0) {
+        console.error("❌ [AI Description] Location not found or unauthorized", {
+          userId: user.id,
+          locationId: input.locationId,
+        });
+        throw new Error("Location not found or you don't have permission to access it");
+      }
 
-    const loc = locationData[0];
+      const loc = locationData[0];
 
-    if (loc.accountId !== googleAccount[0].id) {
-      return {
-        success: false,
-        error: "You don't have permission to access this location",
+      // Step 3: Get review keywords for context
+      const topReviewKeywords = await getReviewKeywords(input.locationId);
+
+      // Step 4: Build context for AI
+      const context: LocationContext = {
+        locationName: loc.locationName,
+        primaryCategory: loc.primaryCategory,
+        address: loc.address as LocationContext["address"],
+        existingDescription: loc.description,
+        topReviewKeywords,
       };
-    }
 
-    // 4. Get review keywords
-    const topReviewKeywords = await getReviewKeywords(locationId);
+      // Step 5: Generate description with unified AI adapter
+      const toneInstructions = {
+        professional:
+          "Write in a professional, informative tone that builds trust and credibility.",
+        friendly:
+          "Write in a warm, welcoming, and conversational tone that feels approachable.",
+        luxury:
+          "Write in an elegant, sophisticated tone that conveys premium quality and exclusivity.",
+      };
 
-    // 5. Build context for AI
-    const context: LocationContext = {
-      locationName: loc.locationName,
-      primaryCategory: loc.primaryCategory,
-      address: loc.address as LocationContext["address"],
-      existingDescription: loc.description,
-      topReviewKeywords,
-    };
+      const locationCity =
+        context.address?.locality || context.address?.administrativeArea || "";
+      const keywordsText =
+        topReviewKeywords.length > 0
+          ? `Customers often mention: ${topReviewKeywords.join(", ")}.`
+          : "";
 
-    // 6. Generate description with unified AI adapter
-    const toneInstructions = {
-      professional:
-        "Write in a professional, informative tone that builds trust and credibility.",
-      friendly:
-        "Write in a warm, welcoming, and conversational tone that feels approachable.",
-      luxury:
-        "Write in an elegant, sophisticated tone that conveys premium quality and exclusivity.",
-    };
+      const systemPrompt = `You are an expert at writing Google Business Profile descriptions that rank well in local search. You write concise, engaging descriptions that convert viewers into customers.`;
 
-    const locationCity =
-      context.address?.locality || context.address?.administrativeArea || "";
-    const keywordsText =
-      topReviewKeywords.length > 0
-        ? `Customers often mention: ${topReviewKeywords.join(", ")}.`
-        : "";
-
-    const systemPrompt = `You are an expert at writing Google Business Profile descriptions that rank well in local search. You write concise, engaging descriptions that convert viewers into customers.`;
-
-    const userPrompt = `Generate an SEO-optimized Google Business Profile description for:
+      const userPrompt = `Generate an SEO-optimized Google Business Profile description for:
 
 Business Name: ${context.locationName}
 Category: ${context.primaryCategory || "Business"}
@@ -176,7 +202,7 @@ ${keywordsText}
 ${context.existingDescription ? `Current Description: ${context.existingDescription}` : ""}
 
 Requirements:
-1. ${toneInstructions[tone]}
+1. ${toneInstructions[input.tone]}
 2. Maximum 750 characters (strict limit)
 3. Include the business name and location naturally
 4. Highlight key services/products based on the category
@@ -188,59 +214,97 @@ Requirements:
 
 Return ONLY the description text, nothing else.`;
 
-    const messages: AIMessage[] = [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: userPrompt },
-    ];
+      const messages: AIMessage[] = [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ];
 
-    // Use unified AI adapter
-    const result = await generateText(messages, {
-      maxTokens: 300,
-      temperature: 0.7,
-    });
+      console.log(`🤖 [AI Description] Calling ${ACTIVE_PROVIDER} API...`);
 
-    if (!result.success || !result.text) {
-      return {
-        success: false,
-        error: result.error || "Failed to generate description",
-      };
+      // Use unified AI adapter
+      const result = await generateText(messages, {
+        maxTokens: 300,
+        temperature: 0.7,
+      });
+
+      if (!result.success || !result.text) {
+        console.error("❌ [AI Description] AI generation failed", {
+          provider: ACTIVE_PROVIDER,
+          error: result.error,
+        });
+        throw new Error(result.error || "Failed to generate description");
+      }
+
+      // Ensure it's within 750 characters
+      const finalDescription = result.text.slice(0, 750);
+
+      const duration = Date.now() - startTime;
+      console.log("✅ [AI Description] Generation successful", {
+        provider: ACTIVE_PROVIDER,
+        tone: input.tone,
+        descriptionLength: finalDescription.length,
+        duration: `${duration}ms`,
+      });
+
+      return { description: finalDescription };
+    } catch (error) {
+      const duration = Date.now() - startTime;
+      console.error("❌ [AI Description] Generation failed", {
+        timestamp: new Date().toISOString(),
+        userId: user.id,
+        locationId: input.locationId,
+        tone: input.tone,
+        provider: ACTIVE_PROVIDER,
+        duration: `${duration}ms`,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+      });
+      throw error;
     }
+  }
+);
 
-    // Ensure it's within 750 characters
-    const finalDescription = result.text.slice(0, 750);
+// ============================================================================
+// Legacy Wrappers (for backward compatibility)
+// ============================================================================
 
+/**
+ * @deprecated Use `generateDescription` Safe Action directly
+ * Legacy wrapper for backward compatibility
+ */
+export async function generateDescriptionAction(
+  locationId: string,
+  tone: "professional" | "friendly" | "luxury" = "professional"
+): Promise<GenerateDescriptionResult> {
+  try {
+    const result = await generateDescription({ locationId, tone });
     return {
       success: true,
-      description: finalDescription,
+      description: result.description,
     };
   } catch (error) {
-    console.error(`[${ACTIVE_PROVIDER}] Generate description error:`, error);
     return {
       success: false,
-      error:
-        error instanceof Error
-          ? error.message
-          : "Failed to generate description",
+      error: error instanceof Error ? error.message : "Failed to generate description",
     };
   }
 }
 
 /**
  * Get multiple description variations for user to choose
+ * Uses the Safe Action under the hood
  */
 export async function generateDescriptionVariationsAction(
   locationId: string
 ): Promise<{ success: boolean; variations?: string[]; error?: string }> {
   try {
     const results = await Promise.all([
-      generateDescriptionAction(locationId, "professional"),
-      generateDescriptionAction(locationId, "friendly"),
-      generateDescriptionAction(locationId, "luxury"),
+      generateDescription({ locationId, tone: "professional" }),
+      generateDescription({ locationId, tone: "friendly" }),
+      generateDescription({ locationId, tone: "luxury" }),
     ]);
 
-    const variations = results
-      .filter((r) => r.success && r.description)
-      .map((r) => r.description!);
+    const variations = results.map((r) => r.description);
 
     if (variations.length === 0) {
       return { success: false, error: "Failed to generate descriptions" };

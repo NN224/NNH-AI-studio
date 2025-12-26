@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { 
-  Check, 
-  X, 
-  Loader2, 
+import {
+  Check,
+  X,
+  Loader2,
   ChevronDown,
   ChevronRight,
   Wifi,
@@ -49,12 +49,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  getGroupedAttributesAction,
-  updateLocationAttributesAction,
+  getGroupedAttributes,
+  updateLocationAttributes,
   type AttributeGroup,
   type AttributeMetadata,
   type LocationAttribute,
 } from "@/app/actions/attributes";
+import { useServerAction } from "@/hooks/use-server-action";
 
 interface AttributesEditorProps {
   locationId: string;
@@ -81,51 +82,79 @@ const groupIcons: Record<string, React.ReactNode> = {
   "Health & safety": <Sparkles className="h-4 w-4" />,
 };
 
-export function AttributesEditor({ 
-  locationId, 
+export function AttributesEditor({
+  locationId,
   categoryId,
   regionCode = "AE"
 }: AttributesEditorProps) {
   const [groups, setGroups] = useState<AttributeGroup[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
   const [modifiedAttributes, setModifiedAttributes] = useState<Map<string, LocationAttribute>>(new Map());
   const [searchQuery, setSearchQuery] = useState("");
-  const [isPending, startTransition] = useTransition();
+
+  // ✅ NEW: Use Safe Action hooks
+  const {
+    execute: executeFetch,
+    isPending: isFetching,
+    error: fetchError,
+  } = useServerAction(getGroupedAttributes, {
+    showSuccessToast: false,
+    showErrorToast: false, // We'll handle error display manually
+    onError: (error) => {
+      console.error("Failed to load attributes:", error);
+    },
+  });
+
+  const {
+    execute: executeUpdate,
+    isPending: isUpdating,
+  } = useServerAction(updateLocationAttributes, {
+    successMessage: "Attributes updated successfully!",
+    onError: (error) => {
+      // Handle specific Google API errors
+      if (error.includes("Attribute not found")) {
+        toast.error("Attribute not available", {
+          description: "This attribute may not be available for your business category.",
+        });
+      } else if (error.includes("Invalid attribute value")) {
+        toast.error("Invalid value", {
+          description: "Please check your selections and try again.",
+        });
+      } else if (error.includes("Permission denied")) {
+        toast.error("Permission denied", {
+          description: "Please reconnect your Google account in Settings.",
+        });
+      } else {
+        toast.error("Failed to update attributes", {
+          description: error,
+        });
+      }
+    },
+  });
 
   // Load attributes
   useEffect(() => {
     async function loadAttributes() {
       console.log("Loading attributes for:", { locationId, categoryId, regionCode });
-      
+
       if (!categoryId) {
-        setError("No category set for this location. Please set a primary category first.");
-        setIsLoading(false);
         return;
       }
 
-      setIsLoading(true);
-      setError(null);
-
-      const result = await getGroupedAttributesAction(locationId, categoryId, regionCode);
+      const result = await executeFetch({ locationId, categoryId, regionCode });
       console.log("Attributes result:", result);
 
-      if (result.success && result.groups) {
+      if (result?.success && result?.groups) {
         setGroups(result.groups);
         // Expand first group by default
         if (result.groups.length > 0) {
           setExpandedGroups(new Set([result.groups[0].groupName]));
         }
-      } else {
-        setError(result.error || "Failed to load attributes");
       }
-
-      setIsLoading(false);
     }
 
     loadAttributes();
-  }, [locationId, categoryId, regionCode]);
+  }, [locationId, categoryId, regionCode, executeFetch]);
 
   // Toggle group expansion
   const toggleGroup = (groupName: string) => {
@@ -210,25 +239,20 @@ export function AttributesEditor({
   };
 
   // Save changes
-  const handleSave = () => {
+  const handleSave = async () => {
     if (modifiedAttributes.size === 0) return;
 
-    startTransition(async () => {
-      const attributes = Array.from(modifiedAttributes.values());
-      const result = await updateLocationAttributesAction(locationId, attributes);
+    const attributes = Array.from(modifiedAttributes.values());
+    const result = await executeUpdate({ locationId, attributes });
 
-      if (result.success) {
-        toast.success("Attributes updated successfully");
-        setModifiedAttributes(new Map());
-        // Reload attributes
-        const reloadResult = await getGroupedAttributesAction(locationId, categoryId!, regionCode);
-        if (reloadResult.success && reloadResult.groups) {
-          setGroups(reloadResult.groups);
-        }
-      } else {
-        toast.error(result.error || "Failed to update attributes");
+    if (result?.success) {
+      setModifiedAttributes(new Map());
+      // Reload attributes to show updated values
+      const reloadResult = await executeFetch({ locationId, categoryId: categoryId!, regionCode });
+      if (reloadResult?.success && reloadResult?.groups) {
+        setGroups(reloadResult.groups);
       }
-    });
+    }
   };
 
   // Filter groups based on search
@@ -242,11 +266,11 @@ export function AttributesEditor({
 
   // Count total and set attributes
   const totalAttributes = groups.reduce((sum, g) => sum + g.attributes.length, 0);
-  const setAttributes = groups.reduce((sum, g) => 
+  const setAttributes = groups.reduce((sum, g) =>
     sum + g.attributes.filter(a => a.value !== null).length, 0
   );
 
-  if (isLoading) {
+  if (isFetching) {
     return (
       <div className="flex flex-col items-center justify-center py-12">
         <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
@@ -255,19 +279,29 @@ export function AttributesEditor({
     );
   }
 
-  if (error) {
+  if (fetchError) {
     return (
       <div className="flex flex-col items-center justify-center py-12">
         <AlertCircle className="h-12 w-12 text-red-400 mb-4" />
-        <p className="text-sm text-red-400 mb-4">{error}</p>
+        <p className="text-sm text-red-400 mb-4">{fetchError}</p>
         <Button
           variant="outline"
-          onClick={() => window.location.reload()}
+          onClick={() => executeFetch({ locationId, categoryId: categoryId!, regionCode })}
           className="border-white/10"
         >
           <RefreshCw className="h-4 w-4 mr-2" />
           Retry
         </Button>
+      </div>
+    );
+  }
+
+  if (!categoryId) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12">
+        <AlertCircle className="h-12 w-12 text-amber-400 mb-4" />
+        <p className="text-sm text-zinc-400">No category set for this location</p>
+        <p className="text-xs text-zinc-500 mt-2">Please set a primary category first in the Overview tab</p>
       </div>
     );
   }
@@ -295,10 +329,10 @@ export function AttributesEditor({
         {modifiedAttributes.size > 0 && (
           <Button
             onClick={handleSave}
-            disabled={isPending}
+            disabled={isUpdating}
             className="gap-2"
           >
-            {isPending ? (
+            {isUpdating ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
               <Save className="h-4 w-4" />

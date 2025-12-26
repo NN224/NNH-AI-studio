@@ -1,10 +1,9 @@
 "use client";
 
-import { useState } from "react";
 import { RefreshCw } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { triggerGlobalSync } from "@/app/actions/sync";
+import { useServerAction } from "@/hooks/use-server-action";
 import {
   Tooltip,
   TooltipContent,
@@ -19,44 +18,24 @@ import {
  * for all Google accounts connected to the current user.
  *
  * Features:
- * - Loading state with spinner animation
- * - Toast notification on success/error
+ * - Loading state with spinner animation (via useServerAction hook)
+ * - Automatic toast notifications on success/error
  * - Minimum loading time (2s) for better UX
  * - Tooltip with helpful description
  */
 export function GlobalSyncButton() {
-  const [isLoading, setIsLoading] = useState(false);
+  // ✅ NEW: Use Safe Action hook (handles loading state, errors, toasts automatically)
+  const { execute, isPending } = useServerAction(triggerGlobalSync, {
+    successMessage: "Sync started in background! Your data will be updated shortly.",
+    errorMessage: "Failed to start sync. Please try again.",
+  });
 
   const handleSync = async () => {
-    setIsLoading(true);
+    // Enforce minimum 2-second loading for better UX
+    const syncPromise = execute({});
+    const delayPromise = new Promise((resolve) => setTimeout(resolve, 2000));
 
-    try {
-      // Start the sync action
-      const resultPromise = triggerGlobalSync();
-
-      // Enforce minimum 2-second loading for better UX
-      const [result] = await Promise.all([
-        resultPromise,
-        new Promise((resolve) => setTimeout(resolve, 2000)),
-      ]);
-
-      if (result.success) {
-        toast.success("Sync started in background", {
-          description: result.message || "Your locations and reviews are being updated.",
-        });
-      } else {
-        toast.error("Failed to start sync", {
-          description: result.error || "Please try again later.",
-        });
-      }
-    } catch (error) {
-      console.error("Global sync error:", error);
-      toast.error("Failed to start sync", {
-        description: "An unexpected error occurred. Please try again.",
-      });
-    } finally {
-      setIsLoading(false);
-    }
+    await Promise.all([syncPromise, delayPromise]);
   };
 
   return (
@@ -67,12 +46,12 @@ export function GlobalSyncButton() {
             variant="ghost"
             size="icon"
             onClick={handleSync}
-            disabled={isLoading}
+            disabled={isPending}
             className="relative h-9 w-9"
             aria-label="Sync all locations and reviews"
           >
             <RefreshCw
-              className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`}
+              className={`h-4 w-4 ${isPending ? "animate-spin" : ""}`}
             />
           </Button>
         </TooltipTrigger>
