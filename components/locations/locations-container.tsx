@@ -1,10 +1,8 @@
 "use client";
 
-import { useState, useTransition, useMemo, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useMemo, useEffect } from "react";
 import { motion } from "framer-motion";
 import { 
-  RefreshCw, 
   AlertCircle, 
   MapPin, 
   Star, 
@@ -16,7 +14,6 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { LocationsSplitView } from "./locations-split-view";
 import { EmptyLocationsState } from "./empty-state";
-import { syncLocationsAction } from "@/app/actions/locations";
 import type { LocationData } from "./location-card";
 import Link from "next/link";
 
@@ -54,8 +51,6 @@ export function LocationsContainer({
   error,
   errorCode,
 }: LocationsContainerProps) {
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
   const [searchQuery, setSearchQuery] = useState("");
 
   // Show error toast on mount if there's an error
@@ -68,64 +63,10 @@ export function LocationsContainer({
   // Calculate stats
   const stats = useMemo(() => calculateStats(initialLocations), [initialLocations]);
 
-  // Helper function to identify specific error types from error messages
-  const getErrorType = (errorMessage?: string): "TOKEN_EXPIRED" | "NO_GOOGLE_ACCOUNT" | null => {
-    if (!errorMessage) return null;
-    
-    // Exact error message matching to avoid false positives
-    const tokenExpiredMessages = [
-      "Your Google account connection has expired. Please reconnect.",
-      "Google token expired. Please reconnect your Google account.",
-      "Invalid access token. Please reconnect your Google account.",
-    ];
-    
-    const noGoogleAccountMessages = [
-      "No Google account connected. Please connect your Google Business Profile first.",
-    ];
-    
-    if (tokenExpiredMessages.includes(errorMessage)) {
-      return "TOKEN_EXPIRED";
-    }
-    
-    if (noGoogleAccountMessages.includes(errorMessage)) {
-      return "NO_GOOGLE_ACCOUNT";
-    }
-    
-    return null;
-  };
-
-  const handleSync = () => {
-    startTransition(() => {
-      syncLocationsAction({}).then((result) => {
-        if (!result.success) {
-          const errorType = getErrorType(result.error);
-          
-          // Show the original error message
-          toast.error(result.error ?? "Failed to sync locations");
-          
-          // Only show reconnect message for specific, identified error types
-          if (errorType === "TOKEN_EXPIRED" || errorType === "NO_GOOGLE_ACCOUNT") {
-            toast.error("Please reconnect your Google account in Settings");
-          }
-        } else if (result.data) {
-          toast.success(
-            result.data.syncedCount
-              ? `Successfully synced ${result.data.syncedCount} location${result.data.syncedCount > 1 ? "s" : ""}`
-              : "Sync complete. No new locations found."
-          );
-          router.refresh();
-        }
-      }).catch((error) => {
-        console.error("Sync error:", error);
-        toast.error("An unexpected error occurred during sync");
-      });
-    });
-  };
-
   return (
     <div className="flex flex-col h-[calc(100vh-7rem)]">
-      {/* Header Row - Title + Stats + Sync Button */}
-      <div className="flex-shrink-0 space-y-4 pb-4">
+      {/* Header Row - Title + Stats */}
+      <div className="shrink-0 space-y-4 pb-4">
         {/* Title & Sync */}
         <motion.div
           initial={{ opacity: 0, y: -10 }}
@@ -140,19 +81,6 @@ export function LocationsContainer({
               Manage your Google Business Profile locations
             </p>
           </div>
-
-          {hasGoogleAccount && (
-            <Button
-              onClick={handleSync}
-              disabled={isPending}
-              className="group gap-2 bg-primary text-white shadow-[0_0_15px_rgba(255,107,0,0.2)] transition-all hover:bg-primary/90 hover:shadow-[0_0_25px_rgba(255,107,0,0.4)]"
-            >
-              <RefreshCw
-                className={cn("h-4 w-4", isPending && "animate-spin")}
-              />
-              {isPending ? "Syncing..." : "Sync Now"}
-            </Button>
-          )}
         </motion.div>
 
         {/* Summary Stats Bar - Compact */}

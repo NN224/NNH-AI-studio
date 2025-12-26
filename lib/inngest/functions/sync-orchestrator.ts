@@ -57,14 +57,15 @@ export const syncOrchestrator = inngest.createFunction(
   },
   { event: "app/sync.all" },
   async ({ event, step, logger }) => {
-    const { userId, manual } = event.data;
+    const { userId, manual, scopeFilter } = event.data;
 
     // Step 1: Log that sync has started
     await step.run("log-sync-start", async () => {
+      const syncType = scopeFilter ? `${scopeFilter.toUpperCase()}-ONLY` : "FULL";
       logger.info(
-        `🚀 Starting ${manual ? "MANUAL" : "AUTOMATED"} global sync for user: ${userId}`
+        `🚀 Starting ${manual ? "MANUAL" : "AUTOMATED"} ${syncType} sync for user: ${userId}`
       );
-      return { userId, manual, startedAt: new Date().toISOString() };
+      return { userId, manual, scopeFilter, startedAt: new Date().toISOString() };
     });
 
     // Step 2: Fetch all connected accounts for this user
@@ -73,7 +74,7 @@ export const syncOrchestrator = inngest.createFunction(
         const accounts = await db
           .select({
             id: googleAccounts.id,
-            email: googleAccounts.email,
+            email: googleAccounts.googleEmail,
             googleAccountId: googleAccounts.googleAccountId,
             status: googleAccounts.status,
           })
@@ -117,27 +118,55 @@ export const syncOrchestrator = inngest.createFunction(
       };
     }
 
-    // Step 3: Fan-out - Dispatch location sync for each connected account
+    // Step 3: Fan-out - Dispatch sync events based on scope
     try {
-      await step.sendEvent(
-        "fan-out-location-syncs",
-        userAccounts.map((account) => ({
-          name: "app/sync.account_locations" as const,
-          data: {
-            accountId: account.id,
-          },
-        }))
-      );
+      // Determine effective scope (handle unimplemented scopes)
+      let effectiveScope = scopeFilter;
+      
+      if (scopeFilter === "reviews") {
+        // For reviews-only sync, we need to fetch all locations first
+        // Then dispatch review sync for each location
+        logger.info(
+          `📝 Reviews-only sync requested. Fetching locations for review sync...`
+        );
+        
+        // TODO: Implement reviews-only sync by fetching all locations
+        // and dispatching review sync events directly
+        logger.warn(
+          `Reviews-only sync not fully implemented yet. Falling back to full sync.`
+        );
+        effectiveScope = undefined; // Fall back to full sync
+      } else if (scopeFilter === "questions") {
+        // Q&A sync not yet implemented
+        logger.warn(
+          `Questions sync not implemented yet. Falling back to full sync.`
+        );
+        effectiveScope = undefined; // Fall back to full sync
+      }
 
-      logger.info(
-        `✅ Successfully dispatched ${userAccounts.length} location sync event(s) for user ${userId}`
-      );
+      // Default behavior: sync locations (which triggers review sync)
+      if (!effectiveScope || effectiveScope === "locations") {
+        await step.sendEvent(
+          "fan-out-location-syncs",
+          userAccounts.map((account) => ({
+            name: "app/sync.account_locations" as const,
+            data: {
+              accountId: account.id,
+            },
+          }))
+        );
+
+        const syncType = effectiveScope === "locations" ? "location" : "full";
+        logger.info(
+          `✅ Successfully dispatched ${userAccounts.length} ${syncType} sync event(s) for user ${userId}`
+        );
+      }
     } catch (error) {
       logger.error(
-        `Failed to dispatch location sync events for user ${userId}: ${error}`
+        `Failed to dispatch sync events for user ${userId}: ${error}`
       );
       throw new Error(
-        `Failed to fan-out location syncs: ${error instanceof Error ? error.message : "Unknown error"}`
+        `Failed to fan-out syncs: ${error instanceof Error ? error.message : "Unknown error"}`
       );
     }
 

@@ -193,7 +193,9 @@ async function fetchLocationMedia(
  */
 const syncLocationsSchema = z.object({});
 
-export const syncLocationsAction = createSafeAction(
+// Internal function - not exported anymore (use global sync button instead)
+const syncLocationsAction = createSafeAction(
+  "syncLocations",
   syncLocationsSchema,
   async (input, ctx) => {
     const startTime = Date.now();

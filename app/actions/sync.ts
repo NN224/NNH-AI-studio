@@ -59,6 +59,75 @@ export const triggerGlobalSync = createSafeAction(
 );
 
 /**
+ * Trigger Smart Sync with Specific Scope
+ *
+ * THIN WRAPPER: Allows targeted sync operations
+ * Unified interface for all sync types
+ */
+const triggerSmartSyncSchema = z.object({
+  scope: z.enum(["locations", "reviews", "questions"]),
+});
+
+export const triggerSmartSync = createSafeAction(
+  "triggerSmartSync",
+  triggerSmartSyncSchema,
+  async (input, user) => {
+
+    // Route to appropriate sync based on scope
+    switch (input.scope) {
+      case "locations":
+        // Trigger locations-only sync
+        await inngest.send({
+          name: "app/sync.all",
+          data: {
+            userId: user.id,
+            manual: true,
+            scopeFilter: "locations", // Orchestrator will handle this
+          },
+        });
+        revalidatePath("/dashboard/locations");
+        break;
+
+      case "reviews":
+        // Trigger reviews-only sync
+        await inngest.send({
+          name: "app/sync.all",
+          data: {
+            userId: user.id,
+            manual: true,
+            scopeFilter: "reviews", // Orchestrator will handle this
+          },
+        });
+        revalidatePath("/dashboard/reviews");
+        break;
+
+      case "questions":
+        // Trigger Q&A sync (when implemented)
+        await inngest.send({
+          name: "app/sync.all",
+          data: {
+            userId: user.id,
+            manual: true,
+            scopeFilter: "questions", // For future implementation
+          },
+        });
+        revalidatePath("/dashboard");
+        break;
+    }
+
+    // Always revalidate dashboard
+    revalidatePath("/dashboard");
+
+    return {
+      scope: input.scope.charAt(0).toUpperCase() + input.scope.slice(1),
+      message: `${input.scope} sync started successfully!`,
+      triggeredAt: new Date().toISOString(),
+      userId: user.id,
+    };
+  }
+);
+
+/**
  * Trigger Account-Level Location Sync
  *
  * THIN WRAPPER: Sends event for specific Google account
@@ -71,7 +140,7 @@ const triggerAccountSyncSchema = z.object({
 export const triggerAccountSync = createSafeAction(
   "triggerAccountSync",
   triggerAccountSyncSchema,
-  async (input, user) => {
+  async (input, _user) => {
     // THIN WRAPPER: Send event to Inngest
     await inngest.send({
       name: "app/sync.account_locations",
@@ -104,7 +173,7 @@ const triggerReviewSyncSchema = z.object({
 export const triggerReviewSync = createSafeAction(
   "triggerReviewSync",
   triggerReviewSyncSchema,
-  async (input, user) => {
+  async (input, _user) => {
     // THIN WRAPPER: Send event to Inngest
     await inngest.send({
       name: "app/sync.location_reviews",
@@ -124,97 +193,3 @@ export const triggerReviewSync = createSafeAction(
   }
 );
 
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// LEGACY ACTIONS (Keep for backward compatibility during migration)
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// These will be removed once all UI components are updated to use new actions
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-/**
- * @deprecated Use triggerAccountSync instead
- */
-export const triggerLocationsSyncAction = createSafeAction(
-  "triggerLocationsSyncAction",
-  z.object({ accountId: z.string().uuid().optional() }),
-  async (input, user) => {
-    if (!input.accountId) {
-      // If no accountId, trigger global sync instead
-      await inngest.send({
-        name: "app/sync.all",
-        data: { userId: user.id, manual: true },
-      });
-    } else {
-      await inngest.send({
-        name: "app/sync.account_locations",
-        data: { accountId: input.accountId },
-      });
-    }
-
-    revalidatePath("/dashboard/locations");
-
-    return {
-      message: "Location sync started. This may take a few moments.",
-      triggeredAt: new Date().toISOString(),
-    };
-  }
-);
-
-/**
- * @deprecated Use triggerReviewSync instead
- */
-export const triggerReviewsSyncAction = createSafeAction(
-  "triggerReviewsSyncAction",
-  z.object({ locationId: z.string().uuid().optional() }),
-  async (input, user) => {
-    // Note: This is a simplified version
-    // The new triggerReviewSync requires accountId
-    // Old code might not have it, so this is for compatibility
-    if (input.locationId) {
-      // You'll need to fetch accountId from location
-      // For now, just send the event without it (Inngest will handle)
-      await inngest.send({
-        name: "app/sync.location_reviews",
-        data: {
-          locationId: input.locationId,
-          accountId: "", // Inngest function will fetch it
-        },
-      });
-    }
-
-    revalidatePath("/dashboard/reviews");
-
-    return {
-      message: input.locationId
-        ? "Review sync started for selected location."
-        : "Review sync started for all locations. This may take a few moments.",
-      triggeredAt: new Date().toISOString(),
-    };
-  }
-);
-
-/**
- * @deprecated Use triggerGlobalSync instead
- */
-export const triggerFullSyncAction = createSafeAction(
-  "triggerFullSyncAction",
-  z.void(),
-  async (input, user) => {
-    // Trigger global sync which handles everything
-    await inngest.send({
-      name: "app/sync.all",
-      data: {
-        userId: user.id,
-        manual: true,
-      },
-    });
-
-    revalidatePath("/dashboard/locations");
-    revalidatePath("/dashboard/reviews");
-    revalidatePath("/dashboard");
-
-    return {
-      message: "Full sync started. Locations and reviews will be updated shortly.",
-      triggeredAt: new Date().toISOString(),
-    };
-  }
-);

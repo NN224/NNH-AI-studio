@@ -44,6 +44,7 @@ const eventSchemas = new EventSchemas().fromRecord<{
     data: {
       userId: string; // Required: User/Profile ID to sync all accounts for
       manual: boolean; // Required: Whether this was manually triggered or automated
+      scopeFilter?: "locations" | "reviews" | "questions"; // Optional: Limit sync to specific scope
     };
   };
 }>();
@@ -61,4 +62,26 @@ export const inngest = new Inngest({
  * Type-safe event schemas export
  * Use this for sendEvent calls throughout the application
  */
-export type InngestEvents = typeof eventSchemas.types;
+export type InngestEvents = {
+  "app/cron.sync_all": {
+    data: Record<string, never>;
+  };
+  "app/sync.account_locations": {
+    data: {
+      accountId: string;
+    };
+  };
+  "app/sync.location_reviews": {
+    data: {
+      locationId: string;
+      accountId: string;
+    };
+  };
+  "app/sync.all": {
+    data: {
+      userId: string;
+      manual: boolean;
+      scopeFilter?: "locations" | "reviews" | "questions";
+    };
+  };
+};
