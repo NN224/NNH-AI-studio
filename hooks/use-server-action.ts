@@ -1,7 +1,7 @@
 // hooks/use-server-action.ts
 "use client";
 
-import { useState, useTransition, useCallback } from "react";
+import { useState, useTransition, useCallback, useRef, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import type { ActionState } from "@/lib/safe-action";
 
@@ -146,94 +146,116 @@ export function useServerAction<TInput, TOutput>(
     showErrorToast = true,
   } = options;
 
+  // Store callbacks, action, and options in refs to prevent infinite loops
+  const actionRef = useRef(action);
+  const onSuccessRef = useRef(onSuccess);
+  const onErrorRef = useRef(onError);
+  const successMessageRef = useRef(successMessage);
+  const errorMessageRef = useRef(errorMessage);
+  const showSuccessToastRef = useRef(showSuccessToast);
+  const showErrorToastRef = useRef(showErrorToast);
+  
+  // Update refs when they change
+  useEffect(() => {
+    actionRef.current = action;
+    onSuccessRef.current = onSuccess;
+    onErrorRef.current = onError;
+    successMessageRef.current = successMessage;
+    errorMessageRef.current = errorMessage;
+    showSuccessToastRef.current = showSuccessToast;
+    showErrorToastRef.current = showErrorToast;
+  }, [action, onSuccess, onError, successMessage, errorMessage, showSuccessToast, showErrorToast]);
+
   const execute = useCallback(
     async (input: TInput): Promise<ActionState<TOutput>> => {
       // Reset state before executing
       setError(undefined);
       setFieldErrors(undefined);
 
+      // Fix: Use Promise directly without wrapping in startTransition
+      // startTransition is for UI updates, not for async operations
       return new Promise((resolve) => {
-        startTransition(async () => {
+        // Execute action and handle state updates in startTransition
+        (async () => {
           try {
-            const result = await action(input);
+            // Use ref to get latest action without causing re-renders
+            const result = await actionRef.current(input);
 
-            if (result.success && result.data !== undefined) {
-              // ✅ Success path
-              setData(result.data);
-              setError(undefined);
-              setFieldErrors(undefined);
+            // Update state in startTransition for better UX
+            startTransition(() => {
+              if (result.success && result.data !== undefined) {
+                // ✅ Success path
+                setData(result.data);
+                setError(undefined);
+                setFieldErrors(undefined);
 
-              // Show success toast
-              if (showSuccessToast) {
-                const message =
-                  typeof successMessage === "function"
-                    ? successMessage(result.data)
-                    : successMessage || "Action completed successfully!";
+                // Show success toast (use ref to prevent infinite loops)
+                if (showSuccessToastRef.current) {
+                  const message =
+                    typeof successMessageRef.current === "function"
+                      ? successMessageRef.current(result.data)
+                      : successMessageRef.current || "Action completed successfully!";
 
-                toast.success(message);
+                  toast.success(message);
+                }
+
+                // Call success callback (use ref to prevent infinite loops)
+                if (onSuccessRef.current) {
+                  onSuccessRef.current(result.data);
+                }
+              } else {
+                // ❌ Error path
+                const errorMsg = result.error || "An unexpected error occurred.";
+                setError(errorMsg);
+                setFieldErrors(result.fieldErrors);
+                setData(undefined);
+
+                // Show error toast (use ref to prevent infinite loops)
+                if (showErrorToastRef.current) {
+                  const message =
+                    typeof errorMessageRef.current === "function"
+                      ? errorMessageRef.current(errorMsg)
+                      : errorMessageRef.current || errorMsg;
+
+                  toast.error(message);
+                }
+
+                // Call error callback (use ref to prevent infinite loops)
+                if (onErrorRef.current) {
+                  onErrorRef.current(errorMsg, result.fieldErrors);
+                }
               }
-
-              // Call success callback
-              if (onSuccess) {
-                onSuccess(result.data);
-              }
-            } else {
-              // ❌ Error path
-              const errorMsg = result.error || "An unexpected error occurred.";
-              setError(errorMsg);
-              setFieldErrors(result.fieldErrors);
-              setData(undefined);
-
-              // Show error toast
-              if (showErrorToast) {
-                const message =
-                  typeof errorMessage === "function"
-                    ? errorMessage(errorMsg)
-                    : errorMessage || errorMsg;
-
-                toast.error(message);
-              }
-
-              // Call error callback
-              if (onError) {
-                onError(errorMsg, result.fieldErrors);
-              }
-            }
+            });
 
             resolve(result);
           } catch (unexpectedError) {
             // Handle unexpected errors (should be rare with Safe Actions)
             const errorMsg = "An unexpected error occurred. Please try again.";
-            setError(errorMsg);
-            setData(undefined);
+            
+            startTransition(() => {
+              setError(errorMsg);
+              setData(undefined);
+            });
 
             console.error(
               "[useServerAction] Unexpected error:",
               unexpectedError
             );
 
-            if (showErrorToast) {
+            if (showErrorToastRef.current) {
               toast.error(errorMsg);
             }
 
-            if (onError) {
-              onError(errorMsg);
+            if (onErrorRef.current) {
+              onErrorRef.current(errorMsg);
             }
 
             resolve({ success: false, error: errorMsg });
           }
-        });
+        })();
       });
     },
-    [
-      action,
-      onSuccess,
-      onError,
-      successMessage,
-      errorMessage,
-      showSuccessToast,
-      showErrorToast,
-    ]
+    [] // Empty deps - all values accessed via refs to prevent infinite loops
   );
 
   const reset = useCallback(() => {
@@ -242,14 +264,18 @@ export function useServerAction<TInput, TOutput>(
     setFieldErrors(undefined);
   }, []);
 
-  return {
-    execute,
-    isPending,
-    data,
-    error,
-    fieldErrors,
-    reset,
-  };
+  // Memoize return object to prevent unnecessary re-renders
+  return useMemo(
+    () => ({
+      execute,
+      isPending,
+      data,
+      error,
+      fieldErrors,
+      reset,
+    }),
+    [execute, isPending, data, error, fieldErrors, reset]
+  );
 }
 
 /**

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { RefreshCw, Plug, Trash2, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -90,20 +90,25 @@ export function GoogleConnectionCard() {
     lastSyncAt: null,
   });
 
+  // Memoize callbacks to prevent infinite loops
+  const handleStatusSuccess = useCallback((data: unknown) => {
+    setConnectionStatus(data as ConnectionStatus);
+    setIsLoading(false);
+  }, []);
+
+  const handleStatusError = useCallback((error: string) => {
+    console.error("Failed to fetch connection status:", error);
+    setIsLoading(false);
+  }, []);
+
   // ✅ Use Safe Action hook for getting connection status
   const { execute: executeGetStatus } = useServerAction(
     getGoogleConnectionStatusAction,
     {
       showSuccessToast: false,
       showErrorToast: false,
-      onSuccess: (data) => {
-        setConnectionStatus(data as ConnectionStatus);
-        setIsLoading(false);
-      },
-      onError: (error) => {
-        console.error("Failed to fetch connection status:", error);
-        setIsLoading(false);
-      },
+      onSuccess: handleStatusSuccess,
+      onError: handleStatusError,
     }
   );
 
@@ -126,8 +131,11 @@ export function GoogleConnectionCard() {
 
   useEffect(() => {
     // ✅ FIXED: Call with no arguments (z.void() schema)
+    // Don't include executeGetStatus in deps to prevent infinite loops
+    // The execute function is stable thanks to useRef in useServerAction
     executeGetStatus();
-  }, [executeGetStatus]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Only run once on mount
 
   const handleConnect = async () => {
     setIsConnecting(true);

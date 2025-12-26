@@ -6,7 +6,12 @@ import { useEffect, useState } from "react";
  * Hook to detect if the viewport matches a media query
  */
 export function useMediaQuery(query: string): boolean {
-  const [matches, setMatches] = useState(false);
+  const [matches, setMatches] = useState(() => {
+    if (typeof window !== "undefined") {
+      return window.matchMedia(query).matches;
+    }
+    return false;
+  });
 
   useEffect(() => {
     // Check if we're in the browser

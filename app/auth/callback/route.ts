@@ -23,7 +23,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       );
     }
 
-    const result = await handleGoogleCallbackAction(code);
+    // Safe Action expects an object with 'code' property
+    const result = await handleGoogleCallbackAction({ code });
 
     if (!result.success) {
       return NextResponse.redirect(
