@@ -158,12 +158,6 @@ export const replyToReview = createEnhancedAction(
         })
         .where(eq(reviews.id, input.reviewId));
 
-      // 8. Log success event
-      console.log(
-        `[Review Reply] User ${ctx.user.id} replied to review ${input.reviewId} ` +
-        `for location ${review[0].location.locationName}`
-      );
-
       // 9. Revalidate pages
       revalidatePath("/dashboard/reviews");
       revalidatePath(`/dashboard/locations/${review[0].locationId}`);

@@ -33,9 +33,9 @@ const triggerGlobalSyncSchema = z.object({
 });
 
 export const triggerGlobalSync = createSafeAction(
-  "triggerGlobalSync",
   triggerGlobalSyncSchema,
-  async (input, user) => {
+  async (input, ctx) => {
+    const { user } = ctx;
     // THIN WRAPPER: Send event to Inngest orchestrator
     await inngest.send({
       name: "app/sync.all",
@@ -69,9 +69,9 @@ const triggerSmartSyncSchema = z.object({
 });
 
 export const triggerSmartSync = createSafeAction(
-  "triggerSmartSync",
   triggerSmartSyncSchema,
-  async (input, user) => {
+  async (input, ctx) => {
+    const { user } = ctx;
 
     // Route to appropriate sync based on scope
     switch (input.scope) {
@@ -138,7 +138,6 @@ const triggerAccountSyncSchema = z.object({
 });
 
 export const triggerAccountSync = createSafeAction(
-  "triggerAccountSync",
   triggerAccountSyncSchema,
   async (input, _user) => {
     // THIN WRAPPER: Send event to Inngest
@@ -171,7 +170,6 @@ const triggerReviewSyncSchema = z.object({
 });
 
 export const triggerReviewSync = createSafeAction(
-  "triggerReviewSync",
   triggerReviewSyncSchema,
   async (input, _user) => {
     // THIN WRAPPER: Send event to Inngest

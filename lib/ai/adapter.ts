@@ -256,8 +256,6 @@ async function generateWithGemini(
           };
         }
 
-        console.log(`✅ Gemini: Successfully used model "${modelToUse}"`);
-
         return {
           success: true,
           text,

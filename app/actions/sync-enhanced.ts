@@ -61,9 +61,6 @@ export const triggerGlobalSync = createEnhancedAction(
       manual: input.manual,
     });
 
-    // Log sync initiation
-    console.log(`[Global Sync] Initiated for user ${ctx.user.id} (manual: ${input.manual})`);
-
     // Revalidate relevant pages
     revalidatePath("/dashboard");
     revalidatePath("/dashboard/locations");

@@ -135,14 +135,11 @@ export function AttributesEditor({
   // Load attributes
   useEffect(() => {
     async function loadAttributes() {
-      console.log("Loading attributes for:", { locationId, categoryId, regionCode });
-
       if (!categoryId) {
         return;
       }
 
       const result = await executeFetch({ locationId, categoryId, regionCode });
-      console.log("Attributes result:", result);
 
       if (result?.success && result.data?.groups) {
         setGroups(result.data.groups);

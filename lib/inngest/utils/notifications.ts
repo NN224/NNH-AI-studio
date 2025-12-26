@@ -21,19 +21,7 @@ export async function sendNegativeReviewNotification(
   try {
     // Check if email service is configured
     if (!process.env.RESEND_API_KEY && !process.env.SENDGRID_API_KEY) {
-      console.log("[NOTIFICATION] Email service not configured. Logging notification:");
-      console.log({
-        type: "NEGATIVE_REVIEW_ALERT",
-        to: data.userEmail,
-        subject: `⚠️ Negative Review Alert: ${data.locationName}`,
-        reviewerName: data.reviewerName,
-        starRating: data.starRating,
-        comment: data.comment,
-        locationName: data.locationName,
-        timestamp: new Date().toISOString(),
-      });
-
-      // Mock success for development
+      // Email service not configured - mock success for development
       return { success: true };
     }
 
@@ -82,16 +70,6 @@ export async function sendThreeStarNotification(
   data: Omit<NegativeReviewNotificationData, "userEmail">
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    console.log("[NOTIFICATION] 3-star review notification:");
-    console.log({
-      type: "THREE_STAR_REVIEW_NOTICE",
-      subject: `Notice: 3-Star Review for ${data.locationName}`,
-      reviewerName: data.reviewerName,
-      comment: data.comment,
-      locationName: data.locationName,
-      timestamp: new Date().toISOString(),
-    });
-
     // TODO: Implement actual notification system
     // Could be in-app notification, Slack webhook, etc.
 

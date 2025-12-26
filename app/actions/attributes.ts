@@ -2,7 +2,6 @@
 
 import { eq, and } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "@/lib/db";
 import { googleAccounts, locations } from "@/lib/db/schema";
 import { getOAuth2Client } from "@/lib/google/auth";
 import { createSafeAction } from "@/lib/safe-action";
@@ -49,6 +48,7 @@ export interface AttributeGroup {
 // ============================================
 
 async function getValidAccessToken(
+  db: any,
   account: {
     id: string;
     accessToken: string;
@@ -115,15 +115,6 @@ export const getAvailableAttributesAction = createSafeAction(
     const startTime = Date.now();
     const { categoryId, regionCode } = input;
 
-    console.log("\n📋 [Get Available Attributes] Starting", {
-      timestamp: new Date().toISOString(),
-      userId: ctx.user.id,
-      userEmail: ctx.user.email,
-      categoryId,
-      regionCode,
-      requestId: ctx.requestId,
-    });
-
     try {
       const googleAccount = await ctx.db
         .select({
@@ -141,7 +132,7 @@ export const getAvailableAttributesAction = createSafeAction(
       }
 
       const account = googleAccount[0];
-      const accessToken = await getValidAccessToken(account);
+      const accessToken = await getValidAccessToken(ctx.db, account);
 
       if (!accessToken) {
         throw new Error("Failed to get access token");
@@ -156,14 +147,6 @@ export const getAvailableAttributesAction = createSafeAction(
       url.searchParams.set("categoryName", categoryName);
       url.searchParams.set("regionCode", regionCode);
       url.searchParams.set("languageCode", "en");
-
-      console.log("🌐 [Get Available Attributes] Fetching from Google API", {
-        userId: ctx.user.id,
-        categoryName,
-        regionCode,
-        url: url.toString(),
-        requestId: ctx.requestId,
-      });
 
       const response = await fetch(url.toString(), {
         headers: {
@@ -202,13 +185,6 @@ export const getAvailableAttributesAction = createSafeAction(
       });
 
       const duration = Date.now() - startTime;
-      console.log("✅ [Get Available Attributes] Success", {
-        userId: ctx.user.id,
-        categoryId,
-        attributeCount: attributes.length,
-        duration: `${duration}ms`,
-        requestId: ctx.requestId,
-      });
 
       return { attributes };
     } catch (error) {
@@ -242,14 +218,6 @@ export const getLocationAttributesAction = createSafeAction(
   getLocationAttributesSchema,
   async (input, ctx) => {
     const startTime = Date.now();
-
-    console.log("\n📋 [Get Location Attributes] Starting", {
-      timestamp: new Date().toISOString(),
-      userId: ctx.user.id,
-      userEmail: ctx.user.email,
-      locationId: input.locationId,
-      requestId: ctx.requestId,
-    });
 
     try {
       // Verify ownership
@@ -290,7 +258,7 @@ export const getLocationAttributesAction = createSafeAction(
       }
 
       const account = googleAccount[0];
-      const accessToken = await getValidAccessToken(account);
+      const accessToken = await getValidAccessToken(ctx.db, account);
 
       if (!accessToken) {
         throw new Error("Failed to get access token");
@@ -298,12 +266,6 @@ export const getLocationAttributesAction = createSafeAction(
 
       // Call Google API to get location attributes
       // GET https://mybusinessbusinessinformation.googleapis.com/v1/{name}/attributes
-      console.log("🌐 [Get Location Attributes] Fetching from Google API", {
-        userId: ctx.user.id,
-        locationId: input.locationId,
-        googleLocationId: location.googleLocationId,
-        requestId: ctx.requestId,
-      });
       
       const response = await fetch(
         `https://mybusinessbusinessinformation.googleapis.com/v1/${location.googleLocationId}/attributes`,
@@ -330,13 +292,7 @@ export const getLocationAttributesAction = createSafeAction(
       const attributes: LocationAttribute[] = data.attributes || [];
 
       const duration = Date.now() - startTime;
-      console.log("✅ [Get Location Attributes] Success", {
-        userId: ctx.user.id,
-        locationId: input.locationId,
-        attributeCount: attributes.length,
-        duration: `${duration}ms`,
-        requestId: ctx.requestId,
-      });
+
 
       return { attributes };
     } catch (error) {
@@ -377,14 +333,6 @@ const getGroupedAttributesSchema = z.object({
 export const getGroupedAttributes = createSafeAction(
   getGroupedAttributesSchema,
   async (input, ctx) => {
-    console.log("\n📋 [Get Grouped Attributes] Starting", {
-      timestamp: new Date().toISOString(),
-      userId: ctx.user.id,
-      locationId: input.locationId,
-      categoryId: input.categoryId,
-      regionCode: input.regionCode,
-      requestId: ctx.requestId,
-    });
 
     // Ensure user owns the location before proceeding
     if (!(await ctx.helpers.verifyLocationOwnership(input.locationId))) {
@@ -545,7 +493,7 @@ export const updateLocationAttributes = createSafeAction(
     const location = locationData[0];
 
     // Step 3: Get valid access token
-    const accessToken = await getValidAccessToken(account);
+    const accessToken = await getValidAccessToken(ctx.db, account);
 
     if (!accessToken) {
       throw new Error("Invalid access token. Please reconnect your Google account.");

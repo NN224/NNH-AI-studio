@@ -42,19 +42,6 @@ export default function LanguageSwitcher() {
         typeof window !== "undefined" ? window.location.origin : "";
       const fullUrl = baseUrl + fullPath;
 
-      // Debug logging
-      if (
-        typeof window !== "undefined" &&
-        process.env.NODE_ENV === "development"
-      ) {
-        console.log("[LanguageSwitcher] Switching locale:", {
-          from: locale,
-          to: newLocale,
-          originalPathname: pathname,
-          newPath,
-          fullUrl,
-        });
-      }
 
       // Use startTransition for better UX
       startTransition(() => {

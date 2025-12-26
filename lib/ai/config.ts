@@ -114,8 +114,3 @@ export const AI_CONFIG: Record<AIProvider, AIProviderConfig> = {
 export const getActiveConfig = (): AIProviderConfig => {
   return AI_CONFIG[ACTIVE_PROVIDER];
 };
-
-// Log active provider on startup
-if (typeof window === "undefined") {
-  console.log(`✅ Active AI Provider: ${ACTIVE_PROVIDER} (${getActiveConfig().model})`);
-}

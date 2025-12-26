@@ -399,8 +399,6 @@ export async function fetchLocationMedia(
   accessToken: string
 ): Promise<{ logoUrl: string | null; coverUrl: string | null; mediaItems: MediaItem[] }> {
   try {
-    console.log(`\n📸 [API Client] Fetching media for: ${locationResourceName}`);
-
     // Ensure we have the full resource name
     // If it doesn't start with "accounts/", it's incomplete
     if (!locationResourceName.startsWith("accounts/")) {
@@ -412,8 +410,6 @@ export async function fetchLocationMedia(
 
     // Build the media endpoint URL
     const mediaUrl = `https://mybusiness.googleapis.com/v4/${locationResourceName}/media`;
-
-    console.log(`📸 [API Client] Request URL: ${mediaUrl}`);
 
     const response = await fetch(mediaUrl, {
       method: "GET",
@@ -447,8 +443,6 @@ export async function fetchLocationMedia(
     const data = await response.json();
     const mediaItems: MediaItem[] = data.mediaItems || [];
 
-    console.log(`📸 [API Client] Found ${mediaItems.length} media items`);
-
     // Extract logo and cover URLs
     let logoUrl: string | null = null;
     let coverUrl: string | null = null;
@@ -459,8 +453,6 @@ export async function fetchLocationMedia(
       const url = item.googleUrl || item.thumbnailUrl;
 
       if (!url) return;
-
-      console.log(`   [${index + 1}] Category: ${category || "UNKNOWN"}, Has URL: ✓`);
 
       if (category === "PROFILE" || category === "LOGO") {
         logoUrl = url;
@@ -474,11 +466,9 @@ export async function fetchLocationMedia(
     // Use fallback if no specific images found
     if (!logoUrl && fallbackUrl) {
       logoUrl = fallbackUrl;
-      console.log(`   → Using fallback for logo`);
     }
     if (!coverUrl && fallbackUrl) {
       coverUrl = fallbackUrl;
-      console.log(`   → Using fallback for cover`);
     }
 
     const formatGoogleImageUrl = (url: string, size: string): string => {
@@ -501,11 +491,6 @@ export async function fetchLocationMedia(
       coverUrl = null;
     }
 
-    console.log(`✅ [API Client] Media fetch result:`, {
-      hasLogo: !!logoUrl,
-      hasCover: !!coverUrl,
-    });
-
     return { logoUrl, coverUrl, mediaItems };
   } catch (error) {
     console.error(`❌ [API Client] Media fetch error:`, {
@@ -527,8 +512,6 @@ export async function uploadLocationMedia(
   accessToken: string
 ): Promise<{ success: boolean; url?: string; error?: string }> {
   try {
-    console.log(`\n📤 [API Client] Uploading ${category} media for: ${locationResourceName}`);
-
     // Ensure we have the full resource name
     if (!locationResourceName.startsWith("accounts/")) {
       const error = `Invalid resource name format: ${locationResourceName}. Expected: "accounts/{accountId}/locations/{locationId}"`;
@@ -537,8 +520,6 @@ export async function uploadLocationMedia(
     }
 
     const mediaUrl = `https://mybusiness.googleapis.com/v4/${locationResourceName}/media`;
-
-    console.log(`📤 [API Client] Upload URL: ${mediaUrl}`);
 
     const response = await fetch(mediaUrl, {
       method: "POST",
@@ -581,11 +562,6 @@ export async function uploadLocationMedia(
         if (!finalUrl.includes("=s")) finalUrl += "=s800";
       }
     }
-
-    console.log(`✅ [API Client] Upload successful:`, {
-      category,
-      hasUrl: !!finalUrl,
-    });
 
     return { success: true, url: finalUrl };
   } catch (error) {

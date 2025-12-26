@@ -4,7 +4,6 @@
 import { revalidatePath } from "next/cache";
 import { eq, desc, inArray, sql, and } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "@/lib/db";
 import { googleAccounts, locations, reviews, type LocationSettings } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
 import { getOAuth2Client } from "@/lib/google/auth";
@@ -113,6 +112,7 @@ interface PaginatedReviewsResult {
 // ==================== HELPER FUNCTIONS ====================
 
 async function refreshAccessToken(
+  db: any,
   accountId: string,
   refreshToken: string
 ): Promise<string | null> {
@@ -143,7 +143,7 @@ async function refreshAccessToken(
   }
 }
 
-async function getValidAccessToken(account: {
+async function getValidAccessToken(db: any, account: {
   id: string;
   accessToken: string;
   refreshToken: string;
@@ -156,7 +156,7 @@ async function getValidAccessToken(account: {
     account.tokenExpiresAt &&
     account.tokenExpiresAt.getTime() - bufferMs < now.getTime()
   ) {
-    return refreshAccessToken(account.id, account.refreshToken);
+    return refreshAccessToken(db, account.id, account.refreshToken);
   }
 
   return account.accessToken;
@@ -169,18 +169,10 @@ async function getValidAccessToken(account: {
  * Includes full ownership verification chain: User → GoogleAccount → Location → Review
  */
 export const postReply = createSafeAction(
-  "postReply",
   replySchema,
-  async (input, user) => {
+  async (input, ctx) => {
+    const { user, db } = ctx;
     const startTime = Date.now();
-
-    console.log("\n💬 [Post Reply] Starting", {
-      timestamp: new Date().toISOString(),
-      userId: user.id,
-      userEmail: user.email,
-      reviewId: input.reviewId,
-      replyLength: input.replyText.length,
-    });
 
     try {
       // Step 1: Get review and verify it exists
@@ -258,7 +250,7 @@ export const postReply = createSafeAction(
       }
 
       // Step 5: Get valid access token (refresh if needed)
-      const accessToken = await getValidAccessToken(account);
+      const accessToken = await getValidAccessToken(db, account);
 
       if (!accessToken) {
         await db
@@ -281,7 +273,6 @@ export const postReply = createSafeAction(
         }
 
         const correctName = `${accountName}/${location[0].googleLocationId}/reviews/${review[0].googleReviewId}`;
-        console.log(`📤 [Post Reply] Posting to Google: ${correctName}`);
 
         await mybusiness.accounts.locations.reviews.updateReply({
           name: correctName,
@@ -317,11 +308,6 @@ export const postReply = createSafeAction(
       revalidatePath("/dashboard/reviews");
 
       const duration = Date.now() - startTime;
-      console.log("✅ [Post Reply] Success", {
-        userId: user.id,
-        reviewId: input.reviewId,
-        duration: `${duration}ms`,
-      });
 
       return { success: true };
     } catch (error) {
@@ -344,17 +330,10 @@ export const postReply = createSafeAction(
  * Includes ownership verification: User → GoogleAccount → Location
  */
 export const fetchAndSyncReviews = createSafeAction(
-  "fetchAndSyncReviews",
   syncReviewsSchema,
-  async (input, user) => {
+  async (input, ctx) => {
+    const { user, db } = ctx;
     const startTime = Date.now();
-
-    console.log("\n🔄 [Sync Reviews] Starting", {
-      timestamp: new Date().toISOString(),
-      userId: user.id,
-      userEmail: user.email,
-      locationId: input.locationId,
-    });
 
     try {
       // Step 1: Get location and verify it exists
@@ -415,7 +394,7 @@ export const fetchAndSyncReviews = createSafeAction(
       }
 
       // Step 4: Get valid access token (refresh if needed)
-      const accessToken = await getValidAccessToken(account);
+      const accessToken = await getValidAccessToken(db, account);
 
       if (!accessToken) {
         await db
@@ -439,8 +418,6 @@ export const fetchAndSyncReviews = createSafeAction(
         accountName = `accounts/${accountName}`;
       }
       const validParent = `${accountName}/${location[0].googleLocationId}`;
-
-      console.log(`📥 [Sync Reviews] Fetching from Google: ${validParent}`);
 
       do {
         try {
@@ -514,12 +491,6 @@ export const fetchAndSyncReviews = createSafeAction(
       revalidatePath("/dashboard/reviews");
 
       const duration = Date.now() - startTime;
-      console.log("✅ [Sync Reviews] Success", {
-        userId: user.id,
-        locationId: input.locationId,
-        syncedCount,
-        duration: `${duration}ms`,
-      });
 
       return { syncedCount };
     } catch (error) {
@@ -542,18 +513,10 @@ export const fetchAndSyncReviews = createSafeAction(
  * Includes ownership verification: User → GoogleAccount → Location
  */
 export const saveAutoReplySettings = createSafeAction(
-  "saveAutoReplySettings",
   saveSettingsSchema,
-  async (input, user) => {
+  async (input, ctx) => {
+    const { user, db } = ctx;
     const startTime = Date.now();
-
-    console.log("\n⚙️ [Auto Reply Settings] Starting save", {
-      timestamp: new Date().toISOString(),
-      userId: user.id,
-      userEmail: user.email,
-      locationId: input.locationId,
-      enabled: input.settings.enabled,
-    });
 
     try {
       // Step 1: Get location
@@ -603,11 +566,6 @@ export const saveAutoReplySettings = createSafeAction(
       revalidatePath("/dashboard/reviews");
 
       const duration = Date.now() - startTime;
-      console.log("✅ [Auto Reply Settings] Success", {
-        userId: user.id,
-        locationId: input.locationId,
-        duration: `${duration}ms`,
-      });
 
       return { success: true };
     } catch (error) {
@@ -639,19 +597,6 @@ export const getReviewsAction = createSafeAction(
     const validatedParams = paginationSchema.parse(input || {});
     const { page, limit, locationId, starRating, status, searchQuery } = validatedParams;
 
-    console.log("\n📋 [Get Reviews] Starting", {
-      timestamp: new Date().toISOString(),
-      userId: ctx.user.id,
-      userEmail: ctx.user.email,
-      page,
-      limit,
-      locationId,
-      starRating,
-      status,
-      hasSearchQuery: !!searchQuery,
-      requestId: ctx.requestId,
-    });
-
     try {
       const googleAccount = await ctx.db
         .select({ id: googleAccounts.id })
@@ -661,12 +606,6 @@ export const getReviewsAction = createSafeAction(
 
       if (googleAccount.length === 0) {
         const duration = Date.now() - startTime;
-        console.log("✅ [Get Reviews] Success (No Google account)", {
-          userId: ctx.user.id,
-          reviewCount: 0,
-          duration: `${duration}ms`,
-          requestId: ctx.requestId,
-        });
 
         return {
           success: true,
@@ -683,12 +622,6 @@ export const getReviewsAction = createSafeAction(
 
       if (userLocations.length === 0) {
         const duration = Date.now() - startTime;
-        console.log("✅ [Get Reviews] Success (No locations)", {
-          userId: ctx.user.id,
-          reviewCount: 0,
-          duration: `${duration}ms`,
-          requestId: ctx.requestId,
-        });
 
         return {
           success: true,
@@ -764,14 +697,6 @@ export const getReviewsAction = createSafeAction(
         .offset(offset);
 
       const duration = Date.now() - startTime;
-      console.log("✅ [Get Reviews] Success", {
-        userId: ctx.user.id,
-        reviewCount: userReviews.length,
-        total,
-        page,
-        duration: `${duration}ms`,
-        requestId: ctx.requestId,
-      });
 
       return {
         success: true,
@@ -811,13 +736,6 @@ export const getLocationsForSyncAction = createSafeAction(
   async (input, ctx) => {
     const startTime = Date.now();
 
-    console.log("\n📍 [Get Locations For Sync] Starting", {
-      timestamp: new Date().toISOString(),
-      userId: ctx.user.id,
-      userEmail: ctx.user.email,
-      requestId: ctx.requestId,
-    });
-
     try {
       const googleAccount = await ctx.db
         .select({ id: googleAccounts.id })
@@ -827,12 +745,6 @@ export const getLocationsForSyncAction = createSafeAction(
 
       if (googleAccount.length === 0) {
         const duration = Date.now() - startTime;
-        console.log("✅ [Get Locations For Sync] Success (No Google account)", {
-          userId: ctx.user.id,
-          locationCount: 0,
-          duration: `${duration}ms`,
-          requestId: ctx.requestId,
-        });
 
         return { locations: [] };
       }
@@ -847,12 +759,6 @@ export const getLocationsForSyncAction = createSafeAction(
         .orderBy(locations.locationName);
 
       const duration = Date.now() - startTime;
-      console.log("✅ [Get Locations For Sync] Success", {
-        userId: ctx.user.id,
-        locationCount: userLocations.length,
-        duration: `${duration}ms`,
-        requestId: ctx.requestId,
-      });
 
       return { locations: userLocations };
     } catch (error) {
@@ -882,14 +788,6 @@ export const getReviewStatsAction = createSafeAction(
     const startTime = Date.now();
     const { locationId } = input;
 
-    console.log("\n📊 [Get Review Stats] Starting", {
-      timestamp: new Date().toISOString(),
-      userId: ctx.user.id,
-      userEmail: ctx.user.email,
-      locationId,
-      requestId: ctx.requestId,
-    });
-
     try {
       const googleAccount = await ctx.db
         .select({ id: googleAccounts.id })
@@ -899,11 +797,6 @@ export const getReviewStatsAction = createSafeAction(
 
       if (googleAccount.length === 0) {
         const duration = Date.now() - startTime;
-        console.log("✅ [Get Review Stats] Success (No Google account)", {
-          userId: ctx.user.id,
-          duration: `${duration}ms`,
-          requestId: ctx.requestId,
-        });
 
         return {
           stats: { totalReviews: 0, averageRating: 0, repliedCount: 0, repliedPercentage: 0, pendingCount: 0, negativeCount: 0 },
@@ -917,11 +810,6 @@ export const getReviewStatsAction = createSafeAction(
 
       if (userLocations.length === 0) {
         const duration = Date.now() - startTime;
-        console.log("✅ [Get Review Stats] Success (No locations)", {
-          userId: ctx.user.id,
-          duration: `${duration}ms`,
-          requestId: ctx.requestId,
-        });
 
         return {
           stats: { totalReviews: 0, averageRating: 0, repliedCount: 0, repliedPercentage: 0, pendingCount: 0, negativeCount: 0 },
@@ -952,14 +840,6 @@ export const getReviewStatsAction = createSafeAction(
       const repliedPercentage = totalReviews > 0 ? Math.round((repliedCount / totalReviews) * 100) : 0;
 
       const duration = Date.now() - startTime;
-      console.log("✅ [Get Review Stats] Success", {
-        userId: ctx.user.id,
-        locationId,
-        totalReviews,
-        averageRating: Math.round(averageRating * 10) / 10,
-        duration: `${duration}ms`,
-        requestId: ctx.requestId,
-      });
 
       return {
         stats: {

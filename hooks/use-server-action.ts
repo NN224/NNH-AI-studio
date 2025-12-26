@@ -93,7 +93,7 @@ interface UseServerActionReturn<TInput, TOutput> {
  * export function ProfileForm() {
  *   const { execute, isPending, fieldErrors } = useServerAction(updateProfile, {
  *     onSuccess: (data) => {
- *       console.log("Profile updated:", data.name);
+ *       // Handle success: Profile updated with data.name
  *       router.push("/dashboard");
  *     },
  *     successMessage: "Profile updated successfully!",
@@ -317,7 +317,7 @@ export function useVoidAction<TInput>(
  *   updateProfile,
  *   { name: "John Doe" }, // Current data
  *   {
- *     onSuccess: (data) => console.log("Confirmed:", data),
+ *     onSuccess: (data) => {}, // Success handler
  *   }
  * );
  *

@@ -39,9 +39,9 @@ const triggerGlobalSyncSchema = z.object({
  * Business logic lives in: lib/inngest/functions/sync-orchestrator.ts
  */
 export const triggerGlobalSync = createSafeAction(
-  "triggerGlobalSync",
   triggerGlobalSyncSchema,
-  async (input, user) => {
+  async (input, ctx) => {
+    const { user } = ctx;
     // THIN WRAPPER: Just send the event to Inngest
     await inngest.send({
       name: "app/sync.all",
@@ -79,9 +79,9 @@ const triggerAccountSyncSchema = z.object({
  * Business logic lives in: lib/inngest/functions/sync-locations.ts
  */
 export const triggerAccountSync = createSafeAction(
-  "triggerAccountSync",
   triggerAccountSyncSchema,
-  async (input, user) => {
+  async (input, ctx) => {
+    const { user } = ctx;
     // Optional: Verify user owns this account (ownership check)
     // This is acceptable validation logic in the wrapper
     // (Could also be in Inngest, but faster to fail early here)
@@ -119,9 +119,9 @@ const triggerReviewSyncSchema = z.object({
  * Business logic lives in: lib/inngest/functions/sync-reviews.ts
  */
 export const triggerReviewSync = createSafeAction(
-  "triggerReviewSync",
   triggerReviewSyncSchema,
-  async (input, user) => {
+  async (input, ctx) => {
+    const { user } = ctx;
     // THIN WRAPPER: Send event
     await inngest.send({
       name: "app/sync.location_reviews",
@@ -148,9 +148,9 @@ export const triggerReviewSync = createSafeAction(
 /*
 // ❌ WRONG: Business logic in Server Action
 export const triggerGlobalSyncWrong = createSafeAction(
-  "triggerGlobalSyncWrong",
   schema,
-  async (input, user) => {
+  async (input, ctx) => {
+    const { user, db } = ctx;
     // ❌ DON'T: Fetch accounts here
     const accounts = await db.select().from(googleAccounts)...;
 
@@ -168,7 +168,8 @@ export const triggerGlobalSyncWrong = createSafeAction(
 );
 
 // ✅ CORRECT: Let Inngest handle it
-export const triggerGlobalSyncCorrect = createSafeAction(..., async (input, user) => {
+export const triggerGlobalSyncCorrect = createSafeAction(schema, async (input, ctx) => {
+  const { user } = ctx;
   await inngest.send({ name: "app/sync.all", data: { userId: user.id } });
   return { message: "Started!" };
 });
@@ -234,7 +235,6 @@ export const triggerGlobalSyncCorrect = createSafeAction(..., async (input, user
  *     successMessage: "Review sync started!",
  *     onSuccess: () => {
  *       // Optional: Show notification or update local state
- *       console.log("Reviews are being synced in background");
  *     },
  *   });
  *

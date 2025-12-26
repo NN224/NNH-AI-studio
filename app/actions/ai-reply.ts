@@ -32,20 +32,10 @@ interface GenerateAIResponseResult {
  * uses AI to generate text based on provided review data (no database access)
  */
 export const generateAIResponse = createSafeAction(
-  "generateAIResponse",
   generateReplySchema,
-  async (input, user) => {
+  async (input, ctx) => {
+    const { user } = ctx;
     const startTime = Date.now();
-
-    console.log("\n💬 [AI Reply] Starting generation", {
-      timestamp: new Date().toISOString(),
-      userId: user.id,
-      userEmail: user.email,
-      reviewerName: input.reviewerName,
-      rating: input.rating,
-      businessName: input.businessName,
-      hasComment: !!input.comment,
-    });
 
     try {
       // Generate AI reply using the AI adapter
@@ -67,11 +57,6 @@ export const generateAIResponse = createSafeAction(
       }
 
       const duration = Date.now() - startTime;
-      console.log("✅ [AI Reply] Generation successful", {
-        userId: user.id,
-        replyLength: result.reply?.length || 0,
-        duration: `${duration}ms`,
-      });
 
       return { reply: result.reply };
     } catch (error) {

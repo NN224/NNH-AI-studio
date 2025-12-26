@@ -144,7 +144,6 @@ export function GoogleConnectionCard() {
       const authUrl = await signInWithGoogleAction();
 
       if (authUrl && typeof authUrl === "string") {
-        console.log("🔗 Redirecting to Google OAuth:", authUrl);
         // Force navigation to Google OAuth page
         window.location.href = authUrl;
       } else {
@@ -169,7 +168,6 @@ export function GoogleConnectionCard() {
       const authUrl = await signInWithGoogleAction();
 
       if (authUrl && typeof authUrl === "string") {
-        console.log("🔗 Redirecting to Google OAuth for reconnect:", authUrl);
         // Force navigation to Google OAuth page
         window.location.href = authUrl;
       } else {

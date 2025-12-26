@@ -3,7 +3,6 @@
 
 import { eq, and } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "@/lib/db";
 import { googleAccounts, locations, reviews } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
 import { generateText, type AIMessage } from "@/lib/ai/adapter";
@@ -45,7 +44,7 @@ const generateDescriptionSchema = z.object({
 /**
  * Extract top keywords from reviews for better description generation
  */
-async function getReviewKeywords(locationId: string): Promise<string[]> {
+async function getReviewKeywords(db: any, locationId: string): Promise<string[]> {
   try {
     // Get recent positive reviews (4-5 stars)
     const recentReviews = await db
@@ -58,7 +57,7 @@ async function getReviewKeywords(locationId: string): Promise<string[]> {
 
     // Simple keyword extraction - get frequently mentioned words
     const allText = recentReviews
-      .map((r) => r.comment || "")
+      .map((r: { comment: string | null }) => r.comment || "")
       .join(" ")
       .toLowerCase();
 
@@ -103,18 +102,10 @@ async function getReviewKeywords(locationId: string): Promise<string[]> {
  * Now supports OpenAI, Google Gemini, and Anthropic Claude
  */
 export const generateDescription = createSafeAction(
-  "generateDescription",
   generateDescriptionSchema,
-  async (input, user) => {
+  async (input, ctx) => {
+    const { user, db } = ctx;
     const startTime = Date.now();
-
-    console.log("\n📝 [AI Description] Starting generation", {
-      timestamp: new Date().toISOString(),
-      userId: user.id,
-      userEmail: user.email,
-      locationId: input.locationId,
-      tone: input.tone,
-    });
 
     try {
       // Step 1: Get user's Google account
@@ -163,7 +154,7 @@ export const generateDescription = createSafeAction(
       const loc = locationData[0];
 
       // Step 3: Get review keywords for context
-      const topReviewKeywords = await getReviewKeywords(input.locationId);
+      const topReviewKeywords = await getReviewKeywords(db, input.locationId);
 
       // Step 4: Build context for AI
       const context: LocationContext = {
@@ -219,8 +210,6 @@ Return ONLY the description text, nothing else.`;
         { role: "user", content: userPrompt },
       ];
 
-      console.log(`🤖 [AI Description] Calling ${ACTIVE_PROVIDER} API...`);
-
       // Use unified AI adapter
       const result = await generateText(messages, {
         maxTokens: 300,
@@ -239,12 +228,6 @@ Return ONLY the description text, nothing else.`;
       const finalDescription = result.text.slice(0, 750);
 
       const duration = Date.now() - startTime;
-      console.log("✅ [AI Description] Generation successful", {
-        provider: ACTIVE_PROVIDER,
-        tone: input.tone,
-        descriptionLength: finalDescription.length,
-        duration: `${duration}ms`,
-      });
 
       return { description: finalDescription };
     } catch (error) {
@@ -280,14 +263,6 @@ export const generateDescriptionVariationsAction = createSafeAction(
   async (input, ctx) => {
     const startTime = Date.now();
 
-    console.log("\n✨ [Generate Description Variations] Starting", {
-      timestamp: new Date().toISOString(),
-      userId: ctx.user.id,
-      userEmail: ctx.user.email,
-      locationId: input.locationId,
-      requestId: ctx.requestId,
-    });
-
     try {
       const results = await Promise.all([
         generateDescription({ locationId: input.locationId, tone: "professional" }),
@@ -304,13 +279,6 @@ export const generateDescriptionVariationsAction = createSafeAction(
       }
 
       const duration = Date.now() - startTime;
-      console.log("✅ [Generate Description Variations] Success", {
-        userId: ctx.user.id,
-        locationId: input.locationId,
-        variationCount: variations.length,
-        duration: `${duration}ms`,
-        requestId: ctx.requestId,
-      });
 
       return { variations };
     } catch (error) {
