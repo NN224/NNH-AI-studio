@@ -122,9 +122,9 @@ async function generateWithOpenAI(
       success: true,
       text,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     // Handle specific OpenAI errors
-    const errorMessage = error.message?.toLowerCase() || "";
+    const errorMessage = (error instanceof Error ? error.message : String(error)).toLowerCase();
 
     if (errorMessage.includes("quota") || errorMessage.includes("insufficient_quota")) {
       return {
@@ -183,7 +183,7 @@ async function generateWithGemini(
       "gemini-1.5-pro",
     ];
 
-    let lastError: any = null;
+    let lastError: unknown = null;
 
     for (const tryModel of modelFallbacks) {
       try {
@@ -255,9 +255,9 @@ async function generateWithGemini(
           success: true,
           text,
         };
-      } catch (modelError: any) {
+      } catch (modelError: unknown) {
         lastError = modelError;
-        const errorMsg = modelError.message?.toLowerCase() || "";
+        const errorMsg = (modelError instanceof Error ? modelError.message : String(modelError)).toLowerCase();
 
         // If it's a 404 model not found, try next model in fallback chain
         if (errorMsg.includes("404") || errorMsg.includes("not found")) {
@@ -272,9 +272,9 @@ async function generateWithGemini(
 
     // If we exhausted all fallbacks, throw the last error
     throw lastError || new Error("All Gemini model fallbacks failed");
-  } catch (error: any) {
+  } catch (error: unknown) {
     // Handle specific Gemini errors
-    const errorMessage = error.message?.toLowerCase() || "";
+    const errorMessage = (error instanceof Error ? error.message : String(error)).toLowerCase();
 
     if (errorMessage.includes("quota") || errorMessage.includes("resource exhausted")) {
       return {
@@ -363,10 +363,10 @@ async function generateWithClaude(
       success: true,
       text,
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     // Handle specific Claude errors
-    const errorMessage = error.message?.toLowerCase() || "";
-    const errorType = error.type || "";
+    const errorMessage = (error instanceof Error ? error.message : String(error)).toLowerCase();
+    const errorType = (error && typeof error === "object" && "type" in error) ? String(error.type) : "";
 
     if (errorMessage.includes("credit") || errorType === "insufficient_quota") {
       return {

@@ -1,9 +1,8 @@
 // lib/inngest/utils/auto-reply.ts
 import { eq } from "drizzle-orm";
-import { google } from "googleapis";
 import { db } from "@/lib/db";
 import { reviews, type LocationSettings } from "@/lib/db/schema";
-import { getOAuth2Client } from "@/lib/google/auth";
+import { createMyBusinessClient } from "@/lib/google/api-client";
 import { generateReviewReply } from "@/lib/ai/generate-reply";
 
 /**
@@ -14,19 +13,13 @@ export async function generateAutoReply(
   comment: string | null,
   starRating: number,
   locationName: string,
-  tone: "friendly" | "grateful" | "professional"
+  _tone: "friendly" | "grateful" | "professional"
 ): Promise<{ success: boolean; reply?: string; error?: string }> {
   try {
-    // Build custom tone guidance based on settings
-    const toneGuidance =
-      tone === "grateful"
-        ? "Use a deeply grateful and appreciative tone. Express genuine thanks and excitement."
-        : tone === "friendly"
-          ? "Use a warm, friendly, and conversational tone. Be personable and approachable."
-          : "Use a professional, courteous, and polished tone. Maintain business formality.";
-
-    // Override the tone in the AI generation
-    // We'll use the existing generateReviewReply but could enhance it
+    // Note: _tone parameter is available for future enhancement
+    // Currently, generateReviewReply handles tone automatically based on rating
+    // TODO: Enhance generateReviewReply to accept explicit tone parameter
+    
     const result = await generateReviewReply(
       {
         reviewerName,
@@ -48,6 +41,7 @@ export async function generateAutoReply(
 
 /**
  * Post auto-generated reply to Google My Business
+ * Uses the custom createMyBusinessClient which handles v4 API via direct fetch
  */
 export async function postAutoReplyToGoogle(
   googleLocationId: string,
@@ -56,16 +50,14 @@ export async function postAutoReplyToGoogle(
   accessToken: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const oauth2Client = getOAuth2Client();
-    oauth2Client.setCredentials({ access_token: accessToken });
+    const mybusiness = createMyBusinessClient(accessToken);
 
-    const mybusiness = google.mybusiness({
-      version: "v4",
-      auth: oauth2Client,
-    });
+    // Build the review resource name
+    // Format: accounts/{accountId}/locations/{locationId}/reviews/{reviewId}
+    const reviewResourceName = `${googleLocationId}/reviews/${googleReviewId}`;
 
     await mybusiness.accounts.locations.reviews.updateReply({
-      name: `${googleLocationId}/reviews/${googleReviewId}`,
+      name: reviewResourceName,
       requestBody: {
         comment: replyText,
       },
