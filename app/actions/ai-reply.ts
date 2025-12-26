@@ -94,31 +94,3 @@ export const generateAIResponse = createSafeAction(
 // Legacy Wrappers (for backward compatibility)
 // ============================================================================
 
-/**
- * @deprecated Use `generateAIResponse` Safe Action directly
- * Legacy wrapper for backward compatibility
- */
-export async function generateAIResponseAction(
-  reviewerName: string,
-  comment: string | null,
-  rating: number,
-  businessName: string
-): Promise<GenerateAIResponseResult> {
-  try {
-    const result = await generateAIResponse({
-      reviewerName,
-      comment,
-      rating,
-      businessName,
-    });
-    return {
-      success: true,
-      reply: result.reply,
-    };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Failed to generate AI response",
-    };
-  }
-}

@@ -269,50 +269,61 @@ Return ONLY the description text, nothing else.`;
 // ============================================================================
 
 /**
- * @deprecated Use `generateDescription` Safe Action directly
- * Legacy wrapper for backward compatibility
+ * Get multiple description variations for user to choose (Safe Action)
  */
-export async function generateDescriptionAction(
-  locationId: string,
-  tone: "professional" | "friendly" | "luxury" = "professional"
-): Promise<GenerateDescriptionResult> {
-  try {
-    const result = await generateDescription({ locationId, tone });
-    return {
-      success: true,
-      description: result.description,
-    };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Failed to generate description",
-    };
-  }
-}
+const generateDescriptionVariationsSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+});
 
-/**
- * Get multiple description variations for user to choose
- * Uses the Safe Action under the hood
- */
-export async function generateDescriptionVariationsAction(
-  locationId: string
-): Promise<{ success: boolean; variations?: string[]; error?: string }> {
-  try {
-    const results = await Promise.all([
-      generateDescription({ locationId, tone: "professional" }),
-      generateDescription({ locationId, tone: "friendly" }),
-      generateDescription({ locationId, tone: "luxury" }),
-    ]);
+export const generateDescriptionVariationsAction = createSafeAction(
+  generateDescriptionVariationsSchema,
+  async (input, ctx) => {
+    const startTime = Date.now();
 
-    const variations = results.map((r) => r.description);
+    console.log("\n✨ [Generate Description Variations] Starting", {
+      timestamp: new Date().toISOString(),
+      userId: ctx.user.id,
+      userEmail: ctx.user.email,
+      locationId: input.locationId,
+      requestId: ctx.requestId,
+    });
 
-    if (variations.length === 0) {
-      return { success: false, error: "Failed to generate descriptions" };
+    try {
+      const results = await Promise.all([
+        generateDescription({ locationId: input.locationId, tone: "professional" }),
+        generateDescription({ locationId: input.locationId, tone: "friendly" }),
+        generateDescription({ locationId: input.locationId, tone: "luxury" }),
+      ]);
+
+      const variations = results
+        .filter((r) => r.success && r.data?.description)
+        .map((r) => r.data!.description);
+
+      if (variations.length === 0) {
+        throw new Error("Failed to generate descriptions");
+      }
+
+      const duration = Date.now() - startTime;
+      console.log("✅ [Generate Description Variations] Success", {
+        userId: ctx.user.id,
+        locationId: input.locationId,
+        variationCount: variations.length,
+        duration: `${duration}ms`,
+        requestId: ctx.requestId,
+      });
+
+      return { variations };
+    } catch (error) {
+      const duration = Date.now() - startTime;
+      console.error("❌ [Generate Description Variations] Failed", {
+        userId: ctx.user.id,
+        locationId: input.locationId,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        duration: `${duration}ms`,
+        requestId: ctx.requestId,
+      });
+      throw error;
     }
-
-    return { success: true, variations };
-  } catch (error) {
-    console.error("Generate variations error:", error);
-    return { success: false, error: "Failed to generate variations" };
   }
-}
+);

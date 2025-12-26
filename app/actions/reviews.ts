@@ -6,7 +6,6 @@ import { eq, desc, inArray, sql, and } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { googleAccounts, locations, reviews, type LocationSettings } from "@/lib/db/schema";
-import { createClient } from "@/lib/supabase/server";
 import { createSafeAction } from "@/lib/safe-action";
 import { getOAuth2Client } from "@/lib/google/auth";
 import {
@@ -628,266 +627,364 @@ export const saveAutoReplySettings = createSafeAction(
 
 // ==================== MAIN ACTIONS (RSC & Legacy) ====================
 
-export async function getReviewsAction(params?: {
-  page?: number;
-  limit?: number;
-  locationId?: string;
-  starRating?: number;
-  status?: "all" | "pending" | "replied" | "negative";
-  searchQuery?: string;
-}): Promise<PaginatedReviewsResult> {
-  try {
-    const validatedParams = paginationSchema.parse(params || {});
+/**
+ * Get reviews with pagination (Safe Action)
+ */
+const getReviewsSchema = paginationSchema.partial();
+
+export const getReviewsAction = createSafeAction(
+  getReviewsSchema,
+  async (input, ctx) => {
+    const startTime = Date.now();
+    const validatedParams = paginationSchema.parse(input || {});
     const { page, limit, locationId, starRating, status, searchQuery } = validatedParams;
 
-    const supabase = createClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
+    console.log("\n📋 [Get Reviews] Starting", {
+      timestamp: new Date().toISOString(),
+      userId: ctx.user.id,
+      userEmail: ctx.user.email,
+      page,
+      limit,
+      locationId,
+      starRating,
+      status,
+      hasSearchQuery: !!searchQuery,
+      requestId: ctx.requestId,
+    });
 
-    if (authError || !user) {
-      return {
-        success: false,
-        reviews: [],
-        pagination: { page: 1, limit: 20, total: 0, totalPages: 0, hasMore: false },
-        error: "Not authenticated",
-      };
-    }
+    try {
+      const googleAccount = await ctx.db
+        .select({ id: googleAccounts.id })
+        .from(googleAccounts)
+        .where(eq(googleAccounts.profileId, ctx.user.id))
+        .limit(1);
 
-    const googleAccount = await db
-      .select({ id: googleAccounts.id })
-      .from(googleAccounts)
-      .where(eq(googleAccounts.profileId, user.id))
-      .limit(1);
+      if (googleAccount.length === 0) {
+        const duration = Date.now() - startTime;
+        console.log("✅ [Get Reviews] Success (No Google account)", {
+          userId: ctx.user.id,
+          reviewCount: 0,
+          duration: `${duration}ms`,
+          requestId: ctx.requestId,
+        });
 
-    if (googleAccount.length === 0) {
-      return {
-        success: false,
-        reviews: [],
-        pagination: { page: 1, limit: 20, total: 0, totalPages: 0, hasMore: false },
-        hasGoogleAccount: false,
-      };
-    }
+        return {
+          success: true,
+          reviews: [],
+          pagination: { page: 1, limit: 20, total: 0, totalPages: 0, hasMore: false },
+          hasGoogleAccount: false,
+        };
+      }
 
-    const userLocations = await db
+      const userLocations = await ctx.db
       .select({ id: locations.id })
       .from(locations)
       .where(eq(locations.accountId, googleAccount[0].id));
 
-    if (userLocations.length === 0) {
-      return {
-        success: false,
-        reviews: [],
-        pagination: { page: 1, limit: 20, total: 0, totalPages: 0, hasMore: false },
-        hasLocations: false,
-        hasGoogleAccount: true,
-      };
-    }
+      if (userLocations.length === 0) {
+        const duration = Date.now() - startTime;
+        console.log("✅ [Get Reviews] Success (No locations)", {
+          userId: ctx.user.id,
+          reviewCount: 0,
+          duration: `${duration}ms`,
+          requestId: ctx.requestId,
+        });
+
+        return {
+          success: true,
+          reviews: [],
+          pagination: { page: 1, limit: 20, total: 0, totalPages: 0, hasMore: false },
+          hasLocations: false,
+          hasGoogleAccount: true,
+        };
+      }
 
     const locationIds = userLocations.map((l) => l.id);
     const conditions = [];
 
-    if (locationId) {
-      if (locationIds.includes(locationId)) {
-        conditions.push(eq(reviews.locationId, locationId));
+      if (locationId) {
+        if (locationIds.includes(locationId)) {
+          conditions.push(eq(reviews.locationId, locationId));
+        } else {
+          throw new Error("You don't have access to this location");
+        }
       } else {
+        conditions.push(inArray(reviews.locationId, locationIds));
+      }
+
+      if (starRating) conditions.push(eq(reviews.starRating, starRating));
+
+      if (status === "pending") {
+        conditions.push(eq(reviews.isReplied, false));
+      } else if (status === "replied") {
+        conditions.push(eq(reviews.isReplied, true));
+      } else if (status === "negative") {
+        conditions.push(sql`${reviews.starRating} < 3`);
+      }
+
+      if (searchQuery && searchQuery.trim()) {
+        const searchTerm = `%${searchQuery.trim().toLowerCase()}%`;
+        conditions.push(
+          sql`(LOWER(${reviews.reviewerName}) LIKE ${searchTerm} OR LOWER(${reviews.comment}) LIKE ${searchTerm})`
+        );
+      }
+
+      const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+      const countResult = await ctx.db
+        .select({ count: sql<number>`count(*)` })
+        .from(reviews)
+        .where(whereClause);
+
+      const total = Number(countResult[0]?.count ?? 0);
+      const totalPages = Math.ceil(total / limit);
+      const hasMore = page < totalPages;
+
+      const offset = (page - 1) * limit;
+
+      const userReviews = await ctx.db
+        .select({
+          id: reviews.id,
+          googleReviewId: reviews.googleReviewId,
+          reviewerName: reviews.reviewerName,
+          reviewerPhotoUrl: reviews.reviewerPhotoUrl,
+          starRating: reviews.starRating,
+          comment: reviews.comment,
+          reply: reviews.reply,
+          isReplied: reviews.isReplied,
+          reviewDate: reviews.reviewDate,
+          locationId: reviews.locationId,
+          locationName: locations.locationName,
+        })
+        .from(reviews)
+        .innerJoin(locations, eq(reviews.locationId, locations.id))
+        .where(whereClause)
+        .orderBy(desc(reviews.reviewDate))
+        .limit(limit)
+        .offset(offset);
+
+      const duration = Date.now() - startTime;
+      console.log("✅ [Get Reviews] Success", {
+        userId: ctx.user.id,
+        reviewCount: userReviews.length,
+        total,
+        page,
+        duration: `${duration}ms`,
+        requestId: ctx.requestId,
+      });
+
+      return {
+        success: true,
+        reviews: userReviews,
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages,
+          hasMore,
+        },
+        hasGoogleAccount: true,
+        hasLocations: true,
+      };
+    } catch (error) {
+      const duration = Date.now() - startTime;
+      console.error("❌ [Get Reviews] Failed", {
+        userId: ctx.user.id,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        duration: `${duration}ms`,
+        requestId: ctx.requestId,
+      });
+      throw error;
+    }
+  }
+);
+
+
+/**
+ * Get locations for sync dropdown (Safe Action)
+ */
+const getLocationsForSyncSchema = z.object({});
+
+export const getLocationsForSyncAction = createSafeAction(
+  getLocationsForSyncSchema,
+  async (input, ctx) => {
+    const startTime = Date.now();
+
+    console.log("\n📍 [Get Locations For Sync] Starting", {
+      timestamp: new Date().toISOString(),
+      userId: ctx.user.id,
+      userEmail: ctx.user.email,
+      requestId: ctx.requestId,
+    });
+
+    try {
+      const googleAccount = await ctx.db
+        .select({ id: googleAccounts.id })
+        .from(googleAccounts)
+        .where(eq(googleAccounts.profileId, ctx.user.id))
+        .limit(1);
+
+      if (googleAccount.length === 0) {
+        const duration = Date.now() - startTime;
+        console.log("✅ [Get Locations For Sync] Success (No Google account)", {
+          userId: ctx.user.id,
+          locationCount: 0,
+          duration: `${duration}ms`,
+          requestId: ctx.requestId,
+        });
+
+        return { locations: [] };
+      }
+
+      const userLocations = await ctx.db
+        .select({
+          id: locations.id,
+          locationName: locations.locationName,
+        })
+        .from(locations)
+        .where(eq(locations.accountId, googleAccount[0].id))
+        .orderBy(locations.locationName);
+
+      const duration = Date.now() - startTime;
+      console.log("✅ [Get Locations For Sync] Success", {
+        userId: ctx.user.id,
+        locationCount: userLocations.length,
+        duration: `${duration}ms`,
+        requestId: ctx.requestId,
+      });
+
+      return { locations: userLocations };
+    } catch (error) {
+      const duration = Date.now() - startTime;
+      console.error("❌ [Get Locations For Sync] Failed", {
+        userId: ctx.user.id,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        duration: `${duration}ms`,
+        requestId: ctx.requestId,
+      });
+      return { locations: [] };
+    }
+  }
+);
+
+/**
+ * Get review statistics (Safe Action)
+ */
+const getReviewStatsSchema = z.object({
+  locationId: z.string().uuid().optional(),
+});
+
+export const getReviewStatsAction = createSafeAction(
+  getReviewStatsSchema,
+  async (input, ctx) => {
+    const startTime = Date.now();
+    const { locationId } = input;
+
+    console.log("\n📊 [Get Review Stats] Starting", {
+      timestamp: new Date().toISOString(),
+      userId: ctx.user.id,
+      userEmail: ctx.user.email,
+      locationId,
+      requestId: ctx.requestId,
+    });
+
+    try {
+      const googleAccount = await ctx.db
+        .select({ id: googleAccounts.id })
+        .from(googleAccounts)
+        .where(eq(googleAccounts.profileId, ctx.user.id))
+        .limit(1);
+
+      if (googleAccount.length === 0) {
+        const duration = Date.now() - startTime;
+        console.log("✅ [Get Review Stats] Success (No Google account)", {
+          userId: ctx.user.id,
+          duration: `${duration}ms`,
+          requestId: ctx.requestId,
+        });
+
         return {
-          success: false,
-          reviews: [],
-          pagination: { page: 1, limit: 20, total: 0, totalPages: 0, hasMore: false },
-          error: "You don't have access to this location",
+          stats: { totalReviews: 0, averageRating: 0, repliedCount: 0, repliedPercentage: 0, pendingCount: 0, negativeCount: 0 },
         };
       }
-    } else {
-      conditions.push(inArray(reviews.locationId, locationIds));
-    }
 
-    if (starRating) conditions.push(eq(reviews.starRating, starRating));
+      const userLocations = await ctx.db
+        .select({ id: locations.id })
+        .from(locations)
+        .where(eq(locations.accountId, googleAccount[0].id));
 
-    if (status === "pending") {
-      conditions.push(eq(reviews.isReplied, false));
-    } else if (status === "replied") {
-      conditions.push(eq(reviews.isReplied, true));
-    } else if (status === "negative") {
-      conditions.push(sql`${reviews.starRating} < 3`);
-    }
+      if (userLocations.length === 0) {
+        const duration = Date.now() - startTime;
+        console.log("✅ [Get Review Stats] Success (No locations)", {
+          userId: ctx.user.id,
+          duration: `${duration}ms`,
+          requestId: ctx.requestId,
+        });
 
-    if (searchQuery && searchQuery.trim()) {
-      const searchTerm = `%${searchQuery.trim().toLowerCase()}%`;
-      conditions.push(
-        sql`(LOWER(${reviews.reviewerName}) LIKE ${searchTerm} OR LOWER(${reviews.comment}) LIKE ${searchTerm})`
-      );
-    }
+        return {
+          stats: { totalReviews: 0, averageRating: 0, repliedCount: 0, repliedPercentage: 0, pendingCount: 0, negativeCount: 0 },
+        };
+      }
 
-    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+      const locationIds = userLocations.map((l) => l.id);
+      const whereClause = locationId
+        ? locationIds.includes(locationId)
+          ? eq(reviews.locationId, locationId)
+          : sql`1 = 0`
+        : inArray(reviews.locationId, locationIds);
 
-    const countResult = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(reviews)
-      .where(whereClause);
+      const [totalResult, avgResult, repliedResult, pendingResult, negativeResult] =
+        await Promise.all([
+          ctx.db.select({ count: sql<number>`count(*)` }).from(reviews).where(whereClause),
+          ctx.db.select({ avg: sql<number>`avg(${reviews.starRating})` }).from(reviews).where(whereClause),
+          ctx.db.select({ count: sql<number>`count(*)` }).from(reviews).where(and(whereClause, eq(reviews.isReplied, true))),
+          ctx.db.select({ count: sql<number>`count(*)` }).from(reviews).where(and(whereClause, eq(reviews.isReplied, false))),
+          ctx.db.select({ count: sql<number>`count(*)` }).from(reviews).where(and(whereClause, sql`${reviews.starRating} < 3`)),
+        ]);
 
-    const total = Number(countResult[0]?.count ?? 0);
-    const totalPages = Math.ceil(total / limit);
-    const hasMore = page < totalPages;
+      const totalReviews = Number(totalResult[0]?.count ?? 0);
+      const averageRating = Number(avgResult[0]?.avg ?? 0);
+      const repliedCount = Number(repliedResult[0]?.count ?? 0);
+      const pendingCount = Number(pendingResult[0]?.count ?? 0);
+      const negativeCount = Number(negativeResult[0]?.count ?? 0);
+      const repliedPercentage = totalReviews > 0 ? Math.round((repliedCount / totalReviews) * 100) : 0;
 
-    const offset = (page - 1) * limit;
-
-    const userReviews = await db
-      .select({
-        id: reviews.id,
-        googleReviewId: reviews.googleReviewId,
-        reviewerName: reviews.reviewerName,
-        reviewerPhotoUrl: reviews.reviewerPhotoUrl,
-        starRating: reviews.starRating,
-        comment: reviews.comment,
-        reply: reviews.reply,
-        isReplied: reviews.isReplied,
-        reviewDate: reviews.reviewDate,
-        locationId: reviews.locationId,
-        locationName: locations.locationName,
-      })
-      .from(reviews)
-      .innerJoin(locations, eq(reviews.locationId, locations.id))
-      .where(whereClause)
-      .orderBy(desc(reviews.reviewDate))
-      .limit(limit)
-      .offset(offset);
-
-    return {
-      success: true,
-      reviews: userReviews,
-      pagination: {
-        page,
-        limit,
-        total,
-        totalPages,
-        hasMore,
-      },
-      hasGoogleAccount: true,
-      hasLocations: true,
-    };
-  } catch (error) {
-    console.error("Get reviews error:", error);
-    return {
-      success: false,
-      reviews: [],
-      pagination: { page: 1, limit: 20, total: 0, totalPages: 0, hasMore: false },
-      error: error instanceof Error ? error.message : "Failed to fetch reviews",
-    };
-  }
-}
-
-
-export async function getLocationsForSyncAction() {
-  try {
-    const supabase = createClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-    if (authError || !user) return { locations: [] };
-
-    const googleAccount = await db
-      .select({ id: googleAccounts.id })
-      .from(googleAccounts)
-      .where(eq(googleAccounts.profileId, user.id))
-      .limit(1);
-
-    if (googleAccount.length === 0) return { locations: [] };
-
-    const userLocations = await db
-      .select({
-        id: locations.id,
-        locationName: locations.locationName,
-      })
-      .from(locations)
-      .where(eq(locations.accountId, googleAccount[0].id))
-      .orderBy(locations.locationName);
-
-    return { locations: userLocations };
-  } catch {
-    return { locations: [] };
-  }
-}
-
-export async function getReviewStatsAction(locationId?: string): Promise<{
-  success: boolean;
-  stats?: {
-    totalReviews: number;
-    averageRating: number;
-    repliedCount: number;
-    repliedPercentage: number;
-    pendingCount: number;
-    negativeCount: number;
-  };
-  error?: string;
-}> {
-  try {
-    const supabase = createClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-    if (authError || !user) return { success: false, error: "Not authenticated" };
-
-    const googleAccount = await db
-      .select({ id: googleAccounts.id })
-      .from(googleAccounts)
-      .where(eq(googleAccounts.profileId, user.id))
-      .limit(1);
-
-    if (googleAccount.length === 0) {
-      return {
-        success: true,
-        stats: { totalReviews: 0, averageRating: 0, repliedCount: 0, repliedPercentage: 0, pendingCount: 0, negativeCount: 0 },
-      };
-    }
-
-    const userLocations = await db
-      .select({ id: locations.id })
-      .from(locations)
-      .where(eq(locations.accountId, googleAccount[0].id));
-
-    if (userLocations.length === 0) {
-      return {
-        success: true,
-        stats: { totalReviews: 0, averageRating: 0, repliedCount: 0, repliedPercentage: 0, pendingCount: 0, negativeCount: 0 },
-      };
-    }
-
-    const locationIds = userLocations.map((l) => l.id);
-    const whereClause = locationId
-      ? locationIds.includes(locationId)
-        ? eq(reviews.locationId, locationId)
-        : sql`1 = 0`
-      : inArray(reviews.locationId, locationIds);
-
-    const [totalResult, avgResult, repliedResult, pendingResult, negativeResult] =
-      await Promise.all([
-        db.select({ count: sql<number>`count(*)` }).from(reviews).where(whereClause),
-        db.select({ avg: sql<number>`avg(${reviews.starRating})` }).from(reviews).where(whereClause),
-        db.select({ count: sql<number>`count(*)` }).from(reviews).where(and(whereClause, eq(reviews.isReplied, true))),
-        db.select({ count: sql<number>`count(*)` }).from(reviews).where(and(whereClause, eq(reviews.isReplied, false))),
-        db.select({ count: sql<number>`count(*)` }).from(reviews).where(and(whereClause, sql`${reviews.starRating} < 3`)),
-      ]);
-
-    const totalReviews = Number(totalResult[0]?.count ?? 0);
-    const averageRating = Number(avgResult[0]?.avg ?? 0);
-    const repliedCount = Number(repliedResult[0]?.count ?? 0);
-    const pendingCount = Number(pendingResult[0]?.count ?? 0);
-    const negativeCount = Number(negativeResult[0]?.count ?? 0);
-    const repliedPercentage = totalReviews > 0 ? Math.round((repliedCount / totalReviews) * 100) : 0;
-
-    return {
-      success: true,
-      stats: {
+      const duration = Date.now() - startTime;
+      console.log("✅ [Get Review Stats] Success", {
+        userId: ctx.user.id,
+        locationId,
         totalReviews,
         averageRating: Math.round(averageRating * 10) / 10,
-        repliedCount,
-        repliedPercentage,
-        pendingCount,
-        negativeCount,
-      },
-    };
-  } catch (error) {
-    console.error("Get review stats error:", error);
-    return { success: false, error: error instanceof Error ? error.message : "Failed to fetch statistics" };
+        duration: `${duration}ms`,
+        requestId: ctx.requestId,
+      });
+
+      return {
+        stats: {
+          totalReviews,
+          averageRating: Math.round(averageRating * 10) / 10,
+          repliedCount,
+          repliedPercentage,
+          pendingCount,
+          negativeCount,
+        },
+      };
+    } catch (error) {
+      const duration = Date.now() - startTime;
+      console.error("❌ [Get Review Stats] Failed", {
+        userId: ctx.user.id,
+        locationId,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        duration: `${duration}ms`,
+        requestId: ctx.requestId,
+      });
+      throw new Error("Failed to fetch statistics");
+    }
   }
-}
+);
 
 export type { ActionResult, PaginatedReviewsResult };
 export type AutoReplySettings = z.infer<typeof autoReplySettingsSchema>;

@@ -249,7 +249,7 @@ const batchUpdateLocationsSchema = z.object({
   locationIds: z.array(z.string().uuid()).min(1, "Select at least one location"),
   updates: z.object({
     primaryCategory: z.string().optional(),
-    metadata: z.record(z.any()).optional(),
+    metadata: z.record(z.string(), z.unknown()).optional(),
   }),
 });
 
@@ -316,7 +316,12 @@ export const createLocation = createSafeAction(
       .insert(locations)
       .values({
         locationName: input.locationName,
-        address: input.address as any,
+        address: input.address as {
+          street: string;
+          city: string;
+          state: string;
+          zipCode: string;
+        },
         // ... other fields
         createdAt: new Date(),
       })

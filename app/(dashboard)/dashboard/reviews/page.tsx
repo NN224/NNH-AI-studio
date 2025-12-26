@@ -126,8 +126,8 @@ export default async function ReviewsPage({ searchParams }: ReviewsPageProps) {
       status,
       searchQuery,
     }),
-    getReviewStatsAction(locationId),
-    getLocationsForSyncAction(),
+    getReviewStatsAction({ locationId }),
+    getLocationsForSyncAction({}),
   ]);
 
   // Fetch location settings if a specific location is selected
@@ -140,7 +140,7 @@ export default async function ReviewsPage({ searchParams }: ReviewsPageProps) {
   }
 
   // Handle error cases
-  if (!reviewsResult.success && reviewsResult.error) {
+  if (!reviewsResult.success) {
     return (
       <div className="space-y-6 p-4 sm:p-6 lg:p-8">
         <div>
@@ -150,14 +150,31 @@ export default async function ReviewsPage({ searchParams }: ReviewsPageProps) {
           </p>
         </div>
         <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4">
-          <p className="text-sm text-destructive">{reviewsResult.error}</p>
+          <p className="text-sm text-destructive">{reviewsResult.error || "Failed to load reviews"}</p>
+        </div>
+      </div>
+    );
+  }
+
+  const reviewsData = reviewsResult.data;
+  if (!reviewsData) {
+    return (
+      <div className="space-y-6 p-4 sm:p-6 lg:p-8">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Reviews</h1>
+          <p className="text-muted-foreground mt-1">
+            Manage and respond to customer reviews
+          </p>
+        </div>
+        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4">
+          <p className="text-sm text-destructive">No data returned</p>
         </div>
       </div>
     );
   }
 
   // Show empty state if no Google account or locations
-  if (!reviewsResult.hasGoogleAccount || !reviewsResult.hasLocations) {
+  if (!reviewsData.hasGoogleAccount || !reviewsData.hasLocations) {
     return (
       <div className="space-y-6 p-4 sm:p-6 lg:p-8">
         <div>
@@ -167,24 +184,27 @@ export default async function ReviewsPage({ searchParams }: ReviewsPageProps) {
           </p>
         </div>
         <EmptyState
-          hasGoogleAccount={reviewsResult.hasGoogleAccount}
-          hasLocations={reviewsResult.hasLocations}
+          hasGoogleAccount={reviewsData.hasGoogleAccount}
+          hasLocations={reviewsData.hasLocations}
         />
       </div>
     );
   }
 
   // Prepare data for client component
-  const locations = locationsResult.locations.map((loc) => ({
-    id: loc.id,
-    name: loc.locationName,
-  }));
+  const locations = locationsResult.success && locationsResult.data
+    ? locationsResult.data.locations.map((loc) => ({
+        id: loc.id,
+        name: loc.locationName,
+      }))
+    : [];
 
-  const stats = statsResult.success && statsResult.stats
-    ? statsResult.stats
+  const stats = statsResult.success && statsResult.data?.stats
+    ? statsResult.data.stats
     : {
         totalReviews: 0,
         averageRating: 0,
+        repliedCount: 0,
         repliedPercentage: 0,
         pendingCount: 0,
         negativeCount: 0,
@@ -193,8 +213,8 @@ export default async function ReviewsPage({ searchParams }: ReviewsPageProps) {
   return (
     <div className="p-4 sm:p-6 lg:p-8">
       <ReviewsClient
-        initialReviews={reviewsResult.reviews}
-        initialPagination={reviewsResult.pagination}
+        initialReviews={reviewsData.reviews}
+        initialPagination={reviewsData.pagination}
         initialStats={stats}
         locations={locations}
         selectedLocationId={locationId}

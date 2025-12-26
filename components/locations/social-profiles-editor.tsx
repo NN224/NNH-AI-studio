@@ -158,11 +158,11 @@ export function SocialProfilesEditor({
     const loadFromAttributes = async () => {
       setIsLoading(true);
       try {
-        const result = await getLocationAttributesAction(locationId);
-        if (result.success && result.attributes) {
+        const result = await getLocationAttributesAction({ locationId });
+        if (result.success && result.data?.attributes) {
           const socialUrls: SocialProfiles = {};
           
-          for (const attr of result.attributes) {
+          for (const attr of result.data.attributes) {
             // Extract attribute ID from name (e.g., "attributes/url_facebook" -> "url_facebook")
             const attrId = attr.name.replace("attributes/", "");
             

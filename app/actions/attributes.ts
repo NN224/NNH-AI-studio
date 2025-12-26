@@ -4,7 +4,6 @@ import { eq, and } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { googleAccounts, locations } from "@/lib/db/schema";
-import { createClient } from "@/lib/supabase/server";
 import { getOAuth2Client } from "@/lib/google/auth";
 import { createSafeAction } from "@/lib/safe-action";
 
@@ -90,184 +89,270 @@ async function getValidAccessToken(
 // GET AVAILABLE ATTRIBUTES FOR A CATEGORY
 // ============================================
 
-export async function getAvailableAttributesAction(
-  categoryId: string,
-  regionCode: string = "AE"
-): Promise<{
-  success: boolean;
-  attributes?: AttributeMetadata[];
-  error?: string;
-}> {
-  try {
-    const supabase = createClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return { success: false, error: "Not authenticated" };
-    }
-
-    const googleAccount = await db
-      .select({
-        id: googleAccounts.id,
-        accessToken: googleAccounts.accessToken,
-        refreshToken: googleAccounts.refreshToken,
-        tokenExpiresAt: googleAccounts.tokenExpiresAt,
-      })
-      .from(googleAccounts)
-      .where(eq(googleAccounts.profileId, user.id))
-      .limit(1);
-
-    if (googleAccount.length === 0) {
-      return { success: false, error: "No Google account connected" };
-    }
-
-    const account = googleAccount[0];
-    const accessToken = await getValidAccessToken(account);
-
-    if (!accessToken) {
-      return { success: false, error: "Failed to get access token" };
-    }
-
-    // Call Google API to get available attributes
-    // GET https://mybusinessbusinessinformation.googleapis.com/v1/attributes
-    // categoryName should be in format: "categories/gcid:night_club" or full path
-    const categoryName = categoryId.startsWith("categories/") ? categoryId : `categories/${categoryId}`;
-    
-    const url = new URL("https://mybusinessbusinessinformation.googleapis.com/v1/attributes");
-    url.searchParams.set("categoryName", categoryName);
-    url.searchParams.set("regionCode", regionCode);
-    url.searchParams.set("languageCode", "en");
-
-    console.log("Fetching attributes for:", { categoryName, regionCode, url: url.toString() });
-
-    const response = await fetch(url.toString(), {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error("Failed to fetch available attributes:", response.status, errorText);
-      return { success: false, error: `API error: ${response.status} - ${errorText}` };
-    }
-
-    const data = await response.json();
-    console.log("Available attributes raw sample:", JSON.stringify(data.attributeMetadata?.slice(0, 3), null, 2));
-    
-    const attributes: AttributeMetadata[] = (data.attributeMetadata || []).map((attr: any) => {
-      // The API returns "parent" field like "attributes/has_wifi", we need just "has_wifi"
-      let attributeId = attr.parent || attr.attributeId || "";
-      if (attributeId.startsWith("attributes/")) {
-        attributeId = attributeId.replace("attributes/", "");
-      }
-      
-      return {
-        attributeId,
-        displayName: attr.displayName,
-        groupDisplayName: attr.groupDisplayName,
-        valueType: attr.valueType,
-        valueMetadata: attr.valueMetadata,
-        deprecated: attr.deprecated,
-      };
-    });
-
-    console.log("Processed attribute IDs sample:", attributes.slice(0, 5).map(a => a.attributeId));
-
-    return { success: true, attributes };
-  } catch (error) {
-    console.error("Get available attributes error:", error);
-    return { success: false, error: "Failed to fetch available attributes" };
-  }
+interface GoogleAttributeResponse {
+  attributeMetadata?: Array<{
+    parent?: string;
+    attributeId?: string;
+    displayName?: string;
+    groupDisplayName?: string;
+    valueType?: "BOOL" | "ENUM" | "REPEATED_ENUM" | "URL";
+    valueMetadata?: Array<{
+      value: string;
+      displayName: string;
+    }>;
+    deprecated?: boolean;
+  }>;
 }
+
+const getAvailableAttributesSchema = z.object({
+  categoryId: z.string().min(1, "Category ID is required"),
+  regionCode: z.string().default("AE"),
+});
+
+export const getAvailableAttributesAction = createSafeAction(
+  getAvailableAttributesSchema,
+  async (input, ctx) => {
+    const startTime = Date.now();
+    const { categoryId, regionCode } = input;
+
+    console.log("\n📋 [Get Available Attributes] Starting", {
+      timestamp: new Date().toISOString(),
+      userId: ctx.user.id,
+      userEmail: ctx.user.email,
+      categoryId,
+      regionCode,
+      requestId: ctx.requestId,
+    });
+
+    try {
+      const googleAccount = await ctx.db
+        .select({
+          id: googleAccounts.id,
+          accessToken: googleAccounts.accessToken,
+          refreshToken: googleAccounts.refreshToken,
+          tokenExpiresAt: googleAccounts.tokenExpiresAt,
+        })
+        .from(googleAccounts)
+        .where(eq(googleAccounts.profileId, ctx.user.id))
+        .limit(1);
+
+      if (googleAccount.length === 0) {
+        throw new Error("No Google account connected");
+      }
+
+      const account = googleAccount[0];
+      const accessToken = await getValidAccessToken(account);
+
+      if (!accessToken) {
+        throw new Error("Failed to get access token");
+      }
+
+      // Call Google API to get available attributes
+      // GET https://mybusinessbusinessinformation.googleapis.com/v1/attributes
+      // categoryName should be in format: "categories/gcid:night_club" or full path
+      const categoryName = categoryId.startsWith("categories/") ? categoryId : `categories/${categoryId}`;
+      
+      const url = new URL("https://mybusinessbusinessinformation.googleapis.com/v1/attributes");
+      url.searchParams.set("categoryName", categoryName);
+      url.searchParams.set("regionCode", regionCode);
+      url.searchParams.set("languageCode", "en");
+
+      console.log("🌐 [Get Available Attributes] Fetching from Google API", {
+        userId: ctx.user.id,
+        categoryName,
+        regionCode,
+        url: url.toString(),
+        requestId: ctx.requestId,
+      });
+
+      const response = await fetch(url.toString(), {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("❌ [Get Available Attributes] API error", {
+          userId: ctx.user.id,
+          status: response.status,
+          error: errorText,
+          requestId: ctx.requestId,
+        });
+        throw new Error(`API error: ${response.status} - ${errorText}`);
+      }
+
+      const data = (await response.json()) as GoogleAttributeResponse;
+      
+      const attributes: AttributeMetadata[] = (data.attributeMetadata || []).map((attr) => {
+        // The API returns "parent" field like "attributes/has_wifi", we need just "has_wifi"
+        let attributeId = attr.parent || attr.attributeId || "";
+        if (attributeId.startsWith("attributes/")) {
+          attributeId = attributeId.replace("attributes/", "");
+        }
+        
+        return {
+          attributeId,
+          displayName: attr.displayName || "",
+          groupDisplayName: attr.groupDisplayName || "",
+          valueType: attr.valueType || "BOOL",
+          valueMetadata: attr.valueMetadata,
+          deprecated: attr.deprecated,
+        };
+      });
+
+      const duration = Date.now() - startTime;
+      console.log("✅ [Get Available Attributes] Success", {
+        userId: ctx.user.id,
+        categoryId,
+        attributeCount: attributes.length,
+        duration: `${duration}ms`,
+        requestId: ctx.requestId,
+      });
+
+      return { attributes };
+    } catch (error) {
+      const duration = Date.now() - startTime;
+      console.error("❌ [Get Available Attributes] Failed", {
+        userId: ctx.user.id,
+        categoryId,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        duration: `${duration}ms`,
+        requestId: ctx.requestId,
+      });
+      throw error;
+    }
+  }
+);
 
 // ============================================
 // GET LOCATION ATTRIBUTES
 // ============================================
 
-export async function getLocationAttributesAction(
-  locationId: string
-): Promise<{
-  success: boolean;
+interface GoogleLocationAttributesResponse {
   attributes?: LocationAttribute[];
-  error?: string;
-}> {
-  try {
-    const supabase = createClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return { success: false, error: "Not authenticated" };
-    }
-
-    // Get the location's Google location ID
-    const locationData = await db
-      .select({
-        googleLocationId: locations.googleLocationId,
-        accountId: locations.accountId,
-      })
-      .from(locations)
-      .where(eq(locations.id, locationId))
-      .limit(1);
-
-    if (locationData.length === 0) {
-      return { success: false, error: "Location not found" };
-    }
-
-    const location = locationData[0];
-
-    // Get Google account
-    const googleAccount = await db
-      .select({
-        id: googleAccounts.id,
-        accessToken: googleAccounts.accessToken,
-        refreshToken: googleAccounts.refreshToken,
-        tokenExpiresAt: googleAccounts.tokenExpiresAt,
-      })
-      .from(googleAccounts)
-      .where(eq(googleAccounts.id, location.accountId))
-      .limit(1);
-
-    if (googleAccount.length === 0) {
-      return { success: false, error: "Google account not found" };
-    }
-
-    const account = googleAccount[0];
-    const accessToken = await getValidAccessToken(account);
-
-    if (!accessToken) {
-      return { success: false, error: "Failed to get access token" };
-    }
-
-    // Call Google API to get location attributes
-    // GET https://mybusinessbusinessinformation.googleapis.com/v1/{name}/attributes
-    console.log("Fetching location attributes for:", location.googleLocationId);
-    
-    const response = await fetch(
-      `https://mybusinessbusinessinformation.googleapis.com/v1/${location.googleLocationId}/attributes`,
-      {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
-      }
-    );
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error("Failed to fetch location attributes:", response.status, errorText);
-      return { success: false, error: `API error: ${response.status} - ${errorText}` };
-    }
-
-    const data = await response.json();
-    console.log("Location attributes response:", JSON.stringify(data, null, 2));
-    const attributes: LocationAttribute[] = data.attributes || [];
-
-    return { success: true, attributes };
-  } catch (error) {
-    console.error("Get location attributes error:", error);
-    return { success: false, error: "Failed to fetch location attributes" };
-  }
 }
+
+const getLocationAttributesSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+});
+
+export const getLocationAttributesAction = createSafeAction(
+  getLocationAttributesSchema,
+  async (input, ctx) => {
+    const startTime = Date.now();
+
+    console.log("\n📋 [Get Location Attributes] Starting", {
+      timestamp: new Date().toISOString(),
+      userId: ctx.user.id,
+      userEmail: ctx.user.email,
+      locationId: input.locationId,
+      requestId: ctx.requestId,
+    });
+
+    try {
+      // Verify ownership
+      if (!(await ctx.helpers.verifyLocationOwnership(input.locationId))) {
+        throw new Error("Location not found or you don't have permission to access it.");
+      }
+
+      // Get the location's Google location ID
+      const locationData = await ctx.db
+        .select({
+          googleLocationId: locations.googleLocationId,
+          accountId: locations.accountId,
+        })
+        .from(locations)
+        .where(eq(locations.id, input.locationId))
+        .limit(1);
+
+      if (locationData.length === 0) {
+        throw new Error("Location not found");
+      }
+
+      const location = locationData[0];
+
+      // Get Google account
+      const googleAccount = await ctx.db
+        .select({
+          id: googleAccounts.id,
+          accessToken: googleAccounts.accessToken,
+          refreshToken: googleAccounts.refreshToken,
+          tokenExpiresAt: googleAccounts.tokenExpiresAt,
+        })
+        .from(googleAccounts)
+        .where(eq(googleAccounts.id, location.accountId))
+        .limit(1);
+
+      if (googleAccount.length === 0) {
+        throw new Error("Google account not found");
+      }
+
+      const account = googleAccount[0];
+      const accessToken = await getValidAccessToken(account);
+
+      if (!accessToken) {
+        throw new Error("Failed to get access token");
+      }
+
+      // Call Google API to get location attributes
+      // GET https://mybusinessbusinessinformation.googleapis.com/v1/{name}/attributes
+      console.log("🌐 [Get Location Attributes] Fetching from Google API", {
+        userId: ctx.user.id,
+        locationId: input.locationId,
+        googleLocationId: location.googleLocationId,
+        requestId: ctx.requestId,
+      });
+      
+      const response = await fetch(
+        `https://mybusinessbusinessinformation.googleapis.com/v1/${location.googleLocationId}/attributes`,
+        {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        }
+      );
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("❌ [Get Location Attributes] API error", {
+          userId: ctx.user.id,
+          locationId: input.locationId,
+          status: response.status,
+          error: errorText,
+          requestId: ctx.requestId,
+        });
+        throw new Error(`API error: ${response.status} - ${errorText}`);
+      }
+
+      const data = (await response.json()) as GoogleLocationAttributesResponse;
+      const attributes: LocationAttribute[] = data.attributes || [];
+
+      const duration = Date.now() - startTime;
+      console.log("✅ [Get Location Attributes] Success", {
+        userId: ctx.user.id,
+        locationId: input.locationId,
+        attributeCount: attributes.length,
+        duration: `${duration}ms`,
+        requestId: ctx.requestId,
+      });
+
+      return { attributes };
+    } catch (error) {
+      const duration = Date.now() - startTime;
+      console.error("❌ [Get Location Attributes] Failed", {
+        userId: ctx.user.id,
+        locationId: input.locationId,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        duration: `${duration}ms`,
+        requestId: ctx.requestId,
+      });
+      throw error;
+    }
+  }
+);
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // ATTRIBUTE ACTIONS (With Ownership Verification)
@@ -542,30 +627,4 @@ export const updateLocationAttributes = createSafeAction(
   }
 );
 
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// LEGACY ACTIONS (Keep for backward compatibility)
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-/**
- * @deprecated Use getGroupedAttributes instead
- */
-export async function getGroupedAttributesAction(
-  locationId: string,
-  categoryId: string,
-  regionCode: string = "AE"
-): Promise<{
-  success: boolean;
-  groups?: AttributeGroup[];
-  error?: string;
-}> {
-  try {
-    const result = await getGroupedAttributes({ locationId, categoryId, regionCode });
-    return { success: true, groups: result.groups };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Failed to fetch grouped attributes",
-    };
-  }
-}
 

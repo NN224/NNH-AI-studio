@@ -3,7 +3,18 @@ import { getOrSyncLocationsAction } from "@/app/actions/locations";
 import { BusinessInfoLocationSelector } from "./client";
 
 export default async function BusinessInfoPage() {
-  const { locations, error } = await getOrSyncLocationsAction();
+  const result = await getOrSyncLocationsAction({});
+
+  if (!result.success || !result.data) {
+    return (
+      <BusinessInfoLocationSelector 
+        locations={[]} 
+        error={result.error || "Failed to load locations"} 
+      />
+    );
+  }
+
+  const { locations, error } = result.data;
 
   // If only one location, redirect directly to its business info
   if (locations && locations.length === 1) {

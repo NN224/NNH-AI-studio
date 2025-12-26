@@ -99,7 +99,20 @@ const businessInfoSchema = z.object({
     .optional()
     .nullable()
     .or(z.literal("")),
-  regularHours: z.any().optional().nullable(),
+  regularHours: z.object({
+    periods: z.array(z.object({
+      openDay: z.string().nullable().optional(),
+      openTime: z.object({
+        hours: z.number().min(0).max(23).optional(),
+        minutes: z.number().min(0).max(59).optional(),
+      }).nullable().optional(),
+      closeDay: z.string().nullable().optional(),
+      closeTime: z.object({
+        hours: z.number().min(0).max(23).optional(),
+        minutes: z.number().min(0).max(59).optional(),
+      }).nullable().optional(),
+    })).nullable().optional(),
+  }).optional().nullable(),
   description: z.string()
     .max(750, "Description must be less than 750 characters")
     .optional()

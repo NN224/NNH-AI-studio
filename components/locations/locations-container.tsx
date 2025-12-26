@@ -68,26 +68,57 @@ export function LocationsContainer({
   // Calculate stats
   const stats = useMemo(() => calculateStats(initialLocations), [initialLocations]);
 
-  const handleSync = () => {
-    startTransition(async () => {
-      const result = await syncLocationsAction();
+  // Helper function to identify specific error types from error messages
+  const getErrorType = (errorMessage?: string): "TOKEN_EXPIRED" | "NO_GOOGLE_ACCOUNT" | null => {
+    if (!errorMessage) return null;
+    
+    // Exact error message matching to avoid false positives
+    const tokenExpiredMessages = [
+      "Your Google account connection has expired. Please reconnect.",
+      "Google token expired. Please reconnect your Google account.",
+      "Invalid access token. Please reconnect your Google account.",
+    ];
+    
+    const noGoogleAccountMessages = [
+      "No Google account connected. Please connect your Google Business Profile first.",
+    ];
+    
+    if (tokenExpiredMessages.includes(errorMessage)) {
+      return "TOKEN_EXPIRED";
+    }
+    
+    if (noGoogleAccountMessages.includes(errorMessage)) {
+      return "NO_GOOGLE_ACCOUNT";
+    }
+    
+    return null;
+  };
 
-      if (!result.success) {
-        toast.error(result.error ?? "Failed to sync locations");
-        if (
-          result.errorCode === "TOKEN_EXPIRED" ||
-          result.errorCode === "NO_GOOGLE_ACCOUNT"
-        ) {
-          toast.error("Please reconnect your Google account in Settings");
+  const handleSync = () => {
+    startTransition(() => {
+      syncLocationsAction({}).then((result) => {
+        if (!result.success) {
+          const errorType = getErrorType(result.error);
+          
+          // Show the original error message
+          toast.error(result.error ?? "Failed to sync locations");
+          
+          // Only show reconnect message for specific, identified error types
+          if (errorType === "TOKEN_EXPIRED" || errorType === "NO_GOOGLE_ACCOUNT") {
+            toast.error("Please reconnect your Google account in Settings");
+          }
+        } else if (result.data) {
+          toast.success(
+            result.data.syncedCount
+              ? `Successfully synced ${result.data.syncedCount} location${result.data.syncedCount > 1 ? "s" : ""}`
+              : "Sync complete. No new locations found."
+          );
+          router.refresh();
         }
-      } else {
-        toast.success(
-          result.syncedCount
-            ? `Successfully synced ${result.syncedCount} location${result.syncedCount > 1 ? "s" : ""}`
-            : "Sync complete. No new locations found."
-        );
-        router.refresh();
-      }
+      }).catch((error) => {
+        console.error("Sync error:", error);
+        toast.error("An unexpected error occurred during sync");
+      });
     });
   };
 
