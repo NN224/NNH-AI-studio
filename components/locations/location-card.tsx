@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { MapPin, Star, MessageSquare, ExternalLink, MoreHorizontal, Clock } from "lucide-react";
+import { MapPin, Star, MessageSquare, ExternalLink, MoreHorizontal, Clock, CheckCircle2, AlertCircle, Info } from "lucide-react";
 import { calculateProfileStrength } from "@/lib/seo/profile-score";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,6 +11,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "@/components/ui/hover-card";
 import Link from "next/link";
 
 interface Address {
@@ -54,6 +59,7 @@ export interface LocationData {
   phone?: string | null;
   websiteUrl?: string | null;
   regularHours?: RegularHours | null;
+  description?: string | null;
 }
 
 interface LocationCardProps {
@@ -371,22 +377,67 @@ export function LocationCard({ location, index }: LocationCardProps) {
             )}
           </div>
 
-          {/* Profile Completion Bar */}
+          {/* Profile Score Bar with Breakdown */}
           <div className="pt-2 border-t border-white/[0.04]">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[11px] text-zinc-500">Profile Completion</span>
-              <span className={`text-[11px] font-medium ${scoreColor.text}`}>
-                {profileScore.score}%
-              </span>
-            </div>
-            <div className="h-1.5 w-full rounded-full bg-zinc-800 overflow-hidden">
-              <motion.div 
-                initial={{ width: 0 }}
-                animate={{ width: `${profileScore.score}%` }}
-                transition={{ duration: 0.8, delay: index * 0.1, ease: "easeOut" }}
-                className={`h-full rounded-full ${scoreColor.bg}`}
-              />
-            </div>
+            <HoverCard openDelay={200} closeDelay={100}>
+              <HoverCardTrigger asChild>
+                <div className="cursor-help">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className="text-[11px] text-zinc-500 flex items-center gap-1">
+                      Profile Score
+                      <Info className="w-3 h-3 text-zinc-600" />
+                    </span>
+                    <span className={`text-[11px] font-medium ${scoreColor.text}`}>
+                      {profileScore.score}%
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full rounded-full bg-zinc-800 overflow-hidden">
+                    <motion.div 
+                      initial={{ width: 0 }}
+                      animate={{ width: `${profileScore.score}%` }}
+                      transition={{ duration: 0.8, delay: index * 0.1, ease: "easeOut" }}
+                      className={`h-full rounded-full ${scoreColor.bg}`}
+                    />
+                  </div>
+                </div>
+              </HoverCardTrigger>
+              <HoverCardContent 
+                side="top" 
+                align="center" 
+                className="w-72 p-0 bg-zinc-900 border-zinc-800"
+                onClick={(e) => e.preventDefault()}
+              >
+                <div className="p-3 border-b border-zinc-800">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-white">SEO Profile Score</span>
+                    <span className={`text-lg font-bold ${scoreColor.text}`}>{profileScore.score}%</span>
+                  </div>
+                  <p className="text-[11px] text-zinc-500 mt-1">Based on Google Business Profile SEO factors</p>
+                </div>
+                <div className="p-2 max-h-[200px] overflow-y-auto">
+                  {profileScore.breakdown.map((item) => (
+                    <div key={item.field} className="flex items-center gap-2 py-1.5 px-1">
+                      {item.completed ? (
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                      ) : (
+                        <AlertCircle className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+                      )}
+                      <span className={`text-xs flex-1 ${item.completed ? 'text-zinc-400' : 'text-zinc-500'}`}>
+                        {item.field}
+                      </span>
+                      <span className={`text-[10px] font-mono ${item.completed ? 'text-emerald-500' : 'text-zinc-600'}`}>
+                        {item.earned}/{item.weight}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                {profileScore.missingFields.length > 0 && (
+                  <div className="p-2 border-t border-zinc-800 bg-zinc-900/50">
+                    <p className="text-[10px] text-zinc-500">💡 Complete missing fields to improve your score</p>
+                  </div>
+                )}
+              </HoverCardContent>
+            </HoverCard>
           </div>
         </div>
       </motion.div>

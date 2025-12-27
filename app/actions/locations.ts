@@ -562,6 +562,7 @@ export const getOrSyncLocationsAction = createSafeAction(
         phone: string | null;
         websiteUrl: string | null;
         regularHours: unknown;
+        description: string | null;
       }>;
 
       for (const acc of activeAccounts) {
@@ -580,6 +581,7 @@ export const getOrSyncLocationsAction = createSafeAction(
             phone: locations.phone,
             websiteUrl: locations.websiteUrl,
             regularHours: locations.regularHours,
+            description: locations.description,
           })
           .from(locations)
           .where(eq(locations.accountId, acc.id))
@@ -610,6 +612,7 @@ export const getOrSyncLocationsAction = createSafeAction(
               phone: locations.phone,
               websiteUrl: locations.websiteUrl,
               regularHours: locations.regularHours,
+              description: locations.description,
             })
             .from(locations)
             .where(eq(locations.accountId, acc.id))

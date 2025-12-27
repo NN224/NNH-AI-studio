@@ -32,6 +32,14 @@ interface ProfileStrengthResult {
   missingFields: string[];
   /** Formatted string like "82% · Strong" for use on cards */
   displayString: string;
+  /** Detailed breakdown of each field with weight and status */
+  breakdown: Array<{
+    field: string;
+    weight: number;
+    earned: number;
+    completed: boolean;
+    tip: string;
+  }>;
 }
 
 /**
@@ -95,73 +103,150 @@ function hasValidHours(regularHours: LocationData["regularHours"]): boolean {
 export function calculateProfileStrength(location: LocationData): ProfileStrengthResult {
   let score = 0;
   const missingFields: string[] = [];
+  const breakdown: ProfileStrengthResult['breakdown'] = [];
 
   // Business Name (10%)
-  if (location.locationName && location.locationName.trim().length > 0) {
+  const hasName = !!(location.locationName && location.locationName.trim().length > 0);
+  if (hasName) {
     score += FIELD_WEIGHTS.businessName;
   } else {
     missingFields.push("Business Name");
   }
+  breakdown.push({
+    field: "Business Name",
+    weight: FIELD_WEIGHTS.businessName,
+    earned: hasName ? FIELD_WEIGHTS.businessName : 0,
+    completed: hasName,
+    tip: "Your business name helps customers find you"
+  });
 
-  // Category (15%)
-  if (location.primaryCategory && location.primaryCategory.trim().length > 0) {
+  // Category (12%)
+  const hasCategory = !!(location.primaryCategory && location.primaryCategory.trim().length > 0);
+  if (hasCategory) {
     score += FIELD_WEIGHTS.category;
   } else {
     missingFields.push("Category");
   }
+  breakdown.push({
+    field: "Category",
+    weight: FIELD_WEIGHTS.category,
+    earned: hasCategory ? FIELD_WEIGHTS.category : 0,
+    completed: hasCategory,
+    tip: "Categories help Google show your business for relevant searches"
+  });
 
-  // Address (15%)
-  if (hasValidAddress(location.address)) {
+  // Address (12%)
+  const hasAddress = hasValidAddress(location.address);
+  if (hasAddress) {
     score += FIELD_WEIGHTS.address;
   } else {
     missingFields.push("Address");
   }
+  breakdown.push({
+    field: "Address",
+    weight: FIELD_WEIGHTS.address,
+    earned: hasAddress ? FIELD_WEIGHTS.address : 0,
+    completed: hasAddress,
+    tip: "Complete address improves local search ranking"
+  });
 
   // Phone (10%)
-  if (location.phone && location.phone.trim().length > 0) {
+  const hasPhone = !!(location.phone && location.phone.trim().length > 0);
+  if (hasPhone) {
     score += FIELD_WEIGHTS.phone;
   } else {
     missingFields.push("Phone Number");
   }
+  breakdown.push({
+    field: "Phone",
+    weight: FIELD_WEIGHTS.phone,
+    earned: hasPhone ? FIELD_WEIGHTS.phone : 0,
+    completed: hasPhone,
+    tip: "Phone number makes it easy for customers to contact you"
+  });
 
-  // Website (10%)
-  if (location.websiteUrl && location.websiteUrl.trim().length > 0) {
+  // Website (8%)
+  const hasWebsite = !!(location.websiteUrl && location.websiteUrl.trim().length > 0);
+  if (hasWebsite) {
     score += FIELD_WEIGHTS.website;
   } else {
     missingFields.push("Website URL");
   }
+  breakdown.push({
+    field: "Website",
+    weight: FIELD_WEIGHTS.website,
+    earned: hasWebsite ? FIELD_WEIGHTS.website : 0,
+    completed: hasWebsite,
+    tip: "Website link drives traffic to your site"
+  });
 
   // Hours (10%)
-  if (hasValidHours(location.regularHours)) {
+  const hasHours = hasValidHours(location.regularHours);
+  if (hasHours) {
     score += FIELD_WEIGHTS.hours;
   } else {
     missingFields.push("Business Hours");
   }
+  breakdown.push({
+    field: "Business Hours",
+    weight: FIELD_WEIGHTS.hours,
+    earned: hasHours ? FIELD_WEIGHTS.hours : 0,
+    completed: hasHours,
+    tip: "Hours tell customers when you're open"
+  });
 
-  // Description (8%) - NEW
-  if (location.description && location.description.trim().length >= 50) {
+  // Description (8%)
+  const hasFullDescription = !!(location.description && location.description.trim().length >= 50);
+  const hasPartialDescription = !!(location.description && location.description.trim().length > 0 && !hasFullDescription);
+  let descriptionEarned = 0;
+  
+  if (hasFullDescription) {
+    descriptionEarned = FIELD_WEIGHTS.description;
     score += FIELD_WEIGHTS.description;
-  } else if (location.description && location.description.trim().length > 0) {
-    // Partial credit for short descriptions
-    score += Math.round(FIELD_WEIGHTS.description * 0.5);
+  } else if (hasPartialDescription) {
+    descriptionEarned = Math.round(FIELD_WEIGHTS.description * 0.5);
+    score += descriptionEarned;
     missingFields.push("Description (too short)");
   } else {
     missingFields.push("Description");
   }
+  breakdown.push({
+    field: "Description",
+    weight: FIELD_WEIGHTS.description,
+    earned: descriptionEarned,
+    completed: hasFullDescription,
+    tip: hasPartialDescription ? "Add at least 50 characters for full points" : "Description helps customers understand your business"
+  });
 
   // Logo (15%)
-  if (location.metadata?.logoUrl && location.metadata.logoUrl.trim().length > 0) {
+  const hasLogo = !!(location.metadata?.logoUrl && location.metadata.logoUrl.trim().length > 0);
+  if (hasLogo) {
     score += FIELD_WEIGHTS.logo;
   } else {
     missingFields.push("Logo");
   }
+  breakdown.push({
+    field: "Logo",
+    weight: FIELD_WEIGHTS.logo,
+    earned: hasLogo ? FIELD_WEIGHTS.logo : 0,
+    completed: hasLogo,
+    tip: "Logo builds brand recognition and trust"
+  });
 
   // Cover Photo (15%)
-  if (location.metadata?.coverUrl && location.metadata.coverUrl.trim().length > 0) {
+  const hasCover = !!(location.metadata?.coverUrl && location.metadata.coverUrl.trim().length > 0);
+  if (hasCover) {
     score += FIELD_WEIGHTS.cover;
   } else {
     missingFields.push("Cover Photo");
   }
+  breakdown.push({
+    field: "Cover Photo",
+    weight: FIELD_WEIGHTS.cover,
+    earned: hasCover ? FIELD_WEIGHTS.cover : 0,
+    completed: hasCover,
+    tip: "Cover photo makes your profile more attractive"
+  });
 
   // Determine status based on score
   let status: ProfileStrengthResult["status"];
@@ -180,6 +265,7 @@ export function calculateProfileStrength(location: LocationData): ProfileStrengt
     status,
     missingFields,
     displayString: `${score}% · ${status.label}`,
+    breakdown,
   };
 }
 

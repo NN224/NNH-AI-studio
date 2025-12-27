@@ -1,8 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Image from "next/image";
-import { Menu, LogOut, User, ChevronDown, Building2 } from "lucide-react";
+import Link from "next/link";
+import { 
+  Menu, 
+  LogOut, 
+  Search,
+  Bell,
+  Star,
+  X,
+  Settings
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -22,108 +31,248 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { MobileSidebarContent } from "./app-sidebar";
 import { GlobalSyncButton } from "./global-sync-button";
+import { createClient } from "@/lib/supabase/client";
 
-interface UserNavProps {
-  user: {
-    email?: string | null;
-    name?: string | null;
-    avatarUrl?: string | null;
-  };
-  onSignOut: () => void;
-}
+// Search Command Dialog
+function SearchCommand({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<{ locations: any[]; reviews: any[] }>({ locations: [], reviews: [] });
+  const [isSearching, setIsSearching] = useState(false);
 
-function UserNav({ user, onSignOut }: UserNavProps) {
-  const initials = user.name
-    ? user.name
-        .split(" ")
-        .map((n) => n[0])
-        .join("")
-        .toUpperCase()
-        .slice(0, 2)
-    : user.email?.charAt(0).toUpperCase() ?? "U";
+  useEffect(() => {
+    if (!query.trim()) {
+      setResults({ locations: [], reviews: [] });
+      return;
+    }
+
+    const searchTimeout = setTimeout(async () => {
+      setIsSearching(true);
+      try {
+        const supabase = createClient();
+        const { data: { user } } = await supabase.auth.getUser();
+        
+        if (user) {
+          // Search locations
+          const { data: locations } = await supabase
+            .from("locations")
+            .select("id, location_name, address, average_rating")
+            .ilike("location_name", `%${query}%`)
+            .limit(5);
+
+          setResults({
+            locations: locations || [],
+            reviews: []
+          });
+        }
+      } catch (error) {
+        console.error("Search error:", error);
+      } finally {
+        setIsSearching(false);
+      }
+    }, 300);
+
+    return () => clearTimeout(searchTimeout);
+  }, [query]);
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="relative h-10 w-10 rounded-full hover:bg-white/10 transition-all">
-          <Avatar className="h-10 w-10">
-            <AvatarImage src={user.avatarUrl ?? undefined} alt={user.name ?? "User"} />
-            <AvatarFallback className="bg-primary text-primary-foreground font-semibold">
-              {initials}
-            </AvatarFallback>
-          </Avatar>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-56" align="end" forceMount>
-        <DropdownMenuLabel className="font-normal">
-          <div className="flex flex-col space-y-1">
-            {user.name && (
-              <p className="text-sm font-semibold leading-none">{user.name}</p>
-            )}
-            <p className="text-xs leading-none text-muted-foreground">
-              {user.email}
-            </p>
-          </div>
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <a href="/dashboard/settings" className="flex cursor-pointer items-center">
-            <User className="mr-2 h-4 w-4" />
-            Profile
-          </a>
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onClick={onSignOut}
-          className="cursor-pointer text-destructive focus:text-destructive"
-        >
-          <LogOut className="mr-2 h-4 w-4" />
-          Sign out
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[500px] p-0 gap-0 bg-zinc-900 border-white/10">
+        <DialogHeader className="sr-only">
+          <DialogTitle>Search</DialogTitle>
+        </DialogHeader>
+        
+        {/* Search Input */}
+        <div className="flex items-center border-b border-white/10 px-4">
+          <Search className="h-4 w-4 text-zinc-500" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search locations..."
+            className="flex-1 bg-transparent px-3 py-4 text-sm text-white placeholder-zinc-500 focus:outline-none"
+            autoFocus
+          />
+          {query && (
+            <button onClick={() => setQuery("")} className="text-zinc-500 hover:text-white">
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+
+        {/* Results */}
+        <div className="max-h-[300px] overflow-y-auto p-2">
+          {isSearching ? (
+            <div className="flex items-center justify-center py-8 text-zinc-500 text-sm">
+              Searching...
+            </div>
+          ) : query && results.locations.length === 0 ? (
+            <div className="flex items-center justify-center py-8 text-zinc-500 text-sm">
+              No results found
+            </div>
+          ) : results.locations.length > 0 ? (
+            <div className="space-y-1">
+              <p className="px-2 py-1.5 text-[10px] font-medium text-zinc-500 uppercase tracking-wider">
+                Locations
+              </p>
+              {results.locations.map((location) => (
+                <Link
+                  key={location.id}
+                  href={`/dashboard/locations/${location.id}/business-info`}
+                  onClick={() => onOpenChange(false)}
+                  className="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-white/5 transition-colors group"
+                >
+                  <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                    <Star className="w-4 h-4 text-primary" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm text-white truncate group-hover:text-primary transition-colors">
+                      {location.location_name}
+                    </p>
+                    {location.average_rating && (
+                      <p className="text-xs text-zinc-500">
+                        ⭐ {location.average_rating.toFixed(1)}
+                      </p>
+                    )}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          ) : !query ? (
+            <div className="py-8 text-center">
+              <p className="text-sm text-zinc-500">Start typing to search...</p>
+              <p className="text-xs text-zinc-600 mt-1">
+                Press <kbd className="px-1.5 py-0.5 bg-zinc-800 rounded text-[10px] font-mono">⌘K</kbd> anytime
+              </p>
+            </div>
+          ) : null}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
-interface Team {
-  id: string;
-  name: string;
-}
+// Notifications Dropdown
+function NotificationsDropdown() {
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [recentReviews, setRecentReviews] = useState<any[]>([]);
 
-interface TeamSwitcherProps {
-  teams: Team[];
-  currentTeam: Team;
-  onTeamChange: (team: Team) => void;
-}
+  useEffect(() => {
+    async function fetchNotifications() {
+      try {
+        const supabase = createClient();
+        const { data: { user } } = await supabase.auth.getUser();
+        
+        if (user) {
+          // Get reviews from last 7 days
+          const sevenDaysAgo = new Date();
+          sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+          
+          const { data: reviews, count } = await supabase
+            .from("reviews")
+            .select(`
+              id, 
+              reviewer_name, 
+              star_rating, 
+              comment,
+              created_at,
+              location:locations(location_name)
+            `, { count: "exact" })
+            .gte("created_at", sevenDaysAgo.toISOString())
+            .order("created_at", { ascending: false })
+            .limit(5);
 
-function TeamSwitcher({ teams, currentTeam, onTeamChange }: TeamSwitcherProps) {
+          setRecentReviews(reviews || []);
+          setUnreadCount(count || 0);
+        }
+      } catch (error) {
+        console.error("Failed to fetch notifications:", error);
+      }
+    }
+
+    fetchNotifications();
+  }, []);
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="gap-2 h-10 px-3 rounded-lg hover:bg-white/10 text-white font-medium transition-all">
-          <Building2 className="h-4 w-4 text-zinc-400" />
-          <span className="hidden sm:inline-block">{currentTeam.name}</span>
-          <ChevronDown className="h-4 w-4 opacity-50" />
+        <Button 
+          variant="ghost" 
+          size="icon" 
+          className="relative h-10 w-10 rounded-full text-zinc-400 hover:text-white hover:bg-white/10 transition-all"
+        >
+          <Bell className="h-5 w-5" />
+          {unreadCount > 0 && (
+            <span className="absolute -top-0.5 -right-0.5 h-5 w-5 rounded-full bg-primary text-[10px] font-bold text-white flex items-center justify-center shadow-lg shadow-primary/50">
+              {unreadCount > 9 ? "9+" : unreadCount}
+            </span>
+          )}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-56" align="start">
-        <DropdownMenuLabel>Switch Team</DropdownMenuLabel>
+      <DropdownMenuContent className="w-80" align="end">
+        <DropdownMenuLabel className="flex items-center justify-between">
+          <span>Notifications</span>
+          {unreadCount > 0 && (
+            <span className="text-xs text-zinc-500">{unreadCount} new this week</span>
+          )}
+        </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        {teams.map((team) => (
-          <DropdownMenuItem
-            key={team.id}
-            onClick={() => onTeamChange(team)}
-            className={cn(
-              "cursor-pointer",
-              team.id === currentTeam.id && "bg-primary text-primary-foreground"
-            )}
-          >
-            <Building2 className="mr-2 h-4 w-4" />
-            {team.name}
-          </DropdownMenuItem>
-        ))}
+        
+        {recentReviews.length === 0 ? (
+          <div className="py-6 text-center">
+            <Bell className="h-8 w-8 text-zinc-600 mx-auto mb-2" />
+            <p className="text-sm text-zinc-500">No new notifications</p>
+          </div>
+        ) : (
+          <div className="max-h-[300px] overflow-y-auto">
+            {recentReviews.map((review) => (
+              <DropdownMenuItem key={review.id} asChild>
+                <Link
+                  href="/dashboard/reviews"
+                  className="flex items-start gap-3 p-3 cursor-pointer"
+                >
+                  <div className={cn(
+                    "w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium shrink-0",
+                    review.star_rating >= 4 
+                      ? "bg-green-500/10 text-green-400" 
+                      : review.star_rating >= 3 
+                        ? "bg-yellow-500/10 text-yellow-400"
+                        : "bg-red-500/10 text-red-400"
+                  )}>
+                    {review.star_rating}★
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm text-white truncate">
+                      {review.reviewer_name || "Anonymous"}
+                    </p>
+                    <p className="text-xs text-zinc-500 truncate">
+                      {review.location?.location_name}
+                    </p>
+                    {review.comment && (
+                      <p className="text-xs text-zinc-400 truncate mt-0.5">
+                        "{review.comment.slice(0, 50)}..."
+                      </p>
+                    )}
+                  </div>
+                </Link>
+              </DropdownMenuItem>
+            ))}
+          </div>
+        )}
+        
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/dashboard/reviews" className="w-full text-center text-sm text-primary cursor-pointer">
+            View all reviews
+          </Link>
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -142,76 +291,153 @@ interface HeaderProps {
 
 export function Header({ user, onSignOut, sidebarCollapsed, onSidebarToggle }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
 
-  // Mock teams data - replace with actual data
-  const teams: Team[] = [
-    { id: "1", name: "My Business" },
-    { id: "2", name: "Client A" },
-  ];
-  const [currentTeam, setCurrentTeam] = useState(teams[0]);
+  // Keyboard shortcut for search
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+        e.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  const initials = user.name
+    ? user.name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
+    : user.email?.charAt(0).toUpperCase() ?? "U";
 
   return (
-    <header
-      className={cn(
-        "fixed right-0 top-8 z-30 flex h-16 items-center justify-between",
-        "border-b border-white/10 bg-zinc-950/60 backdrop-blur-xl",
-        "shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]",
-        "px-6 transition-all duration-300",
-        sidebarCollapsed ? "left-0" : "left-64",
-        "max-lg:left-0",
-        "after:absolute after:bottom-0 after:left-0 after:right-0 after:h-px",
-        "after:bg-gradient-to-r after:from-transparent after:via-orange-500/50 after:to-transparent",
-        "after:opacity-0 hover:after:opacity-100 after:transition-opacity after:duration-300"
-      )}
-    >
-      <div className="flex items-center gap-4">
-        {/* Sidebar Toggle Button - Desktop */}
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onSidebarToggle}
-          className="hidden lg:flex h-10 w-10 rounded-full text-zinc-400 hover:text-white hover:bg-white/10 transition-all"
-          title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-        >
-          <Menu className="h-5 w-5" />
-          <span className="sr-only">Toggle sidebar</span>
-        </Button>
+    <>
+      <header
+        className={cn(
+          "fixed right-0 top-8 z-30 flex h-16 items-center justify-between",
+          "border-b border-white/10 bg-zinc-950/80 backdrop-blur-xl",
+          "shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]",
+          "px-4 md:px-6 transition-all duration-300",
+          sidebarCollapsed ? "left-0" : "left-64",
+          "max-lg:left-0"
+        )}
+      >
+        <div className="flex items-center gap-3">
+          {/* Sidebar Toggle Button - Desktop */}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onSidebarToggle}
+            className="hidden lg:flex h-9 w-9 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-all"
+            title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            <Menu className="h-5 w-5" />
+            <span className="sr-only">Toggle sidebar</span>
+          </Button>
 
-        {/* Mobile Menu Trigger */}
-        <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-          <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="lg:hidden">
-              <Menu className="h-5 w-5" />
-              <span className="sr-only">Toggle menu</span>
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="left" className="w-72 p-4">
-            <SheetHeader>
-              <SheetTitle className="flex items-center gap-2 text-left">
-                <Image src="/nnh-logo.png" alt="NNH AI Studio" width={28} height={28} className="w-7 h-7" />
-                NNH AI Studio
-              </SheetTitle>
-              <SheetDescription className="sr-only">
-                Main navigation menu for accessing dashboard pages
-              </SheetDescription>
-            </SheetHeader>
-            <MobileSidebarContent onNavigate={() => setMobileMenuOpen(false)} />
-          </SheetContent>
-        </Sheet>
+          {/* Mobile Menu Trigger */}
+          <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" className="lg:hidden h-9 w-9">
+                <Menu className="h-5 w-5" />
+                <span className="sr-only">Toggle menu</span>
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-72 p-4">
+              <SheetHeader>
+                <SheetTitle className="flex items-center gap-2 text-left">
+                  <Image src="/nnh-logo.png" alt="NNH AI Studio" width={28} height={28} className="w-7 h-7" />
+                  NNH AI Studio
+                </SheetTitle>
+                <SheetDescription className="sr-only">
+                  Main navigation menu for accessing dashboard pages
+                </SheetDescription>
+              </SheetHeader>
+              <MobileSidebarContent onNavigate={() => setMobileMenuOpen(false)} />
+            </SheetContent>
+          </Sheet>
 
-        {/* Team Switcher */}
-        <TeamSwitcher
-          teams={teams}
-          currentTeam={currentTeam}
-          onTeamChange={setCurrentTeam}
-        />
-      </div>
+          {/* Search Button */}
+          <button
+            onClick={() => setSearchOpen(true)}
+            className={cn(
+              "hidden sm:flex items-center gap-2 h-9 px-3 rounded-lg",
+              "bg-white/5 border border-white/10 hover:border-white/20",
+              "text-zinc-400 hover:text-white transition-all",
+              "min-w-[200px] md:min-w-[280px]"
+            )}
+          >
+            <Search className="h-4 w-4" />
+            <span className="text-sm">Search...</span>
+            <kbd className="ml-auto px-1.5 py-0.5 text-[10px] font-mono bg-zinc-800 rounded border border-white/10">
+              ⌘K
+            </kbd>
+          </button>
 
-      {/* Actions & User Navigation */}
-      <div className="flex items-center gap-2">
-        <GlobalSyncButton />
-        <UserNav user={user} onSignOut={onSignOut} />
-      </div>
-    </header>
+          {/* Mobile Search Button */}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setSearchOpen(true)}
+            className="sm:hidden h-9 w-9 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10"
+          >
+            <Search className="h-5 w-5" />
+          </Button>
+        </div>
+
+        {/* Actions & User Navigation */}
+        <div className="flex items-center gap-1.5">
+          {/* Global Sync */}
+          <GlobalSyncButton />
+
+          {/* Notifications */}
+          <NotificationsDropdown />
+
+          {/* User Menu */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="relative h-9 w-9 rounded-lg hover:bg-white/10 transition-all">
+                <Avatar className="h-8 w-8">
+                  <AvatarImage src={user.avatarUrl ?? undefined} alt={user.name ?? "User"} />
+                  <AvatarFallback className="bg-primary/20 text-primary text-xs font-semibold">
+                    {initials}
+                  </AvatarFallback>
+                </Avatar>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-56" align="end" forceMount>
+              <DropdownMenuLabel className="font-normal">
+                <div className="flex flex-col space-y-1">
+                  {user.name && (
+                    <p className="text-sm font-semibold leading-none">{user.name}</p>
+                  )}
+                  <p className="text-xs leading-none text-muted-foreground">
+                    {user.email}
+                  </p>
+                </div>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link href="/dashboard/settings" className="flex cursor-pointer items-center">
+                  <Settings className="mr-2 h-4 w-4" />
+                  Settings
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={onSignOut}
+                className="cursor-pointer text-destructive focus:text-destructive"
+              >
+                <LogOut className="mr-2 h-4 w-4" />
+                Sign out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </header>
+
+      {/* Search Dialog */}
+      <SearchCommand open={searchOpen} onOpenChange={setSearchOpen} />
+    </>
   );
 }

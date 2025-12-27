@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useCallback } from "react";
 import { motion } from "framer-motion";
-import { Search, MapPin, List, Map as MapIcon, Star, MessageSquare, Phone, Globe, Clock, ExternalLink, ChevronRight } from "lucide-react";
+import { Search, MapPin, List, Map as MapIcon, Star, MessageSquare, Phone, Globe, Clock, ExternalLink, ChevronRight, Info, CheckCircle2, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,11 @@ import { LocationCard, type LocationData } from "./location-card";
 import { LocationsMap } from "./locations-map";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { calculateProfileStrength } from "@/lib/seo/profile-score";
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "@/components/ui/hover-card";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -208,27 +213,71 @@ function LocationDetailCard({ location }: { location: LocationData }) {
             )}
           </div>
 
-          {/* Profile Completion */}
+          {/* Profile Score */}
           <div className="mt-auto">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs text-zinc-500">Profile Completion</span>
-              <span className={cn("text-xs font-semibold", getScoreColor(profileScore.score).split(' ')[0])}>
-                {profileScore.score}%
-              </span>
-            </div>
-            <div className="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
-              <motion.div
-                initial={{ width: 0 }}
-                animate={{ width: `${profileScore.score}%` }}
-                transition={{ duration: 0.8, ease: "easeOut" }}
-                className={cn(
-                  "h-full rounded-full",
-                  profileScore.score >= 85 ? "bg-emerald-500" :
-                  profileScore.score >= 70 ? "bg-green-500" :
-                  profileScore.score >= 50 ? "bg-yellow-500" : "bg-red-500"
+            <HoverCard openDelay={200} closeDelay={100}>
+              <HoverCardTrigger asChild>
+                <div className="cursor-help">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs text-zinc-500 flex items-center gap-1">
+                      Profile Score
+                      <Info className="w-3 h-3 text-zinc-600" />
+                    </span>
+                    <span className={cn("text-xs font-semibold", getScoreColor(profileScore.score).split(' ')[0])}>
+                      {profileScore.score}%
+                    </span>
+                  </div>
+                  <div className="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${profileScore.score}%` }}
+                      transition={{ duration: 0.8, ease: "easeOut" }}
+                      className={cn(
+                        "h-full rounded-full",
+                        profileScore.score >= 85 ? "bg-emerald-500" :
+                        profileScore.score >= 70 ? "bg-green-500" :
+                        profileScore.score >= 50 ? "bg-yellow-500" : "bg-red-500"
+                      )}
+                    />
+                  </div>
+                </div>
+              </HoverCardTrigger>
+              <HoverCardContent 
+                side="right" 
+                align="start" 
+                className="w-72 p-0 bg-zinc-900 border-zinc-800"
+              >
+                <div className="p-3 border-b border-zinc-800">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-white">SEO Profile Score</span>
+                    <span className={cn("text-lg font-bold", getScoreColor(profileScore.score).split(' ')[0])}>{profileScore.score}%</span>
+                  </div>
+                  <p className="text-[11px] text-zinc-500 mt-1">Based on Google Business Profile SEO factors</p>
+                </div>
+                <div className="p-2 max-h-[200px] overflow-y-auto">
+                  {profileScore.breakdown.map((item) => (
+                    <div key={item.field} className="flex items-center gap-2 py-1.5 px-1">
+                      {item.completed ? (
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                      ) : (
+                        <AlertCircle className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+                      )}
+                      <span className={`text-xs flex-1 ${item.completed ? 'text-zinc-400' : 'text-zinc-500'}`}>
+                        {item.field}
+                      </span>
+                      <span className={`text-[10px] font-mono ${item.completed ? 'text-emerald-500' : 'text-zinc-600'}`}>
+                        {item.earned}/{item.weight}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                {profileScore.missingFields.length > 0 && (
+                  <div className="p-2 border-t border-zinc-800 bg-zinc-900/50">
+                    <p className="text-[10px] text-zinc-500">💡 Complete missing fields to improve your score</p>
+                  </div>
                 )}
-              />
-            </div>
+              </HoverCardContent>
+            </HoverCard>
           </div>
 
           {/* Action Button */}

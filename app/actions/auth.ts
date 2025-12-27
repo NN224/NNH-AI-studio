@@ -231,7 +231,7 @@ export const getGoogleConnectionStatusAction = createSafeAction(
     return {
       isConnected: true,
       email: data.googleEmail,
-      lastSync: data.updatedAt,
+      lastSyncAt: data.updatedAt,
       status: "connected",
     };
   }
