@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { Header } from "@/components/layout/header";
 import { BetaBanner } from "@/components/layout/beta-banner";
+import { FloatingSidebar } from "@/components/layout/floating-sidebar";
 
 interface DashboardLayoutClientProps {
   children: React.ReactNode;
@@ -46,17 +47,23 @@ export function DashboardLayoutClient({
 
       {/* Desktop Sidebar - hidden on mobile */}
       <div className="hidden lg:block">
-        <AppSidebar
-          isCollapsed={sidebarCollapsed}
-          onToggle={handleSidebarToggle}
-        />
+        {!sidebarCollapsed && (
+          <AppSidebar
+            isCollapsed={sidebarCollapsed}
+            onToggle={handleSidebarToggle}
+          />
+        )}
       </div>
+
+      {/* Floating Sidebar - shown when collapsed */}
+      {sidebarCollapsed && <FloatingSidebar />}
 
       {/* Header */}
       <Header
         user={user}
         onSignOut={handleSignOut}
         sidebarCollapsed={sidebarCollapsed}
+        onSidebarToggle={handleSidebarToggle}
       />
 
       {/* Main Content */}
@@ -64,7 +71,7 @@ export function DashboardLayoutClient({
       <main
         className={cn(
           "min-h-screen pt-24 transition-all duration-300",
-          sidebarCollapsed ? "lg:pl-16" : "lg:pl-64"
+          sidebarCollapsed ? "lg:pl-0" : "lg:pl-64"
         )}
       >
         <div className="container mx-auto p-6">{children}</div>

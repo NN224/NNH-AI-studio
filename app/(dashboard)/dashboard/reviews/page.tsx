@@ -223,8 +223,3 @@ export default async function ReviewsPage({ searchParams }: ReviewsPageProps) {
     </div>
   );
 }
-
-// Optional: Add loading boundary
-export function Loading() {
-  return <ReviewsLoading />;
-}

@@ -136,9 +136,10 @@ interface HeaderProps {
   };
   onSignOut: () => void;
   sidebarCollapsed: boolean;
+  onSidebarToggle?: () => void;
 }
 
-export function Header({ user, onSignOut, sidebarCollapsed }: HeaderProps) {
+export function Header({ user, onSignOut, sidebarCollapsed, onSidebarToggle }: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Mock teams data - replace with actual data
@@ -157,6 +158,18 @@ export function Header({ user, onSignOut, sidebarCollapsed }: HeaderProps) {
       )}
     >
       <div className="flex items-center gap-4">
+        {/* Sidebar Toggle Button - Desktop */}
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onSidebarToggle}
+          className="hidden lg:flex"
+          title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+        >
+          <Menu className="h-5 w-5" />
+          <span className="sr-only">Toggle sidebar</span>
+        </Button>
+
         {/* Mobile Menu Trigger */}
         <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
           <SheetTrigger asChild>
