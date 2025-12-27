@@ -256,6 +256,14 @@ export const disconnectGoogleAction = createSafeAction(
       })
       .where(eq(googleAccounts.profileId, ctx.user.id));
 
+    // Reset onboarding status so user must pass onboarding again
+    await ctx.db
+      .update(profiles)
+      .set({ onboardingCompleted: false, updatedAt: new Date() })
+      .where(eq(profiles.id, ctx.user.id));
+
+    // Revalidate root layout and settings to reflect gatekeeper changes immediately
+    revalidatePath("/", "layout");
     revalidatePath("/dashboard/settings");
 
     return {
