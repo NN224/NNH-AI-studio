@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { inngest } from "@/lib/inngest/client";
 import { createSafeAction } from "@/lib/safe-action";
+import { sql, and, eq } from "drizzle-orm";
+import { locations, googleAccounts } from "@/lib/db/schema";
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // THIN WRAPPER PATTERN: Sync Trigger Actions
@@ -187,6 +189,32 @@ export const triggerReviewSync = createSafeAction(
       message: "Review sync started for location!",
       locationId: input.locationId,
       triggeredAt: new Date().toISOString(),
+    };
+  }
+);
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// Sync Status Check (Smart Polling Support)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+export const checkSyncStatus = createSafeAction(
+  z.void(),
+  async (_input, ctx) => {
+    const totalCount = await ctx.db
+      .select({ count: sql<number>`count(*)` })
+      .from(locations)
+      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+      .where(eq(googleAccounts.profileId, ctx.user.id));
+
+    const syncingCount = await ctx.db
+      .select({ count: sql<number>`count(*)` })
+      .from(locations)
+      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+      .where(and(eq(googleAccounts.profileId, ctx.user.id), eq(locations.isSyncing, true)));
+
+    return {
+      count: Number(totalCount[0]?.count || 0),
+      isSyncing: Number(syncingCount[0]?.count || 0) > 0,
     };
   }
 );

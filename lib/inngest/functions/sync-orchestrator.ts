@@ -1,7 +1,7 @@
 // lib/inngest/functions/sync-orchestrator.ts
 import { eq } from "drizzle-orm";
 import { inngest } from "../client";
-import { db } from "@/lib/db";
+import { inngestDb as db } from "@/lib/db/inngest-db";
 import { googleAccounts } from "@/lib/db/schema";
 
 /**

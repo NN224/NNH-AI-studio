@@ -1,6 +1,6 @@
 // lib/inngest/utils/auth.ts
 import { eq } from "drizzle-orm";
-import { db } from "@/lib/db";
+import { inngestDb as db } from "@/lib/db/inngest-db";
 import { googleAccounts } from "@/lib/db/schema";
 import { getOAuth2Client } from "@/lib/google/auth";
 

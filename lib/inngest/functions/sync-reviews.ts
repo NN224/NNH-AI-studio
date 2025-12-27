@@ -1,7 +1,7 @@
 // lib/inngest/functions/sync-reviews.ts
 import { eq } from "drizzle-orm";
 import { inngest } from "../client";
-import { db } from "@/lib/db";
+import { inngestDb as db } from "@/lib/db/inngest-db";
 import { googleAccounts, locations, reviews, profiles } from "@/lib/db/schema";
 import { createMyBusinessClient } from "@/lib/google/api-client";
 import { getValidAccessToken } from "../utils/auth";
@@ -144,6 +144,7 @@ export const syncReviews = inngest.createFunction(
       const result = await db
         .select({
           id: googleAccounts.id,
+          googleAccountId: googleAccounts.googleAccountId,
           accessToken: googleAccounts.accessToken,
           refreshToken: googleAccounts.refreshToken,
           tokenExpiresAt: googleAccounts.tokenExpiresAt,
@@ -207,10 +208,17 @@ export const syncReviews = inngest.createFunction(
         let avgRating: number | null = null;
         let totalCount: number | null = null;
 
+        // Build valid parent resource name with accounts prefix
+        let accountName = account.googleAccountId as string;
+        if (accountName && !accountName.startsWith("accounts/")) {
+          accountName = `accounts/${accountName}`;
+        }
+        const validParent = `${accountName}/${location.googleLocationId}`;
+
         do {
           try {
             const response = await mybusiness.accounts.locations.reviews.list({
-              parent: location.googleLocationId,
+              parent: validParent,
               pageSize: 50,
               pageToken,
             });

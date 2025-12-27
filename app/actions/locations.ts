@@ -523,20 +523,19 @@ export const getOrSyncLocationsAction = createSafeAction(
     const startTime = Date.now();
 
     try {
-      // Get user's Google account
-      const googleAccount = await db
-        .select({ 
-          id: googleAccounts.id, 
+      // Get all user's Google accounts (connected ones preferred)
+      const googleUserAccounts = await db
+        .select({
+          id: googleAccounts.id,
           status: googleAccounts.status,
           accessToken: googleAccounts.accessToken,
           refreshToken: googleAccounts.refreshToken,
           tokenExpiresAt: googleAccounts.tokenExpiresAt,
         })
         .from(googleAccounts)
-        .where(eq(googleAccounts.profileId, user.id))
-        .limit(1);
+        .where(eq(googleAccounts.profileId, user.id));
 
-      if (googleAccount.length === 0) {
+      if (googleUserAccounts.length === 0) {
         const duration = Date.now() - startTime;
 
         return { 
@@ -544,50 +543,29 @@ export const getOrSyncLocationsAction = createSafeAction(
           hasGoogleAccount: false,
         };
       }
+      // Prefer connected accounts; but include all for fetching
+      const connectedAccounts = googleUserAccounts.filter(a => a.status === "connected");
+      const activeAccounts = connectedAccounts.length > 0 ? connectedAccounts : googleUserAccounts;
 
-      const account = googleAccount[0];
+      // Fetch existing locations across all accounts
+      let userLocations = [] as Array<{
+        id: string;
+        locationName: string;
+        storeCode: string | null;
+        address: unknown;
+        averageRating: string | null;
+        totalReviewCount: number | null;
+        primaryCategory: string | null;
+        lastSyncAt: Date | null;
+        isSyncing: boolean | null;
+        metadata: unknown;
+        phone: string | null;
+        websiteUrl: string | null;
+        regularHours: unknown;
+      }>;
 
-      // Check if account is disconnected or expired
-      if (account.status === "disconnected" || account.status === "expired") {
-        const duration = Date.now() - startTime;
-
-        return { 
-          locations: [], 
-          hasGoogleAccount: true,
-          error: "Google account connection expired. Please reconnect.",
-          errorCode: "TOKEN_EXPIRED" as const,
-        };
-      }
-
-      // Fetch existing locations
-      let userLocations = await db
-      .select({
-        id: locations.id,
-        locationName: locations.locationName,
-        storeCode: locations.storeCode,
-        address: locations.address,
-        averageRating: locations.averageRating,
-        totalReviewCount: locations.totalReviewCount,
-        primaryCategory: locations.primaryCategory,
-        lastSyncAt: locations.lastSyncAt,
-        isSyncing: locations.isSyncing,
-        metadata: locations.metadata,
-        phone: locations.phone,
-        websiteUrl: locations.websiteUrl,
-        regularHours: locations.regularHours,
-      })
-      .from(locations)
-      .where(eq(locations.accountId, account.id))
-      .orderBy(locations.locationName);
-
-    // AUTO-SYNC: If no locations found, try to sync from Google
-    if (userLocations.length === 0) {
-      
-      const syncResult = await syncLocationsAction({});
-      
-      if (syncResult.success && syncResult.data?.syncedCount && syncResult.data.syncedCount > 0) {
-        // Re-fetch locations after sync
-        userLocations = await db
+      for (const acc of activeAccounts) {
+        const rows = await db
           .select({
             id: locations.id,
             locationName: locations.locationName,
@@ -604,8 +582,40 @@ export const getOrSyncLocationsAction = createSafeAction(
             regularHours: locations.regularHours,
           })
           .from(locations)
-          .where(eq(locations.accountId, account.id))
+          .where(eq(locations.accountId, acc.id))
           .orderBy(locations.locationName);
+        userLocations = userLocations.concat(rows);
+      }
+
+    // AUTO-SYNC: If no locations found, try to sync from Google
+    if (userLocations.length === 0) {
+      const syncResult = await syncLocationsAction({});
+
+      if (syncResult.success && syncResult.data?.syncedCount && syncResult.data.syncedCount > 0) {
+        // Re-fetch locations after sync across all accounts
+        userLocations = [];
+        for (const acc of activeAccounts) {
+          const rows = await db
+            .select({
+              id: locations.id,
+              locationName: locations.locationName,
+              storeCode: locations.storeCode,
+              address: locations.address,
+              averageRating: locations.averageRating,
+              totalReviewCount: locations.totalReviewCount,
+              primaryCategory: locations.primaryCategory,
+              lastSyncAt: locations.lastSyncAt,
+              isSyncing: locations.isSyncing,
+              metadata: locations.metadata,
+              phone: locations.phone,
+              websiteUrl: locations.websiteUrl,
+              regularHours: locations.regularHours,
+            })
+            .from(locations)
+            .where(eq(locations.accountId, acc.id))
+            .orderBy(locations.locationName);
+          userLocations = userLocations.concat(rows);
+        }
       }
     }
 
@@ -657,9 +667,12 @@ export const getOrSyncLocationsAction = createSafeAction(
 
       const duration = Date.now() - startTime;
 
-      return { 
-        locations: typedLocations, 
-        hasGoogleAccount: true,
+      // Determine hasGoogleAccount based on any connected accounts
+      const hasConnected = googleUserAccounts.some(a => a.status === "connected");
+
+      return {
+        locations: typedLocations,
+        hasGoogleAccount: hasConnected,
       };
     } catch (error) {
       const duration = Date.now() - startTime;

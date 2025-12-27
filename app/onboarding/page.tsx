@@ -16,7 +16,7 @@ import {
 import { cn } from '@/lib/utils';
 import { createClient as createBrowserSupabaseClient } from '@/lib/supabase/client';
 import { completeOnboardingAction, signInWithGoogleAction } from '@/app/actions/auth';
-import { triggerGlobalSync } from '@/app/actions/sync';
+import { triggerGlobalSync, checkSyncStatus } from '@/app/actions/sync';
 import { Button } from '@/components/ui/button';
 
 type Step = 1 | 2 | 3 | 'final';
@@ -67,15 +67,20 @@ export default function OnboardingPage() {
         return;
       }
 
-      // If returning from Google OAuth (code param) or account already connected, jump to terminal step
+      // If returning from Google OAuth (code or connected param) or account is connected, jump to terminal step
       const hasCode = Boolean(searchParams.get('code'));
+      const isConnectedParam = searchParams.get('connected') === '1';
+
       const { data: googleAccount } = await supabase
         .from('google_accounts')
-        .select('id')
+        .select('id, status')
+        .eq('profile_id', user.id)
         .limit(1)
         .maybeSingle();
 
-      if (hasCode || googleAccount) {
+      const hasConnectedAccount = Boolean(googleAccount && googleAccount.status === 'connected');
+
+      if (hasCode || isConnectedParam || hasConnectedAccount) {
         setCurrentStep('final');
       }
     };
@@ -90,42 +95,85 @@ export default function OnboardingPage() {
     }
   }, [terminalLogs]);
 
-  // Step 4: trigger sync + completion when in terminal step
+  // Step 4: trigger sync, then smart polling to ensure data exists before completion
   useEffect(() => {
     if (currentStep !== 'final') return;
 
     let cancelled = false;
 
+    const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
     const run = async () => {
       setIsFinishing(true);
-      setTerminalLogs([{
-        text: 'Starting initial sync...',
-        type: 'info',
-      }]);
+      setTerminalLogs([{ text: 'Initializing sync...', type: 'info' }]);
 
       // Kick off global sync
       const syncResult = await triggerGlobalSync({});
-
       if (cancelled) return;
 
       setTerminalLogs((prev) => [
         ...prev,
-        { text: syncResult.success ? 'Sync triggered successfully.' : 'Sync trigger failed.', type: syncResult.success ? 'info' : 'debug' },
-        { text: 'Discovering locations and reviews...', type: 'debug' },
+        { text: syncResult.success ? 'Sync started...' : 'Failed to start sync.', type: syncResult.success ? 'info' : 'debug' },
       ]);
 
-      // Short pause so users can see terminal output
-      await new Promise((resolve) => setTimeout(resolve, 2200));
+      // Smart polling: wait until locations appear or timeout
+      const MAX_ATTEMPTS = 30; // 30 attempts (60 seconds total)
+      const POLLING_INTERVAL = 2000; // 2 seconds between checks
+      
+      let attempts = 0;
+      let locationsFound = 0;
+      
+      while (!cancelled && attempts < MAX_ATTEMPTS) {
+        attempts += 1;
+        
+        // Wait before checking
+        await delay(POLLING_INTERVAL);
+        if (cancelled) break;
 
-      if (cancelled) return;
+        // Update log only every 3 attempts to avoid cluttering terminal
+        if (attempts % 3 === 0) {
+          setTerminalLogs((prev) => [
+            ...prev,
+            { text: `Sync in progress... checking data (${attempts}/${MAX_ATTEMPTS})`, type: 'debug' },
+          ]);
+        }
 
-      const completion = await completeOnboardingAction();
+        // Check sync status
+        const status = await checkSyncStatus();
+        if (status.success) {
+          const data = status.data as { count: number; isSyncing: boolean };
+          const count = data.count;
+          
+          // Break only when we find locations
+          if (count > 0) {
+            locationsFound = count;
+            setTerminalLogs((prev) => [
+              ...prev,
+              { text: `Success! Received ${count} location${count > 1 ? 's' : ''} from Google.`, type: 'success' },
+            ]);
+            break; // Exit loop on success
+          }
+        }
+      }
 
-      if (completion.success && !cancelled) {
-        setTerminalLogs((prev) => [...prev, { text: 'Onboarding complete. Redirecting...', type: 'success' }]);
-        setTimeout(() => {
-          if (!cancelled) router.push('/dashboard');
-        }, 800);
+      if (!cancelled) {
+        if (locationsFound === 0) {
+          setTerminalLogs((prev) => [
+            ...prev,
+            { text: 'Timeout waiting for data. Proceeding...', type: 'info' },
+          ]);
+        }
+
+        const completion = await completeOnboardingAction();
+        if (completion.success) {
+          setTerminalLogs((prev) => [
+            ...prev,
+            { text: 'Onboarding complete. Redirecting...', type: 'success' },
+          ]);
+          setTimeout(() => {
+            if (!cancelled) window.location.href = '/dashboard';
+          }, 800);
+        }
       }
 
       setIsFinishing(false);
@@ -628,18 +676,10 @@ export default function OnboardingPage() {
                   </div>
                 </div>
 
-                <div className="mt-auto flex justify-end">
-                  <button
-                    onClick={finishOnboarding}
-                    disabled={isFinishing}
-                    className={cn(
-                      'bg-orange-500 hover:bg-orange-600 text-white px-6 py-2.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2 shadow-[0_0_15px_rgba(255,107,0,0.3)] hover:shadow-[0_0_20px_rgba(255,107,0,0.5)] font-mono group',
-                      isFinishing && 'opacity-70 cursor-not-allowed'
-                    )}
-                  >
-                    {isFinishing ? 'Finishing...' : 'Complete Setup'}
-                    <Check className="w-4 h-4 group-hover:scale-110 transition-transform" />
-                  </button>
+                <div className="mt-auto flex justify-center">
+                  <p className="text-xs text-zinc-500 font-mono">
+                    Click the button above to connect your Google Business Profile
+                  </p>
                 </div>
               </div>
             )}

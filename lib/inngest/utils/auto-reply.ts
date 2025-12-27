@@ -1,6 +1,6 @@
 // lib/inngest/utils/auto-reply.ts
 import { eq } from "drizzle-orm";
-import { db } from "@/lib/db";
+import { inngestDb as db } from "@/lib/db/inngest-db";
 import { reviews, type LocationSettings } from "@/lib/db/schema";
 import { createMyBusinessClient } from "@/lib/google/api-client";
 import { generateReviewReply } from "@/lib/ai/generate-reply";

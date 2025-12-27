@@ -598,13 +598,13 @@ export const getReviewsAction = createSafeAction(
     const { page, limit, locationId, starRating, status, searchQuery } = validatedParams;
 
     try {
-      const googleAccount = await ctx.db
-        .select({ id: googleAccounts.id })
+      // Fetch all user's Google accounts (prefer connected)
+      const userAccounts = await ctx.db
+        .select({ id: googleAccounts.id, status: googleAccounts.status })
         .from(googleAccounts)
-        .where(eq(googleAccounts.profileId, ctx.user.id))
-        .limit(1);
+        .where(eq(googleAccounts.profileId, ctx.user.id));
 
-      if (googleAccount.length === 0) {
+      if (userAccounts.length === 0) {
         const duration = Date.now() - startTime;
 
         return {
@@ -614,11 +614,19 @@ export const getReviewsAction = createSafeAction(
           hasGoogleAccount: false,
         };
       }
+      const activeAccounts = (userAccounts.filter(a => a.status === "connected").length > 0)
+        ? userAccounts.filter(a => a.status === "connected")
+        : userAccounts;
 
-      const userLocations = await ctx.db
-      .select({ id: locations.id })
-      .from(locations)
-      .where(eq(locations.accountId, googleAccount[0].id));
+      // Gather locations across all active accounts
+      let userLocations: Array<{ id: string }> = [];
+      for (const acc of activeAccounts) {
+        const rows = await ctx.db
+          .select({ id: locations.id })
+          .from(locations)
+          .where(eq(locations.accountId, acc.id));
+        userLocations = userLocations.concat(rows);
+      }
 
       if (userLocations.length === 0) {
         const duration = Date.now() - startTime;
@@ -737,26 +745,34 @@ export const getLocationsForSyncAction = createSafeAction(
     const startTime = Date.now();
 
     try {
-      const googleAccount = await ctx.db
-        .select({ id: googleAccounts.id })
+      // Fetch all user's Google accounts (prefer connected)
+      const userAccounts = await ctx.db
+        .select({ id: googleAccounts.id, status: googleAccounts.status })
         .from(googleAccounts)
-        .where(eq(googleAccounts.profileId, ctx.user.id))
-        .limit(1);
+        .where(eq(googleAccounts.profileId, ctx.user.id));
 
-      if (googleAccount.length === 0) {
+      if (userAccounts.length === 0) {
         const duration = Date.now() - startTime;
 
         return { locations: [] };
       }
+      const activeAccounts = (userAccounts.filter(a => a.status === "connected").length > 0)
+        ? userAccounts.filter(a => a.status === "connected")
+        : userAccounts;
 
-      const userLocations = await ctx.db
-        .select({
-          id: locations.id,
-          locationName: locations.locationName,
-        })
-        .from(locations)
-        .where(eq(locations.accountId, googleAccount[0].id))
-        .orderBy(locations.locationName);
+      // Gather locations across all active accounts
+      let userLocations: Array<{ id: string; locationName: string }> = [];
+      for (const acc of activeAccounts) {
+        const rows = await ctx.db
+          .select({
+            id: locations.id,
+            locationName: locations.locationName,
+          })
+          .from(locations)
+          .where(eq(locations.accountId, acc.id))
+          .orderBy(locations.locationName);
+        userLocations = userLocations.concat(rows);
+      }
 
       const duration = Date.now() - startTime;
 
@@ -789,24 +805,32 @@ export const getReviewStatsAction = createSafeAction(
     const { locationId } = input;
 
     try {
-      const googleAccount = await ctx.db
-        .select({ id: googleAccounts.id })
+      // Fetch all user's Google accounts (prefer connected)
+      const userAccounts = await ctx.db
+        .select({ id: googleAccounts.id, status: googleAccounts.status })
         .from(googleAccounts)
-        .where(eq(googleAccounts.profileId, ctx.user.id))
-        .limit(1);
+        .where(eq(googleAccounts.profileId, ctx.user.id));
 
-      if (googleAccount.length === 0) {
+      if (userAccounts.length === 0) {
         const duration = Date.now() - startTime;
 
         return {
           stats: { totalReviews: 0, averageRating: 0, repliedCount: 0, repliedPercentage: 0, pendingCount: 0, negativeCount: 0 },
         };
       }
+      const activeAccounts = (userAccounts.filter(a => a.status === "connected").length > 0)
+        ? userAccounts.filter(a => a.status === "connected")
+        : userAccounts;
 
-      const userLocations = await ctx.db
-        .select({ id: locations.id })
-        .from(locations)
-        .where(eq(locations.accountId, googleAccount[0].id));
+      // Gather locations across all active accounts
+      let userLocations: Array<{ id: string }> = [];
+      for (const acc of activeAccounts) {
+        const rows = await ctx.db
+          .select({ id: locations.id })
+          .from(locations)
+          .where(eq(locations.accountId, acc.id));
+        userLocations = userLocations.concat(rows);
+      }
 
       if (userLocations.length === 0) {
         const duration = Date.now() - startTime;

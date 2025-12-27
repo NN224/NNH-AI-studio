@@ -2,7 +2,7 @@
 import { eq } from "drizzle-orm";
 import { google } from "googleapis";
 import { inngest } from "../client";
-import { db } from "@/lib/db";
+import { inngestDb as db } from "@/lib/db/inngest-db";
 import { googleAccounts, locations } from "@/lib/db/schema";
 import { getOAuth2Client } from "@/lib/google/auth";
 import { getValidAccessToken } from "../utils/auth";
@@ -171,8 +171,11 @@ export const syncLocations = inngest.createFunction(
         // Get the account name from Google
         let accountName: string;
         try {
+          logger.info(`Fetching business accounts from Google for ${accountId}`);
           const accountsResponse = await accountInfo.accounts.list();
           const accounts = accountsResponse.data.accounts;
+
+          logger.info(`Google accounts response: ${JSON.stringify(accounts)}`);
 
           if (!accounts || accounts.length === 0) {
             logger.warn(`No business accounts found for ${accountId}`);
@@ -180,6 +183,7 @@ export const syncLocations = inngest.createFunction(
           }
 
           accountName = accounts[0].name ?? "";
+          logger.info(`Using business account: ${accountName}`);
         } catch (error) {
           logger.error(
             `Failed to list business accounts for ${accountId}: ${error}`
@@ -194,6 +198,8 @@ export const syncLocations = inngest.createFunction(
 
         do {
           try {
+            logger.info(`Fetching locations from ${accountName} (pageToken: ${pageToken || 'none'})`);
+            
             const response = await mybusiness.accounts.locations.list({
               parent: accountName,
               pageSize: 100,
@@ -206,11 +212,18 @@ export const syncLocations = inngest.createFunction(
             const fetchedLocations = data.locations ?? [];
             pageToken = data.nextPageToken ?? undefined;
 
+            logger.info(`Fetched ${fetchedLocations.length} locations from Google API (page ${pageToken ? 'has more' : 'final'})`);
+
             // Upsert each location
             for (const loc of fetchedLocations) {
-              if (!loc.name) continue;
+              if (!loc.name) {
+                logger.warn(`Skipping location without name: ${JSON.stringify(loc)}`);
+                continue;
+              }
 
               const googleLocationId = loc.name;
+              
+              logger.info(`Processing location: ${googleLocationId} (${loc.title})`);
 
               // Check if location exists
               const existing = await db
@@ -252,20 +265,24 @@ export const syncLocations = inngest.createFunction(
 
               if (existing.length > 0) {
                 // Update existing
+                logger.info(`Updating existing location: ${googleLocationId}`);
                 await db
                   .update(locations)
                   .set(locationData)
                   .where(eq(locations.googleLocationId, googleLocationId));
 
                 locationId = existing[0].id;
+                logger.info(`Updated location ${googleLocationId} with ID ${locationId}`);
               } else {
                 // Insert new
+                logger.info(`Inserting new location: ${googleLocationId}`);
                 const inserted = await db
                   .insert(locations)
                   .values(locationData)
                   .returning({ id: locations.id });
 
                 locationId = inserted[0].id;
+                logger.info(`Inserted new location ${googleLocationId} with ID ${locationId}`);
               }
 
               allLocations.push({
