@@ -244,12 +244,17 @@ export const syncLocations = inngest.createFunction(
               
               logger.info(`Processing location: ${googleLocationId} (${loc.title})`);
 
-              // Check if location exists
+              // Check if location exists - include metadata to preserve existing logo/cover
               const existing = await db
-                .select({ id: locations.id })
+                .select({ id: locations.id, metadata: locations.metadata })
                 .from(locations)
                 .where(eq(locations.googleLocationId, googleLocationId))
                 .limit(1);
+              
+              // Get existing metadata to preserve logo/cover if they weren't fetched
+              const existingMeta = existing.length > 0 
+                ? (existing[0].metadata as { logoUrl?: string | null; coverUrl?: string | null; mapsUri?: string | null } | null) 
+                : null;
 
               // Extract primary category
               const primaryCat =
@@ -332,10 +337,12 @@ export const syncLocations = inngest.createFunction(
               }
 
               // Build enhanced metadata with images
+              // Preserve existing logo/cover if new fetch returned null
               const enhancedMetadata = {
                 ...(loc.metadata ?? {}),
-                logoUrl,
-                coverUrl,
+                // Preserve existing values if new fetch failed
+                logoUrl: logoUrl || existingMeta?.logoUrl || null,
+                coverUrl: coverUrl || existingMeta?.coverUrl || null,
               };
 
               const locationData = {

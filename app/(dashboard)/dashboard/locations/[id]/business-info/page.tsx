@@ -430,6 +430,14 @@ export default function BusinessInfoPage() {
   if (isLoading) return <BusinessInfoSkeleton />;
   if (!location) return null;
 
+  // DEBUG: Log metadata to see what's being returned
+  console.log("📸 [Business Info] Location metadata:", {
+    locationId: location.id,
+    locationName: location.locationName,
+    metadata: location.metadata,
+    logoUrl: location.metadata?.logoUrl,
+    coverUrl: location.metadata?.coverUrl,
+  });
 
   const firstLetter = location.locationName.charAt(0).toUpperCase();
 
@@ -536,7 +544,7 @@ export default function BusinessInfoPage() {
                 className="group/hero relative mb-6 overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-br from-zinc-900 via-zinc-900 to-zinc-800"
               >
                 {/* Cover Background */}
-                <div className="absolute inset-0 h-32">
+                <div className="absolute top-0 left-0 right-0 h-32">
                   {location.metadata?.coverUrl ? (
                     <img 
                       src={location.metadata.coverUrl} 
