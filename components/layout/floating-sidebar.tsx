@@ -7,6 +7,7 @@ import {
   MapPin,
   MessageSquare,
   Settings,
+  Building2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
@@ -32,6 +33,11 @@ const navItems: NavItem[] = [
     href: '/dashboard/locations',
     icon: MapPin,
     label: 'Locations',
+  },
+  {
+    href: '/dashboard/business-info',
+    icon: Building2,
+    label: 'Business Info',
   },
   {
     href: '/dashboard/reviews',
