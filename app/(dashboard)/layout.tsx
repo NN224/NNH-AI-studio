@@ -31,21 +31,24 @@ export default async function DashboardLayout({
     redirect("/login");
   }
 
+  // Fetch Google account including status to verify it's actually connected
   const googleAccount = await db.query.googleAccounts.findFirst({
     where: eq(googleAccounts.profileId, user.id),
     columns: {
       id: true,
+      status: true, // ensure we only count connected accounts
     },
   });
 
-  const hasGoogleAccount = Boolean(googleAccount);
+  const hasConnectedAccount = !!googleAccount && googleAccount.status === "connected";
 
   if (!profile.onboardingCompleted) {
-    if (!hasGoogleAccount) {
+    // If no connected account, send user to onboarding
+    if (!hasConnectedAccount) {
       redirect("/onboarding");
     }
 
-    // Self-heal legacy users who already connected accounts
+    // Self-heal only when a CONNECTED account exists
     await db
       .update(profiles)
       .set({ onboardingCompleted: true, updatedAt: new Date() })
