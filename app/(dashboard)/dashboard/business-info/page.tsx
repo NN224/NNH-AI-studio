@@ -60,7 +60,7 @@ export default async function BusinessInfoPage() {
     );
   }
 
-  const { locations, error } = result.data;
+  const { locations } = result.data;
 
   const safeLocations: BusinessInfoLocation[] = (locations || []).map(mapLocationToBusinessInfo);
 
@@ -72,7 +72,6 @@ export default async function BusinessInfoPage() {
   return (
     <BusinessInfoLocationSelector 
       locations={safeLocations} 
-      error={error} 
     />
   );
 }

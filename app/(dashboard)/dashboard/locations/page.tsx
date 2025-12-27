@@ -56,8 +56,6 @@ export default async function LocationsPage() {
     <LocationsContainer
       initialLocations={data.locations}
       hasGoogleAccount={data.hasGoogleAccount ?? false}
-      error={data.error}
-      errorCode={data.errorCode}
     />
   );
 }

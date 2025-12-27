@@ -95,88 +95,86 @@ export default function OnboardingPage() {
     }
   }, [terminalLogs]);
 
-  // Step 4: trigger sync, then smart polling to ensure data exists before completion
+  // Step 4: trigger sync, then smart polling
   useEffect(() => {
     if (currentStep !== 'final') return;
 
     let cancelled = false;
-
     const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
     const run = async () => {
       setIsFinishing(true);
-      setTerminalLogs([{ text: 'Initializing sync...', type: 'info' }]);
+      setTerminalLogs([{ text: 'Initializing sync engine...', type: 'info' }]);
 
-      // Kick off global sync
+      // 1. Trigger Global Sync
       const syncResult = await triggerGlobalSync({});
       if (cancelled) return;
 
       setTerminalLogs((prev) => [
         ...prev,
-        { text: syncResult.success ? 'Sync started...' : 'Failed to start sync.', type: syncResult.success ? 'info' : 'debug' },
+        { text: syncResult?.data?.message ? 'Sync job started...' : 'Sync initiated.', type: 'info' },
       ]);
 
-      // Smart polling: wait until locations appear or timeout
-      const MAX_ATTEMPTS = 30; // 30 attempts (60 seconds total)
-      const POLLING_INTERVAL = 2000; // 2 seconds between checks
+      // 2. Smart Polling Loop
+      const MAX_ATTEMPTS = 30; // 60 seconds max
+      const POLLING_INTERVAL = 2000;
       
       let attempts = 0;
-      let locationsFound = 0;
       
       while (!cancelled && attempts < MAX_ATTEMPTS) {
         attempts += 1;
-        
-        // Wait before checking
         await delay(POLLING_INTERVAL);
         if (cancelled) break;
 
-        // Update log only every 3 attempts to avoid cluttering terminal
-        if (attempts % 3 === 0) {
-          setTerminalLogs((prev) => [
-            ...prev,
-            { text: `Sync in progress... checking data (${attempts}/${MAX_ATTEMPTS})`, type: 'debug' },
-          ]);
-        }
-
-        // Check sync status
+        // Check Status
         const status = await checkSyncStatus();
-        if (status.success) {
-          const data = status.data as { count: number; isSyncing: boolean };
-          const count = data.count;
+        
+        if (status?.data) {
+          // 👇 هنا التغيير الجوهري: استقبال الرقمين
+          const { locationsCount, reviewsCount } = status.data as { locationsCount: number, reviewsCount: number };
           
-          // Break only when we find locations
-          if (count > 0) {
-            locationsFound = count;
+          // تحديث اللوج للمستخدم ليشعر بالتقدم
+          if (attempts % 2 === 0) {
+             if (locationsCount > 0 && reviewsCount === 0) {
+                setTerminalLogs(prev => [...prev, { text: `Found ${locationsCount} locations. Waiting for reviews...`, type: 'debug' }]);
+             } else {
+                setTerminalLogs(prev => [...prev, { text: `Scanning data (attempt ${attempts})...`, type: 'debug' }]);
+             }
+          }
+
+          // 🎯 شرط النجاح الجديد:
+          // نخرج فقط إذا وجدنا مراجعات (أو إذا مر وقت طويل ولدينا مواقع على الأقل)
+          if (reviewsCount > 0 || (attempts > 15 && locationsCount > 0)) {
+            
             setTerminalLogs((prev) => [
               ...prev,
-              { text: `Success! Received ${count} location${count > 1 ? 's' : ''} from Google.`, type: 'success' },
+              { text: `Success! Synced ${locationsCount} locations and ${reviewsCount} reviews.`, type: 'success' },
             ]);
-            break; // Exit loop on success
+
+            // إنهاء الإعداد في قاعدة البيانات
+            await completeOnboardingAction();
+            
+            setTerminalLogs((prev) => [
+              ...prev,
+              { text: 'Redirecting to dashboard...', type: 'success' },
+            ]);
+
+            // الانتظار قليلاً ثم التوجيه الإجباري
+            setTimeout(() => {
+              if (!cancelled) window.location.href = '/dashboard'; // ⚡️ كسر الكاش
+            }, 1000);
+            
+            return; // إنهاء الدالة
           }
         }
       }
 
+      // Timeout fallback (في حال طال الانتظار جداً)
       if (!cancelled) {
-        if (locationsFound === 0) {
-          setTerminalLogs((prev) => [
-            ...prev,
-            { text: 'Timeout waiting for data. Proceeding...', type: 'info' },
-          ]);
-        }
-
-        const completion = await completeOnboardingAction();
-        if (completion.success) {
-          setTerminalLogs((prev) => [
-            ...prev,
-            { text: 'Onboarding complete. Redirecting...', type: 'success' },
-          ]);
-          setTimeout(() => {
-            if (!cancelled) window.location.href = '/dashboard';
-          }, 800);
-        }
+        setTerminalLogs((prev) => [...prev, { text: 'Sync taking longer than expected. Redirecting...', type: 'info' }]);
+        await completeOnboardingAction();
+        window.location.href = '/dashboard';
       }
-
-      setIsFinishing(false);
     };
 
     run();
@@ -184,7 +182,7 @@ export default function OnboardingPage() {
     return () => {
       cancelled = true;
     };
-  }, [currentStep, router]);
+  }, [currentStep]);
 
   const handleSelectRole = (role: Role) => {
     setSelectedRole(role);
