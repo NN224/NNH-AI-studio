@@ -4,7 +4,7 @@
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { googleAccounts } from "@/lib/db/schema";
+import { googleAccounts, profiles } from "@/lib/db/schema";
 import { createClient } from "@/lib/supabase/server";
 import { createSafeAction, createPublicAction } from "@/lib/safe-action";
 import {
@@ -262,6 +262,26 @@ export const disconnectGoogleAction = createSafeAction(
       success: true,
       message: "Google account disconnected successfully",
     };
+  }
+);
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// Onboarding Completion
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+const completeOnboardingSchema = z.void();
+
+export const completeOnboardingAction = createSafeAction(
+  completeOnboardingSchema,
+  async (_input, ctx) => {
+    await ctx.db
+      .update(profiles)
+      .set({ onboardingCompleted: true, updatedAt: new Date() })
+      .where(eq(profiles.id, ctx.user.id));
+
+    revalidatePath("/dashboard");
+
+    return { success: true as const };
   }
 );
 

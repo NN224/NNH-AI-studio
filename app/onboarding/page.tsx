@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowRight,
   ArrowLeft,
@@ -14,6 +14,10 @@ import {
   HelpCircle,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { createClient as createBrowserSupabaseClient } from '@/lib/supabase/client';
+import { completeOnboardingAction, signInWithGoogleAction } from '@/app/actions/auth';
+import { triggerGlobalSync } from '@/app/actions/sync';
+import { Button } from '@/components/ui/button';
 
 type Step = 1 | 2 | 3 | 'final';
 type Role = 'agency' | 'business' | '';
@@ -25,16 +29,59 @@ interface TerminalLog {
 
 export default function OnboardingPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [currentStep, setCurrentStep] = useState<Step>(1);
   const [selectedRole, setSelectedRole] = useState<Role>('');
   const [workspaceName, setWorkspaceName] = useState('');
   const [websiteUrl, setWebsiteUrl] = useState('');
   const [isScanning, setIsScanning] = useState(false);
   const [scanComplete, setScanComplete] = useState(false);
+  const [isFinishing, setIsFinishing] = useState(false);
   const [terminalLogs, setTerminalLogs] = useState<TerminalLog[]>([
     { text: 'Initializing workspace environment...', type: 'info' },
   ]);
   const terminalRef = useRef<HTMLDivElement>(null);
+
+  // Guard: redirect if already onboarded or auto-advance to terminal when returning from OAuth / detected account
+  useEffect(() => {
+    const supabase = createBrowserSupabaseClient();
+
+    const run = async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) {
+        router.replace('/login');
+        return;
+      }
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('onboarding_completed')
+        .eq('id', user.id)
+        .single();
+
+      if (profile?.onboarding_completed) {
+        router.replace('/dashboard');
+        return;
+      }
+
+      // If returning from Google OAuth (code param) or account already connected, jump to terminal step
+      const hasCode = Boolean(searchParams.get('code'));
+      const { data: googleAccount } = await supabase
+        .from('google_accounts')
+        .select('id')
+        .limit(1)
+        .maybeSingle();
+
+      if (hasCode || googleAccount) {
+        setCurrentStep('final');
+      }
+    };
+
+    run();
+  }, [router, searchParams]);
 
   // Auto-scroll terminal
   useEffect(() => {
@@ -43,30 +90,53 @@ export default function OnboardingPage() {
     }
   }, [terminalLogs]);
 
-  // Simulate terminal output on final step
+  // Step 4: trigger sync + completion when in terminal step
   useEffect(() => {
-    if (currentStep === 'final') {
-      const logs: Array<{ text: string; delay: number; type: TerminalLog['type'] }> = [
-        { text: 'Connecting to Google Business Profile API...', delay: 800, type: 'debug' },
-        { text: 'Verifying domain ownership...', delay: 1500, type: 'debug' },
-        { text: 'Generating initial keyword strategy...', delay: 2400, type: 'debug' },
-        { text: `Creating agency workspace [${workspaceName}]...`, delay: 3200, type: 'debug' },
-        { text: 'Done! Redirecting...', delay: 4000, type: 'success' },
-      ];
+    if (currentStep !== 'final') return;
 
-      logs.forEach((log, index) => {
+    let cancelled = false;
+
+    const run = async () => {
+      setIsFinishing(true);
+      setTerminalLogs([{
+        text: 'Starting initial sync...',
+        type: 'info',
+      }]);
+
+      // Kick off global sync
+      const syncResult = await triggerGlobalSync({});
+
+      if (cancelled) return;
+
+      setTerminalLogs((prev) => [
+        ...prev,
+        { text: syncResult.success ? 'Sync triggered successfully.' : 'Sync trigger failed.', type: syncResult.success ? 'info' : 'debug' },
+        { text: 'Discovering locations and reviews...', type: 'debug' },
+      ]);
+
+      // Short pause so users can see terminal output
+      await new Promise((resolve) => setTimeout(resolve, 2200));
+
+      if (cancelled) return;
+
+      const completion = await completeOnboardingAction();
+
+      if (completion.success && !cancelled) {
+        setTerminalLogs((prev) => [...prev, { text: 'Onboarding complete. Redirecting...', type: 'success' }]);
         setTimeout(() => {
-          setTerminalLogs((prev) => [...prev, { text: log.text, type: log.type }]);
+          if (!cancelled) router.push('/dashboard');
+        }, 800);
+      }
 
-          if (index === logs.length - 1) {
-            setTimeout(() => {
-              router.push('/dashboard');
-            }, 1000);
-          }
-        }, log.delay + index * 100);
-      });
-    }
-  }, [currentStep, workspaceName, router]);
+      setIsFinishing(false);
+    };
+
+    run();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentStep, router]);
 
   const handleSelectRole = (role: Role) => {
     setSelectedRole(role);
@@ -78,6 +148,10 @@ export default function OnboardingPage() {
 
   const handlePrevStep = (prev: Step) => {
     setCurrentStep(prev);
+  };
+
+  const finishOnboarding = async () => {
+    setCurrentStep('final');
   };
 
   const handleScanWebsite = async () => {
@@ -506,7 +580,7 @@ export default function OnboardingPage() {
 
                 <div className="space-y-3 mb-8 max-h-[280px] overflow-y-auto pr-2">
                   {/* Google Business Profile */}
-                  <div className="flex items-center justify-between p-4 rounded-xl border border-zinc-800 bg-zinc-900/30 hover:bg-zinc-900/50 transition-colors">
+                  <div className="flex items-center justify-between p-4 rounded-xl border border-orange-500/40 bg-zinc-900/30 hover:bg-zinc-900/50 transition-colors">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-lg bg-white flex items-center justify-center shrink-0">
                         <svg
@@ -540,24 +614,30 @@ export default function OnboardingPage() {
                         <p className="text-xs text-zinc-500">Reviews, Posts, Q&A</p>
                       </div>
                     </div>
-                    <div className="relative inline-block">
-                      <input
-                        type="checkbox"
-                        id="toggle-gbp"
-                        defaultChecked
-                        className="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer"
-                      />
-                      <label htmlFor="toggle-gbp" className="toggle-label block overflow-hidden h-5 rounded-full bg-zinc-700 cursor-pointer"></label>
-                    </div>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={async () => {
+                        const url = await signInWithGoogleAction();
+                        window.location.href = url;
+                      }}
+                      className="bg-orange-500 hover:bg-orange-600 border border-orange-500/60 text-white shadow-[0_0_15px_rgba(255,107,0,0.25)]"
+                    >
+                      Connect Google Business Profile
+                    </Button>
                   </div>
                 </div>
 
                 <div className="mt-auto flex justify-end">
                   <button
-                    onClick={() => handleNextStep('final')}
-                    className="bg-orange-500 hover:bg-orange-600 text-white px-6 py-2.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2 shadow-[0_0_15px_rgba(255,107,0,0.3)] hover:shadow-[0_0_20px_rgba(255,107,0,0.5)] font-mono group"
+                    onClick={finishOnboarding}
+                    disabled={isFinishing}
+                    className={cn(
+                      'bg-orange-500 hover:bg-orange-600 text-white px-6 py-2.5 rounded-lg text-sm font-medium transition-all flex items-center gap-2 shadow-[0_0_15px_rgba(255,107,0,0.3)] hover:shadow-[0_0_20px_rgba(255,107,0,0.5)] font-mono group',
+                      isFinishing && 'opacity-70 cursor-not-allowed'
+                    )}
                   >
-                    Complete Setup
+                    {isFinishing ? 'Finishing...' : 'Complete Setup'}
                     <Check className="w-4 h-4 group-hover:scale-110 transition-transform" />
                   </button>
                 </div>
