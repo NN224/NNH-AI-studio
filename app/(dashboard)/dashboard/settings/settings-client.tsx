@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { GoogleConnectionCard } from "@/components/settings/google-connection-card";
 import { createClient } from "@/lib/supabase/client";
 import { Switch } from "@/components/ui/switch";
+import { toast } from "sonner";
 
 // Types
 interface UserProfile {
@@ -199,11 +200,13 @@ export function SettingsClient() {
 
     // Validate file type
     if (!file.type.startsWith("image/")) {
+      toast.error("Invalid file type", { description: "Please upload an image file" });
       return;
     }
 
     // Validate file size (max 2MB)
     if (file.size > 2 * 1024 * 1024) {
+      toast.error("File too large", { description: "Max size is 2MB" });
       return;
     }
 
@@ -218,19 +221,27 @@ export function SettingsClient() {
       // Create unique filename
       const fileExt = file.name.split(".").pop();
       const fileName = `${user.id}-${Date.now()}.${fileExt}`;
-      const filePath = `avatars/${fileName}`;
+
+      console.log("Uploading avatar:", fileName);
 
       // Upload to Supabase Storage
-      const { error: uploadError } = await supabase.storage
+      const { data: uploadData, error: uploadError } = await supabase.storage
         .from("avatars")
-        .upload(filePath, file, { upsert: true });
+        .upload(fileName, file, { upsert: true });
 
-      if (uploadError) throw uploadError;
+      if (uploadError) {
+        console.error("Upload error:", uploadError);
+        throw uploadError;
+      }
+
+      console.log("Upload success:", uploadData);
 
       // Get public URL
       const { data: { publicUrl } } = supabase.storage
         .from("avatars")
-        .getPublicUrl(filePath);
+        .getPublicUrl(fileName);
+
+      console.log("Public URL:", publicUrl);
 
       // Update profile with new avatar URL
       const { error: updateError } = await supabase
@@ -238,11 +249,18 @@ export function SettingsClient() {
         .update({ avatar_url: publicUrl, updated_at: new Date().toISOString() })
         .eq("id", user.id);
 
-      if (updateError) throw updateError;
+      if (updateError) {
+        console.error("Profile update error:", updateError);
+        throw updateError;
+      }
 
       setAvatarUrl(publicUrl);
+      toast.success("Avatar updated!");
     } catch (error) {
       console.error("Failed to upload avatar:", error);
+      toast.error("Upload failed", { 
+        description: error instanceof Error ? error.message : "Please try again" 
+      });
     } finally {
       setIsUploadingAvatar(false);
     }

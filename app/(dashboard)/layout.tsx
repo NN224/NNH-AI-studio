@@ -24,6 +24,8 @@ export default async function DashboardLayout({
     where: eq(profiles.id, user.id),
     columns: {
       onboardingCompleted: true,
+      fullName: true,
+      avatarUrl: true,
     },
   });
 
@@ -56,10 +58,11 @@ export default async function DashboardLayout({
   }
 
   // Extract user info for the client component
+  // Priority: profiles table (user uploaded) > user_metadata (Google OAuth)
   const userInfo = {
     email: user.email,
-    name: user.user_metadata?.full_name ?? null,
-    avatarUrl: user.user_metadata?.avatar_url ?? null,
+    name: profile.fullName ?? user.user_metadata?.full_name ?? null,
+    avatarUrl: profile.avatarUrl ?? user.user_metadata?.avatar_url ?? null,
   };
 
   return <DashboardLayoutClient user={userInfo}>{children}</DashboardLayoutClient>;
