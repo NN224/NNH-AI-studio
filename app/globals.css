@@ -687,3 +687,110 @@ body {
     color: black !important;
   }
 }
+
+/* ===================================
+   Marketing Page - Landing Styles
+   =================================== */
+
+/* 3D Transform for Hero */
+.perspective-3d {
+  perspective: 1200px;
+}
+
+.rotate-3d {
+  transform: rotateX(20deg) rotateY(-4deg) rotateZ(1deg);
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.perspective-3d:hover .rotate-3d {
+  transform: rotateX(10deg) rotateY(-2deg) rotateZ(0deg) translateY(-10px);
+}
+
+/* Grid Background Pattern */
+.bg-grid-pattern {
+  background-size: 50px 50px;
+  background-image: linear-gradient(
+      to right,
+      rgba(255, 255, 255, 0.05) 1px,
+      transparent 1px
+    ),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  mask-image: linear-gradient(to bottom, transparent, 5%, white, 95%, transparent);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    5%,
+    white,
+    95%,
+    transparent
+  );
+}
+
+/* Scanner Line Animation */
+@keyframes scan {
+  0% {
+    top: 0%;
+  }
+  100% {
+    top: 100%;
+  }
+}
+
+.animate-scan {
+  animation: scan 4s linear infinite;
+}
+
+/* Marquee Animation for Logo Ticker */
+@keyframes marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-33.333%);
+  }
+}
+
+.animate-marquee {
+  animation: marquee 30s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Accordion Animations */
+@keyframes accordion-down {
+  from {
+    height: 0;
+  }
+  to {
+    height: var(--radix-accordion-content-height);
+  }
+}
+
+@keyframes accordion-up {
+  from {
+    height: var(--radix-accordion-content-height);
+  }
+  to {
+    height: 0;
+  }
+}
+
+.animate-accordion-down {
+  animation: accordion-down 0.2s ease-out;
+}
+
+.animate-accordion-up {
+  animation: accordion-up 0.2s ease-out;
+}
+
+/* Text selection styling for marketing pages */
+.selection\:bg-primary\/20::selection {
+  background-color: rgba(255, 107, 0, 0.2);
+}
+
+.selection\:text-primary-light::selection {
+  color: #ff8533;
+}

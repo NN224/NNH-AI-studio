@@ -1,0 +1,585 @@
+<html lang="en" class="dark scroll-smooth"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NNH AI Studio - Local Intelligence</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+    
+    <!-- Tailwind -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                fontFamily: {
+                    sans: ['Inter', 'sans-serif'],
+                    mono: ['Geist Mono', 'monospace'],
+                },
+                extend: {
+                    colors: {
+                        primary: '#FF6B00',
+                        'primary-light': '#FF8533',
+                        surface: '#050505',
+                        'surface-card': '#0A0A0A',
+                        border: '#27272a' // zinc-800
+                    },
+                    backgroundImage: {
+                        'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
+                        'grid-white': "linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px)",
+                    },
+                    animation: {
+                        'float': 'float 8s ease-in-out infinite',
+                        'pulse-glow': 'pulseGlow 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'scan': 'scan 4s linear infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        },
+                        pulseGlow: {
+                            '0%, 100%': { opacity: 0.5, transform: 'scale(1)' },
+                            '50%': { opacity: 0.2, transform: 'scale(1.1)' },
+                        },
+                        scan: {
+                            '0%': { top: '0%' },
+                            '100%': { top: '100%' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #020202;
+            color: #d4d4d8; /* zinc-300 */
+            font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Utilities */
+        .glass {
+            background: rgba(10, 10, 10, 0.6);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .glass-solid {
+            background: rgba(5, 5, 5, 0.9);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .text-glow {
+            text-shadow: 0 0 20px rgba(255, 107, 0, 0.3);
+        }
+
+        /* 3D Transform for Hero */
+        .perspective-3d {
+            perspective: 1200px;
+        }
+        .rotate-3d {
+            transform: rotateX(20deg) rotateY(-4deg) rotateZ(1deg);
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        .perspective-3d:hover .rotate-3d {
+            transform: rotateX(10deg) rotateY(-2deg) rotateZ(0deg) translateY(-10px);
+        }
+
+        /* Grid Background */
+        .bg-grid-pattern {
+            background-size: 50px 50px;
+            mask-image: linear-gradient(to bottom, transparent, 5%, white, 95%, transparent);
+            -webkit-mask-image: linear-gradient(to bottom, transparent, 5%, white, 95%, transparent);
+        }
+
+        /* Custom UI Components */
+        .toggle-checkbox:checked {
+            right: 0;
+            border-color: #FF6B00;
+        }
+        .toggle-checkbox:checked + .toggle-label {
+            background-color: #FF6B00;
+        }
+        
+        /* Smooth fade in */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-enter {
+            animation: fadeIn 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+            opacity: 0;
+        }
+    </style>
+<link id="all-fonts-link-font-geist" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&amp;display=swap"><style id="all-fonts-style-font-geist">.font-geist { font-family: 'Geist', sans-serif !important; }</style><link id="all-fonts-link-font-roboto" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;600;700&amp;display=swap"><style id="all-fonts-style-font-roboto">.font-roboto { font-family: 'Roboto', sans-serif !important; }</style><link id="all-fonts-link-font-montserrat" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&amp;display=swap"><style id="all-fonts-style-font-montserrat">.font-montserrat { font-family: 'Montserrat', sans-serif !important; }</style><link id="all-fonts-link-font-poppins" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&amp;display=swap"><style id="all-fonts-style-font-poppins">.font-poppins { font-family: 'Poppins', sans-serif !important; }</style><link id="all-fonts-link-font-playfair" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700;900&amp;display=swap"><style id="all-fonts-style-font-playfair">.font-playfair { font-family: 'Playfair Display', serif !important; }</style><link id="all-fonts-link-font-instrument-serif" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:wght@400;500;600;700&amp;display=swap"><style id="all-fonts-style-font-instrument-serif">.font-instrument-serif { font-family: 'Instrument Serif', serif !important; }</style><link id="all-fonts-link-font-merriweather" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Merriweather:wght@300;400;700;900&amp;display=swap"><style id="all-fonts-style-font-merriweather">.font-merriweather { font-family: 'Merriweather', serif !important; }</style><link id="all-fonts-link-font-bricolage" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@300;400;500;600;700&amp;display=swap"><style id="all-fonts-style-font-bricolage">.font-bricolage { font-family: 'Bricolage Grotesque', sans-serif !important; }</style><link id="all-fonts-link-font-jakarta" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&amp;display=swap"><style id="all-fonts-style-font-jakarta">.font-jakarta { font-family: 'Plus Jakarta Sans', sans-serif !important; }</style><link id="all-fonts-link-font-manrope" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&amp;display=swap"><style id="all-fonts-style-font-manrope">.font-manrope { font-family: 'Manrope', sans-serif !important; }</style><link id="all-fonts-link-font-space-grotesk" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;display=swap"><style id="all-fonts-style-font-space-grotesk">.font-space-grotesk { font-family: 'Space Grotesk', sans-serif !important; }</style><link id="all-fonts-link-font-work-sans" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@300;400;500;600;700;800&amp;display=swap"><style id="all-fonts-style-font-work-sans">.font-work-sans { font-family: 'Work Sans', sans-serif !important; }</style><link id="all-fonts-link-font-pt-serif" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=PT+Serif:wght@400;700&amp;display=swap"><style id="all-fonts-style-font-pt-serif">.font-pt-serif { font-family: 'PT Serif', serif !important; }</style><link id="all-fonts-link-font-geist-mono" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@300;400;500;600;700&amp;display=swap"><style id="all-fonts-style-font-geist-mono">.font-geist-mono { font-family: 'Geist Mono', monospace !important; }</style><link id="all-fonts-link-font-space-mono" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&amp;display=swap"><style id="all-fonts-style-font-space-mono">.font-space-mono { font-family: 'Space Mono', monospace !important; }</style><link id="all-fonts-link-font-quicksand" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600;700&amp;display=swap"><style id="all-fonts-style-font-quicksand">.font-quicksand { font-family: 'Quicksand', sans-serif !important; }</style><link id="all-fonts-link-font-nunito" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;500;600;700;800&amp;display=swap"><style id="all-fonts-style-font-nunito">.font-nunito { font-family: 'Nunito', sans-serif !important; }</style><link id="all-fonts-link-font-newsreader" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400..800&amp;display=swap"><style id="all-fonts-style-font-newsreader">.font-newsreader { font-family: 'Newsreader', serif !important; }</style><link id="all-fonts-link-font-google-sans-flex" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600;700&amp;display=swap"><style id="all-fonts-style-font-google-sans-flex">.font-google-sans-flex { font-family: 'Google Sans Flex', sans-serif !important; }</style><link id="all-fonts-link-font-oswald" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;600;700&amp;display=swap"><style id="all-fonts-style-font-oswald">.font-oswald { font-family: 'Oswald', sans-serif !important; }</style><link id="all-fonts-link-font-dm-sans" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&amp;display=swap"><style id="all-fonts-style-font-dm-sans">.font-dm-sans { font-family: 'DM Sans', sans-serif !important; }</style></head>
+<body class="selection:bg-primary/20 selection:text-primary-light relative overflow-x-hidden">
+
+    <!-- Ambient Background Glows -->
+    <div class="fixed inset-0 pointer-events-none z-0">
+        <div class="absolute top-[-10%] left-1/2 -translate-x-1/2 w-[1000px] h-[500px] bg-primary/10 blur-[120px] rounded-full opacity-40"></div>
+        <div class="absolute bottom-0 left-0 w-[600px] h-[400px] bg-blue-900/5 blur-[120px] rounded-full opacity-20"></div>
+    </div>
+    
+    <!-- Grid Overlay -->
+    <div class="fixed inset-0 z-0 bg-grid-white bg-grid-pattern opacity-[0.03] pointer-events-none"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-50 glass-solid h-14 transition-all duration-300">
+        <div class="max-w-6xl mx-auto px-6 h-full flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="relative w-6 h-6 flex items-center justify-center">
+                    <div class="absolute inset-0 bg-primary/20 blur-sm rounded-md"></div>
+                    <div class="relative bg-gradient-to-b from-zinc-800 to-black border border-zinc-700 w-full h-full rounded-md flex items-center justify-center">
+                        <span class="text-primary font-bold text-xs font-mono">N</span>
+                    </div>
+                </div>
+                <span class="text-zinc-200 font-medium tracking-tight text-sm">NNH AI</span>
+            </div>
+
+            <div class="hidden md:flex items-center gap-6">
+                <a href="#product" class="text-xs text-zinc-400 hover:text-white transition-colors font-medium">Product</a>
+                <a href="#solutions" class="text-xs text-zinc-400 hover:text-white transition-colors font-medium">Solutions</a>
+                <a href="#pricing" class="text-xs text-zinc-400 hover:text-white transition-colors font-medium">Pricing</a>
+                <a href="#docs" class="text-xs text-zinc-400 hover:text-white transition-colors font-medium">Docs</a>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <a href="#" class="text-xs text-zinc-400 hover:text-white transition-colors hidden sm:block font-medium">Log in</a>
+                <a href="#" class="group relative px-4 py-1.5 rounded-full bg-zinc-100 hover:bg-white text-black text-xs font-medium transition-all shadow-[0_0_10px_rgba(255,255,255,0.1)] hover:shadow-[0_0_15px_rgba(255,255,255,0.2)] flex items-center gap-1.5">
+                    <span>Start Free</span>
+                    <iconify-icon icon="lucide:arrow-right" width="12" class="group-hover:translate-x-0.5 transition-transform text-zinc-600"></iconify-icon>
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="relative z-10 pt-32 pb-24">
+        
+        <!-- Hero Section -->
+        <section class="max-w-6xl mx-auto px-6 text-center mb-24">
+            
+            <!-- Badge -->
+            <div class="animate-enter" style="animation-delay: 0.1s;">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900/50 border border-zinc-800/80 backdrop-blur-md mb-8 hover:border-zinc-700 transition-colors cursor-default">
+                    <span class="relative flex h-2 w-2">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-500 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+                    </span>
+                    <span class="text-[11px] font-medium text-zinc-300 tracking-wide">NNH Intelligence v2.1 is live</span>
+                    <div class="h-3 w-[1px] bg-zinc-800 mx-1"></div>
+                    <span class="text-[11px] text-zinc-500 font-medium flex items-center gap-1">
+                        Read changelog <iconify-icon icon="lucide:chevron-right" width="10"></iconify-icon>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Headline -->
+            <h1 class="animate-enter text-5xl md:text-7xl font-semibold text-white tracking-tight mb-6 leading-[1.1]" style="animation-delay: 0.2s;">
+                Dominate Local Search <br>
+                <span class="text-transparent bg-clip-text bg-gradient-to-r from-primary to-orange-200">On Autopilot.</span>
+            </h1>
+
+            <p class="animate-enter text-base md:text-lg text-zinc-400 max-w-2xl mx-auto mb-10 leading-relaxed font-light" style="animation-delay: 0.3s;">
+                The all-in-one SEO intelligence platform. We analyze competitors, optimize profiles, and automate reputation management for multi-location brands.
+            </p>
+
+            <!-- CTA Buttons -->
+            <div class="animate-enter flex flex-col sm:flex-row items-center justify-center gap-4 mb-20" style="animation-delay: 0.4s;">
+                <button class="h-10 px-6 rounded-full bg-primary hover:bg-primary-light text-white text-sm font-medium transition-all shadow-[0_0_20px_rgba(255,107,0,0.25)] hover:shadow-[0_0_35px_rgba(255,107,0,0.4)] flex items-center gap-2">
+                    <iconify-icon icon="lucide:radar" width="16"></iconify-icon>
+                    Run Free Audit
+                </button>
+                <button class="h-10 px-6 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-sm font-medium transition-all flex items-center gap-2">
+                    <iconify-icon icon="lucide:play-circle" width="16"></iconify-icon>
+                    Watch Demo
+                </button>
+            </div>
+
+            <!-- 3D Dashboard Mockup -->
+            <div class="animate-enter perspective-3d" style="animation-delay: 0.5s">
+                <div class="rotate-3d max-w-5xl mx-auto bg-[#09090b] rounded-xl border border-zinc-800 shadow-[0_50px_100px_-20px_rgba(0,0,0,0.7)] overflow-hidden relative group">
+                    
+                    <!-- Fake Window Controls -->
+                    <div class="flex select-none bg-zinc-900/90 h-10 border-zinc-800 border-b pr-4 pl-4 items-center justify-between">
+                        <div class="flex gap-2">
+                            <div class="w-3 h-3 rounded-full bg-zinc-700/50"></div>
+                            <div class="w-3 h-3 rounded-full bg-zinc-700/50"></div>
+                            <div class="w-3 h-3 rounded-full bg-zinc-700/50"></div>
+                        </div>
+                        <div class="flex items-center gap-2 px-3 py-1 bg-black/40 rounded border border-zinc-800/50">
+                            <iconify-icon icon="lucide:lock" width="10" class="text-zinc-600"></iconify-icon>
+                            <span class="text-[10px] font-mono text-zinc-500">app.nnh.ai/dashboard/overview</span>
+                        </div>
+                        <div class="w-12"></div>
+                    </div>
+
+                    <!-- App UI -->
+                    <div class="flex h-[550px] bg-[#050505] text-left">
+                        
+                        <!-- Sidebar -->
+                        <div class="md:w-60 flex flex-col bg-zinc-900/10 w-16 border-zinc-800/60 border-r pt-4 pb-4 justify-between">
+                            <div class="px-2 md:px-4 space-y-1">
+                                <div class="hidden md:block text-[10px] font-semibold text-zinc-500 uppercase tracking-wider mb-2 px-2">Analytics</div>
+                                <div class="flex items-center gap-3 px-2 py-2 bg-zinc-800/40 rounded-md text-white border border-zinc-700/30 cursor-pointer">
+                                    <iconify-icon icon="lucide:bar-chart-2" width="16" class="text-primary"></iconify-icon>
+                                    <span class="hidden md:block text-xs font-medium">Overview</span>
+                                </div>
+                                <div class="flex items-center gap-3 px-2 py-2 text-zinc-500 hover:text-zinc-300 cursor-pointer transition-colors">
+                                    <iconify-icon icon="lucide:map-pin" width="16"></iconify-icon>
+                                    <span class="hidden md:block text-xs font-medium">Locations</span>
+                                </div>
+                                <div class="flex items-center gap-3 px-2 py-2 text-zinc-500 hover:text-zinc-300 cursor-pointer transition-colors">
+                                    <iconify-icon icon="lucide:message-square" width="16"></iconify-icon>
+                                    <span class="hidden md:block text-xs font-medium">Reviews</span>
+                                </div>
+                                <div class="flex items-center gap-3 px-2 py-2 text-zinc-500 hover:text-zinc-300 cursor-pointer transition-colors">
+                                    <iconify-icon icon="lucide:users" width="16"></iconify-icon>
+                                    <span class="hidden md:block text-xs font-medium">Competitors</span>
+                                </div>
+                            </div>
+                            
+                            <div class="px-2 md:px-4 border-t border-zinc-800/50 pt-4">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-zinc-700 to-zinc-600"></div>
+                                    <div class="hidden md:block">
+                                        <div class="text-xs text-white font-medium">Acme Corp</div>
+                                        <div class="text-[10px] text-zinc-500">Pro Plan</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Dashboard Content -->
+                        <div class="flex-1 p-6 md:p-8 overflow-hidden relative">
+                            <!-- Scanner Line Animation -->
+                            <div class="absolute top-0 left-0 w-full h-[2px] bg-primary/30 shadow-[0_0_20px_rgba(255,107,0,0.5)] z-10 animate-scan opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none"></div>
+
+                            <div class="flex justify-between items-start mb-8">
+                                <div class="">
+                                    <h2 class="text-lg font-semibold text-white mb-1">Performance Overview</h2>
+                                    <p class="text-xs text-zinc-500">Last 30 days vs previous period</p>
+                                </div>
+                                <div class="flex gap-2">
+                                    <button class="px-3 py-1.5 rounded-md bg-zinc-900 border border-zinc-800 text-xs text-zinc-400 hover:text-white transition-colors">Export CSV</button>
+                                </div>
+                            </div>
+
+                            <!-- Key Metrics -->
+                            <div class="grid grid-cols-3 gap-4 mb-8">
+                                <div class="p-4 rounded-lg bg-zinc-900/30 border border-zinc-800/60 relative overflow-hidden">
+                                    <div class="flex justify-between items-start mb-2">
+                                        <span class="text-[10px] uppercase text-zinc-500 font-semibold tracking-wider">Search Views</span>
+                                        <iconify-icon icon="lucide:trending-up" width="14" class="text-green-500"></iconify-icon>
+                                    </div>
+                                    <div class="text-2xl font-semibold text-white tracking-tight">24,592</div>
+                                    <div class="text-[10px] text-green-500 mt-1 font-mono">+12.5%</div>
+                                    <div class="absolute bottom-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary/40 to-transparent opacity-50"></div>
+                                </div>
+                                <div class="p-4 rounded-lg bg-zinc-900/30 border border-zinc-800/60">
+                                    <div class="flex justify-between items-start mb-2">
+                                        <span class="text-[10px] uppercase text-zinc-500 font-semibold tracking-wider">Map Actions</span>
+                                        <iconify-icon icon="lucide:mouse-pointer-2" width="14" class="text-zinc-600"></iconify-icon>
+                                    </div>
+                                    <div class="text-2xl font-semibold text-white tracking-tight">8,124</div>
+                                    <div class="text-[10px] text-zinc-500 mt-1 font-mono">0.4%</div>
+                                </div>
+                                <div class="p-4 rounded-lg bg-zinc-900/30 border border-zinc-800/60">
+                                    <div class="flex justify-between items-start mb-2">
+                                        <span class="text-[10px] uppercase text-zinc-500 font-semibold tracking-wider">Avg Rank</span>
+                                        <iconify-icon icon="lucide:trophy" width="14" class="text-primary"></iconify-icon>
+                                    </div>
+                                    <div class="text-2xl font-semibold text-white tracking-tight">2.4</div>
+                                    <div class="text-[10px] text-green-500 mt-1 font-mono">+0.8 positions</div>
+                                </div>
+                            </div>
+
+                            <!-- Chart Area -->
+                            <div class="h-48 w-full border border-zinc-800/60 bg-zinc-900/20 rounded-lg p-4 relative flex items-end justify-between gap-1 overflow-hidden">
+                                <!-- Bars simulated with divs -->
+                                <div class="w-full bg-zinc-800/50 hover:bg-primary/60 transition-colors h-[40%] rounded-t-sm"></div>
+                                <div class="w-full bg-zinc-800/50 hover:bg-primary/60 transition-colors h-[65%] rounded-t-sm"></div>
+                                <div class="w-full bg-zinc-800/50 hover:bg-primary/60 transition-colors h-[45%] rounded-t-sm"></div>
+                                <div class="w-full bg-zinc-800/50 hover:bg-primary/60 transition-colors h-[80%] rounded-t-sm"></div>
+                                <div class="w-full bg-zinc-800/50 hover:bg-primary/60 transition-colors h-[55%] rounded-t-sm"></div>
+                                <div class="w-full bg-zinc-800/50 hover:bg-primary/60 transition-colors h-[30%] rounded-t-sm"></div>
+                                <div class="w-full bg-zinc-800/50 hover:bg-primary/60 transition-colors h-[70%] rounded-t-sm"></div>
+                                <div class="w-full bg-zinc-800/50 hover:bg-primary/60 transition-colors h-[90%] rounded-t-sm relative group/bar">
+                                    <div class="absolute -top-8 left-1/2 -translate-x-1/2 bg-zinc-800 text-white text-[10px] py-1 px-2 rounded opacity-0 group-hover/bar:opacity-100 transition-opacity">Peak</div>
+                                </div>
+                                <div class="w-full bg-zinc-800/50 hover:bg-primary/60 transition-colors h-[60%] rounded-t-sm"></div>
+                                <div class="w-full bg-zinc-800/50 hover:bg-primary/60 transition-colors h-[50%] rounded-t-sm"></div>
+                                
+                                <!-- Horizontal Grid Lines -->
+                                <div class="absolute inset-0 flex flex-col justify-between pointer-events-none p-4 opacity-20">
+                                    <div class="w-full h-px bg-zinc-500 border-dashed"></div>
+                                    <div class="w-full h-px bg-zinc-500 border-dashed"></div>
+                                    <div class="w-full h-px bg-zinc-500 border-dashed"></div>
+                                    <div class="w-full h-px bg-zinc-500 border-dashed"></div>
+                                </div>
+                            </div>
+                            
+                            <!-- Bottom List -->
+                            <div class="mt-4 space-y-2">
+                                <div class="flex items-center justify-between p-2 hover:bg-white/5 rounded transition-colors cursor-pointer">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-6 h-6 rounded bg-orange-500/10 flex items-center justify-center text-orange-500">
+                                            <iconify-icon icon="lucide:alert-circle" width="12"></iconify-icon>
+                                        </div>
+                                        <span class="text-xs text-zinc-300">New negative review detected</span>
+                                    </div>
+                                    <span class="text-[10px] text-zinc-600 font-mono">2m ago</span>
+                                </div>
+                                <div class="flex items-center justify-between p-2 hover:bg-white/5 rounded transition-colors cursor-pointer">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-6 h-6 rounded bg-green-500/10 flex items-center justify-center text-green-500">
+                                            <iconify-icon icon="lucide:check-circle" width="12"></iconify-icon>
+                                        </div>
+                                        <span class="text-xs text-zinc-300">Profile sync completed (12 locations)</span>
+                                    </div>
+                                    <span class="text-[10px] text-zinc-600 font-mono">15m ago</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Social Proof -->
+            <div class="mt-20 border-t border-zinc-900 pt-10 animate-enter" style="animation-delay: 0.6s;">
+                <p class="text-xs text-zinc-600 font-medium mb-6 uppercase tracking-widest text-center">Trusted by modern growth teams</p>
+                <div class="flex flex-wrap justify-center items-center gap-x-12 gap-y-8 opacity-40 grayscale mix-blend-screen">
+                    <!-- Text Logos for Clean Look -->
+                    <span class="text-lg font-bold font-sans tracking-tight">ACME INC.</span>
+                    <span class="text-lg font-bold font-mono tracking-tighter">GLOBEX</span>
+                    <span class="text-lg font-semibold tracking-wide">soylent</span>
+                    <span class="text-lg font-bold tracking-tight italic">UMBRELLA</span>
+                    <span class="text-lg font-bold font-sans">INITECH</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Feature Bento Grid -->
+        <section id="features" class="max-w-6xl mx-auto px-6 py-20">
+            <div class="mb-12">
+                <h2 class="text-3xl md:text-4xl font-semibold text-white tracking-tight mb-4">Complete <span class="text-zinc-600">Local Dominance</span></h2>
+                <p class="text-zinc-400 max-w-xl">Everything you need to rank higher on maps, manage reputation, and spy on competitors.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-6 lg:grid-cols-6 gap-4">
+                
+                <!-- Main Large Card -->
+                <div class="md:col-span-4 rounded-2xl bg-surface-card border border-zinc-800 p-8 relative overflow-hidden group">
+                    <div class="absolute inset-0 bg-gradient-to-br from-zinc-900 to-black z-0"></div>
+                    <div class="relative z-10 flex flex-col md:flex-row gap-8 h-full">
+                        <div class="flex-1">
+                            <div class="w-10 h-10 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center mb-4 text-primary">
+                                <iconify-icon icon="lucide:zap" width="20"></iconify-icon>
+                            </div>
+                            <h3 class="text-xl font-medium text-white mb-2">Real-time Rank Tracking</h3>
+                            <p class="text-sm text-zinc-500 leading-relaxed mb-6">Track your GMB rankings across different geocoordinates. See exactly how you rank for "coffee shop near me" from every street corner.</p>
+                            
+                            <div class="space-y-3">
+                                <div class="flex items-center gap-2 text-xs text-zinc-400">
+                                    <iconify-icon icon="lucide:check" class="text-primary" width="14"></iconify-icon>
+                                    <span>Hyper-local grid tracking (10x10)</span>
+                                </div>
+                                <div class="flex items-center gap-2 text-xs text-zinc-400">
+                                    <iconify-icon icon="lucide:check" class="text-primary" width="14"></iconify-icon>
+                                    <span>Daily position updates</span>
+                                </div>
+                                <div class="flex items-center gap-2 text-xs text-zinc-400">
+                                    <iconify-icon icon="lucide:check" class="text-primary" width="14"></iconify-icon>
+                                    <span>Competitor movement alerts</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Abstract Map UI -->
+                        <div class="w-full md:w-1/2 h-64 bg-zinc-900 rounded-lg border border-zinc-800 relative overflow-hidden group-hover:border-zinc-700 transition-colors">
+                            <div class="absolute inset-0 opacity-20 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMSIgY3k9IjEiIHI9IjEiIGZpbGw9InJnYmEoMjU1LCAyNTUsIDI1NSwgMC41KSIvPjwvc3ZnPg==')]"></div>
+                            
+                            <!-- Map Pins -->
+                            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+                                <div class="relative flex items-center justify-center">
+                                    <div class="w-24 h-24 rounded-full border border-primary/30 animate-ping absolute"></div>
+                                    <div class="w-4 h-4 bg-primary rounded-full shadow-[0_0_15px_#FF6B00] z-10 border-2 border-black"></div>
+                                </div>
+                            </div>
+                            
+                            <!-- Random Pins -->
+                            <div class="absolute top-[30%] left-[20%] w-2 h-2 bg-zinc-600 rounded-full"></div>
+                            <div class="absolute top-[60%] left-[75%] w-2 h-2 bg-zinc-600 rounded-full"></div>
+                            <div class="absolute top-[20%] right-[30%] w-2 h-2 bg-zinc-600 rounded-full"></div>
+                            
+                            <div class="absolute bottom-4 left-4 right-4 h-8 bg-zinc-800/80 backdrop-blur rounded flex items-center px-3 gap-2 border border-zinc-700/50">
+                                <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                                <span class="text-[10px] text-zinc-300 font-mono">Rank #1 • 0.3 miles away</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Vertical Card -->
+                <div class="md:col-span-2 rounded-2xl bg-surface-card border border-zinc-800 p-6 relative overflow-hidden hover:border-zinc-700 transition-colors group">
+                    <div class="absolute top-0 right-0 p-6 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <iconify-icon icon="lucide:arrow-up-right" class="text-zinc-500" width="20"></iconify-icon>
+                    </div>
+                    <div class="w-10 h-10 rounded-lg bg-zinc-800 border border-zinc-700 flex items-center justify-center mb-4 text-zinc-300">
+                        <iconify-icon icon="lucide:message-square" width="20"></iconify-icon>
+                    </div>
+                    <h3 class="text-lg font-medium text-white mb-2">Auto-Reply AI</h3>
+                    <p class="text-sm text-zinc-500 mb-8">Generate human-like responses to Google reviews instantly.</p>
+                    
+                    <!-- Chat UI -->
+                    <div class="space-y-3">
+                        <div class="bg-zinc-900 border border-zinc-800 p-3 rounded-lg rounded-tl-none ml-0 w-[90%]">
+                            <div class="flex gap-1 mb-1">
+                                <iconify-icon icon="lucide:star" width="10" class="text-orange-400"></iconify-icon>
+                                <iconify-icon icon="lucide:star" width="10" class="text-orange-400"></iconify-icon>
+                                <iconify-icon icon="lucide:star" width="10" class="text-orange-400"></iconify-icon>
+                                <iconify-icon icon="lucide:star" width="10" class="text-orange-400"></iconify-icon>
+                                <iconify-icon icon="lucide:star" width="10" class="text-orange-400"></iconify-icon>
+                            </div>
+                            <p class="text-[10px] text-zinc-400">Great service, but parking was tough.</p>
+                        </div>
+                        <div class="bg-primary/10 border border-primary/20 p-3 rounded-lg rounded-tr-none ml-auto w-[90%] relative">
+                            <div class="absolute -top-2 right-2 px-1.5 py-0.5 bg-primary text-white text-[8px] rounded uppercase font-bold tracking-wider">AI Generated</div>
+                            <p class="text-[10px] text-zinc-300">Thanks for the feedback! We're actually expanding our parking lot next month...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Small Card 1 -->
+                <div class="md:col-span-2 rounded-2xl bg-surface-card border border-zinc-800 p-6 relative overflow-hidden hover:border-zinc-700 transition-colors">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-8 h-8 rounded bg-zinc-800 flex items-center justify-center text-zinc-400">
+                            <iconify-icon icon="lucide:folder-sync" width="16"></iconify-icon>
+                        </div>
+                        <h3 class="text-base font-medium text-white">Multi-Sync</h3>
+                    </div>
+                    <p class="text-xs text-zinc-500 mb-4">Update hours &amp; photos across 50+ directories in one click.</p>
+                    <div class="flex -space-x-2 overflow-hidden">
+                        <div class="inline-block h-6 w-6 rounded-full ring-2 ring-black bg-zinc-800 flex items-center justify-center text-[10px] font-bold">G</div>
+                        <div class="inline-block h-6 w-6 rounded-full ring-2 ring-black bg-zinc-800 flex items-center justify-center text-[10px] font-bold">F</div>
+                        <div class="inline-block h-6 w-6 rounded-full ring-2 ring-black bg-zinc-800 flex items-center justify-center text-[10px] font-bold">Y</div>
+                        <div class="inline-block h-6 w-6 rounded-full ring-2 ring-black bg-zinc-800 flex items-center justify-center text-[10px] font-bold">B</div>
+                    </div>
+                </div>
+
+                <!-- Small Card 2 -->
+                <div class="md:col-span-2 rounded-2xl bg-surface-card border border-zinc-800 p-6 relative overflow-hidden hover:border-zinc-700 transition-colors">
+                     <div class="flex items-center gap-3 mb-4">
+                        <div class="w-8 h-8 rounded bg-zinc-800 flex items-center justify-center text-zinc-400">
+                            <iconify-icon icon="lucide:shield-check" width="16"></iconify-icon>
+                        </div>
+                        <h3 class="text-base font-medium text-white">Spam Fighting</h3>
+                    </div>
+                    <p class="text-xs text-zinc-500">Automatically flag fake listings in your area to boost your own ranking.</p>
+                </div>
+
+                <!-- Stats Card -->
+                <div class="md:col-span-2 rounded-2xl bg-gradient-to-br from-zinc-800 to-black border border-zinc-700 p-6 flex flex-col justify-center relative overflow-hidden">
+                    <div class="absolute inset-0 bg-grid-pattern opacity-10"></div>
+                    <div class="relative z-10">
+                        <div class="text-4xl font-semibold text-white tracking-tighter mb-1">3x</div>
+                        <p class="text-xs text-zinc-400">More leads for businesses using NNH AI optimization.</p>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- CTA Section -->
+        <section class="max-w-4xl mx-auto px-6 py-20 text-center relative">
+            <div class="absolute inset-0 bg-primary/5 blur-[100px] rounded-full z-0"></div>
+            <div class="relative z-10">
+                <h2 class="text-3xl font-semibold text-white tracking-tight mb-6">Ready to scale your local presence?</h2>
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+                    <button class="h-10 px-8 rounded-full bg-white text-black hover:bg-zinc-200 text-sm font-medium transition-colors">
+                        Get Started Now
+                    </button>
+                    <button class="h-10 px-8 rounded-full bg-black border border-zinc-800 text-white hover:bg-zinc-900 text-sm font-medium transition-colors">
+                        Contact Sales
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-zinc-900 bg-[#020202] pt-16 pb-12 text-sm">
+        <div class="max-w-6xl mx-auto px-6">
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-10 mb-16">
+                <div class="col-span-2">
+                    <div class="flex items-center gap-2 mb-4">
+                        <div class="w-5 h-5 bg-zinc-800 rounded flex items-center justify-center text-primary font-mono font-bold text-[10px] border border-zinc-700">N</div>
+                        <span class="text-white font-medium tracking-tight">NNH AI</span>
+                    </div>
+                    <p class="text-xs text-zinc-500 max-w-xs mb-6">
+                        Intelligent local SEO automation for agencies and multi-location brands. Built for the modern web.
+                    </p>
+                    <div class="flex gap-4">
+                        <a href="#" class="text-zinc-500 hover:text-white transition-colors"><iconify-icon icon="lucide:twitter" width="16"></iconify-icon></a>
+                        <a href="#" class="text-zinc-500 hover:text-white transition-colors"><iconify-icon icon="lucide:github" width="16"></iconify-icon></a>
+                        <a href="#" class="text-zinc-500 hover:text-white transition-colors"><iconify-icon icon="lucide:discord" width="16"></iconify-icon></a>
+                    </div>
+                </div>
+                
+                <div>
+                    <h4 class="font-medium text-white mb-4">Product</h4>
+                    <ul class="space-y-2.5 text-zinc-500">
+                        <li><a href="#" class="hover:text-primary transition-colors">Rank Tracker</a></li>
+                        <li><a href="#" class="hover:text-primary transition-colors">Review AI</a></li>
+                        <li><a href="#" class="hover:text-primary transition-colors">Listing Sync</a></li>
+                        <li><a href="#" class="hover:text-primary transition-colors">API</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="font-medium text-white mb-4">Company</h4>
+                    <ul class="space-y-2.5 text-zinc-500">
+                        <li><a href="#" class="hover:text-primary transition-colors">About</a></li>
+                        <li><a href="#" class="hover:text-primary transition-colors">Customers</a></li>
+                        <li><a href="#" class="hover:text-primary transition-colors">Careers</a></li>
+                        <li><a href="#" class="hover:text-primary transition-colors">Blog</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="font-medium text-white mb-4">Legal</h4>
+                    <ul class="space-y-2.5 text-zinc-500">
+                        <li><a href="#" class="hover:text-primary transition-colors">Privacy</a></li>
+                        <li><a href="#" class="hover:text-primary transition-colors">Terms</a></li>
+                        <li><a href="#" class="hover:text-primary transition-colors">Security</a></li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="border-t border-zinc-900 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+                <p class="text-xs text-zinc-600">© 2024 NNH AI Studio. All rights reserved.</p>
+                <div class="flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900 border border-zinc-800">
+                    <div class="relative w-2 h-2">
+                        <div class="absolute w-full h-full bg-green-500 rounded-full animate-pulse"></div>
+                        <div class="relative w-full h-full bg-green-500 rounded-full"></div>
+                    </div>
+                    <span class="text-[10px] font-mono text-zinc-400">All systems operational</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+
+</body></html>

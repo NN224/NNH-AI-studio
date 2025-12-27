@@ -1,12 +1,12 @@
 {
   "name": "nnh-ai-studio",
   "version": "0.9.0-beta",
-  "description": "Professional GMB & YouTube Management Platform (BETA)",
-  "author": "NNH AI Studio <info@nnh.ae>",
+"description": "Professional Google Business Profile Management Platform (BETA)", 
+ "author": "NNH AI Studio <info@nnh.ae>",
   "homepage": "https://www.nnh.ae",
   "repository": {
     "type": "git",
-    "url": "https://github.com/NN224/NNH-AI-Studio.git"
+    "url": "https://github.com/NN224/nnh-ai-studio.git"
   },
   "private": true,
   "scripts": {
