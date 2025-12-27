@@ -139,7 +139,7 @@ export function HeroSection() {
             <div className="flex items-center gap-2 px-3 py-1 bg-black/40 rounded border border-zinc-800/50">
               <Lock className="w-2.5 h-2.5 text-zinc-600" />
               <span className="text-[10px] font-mono text-zinc-500">
-                app.nnh.ai/dashboard/overview
+                app.nnh.ae/dashboard/overview
               </span>
             </div>
             <div className="w-12" />
@@ -296,34 +296,6 @@ export function HeroSection() {
               </div>
             </div>
           </div>
-        </div>
-      </motion.div>
-
-      {/* Social Proof */}
-      <motion.div
-        variants={fadeInUp}
-        initial="hidden"
-        animate="visible"
-        transition={{ duration: 0.6, delay: 0.6 }}
-        className="mt-20 border-t border-zinc-900 pt-10"
-      >
-        <p className="text-xs text-zinc-600 font-medium mb-6 uppercase tracking-widest text-center">
-          Trusted by modern growth teams
-        </p>
-        <div className="flex flex-wrap justify-center items-center gap-x-12 gap-y-8 opacity-40 grayscale">
-          <span className="text-lg font-bold font-sans tracking-tight text-zinc-300">
-            ACME INC.
-          </span>
-          <span className="text-lg font-bold font-mono tracking-tighter text-zinc-300">
-            GLOBEX
-          </span>
-          <span className="text-lg font-semibold tracking-wide text-zinc-300">
-            soylent
-          </span>
-          <span className="text-lg font-bold tracking-tight italic text-zinc-300">
-            UMBRELLA
-          </span>
-          <span className="text-lg font-bold font-sans text-zinc-300">INITECH</span>
         </div>
       </motion.div>
     </section>

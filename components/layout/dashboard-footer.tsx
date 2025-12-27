@@ -17,12 +17,13 @@ const footerLinks = [
   { name: "Locations", href: "/dashboard/locations" },
   { name: "Reviews", href: "/dashboard/reviews" },
   { name: "Changelog", href: "/changelog" },
-  { name: "Help", href: "#" },
+  { name: "Contact", href: "/contact" },
 ];
 
 const legalLinks = [
   { name: "Privacy", href: "/privacy" },
   { name: "Terms", href: "/terms" },
+  { name: "About", href: "/about" },
 ];
 
 type StatusType = "operational" | "degraded" | "down" | "loading";

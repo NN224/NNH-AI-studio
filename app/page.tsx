@@ -1,15 +1,12 @@
 import {
   SiteHeader,
   HeroSection,
-  LogoTicker,
   HowItWorks,
   FeatureGrid,
-  Testimonials,
   FAQ,
   CTASection,
   SiteFooter,
 } from "@/components/marketing";
-import { TrustBar } from "@/components/landing";
 
 export default function HomePage() {
   return (
@@ -28,11 +25,8 @@ export default function HomePage() {
 
       {/* Main Content */}
       <HeroSection />
-      <TrustBar />
-      <LogoTicker />
       <HowItWorks />
       <FeatureGrid />
-      <Testimonials />
       <FAQ />
       <CTASection />
 

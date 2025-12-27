@@ -102,7 +102,7 @@ export function FAQ() {
             Still have questions?
           </p>
           <a
-            href="mailto:support@nnh.ai"
+            href="mailto:support@nnh.ae"
             className="text-sm text-primary hover:text-primary/80 transition-colors font-medium"
           >
             Contact our support team →
