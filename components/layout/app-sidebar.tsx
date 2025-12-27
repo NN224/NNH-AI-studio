@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
@@ -73,16 +74,12 @@ export function AppSidebar({ isCollapsed, onToggle }: AppSidebarProps) {
         >
           {!isCollapsed && (
             <Link href="/dashboard" className="flex items-center gap-2">
-              <div className="w-7 h-7 bg-primary rounded-lg flex items-center justify-center">
-                <span className="text-black font-bold text-xs">N</span>
-              </div>
+              <Image src="/nnh-logo.png" alt="NNH AI Studio" width={28} height={28} className="w-7 h-7" />
               <span className="text-lg font-semibold">NNH AI Studio</span>
             </Link>
           )}
           {isCollapsed && (
-            <div className="w-7 h-7 bg-primary rounded-lg flex items-center justify-center">
-              <span className="text-black font-bold text-xs">N</span>
-            </div>
+            <Image src="/nnh-logo.png" alt="NNH AI Studio" width={28} height={28} className="w-7 h-7" />
           )}
         </div>
 

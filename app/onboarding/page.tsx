@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import Image from 'next/image';
 import {
   ArrowRight,
   ArrowLeft,
@@ -405,9 +406,7 @@ export default function OnboardingPage() {
         {/* Header / Logo */}
         <div className="flex items-center justify-between mb-8 px-2">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 bg-primary rounded-lg flex items-center justify-center">
-              <span className="text-black font-bold text-xs">N</span>
-            </div>
+            <Image src="/nnh-logo.png" alt="NNH AI Studio" width={28} height={28} className="w-7 h-7" />
             <span className="text-white font-medium tracking-tight text-sm">
               NNH AI Studio
             </span>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { motion } from "framer-motion";
 import { Twitter, Github } from "lucide-react";
 
@@ -54,9 +55,7 @@ export function SiteFooter() {
           {/* Brand */}
           <div className="col-span-2">
             <Link href="/" className="flex items-center gap-2 mb-4">
-              <div className="w-7 h-7 bg-primary rounded-lg flex items-center justify-center">
-                <span className="text-black font-bold text-xs">N</span>
-              </div>
+              <Image src="/nnh-logo.png" alt="NNH AI Studio" width={28} height={28} className="w-7 h-7" />
               <span className="text-white font-medium tracking-tight">NNH AI Studio</span>
             </Link>
             <p className="text-xs text-zinc-500 max-w-xs mb-6">

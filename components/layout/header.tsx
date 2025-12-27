@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { Menu, LogOut, User, ChevronDown, Building2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -187,9 +188,7 @@ export function Header({ user, onSignOut, sidebarCollapsed, onSidebarToggle }: H
           <SheetContent side="left" className="w-72 p-4">
             <SheetHeader>
               <SheetTitle className="flex items-center gap-2 text-left">
-                <div className="w-7 h-7 bg-primary rounded-lg flex items-center justify-center">
-                  <span className="text-black font-bold text-xs">N</span>
-                </div>
+                <Image src="/nnh-logo.png" alt="NNH AI Studio" width={28} height={28} className="w-7 h-7" />
                 NNH AI Studio
               </SheetTitle>
               <SheetDescription className="sr-only">

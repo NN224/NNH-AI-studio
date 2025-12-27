@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { createBrowserClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -59,9 +60,7 @@ export function LoginForm({ defaultTab = "signin" }: { defaultTab?: "signin" | "
       {/* Header */}
       <div className="mb-10 text-center lg:text-left">
         <div className="flex lg:justify-start gap-2 mb-6 items-center justify-center">
-          <div className="w-7 h-7 bg-primary rounded-lg flex items-center justify-center">
-            <span className="text-black font-bold text-xs">N</span>
-          </div>
+          <Image src="/nnh-logo.png" alt="NNH AI Studio" width={32} height={32} className="w-8 h-8" />
           <span className="text-white font-semibold tracking-tight text-lg">
             NNH AI Studio
           </span>
