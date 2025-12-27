@@ -3,17 +3,26 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
-import { ArrowRight, Shield, Zap, BarChart3, Loader2 } from 'lucide-react';
+import { ArrowRight, Shield, Zap, BarChart3, Loader2, Check, MapPin, Star, ImageIcon, Users } from 'lucide-react';
 import { createClient as createBrowserSupabaseClient } from '@/lib/supabase/client';
 import { completeOnboardingAction, signInWithGoogleAction } from '@/app/actions/auth';
 import { triggerGlobalSync, checkSyncStatus } from '@/app/actions/sync';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { motion, AnimatePresence } from 'framer-motion';
 
 interface TerminalLog {
   text: string;
-  type: 'info' | 'success' | 'error' | 'command' | 'result';
+  type: 'info' | 'success' | 'error' | 'command' | 'result' | 'header' | 'divider' | 'stats';
   timestamp?: string;
+}
+
+interface SyncProgress {
+  step: 'connecting' | 'locations' | 'reviews' | 'media' | 'finalizing' | 'complete';
+  locationsCount: number;
+  reviewsCount: number;
+  mediaCount: number;
+  progress: number;
 }
 
 export default function OnboardingPage() {
@@ -21,62 +30,76 @@ export default function OnboardingPage() {
   const searchParams = useSearchParams();
   const [isConnecting, setIsConnecting] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
+  const [syncProgress, setSyncProgress] = useState<SyncProgress>({
+    step: 'connecting',
+    locationsCount: 0,
+    reviewsCount: 0,
+    mediaCount: 0,
+    progress: 0,
+  });
   const [terminalLogs, setTerminalLogs] = useState<TerminalLog[]>([
-    { text: 'NNH AI Studio v1.0.0', type: 'info' },
-    { text: 'Waiting for Google Business Profile connection...', type: 'info' },
+    { text: '╭──────────────────────────────────────────────────╮', type: 'header' },
+    { text: '│  🚀 NNH AI Studio v1.0.0                         │', type: 'header' },
+    { text: '│  Your AI-Powered Local SEO Command Center       │', type: 'header' },
+    { text: '╰──────────────────────────────────────────────────╯', type: 'header' },
+    { text: '', type: 'info' },
+    { text: '⏳ Waiting for Google Business Profile connection...', type: 'info' },
   ]);
   const terminalRef = useRef<HTMLDivElement>(null);
   const syncStartedRef = useRef(false);
 
-  // Get current time for terminal
-  const getTimestamp = () => {
-    return new Date().toLocaleTimeString('en-US', { hour12: false });
-  };
-
   // Add log to terminal
   const addLog = useCallback((text: string, type: TerminalLog['type'] = 'info') => {
-    setTerminalLogs(prev => [...prev, { text, type, timestamp: getTimestamp() }]);
+    setTerminalLogs(prev => [...prev, { text, type }]);
   }, []);
 
-  // Sync Process after OAuth return - defined BEFORE the useEffect that uses it
+  // Sync Process after OAuth return
   const startSyncProcess = useCallback(async (email: string) => {
-    // Prevent double-trigger
     if (syncStartedRef.current) return;
     syncStartedRef.current = true;
 
     const delay = (ms: number) => new Promise(r => setTimeout(r, ms));
 
     const log = (text: string, type: TerminalLog['type'] = 'info') => {
-      setTerminalLogs(prev => [...prev, { text, type, timestamp: new Date().toLocaleTimeString('en-US', { hour12: false }) }]);
+      setTerminalLogs(prev => [...prev, { text, type }]);
     };
 
-    // Clear initial logs and start fresh
+    // Clear and start fresh with ASCII header
     setTerminalLogs([
-      { text: 'NNH AI Studio v1.0.0', type: 'info' },
-      { text: '─'.repeat(50), type: 'info' },
+      { text: '╭──────────────────────────────────────────────────╮', type: 'header' },
+      { text: '│  🚀 NNH AI Studio v1.0.0                         │', type: 'header' },
+      { text: '│  Your AI-Powered Local SEO Command Center       │', type: 'header' },
+      { text: '╰──────────────────────────────────────────────────╯', type: 'header' },
+      { text: '', type: 'info' },
     ]);
 
     await delay(300);
-    log(`$ nnh auth verify`, 'command');
+    log('$ nnh auth verify', 'command');
     await delay(500);
-    log(`✓ Connected as ${email}`, 'success');
+    log(`✓ Authenticated as ${email}`, 'success');
+    setSyncProgress(prev => ({ ...prev, step: 'connecting', progress: 10 }));
     
     await delay(400);
     log('', 'info');
     log('$ nnh sync --all --verbose', 'command');
     await delay(300);
-    log('Starting global sync...', 'info');
+    log('', 'info');
+    log('┌─────────────────────────────────────────────────┐', 'divider');
+    log('│  🔄 Starting Global Sync                        │', 'info');
+    log('└─────────────────────────────────────────────────┘', 'divider');
 
     // Trigger actual sync
     const syncResult = await triggerGlobalSync({});
     
     if (syncResult?.data) {
-      log('Sync job initiated successfully', 'result');
+      log('', 'info');
+      log('  ✓ Sync job initiated', 'success');
     }
 
     await delay(500);
+    setSyncProgress(prev => ({ ...prev, step: 'locations', progress: 20 }));
     log('', 'info');
-    log('Discovering locations from Google Business Profile...', 'info');
+    log('  📍 Discovering locations...', 'info');
 
     // Smart Polling
     const MAX_ATTEMPTS = 60;
@@ -87,6 +110,8 @@ export default function OnboardingPage() {
     let stableCount = 0;
     let lastLoggedLocations = 0;
     let lastLoggedReviews = 0;
+    let loggedBusinessInfo = false;
+    let loggedMedia = false;
 
     while (attempts < MAX_ATTEMPTS) {
       attempts++;
@@ -111,23 +136,48 @@ export default function OnboardingPage() {
           isSyncing: boolean;
         };
 
-        // Log new discoveries
+        // Update progress state
+        setSyncProgress(prev => ({
+          ...prev,
+          locationsCount,
+          reviewsCount,
+          mediaCount,
+          progress: Math.min(20 + (reviewsCount > 0 ? 30 : 0) + (businessInfoCount > 0 ? 20 : 0) + (mediaCount > 0 ? 20 : 0), 95),
+        }));
+
+        // Log new discoveries with better formatting
         if (locationsCount > 0 && locationsCount !== lastLoggedLocations) {
-          log(`→ Found ${locationsCount} location${locationsCount > 1 ? 's' : ''}`, 'result');
+          log(`  ✓ Found ${locationsCount} location${locationsCount > 1 ? 's' : ''}`, 'success');
           lastLoggedLocations = locationsCount;
+          setSyncProgress(prev => ({ ...prev, step: 'reviews' }));
         }
 
         if (reviewsCount > lastLoggedReviews && reviewsCount > 0) {
-          log(`→ Synced ${reviewsCount} review${reviewsCount > 1 ? 's' : ''}`, 'result');
+          if (lastLoggedReviews === 0) {
+            log('', 'info');
+            log('  ⭐ Syncing reviews...', 'info');
+          }
+          // Show progress bar style
+          const progressBar = '█'.repeat(Math.min(Math.floor(reviewsCount / 20), 20)) + '░'.repeat(Math.max(20 - Math.floor(reviewsCount / 20), 0));
+          log(`     [${progressBar}] ${reviewsCount} reviews`, 'stats');
           lastLoggedReviews = reviewsCount;
         }
 
-        if (businessInfoCount > 0 && attempts === 8) {
-          log(`→ Loaded business information`, 'result');
+        if (businessInfoCount > 0 && !loggedBusinessInfo) {
+          log('', 'info');
+          log('  📋 Loading business details...', 'info');
+          log('     ✓ Contact info', 'success');
+          log('     ✓ Business hours', 'success');
+          log('     ✓ Categories', 'success');
+          loggedBusinessInfo = true;
+          setSyncProgress(prev => ({ ...prev, step: 'media' }));
         }
 
-        if (mediaCount > 0 && attempts === 12) {
-          log(`→ Synced photos & media`, 'result');
+        if (mediaCount > 0 && !loggedMedia) {
+          log('', 'info');
+          log('  📸 Syncing media...', 'info');
+          log(`     ✓ ${mediaCount} photos imported`, 'success');
+          loggedMedia = true;
         }
 
         // Check stability
@@ -143,37 +193,47 @@ export default function OnboardingPage() {
         const timeoutWithData = attempts > 30 && locationsCount > 0;
 
         if (syncComplete || timeoutWithData) {
+          setSyncProgress(prev => ({ ...prev, step: 'finalizing', progress: 95 }));
+          
           log('', 'info');
-          log('─'.repeat(50), 'info');
-          log('✓ Sync complete!', 'success');
-          log(`  ${locationsCount} locations`, 'result');
-          log(`  ${reviewsCount} reviews`, 'result');
-          if (mediaCount > 0) log(`  ${mediaCount} with photos`, 'result');
-          if (socialCount > 0) log(`  ${socialCount} social profiles`, 'result');
+          log('┌─────────────────────────────────────────────────┐', 'divider');
+          log('│  ✅ Sync Complete!                              │', 'success');
+          log('├─────────────────────────────────────────────────┤', 'divider');
+          log(`│  📍 Locations    │  ${String(locationsCount).padStart(3)} synced              │`, 'stats');
+          log(`│  ⭐ Reviews      │  ${String(reviewsCount).padStart(3)} imported             │`, 'stats');
+          if (mediaCount > 0) {
+            log(`│  📸 Media        │  ${String(mediaCount).padStart(3)} photos               │`, 'stats');
+          }
+          if (socialCount > 0) {
+            log(`│  👥 Social       │  ${String(socialCount).padStart(3)} profiles            │`, 'stats');
+          }
+          log('└─────────────────────────────────────────────────┘', 'divider');
           
           await delay(800);
+          setSyncProgress(prev => ({ ...prev, step: 'complete', progress: 100 }));
           log('', 'info');
           log('$ nnh dashboard --launch', 'command');
-          log('Launching dashboard...', 'info');
+          log('', 'info');
+          log('🎉 Launching your dashboard...', 'success');
 
           await completeOnboardingAction();
           
-          await delay(1000);
+          await delay(1200);
           window.location.href = '/dashboard';
           return;
         }
       }
 
-      // Progress indicator
-      if (attempts % 5 === 0 && attempts < 30) {
-        log('...', 'info');
+      // Show waiting indicator
+      if (attempts % 8 === 0 && attempts < 30) {
+        log('     ⏳ Still syncing...', 'info');
       }
     }
 
     // Timeout fallback
     log('', 'info');
-    log('Sync taking longer than expected...', 'info');
-    log('Continuing in background. Launching dashboard.', 'info');
+    log('⚠️  Sync taking longer than expected', 'error');
+    log('   Continuing in background...', 'info');
     await completeOnboardingAction();
     window.location.href = '/dashboard';
   }, []);
@@ -223,7 +283,6 @@ export default function OnboardingPage() {
 
       if (hasCode || isConnectedParam || hasConnectedAccount) {
         setIsConnected(true);
-        // Start the sync process
         startSyncProcess(googleAccount?.google_email || 'your account');
       }
     };
@@ -234,17 +293,18 @@ export default function OnboardingPage() {
   // Handle Google Connect
   const handleConnectGoogle = async () => {
     setIsConnecting(true);
+    addLog('', 'info');
     addLog('$ nnh connect --provider google', 'command');
-    addLog('Initializing OAuth 2.0 flow...', 'info');
+    addLog('  Initializing OAuth 2.0...', 'info');
     
     try {
       const url = await signInWithGoogleAction();
-      addLog('Redirecting to Google authorization...', 'info');
+      addLog('  ✓ Redirecting to Google...', 'success');
       setTimeout(() => {
         window.location.href = url;
       }, 500);
     } catch {
-      addLog('Error: Failed to initialize OAuth', 'error');
+      addLog('  ✗ Failed to initialize OAuth', 'error');
       setIsConnecting(false);
     }
   };
@@ -254,6 +314,24 @@ export default function OnboardingPage() {
     { icon: BarChart3, text: 'AI-powered review management' },
     { icon: Shield, text: 'Enterprise-grade security' },
   ];
+
+  const syncSteps = [
+    { id: 'connecting', label: 'Connecting', icon: Zap },
+    { id: 'locations', label: 'Locations', icon: MapPin },
+    { id: 'reviews', label: 'Reviews', icon: Star },
+    { id: 'media', label: 'Media', icon: ImageIcon },
+    { id: 'complete', label: 'Complete', icon: Check },
+  ];
+
+  const getStepStatus = (stepId: string) => {
+    const stepOrder = ['connecting', 'locations', 'reviews', 'media', 'finalizing', 'complete'];
+    const currentIndex = stepOrder.indexOf(syncProgress.step);
+    const stepIndex = stepOrder.indexOf(stepId);
+    
+    if (stepIndex < currentIndex) return 'complete';
+    if (stepIndex === currentIndex) return 'active';
+    return 'pending';
+  };
 
   return (
     <div className="min-h-screen bg-black flex">
@@ -279,17 +357,147 @@ export default function OnboardingPage() {
             One click to import all your locations, reviews, and analytics.
           </p>
 
-          {/* Features */}
-          <div className="space-y-4 mb-10">
-            {features.map((feature, i) => (
-              <div key={i} className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center">
-                  <feature.icon className="w-4 h-4 text-primary" />
+          {/* Features (show when not connected) */}
+          <AnimatePresence mode="wait">
+            {!isConnected && (
+              <motion.div
+                initial={{ opacity: 1 }}
+                exit={{ opacity: 0, height: 0 }}
+                className="space-y-4 mb-10"
+              >
+                {features.map((feature, i) => (
+                  <div key={i} className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center">
+                      <feature.icon className="w-4 h-4 text-primary" />
+                    </div>
+                    <span className="text-zinc-300 text-sm">{feature.text}</span>
+                  </div>
+                ))}
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Sync Progress (show when connected) */}
+          <AnimatePresence>
+            {isConnected && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="mb-10 space-y-6"
+              >
+                {/* Progress Steps */}
+                <div className="flex items-center justify-between mb-6">
+                  {syncSteps.map((step, i) => {
+                    const status = getStepStatus(step.id);
+                    return (
+                      <div key={step.id} className="flex flex-col items-center">
+                        <motion.div
+                          initial={{ scale: 0.8 }}
+                          animate={{ 
+                            scale: status === 'active' ? 1.1 : 1,
+                            backgroundColor: status === 'complete' ? '#10b981' : status === 'active' ? '#f97316' : '#27272a'
+                          }}
+                          className={cn(
+                            "w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all",
+                            status === 'complete' && "border-emerald-500 bg-emerald-500",
+                            status === 'active' && "border-primary bg-primary animate-pulse",
+                            status === 'pending' && "border-zinc-700 bg-zinc-900"
+                          )}
+                        >
+                          {status === 'complete' ? (
+                            <Check className="w-5 h-5 text-white" />
+                          ) : (
+                            <step.icon className={cn(
+                              "w-5 h-5",
+                              status === 'active' ? "text-white" : "text-zinc-500"
+                            )} />
+                          )}
+                        </motion.div>
+                        <span className={cn(
+                          "text-[10px] mt-1.5 font-medium",
+                          status === 'active' ? "text-primary" : status === 'complete' ? "text-emerald-500" : "text-zinc-600"
+                        )}>
+                          {step.label}
+                        </span>
+                        {i < syncSteps.length - 1 && (
+                          <div className="hidden" /> // Connector handled separately
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
-                <span className="text-zinc-300 text-sm">{feature.text}</span>
-              </div>
-            ))}
-          </div>
+
+                {/* Progress Bar */}
+                <div className="space-y-2">
+                  <div className="flex justify-between text-xs">
+                    <span className="text-zinc-400">Sync Progress</span>
+                    <span className="text-primary font-mono">{syncProgress.progress}%</span>
+                  </div>
+                  <div className="h-2 bg-zinc-900 rounded-full overflow-hidden">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${syncProgress.progress}%` }}
+                      transition={{ duration: 0.5, ease: "easeOut" }}
+                      className="h-full bg-gradient-to-r from-primary to-orange-400 rounded-full"
+                    />
+                  </div>
+                </div>
+
+                {/* Live Stats */}
+                <div className="grid grid-cols-3 gap-3">
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: 0.1 }}
+                    className="bg-zinc-900/50 border border-zinc-800 rounded-lg p-3 text-center"
+                  >
+                    <MapPin className="w-4 h-4 text-primary mx-auto mb-1" />
+                    <div className="text-xl font-bold text-white">{syncProgress.locationsCount}</div>
+                    <div className="text-[10px] text-zinc-500">Locations</div>
+                  </motion.div>
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: 0.2 }}
+                    className="bg-zinc-900/50 border border-zinc-800 rounded-lg p-3 text-center"
+                  >
+                    <Star className="w-4 h-4 text-yellow-500 mx-auto mb-1" />
+                    <div className="text-xl font-bold text-white">{syncProgress.reviewsCount}</div>
+                    <div className="text-[10px] text-zinc-500">Reviews</div>
+                  </motion.div>
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: 0.3 }}
+                    className="bg-zinc-900/50 border border-zinc-800 rounded-lg p-3 text-center"
+                  >
+                    <ImageIcon className="w-4 h-4 text-blue-500 mx-auto mb-1" />
+                    <div className="text-xl font-bold text-white">{syncProgress.mediaCount}</div>
+                    <div className="text-[10px] text-zinc-500">Media</div>
+                  </motion.div>
+                </div>
+
+                {/* Status Message */}
+                <div className="flex items-center gap-3 text-emerald-500">
+                  <div className="w-8 h-8 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center">
+                    {syncProgress.step === 'complete' ? (
+                      <Check className="w-4 h-4" />
+                    ) : (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    )}
+                  </div>
+                  <span className="font-medium text-sm">
+                    {syncProgress.step === 'complete' 
+                      ? 'All done! Launching dashboard...' 
+                      : syncProgress.step === 'connecting'
+                        ? 'Connected! Starting sync...'
+                        : `Syncing ${syncProgress.step}...`
+                    }
+                  </span>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* Connect Button */}
           {!isConnected && (
@@ -319,17 +527,6 @@ export default function OnboardingPage() {
             </Button>
           )}
 
-          {isConnected && (
-            <div className="flex items-center gap-3 text-emerald-500">
-              <div className="w-8 h-8 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center">
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-              </div>
-              <span className="font-medium">Connected! Setting up your dashboard...</span>
-            </div>
-          )}
-
           {/* Security note */}
           <p className="text-xs text-zinc-600 mt-6">
             We use OAuth 2.0 and never store your Google password.
@@ -344,9 +541,9 @@ export default function OnboardingPage() {
         {/* Terminal Header */}
         <div className="flex items-center gap-2 px-4 py-3 bg-zinc-900 border-b border-zinc-800">
           <div className="flex gap-1.5">
-            <div className="w-3 h-3 rounded-full bg-red-500/20 border border-red-500/40" />
-            <div className="w-3 h-3 rounded-full bg-yellow-500/20 border border-yellow-500/40" />
-            <div className="w-3 h-3 rounded-full bg-green-500/20 border border-green-500/40" />
+            <div className="w-3 h-3 rounded-full bg-red-500/80" />
+            <div className="w-3 h-3 rounded-full bg-yellow-500/80" />
+            <div className="w-3 h-3 rounded-full bg-green-500/80" />
           </div>
           <span className="text-xs text-zinc-500 font-mono ml-2">nnh-ai-studio — bash</span>
         </div>
@@ -360,12 +557,15 @@ export default function OnboardingPage() {
             <div
               key={idx}
               className={cn(
-                'leading-relaxed',
-                log.type === 'command' && 'text-cyan-400',
+                'leading-relaxed whitespace-pre',
+                log.type === 'command' && 'text-cyan-400 font-semibold',
                 log.type === 'success' && 'text-emerald-400',
                 log.type === 'error' && 'text-red-400',
                 log.type === 'result' && 'text-zinc-400',
-                log.type === 'info' && 'text-zinc-500'
+                log.type === 'info' && 'text-zinc-500',
+                log.type === 'header' && 'text-primary',
+                log.type === 'divider' && 'text-zinc-700',
+                log.type === 'stats' && 'text-zinc-300 font-medium'
               )}
             >
               {log.text}
@@ -374,33 +574,40 @@ export default function OnboardingPage() {
           
           {/* Blinking cursor */}
           <div className="flex items-center mt-1">
-            <span className="text-zinc-500">$ </span>
-            <span className="w-2 h-4 bg-zinc-400 animate-pulse ml-1" />
+            <span className="text-primary">$ </span>
+            <motion.span 
+              animate={{ opacity: [1, 0] }}
+              transition={{ duration: 0.8, repeat: Infinity, repeatType: "reverse" }}
+              className="w-2 h-5 bg-primary ml-0.5"
+            />
           </div>
         </div>
       </div>
 
-      {/* Mobile Terminal (shown below on small screens) */}
+      {/* Mobile Terminal */}
       <div className="lg:hidden fixed bottom-0 left-0 right-0 h-48 bg-zinc-950 border-t border-zinc-800">
         <div className="flex items-center gap-2 px-4 py-2 bg-zinc-900 border-b border-zinc-800">
           <div className="flex gap-1.5">
-            <div className="w-2 h-2 rounded-full bg-red-500/30" />
-            <div className="w-2 h-2 rounded-full bg-yellow-500/30" />
-            <div className="w-2 h-2 rounded-full bg-green-500/30" />
+            <div className="w-2 h-2 rounded-full bg-red-500/50" />
+            <div className="w-2 h-2 rounded-full bg-yellow-500/50" />
+            <div className="w-2 h-2 rounded-full bg-green-500/50" />
           </div>
           <span className="text-[10px] text-zinc-600 font-mono ml-2">terminal</span>
         </div>
         <div className="p-3 overflow-y-auto h-[calc(100%-32px)] font-mono text-xs">
-          {terminalLogs.slice(-6).map((log, idx) => (
+          {terminalLogs.slice(-8).map((log, idx) => (
             <div
               key={idx}
               className={cn(
-                'leading-relaxed',
+                'leading-relaxed whitespace-pre',
                 log.type === 'command' && 'text-cyan-400',
                 log.type === 'success' && 'text-emerald-400',
                 log.type === 'error' && 'text-red-400',
                 log.type === 'result' && 'text-zinc-400',
-                log.type === 'info' && 'text-zinc-500'
+                log.type === 'info' && 'text-zinc-500',
+                log.type === 'header' && 'text-primary',
+                log.type === 'divider' && 'text-zinc-700',
+                log.type === 'stats' && 'text-zinc-300'
               )}
             >
               {log.text}
