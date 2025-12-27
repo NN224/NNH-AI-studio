@@ -59,7 +59,7 @@ export function AppSidebar({ isCollapsed, onToggle }: AppSidebarProps) {
   return (
     <aside
       className={cn(
-        "fixed left-0 top-0 z-40 h-screen border-r border-border bg-background transition-all duration-300",
+        "fixed left-0 top-8 z-40 h-[calc(100vh-2rem)] border-r border-border bg-background transition-all duration-300",
         isCollapsed ? "w-16" : "w-64"
       )}
     >

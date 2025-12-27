@@ -57,7 +57,7 @@ export function FloatingSidebar() {
 
   return (
     <TooltipProvider>
-      <div className="fixed left-4 top-1/2 -translate-y-1/2 z-50 hidden lg:flex flex-col gap-3 bg-zinc-950/80 border border-white/10 rounded-full p-2 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] backdrop-blur-xl">
+      <div className="fixed left-4 top-1/2 -translate-y-1/2 z-50 hidden lg:flex flex-col gap-3 bg-zinc-950/80 border border-orange-500/30 rounded-full p-2 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] backdrop-blur-xl">
         {navItems.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.href);
@@ -70,8 +70,8 @@ export function FloatingSidebar() {
                   className={cn(
                     'h-10 w-10 rounded-full grid place-items-center transition-all',
                     active
-                      ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/25'
-                      : 'text-zinc-400 hover:text-white hover:bg-white/10'
+                      ? 'bg-orange-500/20 text-orange-400 shadow-lg shadow-orange-500/25 border border-orange-500/50'
+                      : 'text-zinc-400 hover:text-orange-400 hover:bg-orange-500/10'
                   )}
                 >
                   <Icon className="h-5 w-5" />

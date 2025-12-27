@@ -46,10 +46,10 @@ function UserNav({ user, onSignOut }: UserNavProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="relative h-9 w-9 rounded-full">
-          <Avatar className="h-9 w-9">
+        <Button variant="ghost" className="relative h-10 w-10 rounded-full hover:bg-white/10 transition-all">
+          <Avatar className="h-10 w-10">
             <AvatarImage src={user.avatarUrl ?? undefined} alt={user.name ?? "User"} />
-            <AvatarFallback className="bg-foreground text-background">
+            <AvatarFallback className="bg-primary text-primary-foreground font-semibold">
               {initials}
             </AvatarFallback>
           </Avatar>
@@ -59,7 +59,7 @@ function UserNav({ user, onSignOut }: UserNavProps) {
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
             {user.name && (
-              <p className="text-sm font-medium leading-none">{user.name}</p>
+              <p className="text-sm font-semibold leading-none">{user.name}</p>
             )}
             <p className="text-xs leading-none text-muted-foreground">
               {user.email}
@@ -101,8 +101,8 @@ function TeamSwitcher({ teams, currentTeam, onTeamChange }: TeamSwitcherProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" className="gap-2">
-          <Building2 className="h-4 w-4" />
+        <Button variant="ghost" className="gap-2 h-10 px-3 rounded-lg hover:bg-white/10 text-white font-medium transition-all">
+          <Building2 className="h-4 w-4 text-zinc-400" />
           <span className="hidden sm:inline-block">{currentTeam.name}</span>
           <ChevronDown className="h-4 w-4 opacity-50" />
         </Button>
@@ -116,7 +116,7 @@ function TeamSwitcher({ teams, currentTeam, onTeamChange }: TeamSwitcherProps) {
             onClick={() => onTeamChange(team)}
             className={cn(
               "cursor-pointer",
-              team.id === currentTeam.id && "bg-accent"
+              team.id === currentTeam.id && "bg-primary text-primary-foreground"
             )}
           >
             <Building2 className="mr-2 h-4 w-4" />
@@ -152,9 +152,15 @@ export function Header({ user, onSignOut, sidebarCollapsed, onSidebarToggle }: H
   return (
     <header
       className={cn(
-        "fixed right-0 top-8 z-30 flex h-16 items-center justify-between border-b border-border bg-background px-4 transition-all duration-300",
-        sidebarCollapsed ? "left-16" : "left-64",
-        "max-lg:left-0"
+        "fixed right-0 top-8 z-30 flex h-16 items-center justify-between",
+        "border-b border-white/10 bg-zinc-950/60 backdrop-blur-xl",
+        "shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]",
+        "px-6 transition-all duration-300",
+        sidebarCollapsed ? "left-0" : "left-64",
+        "max-lg:left-0",
+        "after:absolute after:bottom-0 after:left-0 after:right-0 after:h-px",
+        "after:bg-gradient-to-r after:from-transparent after:via-orange-500/50 after:to-transparent",
+        "after:opacity-0 hover:after:opacity-100 after:transition-opacity after:duration-300"
       )}
     >
       <div className="flex items-center gap-4">
@@ -163,7 +169,7 @@ export function Header({ user, onSignOut, sidebarCollapsed, onSidebarToggle }: H
           variant="ghost"
           size="icon"
           onClick={onSidebarToggle}
-          className="hidden lg:flex"
+          className="hidden lg:flex h-10 w-10 rounded-full text-zinc-400 hover:text-white hover:bg-white/10 transition-all"
           title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
           <Menu className="h-5 w-5" />
