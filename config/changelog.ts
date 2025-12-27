@@ -19,14 +19,9 @@ export const changelogData: ChangelogEntry[] = [
   {
     version: "v1.0.0",
     codename: "The Multi-Platform Expansion",
-    date: "Coming Q1 2025",
+    date: "Coming Q2 2025",
     isComingSoon: true,
     changes: [
-      {
-        type: "new",
-        title: "YouTube Channel Integration",
-        description: "Manage YouTube channels alongside your business profiles.",
-      },
       {
         type: "new",
         title: "Mobile App (iOS & Android)",
@@ -42,6 +37,11 @@ export const changelogData: ChangelogEntry[] = [
         title: "White-label Agency Dashboard",
         description: "Custom branding for agencies managing client locations.",
       },
+      {
+        type: "new",
+        title: "Advanced Analytics & Reports",
+        description: "Detailed performance reports with PDF export and scheduled emails.",
+      },
     ],
   },
   {
@@ -52,6 +52,24 @@ export const changelogData: ChangelogEntry[] = [
     changes: [
       {
         type: "new",
+        title: "Profile Score System",
+        description:
+          "SEO-weighted profile completion scoring with detailed field-by-field breakdown.",
+      },
+      {
+        type: "new",
+        title: "Enhanced Onboarding Terminal",
+        description:
+          "Premium terminal UI with ASCII art, progress bars, and live stats during sync.",
+      },
+      {
+        type: "new",
+        title: "Avatar Upload System",
+        description:
+          "Profile photo upload with Supabase Storage integration and automatic sync to navbar.",
+      },
+      {
+        type: "improved",
         title: "Smart Polling Onboarding Flow",
         description:
           "Advanced onboarding that prevents empty dashboards by intelligently polling for data availability.",
@@ -67,6 +85,12 @@ export const changelogData: ChangelogEntry[] = [
         title: "RLS Database Permissions",
         description:
           "Solved Row Level Security permission issues for background workers accessing user data.",
+      },
+      {
+        type: "fix",
+        title: "Last Synced Display",
+        description:
+          "Fixed 'Never' showing for last sync time in Settings connection card.",
       },
       {
         type: "new",

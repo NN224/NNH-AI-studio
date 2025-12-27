@@ -8,6 +8,7 @@ import { AppSidebar } from "@/components/layout/app-sidebar";
 import { Header } from "@/components/layout/header";
 import { BetaBanner } from "@/components/layout/beta-banner";
 import { FloatingSidebar } from "@/components/layout/floating-sidebar";
+import { DashboardFooter } from "@/components/layout/dashboard-footer";
 
 interface DashboardLayoutClientProps {
   children: React.ReactNode;
@@ -74,7 +75,10 @@ export function DashboardLayoutClient({
           sidebarCollapsed ? "lg:pl-0" : "lg:pl-64"
         )}
       >
-        <div className="container mx-auto p-6">{children}</div>
+        <div className="container mx-auto p-6 pb-12">{children}</div>
+        
+        {/* Footer */}
+        <DashboardFooter />
       </main>
     </div>
   );
