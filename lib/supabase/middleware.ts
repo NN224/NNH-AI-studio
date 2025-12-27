@@ -36,6 +36,21 @@ export async function updateSession(
 
   const pathname = request.nextUrl.pathname;
 
+  // API routes that should bypass auth (webhooks, inngest, etc.)
+  const bypassAuthRoutes = [
+    "/api/inngest",
+    "/api/internal",
+  ];
+  
+  const shouldBypassAuth = bypassAuthRoutes.some(
+    (route) => pathname === route || pathname.startsWith(route + "/")
+  );
+  
+  // Let API routes through without auth check
+  if (shouldBypassAuth) {
+    return supabaseResponse;
+  }
+
   // Public routes - accessible without authentication
   const publicRoutes = [
     "/",

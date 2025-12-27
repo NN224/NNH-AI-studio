@@ -207,7 +207,17 @@ export const checkSyncStatus = createSafeAction(
       .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
       .where(eq(googleAccounts.profileId, ctx.user.id));
 
-    // 2. حساب عدد المراجعات
+    // 2. حساب عدد المواقع التي تُزامَن حالياً
+    const syncingCountResult = await ctx.db
+      .select({ count: sql<number>`count(*)` })
+      .from(locations)
+      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+      .where(and(
+        eq(googleAccounts.profileId, ctx.user.id),
+        eq(locations.isSyncing, true)
+      ));
+
+    // 3. حساب عدد المراجعات
     const reviewsCountResult = await ctx.db
       .select({ count: sql<number>`count(*)` })
       .from(reviews)
@@ -215,10 +225,43 @@ export const checkSyncStatus = createSafeAction(
       .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
       .where(eq(googleAccounts.profileId, ctx.user.id));
 
+    // 4. حساب عدد المواقع التي لديها بيانات business info
+    const businessInfoCountResult = await ctx.db
+      .select({ count: sql<number>`count(*)` })
+      .from(locations)
+      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+      .where(and(
+        eq(googleAccounts.profileId, ctx.user.id),
+        sql`${locations.phone} IS NOT NULL OR ${locations.description} IS NOT NULL OR ${locations.regularHours} IS NOT NULL`
+      ));
+
+    // 5. حساب عدد المواقع التي لديها صور
+    const mediaCountResult = await ctx.db
+      .select({ count: sql<number>`count(*)` })
+      .from(locations)
+      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+      .where(and(
+        eq(googleAccounts.profileId, ctx.user.id),
+        sql`(${locations.metadata}->>'logoUrl') IS NOT NULL OR (${locations.metadata}->>'coverUrl') IS NOT NULL`
+      ));
+
+    // 6. حساب عدد المواقع التي لديها social profiles
+    const socialCountResult = await ctx.db
+      .select({ count: sql<number>`count(*)` })
+      .from(locations)
+      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+      .where(and(
+        eq(googleAccounts.profileId, ctx.user.id),
+        sql`${locations.socialProfiles} IS NOT NULL AND ${locations.socialProfiles}::text != '{}'`
+      ));
+
     return {
       locationsCount: Number(locationsCountResult[0]?.count || 0),
       reviewsCount: Number(reviewsCountResult[0]?.count || 0),
+      businessInfoCount: Number(businessInfoCountResult[0]?.count || 0),
+      mediaCount: Number(mediaCountResult[0]?.count || 0),
+      socialCount: Number(socialCountResult[0]?.count || 0),
+      isSyncing: Number(syncingCountResult[0]?.count || 0) > 0,
     };
   }
 );
-

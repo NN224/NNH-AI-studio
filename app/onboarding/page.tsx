@@ -116,10 +116,12 @@ export default function OnboardingPage() {
       ]);
 
       // 2. Smart Polling Loop
-      const MAX_ATTEMPTS = 30; // 60 seconds max
+      const MAX_ATTEMPTS = 60; // 120 seconds max (increased for full sync)
       const POLLING_INTERVAL = 2000;
       
       let attempts = 0;
+      let lastReviewsCount = 0;
+      let stableCount = 0; // عداد الاستقرار
       
       while (!cancelled && attempts < MAX_ATTEMPTS) {
         attempts += 1;
@@ -130,25 +132,71 @@ export default function OnboardingPage() {
         const status = await checkSyncStatus();
         
         if (status?.data) {
-          // 👇 هنا التغيير الجوهري: استقبال الرقمين
-          const { locationsCount, reviewsCount } = status.data as { locationsCount: number, reviewsCount: number };
+          const { 
+            locationsCount, 
+            reviewsCount, 
+            businessInfoCount,
+            mediaCount,
+            socialCount,
+            isSyncing 
+          } = status.data as { 
+            locationsCount: number; 
+            reviewsCount: number;
+            businessInfoCount: number;
+            mediaCount: number;
+            socialCount: number;
+            isSyncing: boolean;
+          };
           
-          // تحديث اللوج للمستخدم ليشعر بالتقدم
+          // تحديث اللوج للمستخدم ليشعر بالتقدم مع تفاصيل أكثر
           if (attempts % 2 === 0) {
-             if (locationsCount > 0 && reviewsCount === 0) {
-                setTerminalLogs(prev => [...prev, { text: `Found ${locationsCount} locations. Waiting for reviews...`, type: 'debug' }]);
+             if (isSyncing) {
+                // بناء رسالة تفصيلية
+                const parts = [];
+                if (locationsCount > 0) parts.push(`${locationsCount} locations`);
+                if (reviewsCount > 0) parts.push(`${reviewsCount} reviews`);
+                if (businessInfoCount > 0) parts.push(`${businessInfoCount} business info`);
+                if (mediaCount > 0) parts.push(`${mediaCount} with photos`);
+                if (socialCount > 0) parts.push(`${socialCount} social profiles`);
+                
+                const message = parts.length > 0 
+                  ? `Syncing... ${parts.join(', ')}`
+                  : 'Syncing... scanning data';
+                setTerminalLogs(prev => [...prev, { text: message, type: 'debug' }]);
+             } else if (locationsCount > 0 && reviewsCount === 0) {
+                setTerminalLogs(prev => [...prev, { text: `Found ${locationsCount} locations. Fetching reviews...`, type: 'debug' }]);
+             } else if (locationsCount > 0 && mediaCount === 0) {
+                setTerminalLogs(prev => [...prev, { text: `Loading photos & media...`, type: 'debug' }]);
              } else {
-                setTerminalLogs(prev => [...prev, { text: `Scanning data (attempt ${attempts})...`, type: 'debug' }]);
+                setTerminalLogs(prev => [...prev, { text: `Processing data...`, type: 'debug' }]);
              }
           }
 
-          // 🎯 شرط النجاح الجديد:
-          // نخرج فقط إذا وجدنا مراجعات (أو إذا مر وقت طويل ولدينا مواقع على الأقل)
-          if (reviewsCount > 0 || (attempts > 15 && locationsCount > 0)) {
+          // التحقق من استقرار البيانات (توقف الزيادة)
+          if (reviewsCount === lastReviewsCount && reviewsCount > 0) {
+            stableCount++;
+          } else {
+            stableCount = 0;
+          }
+          lastReviewsCount = reviewsCount;
+
+          // 🎯 شرط النجاح المحسّن:
+          // 1. لا يوجد مزامنة جارية (isSyncing = false)
+          // 2. لدينا مراجعات والعدد مستقر (لم يتغير لـ 3 محاولات)
+          // 3. أو مر وقت طويل ولدينا مواقع على الأقل
+          const syncComplete = !isSyncing && locationsCount > 0 && (reviewsCount > 0 && stableCount >= 3);
+          const timeoutWithData = attempts > 30 && locationsCount > 0;
+          
+          if (syncComplete || timeoutWithData) {
+            // رسالة نجاح مفصلة
+            const successParts = [`${locationsCount} locations`, `${reviewsCount} reviews`];
+            if (businessInfoCount > 0) successParts.push('business info');
+            if (mediaCount > 0) successParts.push('photos');
+            if (socialCount > 0) successParts.push('social links');
             
             setTerminalLogs((prev) => [
               ...prev,
-              { text: `Success! Synced ${locationsCount} locations and ${reviewsCount} reviews.`, type: 'success' },
+              { text: `✓ Synced: ${successParts.join(', ')}`, type: 'success' },
             ]);
 
             // إنهاء الإعداد في قاعدة البيانات
@@ -162,7 +210,7 @@ export default function OnboardingPage() {
             // الانتظار قليلاً ثم التوجيه الإجباري
             setTimeout(() => {
               if (!cancelled) window.location.href = '/dashboard'; // ⚡️ كسر الكاش
-            }, 1000);
+            }, 1500);
             
             return; // إنهاء الدالة
           }

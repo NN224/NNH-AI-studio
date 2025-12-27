@@ -49,16 +49,21 @@ export async function getValidAccessToken(account: {
   id: string;
   accessToken: string;
   refreshToken: string;
-  tokenExpiresAt: Date | null;
+  tokenExpiresAt: Date | string | null;
 }): Promise<string | null> {
   const now = new Date();
   const bufferMs = 5 * 60 * 1000; // 5 minute buffer
 
+  // Convert tokenExpiresAt to Date if it's a string (from DB)
+  let expiresAt: Date | null = null;
+  if (account.tokenExpiresAt) {
+    expiresAt = account.tokenExpiresAt instanceof Date 
+      ? account.tokenExpiresAt 
+      : new Date(account.tokenExpiresAt);
+  }
+
   // Check if token is expired or about to expire
-  if (
-    account.tokenExpiresAt &&
-    account.tokenExpiresAt.getTime() - bufferMs < now.getTime()
-  ) {
+  if (expiresAt && expiresAt.getTime() - bufferMs < now.getTime()) {
     return refreshAccessToken(account.id, account.refreshToken);
   }
 

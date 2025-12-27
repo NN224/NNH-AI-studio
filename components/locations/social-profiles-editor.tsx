@@ -163,8 +163,10 @@ export function SocialProfilesEditor({
           const socialUrls: SocialProfiles = {};
           
           for (const attr of result.data.attributes) {
-            // Extract attribute ID from name (e.g., "attributes/url_facebook" -> "url_facebook")
-            const attrId = attr.name.replace("attributes/", "");
+            // Extract attribute ID from name
+            // Format can be: "locations/123/attributes/url_facebook" or "attributes/url_facebook"
+            const nameParts = attr.name.split("/");
+            const attrId = nameParts[nameParts.length - 1]; // Get last part (e.g., "url_facebook")
             
             // Find matching platform
             for (const [platformId, googleAttrId] of Object.entries(PLATFORM_TO_ATTRIBUTE)) {

@@ -6,6 +6,7 @@ import { inngestDb as db } from "@/lib/db/inngest-db";
 import { googleAccounts, locations } from "@/lib/db/schema";
 import { getOAuth2Client } from "@/lib/google/auth";
 import { getValidAccessToken } from "../utils/auth";
+import { fetchLocationMedia } from "@/lib/google/api-client";
 
 // Types for Google My Business API responses
 interface GoogleCategory {
@@ -45,6 +46,24 @@ interface GoogleLocation {
   } | null;
   metadata?: {
     hasGoogleUpdated?: boolean | null;
+    mapsUri?: string | null;
+  } | null;
+  // Business Info fields
+  phoneNumbers?: {
+    primaryPhone?: string | null;
+    additionalPhones?: string[] | null;
+  } | null;
+  websiteUri?: string | null;
+  regularHours?: {
+    periods?: Array<{
+      openDay?: string | null;
+      openTime?: { hours?: number; minutes?: number } | null;
+      closeDay?: string | null;
+      closeTime?: { hours?: number; minutes?: number } | null;
+    }> | null;
+  } | null;
+  profile?: {
+    description?: string | null;
   } | null;
 }
 
@@ -245,6 +264,80 @@ export const syncLocations = inngest.createFunction(
                   categoryId: cat.name?.replace("categories/", "") ?? "",
                 })) ?? null;
 
+              // Fetch media (logo & cover) for this location
+              // Media API requires full path: accounts/{accountId}/locations/{locationId}
+              let logoUrl: string | null = null;
+              let coverUrl: string | null = null;
+              try {
+                // Build full resource name for media API
+                const fullResourceName = `${accountName}/${googleLocationId.replace('locations/', 'locations/')}`;
+                // If googleLocationId already has accounts prefix, use it directly
+                const mediaResourceName = googleLocationId.startsWith('accounts/') 
+                  ? googleLocationId 
+                  : `${accountName}/${googleLocationId}`;
+                
+                const media = await fetchLocationMedia(mediaResourceName, accessToken);
+                logoUrl = media.logoUrl;
+                coverUrl = media.coverUrl;
+                if (logoUrl || coverUrl) {
+                  logger.info(`Fetched media for ${loc.title}: logo=${!!logoUrl}, cover=${!!coverUrl}`);
+                }
+              } catch (mediaError) {
+                logger.warn(`Failed to fetch media for ${googleLocationId}: ${mediaError}`);
+              }
+
+              // Fetch social profiles from attributes API
+              let socialProfiles: Record<string, string> | null = null;
+              try {
+                const attributesUrl = `https://mybusinessbusinessinformation.googleapis.com/v1/${googleLocationId}/attributes`;
+                const attrResponse = await fetch(attributesUrl, {
+                  headers: { Authorization: `Bearer ${accessToken}` },
+                });
+                
+                if (attrResponse.ok) {
+                  const attrData = await attrResponse.json();
+                  const attributes = attrData.attributes || [];
+                  
+                  // Map Google attribute IDs to our platform IDs
+                  const platformMapping: Record<string, string> = {
+                    url_facebook: "facebook",
+                    url_instagram: "instagram",
+                    url_linkedin: "linkedin",
+                    url_twitter: "twitter",
+                    url_youtube: "youtube",
+                    url_tiktok: "tiktok",
+                    url_pinterest: "pinterest",
+                    url_whatsapp: "whatsapp",
+                  };
+                  
+                  const profiles: Record<string, string> = {};
+                  for (const attr of attributes) {
+                    // Extract attribute ID from name (e.g., "locations/123/attributes/url_facebook")
+                    const nameParts = (attr.name || "").split("/");
+                    const attrId = nameParts[nameParts.length - 1];
+                    
+                    const platformId = platformMapping[attrId];
+                    if (platformId && attr.uriValues?.[0]?.uri) {
+                      profiles[platformId] = attr.uriValues[0].uri;
+                    }
+                  }
+                  
+                  if (Object.keys(profiles).length > 0) {
+                    socialProfiles = profiles;
+                    logger.info(`Fetched ${Object.keys(profiles).length} social profiles for ${loc.title}`);
+                  }
+                }
+              } catch (socialError) {
+                logger.warn(`Failed to fetch social profiles for ${googleLocationId}: ${socialError}`);
+              }
+
+              // Build enhanced metadata with images
+              const enhancedMetadata = {
+                ...(loc.metadata ?? {}),
+                logoUrl,
+                coverUrl,
+              };
+
               const locationData = {
                 accountId: account.id,
                 googleLocationId,
@@ -257,7 +350,13 @@ export const syncLocations = inngest.createFunction(
                 serviceArea: loc.serviceArea ?? null,
                 latitude: loc.latlng?.latitude?.toString() ?? null,
                 longitude: loc.latlng?.longitude?.toString() ?? null,
-                metadata: loc.metadata ?? null,
+                metadata: enhancedMetadata,
+                // Business Info fields
+                phone: loc.phoneNumbers?.primaryPhone ?? null,
+                websiteUrl: loc.websiteUri ?? null,
+                regularHours: loc.regularHours ?? null,
+                description: loc.profile?.description ?? null,
+                socialProfiles,
                 lastSyncAt: new Date(),
               };
 
