@@ -59,8 +59,8 @@ export function LoginForm({ defaultTab = "signin" }: { defaultTab?: "signin" | "
       {/* Header */}
       <div className="mb-10 text-center lg:text-left">
         <div className="flex lg:justify-start gap-2 mb-6 items-center justify-center">
-          <div className="w-8 h-8 bg-gradient-to-br from-primary to-orange-600 rounded-lg flex items-center justify-center text-white font-bold text-sm shadow-lg shadow-orange-900/20">
-            N
+          <div className="w-7 h-7 bg-primary rounded-lg flex items-center justify-center">
+            <span className="text-black font-bold text-xs">N</span>
           </div>
           <span className="text-white font-semibold tracking-tight text-lg">
             NNH AI Studio

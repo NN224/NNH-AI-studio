@@ -80,14 +80,11 @@ export function SiteHeader() {
       >
         <div className="max-w-6xl mx-auto px-6 h-full flex items-center justify-between">
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-3 z-10">
-            <div className="relative w-6 h-6 flex items-center justify-center">
-              <div className="absolute inset-0 bg-primary/20 blur-sm rounded-md" />
-              <div className="relative bg-gradient-to-b from-zinc-800 to-black border border-zinc-700 w-full h-full rounded-md flex items-center justify-center">
-                <span className="text-primary font-bold text-xs font-mono">N</span>
-              </div>
+          <Link href="/" className="flex items-center gap-2.5 z-10">
+            <div className="w-7 h-7 bg-primary rounded-lg flex items-center justify-center">
+              <span className="text-black font-bold text-xs">N</span>
             </div>
-            <span className="text-zinc-200 font-medium tracking-tight text-sm">NNH AI</span>
+            <span className="text-white font-medium tracking-tight text-sm">NNH AI Studio</span>
           </Link>
 
           {/* Desktop Navigation Links */}

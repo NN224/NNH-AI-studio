@@ -60,7 +60,7 @@
   "CTA": {
     "title": "Ready to transform your",
     "titleHighlight": "local presence",
-    "subtitle": "Join hundreds of businesses using NNH Studio to manage reviews, boost ratings, and grow their local footprint.",
+    "subtitle": "Join hundreds of businesses using NNH AI Studio to manage reviews, boost ratings, and grow their local footprint.",
     "ctaPrimary": "Start Free Trial",
     "ctaSecondary": "Contact Sales",
     "disclaimer": "No credit card required • 14-day free trial • Cancel anytime"
@@ -84,7 +84,7 @@
       "security": "Security",
       "cookies": "Cookies"
     },
-    "copyright": "© {year} NNH Studio. All rights reserved."
+    "copyright": "© {year} NNH AI Studio. All rights reserved."
   },
   "Auth": {
     "login": {

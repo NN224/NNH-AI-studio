@@ -187,10 +187,10 @@ export function Header({ user, onSignOut, sidebarCollapsed, onSidebarToggle }: H
           <SheetContent side="left" className="w-72 p-4">
             <SheetHeader>
               <SheetTitle className="flex items-center gap-2 text-left">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-foreground">
-                  <span className="text-sm font-bold text-background">N</span>
+                <div className="w-7 h-7 bg-primary rounded-lg flex items-center justify-center">
+                  <span className="text-black font-bold text-xs">N</span>
                 </div>
-                NNH Studio
+                NNH AI Studio
               </SheetTitle>
               <SheetDescription className="sr-only">
                 Main navigation menu for accessing dashboard pages

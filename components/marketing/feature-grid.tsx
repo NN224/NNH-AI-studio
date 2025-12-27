@@ -213,7 +213,7 @@ export function FeatureGrid() {
               3x
             </div>
             <p className="text-xs text-zinc-400">
-              More leads for businesses using NNH AI optimization.
+              More leads for businesses using NNH AI Studio.
             </p>
           </div>
         </motion.div>

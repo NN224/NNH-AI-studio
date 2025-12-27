@@ -404,11 +404,11 @@ export default function OnboardingPage() {
       <div className="w-full max-w-2xl relative z-10 flex flex-col">
         {/* Header / Logo */}
         <div className="flex items-center justify-between mb-8 px-2">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-gradient-to-br from-orange-500 to-orange-700 rounded-lg flex items-center justify-center text-white font-mono font-bold text-sm shadow-lg shadow-orange-500/20">
-              N
+          <div className="flex items-center gap-2.5">
+            <div className="w-7 h-7 bg-primary rounded-lg flex items-center justify-center">
+              <span className="text-black font-bold text-xs">N</span>
             </div>
-            <span className="text-white font-medium tracking-tight font-mono text-sm">
+            <span className="text-white font-medium tracking-tight text-sm">
               NNH AI Studio
             </span>
           </div>

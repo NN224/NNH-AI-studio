@@ -73,15 +73,15 @@ export function AppSidebar({ isCollapsed, onToggle }: AppSidebarProps) {
         >
           {!isCollapsed && (
             <Link href="/dashboard" className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-foreground">
-                <span className="text-sm font-bold text-background">N</span>
+              <div className="w-7 h-7 bg-primary rounded-lg flex items-center justify-center">
+                <span className="text-black font-bold text-xs">N</span>
               </div>
-              <span className="text-lg font-semibold">NNH Studio</span>
+              <span className="text-lg font-semibold">NNH AI Studio</span>
             </Link>
           )}
           {isCollapsed && (
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-foreground">
-              <span className="text-sm font-bold text-background">N</span>
+            <div className="w-7 h-7 bg-primary rounded-lg flex items-center justify-center">
+              <span className="text-black font-bold text-xs">N</span>
             </div>
           )}
         </div>

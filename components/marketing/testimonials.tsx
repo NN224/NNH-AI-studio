@@ -74,7 +74,7 @@ export function Testimonials() {
             Loved by <span className="text-zinc-500">growth teams</span>
           </h2>
           <p className="text-zinc-400 max-w-xl mx-auto">
-            See why hundreds of multi-location brands trust NNH AI to dominate local search.
+            See why hundreds of multi-location brands trust NNH AI Studio to dominate local search.
           </p>
         </motion.div>
 

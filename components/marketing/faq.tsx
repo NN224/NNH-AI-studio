@@ -10,14 +10,14 @@ import {
 
 const faqs = [
   {
-    question: "How does NNH AI connect to my Google Business Profile?",
+    question: "How does NNH AI Studio connect to my Google Business Profile?",
     answer:
       "We use OAuth 2.0, the same secure authentication that Google recommends. You simply click 'Connect' and authorize access through Google's official flow. We never see or store your Google password, and you can revoke access at any time from your Google account settings.",
   },
   {
     question: "Can I manage multiple locations with one account?",
     answer:
-      "Absolutely! NNH AI is built specifically for multi-location businesses. Whether you have 5 locations or 500, you can manage them all from a single dashboard. Our bulk editing tools let you update hours, photos, and descriptions across all locations simultaneously.",
+      "Absolutely! NNH AI Studio is built specifically for multi-location businesses. Whether you have 5 locations or 500, you can manage them all from a single dashboard. Our bulk editing tools let you update hours, photos, and descriptions across all locations simultaneously.",
   },
   {
     question: "How does the AI review response feature work?",
@@ -37,7 +37,7 @@ const faqs = [
   {
     question: "Do you offer an API for enterprise integrations?",
     answer:
-      "Yes, our Enterprise plan includes full API access with comprehensive documentation. You can integrate NNH AI data into your existing dashboards, CRM systems, or custom reporting tools. We also offer white-label solutions for agencies.",
+      "Yes, our Enterprise plan includes full API access with comprehensive documentation. You can integrate NNH AI Studio data into your existing dashboards, CRM systems, or custom reporting tools. We also offer white-label solutions for agencies.",
   },
   {
     question: "What happens to my data if I cancel?",
@@ -65,7 +65,7 @@ export function FAQ() {
             Frequently asked <span className="text-zinc-500">questions</span>
           </h2>
           <p className="text-zinc-400">
-            Everything you need to know about NNH AI.
+            Everything you need to know about NNH AI Studio.
           </p>
         </motion.div>
 

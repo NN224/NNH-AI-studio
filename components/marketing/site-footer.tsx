@@ -54,10 +54,10 @@ export function SiteFooter() {
           {/* Brand */}
           <div className="col-span-2">
             <Link href="/" className="flex items-center gap-2 mb-4">
-              <div className="w-5 h-5 bg-zinc-800 rounded flex items-center justify-center text-primary font-mono font-bold text-[10px] border border-zinc-700">
-                N
+              <div className="w-7 h-7 bg-primary rounded-lg flex items-center justify-center">
+                <span className="text-black font-bold text-xs">N</span>
               </div>
-              <span className="text-white font-medium tracking-tight">NNH AI</span>
+              <span className="text-white font-medium tracking-tight">NNH AI Studio</span>
             </Link>
             <p className="text-xs text-zinc-500 max-w-xs mb-6">
               Intelligent local SEO automation for agencies and multi-location

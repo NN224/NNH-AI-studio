@@ -93,8 +93,8 @@ function StatsCard({
             <Bot className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="text-sm font-medium text-white">AI Studio Assistant</h3>
-            <p className="text-xs text-zinc-500">Local SEO Optimization</p>
+            <h3 className="text-sm font-medium text-white">NNH AI Studio</h3>
+            <p className="text-xs text-zinc-500">Local SEO Assistant</p>
           </div>
         </div>
         <span className="px-2 py-1 rounded-full bg-green-500/10 text-green-500 text-[10px] font-medium border border-green-500/20 flex items-center gap-1">
