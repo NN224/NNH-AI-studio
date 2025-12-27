@@ -40,6 +40,8 @@ export async function updateSession(
   const bypassAuthRoutes = [
     "/api/inngest",
     "/api/internal",
+    "/api/health",
+    "/api/status",
   ];
   
   const shouldBypassAuth = bypassAuthRoutes.some(
@@ -61,6 +63,8 @@ export async function updateSession(
     "/about",
     "/contact",
     "/pricing",
+    "/status",
+    "/changelog",
     "/auth/callback",
     "/auth/supabase",
     "/forgot-password",

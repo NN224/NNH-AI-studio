@@ -222,26 +222,19 @@ export function SettingsClient() {
       const fileExt = file.name.split(".").pop();
       const fileName = `${user.id}-${Date.now()}.${fileExt}`;
 
-      console.log("Uploading avatar:", fileName);
-
       // Upload to Supabase Storage
-      const { data: uploadData, error: uploadError } = await supabase.storage
+      const { error: uploadError } = await supabase.storage
         .from("avatars")
         .upload(fileName, file, { upsert: true });
 
       if (uploadError) {
-        console.error("Upload error:", uploadError);
         throw uploadError;
       }
-
-      console.log("Upload success:", uploadData);
 
       // Get public URL
       const { data: { publicUrl } } = supabase.storage
         .from("avatars")
         .getPublicUrl(fileName);
-
-      console.log("Public URL:", publicUrl);
 
       // Update profile with new avatar URL
       const { error: updateError } = await supabase
@@ -250,14 +243,12 @@ export function SettingsClient() {
         .eq("id", user.id);
 
       if (updateError) {
-        console.error("Profile update error:", updateError);
         throw updateError;
       }
 
       setAvatarUrl(publicUrl);
       toast.success("Avatar updated!");
     } catch (error) {
-      console.error("Failed to upload avatar:", error);
       toast.error("Upload failed", { 
         description: error instanceof Error ? error.message : "Please try again" 
       });

@@ -2,122 +2,133 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { ChevronDown } from "lucide-react";
 
 const footerLinks = [
-  {
-    title: "Product",
-    links: [
-      { name: "Dashboard", href: "/dashboard" },
-      { name: "Locations", href: "/dashboard/locations" },
-      { name: "Reviews", href: "/dashboard/reviews" },
-      { name: "Settings", href: "/dashboard/settings" },
-    ],
-  },
-  {
-    title: "Resources",
-    links: [
-      { name: "Changelog", href: "/changelog" },
-      { name: "Documentation", href: "#" },
-      { name: "Help Center", href: "#" },
-    ],
-  },
-  {
-    title: "Legal",
-    links: [
-      { name: "Privacy", href: "/privacy" },
-      { name: "Terms", href: "/terms" },
-    ],
-  },
+  { name: "Home", href: "/dashboard" },
+  { name: "Locations", href: "/dashboard/locations" },
+  { name: "Reviews", href: "/dashboard/reviews" },
+  { name: "Changelog", href: "/changelog" },
+  { name: "Help", href: "#" },
 ];
+
+const legalLinks = [
+  { name: "Privacy", href: "/privacy" },
+  { name: "Terms", href: "/terms" },
+];
+
+type StatusType = "operational" | "degraded" | "down" | "loading";
 
 export function DashboardFooter({ className }: { className?: string }) {
   const pathname = usePathname();
-  const currentYear = new Date().getFullYear();
+  const [status, setStatus] = useState<StatusType>("loading");
+
+  useEffect(() => {
+    async function fetchStatus() {
+      try {
+        const res = await fetch("/api/status");
+        if (res.ok) {
+          const data = await res.json();
+          setStatus(data.status);
+        }
+      } catch {
+        setStatus("operational"); // Default to operational if can't fetch
+      }
+    }
+    fetchStatus();
+  }, []);
+
+  const statusConfig = {
+    operational: { label: "All systems normal", color: "bg-emerald-500" },
+    degraded: { label: "Partial outage", color: "bg-yellow-500" },
+    down: { label: "Major outage", color: "bg-red-500" },
+    loading: { label: "Checking...", color: "bg-zinc-500" },
+  };
+
+  const config = statusConfig[status];
 
   return (
     <footer
       className={cn(
-        "border-t border-zinc-800/50 bg-black/50 backdrop-blur-sm",
+        "border-t border-zinc-800/50 bg-black/80 backdrop-blur-sm",
         className
       )}
     >
       <div className="container mx-auto px-6">
-        {/* Main Footer */}
-        <div className="py-8 flex flex-col md:flex-row md:items-start md:justify-between gap-8">
-          {/* Logo & Copyright */}
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-2">
-              <div className="w-5 h-5 rounded bg-primary flex items-center justify-center">
-                <span className="text-[10px] font-bold text-black">N</span>
+        <div className="h-12 flex items-center justify-between">
+          {/* Left: Logo + Links */}
+          <div className="flex items-center gap-6">
+            {/* Logo */}
+            <Link href="/dashboard" className="flex items-center gap-1.5">
+              <div className="w-4 h-4 rounded bg-primary flex items-center justify-center">
+                <span className="text-[8px] font-bold text-black">N</span>
               </div>
-              <span className="text-sm font-medium text-zinc-300">NNH AI Studio</span>
-            </div>
-            <p className="text-xs text-zinc-600">
-              © {currentYear} NNH AI Studio. All rights reserved.
-            </p>
-          </div>
+            </Link>
 
-          {/* Links */}
-          <div className="flex flex-wrap gap-12 md:gap-16">
-            {footerLinks.map((section) => (
-              <div key={section.title} className="flex flex-col gap-3">
-                <h4 className="text-xs font-medium text-zinc-500 uppercase tracking-wider">
-                  {section.title}
-                </h4>
-                <ul className="flex flex-col gap-2">
-                  {section.links.map((link) => (
-                    <li key={link.name}>
-                      <Link
-                        href={link.href}
-                        className={cn(
-                          "text-sm transition-colors",
-                          pathname === link.href
-                            ? "text-primary"
-                            : "text-zinc-400 hover:text-zinc-200"
-                        )}
-                      >
-                        {link.name}
-                      </Link>
-                    </li>
+            {/* Divider */}
+            <div className="h-4 w-px bg-zinc-800" />
+
+            {/* Links */}
+            <nav className="hidden sm:flex items-center gap-5">
+              {footerLinks.map((link) => (
+                <Link
+                  key={link.name}
+                  href={link.href}
+                  className={cn(
+                    "text-xs transition-colors",
+                    pathname === link.href
+                      ? "text-zinc-200"
+                      : "text-zinc-500 hover:text-zinc-300"
+                  )}
+                >
+                  {link.name}
+                </Link>
+              ))}
+
+              {/* Legal Dropdown */}
+              <DropdownMenu>
+                <DropdownMenuTrigger className="flex items-center gap-1 text-xs text-zinc-500 hover:text-zinc-300 transition-colors outline-none">
+                  Legal
+                  <ChevronDown className="w-3 h-3" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="min-w-[120px]">
+                  {legalLinks.map((link) => (
+                    <DropdownMenuItem key={link.name} asChild>
+                      <Link href={link.href}>{link.name}</Link>
+                    </DropdownMenuItem>
                   ))}
-                </ul>
-              </div>
-            ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </nav>
           </div>
-        </div>
 
-        {/* Bottom Bar */}
-        <div className="py-4 border-t border-zinc-800/50 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-4 text-xs text-zinc-600">
-            <span>Built with ♥ for Local SEO</span>
-            <span className="hidden sm:inline">•</span>
-            <span className="hidden sm:inline">v0.9.0-beta</span>
-          </div>
-          
-          {/* Social Links */}
-          <div className="flex items-center gap-4">
-            <a
-              href="https://twitter.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-zinc-600 hover:text-zinc-400 transition-colors"
-            >
-              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-              </svg>
-            </a>
-            <a
-              href="https://github.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-zinc-600 hover:text-zinc-400 transition-colors"
-            >
-              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
-              </svg>
-            </a>
-          </div>
+          {/* Right: Status */}
+          <Link 
+            href="/status" 
+            className="flex items-center gap-2 hover:opacity-80 transition-opacity"
+          >
+            <span className="relative flex h-2 w-2">
+              {status !== "loading" && (
+                <span className={cn(
+                  "animate-ping absolute inline-flex h-full w-full rounded-full opacity-75",
+                  config.color
+                )} />
+              )}
+              <span className={cn(
+                "relative inline-flex rounded-full h-2 w-2",
+                config.color
+              )} />
+            </span>
+            <span className="text-xs text-zinc-500">{config.label}</span>
+          </Link>
         </div>
       </div>
     </footer>
