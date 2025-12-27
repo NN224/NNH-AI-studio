@@ -276,7 +276,8 @@ export function LocationCard({ location, index }: LocationCardProps) {
                       className="text-xs text-zinc-400 focus:bg-white/[0.06] focus:text-white"
                       onClick={(e) => {
                         e.preventDefault();
-                        window.open(location.metadata?.mapsUri!, '_blank');
+                        const mapsUri = location.metadata?.mapsUri;
+                        if (mapsUri) window.open(mapsUri, '_blank');
                       }}
                     >
                       <ExternalLink className="h-3 w-3 mr-2" />

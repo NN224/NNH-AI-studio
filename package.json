@@ -10,7 +10,7 @@
   },
   "private": true,
   "scripts": {
-    "build": "npm run validate:config && node scripts/next-build-with-css.js",
+    "build": "npm run validate:config && next build",
     "build:analyze": "ANALYZE=true npm run build",
     "dev": "next dev -p 5050 -H localhost",
     "inngest": "npx inngest-cli@latest dev",

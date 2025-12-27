@@ -430,15 +430,6 @@ export default function BusinessInfoPage() {
   if (isLoading) return <BusinessInfoSkeleton />;
   if (!location) return null;
 
-  // DEBUG: Log metadata to see what's being returned
-  console.log("📸 [Business Info] Location metadata:", {
-    locationId: location.id,
-    locationName: location.locationName,
-    metadata: location.metadata,
-    logoUrl: location.metadata?.logoUrl,
-    coverUrl: location.metadata?.coverUrl,
-  });
-
   const firstLetter = location.locationName.charAt(0).toUpperCase();
 
   return (
