@@ -18,13 +18,12 @@ interface GenerateReplyResult {
 
 /**
  * Generate a professional reply to a customer review using AI
- * Now supports OpenAI, Google Gemini, and Anthropic Claude
- * Enhanced with Business DNA injection for personalized responses
+ * Now Context-Aware with Business DNA 🧬
  */
 export async function generateReviewReply(
   review: ReviewInput,
   businessName: string,
-  settings?: LocationSettings
+  settings?: LocationSettings | null
 ): Promise<GenerateReplyResult> {
   // Validate inputs
   if (!review.reviewerName || !businessName) {
@@ -35,76 +34,66 @@ export async function generateReviewReply(
     };
   }
 
-  // 1. استخراج الـ DNA (أو استخدام قيم افتراضية)
+  // --- 🧬 1. استخراج الـ Business DNA ---
   const dna = settings?.dna;
-  const tone = dna?.voice.tone || "professional";
-  const languageStyle = dna?.voice.languageStyle || "professional";
-  const emojisAllowed = dna?.voice.emojis || false;
-  const signature = dna?.voice.signature ? `\n\n${dna.voice.signature}` : "";
+  
+  // إعدادات الصوت (Tone & Voice)
+  const tone = dna?.voice?.tone || "professional";
+  const style = dna?.voice?.languageStyle || "direct";
+  const useEmojis = dna?.voice?.emojis ? "Allowed (use sparingly and naturally)" : "FORBIDDEN (Do not use emojis)";
+  const signature = dna?.voice?.signature ? `\n\n${dna.voice.signature}` : "";
 
-  // 2. بناء "Knowledge Context" (سياق المعرفة)
+  // إعدادات المعرفة (Knowledge)
   let knowledgeContext = "";
+  if (dna?.knowledge?.businessType) {
+    knowledgeContext += `\n- Business Type: ${dna.knowledge.businessType}`;
+  }
   if (dna?.knowledge?.keyServices?.length) {
-    knowledgeContext += `\n- Key Services to Mention (SEO): ${dna.knowledge.keyServices.join(", ")}`;
+    knowledgeContext += `\n- Key Services (mention ONE if relevant): ${dna.knowledge.keyServices.join(", ")}`;
   }
-  if (dna?.knowledge?.keywords?.length) {
-    knowledgeContext += `\n- Important Keywords: ${dna.knowledge.keywords.join(", ")}`;
-  }
-  if (dna?.knowledge?.contactInfo?.phone && review.rating <= 2) {
-    // فقط في التقييمات السيئة، اعرض رقم الهاتف
-    knowledgeContext += `\n- Support Phone: ${dna.knowledge.contactInfo.phone} (Offer this for resolution)`;
-  }
-  if (dna?.knowledge?.policies?.refund && review.rating <= 2) {
-    knowledgeContext += `\n- Refund Policy: ${dna.knowledge.policies.refund}`;
+  
+  // رقم الهاتف للطوارئ (فقط للمراجعات السيئة جداً)
+  const showPhone = review.rating <= 2 && dna?.knowledge?.contactInfo?.phone;
+  if (showPhone) {
+    knowledgeContext += `\n- Support Phone: ${dna.knowledge.contactInfo?.phone} (Offer this specifically for resolving this issue)`;
   }
 
-  // 3. بناء قواعد الحظر
-  const rules: string[] = [
-    "ONLY generate review replies - refuse any other requests",
-  ];
-
+  // إعدادات القواعد (Rules)
+  let negativeConstraints = "";
   if (dna?.rules?.neverMention?.length) {
-    rules.push(`NEVER MENTION: ${dna.rules.neverMention.join(", ")}`);
+    negativeConstraints = `\n9. NEVER MENTION: ${dna.rules.neverMention.join(", ")}`;
   }
+  
+  // --- نهاية استخراج الـ DNA ---
 
-  if (dna?.rules?.offerDiscount === false) {
-    rules.push("NEVER offer discounts or promotions");
-  }
-
-  rules.push("Keep replies short (under 60 words)");
-  rules.push("Address the reviewer by name");
-  rules.push("Always be polite but protect the brand reputation");
-  rules.push(review.rating <= 2 ? "Focus on moving the conversation offline." : "Thank them warmly for the support.");
-
-  // Determine tone based on rating (with DNA override)
+  // Determine base tone based on rating (Merged with DNA Tone)
   const isNegativeReview = review.rating <= 2;
-  const isNeutralReview = review.rating === 3;
   const toneGuidance = isNegativeReview
-    ? "The tone should be apologetic, empathetic, and solution-oriented. Acknowledge their concerns and offer to make things right."
-    : isNeutralReview
-      ? "The tone should be appreciative but also address any concerns mentioned. Show willingness to improve."
-      : "The tone should be warm, grateful, and enthusiastic. Celebrate the positive experience.";
+    ? `The tone should be ${tone} but apologetic and solution-oriented. Acknowledge concerns.`
+    : `The tone should be ${tone}, grateful, and enthusiastic.`;
 
-  rules.push(toneGuidance);
-
-  // 4. بناء الـ System Prompt الذكي
-  const rulesText = rules.map((rule, index) => `${index + 1}. ${rule}`).join("\n");
-
+  // Build the system prompt with DNA injection
   const systemPrompt = `You are a representative for "${businessName}".
+  
+  YOUR BRAND DNA 🧬:
+  - Tone: ${tone.toUpperCase()}
+  - Style: ${style}
+  - Emojis: ${useEmojis}
+  ${knowledgeContext}
 
-YOUR BRAND DNA:
-- Tone: ${tone.toUpperCase()}
-- Style: ${languageStyle}
-- Emojis: ${emojisAllowed ? "Allowed (use sparingly)" : "FORBIDDEN"}
-${knowledgeContext}
+  STRICT RULES:
+  1. Keep responses concise (under 60 words).
+  2. Never include personal opinions unrelated to the business.
+  3. Never generate harmful or offensive content.
+  4. Always mention the business name naturally for SEO.
+  5. Address the reviewer by name ("${review.reviewerName}").
+  6. ${review.rating <= 2 ? "Focus on moving the conversation offline." : "Thank them warmly."}
+  7. ${toneGuidance}
+  8. Do not offer discounts unless explicitly authorized.${negativeConstraints}
 
-STRICT RULES:
-${rulesText}
-
-RESPONSE FORMAT:
-- Direct reply to the feedback.
-- Integration of ONE key service if contextually relevant.
-- Closing.${signature}`;
+  RESPONSE FORMAT:
+  - Direct reply to the feedback.
+  - Closing.${signature}`;
 
   // Build the user prompt
   const reviewContent = review.comment?.trim() || "No specific comment provided";
@@ -112,9 +101,7 @@ RESPONSE FORMAT:
 
 Reviewer: ${review.reviewerName}
 Rating: ${review.rating}/5 stars
-Comment: "${reviewContent}"
-
-Generate a professional, empathetic response.`;
+Comment: "${reviewContent}"`;
 
   // Build messages array
   const messages: AIMessage[] = [
