@@ -66,7 +66,7 @@ const navItems: NavItem[] = [
     icon: MessageSquare,
   },
   {
-    title: "Rank Tracker",
+    title: "SEO Rankings",
     href: "/dashboard/rank-tracker",
     icon: TrendingUp,
   },

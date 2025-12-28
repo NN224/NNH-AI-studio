@@ -1,9 +1,21 @@
 // app/(dashboard)/dashboard/rank-tracker/page.tsx
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
-import { getLocationsAction } from "@/app/actions/locations";
+import { getAllKeywordsAction } from "@/app/actions/seo-rankings";
+import { SEORankingsClient } from "./seo-rankings-client";
 
-export default async function RankTrackerPage() {
+export const metadata = {
+  title: "SEO Rankings | NNH AI Studio",
+  description: "Track your Google search rankings across all locations",
+};
+
+interface SEORankingsPageProps {
+  searchParams: Promise<{
+    location?: string;
+  }>;
+}
+
+export default async function SEORankingsPage({ searchParams }: SEORankingsPageProps) {
   const supabase = createClient();
   const {
     data: { user },
@@ -14,36 +26,34 @@ export default async function RankTrackerPage() {
     redirect("/login");
   }
 
-  // Fetch user's locations
-  const locationsResult = await getLocationsAction({});
+  // Get search params
+  const params = await searchParams;
+  const locationFilter = params.location;
 
-  if (!locationsResult.success || !locationsResult.data) {
+  // Fetch all keywords with stats
+  const result = await getAllKeywordsAction({
+    locationId: locationFilter,
+  });
+
+  if (!result.success || !result.data) {
     return (
-      <div className="container mx-auto p-6">
+      <div className="flex flex-col h-[calc(100vh-7rem)] items-center justify-center">
         <div className="text-center py-12">
-          <h1 className="text-2xl font-bold mb-2">Rank Tracker</h1>
+          <h1 className="text-2xl font-bold mb-2">SEO Rankings</h1>
           <p className="text-muted-foreground">
-            Failed to load locations. Please try again.
+            {result.error || "Failed to load rankings. Please try again."}
           </p>
         </div>
       </div>
     );
   }
 
-  const locations = locationsResult.data.locations || [];
-
-  // If no locations, redirect to locations page
-  if (locations.length === 0) {
-    redirect("/dashboard/locations");
-  }
-
-  // If only one location, redirect directly to its rank tracker
-  if (locations.length === 1) {
-    redirect(`/dashboard/locations/${locations[0].id}/rank-tracker`);
-  }
-
-  // If multiple locations, redirect to locations page with a note
-  // (or we could create a location selector here)
-  redirect("/dashboard/locations");
+  return (
+    <SEORankingsClient
+      initialKeywords={result.data.keywords}
+      initialStats={result.data.stats}
+      locations={result.data.locations}
+      initialLocationFilter={locationFilter}
+    />
+  );
 }
-
