@@ -125,12 +125,12 @@ export const syncOrchestrator = inngest.createFunction(
       
       if (scopeFilter === "reviews") {
         logger.info(`📝 Executing Reviews-Only Fan-out...`);
-        
+
         // 1. Fetch all locations for these accounts directly from DB
         const allLocationIds = await step.run("fetch-all-locations", async () => {
              const accountIds = userAccounts.map(a => a.id);
              if (accountIds.length === 0) return [];
-             
+
              return await db
                .select({ id: locations.id, accountId: locations.accountId })
                .from(locations)
@@ -151,8 +151,41 @@ export const syncOrchestrator = inngest.createFunction(
             );
              logger.info(`✅ Dispatched ${allLocationIds.length} review sync events.`);
         }
-        
+
         effectiveScope = "reviews"; // Mark as handled
+      }
+
+      // Media-only sync - dispatch media sync for all existing locations
+      if (scopeFilter === "media") {
+        logger.info(`📸 Executing Media-Only Fan-out...`);
+
+        // 1. Fetch all locations for these accounts directly from DB
+        const allLocationIds = await step.run("fetch-all-locations-for-media", async () => {
+             const accountIds = userAccounts.map(a => a.id);
+             if (accountIds.length === 0) return [];
+
+             return await db
+               .select({ id: locations.id, accountId: locations.accountId })
+               .from(locations)
+               .where(inArray(locations.accountId, accountIds));
+        });
+
+        // 2. Dispatch Media Sync Events directly
+        if (allLocationIds.length > 0) {
+            await step.sendEvent(
+              "fan-out-media-syncs",
+              allLocationIds.map((loc) => ({
+                name: "app/sync.location_media",
+                data: {
+                  locationId: loc.id,
+                  accountId: loc.accountId,
+                },
+              }))
+            );
+             logger.info(`✅ Dispatched ${allLocationIds.length} media sync events.`);
+        }
+
+        effectiveScope = "media"; // Mark as handled
       }
 
       // Default behavior: sync locations (which triggers review sync)

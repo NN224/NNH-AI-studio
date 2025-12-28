@@ -178,6 +178,8 @@ export const locations = pgTable("locations", {
   regularHours: jsonb("regular_hours"),
   specialHours: jsonb("special_hours"),
   description: text("description"),
+  logoUrl: text("logo_url"),
+  coverUrl: text("cover_url"),
   socialProfiles: jsonb("social_profiles"),
   serviceArea: jsonb("service_area"),
   settings: jsonb("settings").$type<LocationSettings>(),

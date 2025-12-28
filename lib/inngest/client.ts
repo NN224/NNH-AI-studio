@@ -44,7 +44,18 @@ const eventSchemas = new EventSchemas().fromRecord<{
     data: {
       userId: string; // Required: User/Profile ID to sync all accounts for
       manual: boolean; // Required: Whether this was manually triggered or automated
-      scopeFilter?: "locations" | "reviews"; // Optional: Limit sync to specific scope
+      scopeFilter?: "locations" | "reviews" | "media"; // Optional: Limit sync to specific scope
+    };
+  };
+
+  /**
+   * Location Media sync - Fetches and syncs media (photos/videos) for a single Location
+   * Part of the fan-out pattern from sync orchestrator
+   */
+  "app/sync.location_media": {
+    data: {
+      locationId: string; // Required: Specific Location ID to sync media for
+      accountId: string;  // Required: For rate limiting grouping
     };
   };
 }>();
@@ -81,7 +92,13 @@ export type InngestEvents = {
     data: {
       userId: string;
       manual: boolean;
-      scopeFilter?: "locations" | "reviews";
+      scopeFilter?: "locations" | "reviews" | "media";
+    };
+  };
+  "app/sync.location_media": {
+    data: {
+      locationId: string;
+      accountId: string;
     };
   };
 };

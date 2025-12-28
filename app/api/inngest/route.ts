@@ -5,6 +5,7 @@ import {
   cronScheduler,
   syncLocations,
   syncReviews,
+  syncLocationMedia,
   syncOrchestrator,
 } from "@/lib/inngest/functions";
 
@@ -69,5 +70,6 @@ export const { GET, POST, PUT } = serve({
     syncOrchestrator, // Entry point: User-level manual/programmatic orchestrator
     syncLocations, // Mid-level: Account location sync
     syncReviews, // Leaf-level: Location review sync
+    syncLocationMedia, // Leaf-level: Location media sync
   ],
 });

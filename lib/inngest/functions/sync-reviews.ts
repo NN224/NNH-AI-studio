@@ -1,5 +1,5 @@
 // lib/inngest/functions/sync-reviews.ts
-import { eq } from "drizzle-orm";
+import { eq, isNull, and, isNotNull } from "drizzle-orm";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
 import { googleAccounts, locations, reviews, profiles } from "@/lib/db/schema";
@@ -16,6 +16,7 @@ import {
   sendNegativeReviewNotification,
   sendThreeStarNotification,
 } from "../utils/notifications";
+import { generateEmbedding } from "@/lib/ai/tools";
 
 // Types for Google My Business API responses
 interface GoogleReview {
@@ -454,7 +455,73 @@ export const syncReviews = inngest.createFunction(
       throw error;
     }
 
-    // Step 6: Update location stats and reset syncing flag
+    // Step 6: AI Indexing Pipeline - Generate embeddings for new reviews
+    const embeddingResult = await step.run("generate-embeddings", async () => {
+      // Get reviews without embeddings (new or updated reviews)
+      const reviewsWithoutEmbeddings = await db
+        .select({
+          id: reviews.id,
+          comment: reviews.comment,
+          reviewerName: reviews.reviewerName,
+          starRating: reviews.starRating,
+        })
+        .from(reviews)
+        .where(
+          and(
+            eq(reviews.locationId, locationId),
+            isNull(reviews.embedding),
+            isNotNull(reviews.comment)
+          )
+        )
+        .limit(50); // Process max 50 at a time to avoid timeouts
+
+      if (reviewsWithoutEmbeddings.length === 0) {
+        return { processed: 0, skipped: 0 };
+      }
+
+      let processed = 0;
+      let skipped = 0;
+
+      for (const review of reviewsWithoutEmbeddings) {
+        try {
+          // Skip if no meaningful content
+          if (!review.comment || review.comment.trim().length < 3) {
+            skipped++;
+            continue;
+          }
+
+          // Create rich text for embedding (includes context)
+          const textToEmbed = `${review.starRating}-star review from ${review.reviewerName}: ${review.comment}`;
+
+          // Generate embedding using OpenAI
+          const embedding = await generateEmbedding(textToEmbed);
+
+          // Store embedding in database
+          await db
+            .update(reviews)
+            .set({
+              embedding: embedding,
+            })
+            .where(eq(reviews.id, review.id));
+
+          processed++;
+
+          // Small delay to avoid rate limiting OpenAI
+          if (processed % 10 === 0) {
+            await new Promise((resolve) => setTimeout(resolve, 200));
+          }
+        } catch (error) {
+          logger.error(`Failed to generate embedding for review ${review.id}: ${error}`);
+          skipped++;
+        }
+      }
+
+      logger.info(`Generated embeddings: ${processed} processed, ${skipped} skipped`);
+
+      return { processed, skipped };
+    });
+
+    // Step 7: Update location stats and reset syncing flag
     await step.run("update-location-stats", async () => {
       await db
         .update(locations)
@@ -467,17 +534,19 @@ export const syncReviews = inngest.createFunction(
         .where(eq(locations.id, locationId));
     });
 
-    // Step 7: Add small delay to avoid hammering the API
+    // Step 8: Add small delay to avoid hammering the API
     await step.sleep("rate-limit-cooldown", "1s");
 
     logger.info(
-      `Successfully synced ${syncResult.syncedCount} reviews for location ${locationId}`
+      `Successfully synced ${syncResult.syncedCount} reviews for location ${locationId}, generated ${embeddingResult.processed} embeddings`
     );
 
     return {
       success: true,
-      message: `Synced ${syncResult.syncedCount} review(s)`,
+      message: `Synced ${syncResult.syncedCount} review(s), indexed ${embeddingResult.processed} for AI search`,
       reviewsSynced: syncResult.syncedCount,
+      embeddingsGenerated: embeddingResult.processed,
+      embeddingsSkipped: embeddingResult.skipped,
       location: {
         id: location.id,
         name: location.locationName,

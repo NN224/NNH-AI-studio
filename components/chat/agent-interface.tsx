@@ -282,7 +282,7 @@ export function AgentInterface({
     [locationId, chatId]
   );
 
-  const { messages, setMessages, sendMessage, status, error } = useChat({
+  const { messages, setMessages, sendMessage, status, error: _chatError } = useChat({
     transport,
     onError: (err) => {
       console.error("Chat error:", err);
@@ -331,15 +331,13 @@ export function AgentInterface({
   }, [chatId, setMessages]);
 
   // Handler for approving a drafted reply
-  const handleApproveReply = useCallback((reviewId: string) => {
-    console.log("Reply approved for review:", reviewId);
+  const handleApproveReply = useCallback((_reviewId: string) => {
     toast.success("Reply approved");
     // TODO: Implement actual approval logic (e.g., API call to post the reply)
   }, []);
 
   // Handler for rejecting a drafted reply
-  const handleRejectReply = useCallback((reviewId: string) => {
-    console.log("Reply rejected for review:", reviewId);
+  const handleRejectReply = useCallback((_reviewId: string) => {
     toast.info("Reply rejected");
     // TODO: Implement actual rejection logic
   }, []);

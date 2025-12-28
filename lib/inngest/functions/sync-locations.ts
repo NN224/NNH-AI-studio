@@ -275,10 +275,9 @@ export const syncLocations = inngest.createFunction(
               let coverUrl: string | null = null;
               try {
                 // Build full resource name for media API
-                const fullResourceName = `${accountName}/${googleLocationId.replace('locations/', 'locations/')}`;
                 // If googleLocationId already has accounts prefix, use it directly
-                const mediaResourceName = googleLocationId.startsWith('accounts/') 
-                  ? googleLocationId 
+                const mediaResourceName = googleLocationId.startsWith('accounts/')
+                  ? googleLocationId
                   : `${accountName}/${googleLocationId}`;
                 
                 const media = await fetchLocationMedia(mediaResourceName, accessToken);
@@ -436,27 +435,37 @@ export const syncLocations = inngest.createFunction(
       };
     }
 
-    // Step 4: Fan-out - Dispatch review sync for each location
-    await step.sendEvent(
-      "fan-out-review-syncs",
-      syncedLocations.map((location) => ({
-        name: "app/sync.location_reviews",
+    // Step 4: Fan-out - Dispatch review AND media syncs in a single batch
+    // This is more efficient than two separate sendEvent calls
+    const childEvents = syncedLocations.flatMap((location) => [
+      {
+        name: "app/sync.location_reviews" as const,
         data: {
           locationId: location.id,
           accountId: accountId,
         },
-      }))
-    );
+      },
+      {
+        name: "app/sync.location_media" as const,
+        data: {
+          locationId: location.id,
+          accountId: accountId,
+        },
+      },
+    ]);
+
+    await step.sendEvent("fan-out-child-syncs", childEvents);
 
     logger.info(
-      `Successfully dispatched ${syncedLocations.length} review sync events for account ${accountId}`
+      `Successfully dispatched ${syncedLocations.length} review + ${syncedLocations.length} media sync events for account ${accountId}`
     );
 
     return {
       success: true,
-      message: `Synced ${syncedLocations.length} location(s) and dispatched review syncs`,
+      message: `Synced ${syncedLocations.length} location(s) and dispatched review + media syncs`,
       locationsSynced: syncedLocations.length,
       reviewEventsDispatched: syncedLocations.length,
+      mediaEventsDispatched: syncedLocations.length,
       account: {
         id: account.id,
         email: account.email,

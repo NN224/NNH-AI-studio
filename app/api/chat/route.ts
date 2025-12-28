@@ -522,7 +522,6 @@ export async function POST(req: Request) {
 
     // 10. Get available providers for fallback
     const providers = getAvailableProviders();
-    console.log(`[Chat API] Available providers: ${providers.map(p => p.name).join(", ") || "none"}`);
 
     if (providers.length === 0) {
       // No providers configured - return graceful fallback
@@ -542,7 +541,6 @@ export async function POST(req: Request) {
     const failedProviders: { name: string; error: string }[] = [];
 
     for (const provider of providers) {
-      console.log(`[Chat API] Trying provider: ${provider.name}`);
 
       try {
         // Build system prompt with Claude prompt caching support
@@ -598,11 +596,6 @@ export async function POST(req: Request) {
         }
 
         // Provider is working! Return the stream
-        console.log(`[Chat API] ✅ Using ${provider.name}, streaming response...`);
-        if (failedProviders.length > 0) {
-          console.log(`[Chat API] Success after ${failedProviders.length} failed attempt(s)`);
-        }
-
         return result.toUIMessageStreamResponse({
           headers: {
             "X-Chat-Id": chat.id,
@@ -617,10 +610,9 @@ export async function POST(req: Request) {
         failedProviders.push({ name: provider.name, error: errorMessage });
 
         if (shouldFallback(error)) {
-          console.log(`[Chat API] Trying next provider...`);
           continue;
         } else {
-          console.log(`[Chat API] ❌ Non-recoverable error, not trying fallback`);
+          console.warn(`[Chat API] Non-recoverable error, not trying fallback`);
           break;
         }
       }

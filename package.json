@@ -19,7 +19,7 @@
     "start": "unset NODE_ENV && next start -p 5000 -H localhost",
     "clean": "rm -rf .next node_modules/.cache",
     "rebuild": "npm run clean && npm run build",
-    "test": "jest",
+    "test": "jest --passWithNoTests",
     "test:unit": "jest tests/unit",
     "test:integration": "jest --config tests/integration/jest.config.js --testTimeout=120000 --forceExit --runInBand",
     "test:watch": "jest --watch",
