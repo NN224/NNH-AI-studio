@@ -353,9 +353,11 @@ export function ReviewsClient({
           onOpenChange={setAiReplyDialogOpen}
           review={selectedReview}
           locationName={
-            locations.find((loc) => loc.id === selectedLocation)?.name ||
+            locations.find((loc) => loc.id === selectedReview.locationId)?.name ||
+            initialReviews.find((r) => r.locationId === selectedReview.locationId)?.locationName ||
             "Your Business"
           }
+          locationId={selectedReview.locationId} // 👈 لا تنسَ تمرير هذا وإلا سينهار التطبيق
           onSuccess={handleReplySuccess}
         />
       )}
@@ -370,6 +372,7 @@ export function ReviewsClient({
                   key={review.id}
                   review={{
                     id: review.id,
+                    locationId: review.locationId, // 👈 إضافة locationId إلى review object
                     reviewerName: review.reviewerName,
                     reviewerPhotoUrl: review.reviewerPhotoUrl,
                     starRating: review.starRating,
@@ -381,14 +384,14 @@ export function ReviewsClient({
                   locationName={review.locationName}
                   onGenerateAIReply={() => handleGenerateAIReply({
                     id: review.id,
-                    locationId: review.locationId, // ✅ إضافة locationId
+                    locationId: review.locationId,
                     reviewerName: review.reviewerName,
                     starRating: review.starRating,
                     comment: review.comment,
                   })}
                   onWriteReply={() => handleWriteReply({
                     id: review.id,
-                    locationId: review.locationId, // ✅ إضافة locationId
+                    locationId: review.locationId,
                     reviewerName: review.reviewerName,
                     starRating: review.starRating,
                     comment: review.comment,

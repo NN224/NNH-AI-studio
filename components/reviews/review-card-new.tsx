@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 interface ReviewCardNewProps {
   review: {
     id: string;
+    locationId: string; // 👈 1. هذا الحقل ضروري جداً الآن
     reviewerName: string;
     reviewerPhotoUrl: string | null;
     starRating: number;

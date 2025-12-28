@@ -26,12 +26,12 @@ interface AIReplyDialogProps {
   onOpenChange: (open: boolean) => void;
   review: {
     id: string;
-    locationId: string; // ✅ إضافة locationId
     reviewerName: string;
     starRating: number;
     comment: string | null;
   };
   locationName: string;
+  locationId: string; // 👈 1. أضف هذا الحقل إجبارياً
   onSuccess?: () => void;
 }
 
@@ -40,6 +40,7 @@ export function AIReplyDialog({
   onOpenChange,
   review,
   locationName,
+  locationId, // 👈 2. استقبله هنا
   onSuccess,
 }: AIReplyDialogProps) {
   const [replyText, setReplyText] = useState("");
@@ -90,7 +91,7 @@ export function AIReplyDialog({
 
   const handleGenerateAI = async () => {
     await executeGenerate({
-      locationId: review.locationId, // ✅ إضافة locationId
+      locationId: locationId, // 👈 3. مرره للسيرفر (بدونه لن يعمل الـ DNA)
       reviewerName: review.reviewerName,
       comment: review.comment,
       rating: review.starRating,
