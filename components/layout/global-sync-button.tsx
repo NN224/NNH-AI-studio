@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { RefreshCw, MapPin, MessageSquare, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { triggerGlobalSync, triggerSmartSync } from "@/app/actions/sync";
+import { triggerGlobalSync } from "@/app/actions/sync-enhanced";
+import { triggerSmartSync } from "@/app/actions/sync"; // TODO: Migrate to sync-enhanced
 import { useServerAction } from "@/hooks/use-server-action";
 import {
   Tooltip,

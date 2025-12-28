@@ -1,8 +1,8 @@
 // lib/inngest/functions/sync-orchestrator.ts
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
-import { googleAccounts } from "@/lib/db/schema";
+import { googleAccounts, locations } from "@/lib/db/schema";
 
 /**
  * Sync Orchestrator - Global User-Level Sync
@@ -124,18 +124,35 @@ export const syncOrchestrator = inngest.createFunction(
       let effectiveScope = scopeFilter;
       
       if (scopeFilter === "reviews") {
-        // For reviews-only sync, we need to fetch all locations first
-        // Then dispatch review sync for each location
-        logger.info(
-          `📝 Reviews-only sync requested. Fetching locations for review sync...`
-        );
+        logger.info(`📝 Executing Reviews-Only Fan-out...`);
         
-        // TODO: Implement reviews-only sync by fetching all locations
-        // and dispatching review sync events directly
-        logger.warn(
-          `Reviews-only sync not fully implemented yet. Falling back to full sync.`
-        );
-        effectiveScope = undefined; // Fall back to full sync
+        // 1. Fetch all locations for these accounts directly from DB
+        const allLocationIds = await step.run("fetch-all-locations", async () => {
+             const accountIds = userAccounts.map(a => a.id);
+             if (accountIds.length === 0) return [];
+             
+             return await db
+               .select({ id: locations.id, accountId: locations.accountId })
+               .from(locations)
+               .where(inArray(locations.accountId, accountIds));
+        });
+
+        // 2. Dispatch Review Sync Events directly
+        if (allLocationIds.length > 0) {
+            await step.sendEvent(
+              "fan-out-review-syncs",
+              allLocationIds.map((loc) => ({
+                name: "app/sync.location_reviews",
+                data: {
+                  locationId: loc.id,
+                  accountId: loc.accountId,
+                },
+              }))
+            );
+             logger.info(`✅ Dispatched ${allLocationIds.length} review sync events.`);
+        }
+        
+        effectiveScope = "reviews"; // Mark as handled
       }
 
       // Default behavior: sync locations (which triggers review sync)
