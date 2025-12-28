@@ -198,7 +198,7 @@ Return ONLY the description text, nothing else.`;
       try {
         const text = await generateAIResponse(systemPrompt, userPrompt, "smart");
         return { description: text.slice(0, 750) };
-      } catch (aiError) {
+      } catch {
         console.warn("[AI Description] AI failed, using fallback template");
         return {
           description: GRACEFUL_FALLBACK_RESPONSES.description(

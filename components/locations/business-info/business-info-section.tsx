@@ -33,7 +33,7 @@ interface BusinessInfoSectionProps {
 }
 
 export function BusinessInfoSection({
-  id,
+  id: _id,
   title,
   icon,
   items,

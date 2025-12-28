@@ -24,7 +24,7 @@ const fadeInUp = {
   visible: { opacity: 1, y: 0 },
 };
 
-const staggerContainer = {
+  const _staggerContainer = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
@@ -37,7 +37,7 @@ const staggerContainer = {
 
 export function HeroSection() {
   const router = useRouter();
-  const [scanUrl, setScanUrl] = useState("");
+  const [scanUrl, _setScanUrl] = useState("");
 
   const handleScan = (e: FormEvent) => {
     e.preventDefault();

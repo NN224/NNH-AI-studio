@@ -2,11 +2,11 @@
 
 import { useState, useMemo, useCallback } from "react";
 import { motion } from "framer-motion";
-import { Search, MapPin, List, Map as MapIcon, Star, MessageSquare, Phone, Globe, Clock, ExternalLink, ChevronRight, Info, CheckCircle2, AlertCircle } from "lucide-react";
+import { Search, MapPin, List, Map as MapIcon, Star, MessageSquare, Phone, Globe, Clock, ChevronRight, Info, CheckCircle2, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { LocationCard, type LocationData } from "./location-card";
+import { LocationCard, type LocationData, type ServiceArea } from "./location-card";
 import { LocationsMap } from "./locations-map";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { calculateProfileStrength } from "@/lib/seo/profile-score";
@@ -24,8 +24,17 @@ interface LocationsSplitViewProps {
   onSearchChange: (query: string) => void;
 }
 
+interface RegularHours {
+  periods?: Array<{
+    openDay: string;
+    closeDay: string;
+    openTime?: { hours?: number; minutes?: number };
+    closeTime?: { hours?: number; minutes?: number };
+  }> | null;
+}
+
 // Get Open/Closed status
-function getOpenStatus(regularHours: any): { isOpen: boolean; text: string } | null {
+function getOpenStatus(regularHours: RegularHours | null | undefined): { isOpen: boolean; text: string } | null {
   if (!regularHours?.periods?.length) return null;
 
   const now = new Date();
@@ -33,7 +42,7 @@ function getOpenStatus(regularHours: any): { isOpen: boolean; text: string } | n
   const today = days[now.getDay()];
   const currentMinutes = now.getHours() * 60 + now.getMinutes();
 
-  const todayPeriods = regularHours.periods.filter((p: any) => p.openDay === today);
+  const todayPeriods = regularHours.periods.filter((p) => p.openDay === today);
   if (todayPeriods.length === 0) return { isOpen: false, text: "Closed today" };
 
   for (const period of todayPeriods) {
@@ -58,13 +67,18 @@ function getOpenStatus(regularHours: any): { isOpen: boolean; text: string } | n
   return { isOpen: false, text: "Closed" };
 }
 
-function formatAddress(address: any, serviceArea?: any): string {
+interface Address {
+  addressLines?: string[] | null;
+  locality?: string | null;
+}
+
+function formatAddress(address: Address | null | undefined, serviceArea?: ServiceArea): string {
   // Service Area Business (no physical address)
   if (serviceArea && !address) {
     if (serviceArea.businessType === "CUSTOMER_LOCATION_ONLY") {
       const places = serviceArea.places?.placeInfos;
       if (places?.length) {
-        return `Serves: ${places.map((p: any) => p.placeName).join(", ")}`;
+        return `Serves: ${places.map((p) => p.placeName).join(", ")}`;
       }
       return "Service Area Business";
     }
@@ -80,7 +94,7 @@ function formatAddress(address: any, serviceArea?: any): string {
 // Expanded Location Card for Split View
 function LocationDetailCard({ location }: { location: LocationData }) {
   const rating = location.averageRating ? parseFloat(location.averageRating) : 0;
-  const profileScore = calculateProfileStrength(location as any);
+  const profileScore = calculateProfileStrength(location);
   const openStatus = getOpenStatus(location.regularHours);
 
   const getScoreColor = (score: number) => {
@@ -175,7 +189,7 @@ function LocationDetailCard({ location }: { location: LocationData }) {
           {/* Address */}
           <div className="flex items-start gap-2 mb-3 text-zinc-400">
             <MapPin className="h-4 w-4 flex-shrink-0 mt-0.5" />
-            <span className="text-sm line-clamp-2">{formatAddress(location.address, (location as any).serviceArea)}</span>
+            <span className="text-sm line-clamp-2">{formatAddress(location.address, (location as LocationData & { serviceArea?: ServiceArea }).serviceArea)}</span>
           </div>
 
           {/* Open Status */}
@@ -325,8 +339,8 @@ export function LocationsSplitView({
     setHoveredLocationId(locationId);
   }, []);
 
-  const showCards = viewMode === "split" || viewMode === "list";
-  const showMap = viewMode === "split" || viewMode === "map";
+  const _showCards = viewMode === "split" || viewMode === "list";
+  const _showMap = viewMode === "split" || viewMode === "map";
 
   // For split view, get the first location to show detailed card
   const selectedLocation = filteredLocations.find(l => l.id === selectedLocationId) || filteredLocations[0];

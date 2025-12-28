@@ -16,7 +16,7 @@ interface NegativeReviewNotificationData {
  * For now, this logs the notification and can be extended later
  */
 export async function sendNegativeReviewNotification(
-  data: NegativeReviewNotificationData
+  _data: NegativeReviewNotificationData
 ): Promise<{ success: boolean; error?: string }> {
   try {
     // Check if email service is configured
@@ -67,7 +67,7 @@ export async function sendNegativeReviewNotification(
  * Send notification for 3-star reviews (if notify is enabled)
  */
 export async function sendThreeStarNotification(
-  data: Omit<NegativeReviewNotificationData, "userEmail">
+  _data: Omit<NegativeReviewNotificationData, "userEmail">
 ): Promise<{ success: boolean; error?: string }> {
   try {
     // TODO: Implement actual notification system

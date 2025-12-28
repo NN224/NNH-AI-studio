@@ -3,7 +3,6 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { Check, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Progress } from "@/components/ui/progress";
 
 interface TabSwitcherProps {
   activeTab: "signin" | "signup";

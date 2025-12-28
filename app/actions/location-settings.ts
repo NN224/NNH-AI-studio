@@ -377,7 +377,7 @@ export async function toggleAutoReplyAction(
   enabled: boolean
 ) {
   try {
-    const result = await toggleAutoReply({ locationId, enabled });
+    await toggleAutoReply({ locationId, enabled });
     return {
       success: true,
     };

@@ -60,10 +60,8 @@ export async function POST(request: NextRequest) {
     // Fetch all categories from Google v1 API (no filter, get all)
     const allCategories: Category[] = [];
     let pageToken: string | undefined;
-    let pageCount = 0;
 
     do {
-      pageCount++;
       const url = new URL("https://mybusinessbusinessinformation.googleapis.com/v1/categories");
       url.searchParams.set("regionCode", regionCode);
       url.searchParams.set("languageCode", languageCode);
@@ -91,12 +89,9 @@ export async function POST(request: NextRequest) {
       }));
       
       allCategories.push(...pageCategories);
-      console.log(`📦 Page ${pageCount}: +${pageCategories.length} categories (Total: ${allCategories.length})`);
       
       pageToken = data.nextPageToken;
     } while (pageToken);
-
-    console.log(`Fetched ${allCategories.length} categories for ${regionCode}/${languageCode}`);
 
     // Upsert to database in batches
     const batchSize = 100;

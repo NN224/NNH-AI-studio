@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
-import { ArrowRight, Shield, Zap, BarChart3, Loader2, Check, MapPin, Star, ImageIcon, Users } from 'lucide-react';
+import { ArrowRight, Shield, Zap, BarChart3, Loader2, Check, MapPin, Star, ImageIcon } from 'lucide-react';
 import { createClient as createBrowserSupabaseClient } from '@/lib/supabase/client';
 import { completeOnboardingAction, signInWithGoogleAction } from '@/app/actions/auth';
 import { triggerGlobalSync, checkSyncStatus } from '@/app/actions/sync-enhanced';

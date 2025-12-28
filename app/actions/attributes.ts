@@ -5,6 +5,8 @@ import { z } from "zod";
 import { googleAccounts, locations } from "@/lib/db/schema";
 import { getOAuth2Client } from "@/lib/google/auth";
 import { createSafeAction } from "@/lib/safe-action";
+import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type * as schema from "@/lib/db/schema";
 
 // ============================================
 // TYPES
@@ -48,7 +50,7 @@ export interface AttributeGroup {
 // ============================================
 
 async function getValidAccessToken(
-  db: any,
+  db: PostgresJsDatabase<typeof schema>,
   account: {
     id: string;
     accessToken: string;
@@ -184,17 +186,17 @@ export const getAvailableAttributesAction = createSafeAction(
         };
       });
 
-      const duration = Date.now() - startTime;
+      const _duration = Date.now() - startTime;
 
       return { attributes };
     } catch (error) {
-      const duration = Date.now() - startTime;
+      const _duration = Date.now() - startTime;
       console.error("❌ [Get Available Attributes] Failed", {
         userId: ctx.user.id,
         categoryId,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
-        duration: `${duration}ms`,
+        duration: `${_duration}ms`,
         requestId: ctx.requestId,
       });
       throw error;
@@ -291,18 +293,18 @@ export const getLocationAttributesAction = createSafeAction(
       const data = (await response.json()) as GoogleLocationAttributesResponse;
       const attributes: LocationAttribute[] = data.attributes || [];
 
-      const duration = Date.now() - startTime;
+      const _duration = Date.now() - startTime;
 
 
       return { attributes };
     } catch (error) {
-      const duration = Date.now() - startTime;
+      const _duration = Date.now() - startTime;
       console.error("❌ [Get Location Attributes] Failed", {
         userId: ctx.user.id,
         locationId: input.locationId,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
-        duration: `${duration}ms`,
+        duration: `${_duration}ms`,
         requestId: ctx.requestId,
       });
       throw error;

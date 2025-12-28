@@ -1,7 +1,7 @@
 // components/agent/agent-interface.tsx
 "use client";
 
-import { useChat } from "@ai-sdk/react";
+import { useChat, type UIMessage } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { useEffect, useRef, useState } from "react";
 import { Send, Loader2, Bot, User, Check, Edit2 } from "lucide-react";
@@ -57,7 +57,6 @@ export function AgentInterface({
     sendMessage,
     status,
     error,
-    setMessages,
   } = useChat({
     transport,
     onError: (error: Error) => {
@@ -112,7 +111,7 @@ export function AgentInterface({
           </div>
         )}
 
-        {messages.map((message: any) => {
+        {messages.map((message: UIMessage) => {
           // Skip system messages in UI
           if (message.role === "system") return null;
 
@@ -151,20 +150,28 @@ export function AgentInterface({
                 >
                   <CardContent className="p-0">
                     <div className="whitespace-pre-wrap text-sm">
-                      {message.content}
+                      {message.parts
+                        .filter((part) => part.type === "text")
+                        .map((part) => (part.type === "text" ? part.text : ""))
+                        .join("")}
                     </div>
                   </CardContent>
                 </Card>
 
                 {/* Tool Invocations - Generative UI */}
-                {message.toolInvocations &&
-                  message.toolInvocations.length > 0 && (
+                {message.parts
+                  .filter((part) => part.type.startsWith("tool-") || part.type === "dynamic-tool")
+                  .length > 0 && (
                     <div className="space-y-2 mt-2 w-full">
-                        {message.toolInvocations.map((toolInvocation: any) => {
+                        {message.parts
+                          .filter((part) => part.type.startsWith("tool-") || part.type === "dynamic-tool")
+                          .map((toolPart) => {
+                            const toolInvocation = toolPart.type === "dynamic-tool" ? toolPart : null;
+                            if (!toolInvocation) return null;
                         const { toolName, toolCallId, state } = toolInvocation;
 
                         // Show loading state
-                        if (state === "call" || state === "partial-call") {
+                        if (state === "input-streaming" || state === "input-available" || state === "approval-requested") {
                           return (
                             <Card
                               key={toolCallId}
@@ -186,8 +193,8 @@ export function AgentInterface({
                         }
 
                         // Show result - Draft Reply Tool
-                        if (state === "result" && toolName === "draft_reply") {
-                          const result = toolInvocation.result as {
+                        if (state === "output-available" && "output" in toolPart && toolName === "draft_reply") {
+                          const result = toolPart.output as {
                             reviewId: string;
                             draftText: string;
                             rationale: string;
@@ -296,7 +303,7 @@ export function AgentInterface({
  * Shows the draft text and provides "Approve & Send" and "Edit" buttons.
  */
 function ReviewReplyApprovalCard({
-  reviewId,
+  reviewId: _reviewId,
   draftText,
   rationale,
 }: {

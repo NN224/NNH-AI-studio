@@ -16,7 +16,6 @@ import Link from "next/link";
 import { loginAction, signupAction } from "@/app/actions/auth";
 import { useServerAction } from "@/hooks/use-server-action";
 import { TabSwitcher, PasswordStrength, SuccessOverlay, LoadingButton } from "./auth-components";
-import { cn } from "@/lib/utils";
 
 // Schemas
 const loginSchema = z.object({

@@ -9,13 +9,11 @@ import {
   Globe,
   Clock,
   FileText,
-  Loader2,
   ExternalLink,
   AlertCircle,
   Camera,
   Share2,
   Settings2,
-  RefreshCw,
   CheckCircle2,
   Image as ImageIcon,
   Sparkles,
@@ -23,7 +21,6 @@ import {
   AlertOctagon,
   ClipboardList,
   Link as LinkIcon,
-  Globe2,
   Eye,
   Facebook,
   Instagram,
@@ -177,7 +174,7 @@ export default function BusinessInfoPage() {
     }
   );
 
-  const { execute: executeSync, isPending: isSyncing } = useServerAction(
+  const { execute: executeSync } = useServerAction(
     syncLocationToGoogle,
     {
       successMessage: "Synced to Google! Changes may take a few minutes to appear.",
@@ -194,7 +191,7 @@ export default function BusinessInfoPage() {
         const data = await response.json();
         setLocation(data);
         setLastSyncTime("15m ago"); // TODO: get from actual sync time
-      } catch (error) {
+      } catch {
         toast.error("Failed to load location data");
         router.push("/dashboard/locations");
       } finally {
@@ -373,11 +370,10 @@ export default function BusinessInfoPage() {
 
     for (const day of dayOrder) {
       const period = location.regularHours.periods.find(p => p.openDay === day);
-      const hours = period
-        ? `${formatTime(period.openTime)} - ${formatTime(period.closeTime)}`
-        : "Closed";
+      const openTime = period ? formatTime(period.openTime) : "";
+      const closeTime = period ? formatTime(period.closeTime) : "";
 
-      if (currentGroup && currentGroup.open === (period ? formatTime(period.openTime) : "") && currentGroup.close === (period ? formatTime(period.closeTime) : "")) {
+      if (currentGroup && currentGroup.open === openTime && currentGroup.close === closeTime) {
         currentGroup.days.push(day);
       } else {
         if (currentGroup) {
@@ -391,8 +387,8 @@ export default function BusinessInfoPage() {
         }
         currentGroup = {
           days: [day],
-          open: period ? formatTime(period.openTime) : "",
-          close: period ? formatTime(period.closeTime) : "",
+          open: openTime,
+          close: closeTime,
         };
       }
     }
@@ -1053,7 +1049,7 @@ export default function BusinessInfoPage() {
 
                   const profiles = location.socialProfiles as Record<string, string | null> | null;
 
-                  return platforms.map(({ key, name, Icon, color, domain }) => {
+                  return platforms.map(({ key, name, Icon, color }) => {
                     const url = profiles?.[key];
                     const hasProfile = !!url;
 

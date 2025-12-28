@@ -29,7 +29,7 @@ const vector = customType<{
 // --- Helpers for Supabase RLS ---
 // تعريف المتغيرات المساعدة يدوياً لأنها غير موجودة في المكتبة
 const authenticatedRole = "authenticated";
-const authUid = sql`auth.uid()`;
+const _authUid = sql`auth.uid()`;
 
 // 0. Google Categories - الكاتيجوريز من Google (cached)
 export const googleCategories = pgTable("google_categories", {

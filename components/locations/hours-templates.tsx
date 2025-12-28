@@ -25,7 +25,7 @@ interface HoursTemplate {
 // Days of the week
 const ALL_DAYS = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
 const WEEKDAYS = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"];
-const WEEKEND = ["SATURDAY", "SUNDAY"];
+const _WEEKEND = ["SATURDAY", "SUNDAY"];
 
 // Helper to create periods for multiple days
 function createPeriods(

@@ -448,7 +448,7 @@ export async function fetchLocationMedia(
     let coverUrl: string | null = null;
     let fallbackUrl: string | null = null;
 
-    mediaItems.forEach((item, index) => {
+    mediaItems.forEach((item) => {
       const category = item.locationAssociation?.category;
       const url = item.googleUrl || item.thumbnailUrl;
 

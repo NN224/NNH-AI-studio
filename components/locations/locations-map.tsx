@@ -55,7 +55,7 @@ const darkMapStyles: google.maps.MapTypeStyle[] = [
 
 // Store map instance outside component to persist
 let mapInstance: google.maps.Map | null = null;
-let markersMap: Map<string, google.maps.Marker> = new Map();
+const markersMap: Map<string, google.maps.Marker> = new Map();
 
 export function LocationsMap({ 
   locations, 

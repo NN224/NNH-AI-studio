@@ -3,8 +3,7 @@
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
 import { generateReviewReply } from "@/lib/ai/generate-reply";
-import { db } from "@/lib/db"; // تأكد من وجود هذا الاستيراد
-import { locations } from "@/lib/db/schema"; // تأكد من وجود هذا الاستيراد
+import { locations } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 
 const generateReplySchema = z.object({
@@ -18,7 +17,7 @@ const generateReplySchema = z.object({
 export const generateAIResponse = createSafeAction(
   generateReplySchema,
   async (input, ctx) => {
-    const { user } = ctx;
+    const { user, db } = ctx;
 
     try {
       // 1. جلب إعدادات الـ DNA من قاعدة البيانات 🧬

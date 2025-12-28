@@ -259,7 +259,7 @@ const syncLocationsAction = createSafeAction(
     const accounts = (accountsResponse.data.accounts || []) as GoogleAccount[];
 
       if (accounts.length === 0) {
-        const duration = Date.now() - startTime;
+        const _duration = Date.now() - startTime;
 
         return {
           success: true,
@@ -405,19 +405,19 @@ const syncLocationsAction = createSafeAction(
     // 8. Revalidate the locations page
     revalidatePath("/dashboard/locations");
 
-    const duration = Date.now() - startTime;
+    const _duration = Date.now() - startTime;
 
     return {
       success: true,
       syncedCount,
     };
     } catch (error) {
-      const duration = Date.now() - startTime;
+      const _duration = Date.now() - startTime;
       console.error("❌ [Sync Locations] Failed", {
         userId: user.id,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
-        duration: `${duration}ms`,
+        duration: `${_duration}ms`,
         requestId,
       });
       throw error;
@@ -449,7 +449,7 @@ export const getLocationsAction = createSafeAction(
 
       // If no Google account, return empty array (not an error - user just needs to connect)
       if (googleAccount.length === 0) {
-        const duration = Date.now() - startTime;
+        const _duration = Date.now() - startTime;
 
         return { 
           locations: [], 
@@ -489,7 +489,7 @@ export const getLocationsAction = createSafeAction(
         } | null,
       }));
 
-      const duration = Date.now() - startTime;
+      const _duration = Date.now() - startTime;
 
       return { 
         locations: typedLocations, 
@@ -497,12 +497,12 @@ export const getLocationsAction = createSafeAction(
         needsSync: typedLocations.length === 0 && account.status === "connected",
       };
     } catch (error) {
-      const duration = Date.now() - startTime;
+      const _duration = Date.now() - startTime;
       console.error("❌ [Get Locations] Failed", {
         userId: user.id,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
-        duration: `${duration}ms`,
+        duration: `${_duration}ms`,
         requestId,
       });
       throw new Error("Failed to fetch locations");
@@ -536,7 +536,7 @@ export const getOrSyncLocationsAction = createSafeAction(
         .where(eq(googleAccounts.profileId, user.id));
 
       if (googleUserAccounts.length === 0) {
-        const duration = Date.now() - startTime;
+        const _duration = Date.now() - startTime;
 
         return { 
           locations: [], 
@@ -668,7 +668,7 @@ export const getOrSyncLocationsAction = createSafeAction(
         pendingReviewsCount: pendingMap.get(loc.id) ?? 0,
       }));
 
-      const duration = Date.now() - startTime;
+      const _duration = Date.now() - startTime;
 
       // Determine hasGoogleAccount based on any connected accounts
       const hasConnected = googleUserAccounts.some(a => a.status === "connected");
@@ -678,12 +678,12 @@ export const getOrSyncLocationsAction = createSafeAction(
         hasGoogleAccount: hasConnected,
       };
     } catch (error) {
-      const duration = Date.now() - startTime;
+      const _duration = Date.now() - startTime;
       console.error("❌ [Get Or Sync Locations] Failed", {
         userId: user.id,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
-        duration: `${duration}ms`,
+        duration: `${_duration}ms`,
         requestId,
       });
       throw new Error("Failed to fetch locations");
@@ -829,7 +829,7 @@ export const updateLocation = createSafeAction(
       revalidatePath(`/dashboard/locations/${input.locationId}`);
       revalidatePath("/dashboard");
 
-      const duration = Date.now() - startTime;
+      const _duration = Date.now() - startTime;
 
       return {
         success: true,
@@ -1076,7 +1076,7 @@ export const syncLocationToGoogle = createSafeAction(
       revalidatePath("/dashboard/locations");
       revalidatePath(`/dashboard/locations/${input.locationId}`);
 
-      const duration = Date.now() - startTime;
+      const _duration = Date.now() - startTime;
 
       return {
         success: true,

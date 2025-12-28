@@ -67,13 +67,20 @@ interface LocationCardProps {
   index: number;
 }
 
-function formatAddress(address: Address | null, serviceArea?: any): string {
+export interface ServiceArea {
+  businessType?: string;
+  places?: {
+    placeInfos?: Array<{ placeName: string }>;
+  };
+}
+
+function formatAddress(address: Address | null, serviceArea?: ServiceArea): string {
   // Service Area Business (no physical address)
   if (serviceArea && !address) {
     if (serviceArea.businessType === "CUSTOMER_LOCATION_ONLY") {
       const places = serviceArea.places?.placeInfos;
       if (places?.length) {
-        const names = places.slice(0, 2).map((p: any) => p.placeName).join(", ");
+        const names = places.slice(0, 2).map((p) => p.placeName).join(", ");
         return places.length > 2 ? `${names} +${places.length - 2}` : names;
       }
       return "Service Area";

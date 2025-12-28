@@ -44,7 +44,7 @@ export function ReviewFilters({
       {/* Tabs and Auto-Reply Toggle */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         {/* Tabs */}
-        <Tabs value={activeTab} onValueChange={(value) => onTabChange(value as any)}>
+        <Tabs value={activeTab} onValueChange={(value) => onTabChange(value as "all" | "pending" | "replied" | "negative")}>
           <TabsList className="grid w-full grid-cols-4 lg:w-auto">
             <TabsTrigger value="all" className="gap-2">
               All

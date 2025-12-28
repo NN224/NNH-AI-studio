@@ -41,7 +41,7 @@ const toneOptions: { value: Tone; label: string; emoji: string; description: str
 
 export function AIDescriptionGenerator({
   locationId,
-  currentDescription,
+  currentDescription: _currentDescription,
   onApply,
   disabled,
 }: AIDescriptionGeneratorProps) {

@@ -61,7 +61,7 @@ export function AIReplyDialog({
         toast.success("AI reply generated! You can edit it before sending.");
       }
     },
-    onError: (error) => {
+    onError: () => {
       toast.error("Failed to generate AI reply");
     },
   });

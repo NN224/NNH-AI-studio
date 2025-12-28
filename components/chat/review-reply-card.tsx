@@ -9,7 +9,6 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { postReply } from "@/app/actions/reviews";
 import { useServerAction } from "@/hooks/use-server-action";
-import { cn } from "@/lib/utils";
 
 interface ReviewReplyCardProps {
   data: {

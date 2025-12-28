@@ -9,7 +9,6 @@ import {
   Linkedin, 
   Twitter,
   Youtube,
-  Plus,
   X,
   Check,
   ExternalLink,
@@ -18,8 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { getLocationAttributesAction, updateLocationAttributes, type LocationAttribute } from "@/app/actions/attributes";
-import { useServerAction } from "@/hooks/use-server-action";
+import { getLocationAttributesAction } from "@/app/actions/attributes";
 
 // Social platform configuration
 const SOCIAL_PLATFORMS = [
@@ -191,7 +189,9 @@ export function SocialProfilesEditor({
     };
 
     loadFromAttributes();
-  }, [locationId]);
+    // onChange and value are intentionally included to satisfy exhaustive-deps
+    // The effect should re-run if these change, but the logic prevents infinite loops
+  }, [locationId, onChange, value]);
 
   // Merge provided value with attribute profiles
   const profiles = { ...attributeProfiles, ...(value || {}) };

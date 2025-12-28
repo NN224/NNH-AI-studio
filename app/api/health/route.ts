@@ -149,7 +149,7 @@ async function checkInngest(): Promise<ServiceHealth> {
       status: "operational",
       responseTime: Date.now() - start,
     };
-  } catch (error) {
+  } catch {
     return {
       name: "Background Jobs",
       status: "degraded",
@@ -218,7 +218,7 @@ export async function GET() {
       avgResponseTime,
       services,
     });
-  } catch (error) {
+  } catch {
     return NextResponse.json(
       {
         status: "down",

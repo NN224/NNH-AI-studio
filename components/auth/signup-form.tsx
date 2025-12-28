@@ -3,7 +3,6 @@
 // This component now redirects to LoginForm with signup tab active
 // The actual signup form is integrated into LoginForm for better UX
 
-import { useEffect } from "react";
 import { LoginForm } from "./login-form";
 
 export function SignupForm() {

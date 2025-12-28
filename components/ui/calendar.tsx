@@ -26,7 +26,7 @@ export function Calendar({
         value={selected instanceof Date ? selected.toISOString().split('T')[0] : ''}
         onChange={(e) => {
           const date = e.target.value ? new Date(e.target.value) : undefined;
-          onSelect?.(date as any);
+          onSelect?.(date ?? undefined);
         }}
         className="w-full px-3 py-2 border rounded-md"
       />

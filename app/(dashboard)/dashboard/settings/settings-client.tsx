@@ -303,7 +303,7 @@ export function SettingsClient() {
       setPasswords({ current: "", new: "", confirm: "" });
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
-    } catch (error) {
+    } catch {
       setPasswordError("Failed to update password. Please try again.");
     } finally {
       setIsUpdatingPassword(false);

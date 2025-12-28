@@ -62,7 +62,7 @@ interface BrandDNAEditorProps {
 }
 
 export function BrandDNAEditor({ locationId, initialSettings }: BrandDNAEditorProps) {
-  const [tagInput, setTagInput] = useState("");
+  const [_tagInput, setTagInput] = useState("");
   
   // Default Values
   const defaultValues: FormValues = {
@@ -152,7 +152,7 @@ export function BrandDNAEditor({ locationId, initialSettings }: BrandDNAEditorPr
         "knowledge",
         {
           ...currentKnowledge,
-          [field]: currentTags.filter((_: any, i: number) => i !== index),
+          [field]: currentTags.filter((_, i: number) => i !== index),
         },
         { shouldDirty: true }
       );
@@ -163,7 +163,7 @@ export function BrandDNAEditor({ locationId, initialSettings }: BrandDNAEditorPr
         "rules",
         {
           ...currentRules,
-          neverMention: currentTags.filter((_: any, i: number) => i !== index),
+          neverMention: currentTags.filter((_, i: number) => i !== index),
         },
         { shouldDirty: true }
       );

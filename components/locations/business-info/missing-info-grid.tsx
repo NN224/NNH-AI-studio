@@ -12,9 +12,8 @@ import {
   ChevronRight,
   Plus,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
-interface MissingItem {
+interface _MissingItem {
   id: string;
   field: string;
   weight: number;

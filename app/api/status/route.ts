@@ -216,7 +216,7 @@ export async function GET() {
       },
       monitors,
     });
-  } catch (error) {
+  } catch {
     // Return default data on any error
     return NextResponse.json({
       status: "operational",

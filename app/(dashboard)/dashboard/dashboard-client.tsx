@@ -129,7 +129,7 @@ function StatCard({
 export function DashboardClient({
   stats,
   ratingDistribution,
-  dailyReviews,
+  dailyReviews: _dailyReviews,
 }: DashboardClientProps) {
   // Calculate trends
   const reviewsTrend = calculatePercentageChange(

@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
 import { getOrSyncLocationsAction } from "@/app/actions/locations";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Sparkles, MapPin, ArrowRight } from "lucide-react";
 import Link from "next/link";
 

@@ -7,6 +7,8 @@ import { z } from "zod";
 import { googleAccounts, locations, reviews, type LocationSettings } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
 import { getOAuth2Client } from "@/lib/google/auth";
+import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import type * as schema from "@/lib/db/schema";
 import {
   createMyBusinessClient, // <--- استيراد الدالة المصححة
   isRateLimitError,
@@ -112,7 +114,7 @@ interface PaginatedReviewsResult {
 // ==================== HELPER FUNCTIONS ====================
 
 async function refreshAccessToken(
-  db: any,
+  db: PostgresJsDatabase<typeof schema>,
   accountId: string,
   refreshToken: string
 ): Promise<string | null> {
@@ -143,7 +145,7 @@ async function refreshAccessToken(
   }
 }
 
-async function getValidAccessToken(db: any, account: {
+async function getValidAccessToken(db: PostgresJsDatabase<typeof schema>, account: {
   id: string;
   accessToken: string;
   refreshToken: string;
@@ -307,16 +309,16 @@ export const postReply = createSafeAction(
 
       revalidatePath("/dashboard/reviews");
 
-      const duration = Date.now() - startTime;
+      const _duration = Date.now() - startTime;
 
       return { success: true };
     } catch (error) {
-      const duration = Date.now() - startTime;
+      const _duration = Date.now() - startTime;
       console.error("❌ [Post Reply] Failed", {
         timestamp: new Date().toISOString(),
         userId: user.id,
         reviewId: input.reviewId,
-        duration: `${duration}ms`,
+        duration: `${_duration}ms`,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
       });
@@ -490,16 +492,16 @@ export const fetchAndSyncReviews = createSafeAction(
 
       revalidatePath("/dashboard/reviews");
 
-      const duration = Date.now() - startTime;
+      const _duration = Date.now() - startTime;
 
       return { syncedCount };
     } catch (error) {
-      const duration = Date.now() - startTime;
+      const _duration = Date.now() - startTime;
       console.error("❌ [Sync Reviews] Failed", {
         timestamp: new Date().toISOString(),
         userId: user.id,
         locationId: input.locationId,
-        duration: `${duration}ms`,
+        duration: `${_duration}ms`,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
       });
@@ -565,16 +567,16 @@ export const saveAutoReplySettings = createSafeAction(
 
       revalidatePath("/dashboard/reviews");
 
-      const duration = Date.now() - startTime;
+      const _duration = Date.now() - startTime;
 
       return { success: true };
     } catch (error) {
-      const duration = Date.now() - startTime;
+      const _duration = Date.now() - startTime;
       console.error("❌ [Auto Reply Settings] Failed", {
         timestamp: new Date().toISOString(),
         userId: user.id,
         locationId: input.locationId,
-        duration: `${duration}ms`,
+        duration: `${_duration}ms`,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
       });
@@ -605,7 +607,7 @@ export const getReviewsAction = createSafeAction(
         .where(eq(googleAccounts.profileId, ctx.user.id));
 
       if (userAccounts.length === 0) {
-        const duration = Date.now() - startTime;
+        const _duration = Date.now() - startTime;
 
         return {
           success: true,
@@ -629,7 +631,7 @@ export const getReviewsAction = createSafeAction(
       }
 
       if (userLocations.length === 0) {
-        const duration = Date.now() - startTime;
+        const _duration = Date.now() - startTime;
 
         return {
           success: true,
@@ -706,7 +708,7 @@ export const getReviewsAction = createSafeAction(
         .limit(limit)
         .offset(offset);
 
-      const duration = Date.now() - startTime;
+      const _duration = Date.now() - startTime;
 
       return {
         success: true,
@@ -722,12 +724,12 @@ export const getReviewsAction = createSafeAction(
         hasLocations: true,
       };
     } catch (error) {
-      const duration = Date.now() - startTime;
+      const _duration = Date.now() - startTime;
       console.error("❌ [Get Reviews] Failed", {
         userId: ctx.user.id,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
-        duration: `${duration}ms`,
+        duration: `${_duration}ms`,
         requestId: ctx.requestId,
       });
       throw error;
@@ -754,7 +756,7 @@ export const getLocationsForSyncAction = createSafeAction(
         .where(eq(googleAccounts.profileId, ctx.user.id));
 
       if (userAccounts.length === 0) {
-        const duration = Date.now() - startTime;
+        const _duration = Date.now() - startTime;
 
         return { locations: [] };
       }
@@ -776,16 +778,16 @@ export const getLocationsForSyncAction = createSafeAction(
         userLocations = userLocations.concat(rows);
       }
 
-      const duration = Date.now() - startTime;
+      const _duration = Date.now() - startTime;
 
       return { locations: userLocations };
     } catch (error) {
-      const duration = Date.now() - startTime;
+      const _duration = Date.now() - startTime;
       console.error("❌ [Get Locations For Sync] Failed", {
         userId: ctx.user.id,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
-        duration: `${duration}ms`,
+        duration: `${_duration}ms`,
         requestId: ctx.requestId,
       });
       return { locations: [] };
@@ -814,7 +816,7 @@ export const getReviewStatsAction = createSafeAction(
         .where(eq(googleAccounts.profileId, ctx.user.id));
 
       if (userAccounts.length === 0) {
-        const duration = Date.now() - startTime;
+        const _duration = Date.now() - startTime;
 
         return {
           stats: { totalReviews: 0, averageRating: 0, repliedCount: 0, repliedPercentage: 0, pendingCount: 0, negativeCount: 0 },
@@ -835,7 +837,7 @@ export const getReviewStatsAction = createSafeAction(
       }
 
       if (userLocations.length === 0) {
-        const duration = Date.now() - startTime;
+        const _duration = Date.now() - startTime;
 
         return {
           stats: { totalReviews: 0, averageRating: 0, repliedCount: 0, repliedPercentage: 0, pendingCount: 0, negativeCount: 0 },
@@ -865,7 +867,7 @@ export const getReviewStatsAction = createSafeAction(
       const negativeCount = Number(negativeResult[0]?.count ?? 0);
       const repliedPercentage = totalReviews > 0 ? Math.round((repliedCount / totalReviews) * 100) : 0;
 
-      const duration = Date.now() - startTime;
+      const _duration = Date.now() - startTime;
 
       return {
         stats: {
@@ -878,13 +880,13 @@ export const getReviewStatsAction = createSafeAction(
         },
       };
     } catch (error) {
-      const duration = Date.now() - startTime;
+      const _duration = Date.now() - startTime;
       console.error("❌ [Get Review Stats] Failed", {
         userId: ctx.user.id,
         locationId,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
-        duration: `${duration}ms`,
+        duration: `${_duration}ms`,
         requestId: ctx.requestId,
       });
       throw new Error("Failed to fetch statistics");

@@ -304,7 +304,7 @@ export function AttributesEditSheet({
 
 
   // Split groups: normalGroups (all except Place page URLs), urlGroup (Place page URLs only)
-  const [normalGroups, urlGroup] = useMemo(() => {
+  const [normalGroups, _urlGroup] = useMemo(() => {
     const normal: AttributeGroup[] = [];
     let url: AttributeGroup | null = null;
     for (const group of groups) {

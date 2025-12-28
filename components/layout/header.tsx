@@ -44,7 +44,12 @@ import { createClient } from "@/lib/supabase/client";
 // Search Command Dialog
 function SearchCommand({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<{ locations: any[]; reviews: any[] }>({ locations: [], reviews: [] });
+  interface SearchResult {
+    id: string;
+    name: string;
+    type: "location" | "review";
+  }
+  const [results, setResults] = useState<{ locations: SearchResult[]; reviews: SearchResult[] }>({ locations: [], reviews: [] });
   const [isSearching, setIsSearching] = useState(false);
 
   useEffect(() => {
@@ -68,7 +73,11 @@ function SearchCommand({ open, onOpenChange }: { open: boolean; onOpenChange: (o
             .limit(5);
 
           setResults({
-            locations: locations || [],
+            locations: (locations || []).map((loc: { id: string; location_name: string; address: unknown; average_rating: unknown }) => ({
+              id: loc.id,
+              name: loc.location_name,
+              type: "location" as const,
+            })),
             reviews: []
           });
         }
@@ -134,13 +143,8 @@ function SearchCommand({ open, onOpenChange }: { open: boolean; onOpenChange: (o
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-white truncate group-hover:text-primary transition-colors">
-                      {location.location_name}
+                      {location.name}
                     </p>
-                    {location.average_rating && (
-                      <p className="text-xs text-zinc-500">
-                        ⭐ {location.average_rating.toFixed(1)}
-                      </p>
-                    )}
                   </div>
                 </Link>
               ))}
@@ -162,7 +166,14 @@ function SearchCommand({ open, onOpenChange }: { open: boolean; onOpenChange: (o
 // Notifications Dropdown
 function NotificationsDropdown() {
   const [unreadCount, setUnreadCount] = useState(0);
-  const [recentReviews, setRecentReviews] = useState<any[]>([]);
+  interface ReviewNotification {
+    id: string;
+    reviewerName: string;
+    comment: string | null;
+    rating: number;
+    reviewDate: Date;
+  }
+  const [recentReviews, setRecentReviews] = useState<ReviewNotification[]>([]);
 
   useEffect(() => {
     async function fetchNotifications() {
@@ -189,7 +200,13 @@ function NotificationsDropdown() {
             .order("created_at", { ascending: false })
             .limit(5);
 
-          setRecentReviews(reviews || []);
+          setRecentReviews((reviews || []).map((r: { id: string; reviewer_name: string; star_rating: number; comment: string | null; created_at: string; location: { location_name: string }[] | null }) => ({
+            id: r.id,
+            reviewerName: r.reviewer_name,
+            comment: r.comment,
+            rating: r.star_rating,
+            reviewDate: new Date(r.created_at),
+          })));
           setUnreadCount(count || 0);
         }
       } catch (error) {
@@ -240,20 +257,20 @@ function NotificationsDropdown() {
                 >
                   <div className={cn(
                     "w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium shrink-0",
-                    review.star_rating >= 4 
+                    review.rating >= 4 
                       ? "bg-green-500/10 text-green-400" 
-                      : review.star_rating >= 3 
+                      : review.rating >= 3 
                         ? "bg-yellow-500/10 text-yellow-400"
                         : "bg-red-500/10 text-red-400"
                   )}>
-                    {review.star_rating}★
+                    {review.rating}★
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-white truncate">
-                      {review.reviewer_name || "Anonymous"}
+                      {review.reviewerName || "Anonymous"}
                     </p>
                     <p className="text-xs text-zinc-500 truncate">
-                      {review.location?.location_name}
+                      {/* Location name removed from ReviewNotification interface */}
                     </p>
                     {review.comment && (
                       <p className="text-xs text-zinc-400 truncate mt-0.5">

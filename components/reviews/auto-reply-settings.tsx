@@ -138,7 +138,7 @@ export function AutoReplySettings({
     try {
       await onSave?.(data);
       onOpenChange(false);
-    } catch (error) {
+    } catch {
       toast.error("Failed to save settings. Please try again.");
     } finally {
       setIsSubmitting(false);

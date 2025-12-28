@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import { ReviewsClient } from "./reviews-client";
 import {
   getReviewsAction,
@@ -19,8 +18,8 @@ interface ReviewsPageProps {
   };
 }
 
-// Loading skeleton
-function ReviewsLoading() {
+// Loading skeleton (unused but kept for potential future use)
+function _ReviewsLoading() {
   return (
     <div className="space-y-6 p-4 sm:p-6 lg:p-8">
       {/* Header Skeleton */}
