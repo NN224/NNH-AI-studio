@@ -89,61 +89,21 @@ function createHelpers(user: User): ActionContext["helpers"] {
 // --- Main Factory ---
 
 /**
- * Create Authenticated Safe Action (The Standard)
- * 
- * New signature: createSafeAction(schema, handler) where handler receives (input, ctx)
- * Legacy signature: createSafeAction(actionName, schema, handler) where handler receives (input, user)
- * 
- * For backward compatibility, both signatures are supported.
- * New code should use the context-based signature.
+ * Create Authenticated Safe Action
+ *
+ * Signature: createSafeAction(schema, handler) where handler receives (input, ctx)
+ *
+ * The context object provides:
+ * - user: Authenticated user object
+ * - db: Drizzle database client
+ * - supabase: Supabase client
+ * - requestId: Unique request identifier for logging
+ * - helpers: Utility functions for common operations (ownership verification, etc.)
  */
 export function createSafeAction<TInput extends z.ZodTypeAny, TOutput>(
-  schemaOrActionName: TInput | string,
-  schemaOrHandler: TInput | ((input: z.infer<TInput>, ctx: ActionContext) => Promise<TOutput>),
-  handler?: (input: z.infer<TInput>, user: User) => Promise<TOutput>
+  schema: TInput,
+  handler: (input: z.infer<TInput>, ctx: ActionContext) => Promise<TOutput>
 ): (input: z.infer<TInput>) => Promise<ActionState<TOutput>> {
-  // Legacy signature: createSafeAction(actionName, schema, handler)
-  if (typeof schemaOrActionName === "string" && handler) {
-    const actionName = schemaOrActionName;
-    const schema = schemaOrHandler as TInput;
-    const legacyHandler = handler as (input: z.infer<TInput>, user: User) => Promise<TOutput>;
-    
-    return async (input: z.infer<TInput>): Promise<ActionState<TOutput>> => {
-      const requestId = generateRequestId();
-      const timestamp = new Date();
-
-      try {
-        const supabase = createClient();
-        const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-        if (authError || !user) {
-          return { success: false, error: "Unauthorized", requestId, timestamp };
-        }
-
-        const validation = schema.safeParse(input);
-        if (!validation.success) {
-          return {
-            success: false,
-            error: "Invalid input",
-            fieldErrors: validation.error.flatten().fieldErrors as Record<string, string[]>,
-            requestId,
-            timestamp
-          };
-        }
-
-        const data = await legacyHandler(validation.data, user);
-        return { success: true, data, requestId, timestamp };
-      } catch (error) {
-        console.error(`[Action Error ${actionName} ${requestId}]:`, error);
-        return handleServerError<TOutput>(error, requestId);
-      }
-    };
-  }
-
-  // New signature: createSafeAction(schema, handler)
-  const schema = schemaOrActionName as TInput;
-  const contextHandler = schemaOrHandler as (input: z.infer<TInput>, ctx: ActionContext) => Promise<TOutput>;
-  
   return async (input: z.infer<TInput>): Promise<ActionState<TOutput>> => {
     const requestId = generateRequestId();
     const timestamp = new Date();
@@ -175,7 +135,7 @@ export function createSafeAction<TInput extends z.ZodTypeAny, TOutput>(
         helpers: createHelpers(user),
       };
 
-      const data = await contextHandler(validation.data, ctx);
+      const data = await handler(validation.data, ctx);
 
       return { success: true, data, requestId, timestamp };
 
@@ -216,11 +176,11 @@ export function createPublicAction<TInput extends z.ZodTypeAny, TOutput>(
 // --- Error Handler Utility ---
 function handleServerError<TOutput>(error: unknown, requestId: string): ActionState<TOutput> {
   const timestamp = new Date();
-  
+
   // Handle Database Errors (Postgres/Supabase)
   if (error && typeof error === "object" && "code" in error) {
     const dbError = error as { code: string; message: string };
-    
+
     // PostgreSQL error codes
     const pgErrorMessages: Record<string, string> = {
       "23505": "This record already exists.",
@@ -265,13 +225,13 @@ export const createEnhancedAction = createSafeAction;
 
 /**
  * Create Action with Custom RLS Policy (Service Role)
- * 
+ *
  * This function creates an action that uses the Service Role client to bypass Row Level Security (RLS).
  * Use this only for admin operations or when you need to bypass RLS policies.
- * 
+ *
  * **Important:** Requires `SUPABASE_SERVICE_ROLE_KEY` in your `.env.local` file.
  * You can find this key in your Supabase project settings under API > Service Role Key.
- * 
+ *
  * @example
  * ```typescript
  * export const adminAction = createServiceRoleAction(
@@ -281,12 +241,12 @@ export const createEnhancedAction = createSafeAction;
  *     const { data } = await ctx.serviceSupabase
  *       .from("restricted_table")
  *       .select("*");
- * 
+ *
  *     return data;
  *   }
  * );
  * ```
- * 
+ *
  * @throws {Error} If SUPABASE_SERVICE_ROLE_KEY is not defined in environment variables
  */
 export function createServiceRoleAction<

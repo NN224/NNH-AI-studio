@@ -3,11 +3,16 @@
 
 import { revalidatePath } from "next/cache";
 import { eq, sql, and } from "drizzle-orm";
-import { google } from "googleapis";
 import { z } from "zod";
 import { googleAccounts, locations, reviews } from "@/lib/db/schema";
-import { getOAuth2Client } from "@/lib/google/auth";
 import { createSafeAction } from "@/lib/safe-action";
+import { inngest } from "@/lib/inngest/client";
+import { getOAuth2Client } from "@/lib/google/auth";
+import {
+  fetchLocationMedia as fetchMediaFromAPI,
+  buildResourceName,
+  parseResourceName,
+} from "@/lib/google/api-client";
 
 type DbClient = typeof import("@/lib/db").db;
 
@@ -71,13 +76,6 @@ interface GoogleLocation {
 interface GoogleAccount {
   name?: string | null;
 }
-
-// Import media helpers from centralized API client
-import {
-  fetchLocationMedia as fetchMediaFromAPI,
-  buildResourceName,
-  parseResourceName,
-} from "@/lib/google/api-client";
 
 // Extended metadata with images
 interface LocationMetadata {
@@ -192,10 +190,13 @@ async function fetchLocationMedia(
 
 /**
  * Sync locations from Google Business Profile (Safe Action)
+ *
+ * Refactored to trigger Inngest event instead of manual sync
+ * This eliminates code duplication with lib/inngest/functions/sync-locations.ts
  */
 const syncLocationsSchema = z.object({});
 
-// Internal function - not exported anymore (use global sync button instead)
+// Internal function - triggers async sync via Inngest
 const syncLocationsAction = createSafeAction(
   syncLocationsSchema,
   async (_input, ctx) => {
@@ -203,18 +204,15 @@ const syncLocationsAction = createSafeAction(
     const startTime = Date.now();
 
     try {
-      // 1. Get Google account for this user
+      // 1. Verify ownership: Get Google account for this user
       const googleAccount = await db
-      .select({
-        id: googleAccounts.id,
-        accessToken: googleAccounts.accessToken,
-        refreshToken: googleAccounts.refreshToken,
-        tokenExpiresAt: googleAccounts.tokenExpiresAt,
-        status: googleAccounts.status,
-      })
-      .from(googleAccounts)
-      .where(eq(googleAccounts.profileId, user.id))
-      .limit(1);
+        .select({
+          id: googleAccounts.id,
+          status: googleAccounts.status,
+        })
+        .from(googleAccounts)
+        .where(eq(googleAccounts.profileId, user.id))
+        .limit(1);
 
       if (googleAccount.length === 0) {
         throw new Error("No Google account connected. Please connect your Google Business Profile first.");
@@ -222,198 +220,29 @@ const syncLocationsAction = createSafeAction(
 
       const account = googleAccount[0];
 
-      // Check if account is disconnected
+      // 2. Check if account is disconnected/expired
       if (account.status === "disconnected" || account.status === "expired") {
         throw new Error("Your Google account connection has expired. Please reconnect.");
       }
 
-    // 3. Get valid access token
-    const accessToken = await getValidAccessToken(db, account);
+      // 3. Trigger Inngest event for async location sync
+      await inngest.send({
+        name: "app/sync.account_locations",
+        data: {
+          accountId: account.id,
+        },
+      });
 
-      if (!accessToken) {
-        // Mark account as expired
-        await db
-          .update(googleAccounts)
-          .set({ status: "expired", updatedAt: new Date() })
-          .where(eq(googleAccounts.id, account.id));
+      const _duration = Date.now() - startTime;
 
-        throw new Error("Google token expired. Please reconnect your Google account.");
-      }
-
-    // 4. Initialize Google My Business API
-    const oauth2Client = getOAuth2Client();
-    oauth2Client.setCredentials({ access_token: accessToken });
-
-    const mybusinessaccountmanagement = google.mybusinessaccountmanagement({
-      version: "v1",
-      auth: oauth2Client,
-    });
-
-    const mybusinessbusinessinformation = google.mybusinessbusinessinformation({
-      version: "v1",
-      auth: oauth2Client,
-    });
-
-    // 5. Get accounts list
-    const accountsResponse = await mybusinessaccountmanagement.accounts.list();
-    const accounts = (accountsResponse.data.accounts || []) as GoogleAccount[];
-
-      if (accounts.length === 0) {
-        const _duration = Date.now() - startTime;
-
-        return {
-          success: true,
-          syncedCount: 0,
-        };
-      }
-
-      // 6. Fetch locations from all accounts
-      let syncedCount = 0;
-
-      for (const gmbAccount of accounts) {
-        if (!gmbAccount.name) continue;
-
-        try {
-          const locationsResponse =
-            await mybusinessbusinessinformation.accounts.locations.list({
-              parent: gmbAccount.name,
-              readMask: "name,title,storeCode,storefrontAddress,categories,serviceArea,latlng,metadata,phoneNumbers,websiteUri,regularHours,profile",
-            });
-
-          const fetchedLocations = (locationsResponse.data.locations || []) as GoogleLocation[];
-
-        // 7. Upsert locations with media
-        for (const loc of fetchedLocations) {
-          if (!loc.name || !loc.title) continue;
-
-          const googleLocationId = loc.name;
-          const address = loc.storefrontAddress
-            ? {
-                addressLines: loc.storefrontAddress.addressLines,
-                locality: loc.storefrontAddress.locality,
-                administrativeArea: loc.storefrontAddress.administrativeArea,
-                postalCode: loc.storefrontAddress.postalCode,
-                regionCode: loc.storefrontAddress.regionCode,
-              }
-            : null;
-
-          // Extract new SEO fields
-          const phone = loc.phoneNumbers?.primaryPhone ?? null;
-          const websiteUrl = loc.websiteUri ?? null;
-          const regularHours = loc.regularHours ?? null;
-          const description = loc.profile?.description ?? null;
-
-          // Note: socialMediaUrls cannot be read from Google API (only write)
-          // Social profiles must be added manually by users
-
-          // Fetch media (logo & cover) for this location
-          const { logoUrl, coverUrl } = await fetchLocationMedia(
-            gmbAccount.name,
-            loc.name,
-            accessToken
-          );
-
-          // Build enhanced metadata with images
-          const enhancedMetadata: LocationMetadata = {
-            mapsUri: loc.metadata?.mapsUri ?? null,
-            logoUrl,
-            coverUrl,
-          };
-
-          // Extract additional categories
-          const additionalCats = loc.categories?.additionalCategories?.map(cat => ({
-            displayName: cat.displayName ?? "",
-            categoryId: cat.name?.replace("categories/", "") ?? "",
-          })) ?? null;
-
-          // Check if location exists
-          const existing = await db
-            .select({ id: locations.id, metadata: locations.metadata })
-            .from(locations)
-            .where(eq(locations.googleLocationId, googleLocationId))
-            .limit(1);
-
-          if (existing.length > 0) {
-            // Preserve existing images if new ones weren't found
-            const existingMeta = existing[0].metadata as LocationMetadata | null;
-            if (!logoUrl && existingMeta?.logoUrl) {
-              enhancedMetadata.logoUrl = existingMeta.logoUrl;
-            }
-            if (!coverUrl && existingMeta?.coverUrl) {
-              enhancedMetadata.coverUrl = existingMeta.coverUrl;
-            }
-
-            // Update existing location
-            await db
-              .update(locations)
-              .set({
-                locationName: loc.title,
-                storeCode: loc.storeCode ?? null,
-                address,
-                primaryCategory: loc.categories?.primaryCategory?.displayName ?? null,
-                primaryCategoryId: loc.categories?.primaryCategory?.name?.replace("categories/", "") ?? null,
-                additionalCategories: additionalCats,
-                serviceArea: loc.serviceArea ?? null,
-                latitude: loc.latlng?.latitude?.toString() ?? null,
-                longitude: loc.latlng?.longitude?.toString() ?? null,
-                metadata: enhancedMetadata,
-                phone,
-                websiteUrl,
-                regularHours,
-                description,
-                // Note: socialProfiles not synced from Google (read not supported)
-                lastSyncAt: new Date(),
-              })
-              .where(eq(locations.googleLocationId, googleLocationId));
-          } else {
-            // Insert new location
-            await db.insert(locations).values({
-              accountId: account.id,
-              googleLocationId,
-              locationName: loc.title,
-              storeCode: loc.storeCode ?? null,
-              address,
-              primaryCategory: loc.categories?.primaryCategory?.displayName ?? null,
-              primaryCategoryId: loc.categories?.primaryCategory?.name?.replace("categories/", "") ?? null,
-              additionalCategories: additionalCats,
-              serviceArea: loc.serviceArea ?? null,
-              latitude: loc.latlng?.latitude?.toString() ?? null,
-              longitude: loc.latlng?.longitude?.toString() ?? null,
-              metadata: enhancedMetadata,
-              phone,
-              websiteUrl,
-              regularHours,
-              description,
-              // Note: socialProfiles not synced from Google (read not supported)
-              lastSyncAt: new Date(),
-            });
-          }
-
-          syncedCount++;
-        }
-      } catch (locationError) {
-        console.error("❌ [Sync Locations] Account error", {
-          userId: user.id,
-          accountName: gmbAccount.name,
-          error: locationError instanceof Error ? locationError.message : String(locationError),
-          requestId,
-        });
-        // Continue with other accounts
-      }
-    }
-
-    // 8. Revalidate the locations page
-    revalidatePath("/dashboard/locations");
-
-    const _duration = Date.now() - startTime;
-
-    return {
-      success: true,
-      syncedCount,
-    };
+      // 4. Return success immediately (sync happens in background)
+      return {
+        success: true,
+        message: "Location sync started in background",
+      };
     } catch (error) {
       const _duration = Date.now() - startTime;
-      console.error("❌ [Sync Locations] Failed", {
+      console.error("❌ [Sync Locations] Failed to trigger sync", {
         userId: user.id,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
@@ -428,7 +257,7 @@ const syncLocationsAction = createSafeAction(
 /**
  * Get all locations for the current user (Safe Action)
  * If no locations exist, automatically sync from Google
- * 
+ *
  * Note: Returns empty locations array if no Google account is connected (not an error state)
  */
 const getLocationsSchema = z.object({});
@@ -451,8 +280,8 @@ export const getLocationsAction = createSafeAction(
       if (googleAccount.length === 0) {
         const _duration = Date.now() - startTime;
 
-        return { 
-          locations: [], 
+        return {
+          locations: [],
           hasGoogleAccount: false,
           needsSync: false,
         };
@@ -491,8 +320,8 @@ export const getLocationsAction = createSafeAction(
 
       const _duration = Date.now() - startTime;
 
-      return { 
-        locations: typedLocations, 
+      return {
+        locations: typedLocations,
         hasGoogleAccount: true,
         needsSync: typedLocations.length === 0 && account.status === "connected",
       };
@@ -538,8 +367,8 @@ export const getOrSyncLocationsAction = createSafeAction(
       if (googleUserAccounts.length === 0) {
         const _duration = Date.now() - startTime;
 
-        return { 
-          locations: [], 
+        return {
+          locations: [],
           hasGoogleAccount: false,
         };
       }
@@ -589,42 +418,30 @@ export const getOrSyncLocationsAction = createSafeAction(
         userLocations = userLocations.concat(rows);
       }
 
-    // AUTO-SYNC: If no locations found, try to sync from Google
-    if (userLocations.length === 0) {
-      const syncResult = await syncLocationsAction({});
+    // AUTO-SYNC: If no locations found, trigger background sync (fire and forget)
+    if (userLocations.length === 0 && connectedAccounts.length > 0) {
+      // Fire and forget - don't await the sync
+      syncLocationsAction({}).catch((error) => {
+        console.error("❌ [Auto-sync] Failed to trigger location sync", {
+          userId: user.id,
+          error: error instanceof Error ? error.message : String(error),
+          requestId,
+        });
+      });
 
-      if (syncResult.success && syncResult.data?.syncedCount && syncResult.data.syncedCount > 0) {
-        // Re-fetch locations after sync across all accounts
-        userLocations = [];
-        for (const acc of activeAccounts) {
-          const rows = await db
-            .select({
-              id: locations.id,
-              locationName: locations.locationName,
-              storeCode: locations.storeCode,
-              address: locations.address,
-              averageRating: locations.averageRating,
-              totalReviewCount: locations.totalReviewCount,
-              primaryCategory: locations.primaryCategory,
-              lastSyncAt: locations.lastSyncAt,
-              isSyncing: locations.isSyncing,
-              metadata: locations.metadata,
-              phone: locations.phone,
-              websiteUrl: locations.websiteUrl,
-              regularHours: locations.regularHours,
-              description: locations.description,
-            })
-            .from(locations)
-            .where(eq(locations.accountId, acc.id))
-            .orderBy(locations.locationName);
-          userLocations = userLocations.concat(rows);
-        }
-      }
+      const _duration = Date.now() - startTime;
+
+      // Return immediately with isSyncing flag
+      return {
+        locations: [],
+        hasGoogleAccount: true,
+        isSyncing: true,
+      };
     }
 
       // Get pending review counts for all locations
       const locationIds = userLocations.map(l => l.id);
-      const pendingCounts = locationIds.length > 0 
+      const pendingCounts = locationIds.length > 0
         ? await db
             .select({
               locationId: reviews.locationId,
@@ -637,7 +454,7 @@ export const getOrSyncLocationsAction = createSafeAction(
             ))
             .groupBy(reviews.locationId)
         : [];
-      
+
       // Create a map for quick lookup
       const pendingMap = new Map(pendingCounts.map(p => [p.locationId, Number(p.count)]));
 
@@ -676,6 +493,7 @@ export const getOrSyncLocationsAction = createSafeAction(
       return {
         locations: typedLocations,
         hasGoogleAccount: hasConnected,
+        isSyncing: false,
       };
     } catch (error) {
       const _duration = Date.now() - startTime;

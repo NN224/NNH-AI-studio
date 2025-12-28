@@ -5,6 +5,10 @@ import { relations, sql } from "drizzle-orm";
 /**
  * Custom vector type for pgvector extension
  * Used for storing embeddings for semantic search
+ *
+ * IMPORTANT: dimensions must be explicitly specified to match your embedding model:
+ * - Gemini text-embedding-004: 768 dimensions (current standard)
+ * - OpenAI text-embedding-ada-002: 1536 dimensions
  */
 const vector = customType<{
   data: number[];
@@ -12,7 +16,10 @@ const vector = customType<{
   config: { dimensions: number };
 }>({
   dataType(config) {
-    return `vector(${config?.dimensions ?? 1536})`;
+    if (!config?.dimensions) {
+      throw new Error("Vector dimensions must be explicitly specified. Use vector('column_name', { dimensions: 768 }) for Gemini embeddings.");
+    }
+    return `vector(${config.dimensions})`;
   },
   toDriver(value: number[]): string {
     return `[${value.join(",")}]`;
@@ -33,10 +40,10 @@ const _authUid = sql`auth.uid()`;
 
 // 0. Google Categories - الكاتيجوريز من Google (cached)
 export const googleCategories = pgTable("google_categories", {
-  name: text("name").primaryKey(), 
+  name: text("name").primaryKey(),
   displayName: text("display_name").notNull(),
-  regionCode: text("region_code").notNull(), 
-  languageCode: text("language_code").notNull(), 
+  regionCode: text("region_code").notNull(),
+  languageCode: text("language_code").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 }, (table) => {
@@ -51,6 +58,8 @@ export const googleCategories = pgTable("google_categories", {
 // 1. Enums
 export const subscriptionTierEnum = pgEnum("subscription_tier", ["free", "pro", "agency"]);
 export const connectionStatusEnum = pgEnum("connection_status", ["connected", "disconnected", "expired"]);
+export const voiceToneEnum = pgEnum("voice_tone", ["formal", "casual", "friendly", "witty", "empathetic"]);
+export const languageStyleEnum = pgEnum("language_style", ["modern", "traditional", "direct"]);
 
 // --- TypeScript Interfaces for JSON Fields ---
 
@@ -61,7 +70,7 @@ export const connectionStatusEnum = pgEnum("connection_status", ["connected", "d
 export interface BusinessDNA {
   voice: {
     tone: "formal" | "casual" | "friendly" | "witty" | "empathetic";
-    languageStyle: "modern" | "traditional" | "direct"; 
+    languageStyle: "modern" | "traditional" | "direct";
     emojis: boolean; // هل يستخدم الايموجي؟
     signature?: string; // التوقيع الدائم (مثلاً: "مع تحيات فريق المبيعات")
   };
@@ -113,7 +122,11 @@ export interface LocationSettings {
       };
     };
   };
-  dna?: BusinessDNA; // القسم الجديد
+  /**
+   * @deprecated Use the dedicated business_dna table instead. This field will be removed in a future migration.
+   * Migration path: Data should be moved from settings.dna to the business_dna table.
+   */
+  dna?: BusinessDNA;
 }
 
 // 2. Profiles - المستخدمين
@@ -157,7 +170,79 @@ export const googleAccounts = pgTable("google_accounts", {
   }
 });
 
-// 4. Locations
+// 4. Business DNA - Dedicated table for AI personality and behavior
+// One-to-One relationship with locations (locationId is unique)
+export const businessDna = pgTable("business_dna", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  locationId: uuid("location_id").references(() => locations.id, { onDelete: "cascade" }).notNull().unique(),
+
+  // Voice Configuration
+  voiceTone: voiceToneEnum("voice_tone").notNull().default("friendly"),
+  languageStyle: languageStyleEnum("language_style").notNull().default("modern"),
+  useEmojis: boolean("use_emojis").notNull().default(true),
+  signature: text("signature"), // Optional signature for replies
+
+  // Knowledge Base
+  businessType: text("business_type").notNull(), // e.g., "restaurant", "clinic", "spa"
+  keyServices: jsonb("key_services").$type<string[]>().notNull().default(sql`'[]'::jsonb`), // Array of key services
+  keywords: jsonb("keywords").$type<string[]>().notNull().default(sql`'[]'::jsonb`), // SEO keywords
+  contactPhone: text("contact_phone"), // Emergency contact
+  contactEmail: text("contact_email"), // Emergency email
+  refundPolicy: text("refund_policy"), // Brief refund policy
+  bookingPolicy: text("booking_policy"), // Brief booking policy
+
+  // Rules and Restrictions
+  neverMention: jsonb("never_mention").$type<string[]>().notNull().default(sql`'[]'::jsonb`), // Forbidden words/topics
+  allowDiscountOffers: boolean("allow_discount_offers").notNull().default(false), // Can AI offer discounts?
+
+  // Metadata
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    locationIdIdx: index("business_dna_location_id_idx").on(table.locationId),
+
+    // RLS Policies: Ownership through locations -> google_accounts
+    selectOwn: pgPolicy("business_dna_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    insertOwn: pgPolicy("business_dna_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    updateOwn: pgPolicy("business_dna_update_own", {
+      for: "update",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    deleteOwn: pgPolicy("business_dna_delete_own", {
+      for: "delete",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+  };
+});
+
+// 5. Locations
 export const locations = pgTable("locations", {
   id: uuid("id").defaultRandom().primaryKey(),
   accountId: uuid("account_id").references(() => googleAccounts.id, { onDelete: "cascade" }).notNull(),
@@ -191,27 +276,27 @@ export const locations = pgTable("locations", {
   return {
     accountIdIdx: index("locations_account_id_idx").on(table.accountId),
     googleLocIdIdx: index("locations_google_id_idx").on(table.googleLocationId),
-    
+
     // السياسات
-    selectOwn: pgPolicy("locations_select_own", { 
-      for: "select", 
-      to: authenticatedRole, 
-      using: sql`${table.accountId} IN (SELECT id FROM google_accounts WHERE profile_id = auth.uid())` 
+    selectOwn: pgPolicy("locations_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.accountId} IN (SELECT id FROM google_accounts WHERE profile_id = auth.uid())`
     }),
-    insertOwn: pgPolicy("locations_insert_own", { 
-      for: "insert", 
-      to: authenticatedRole, 
-      withCheck: sql`${table.accountId} IN (SELECT id FROM google_accounts WHERE profile_id = auth.uid())` 
+    insertOwn: pgPolicy("locations_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.accountId} IN (SELECT id FROM google_accounts WHERE profile_id = auth.uid())`
     }),
-    updateOwn: pgPolicy("locations_update_own", { 
-      for: "update", 
-      to: authenticatedRole, 
-      using: sql`${table.accountId} IN (SELECT id FROM google_accounts WHERE profile_id = auth.uid())` 
+    updateOwn: pgPolicy("locations_update_own", {
+      for: "update",
+      to: authenticatedRole,
+      using: sql`${table.accountId} IN (SELECT id FROM google_accounts WHERE profile_id = auth.uid())`
     }),
-    deleteOwn: pgPolicy("locations_delete_own", { 
-      for: "delete", 
-      to: authenticatedRole, 
-      using: sql`${table.accountId} IN (SELECT id FROM google_accounts WHERE profile_id = auth.uid())` 
+    deleteOwn: pgPolicy("locations_delete_own", {
+      for: "delete",
+      to: authenticatedRole,
+      using: sql`${table.accountId} IN (SELECT id FROM google_accounts WHERE profile_id = auth.uid())`
     }),
   };
 });
@@ -366,12 +451,12 @@ export const keywords = pgTable("keywords", {
   id: uuid("id").defaultRandom().primaryKey(),
   locationId: uuid("location_id").references(() => locations.id, { onDelete: "cascade" }).notNull(),
   term: text("term").notNull(), // الكلمة المفتاحية: "Best Pizza Dubai"
-  
+
   // Tracking Data
   currentRank: integer("current_rank"), // المرتبة الحالية
   previousRank: integer("previous_rank"), // لمقارنة الصعود والهبوط
   lastCheck: timestamp("last_check"),
-  
+
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -379,7 +464,7 @@ export const keywords = pgTable("keywords", {
   return {
     locationIdIdx: index("keywords_location_id_idx").on(table.locationId),
     termIdx: index("keywords_term_idx").on(table.term),
-    
+
     // RLS Policies
     selectOwn: pgPolicy("keywords_select_own", {
       for: "select",
@@ -430,7 +515,7 @@ export const rankHistory = pgTable("rank_history", {
   return {
     keywordIdIdx: index("rank_history_keyword_id_idx").on(table.keywordId),
     dateIdx: index("rank_history_date_idx").on(table.date),
-    
+
     // RLS Policies
     selectOwn: pgPolicy("rank_history_select_own", {
       for: "select",
@@ -489,9 +574,14 @@ export const googleAccountsRelations = relations(googleAccounts, ({ one, many })
 
 export const locationsRelations = relations(locations, ({ one, many }) => ({
   account: one(googleAccounts, { fields: [locations.accountId], references: [googleAccounts.id] }),
+  businessDna: one(businessDna, { fields: [locations.id], references: [businessDna.locationId] }),
   reviews: many(reviews),
   chats: many(chats),
   keywords: many(keywords),
+}));
+
+export const businessDnaRelations = relations(businessDna, ({ one }) => ({
+  location: one(locations, { fields: [businessDna.locationId], references: [locations.id] }),
 }));
 
 export const reviewsRelations = relations(reviews, ({ one }) => ({

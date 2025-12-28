@@ -57,6 +57,13 @@
       "when": 1766910000000,
       "tag": "0007_drop_qna_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1766965265516,
+      "tag": "0008_daffy_absorbing_man",
+      "breakpoints": true
     }
   ]
 }
