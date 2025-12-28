@@ -23,7 +23,6 @@ export function DashboardLayoutClient({
   user,
 }: DashboardLayoutClientProps) {
   const router = useRouter();
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(true); // Default: collapsed (FloatingSidebar visible)
   const [sidebarOpen, setSidebarOpen] = useState(false); // State for overlay sidebar
 
   const supabase = createBrowserClient(
@@ -38,7 +37,7 @@ export function DashboardLayoutClient({
   }, [supabase.auth, router]);
 
   const handleSidebarToggle = useCallback(() => {
-    setSidebarCollapsed((prev) => !prev);
+    setSidebarOpen((prev) => !prev);
   }, []);
 
   const handleOpenSidebar = useCallback(() => {
@@ -71,7 +70,7 @@ export function DashboardLayoutClient({
       <Header
         user={user}
         onSignOut={handleSignOut}
-        sidebarCollapsed={sidebarCollapsed}
+        sidebarCollapsed={!sidebarOpen}
         onSidebarToggle={handleSidebarToggle}
       />
 

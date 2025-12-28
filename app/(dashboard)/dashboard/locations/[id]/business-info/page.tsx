@@ -530,8 +530,8 @@ export default function BusinessInfoPage() {
         {/* ═══════════════════════════════════════════════════════
             HEADER
         ═══════════════════════════════════════════════════════ */}
-        <header className="sticky top-0 z-50 bg-[#050505]/80 backdrop-blur-xl border-b border-white/10">
-          <div className="max-w-4xl mx-auto px-6 h-16 flex items-center justify-between">
+        <header className="sticky top-8 z-50 bg-[#050505]/80 backdrop-blur-xl border-b border-orange-500/30">
+          <div className="max-w-full px-6 h-16 flex items-center justify-between">
             {/* Left: Back */}
             <button
               onClick={() => hasUnsavedChanges ? setShowUnsavedWarning(true) : router.back()}
