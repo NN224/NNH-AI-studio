@@ -46,6 +46,7 @@ export async function GET(
         phone: locations.phone,
         websiteUrl: locations.websiteUrl,
         regularHours: locations.regularHours,
+        specialHours: locations.specialHours,
         description: locations.description,
         socialProfiles: locations.socialProfiles,
         metadata: locations.metadata,

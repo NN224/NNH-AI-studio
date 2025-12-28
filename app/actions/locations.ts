@@ -717,11 +717,32 @@ const updateLocationSchema = z.object({
         }).nullable().optional(),
         closeDay: z.string().nullable().optional(),
         closeTime: z.object({
-          hours: z.number().min(0).max(23).optional(),
+          hours: z.number().min(0).max(24).optional(),
           minutes: z.number().min(0).max(59).optional(),
         }).nullable().optional(),
       })).nullable().optional(),
     }).nullable().optional(),
+    specialHours: z.array(z.object({
+      startDate: z.object({
+        year: z.number(),
+        month: z.number().min(1).max(12),
+        day: z.number().min(1).max(31),
+      }),
+      endDate: z.object({
+        year: z.number(),
+        month: z.number().min(1).max(12),
+        day: z.number().min(1).max(31),
+      }).optional(),
+      isClosed: z.boolean().optional(),
+      openTime: z.object({
+        hours: z.number().min(0).max(23).optional(),
+        minutes: z.number().min(0).max(59).optional(),
+      }).optional(),
+      closeTime: z.object({
+        hours: z.number().min(0).max(24).optional(),
+        minutes: z.number().min(0).max(59).optional(),
+      }).optional(),
+    })).nullable().optional(),
     description: z.string().max(750, "Description must be less than 750 characters").nullable().optional(),
     socialProfiles: z.object({
       facebook: z.string().url().nullable().optional(),
@@ -776,6 +797,7 @@ export const updateLocation = createSafeAction(
         phone: input.data.phone,
         websiteUrl: input.data.websiteUrl,
         regularHours: input.data.regularHours,
+        specialHours: input.data.specialHours,
         description: input.data.description,
         socialProfiles: input.data.socialProfiles,
         updatedAt: new Date(),
@@ -918,6 +940,14 @@ export const syncLocationToGoogle = createSafeAction(
     if (loc.regularHours) {
       updatePayload.regularHours = loc.regularHours;
       updateMaskFields.push("regularHours");
+    }
+
+    // Special hours (holidays, events, etc.)
+    if (loc.specialHours) {
+      updatePayload.specialHours = {
+        specialHourPeriods: loc.specialHours,
+      };
+      updateMaskFields.push("specialHours");
     }
 
     // Description (profile)

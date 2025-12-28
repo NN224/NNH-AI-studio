@@ -25,6 +25,11 @@ import {
   Link as LinkIcon,
   Globe2,
   Eye,
+  Facebook,
+  Instagram,
+  Linkedin,
+  Twitter,
+  Youtube,
 } from "lucide-react";
 import { toast } from "sonner";
 import Image from "next/image";
@@ -87,6 +92,13 @@ interface LocationData {
       closeTime?: { hours?: number; minutes?: number } | null;
     }> | null;
   } | null;
+  specialHours: Array<{
+    startDate: { year: number; month: number; day: number };
+    endDate?: { year: number; month: number; day: number };
+    isClosed?: boolean;
+    openTime?: { hours?: number; minutes?: number };
+    closeTime?: { hours?: number; minutes?: number };
+  }> | null;
   description: string | null;
   socialProfiles: SocialProfiles | null;
   averageRating?: string | null;
@@ -192,6 +204,7 @@ export default function BusinessInfoPage() {
     phone: string | null;
     websiteUrl: string | null;
     regularHours: LocationData["regularHours"];
+    specialHours: LocationData["specialHours"];
     description: string | null;
     socialProfiles: SocialProfiles | null;
     primaryCategory: { displayName: string; categoryId: string } | null;
@@ -212,6 +225,7 @@ export default function BusinessInfoPage() {
         if (updates.websiteUrl !== undefined) newState.websiteUrl = updates.websiteUrl;
         if (updates.description !== undefined) newState.description = updates.description;
         if (updates.regularHours !== undefined) newState.regularHours = updates.regularHours;
+        if (updates.specialHours !== undefined) newState.specialHours = updates.specialHours;
         if (updates.socialProfiles !== undefined) newState.socialProfiles = updates.socialProfiles;
         
         // Handle category updates - map object format to LocationData format
@@ -446,8 +460,9 @@ export default function BusinessInfoPage() {
         open={hoursSheetOpen}
         onOpenChange={setHoursSheetOpen}
         hours={location.regularHours}
-        onSave={async (hours) => {
-          await handleUpdate({ regularHours: hours });
+        specialHours={location.specialHours}
+        onSave={async (hours, specialHours) => {
+          await handleUpdate({ regularHours: hours, specialHours: specialHours ?? null });
         }}
         isSaving={isUpdating}
       />
@@ -905,10 +920,6 @@ export default function BusinessInfoPage() {
                 <ImageIcon className="h-[18px] w-[18px] text-gray-500" strokeWidth={1.5} />
                 <h3 className="text-sm font-medium text-gray-200">Gallery & Assets</h3>
               </div>
-              <button className="text-xs font-medium text-gray-500 hover:text-orange-500 transition-colors flex items-center gap-1 group">
-                Manage Gallery
-                <ArrowRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" strokeWidth={1.5} />
-              </button>
             </div>
 
             <div className="bg-[#0A0A0A] border border-white/10 rounded-xl divide-y divide-white/5 overflow-hidden">
@@ -989,7 +1000,7 @@ export default function BusinessInfoPage() {
           </section>
 
           {/* ─────────────────────────────────────────────────────
-              SOCIAL PRESENCE
+              SOCIAL PRESENCE - Inline Editor Style
           ───────────────────────────────────────────────────── */}
           <section className="space-y-4">
             <div className="flex items-center justify-between px-1">
@@ -997,48 +1008,129 @@ export default function BusinessInfoPage() {
                 <LinkIcon className="h-[18px] w-[18px] text-gray-500" strokeWidth={1.5} />
                 <h3 className="text-sm font-medium text-gray-200">Social Presence</h3>
               </div>
-              {socialCount > 0 && (
-                <button 
-                  onClick={() => setSocialSheetOpen(true)}
-                  className="text-xs font-medium text-gray-500 hover:text-orange-500 transition-colors flex items-center gap-1 group"
-                >
-                  Manage
-                  <ArrowRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" strokeWidth={1.5} />
-                </button>
-              )}
+              <button 
+                onClick={() => setSocialSheetOpen(true)}
+                className="text-xs font-medium text-gray-500 hover:text-orange-500 transition-colors flex items-center gap-1 group"
+              >
+                Manage
+                <ArrowRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" strokeWidth={1.5} />
+              </button>
             </div>
 
-            {socialCount > 0 ? (
-              <div className="bg-[#0A0A0A] border border-white/10 rounded-xl divide-y divide-white/5 overflow-hidden">
-                {Object.entries(location.socialProfiles || {}).filter(([_, value]) => value).map(([platform, url]) => (
-                  <div key={platform} className="flex items-center gap-4 p-4 hover:bg-white/[0.02] transition-colors">
-                    <CheckCircle2 className="h-4 w-4 text-orange-500 shrink-0" strokeWidth={1.5} />
-                    <div className="flex-1 flex justify-between items-center">
-                      <span className="text-sm text-gray-300 capitalize">{platform}</span>
-                      <a href={url as string} target="_blank" rel="noopener noreferrer" className="text-xs text-orange-500 hover:text-orange-400 truncate max-w-[200px]">
-                        {(url as string).replace(/^https?:\/\//, '').split('/')[0]}
-                      </a>
-                    </div>
-                  </div>
-                ))}
+            <div className="bg-[#0A0A0A] border border-white/10 rounded-xl overflow-hidden">
+              {/* Social Platforms List */}
+              <div className="divide-y divide-white/5">
+                {(() => {
+                  const TikTokIcon = () => (
+                    <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
+                      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
+                    </svg>
+                  );
+                  
+                  const PinterestIcon = () => (
+                    <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
+                      <path d="M12 0a12 12 0 0 0-4.37 23.17c-.1-.94-.2-2.38.04-3.4l1.4-5.96s-.36-.72-.36-1.78c0-1.67.97-2.92 2.17-2.92 1.02 0 1.52.77 1.52 1.7 0 1.03-.66 2.58-1 4.01-.28 1.2.6 2.17 1.78 2.17 2.14 0 3.78-2.26 3.78-5.52 0-2.89-2.08-4.9-5.04-4.9-3.44 0-5.46 2.57-5.46 5.23 0 1.04.4 2.15.9 2.75a.36.36 0 0 1 .08.35l-.34 1.36c-.05.22-.18.27-.4.16-1.5-.7-2.43-2.88-2.43-4.64 0-3.78 2.75-7.26 7.92-7.26 4.16 0 7.4 2.97 7.4 6.93 0 4.14-2.6 7.46-6.22 7.46-1.21 0-2.36-.63-2.75-1.38l-.75 2.85c-.27 1.04-1 2.35-1.49 3.15A12 12 0 1 0 12 0z"/>
+                    </svg>
+                  );
+                  
+                  const platforms = [
+                    { key: "facebook", name: "Facebook", Icon: Facebook, color: "bg-[#1877F2]", domain: "facebook.com" },
+                    { key: "instagram", name: "Instagram", Icon: Instagram, color: "bg-gradient-to-br from-[#833AB4] via-[#FD1D1D] to-[#F77737]", domain: "instagram.com" },
+                    { key: "twitter", name: "X (Twitter)", Icon: Twitter, color: "bg-black border border-white/20", domain: "x.com" },
+                    { key: "youtube", name: "YouTube", Icon: Youtube, color: "bg-[#FF0000]", domain: "youtube.com" },
+                    { key: "tiktok", name: "TikTok", Icon: TikTokIcon, color: "bg-black border border-white/20", domain: "tiktok.com" },
+                    { key: "pinterest", name: "Pinterest", Icon: PinterestIcon, color: "bg-[#E60023]", domain: "pinterest.com" },
+                    { key: "linkedin", name: "LinkedIn", Icon: Linkedin, color: "bg-[#0A66C2]", domain: "linkedin.com" },
+                  ];
+                  
+                  const profiles = location.socialProfiles as Record<string, string | null> | null;
+                  
+                  return platforms.map(({ key, name, Icon, color, domain }) => {
+                    const url = profiles?.[key];
+                    const hasProfile = !!url;
+                    
+                    return (
+                      <div 
+                        key={key}
+                        className={cn(
+                          "flex items-center gap-3 p-3 transition-colors group",
+                          hasProfile ? "hover:bg-white/[0.02]" : "opacity-50 hover:opacity-70"
+                        )}
+                      >
+                        {/* Platform Icon */}
+                        <div className={cn(
+                          "w-9 h-9 rounded-xl flex items-center justify-center text-white shrink-0",
+                          color
+                        )}>
+                          <Icon className="h-4 w-4" />
+                        </div>
+                        
+                        {/* Platform Info */}
+                        <div className="flex-1 min-w-0">
+                          <p className={cn(
+                            "text-sm font-medium",
+                            hasProfile ? "text-white" : "text-gray-500"
+                          )}>
+                            {name}
+                          </p>
+                          {hasProfile ? (
+                            <p className="text-xs text-gray-500 truncate">
+                              {url.replace(/^https?:\/\/(www\.)?/, '')}
+                            </p>
+                          ) : (
+                            <p className="text-xs text-gray-600">Not connected</p>
+                          )}
+                        </div>
+                        
+                        {/* Actions */}
+                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                          {hasProfile && (
+                            <a
+                              href={url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="p-1.5 text-gray-500 hover:text-white hover:bg-white/10 rounded-md transition-colors"
+                              title="Open link"
+                            >
+                              <ExternalLink className="h-3.5 w-3.5" />
+                            </a>
+                          )}
+                          <button
+                            onClick={() => setSocialSheetOpen(true)}
+                            className="p-1.5 text-gray-500 hover:text-orange-500 hover:bg-orange-500/10 rounded-md transition-colors text-xs"
+                            title="Edit"
+                          >
+                            Edit
+                          </button>
+                        </div>
+                        
+                        {/* Status indicator on right */}
+                        {hasProfile ? (
+                          <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" strokeWidth={2} />
+                        ) : (
+                          <div className="h-4 w-4 rounded-full border-2 border-gray-700 shrink-0" />
+                        )}
+                      </div>
+                    );
+                  });
+                })()}
               </div>
-            ) : (
-              <div className="bg-[#0A0A0A] border border-white/10 rounded-xl p-8 flex flex-col items-center justify-center text-center space-y-4">
-                <div className="w-12 h-12 bg-white/5 rounded-full flex items-center justify-center border border-white/10">
-                  <Globe2 className="h-5 w-5 text-gray-400" strokeWidth={1.5} />
+              
+              {/* Quick Add Section */}
+              {socialCount < 6 && (
+                <div className="border-t border-white/5 p-3">
+                  <button
+                    onClick={() => setSocialSheetOpen(true)}
+                    className="w-full flex items-center justify-center gap-2 py-2 text-xs text-gray-500 hover:text-orange-500 hover:bg-orange-500/5 rounded-lg transition-colors"
+                  >
+                    <span className="w-5 h-5 rounded-full border border-dashed border-gray-600 flex items-center justify-center">
+                      <span className="text-[10px]">+</span>
+                    </span>
+                    Add Social Profile
+                  </button>
                 </div>
-                <div className="max-w-xs mx-auto">
-                  <h4 className="text-sm font-medium text-gray-200">No social profiles linked</h4>
-                  <p className="text-xs text-gray-500 mt-1.5 leading-relaxed">Connecting social profiles increases visibility and trust score by approximately 15%.</p>
-                </div>
-                <button 
-                  onClick={() => setSocialSheetOpen(true)}
-                  className="text-xs font-medium bg-white text-black px-4 py-2 rounded-lg hover:bg-gray-200 transition-colors shadow-lg shadow-white/5"
-                >
-                  Connect Social Profile
-                </button>
-              </div>
-            )}
+              )}
+            </div>
           </section>
 
           {/* ─────────────────────────────────────────────────────
