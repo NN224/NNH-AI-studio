@@ -4,10 +4,9 @@ import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { createBrowserClient } from "@supabase/ssr";
 import { cn } from "@/lib/utils";
-import { AppSidebar } from "@/components/layout/app-sidebar";
+import { AppSidebar, FloatingSidebar } from "@/components/layout/app-sidebar";
 import { Header } from "@/components/layout/header";
 import { BetaBanner } from "@/components/layout/beta-banner";
-import { FloatingSidebar } from "@/components/layout/floating-sidebar";
 import { DashboardFooter } from "@/components/layout/dashboard-footer";
 
 interface DashboardLayoutClientProps {
@@ -24,7 +23,8 @@ export function DashboardLayoutClient({
   user,
 }: DashboardLayoutClientProps) {
   const router = useRouter();
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true); // Default: collapsed (FloatingSidebar visible)
+  const [sidebarOpen, setSidebarOpen] = useState(false); // State for overlay sidebar
 
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -41,23 +41,31 @@ export function DashboardLayoutClient({
     setSidebarCollapsed((prev) => !prev);
   }, []);
 
+  const handleOpenSidebar = useCallback(() => {
+    setSidebarOpen(true);
+  }, []);
+
+  const handleCloseSidebar = useCallback(() => {
+    setSidebarOpen(false);
+  }, []);
+
   return (
     <div className="min-h-screen bg-background">
       {/* Beta Banner */}
       <BetaBanner />
 
-      {/* Desktop Sidebar - hidden on mobile */}
+      {/* Desktop Sidebar - overlay when opened from FloatingSidebar */}
       <div className="hidden lg:block">
-        {!sidebarCollapsed && (
+        {sidebarOpen && (
           <AppSidebar
-            isCollapsed={sidebarCollapsed}
-            onToggle={handleSidebarToggle}
+            isCollapsed={false}
+            onToggle={handleCloseSidebar}
           />
         )}
       </div>
 
-      {/* Floating Sidebar - shown when collapsed */}
-      {sidebarCollapsed && <FloatingSidebar />}
+      {/* Floating Sidebar - always visible on desktop */}
+      <FloatingSidebar onOpenSidebar={handleOpenSidebar} />
 
       {/* Header */}
       <Header
@@ -72,7 +80,7 @@ export function DashboardLayoutClient({
       <main
         className={cn(
           "min-h-screen pt-24 transition-all duration-300",
-          sidebarCollapsed ? "lg:pl-0" : "lg:pl-64"
+          sidebarOpen ? "lg:pl-64" : "lg:pl-0"
         )}
       >
         <div className="container mx-auto p-6 pb-12">{children}</div>

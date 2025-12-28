@@ -15,6 +15,16 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+
+// ============================================================================
+// Shared Nav Items
+// ============================================================================
 
 interface NavItem {
   title: string;
@@ -55,6 +65,10 @@ const navItems: NavItem[] = [
   },
 ];
 
+// ============================================================================
+// Full Sidebar (Desktop - Expanded)
+// ============================================================================
+
 interface AppSidebarProps {
   isCollapsed: boolean;
   onToggle: () => void;
@@ -64,80 +78,184 @@ export function AppSidebar({ isCollapsed, onToggle }: AppSidebarProps) {
   const pathname = usePathname();
 
   return (
-    <aside
-      className={cn(
-        "fixed left-0 top-8 z-40 h-[calc(100vh-2rem)] border-r border-border bg-background transition-all duration-300",
-        isCollapsed ? "w-16" : "w-64"
-      )}
-    >
-      <div className="flex h-full flex-col">
-        {/* Logo */}
+    <>
+      {/* Overlay backdrop - يغطي كل الشاشة بما فيها FloatingSidebar */}
+      {!isCollapsed && (
         <div
-          className={cn(
-            "flex h-16 items-center border-b border-border px-4",
-            isCollapsed ? "justify-center" : "justify-between"
-          )}
-        >
-          {!isCollapsed && (
-            <Link href="/dashboard" className="flex items-center gap-2">
-              <Image src="/nnh-logo.png" alt="NNH AI Studio" width={28} height={28} className="w-7 h-7" />
-              <span className="text-lg font-semibold">NNH AI Studio</span>
-            </Link>
-          )}
-          {isCollapsed && (
-            <Image src="/nnh-logo.png" alt="NNH AI Studio" width={28} height={28} className="w-7 h-7" />
-          )}
-        </div>
+          className="fixed inset-0 bg-black/50 z-[60]"
+          onClick={onToggle}
+          aria-hidden="true"
+        />
+      )}
 
-        {/* Navigation */}
-        <nav className="flex-1 space-y-1 p-2">
-          {navItems.map((item) => {
-            const isActive =
-              pathname === item.href ||
-              (item.href !== "/dashboard" && pathname.startsWith(item.href));
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "flex items-center rounded-lg text-sm font-medium transition-colors",
-                  isActive
-                    ? "bg-foreground text-background"
-                    : "text-muted-foreground hover:bg-accent hover:text-foreground",
-                  isCollapsed ? "justify-center px-2 py-2 w-full" : "gap-3 px-3 py-2"
-                )}
-                title={isCollapsed ? item.title : undefined}
-              >
-                <item.icon className={cn("shrink-0", isCollapsed ? "h-5 w-5" : "h-5 w-5")} />
-                {!isCollapsed && <span>{item.title}</span>}
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* Collapse Toggle */}
-        <div className="border-t border-border p-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onToggle}
-            className={cn("w-full", isCollapsed ? "px-2" : "justify-start")}
-          >
-            {isCollapsed ? (
-              <ChevronRight className="h-4 w-4" />
-            ) : (
-              <>
-                <ChevronLeft className="h-4 w-4" />
-                <span className="ml-2">Collapse</span>
-              </>
+      <aside
+        className={cn(
+          "fixed left-0 top-8 z-[70] h-[calc(100vh-2rem)] border-r border-border bg-background transition-all duration-300 shadow-xl",
+          isCollapsed ? "w-16" : "w-64"
+        )}
+      >
+        <div className="flex h-full flex-col">
+          {/* Logo */}
+          <div
+            className={cn(
+              "flex h-16 items-center border-b border-border px-4",
+              isCollapsed ? "justify-center" : "justify-between"
             )}
-          </Button>
+          >
+            {!isCollapsed && (
+              <Link href="/dashboard" className="flex items-center gap-2">
+                <Image
+                  src="/nnh-logo.png"
+                  alt="NNH AI Studio"
+                  width={28}
+                  height={28}
+                  className="w-7 h-7"
+                />
+                <span className="text-lg font-semibold">NNH AI Studio</span>
+              </Link>
+            )}
+            {isCollapsed && (
+              <Image
+                src="/nnh-logo.png"
+                alt="NNH AI Studio"
+                width={28}
+                height={28}
+                className="w-7 h-7"
+              />
+            )}
+          </div>
+
+          {/* Navigation */}
+          <nav className="flex-1 space-y-1 p-2">
+            {navItems.map((item) => {
+              const isActive =
+                pathname === item.href ||
+                (item.href !== "/dashboard" && pathname.startsWith(item.href));
+
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    "flex items-center rounded-lg text-sm font-medium transition-colors",
+                    isActive
+                      ? "bg-foreground text-background"
+                      : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                    isCollapsed
+                      ? "justify-center px-2 py-2 w-full"
+                      : "gap-3 px-3 py-2"
+                  )}
+                  title={isCollapsed ? item.title : undefined}
+                >
+                  <item.icon className="h-5 w-5 shrink-0" />
+                  {!isCollapsed && <span>{item.title}</span>}
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Collapse Toggle */}
+          <div className="border-t border-border p-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onToggle}
+              className={cn("w-full", isCollapsed ? "px-2" : "justify-start")}
+            >
+              {isCollapsed ? (
+                <ChevronRight className="h-4 w-4" />
+              ) : (
+                <>
+                  <ChevronLeft className="h-4 w-4" />
+                  <span className="ml-2">Collapse</span>
+                </>
+              )}
+            </Button>
+          </div>
         </div>
-      </div>
-    </aside>
+      </aside>
+    </>
   );
 }
+
+// ============================================================================
+// Floating Sidebar (Always Visible - Circular Icons)
+// ============================================================================
+
+interface FloatingSidebarProps {
+  onOpenSidebar?: () => void;
+}
+
+export function FloatingSidebar({ onOpenSidebar }: FloatingSidebarProps) {
+  const pathname = usePathname();
+
+  const isActive = (href: string) => {
+    if (href === "/dashboard") {
+      return pathname === "/dashboard" || pathname === "/dashboard/";
+    }
+    return pathname.startsWith(href);
+  };
+
+  return (
+    <TooltipProvider>
+      <div className="fixed left-4 top-1/2 -translate-y-1/2 z-50 hidden lg:flex flex-col gap-3 bg-zinc-950/95 border border-orange-500/30 rounded-full p-2 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] backdrop-blur-xl">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const active = isActive(item.href);
+
+          return (
+            <Tooltip key={item.href} delayDuration={0}>
+              <TooltipTrigger asChild>
+                <Link
+                  href={item.href}
+                  className={cn(
+                    "h-10 w-10 rounded-full grid place-items-center transition-all",
+                    active
+                      ? "bg-orange-500/20 text-orange-400 shadow-lg shadow-orange-500/25 border border-orange-500/50"
+                      : "text-zinc-400 hover:text-orange-400 hover:bg-orange-500/10"
+                  )}
+                >
+                  <Icon className="h-5 w-5" />
+                </Link>
+              </TooltipTrigger>
+              <TooltipContent side="right" className="ml-2">
+                {item.title}
+              </TooltipContent>
+            </Tooltip>
+          );
+        })}
+
+        {/* زر السهم لفتح Sidebar الكبير */}
+        {onOpenSidebar && (
+          <div className="border-t border-zinc-800/50 pt-2 mt-1">
+            <Tooltip delayDuration={0}>
+              <TooltipTrigger asChild>
+                <Button
+                  onClick={onOpenSidebar}
+                  variant="ghost"
+                  size="icon"
+                  className={cn(
+                    "h-10 w-10 rounded-full grid place-items-center transition-all",
+                    "text-zinc-400 hover:text-orange-400 hover:bg-orange-500/10"
+                  )}
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="right" className="ml-2">
+                Open Sidebar
+              </TooltipContent>
+            </Tooltip>
+          </div>
+        )}
+      </div>
+    </TooltipProvider>
+  );
+}
+
+// ============================================================================
+// Mobile Sidebar Content
+// ============================================================================
 
 interface MobileSidebarContentProps {
   onNavigate?: () => void;
