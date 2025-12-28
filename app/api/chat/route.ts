@@ -1,20 +1,128 @@
 // app/api/chat/route.ts
-import { openai } from "@ai-sdk/openai"; // ✅ Static import
-import { streamText, convertToModelMessages } from "ai"; // ✅ Static import
+import { openai } from "@ai-sdk/openai";
+import { streamText } from "ai";
 import { db } from "@/lib/db";
 import { chats, messages, locations } from "@/lib/db/schema";
-import { agentTools } from "@/lib/ai/tools"; // ✅ Import tools directly
+import { agentTools } from "@/lib/ai/tools";
 import { eq, and, desc } from "drizzle-orm";
 import { createClient } from "@/lib/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
-import type { LocationSettings } from "@/lib/db/schema";
+import type { LocationSettings, BusinessDNA } from "@/lib/db/schema";
 
 // Allow streaming responses up to 30 seconds
 export const maxDuration = 30;
 
+// ==================== TYPE DEFINITIONS ====================
+
+interface ChatMessage {
+  role: "user" | "assistant" | "system";
+  content: string;
+}
+
+interface ChatRequestBody {
+  messages: ChatMessage[];
+  locationId?: string;
+  chatId?: string;
+}
+
+interface LocationContext {
+  name: string | null;
+  category: string | null;
+  dna: BusinessDNA | null;
+}
+
 // ==================== HELPER FUNCTIONS ====================
 
-async function getOrCreateChat(userId: string, chatId?: string, locationId?: string) {
+/**
+ * Formats the current date and time for the system prompt
+ */
+function getCurrentDateTimeContext(): string {
+  const now = new Date();
+  const options: Intl.DateTimeFormatOptions = {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZoneName: "short",
+  };
+
+  const formattedDate = now.toLocaleDateString("en-US", options);
+  const isoDate = now.toISOString().split("T")[0];
+
+  return `Current Date and Time: ${formattedDate} (${isoDate})`;
+}
+
+/**
+ * Builds the location context section for the system prompt
+ */
+function buildLocationContext(locationData: LocationContext): string {
+  const parts: string[] = [];
+
+  if (locationData.name) {
+    parts.push(`Business Name: ${locationData.name}`);
+  }
+
+  if (locationData.category) {
+    parts.push(`Category: ${locationData.category}`);
+  }
+
+  if (locationData.dna) {
+    const dna = locationData.dna;
+
+    if (dna.voice?.tone || dna.voice?.languageStyle) {
+      parts.push("\nBRAND DNA:");
+      if (dna.voice?.tone) {
+        parts.push(`Tone: ${dna.voice.tone}`);
+      }
+      if (dna.voice?.languageStyle) {
+        parts.push(`Style: ${dna.voice.languageStyle}`);
+      }
+    }
+
+    if (dna.rules?.neverMention && dna.rules.neverMention.length > 0) {
+      parts.push(`FORBIDDEN WORDS: ${dna.rules.neverMention.join(", ")}`);
+    }
+  }
+
+  return parts.length > 0 ? `\n\nBUSINESS CONTEXT:\n${parts.join("\n")}` : "";
+}
+
+/**
+ * Builds the complete system prompt with all context
+ */
+function buildSystemPrompt(locationContext?: LocationContext): string {
+  const basePrompt = `You are an AI Business Manager assistant. You help business owners manage their online presence, respond to customer reviews, and provide insights about their business performance.
+
+${getCurrentDateTimeContext()}
+
+When analyzing reviews:
+- "Today" refers to reviews from the current date
+- "Yesterday" refers to reviews from one day ago
+- "This week" refers to the last 7 days
+- "This month" refers to the last 30 days
+
+You have access to tools to:
+1. Fetch recent reviews for analysis
+2. Draft professional replies to customer reviews
+3. Get business statistics and metrics`;
+
+  if (locationContext) {
+    return basePrompt + buildLocationContext(locationContext);
+  }
+
+  return basePrompt;
+}
+
+/**
+ * Gets or creates a chat session
+ */
+async function getOrCreateChat(
+  userId: string,
+  chatId?: string,
+  locationId?: string
+) {
   if (chatId) {
     const existingChat = await db
       .select()
@@ -39,6 +147,9 @@ async function getOrCreateChat(userId: string, chatId?: string, locationId?: str
   return newChat;
 }
 
+/**
+ * Saves a message to the database
+ */
 async function saveMessage(
   chatId: string,
   role: "user" | "assistant" | "system",
@@ -53,7 +164,13 @@ async function saveMessage(
   });
 }
 
-async function loadChatHistory(chatId: string, limit: number = 50) {
+/**
+ * Loads chat history from the database
+ */
+async function loadChatHistory(
+  chatId: string,
+  limit: number = 50
+): Promise<ChatMessage[]> {
   const chatMessages = await db
     .select()
     .from(messages)
@@ -67,65 +184,80 @@ async function loadChatHistory(chatId: string, limit: number = 50) {
   }));
 }
 
-// ==================== API HANDLER ====================
+/**
+ * Fetches location data for context injection
+ */
+async function fetchLocationContext(
+  locationId: string,
+  userId: string
+): Promise<LocationContext | null> {
+  const locationData = await db.query.locations.findFirst({
+    where: eq(locations.id, locationId),
+    with: {
+      account: {
+        columns: {
+          profileId: true,
+        },
+      },
+    },
+  });
+
+  // Verify ownership
+  if (locationData?.account?.profileId !== userId) {
+    return null;
+  }
+
+  return {
+    name: locationData.locationName,
+    category: locationData.primaryCategory || null,
+    dna: (locationData.settings?.dna as BusinessDNA) || null,
+  };
+}
+
+// ==================== POST HANDLER ====================
 
 export async function POST(req: Request) {
   try {
     // 1. Auth Check
     const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return new Response("Unauthorized", { status: 401 });
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
 
-    const { messages: history, locationId, chatId } = await req.json();
-
-    // 2. Get or create chat
-    const chat = await getOrCreateChat(user.id, chatId, locationId);
-
-    // 3. Load Context (Brand DNA)
-    let systemContext = "You are a helpful AI Business Manager.";
-  
-    if (locationId) {
-      const locationData = await db.query.locations.findFirst({
-        where: eq(locations.id, locationId),
-        with: {
-          account: {
-            columns: {
-              profileId: true,
-            },
-          },
-        },
-      });
-      
-      // Verify ownership
-      if (locationData?.account?.profileId === user.id && locationData?.settings?.dna) {
-        const dna = locationData.settings.dna as LocationSettings["dna"];
-        if (dna) {
-          systemContext += `\n\nBRAND DNA:\nTone: ${dna.voice?.tone || "professional"}\nStyle: ${dna.voice?.languageStyle || "modern"}`;
-          if (dna.rules?.neverMention && dna.rules.neverMention.length > 0) {
-            systemContext += `\nFORBIDDEN WORDS: ${dna.rules.neverMention.join(", ")}`;
-          }
-        }
-      }
+    if (!user) {
+      return new Response("Unauthorized", { status: 401 });
     }
 
-    // 4. Load chat history if chatId exists
+    // 2. Parse and validate request body
+    const body: ChatRequestBody = await req.json();
+    const { messages: incomingMessages, locationId, chatId } = body;
+
+    // 3. Get or create chat
+    const chat = await getOrCreateChat(user.id, chatId, locationId);
+
+    // 4. Build system prompt with dynamic context
+    let locationContext: LocationContext | null = null;
+
+    if (locationId) {
+      locationContext = await fetchLocationContext(locationId, user.id);
+    }
+
+    const systemPrompt = buildSystemPrompt(locationContext || undefined);
+
+    // 5. Load chat history if chatId exists
     const historyMessages = chatId ? await loadChatHistory(chat.id) : [];
 
-    // 5. Combine messages
-    const allMessages = [
-      { role: "system" as const, content: systemContext },
-      ...historyMessages,
-      ...history,
-    ];
+    // 6. Combine messages (excluding system - we pass it separately)
+    const allMessages: ChatMessage[] = [...historyMessages, ...incomingMessages];
 
-    // 6. Save user messages
-    for (const msg of history) {
+    // 7. Save user messages
+    for (const msg of incomingMessages) {
       if (msg.role === "user") {
         await saveMessage(chat.id, msg.role, msg.content);
       }
     }
 
-    // 7. Stream Text with Tools
+    // 8. Validate API key
     if (!process.env.OPENAI_API_KEY) {
       return NextResponse.json(
         { error: "OPENAI_API_KEY is not configured" },
@@ -133,18 +265,13 @@ export async function POST(req: Request) {
       );
     }
 
-    // Convert messages to model format
-    const modelMessages = await convertToModelMessages(allMessages, {
+    // 9. Stream Text with Tools
+    const result = streamText({
+      model: openai("gpt-4o"),
+      system: systemPrompt,
+      messages: allMessages,
       tools: agentTools,
-    });
-
-    const result = await streamText({
-      model: openai("gpt-4o"), // Ensure you have OPENAI_API_KEY in .env
-      system: systemContext,
-      messages: modelMessages, // ✅ Converted to model format
-      tools: agentTools, // ✅ Pass the object directly
       onFinish: async ({ text, toolCalls }) => {
-        // Optional: Save to DB here using the helper logic you had
         try {
           await saveMessage(
             chat.id,
@@ -168,7 +295,7 @@ export async function POST(req: Request) {
       },
     });
   } catch (error) {
-    console.error("❌ [Chat API] Error:", error);
+    console.error("[Chat API] Error:", error);
     return NextResponse.json(
       {
         error: "Internal server error",
@@ -184,8 +311,10 @@ export async function POST(req: Request) {
 export async function GET(req: NextRequest) {
   try {
     const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
     if (!user) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
@@ -226,7 +355,7 @@ export async function GET(req: NextRequest) {
       chatTitle: chat[0].title,
     });
   } catch (error) {
-    console.error("❌ [Chat API GET] Error:", error);
+    console.error("[Chat API GET] Error:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }

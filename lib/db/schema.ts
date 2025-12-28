@@ -1,5 +1,30 @@
-import { pgTable, text, timestamp, boolean, uuid, jsonb, integer, pgEnum, index, pgPolicy } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, uuid, jsonb, integer, pgEnum, index, pgPolicy, customType } from "drizzle-orm/pg-core";
 import { relations, sql } from "drizzle-orm";
+
+// --- Custom Types for pgvector ---
+/**
+ * Custom vector type for pgvector extension
+ * Used for storing embeddings for semantic search
+ */
+const vector = customType<{
+  data: number[];
+  driverData: string;
+  config: { dimensions: number };
+}>({
+  dataType(config) {
+    return `vector(${config?.dimensions ?? 1536})`;
+  },
+  toDriver(value: number[]): string {
+    return `[${value.join(",")}]`;
+  },
+  fromDriver(value: string): number[] {
+    // Parse the vector string format: [0.1,0.2,0.3,...]
+    return value
+      .slice(1, -1)
+      .split(",")
+      .map((v) => parseFloat(v));
+  },
+});
 
 // --- Helpers for Supabase RLS ---
 // تعريف المتغيرات المساعدة يدوياً لأنها غير موجودة في المكتبة
@@ -202,6 +227,8 @@ export const reviews = pgTable("reviews", {
   isReplied: boolean("is_replied").default(false),
   reviewDate: timestamp("review_date").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+  // Vector embedding for semantic search (1536 dimensions for OpenAI text-embedding-3-small)
+  embedding: vector("embedding", { dimensions: 1536 }),
 }, (table) => {
   return {
     locationIdIdx: index("reviews_location_id_idx").on(table.locationId),
