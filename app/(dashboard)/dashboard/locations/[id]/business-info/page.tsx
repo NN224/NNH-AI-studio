@@ -48,12 +48,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { updateLocation, syncLocationToGoogle } from "@/app/actions/locations";
 import { useServerAction } from "@/hooks/use-server-action";
-import { 
-  calculateProfileStrength, 
+import {
+  calculateProfileStrength,
   getTopRecommendation,
 } from "@/lib/seo/profile-score";
 import { MediaUploader } from "@/components/locations/media-uploader";
-import { AttributesEditor } from "@/components/locations/attributes-editor";
+import {
+  AttributesEditSheet,
+  AttributesSummary,
+} from "@/components/locations/business-info/attributes-edit-sheet";
 import type { SocialProfiles } from "@/components/locations/social-profiles-editor";
 
 // Edit Sheets
@@ -156,12 +159,13 @@ export default function BusinessInfoPage() {
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [showUnsavedWarning, setShowUnsavedWarning] = useState(false);
   const [lastSyncTime, setLastSyncTime] = useState<string>("Never");
-  
+
   // Edit sheet states
   const [contactSheetOpen, setContactSheetOpen] = useState(false);
   const [hoursSheetOpen, setHoursSheetOpen] = useState(false);
   const [descriptionSheetOpen, setDescriptionSheetOpen] = useState(false);
   const [socialSheetOpen, setSocialSheetOpen] = useState(false);
+  const [attributesSheetOpen, setAttributesSheetOpen] = useState(false);
 
   // Server actions
   const { execute: executeUpdate, isPending: isUpdating } = useServerAction(
@@ -220,14 +224,14 @@ export default function BusinessInfoPage() {
       setLocation(prev => {
         if (!prev) return null;
         const newState = { ...prev };
-        
+
         if (updates.phone !== undefined) newState.phone = updates.phone;
         if (updates.websiteUrl !== undefined) newState.websiteUrl = updates.websiteUrl;
         if (updates.description !== undefined) newState.description = updates.description;
         if (updates.regularHours !== undefined) newState.regularHours = updates.regularHours;
         if (updates.specialHours !== undefined) newState.specialHours = updates.specialHours;
         if (updates.socialProfiles !== undefined) newState.socialProfiles = updates.socialProfiles;
-        
+
         // Handle category updates - map object format to LocationData format
         if (updates.primaryCategory !== undefined) {
           newState.primaryCategory = updates.primaryCategory?.displayName || null;
@@ -236,7 +240,7 @@ export default function BusinessInfoPage() {
         if (updates.additionalCategories !== undefined) {
           newState.additionalCategories = updates.additionalCategories;
         }
-        
+
         return newState;
       });
       setHasUnsavedChanges(true);
@@ -258,7 +262,7 @@ export default function BusinessInfoPage() {
   // Get missing items for action required grid
   const getMissingItems = () => {
     if (!profileStrength) return [];
-    
+
     const items: Array<{
       id: string;
       icon: React.ReactNode;
@@ -360,28 +364,28 @@ export default function BusinessInfoPage() {
   // Format grouped hours
   const getGroupedHours = () => {
     if (!location?.regularHours?.periods?.length) return null;
-    
+
     const dayOrder = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
     const grouped: Array<{ days: string; hours: string }> = [];
-    
+
     let currentGroup: { days: string[]; open: string; close: string } | null = null;
-    
+
     for (const day of dayOrder) {
       const period = location.regularHours.periods.find(p => p.openDay === day);
-      const hours = period 
+      const hours = period
         ? `${formatTime(period.openTime)} - ${formatTime(period.closeTime)}`
         : "Closed";
-      
+
       if (currentGroup && currentGroup.open === (period ? formatTime(period.openTime) : "") && currentGroup.close === (period ? formatTime(period.closeTime) : "")) {
         currentGroup.days.push(day);
       } else {
         if (currentGroup) {
-          const dayStr = currentGroup.days.length === 1 
+          const dayStr = currentGroup.days.length === 1
             ? currentGroup.days[0].slice(0, 3)
             : `${currentGroup.days[0].slice(0, 3)}-${currentGroup.days[currentGroup.days.length - 1].slice(0, 3)}`;
-          grouped.push({ 
-            days: dayStr, 
-            hours: currentGroup.open ? `${currentGroup.open} - ${currentGroup.close}` : "Closed" 
+          grouped.push({
+            days: dayStr,
+            hours: currentGroup.open ? `${currentGroup.open} - ${currentGroup.close}` : "Closed"
           });
         }
         currentGroup = {
@@ -391,17 +395,17 @@ export default function BusinessInfoPage() {
         };
       }
     }
-    
+
     if (currentGroup) {
-      const dayStr = currentGroup.days.length === 1 
+      const dayStr = currentGroup.days.length === 1
         ? currentGroup.days[0].slice(0, 3)
         : `${currentGroup.days[0].slice(0, 3)}-${currentGroup.days[currentGroup.days.length - 1].slice(0, 3)}`;
-      grouped.push({ 
-        days: dayStr, 
-        hours: currentGroup.open ? `${currentGroup.open} - ${currentGroup.close}` : "Closed" 
+      grouped.push({
+        days: dayStr,
+        hours: currentGroup.open ? `${currentGroup.open} - ${currentGroup.close}` : "Closed"
       });
     }
-    
+
     return grouped;
   };
 
@@ -437,12 +441,12 @@ export default function BusinessInfoPage() {
             description: string | null;
             primaryCategory: { displayName: string; categoryId: string } | null;
             additionalCategories: Array<{ displayName: string; categoryId: string }> | null;
-          }> = { 
-            phone: phone || null, 
+          }> = {
+            phone: phone || null,
             websiteUrl: website || null,
             description: description || null,
           };
-          
+
           // Add category updates if they were changed
           if (primaryCategory !== undefined) {
             updates.primaryCategory = primaryCategory || null;
@@ -450,7 +454,7 @@ export default function BusinessInfoPage() {
           if (additionalCategories !== undefined) {
             updates.additionalCategories = additionalCategories && additionalCategories.length > 0 ? additionalCategories : null;
           }
-          
+
           await handleUpdate(updates);
         }}
         isSaving={isUpdating}
@@ -502,7 +506,7 @@ export default function BusinessInfoPage() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel 
+            <AlertDialogCancel
               onClick={() => router.back()}
               className="border-white/10 bg-zinc-800 text-white hover:bg-zinc-700"
             >
@@ -528,7 +532,7 @@ export default function BusinessInfoPage() {
         <header className="sticky top-0 z-50 bg-[#050505]/80 backdrop-blur-xl border-b border-white/10">
           <div className="max-w-4xl mx-auto px-6 h-16 flex items-center justify-between">
             {/* Left: Back */}
-            <button 
+            <button
               onClick={() => hasUnsavedChanges ? setShowUnsavedWarning(true) : router.back()}
               className="flex items-center gap-2 text-gray-500 hover:text-white transition-colors group"
             >
@@ -550,7 +554,7 @@ export default function BusinessInfoPage() {
             MAIN CONTENT
         ═══════════════════════════════════════════════════════ */}
         <main className="flex-1 w-full max-w-4xl mx-auto px-6 py-10 space-y-10">
-          
+
           {/* Mobile Title */}
           <div className="sm:hidden flex flex-col items-center pb-2">
             <div className="w-12 h-12 rounded-full bg-gradient-to-br from-gray-800 to-black border border-white/10 flex items-center justify-center text-white font-medium tracking-tighter text-lg mb-4 shadow-lg shadow-orange-500/10 overflow-hidden">
@@ -569,7 +573,7 @@ export default function BusinessInfoPage() {
           ───────────────────────────────────────────────────── */}
           <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Score Card */}
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               className="md:col-span-2 rounded-xl p-6 relative overflow-hidden group"
@@ -590,7 +594,7 @@ export default function BusinessInfoPage() {
                 </div>
                 <span className={cn(
                   "text-xs font-semibold px-2.5 py-1 rounded-full border shadow-[0_0_10px_rgba(249,115,22,0.1)]",
-                  profileStrength && profileStrength.score >= 80 
+                  profileStrength && profileStrength.score >= 80
                     ? "text-emerald-400 bg-emerald-950/30 border-emerald-500/20"
                     : profileStrength && profileStrength.score >= 60
                     ? "text-orange-400 bg-orange-950/30 border-orange-500/20"
@@ -599,10 +603,10 @@ export default function BusinessInfoPage() {
                   {profileStrength && profileStrength.score >= 80 ? "Excellent" : profileStrength && profileStrength.score >= 60 ? "Good Standing" : "Needs Work"}
                 </span>
               </div>
-              
+
               <div className="flex items-center gap-5 mb-6">
                 <div className="flex-1 h-2 bg-gray-800 rounded-full overflow-hidden">
-                  <motion.div 
+                  <motion.div
                     initial={{ width: 0 }}
                     animate={{ width: `${profileStrength?.score || 0}%` }}
                     transition={{ duration: 1, ease: "easeOut" }}
@@ -623,13 +627,13 @@ export default function BusinessInfoPage() {
                   <div className="flex-1">
                     <p className="text-sm text-gray-200 font-medium">AI Recommendation</p>
                     <p className="text-xs text-gray-500 mt-1 leading-relaxed">
-                      {topRecommendation.field === "Description" || topRecommendation.field === "Description (too short)" 
+                      {topRecommendation.field === "Description" || topRecommendation.field === "Description (too short)"
                         ? <>Add a business description to increase your score by <span className="text-orange-400">+10 points</span>. We can generate this for you.</>
                         : <>{topRecommendation.message} <span className="text-orange-400">{topRecommendation.impact}</span></>
                       }
                     </p>
                   </div>
-                  <button 
+                  <button
                     onClick={() => {
                       const mapping: Record<string, () => void> = {
                         description: () => setDescriptionSheetOpen(true),
@@ -649,7 +653,7 @@ export default function BusinessInfoPage() {
             </motion.div>
 
             {/* Quick Stats */}
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.1 }}
@@ -664,7 +668,7 @@ export default function BusinessInfoPage() {
                 <h3 className="text-sm font-medium text-gray-200 mb-4">Quick Actions</h3>
                 <div className="space-y-3">
                   {location.metadata?.mapsUri && (
-                    <a 
+                    <a
                       href={location.metadata.mapsUri}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -705,7 +709,7 @@ export default function BusinessInfoPage() {
                 <AlertOctagon className="h-4 w-4 text-orange-500" strokeWidth={1.5} />
                 <h3 className="text-sm font-medium text-gray-200">Action Required ({missingItems.length})</h3>
               </div>
-              
+
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 {missingItems.map((item, index) => (
                   <motion.button
@@ -747,7 +751,7 @@ export default function BusinessInfoPage() {
                 <ClipboardList className="h-[18px] w-[18px] text-gray-500" strokeWidth={1.5} />
                 <h3 className="text-sm font-medium text-gray-200">Basic Info</h3>
               </div>
-              <button 
+              <button
                 onClick={() => setContactSheetOpen(true)}
                 className="text-xs font-medium text-gray-500 hover:text-orange-500 transition-colors flex items-center gap-1 group"
               >
@@ -765,7 +769,7 @@ export default function BusinessInfoPage() {
                   <span className="text-sm text-gray-300">{location.locationName}</span>
                 </div>
               </div>
-              
+
               {/* Category */}
               {location.primaryCategory && (
                 <div className="flex items-start gap-4 p-4 hover:bg-white/[0.02] transition-colors">
@@ -776,7 +780,7 @@ export default function BusinessInfoPage() {
                   </div>
                 </div>
               )}
-              
+
               {/* Phone */}
               <div className={cn(
                 "flex items-start gap-4 p-4 transition-colors",
@@ -796,7 +800,7 @@ export default function BusinessInfoPage() {
                   )}
                 </div>
                 {!location.phone && (
-                  <button 
+                  <button
                     onClick={() => setContactSheetOpen(true)}
                     className="text-xs font-medium text-orange-500 hover:text-orange-400 whitespace-nowrap bg-orange-500/10 px-2 py-1 rounded border border-orange-500/20"
                   >
@@ -804,7 +808,7 @@ export default function BusinessInfoPage() {
                   </button>
                 )}
               </div>
-              
+
               {/* Website */}
               <div className={cn(
                 "flex items-start gap-4 p-4 transition-colors",
@@ -826,7 +830,7 @@ export default function BusinessInfoPage() {
                   )}
                 </div>
                 {!location.websiteUrl && (
-                  <button 
+                  <button
                     onClick={() => setContactSheetOpen(true)}
                     className="text-xs font-medium text-orange-500 hover:text-orange-400 whitespace-nowrap bg-orange-500/10 px-2 py-1 rounded border border-orange-500/20"
                   >
@@ -834,7 +838,7 @@ export default function BusinessInfoPage() {
                   </button>
                 )}
               </div>
-              
+
               {/* Description */}
               <div className={cn(
                 "flex items-start gap-4 p-4 transition-colors",
@@ -854,7 +858,7 @@ export default function BusinessInfoPage() {
                   )}
                 </div>
                 {!location.description && (
-                  <button 
+                  <button
                     onClick={() => setDescriptionSheetOpen(true)}
                     className="text-xs font-medium text-orange-500 hover:text-orange-400 whitespace-nowrap bg-orange-500/10 px-2 py-1 rounded border border-orange-500/20"
                   >
@@ -874,7 +878,7 @@ export default function BusinessInfoPage() {
                 <Clock className="h-[18px] w-[18px] text-gray-500" strokeWidth={1.5} />
                 <h3 className="text-sm font-medium text-gray-200">Business Hours</h3>
               </div>
-              <button 
+              <button
                 onClick={() => setHoursSheetOpen(true)}
                 className="text-xs font-medium text-gray-500 hover:text-orange-500 transition-colors flex items-center gap-1 group"
               >
@@ -899,7 +903,7 @@ export default function BusinessInfoPage() {
                   <AlertCircle className="h-4 w-4 text-amber-500 mt-0.5 shrink-0" strokeWidth={1.5} />
                   <div className="flex-1 flex justify-between items-center">
                     <span className="text-sm text-gray-400">Business hours not configured</span>
-                    <button 
+                    <button
                       onClick={() => setHoursSheetOpen(true)}
                       className="text-xs font-medium text-orange-500 bg-orange-500/10 px-2.5 py-1 rounded border border-orange-500/20 hover:bg-orange-500/20 transition-colors"
                     >
@@ -986,7 +990,7 @@ export default function BusinessInfoPage() {
                     trigger={
                       <button id="cover-upload-trigger" className={cn(
                         "text-xs px-2.5 py-1 rounded border transition-colors",
-                        location.metadata?.coverUrl 
+                        location.metadata?.coverUrl
                           ? "text-gray-400 bg-white/5 border-white/10 hover:bg-white/10 hover:text-white"
                           : "text-amber-500 bg-amber-500/10 border-amber-500/20 hover:bg-amber-500/20"
                       )}>
@@ -1008,7 +1012,7 @@ export default function BusinessInfoPage() {
                 <LinkIcon className="h-[18px] w-[18px] text-gray-500" strokeWidth={1.5} />
                 <h3 className="text-sm font-medium text-gray-200">Social Presence</h3>
               </div>
-              <button 
+              <button
                 onClick={() => setSocialSheetOpen(true)}
                 className="text-xs font-medium text-gray-500 hover:text-orange-500 transition-colors flex items-center gap-1 group"
               >
@@ -1026,13 +1030,13 @@ export default function BusinessInfoPage() {
                       <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
                     </svg>
                   );
-                  
+
                   const PinterestIcon = () => (
                     <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
                       <path d="M12 0a12 12 0 0 0-4.37 23.17c-.1-.94-.2-2.38.04-3.4l1.4-5.96s-.36-.72-.36-1.78c0-1.67.97-2.92 2.17-2.92 1.02 0 1.52.77 1.52 1.7 0 1.03-.66 2.58-1 4.01-.28 1.2.6 2.17 1.78 2.17 2.14 0 3.78-2.26 3.78-5.52 0-2.89-2.08-4.9-5.04-4.9-3.44 0-5.46 2.57-5.46 5.23 0 1.04.4 2.15.9 2.75a.36.36 0 0 1 .08.35l-.34 1.36c-.05.22-.18.27-.4.16-1.5-.7-2.43-2.88-2.43-4.64 0-3.78 2.75-7.26 7.92-7.26 4.16 0 7.4 2.97 7.4 6.93 0 4.14-2.6 7.46-6.22 7.46-1.21 0-2.36-.63-2.75-1.38l-.75 2.85c-.27 1.04-1 2.35-1.49 3.15A12 12 0 1 0 12 0z"/>
                     </svg>
                   );
-                  
+
                   const platforms = [
                     { key: "facebook", name: "Facebook", Icon: Facebook, color: "bg-[#1877F2]", domain: "facebook.com" },
                     { key: "instagram", name: "Instagram", Icon: Instagram, color: "bg-gradient-to-br from-[#833AB4] via-[#FD1D1D] to-[#F77737]", domain: "instagram.com" },
@@ -1042,15 +1046,15 @@ export default function BusinessInfoPage() {
                     { key: "pinterest", name: "Pinterest", Icon: PinterestIcon, color: "bg-[#E60023]", domain: "pinterest.com" },
                     { key: "linkedin", name: "LinkedIn", Icon: Linkedin, color: "bg-[#0A66C2]", domain: "linkedin.com" },
                   ];
-                  
+
                   const profiles = location.socialProfiles as Record<string, string | null> | null;
-                  
+
                   return platforms.map(({ key, name, Icon, color, domain }) => {
                     const url = profiles?.[key];
                     const hasProfile = !!url;
-                    
+
                     return (
-                      <div 
+                      <div
                         key={key}
                         className={cn(
                           "flex items-center gap-3 p-3 transition-colors group",
@@ -1064,7 +1068,7 @@ export default function BusinessInfoPage() {
                         )}>
                           <Icon className="h-4 w-4" />
                         </div>
-                        
+
                         {/* Platform Info */}
                         <div className="flex-1 min-w-0">
                           <p className={cn(
@@ -1081,7 +1085,7 @@ export default function BusinessInfoPage() {
                             <p className="text-xs text-gray-600">Not connected</p>
                           )}
                         </div>
-                        
+
                         {/* Actions */}
                         <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                           {hasProfile && (
@@ -1103,7 +1107,7 @@ export default function BusinessInfoPage() {
                             Edit
                           </button>
                         </div>
-                        
+
                         {/* Status indicator on right */}
                         {hasProfile ? (
                           <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" strokeWidth={2} />
@@ -1115,7 +1119,7 @@ export default function BusinessInfoPage() {
                   });
                 })()}
               </div>
-              
+
               {/* Quick Add Section */}
               {socialCount < 6 && (
                 <div className="border-t border-white/5 p-3">
@@ -1142,16 +1146,33 @@ export default function BusinessInfoPage() {
                 <Settings2 className="h-[18px] w-[18px] text-gray-500" strokeWidth={1.5} />
                 <h3 className="text-sm font-medium text-gray-200">Attributes</h3>
               </div>
+              <button
+                onClick={() => setAttributesSheetOpen(true)}
+                className="text-xs text-orange-500 hover:text-orange-400 font-medium flex items-center gap-1"
+              >
+                Manage
+                <ArrowRight className="h-3 w-3" />
+              </button>
             </div>
 
-            <div className="bg-[#0A0A0A] border border-white/10 rounded-xl p-5">
-              <AttributesEditor
-                locationId={locationId}
-                categoryId={location.primaryCategoryId || null}
-                regionCode={location.address?.regionCode || "AE"}
-              />
-            </div>
+            <AttributesSummary
+              locationId={locationId}
+              categoryId={location.primaryCategoryId || null}
+              regionCode={location.address?.regionCode || "AE"}
+              onManageClick={() => setAttributesSheetOpen(true)}
+            />
           </section>
+
+          {/* Business Links Card */}
+
+          {/* Attributes Edit Sheet */}
+          <AttributesEditSheet
+            open={attributesSheetOpen}
+            onOpenChange={setAttributesSheetOpen}
+            locationId={locationId}
+            categoryId={location.primaryCategoryId || null}
+            regionCode={location.address?.regionCode || "AE"}
+          />
         </main>
 
         {/* ═══════════════════════════════════════════════════════
