@@ -528,28 +528,30 @@ export default function BusinessInfoPage() {
 
       <div className="min-h-screen bg-[#050505] text-gray-400 flex flex-col">
         {/* ═══════════════════════════════════════════════════════
-            HEADER
+            BREADCRUMB HEADER (داخل الـ Content)
         ═══════════════════════════════════════════════════════ */}
-        <header className="sticky top-8 z-50 bg-[#050505]/80 backdrop-blur-xl border-b border-orange-500/30">
-          <div className="max-w-full px-6 h-16 flex items-center justify-between">
+        <div className="sticky top-24 z-40 w-full bg-[#050505]/95 backdrop-blur-xl border-b border-orange-500/30">
+          <div className="w-full px-6 h-14 flex items-center justify-between relative">
             {/* Left: Back */}
             <button
               onClick={() => hasUnsavedChanges ? setShowUnsavedWarning(true) : router.back()}
-              className="flex items-center gap-2 text-gray-500 hover:text-white transition-colors group"
+              className="flex items-center gap-2 text-gray-500 hover:text-white transition-colors group z-10"
             >
               <ArrowLeft className="h-[18px] w-[18px] text-gray-600 group-hover:text-orange-500 transition-colors" strokeWidth={1.5} />
               <span className="text-sm font-medium">Locations</span>
             </button>
 
             {/* Center: Business Name */}
-            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-center hidden sm:block">
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse" />
-                <h1 className="text-sm font-medium text-gray-200 tracking-tight">{location.locationName}</h1>
+                <h1 className="text-sm font-medium text-gray-200 tracking-tight hidden sm:block">
+                  {location.locationName}
+                </h1>
               </div>
             </div>
           </div>
-        </header>
+        </div>
 
         {/* ═══════════════════════════════════════════════════════
             MAIN CONTENT
