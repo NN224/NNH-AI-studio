@@ -136,12 +136,6 @@ export const syncOrchestrator = inngest.createFunction(
           `Reviews-only sync not fully implemented yet. Falling back to full sync.`
         );
         effectiveScope = undefined; // Fall back to full sync
-      } else if (scopeFilter === "questions") {
-        // Q&A sync not yet implemented
-        logger.warn(
-          `Questions sync not implemented yet. Falling back to full sync.`
-        );
-        effectiveScope = undefined; // Fall back to full sync
       }
 
       // Default behavior: sync locations (which triggers review sync)

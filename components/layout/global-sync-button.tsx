@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { RefreshCw, MapPin, MessageSquare, Sparkles, ChevronDown } from "lucide-react";
+import { RefreshCw, MapPin, MessageSquare, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { triggerGlobalSync, triggerSmartSync } from "@/app/actions/sync";
 import { useServerAction } from "@/hooks/use-server-action";
@@ -71,7 +71,7 @@ export function GlobalSyncButton() {
     await Promise.all([syncPromise, delayPromise]);
   };
 
-  const handleSmartSync = async (scope: "locations" | "reviews" | "questions") => {
+  const handleSmartSync = async (scope: "locations" | "reviews") => {
     setIsDropdownOpen(false);
     const syncPromise = executeSmart({ scope });
     const delayPromise = new Promise((resolve) => setTimeout(resolve, 1500));
@@ -161,15 +161,6 @@ export function GlobalSyncButton() {
           >
             <MessageSquare className="mr-2 h-4 w-4 text-purple-500" />
             <span>Sync Reviews Only</span>
-          </DropdownMenuItem>
-          
-          <DropdownMenuItem
-            onClick={() => handleSmartSync("questions")}
-            disabled={isPending}
-            className="cursor-pointer"
-          >
-            <Sparkles className="mr-2 h-4 w-4 text-amber-500" />
-            <span>Sync Q&A Only</span>
           </DropdownMenuItem>
           
           <DropdownMenuSeparator />

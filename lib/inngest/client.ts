@@ -44,7 +44,7 @@ const eventSchemas = new EventSchemas().fromRecord<{
     data: {
       userId: string; // Required: User/Profile ID to sync all accounts for
       manual: boolean; // Required: Whether this was manually triggered or automated
-      scopeFilter?: "locations" | "reviews" | "questions"; // Optional: Limit sync to specific scope
+      scopeFilter?: "locations" | "reviews"; // Optional: Limit sync to specific scope
     };
   };
 }>();
@@ -81,7 +81,7 @@ export type InngestEvents = {
     data: {
       userId: string;
       manual: boolean;
-      scopeFilter?: "locations" | "reviews" | "questions";
+      scopeFilter?: "locations" | "reviews";
     };
   };
 };

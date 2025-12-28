@@ -67,7 +67,7 @@ export const triggerGlobalSync = createSafeAction(
  * Unified interface for all sync types
  */
 const triggerSmartSyncSchema = z.object({
-  scope: z.enum(["locations", "reviews", "questions"]),
+  scope: z.enum(["locations", "reviews"]),
 });
 
 export const triggerSmartSync = createSafeAction(
@@ -103,18 +103,7 @@ export const triggerSmartSync = createSafeAction(
         revalidatePath("/dashboard/reviews");
         break;
 
-      case "questions":
-        // Trigger Q&A sync (when implemented)
-        await inngest.send({
-          name: "app/sync.all",
-          data: {
-            userId: user.id,
-            manual: true,
-            scopeFilter: "questions", // For future implementation
-          },
-        });
-        revalidatePath("/dashboard");
-        break;
+
     }
 
     // Always revalidate dashboard
