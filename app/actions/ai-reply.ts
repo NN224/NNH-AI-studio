@@ -4,6 +4,9 @@
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
 import { generateReviewReply } from "@/lib/ai/generate-reply";
+import { db } from "@/lib/db";
+import { locations, reviews } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
 
 // ============================================================================
 // Zod Schemas
@@ -72,6 +75,53 @@ export const generateAIResponse = createSafeAction(
       });
       throw error;
     }
+  }
+);
+
+// ============================================================================
+// Generate Reply Action (with DNA Context)
+// ============================================================================
+
+const generateReplyWithContextSchema = z.object({
+  reviewId: z.string().uuid(),
+  locationId: z.string().uuid(), // تأكد من تمرير هذا من الواجهة
+});
+
+export const generateReplyAction = createSafeAction(
+  generateReplyWithContextSchema,
+  async (input, ctx) => {
+    // 1. Fetch Review & Location Data + SETTINGS 🧬
+    const data = await ctx.db
+      .select({
+        review: reviews,
+        locationName: locations.locationName,
+        settings: locations.settings, // ✅ جلب الإعدادات (DNA)
+      })
+      .from(reviews)
+      .innerJoin(locations, eq(reviews.locationId, locations.id))
+      .where(eq(reviews.id, input.reviewId))
+      .limit(1);
+
+    if (!data.length) throw new Error("Review not found");
+
+    const { review, locationName, settings } = data[0];
+
+    // 2. Call AI with DNA Context
+    const result = await generateReviewReply(
+      {
+        reviewerName: review.reviewerName,
+        comment: review.comment,
+        rating: review.starRating,
+      },
+      locationName,
+      settings // ✅ تمرير الإعدادات هنا
+    );
+
+    if (!result.success) {
+      throw new Error(result.error || "Failed to generate reply");
+    }
+
+    return { reply: result.reply };
   }
 );
 

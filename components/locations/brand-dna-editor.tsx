@@ -45,7 +45,8 @@ const formSchema = z.object({
     keywords: z.array(z.string()),
     contactInfo: z.object({
       phone: z.string().optional(),
-    }),
+      email: z.string().email().optional().or(z.literal("")),
+    }).optional(),
   }),
   rules: z.object({
     neverMention: z.array(z.string()),
@@ -71,11 +72,11 @@ export function BrandDNAEditor({ locationId, initialSettings }: BrandDNAEditorPr
       emojis: true,
       signature: "",
     },
-    knowledge: initialSettings?.dna?.knowledge || {
-      businessType: "",
-      keyServices: [],
-      keywords: [],
-      contactInfo: { phone: "" },
+    knowledge: {
+      businessType: initialSettings?.dna?.knowledge?.businessType || "",
+      keyServices: initialSettings?.dna?.knowledge?.keyServices || [],
+      keywords: initialSettings?.dna?.knowledge?.keywords || [],
+      contactInfo: initialSettings?.dna?.knowledge?.contactInfo || { phone: "" },
     },
     rules: initialSettings?.dna?.rules || {
       neverMention: [],
