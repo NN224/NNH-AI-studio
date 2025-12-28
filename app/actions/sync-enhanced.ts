@@ -3,8 +3,8 @@
 
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
-import { eq } from "drizzle-orm";
-import { locations, googleAccounts } from "@/lib/db/schema";
+import { eq, and, sql } from "drizzle-orm";
+import { locations, googleAccounts, reviews } from "@/lib/db/schema";
 import { createSafeAction, createEnhancedAction } from "@/lib/safe-action";
 
 /**
@@ -20,6 +20,7 @@ import { createSafeAction, createEnhancedAction } from "@/lib/safe-action";
 
 const triggerGlobalSyncSchema = z.object({
   manual: z.boolean().default(true).describe("Whether sync was manually triggered"),
+  scope: z.enum(["locations", "reviews"]).optional().describe("Limit sync to specific scope"),
 });
 
 const triggerLocationSyncSchema = z.object({
@@ -59,17 +60,22 @@ export const triggerGlobalSync = createEnhancedAction(
     await ctx.helpers.triggerEvent("app/sync.all", {
       userId: ctx.user.id,
       manual: input.manual,
+      scopeFilter: input.scope,
     });
 
     // Revalidate relevant pages
     revalidatePath("/dashboard");
     revalidatePath("/dashboard/locations");
 
+    // تخصيص الرسالة حسب نوع الـ Sync
+    const syncType = input.scope ? input.scope.charAt(0).toUpperCase() + input.scope.slice(1) : "Full";
+
     return {
-      message: "Sync started successfully. Your data will be updated in the background.",
+      message: `${syncType} sync started successfully. Your data will be updated in the background.`,
       triggeredAt: new Date(),
       accountId: account.id,
       manual: input.manual,
+      scope: input.scope,
     };
   }
 );
@@ -238,6 +244,81 @@ const getSyncStatusSchema = z.object({
   locationId: z.string().uuid().optional(),
 });
 
+const checkSyncStatusSchema = z.void();
+
+/**
+ * Check sync status with detailed statistics
+ * Used by onboarding and dashboard pages
+ */
+export const checkSyncStatus = createSafeAction(
+  checkSyncStatusSchema,
+  async (_input, ctx) => {
+    // 1. حساب عدد المواقع
+    const locationsCountResult = await ctx.db
+      .select({ count: sql<number>`count(*)` })
+      .from(locations)
+      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+      .where(eq(googleAccounts.profileId, ctx.user.id));
+
+    // 2. حساب عدد المواقع التي تُزامَن حالياً
+    const syncingCountResult = await ctx.db
+      .select({ count: sql<number>`count(*)` })
+      .from(locations)
+      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+      .where(and(
+        eq(googleAccounts.profileId, ctx.user.id),
+        eq(locations.isSyncing, true)
+      ));
+
+    // 3. حساب عدد المراجعات
+    const reviewsCountResult = await ctx.db
+      .select({ count: sql<number>`count(*)` })
+      .from(reviews)
+      .innerJoin(locations, eq(reviews.locationId, locations.id))
+      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+      .where(eq(googleAccounts.profileId, ctx.user.id));
+
+    // 4. حساب عدد المواقع التي لديها بيانات business info
+    const businessInfoCountResult = await ctx.db
+      .select({ count: sql<number>`count(*)` })
+      .from(locations)
+      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+      .where(and(
+        eq(googleAccounts.profileId, ctx.user.id),
+        sql`${locations.phone} IS NOT NULL OR ${locations.description} IS NOT NULL OR ${locations.regularHours} IS NOT NULL`
+      ));
+
+    // 5. حساب عدد المواقع التي لديها صور
+    const mediaCountResult = await ctx.db
+      .select({ count: sql<number>`count(*)` })
+      .from(locations)
+      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+      .where(and(
+        eq(googleAccounts.profileId, ctx.user.id),
+        sql`(${locations.metadata}->>'logoUrl') IS NOT NULL OR (${locations.metadata}->>'coverUrl') IS NOT NULL`
+      ));
+
+    // 6. حساب عدد المواقع التي لديها social profiles
+    const socialCountResult = await ctx.db
+      .select({ count: sql<number>`count(*)` })
+      .from(locations)
+      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+      .where(and(
+        eq(googleAccounts.profileId, ctx.user.id),
+        sql`${locations.socialProfiles} IS NOT NULL AND ${locations.socialProfiles}::text != '{}'`
+      ));
+
+    return {
+      locationsCount: Number(locationsCountResult[0]?.count || 0),
+      reviewsCount: Number(reviewsCountResult[0]?.count || 0),
+      businessInfoCount: Number(businessInfoCountResult[0]?.count || 0),
+      mediaCount: Number(mediaCountResult[0]?.count || 0),
+      socialCount: Number(socialCountResult[0]?.count || 0),
+      isSyncing: Number(syncingCountResult[0]?.count || 0) > 0,
+    };
+  }
+);
+
 /**
  * Get current sync status for user's account or specific location
  */
@@ -312,4 +393,5 @@ export const getSyncStatus = createSafeAction(
 export type GlobalSyncResult = Awaited<ReturnType<typeof triggerGlobalSync>>;
 export type LocationSyncResult = Awaited<ReturnType<typeof triggerLocationSync>>;
 export type BatchSyncResult = Awaited<ReturnType<typeof batchSyncLocations>>;
+export type CheckSyncStatusResult = Awaited<ReturnType<typeof checkSyncStatus>>;
 export type SyncStatusResult = Awaited<ReturnType<typeof getSyncStatus>>;

@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { ArrowRight, Shield, Zap, BarChart3, Loader2, Check, MapPin, Star, ImageIcon, Users } from 'lucide-react';
 import { createClient as createBrowserSupabaseClient } from '@/lib/supabase/client';
 import { completeOnboardingAction, signInWithGoogleAction } from '@/app/actions/auth';
-import { triggerGlobalSync, checkSyncStatus } from '@/app/actions/sync';
+import { triggerGlobalSync, checkSyncStatus } from '@/app/actions/sync-enhanced';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -89,7 +89,7 @@ export default function OnboardingPage() {
     log('└─────────────────────────────────────────────────┘', 'divider');
 
     // Trigger actual sync
-    const syncResult = await triggerGlobalSync({});
+    const syncResult = await triggerGlobalSync({ manual: true });
     
     if (syncResult?.data) {
       log('', 'info');

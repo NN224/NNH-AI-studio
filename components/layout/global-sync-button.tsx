@@ -4,7 +4,6 @@ import { useState } from "react";
 import { RefreshCw, MapPin, MessageSquare, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { triggerGlobalSync } from "@/app/actions/sync-enhanced";
-import { triggerSmartSync } from "@/app/actions/sync"; // TODO: Migrate to sync-enhanced
 import { useServerAction } from "@/hooks/use-server-action";
 import {
   Tooltip,
@@ -39,42 +38,30 @@ export function GlobalSyncButton() {
   const [lastSyncTime, setLastSyncTime] = useState<Date | null>(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
-  // Global sync action (default)
-  const { execute: executeGlobal, isPending: isGlobalPending } = useServerAction(
+  // استخدام Action واحد للجميع
+  const { execute, isPending } = useServerAction(
     triggerGlobalSync,
     {
-      successMessage: "Full sync started! All data will be updated shortly.",
+      // دالة لتخصيص رسالة النجاح بناءً على المدخلات
+      successMessage: (data) => data?.message || "Sync started successfully!",
       errorMessage: "Failed to start sync. Please try again.",
       onSuccess: () => {
         setLastSyncTime(new Date());
       },
     }
   );
-
-  // Smart sync action (for specific scopes)
-  const { execute: executeSmart, isPending: isSmartPending } = useServerAction(
-    triggerSmartSync,
-    {
-      successMessage: (data) => `${data.scope} sync started successfully!`,
-      errorMessage: "Failed to start sync. Please try again.",
-      onSuccess: () => {
-        setLastSyncTime(new Date());
-      },
-    }
-  );
-
-  const isPending = isGlobalPending || isSmartPending;
 
   const handleQuickSync = async () => {
-    // Enforce minimum 2-second loading for better UX
-    const syncPromise = executeGlobal({ manual: true });
+    // Full Sync (No scope provided)
+    const syncPromise = execute({ manual: true });
     const delayPromise = new Promise((resolve) => setTimeout(resolve, 2000));
     await Promise.all([syncPromise, delayPromise]);
   };
 
   const handleSmartSync = async (scope: "locations" | "reviews") => {
     setIsDropdownOpen(false);
-    const syncPromise = executeSmart({ scope });
+    // Smart Sync (Pass scope)
+    const syncPromise = execute({ manual: true, scope });
     const delayPromise = new Promise((resolve) => setTimeout(resolve, 1500));
     await Promise.all([syncPromise, delayPromise]);
   };
