@@ -85,6 +85,10 @@ export function ReviewCardNew({
             <AvatarImage
               src={review.reviewerPhotoUrl ?? undefined}
               alt={review.reviewerName}
+              onError={(e) => {
+                // Hide image on error, fallback will show
+                e.currentTarget.style.display = 'none';
+              }}
             />
             <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white font-semibold">
               {initials}

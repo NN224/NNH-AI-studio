@@ -79,7 +79,14 @@ function ReviewerCell({ row }: { row: ReviewTableRow }) {
   return (
     <div className="flex items-center gap-3">
       <Avatar className="h-8 w-8">
-        <AvatarImage src={row.reviewerPhotoUrl ?? undefined} alt={row.reviewerName} />
+        <AvatarImage 
+          src={row.reviewerPhotoUrl ?? undefined} 
+          alt={row.reviewerName}
+          onError={(e) => {
+            // Hide image on error, fallback will show
+            e.currentTarget.style.display = 'none';
+          }}
+        />
         <AvatarFallback className="bg-muted text-xs">
           {initials}
         </AvatarFallback>
