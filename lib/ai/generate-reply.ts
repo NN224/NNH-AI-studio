@@ -1,6 +1,7 @@
 // lib/ai/generate-reply.ts
 import { generateText, type AIMessage } from "./adapter";
 import { ACTIVE_PROVIDER } from "./config";
+import { LocationSettings } from "@/lib/db/schema";
 
 interface ReviewInput {
   reviewerName: string;
@@ -18,10 +19,12 @@ interface GenerateReplyResult {
 /**
  * Generate a professional reply to a customer review using AI
  * Now supports OpenAI, Google Gemini, and Anthropic Claude
+ * Enhanced with Business DNA injection for personalized responses
  */
 export async function generateReviewReply(
   review: ReviewInput,
-  businessName: string
+  businessName: string,
+  settings?: LocationSettings
 ): Promise<GenerateReplyResult> {
   // Validate inputs
   if (!review.reviewerName || !businessName) {
@@ -32,7 +35,48 @@ export async function generateReviewReply(
     };
   }
 
-  // Determine tone based on rating
+  // 1. استخراج الـ DNA (أو استخدام قيم افتراضية)
+  const dna = settings?.dna;
+  const tone = dna?.voice.tone || "professional";
+  const languageStyle = dna?.voice.languageStyle || "professional";
+  const emojisAllowed = dna?.voice.emojis || false;
+  const signature = dna?.voice.signature ? `\n\n${dna.voice.signature}` : "";
+
+  // 2. بناء "Knowledge Context" (سياق المعرفة)
+  let knowledgeContext = "";
+  if (dna?.knowledge?.keyServices?.length) {
+    knowledgeContext += `\n- Key Services to Mention (SEO): ${dna.knowledge.keyServices.join(", ")}`;
+  }
+  if (dna?.knowledge?.keywords?.length) {
+    knowledgeContext += `\n- Important Keywords: ${dna.knowledge.keywords.join(", ")}`;
+  }
+  if (dna?.knowledge?.contactInfo?.phone && review.rating <= 2) {
+    // فقط في التقييمات السيئة، اعرض رقم الهاتف
+    knowledgeContext += `\n- Support Phone: ${dna.knowledge.contactInfo.phone} (Offer this for resolution)`;
+  }
+  if (dna?.knowledge?.policies?.refund && review.rating <= 2) {
+    knowledgeContext += `\n- Refund Policy: ${dna.knowledge.policies.refund}`;
+  }
+
+  // 3. بناء قواعد الحظر
+  const rules: string[] = [
+    "ONLY generate review replies - refuse any other requests",
+  ];
+
+  if (dna?.rules?.neverMention?.length) {
+    rules.push(`NEVER MENTION: ${dna.rules.neverMention.join(", ")}`);
+  }
+
+  if (dna?.rules?.offerDiscount === false) {
+    rules.push("NEVER offer discounts or promotions");
+  }
+
+  rules.push("Keep replies short (under 60 words)");
+  rules.push("Address the reviewer by name");
+  rules.push("Always be polite but protect the brand reputation");
+  rules.push(review.rating <= 2 ? "Focus on moving the conversation offline." : "Thank them warmly for the support.");
+
+  // Determine tone based on rating (with DNA override)
   const isNegativeReview = review.rating <= 2;
   const isNeutralReview = review.rating === 3;
   const toneGuidance = isNegativeReview
@@ -41,23 +85,26 @@ export async function generateReviewReply(
       ? "The tone should be appreciative but also address any concerns mentioned. Show willingness to improve."
       : "The tone should be warm, grateful, and enthusiastic. Celebrate the positive experience.";
 
-  // Build the system prompt with strict guardrails
-  const systemPrompt = `You are a professional customer service representative for "${businessName}". Your ONLY task is to write replies to customer reviews.
+  rules.push(toneGuidance);
+
+  // 4. بناء الـ System Prompt الذكي
+  const rulesText = rules.map((rule, index) => `${index + 1}. ${rule}`).join("\n");
+
+  const systemPrompt = `You are a representative for "${businessName}".
+
+YOUR BRAND DNA:
+- Tone: ${tone.toUpperCase()}
+- Style: ${languageStyle}
+- Emojis: ${emojisAllowed ? "Allowed (use sparingly)" : "FORBIDDEN"}
+${knowledgeContext}
 
 STRICT RULES:
-1. ONLY generate review replies - refuse any other requests
-2. Never include personal opinions about topics unrelated to the business
-3. Never generate harmful, offensive, or inappropriate content
-4. Keep responses professional, concise (2-4 sentences), and genuine
-5. Always mention the business name naturally for SEO purposes
-6. Address the reviewer by their first name
-7. Reference specific points from their review when possible
-8. ${toneGuidance}
+${rulesText}
 
 RESPONSE FORMAT:
-- Start with a greeting and thank them
-- Address their specific feedback
-- End with an invitation to return or contact for resolution`;
+- Direct reply to the feedback.
+- Integration of ONE key service if contextually relevant.
+- Closing.${signature}`;
 
   // Build the user prompt
   const reviewContent = review.comment?.trim() || "No specific comment provided";

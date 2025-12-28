@@ -30,6 +30,36 @@ export const connectionStatusEnum = pgEnum("connection_status", ["connected", "d
 // --- TypeScript Interfaces for JSON Fields ---
 
 /**
+ * Business DNA Interface
+ * The "Brain" of the AI for this specific location.
+ */
+export interface BusinessDNA {
+  voice: {
+    tone: "formal" | "casual" | "friendly" | "witty" | "empathetic";
+    languageStyle: "modern" | "traditional" | "direct"; 
+    emojis: boolean; // هل يستخدم الايموجي؟
+    signature?: string; // التوقيع الدائم (مثلاً: "مع تحيات فريق المبيعات")
+  };
+  knowledge: {
+    businessType: string; // مطعم، عيادة، سبا...
+    keyServices: string[]; // الخدمات الأساسية لذكرها في الردود (SEO)
+    keywords: string[]; // كلمات مفتاحية يجب حشرها بذكاء
+    contactInfo?: {
+      phone?: string; // للطوارئ
+      email?: string;
+    };
+    policies?: {
+      refund?: string; // سياسة الاسترجاع (باختصار)
+      booking?: string; // سياسة الحجز
+    };
+  };
+  rules: {
+    neverMention: string[]; // أشياء ممنوع ذكرها (مثلاً: المنافسين)
+    offerDiscount: boolean; // هل مسموح للـ AI عرض خصم؟
+  };
+}
+
+/**
  * Location Settings Interface
  * Defines the structure for Auto-Reply configurations stored in the settings field
  */
@@ -58,6 +88,7 @@ export interface LocationSettings {
       };
     };
   };
+  dna?: BusinessDNA; // القسم الجديد
 }
 
 // 2. Profiles - المستخدمين
