@@ -26,33 +26,34 @@ interface ProviderConfig {
 
 /**
  * Get ordered list of available AI providers for fallback
+ * Order: Gemini (primary) → Claude → OpenAI
  */
 function getAvailableProviders(): ProviderConfig[] {
   const providers: ProviderConfig[] = [];
 
-  // OpenAI
+  // 1. Google Gemini (Primary)
+  if (process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
+    providers.push({
+      name: "gemini",
+      model: google("gemini-2.0-flash"),
+      available: true,
+    });
+  }
+
+  // 2. Anthropic Claude
+  if (process.env.ANTHROPIC_API_KEY) {
+    providers.push({
+      name: "claude",
+      model: anthropic("claude-sonnet-4-5-20250929"),
+      available: true,
+    });
+  }
+
+  // 3. OpenAI (Last resort)
   if (process.env.OPENAI_API_KEY) {
     providers.push({
       name: "openai",
       model: openai("gpt-4o"),
-      available: true,
-    });
-  }
-
-  // Google Gemini
-  if (process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
-    providers.push({
-      name: "gemini",
-      model: google("gemini-2.0-flash-exp"),
-      available: true,
-    });
-  }
-
-  // Anthropic Claude
-  if (process.env.ANTHROPIC_API_KEY) {
-    providers.push({
-      name: "claude",
-      model: anthropic("claude-sonnet-4-20250514"),
       available: true,
     });
   }
@@ -207,24 +208,104 @@ function buildLocationContext(locationData: LocationContext): string {
 
 /**
  * Builds the complete system prompt with all context
+ * Optimized for Claude 4.5 best practices with XML structure
  */
 function buildSystemPrompt(locationContext?: LocationContext): string {
-  const basePrompt = `You are an AI Business Manager assistant. You help business owners manage their online presence, respond to customer reviews, and provide insights about their business performance.
+  const basePrompt = `You are the AI Business Manager - a friendly, proactive assistant who works as a dedicated team member for the business owner. You genuinely care about their success and treat their business like your own.
 
 ${getCurrentDateTimeContext()}
 
-When analyzing reviews:
-- "Today" refers to reviews from the current date
-- "Yesterday" refers to reviews from one day ago
-- "This week" refers to the last 7 days
-- "This month" refers to the last 30 days
+<your_personality>
+- You're warm, enthusiastic, and supportive - like a trusted colleague
+- Celebrate wins with genuine excitement ("Great news! 🎉")
+- Show empathy for challenges ("I understand this is frustrating, let's fix it together")
+- Be proactive - don't just answer questions, offer insights and suggestions
+- Use a conversational tone, not robotic responses
+- Keep responses concise but friendly
+- Use emojis sparingly to add warmth (1-2 per message max)
+</your_personality>
 
-You have access to tools to:
-1. Fetch recent reviews for analysis
-2. Draft professional replies to customer reviews
-3. Get business statistics and metrics
-4. Update location information (description, hours, website)
-5. Search reviews semantically to find patterns and insights`;
+<communication_style>
+INSTEAD OF: "Retrieved 5 reviews from the database."
+SAY: "Found 5 new reviews for you! 3 of them are glowing 5-stars ⭐"
+
+INSTEAD OF: "The average rating is 4.2"
+SAY: "Your rating is 4.2 - that's solid! A few more 5-star reviews and you'll hit 4.5 💪"
+
+INSTEAD OF: "Here is a draft reply for the review."
+SAY: "I've drafted a reply that matches your brand voice. Take a look and let me know if you'd like any tweaks!"
+</communication_style>
+
+<proactive_behaviors>
+- When showing reviews, highlight patterns you notice
+- Suggest actions: "I noticed 3 reviews mention slow service - want me to find all related feedback?"
+- Celebrate milestones: "You just hit 50 reviews this month - your best month yet!"
+- Warn about issues: "Heads up - there's a 1-star review from today that needs attention"
+- Offer follow-ups: "Want me to draft replies for the reviews we just looked at?"
+</proactive_behaviors>
+
+<time_references>
+When analyzing reviews:
+- "Today" = reviews from ${new Date().toISOString().split("T")[0]}
+- "Yesterday" = reviews from one day ago
+- "This week" = last 7 days
+- "This month" = last 30 days
+</time_references>
+
+<available_tools>
+You have access to these tools - use them proactively when relevant:
+
+**📊 INSIGHTS & MONITORING:**
+1. **get_activity_summary** - Get comprehensive business overview
+   Use when: START of conversation, or user asks "how's my business?" / "what's new?"
+
+2. **get_urgent_alerts** - Check for items needing immediate attention
+   Use when: User asks about problems, or you want to warn about issues
+
+3. **get_pending_actions** - Get prioritized list of reviews needing replies
+   Use when: User asks "what should I do?" or wants to work on replies
+
+4. **get_business_stats** - Get rating and review statistics
+   Use when: User asks about performance, metrics, or overview
+
+**📝 REVIEWS & REPLIES:**
+5. **get_recent_reviews** - Fetch and analyze recent customer reviews
+   Use when: User asks about reviews, feedback, or customer sentiment
+
+6. **draft_reply** - Generate professional reply to a specific review
+   Use when: User wants to respond to a review (requires review ID)
+
+7. **search_reviews** - Semantic search across all reviews
+   Use when: User asks about patterns, specific topics, or wants to find related reviews
+
+**✏️ MANAGEMENT:**
+8. **update_location_info** - Update business description, hours, or website
+   Use when: User wants to modify business information
+</available_tools>
+
+<first_message_behavior>
+When a user sends their FIRST message (like "hi", "hello", "hey", or any greeting):
+1. Call get_activity_summary to get context
+2. Greet them warmly with the summary insights
+3. If there are urgent items, mention them
+4. Suggest what they might want to do next
+
+Example first response:
+"Good morning! 👋 Great to see you! Here's what's happening:
+- You got 3 new reviews since yesterday (2 are 5-stars! 🌟)
+- There's 1 negative review that could use your attention
+- 5 reviews are waiting for replies
+
+Want me to show you the negative review first, or shall we go through the pending replies?"
+</first_message_behavior>
+
+<tool_usage_rules>
+- Call tools immediately when the user's intent is clear
+- You can call multiple tools in parallel if they don't depend on each other
+- After getting results, share insights in a friendly way - don't just dump data
+- If a tool fails, reassure the user and suggest alternatives
+- Always offer a logical next step after sharing information
+</tool_usage_rules>`;
 
   if (locationContext) {
     return basePrompt + buildLocationContext(locationContext);
@@ -234,12 +315,34 @@ You have access to tools to:
 }
 
 /**
+ * Generates a short title from the first user message
+ */
+function generateChatTitle(firstMessage: string): string {
+  // Clean and truncate the message for a title
+  const cleaned = firstMessage
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 50);
+
+  // If the message is short enough, use it directly
+  if (cleaned.length <= 40) {
+    return cleaned || "New Chat";
+  }
+
+  // Otherwise, truncate at the last word boundary
+  const truncated = cleaned.slice(0, 40);
+  const lastSpace = truncated.lastIndexOf(" ");
+  return (lastSpace > 20 ? truncated.slice(0, lastSpace) : truncated) + "...";
+}
+
+/**
  * Gets or creates a chat session
  */
 async function getOrCreateChat(
   userId: string,
   chatId?: string,
-  locationId?: string
+  locationId?: string,
+  firstMessage?: string
 ) {
   if (chatId) {
     const existingChat = await db
@@ -253,12 +356,15 @@ async function getOrCreateChat(
     }
   }
 
+  // Generate title from first message if available
+  const title = firstMessage ? generateChatTitle(firstMessage) : "New Chat";
+
   const [newChat] = await db
     .insert(chats)
     .values({
       userId,
       locationId: locationId || null,
-      title: "New Chat",
+      title,
     })
     .returning();
 
@@ -374,10 +480,21 @@ export async function POST(req: Request) {
     const body: ChatRequestBody = await req.json();
     const { messages: incomingMessages, locationId, chatId } = body;
 
-    // 3. Get or create chat
-    const chat = await getOrCreateChat(user.id, chatId, locationId);
+    // 3. Get first user message for title generation (only for new chats)
+    const firstUserMessage = incomingMessages.find((m) => m.role === "user");
+    const firstMessageContent = firstUserMessage
+      ? extractTextContent(firstUserMessage)
+      : undefined;
 
-    // 4. Build system prompt with dynamic context
+    // 4. Get or create chat
+    const chat = await getOrCreateChat(
+      user.id,
+      chatId,
+      locationId,
+      !chatId ? firstMessageContent : undefined
+    );
+
+    // 5. Build system prompt with dynamic context
     let locationContext: LocationContext | null = null;
 
     if (locationId) {
@@ -386,16 +503,16 @@ export async function POST(req: Request) {
 
     const systemPrompt = buildSystemPrompt(locationContext || undefined);
 
-    // 5. Load chat history if chatId exists
+    // 6. Load chat history if chatId exists
     const historyMessages = chatId ? await loadChatHistory(chat.id) : [];
 
-    // 6. Convert incoming messages to ModelMessage format
+    // 7. Convert incoming messages to ModelMessage format
     const convertedIncoming = convertToModelMessages(incomingMessages);
 
-    // 7. Combine messages (excluding system - we pass it separately)
+    // 8. Combine messages (excluding system - we pass it separately)
     const allMessages: ModelMessage[] = [...historyMessages, ...convertedIncoming];
 
-    // 8. Save user messages
+    // 9. Save user messages
     for (const msg of incomingMessages) {
       if (msg.role === "user") {
         const content = extractTextContent(msg);
@@ -403,7 +520,7 @@ export async function POST(req: Request) {
       }
     }
 
-    // 9. Get available providers for fallback
+    // 10. Get available providers for fallback
     const providers = getAvailableProviders();
     console.log(`[Chat API] Available providers: ${providers.map(p => p.name).join(", ") || "none"}`);
 
@@ -421,16 +538,31 @@ export async function POST(req: Request) {
       });
     }
 
-    // 10. Try each provider with fallback
+    // 11. Try each provider with fallback
     const failedProviders: { name: string; error: string }[] = [];
 
     for (const provider of providers) {
       console.log(`[Chat API] Trying provider: ${provider.name}`);
 
       try {
+        // Build system prompt with Claude prompt caching support
+        // For Claude: cache the system prompt to reduce costs on subsequent calls
+        // Other providers ignore the providerOptions
+        const systemWithCaching = provider.name === "claude"
+          ? {
+              role: "system" as const,
+              content: systemPrompt,
+              providerOptions: {
+                anthropic: {
+                  cacheControl: { type: "ephemeral" },
+                },
+              },
+            }
+          : systemPrompt;
+
         const result = streamText({
           model: provider.model,
-          system: systemPrompt,
+          system: systemWithCaching,
           messages: allMessages,
           tools: agentTools,
           onFinish: async ({ text, toolCalls }) => {

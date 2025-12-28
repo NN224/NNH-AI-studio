@@ -174,6 +174,36 @@ const SearchReviewsSemanticallySchema = z.object({
     ),
 });
 
+/**
+ * Schema for getting activity summary
+ */
+const GetActivitySummarySchema = z.object({
+  locationId: z
+    .string()
+    .uuid()
+    .describe("The UUID of the location to get activity summary for"),
+});
+
+/**
+ * Schema for getting urgent alerts
+ */
+const GetUrgentAlertsSchema = z.object({
+  locationId: z
+    .string()
+    .uuid()
+    .describe("The UUID of the location to check for urgent alerts"),
+});
+
+/**
+ * Schema for getting pending actions
+ */
+const GetPendingActionsSchema = z.object({
+  locationId: z
+    .string()
+    .uuid()
+    .describe("The UUID of the location to check for pending actions"),
+});
+
 // ==================== INFERRED TYPES ====================
 
 type GetRecentReviewsInput = z.infer<typeof GetRecentReviewsSchema>;
@@ -183,6 +213,9 @@ type UpdateLocationInfoInput = z.infer<typeof UpdateLocationInfoSchema>;
 type SearchReviewsSemanticallyInput = z.infer<
   typeof SearchReviewsSemanticallySchema
 >;
+type GetActivitySummaryInput = z.infer<typeof GetActivitySummarySchema>;
+type GetUrgentAlertsInput = z.infer<typeof GetUrgentAlertsSchema>;
+type GetPendingActionsInput = z.infer<typeof GetPendingActionsSchema>;
 type RegularHours = z.infer<typeof RegularHoursSchema>;
 
 // ==================== TOOL RESULT TYPES ====================
@@ -239,6 +272,58 @@ export interface SearchReviewsSemanticallyResult {
   locationId: string;
   results: SemanticReviewMatch[];
   count: number;
+  message: string;
+}
+
+export interface ActivitySummaryResult {
+  success: boolean;
+  locationId: string;
+  summary: {
+    totalReviews: number;
+    averageRating: number;
+    newReviewsToday: number;
+    newReviewsThisWeek: number;
+    pendingReplies: number;
+    recentPositive: number; // 4-5 stars this week
+    recentNegative: number; // 1-2 stars this week
+  };
+  insights: string[];
+  greeting: string;
+}
+
+export interface UrgentAlert {
+  type: "negative_review" | "trending_issue" | "no_reply_24h";
+  severity: "high" | "medium";
+  message: string;
+  reviewId?: string;
+  reviewerName?: string;
+  rating?: number;
+  hoursAgo?: number;
+}
+
+export interface UrgentAlertsResult {
+  success: boolean;
+  locationId: string;
+  alerts: UrgentAlert[];
+  hasUrgentItems: boolean;
+  message: string;
+}
+
+export interface PendingAction {
+  type: "needs_reply" | "low_rating_unreplied";
+  reviewId: string;
+  reviewerName: string;
+  rating: number;
+  comment: string;
+  daysSinceReview: number;
+  priority: "high" | "medium" | "low";
+}
+
+export interface PendingActionsResult {
+  success: boolean;
+  locationId: string;
+  actions: PendingAction[];
+  totalPending: number;
   message: string;
 }
 
@@ -503,6 +588,340 @@ This tool uses AI embeddings to find reviews that are conceptually similar to th
           message: `Failed to perform semantic search: ${error instanceof Error ? error.message : "Unknown error"}`,
         };
       }
+    },
+  }),
+
+  /**
+   * Tool 6: Get Activity Summary
+   * Provides a comprehensive summary of recent business activity.
+   * Perfect for greeting the user with context when they start a conversation.
+   */
+  get_activity_summary: tool({
+    description: `Get a comprehensive summary of recent business activity.
+Use this tool at the START of conversations to greet the user with relevant context.
+Returns: new reviews count, rating trends, pending actions, and smart insights.`,
+    inputSchema: GetActivitySummarySchema,
+    execute: async (
+      input: GetActivitySummaryInput
+    ): Promise<ActivitySummaryResult> => {
+      const { locationId } = input;
+
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+      // Get overall stats
+      const overallStats = await db
+        .select({
+          count: sql<number>`count(*)`,
+          avgRating: sql<number>`avg(${reviews.starRating})`,
+        })
+        .from(reviews)
+        .where(eq(reviews.locationId, locationId));
+
+      // Get today's reviews
+      const todayReviews = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(reviews)
+        .where(
+          and(
+            eq(reviews.locationId, locationId),
+            sql`${reviews.reviewDate} >= ${todayStart.toISOString()}`
+          )
+        );
+
+      // Get this week's reviews with rating breakdown
+      const weekReviews = await db
+        .select({
+          count: sql<number>`count(*)`,
+          positive: sql<number>`count(*) filter (where ${reviews.starRating} >= 4)`,
+          negative: sql<number>`count(*) filter (where ${reviews.starRating} <= 2)`,
+        })
+        .from(reviews)
+        .where(
+          and(
+            eq(reviews.locationId, locationId),
+            sql`${reviews.reviewDate} >= ${weekAgo.toISOString()}`
+          )
+        );
+
+      // Get pending replies count
+      const pendingReplies = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(reviews)
+        .where(
+          and(
+            eq(reviews.locationId, locationId),
+            eq(reviews.isReplied, false)
+          )
+        );
+
+      const totalReviews = Number(overallStats[0]?.count || 0);
+      const averageRating = Math.round(Number(overallStats[0]?.avgRating || 0) * 10) / 10;
+      const newToday = Number(todayReviews[0]?.count || 0);
+      const newThisWeek = Number(weekReviews[0]?.count || 0);
+      const recentPositive = Number(weekReviews[0]?.positive || 0);
+      const recentNegative = Number(weekReviews[0]?.negative || 0);
+      const pending = Number(pendingReplies[0]?.count || 0);
+
+      // Generate smart insights
+      const insights: string[] = [];
+
+      if (newToday > 0) {
+        insights.push(`📬 ${newToday} new review${newToday > 1 ? "s" : ""} today!`);
+      }
+
+      if (recentNegative > 0) {
+        insights.push(`⚠️ ${recentNegative} negative review${recentNegative > 1 ? "s" : ""} this week need attention`);
+      }
+
+      if (pending > 0) {
+        insights.push(`💬 ${pending} review${pending > 1 ? "s" : ""} waiting for your reply`);
+      }
+
+      if (recentPositive > 3) {
+        insights.push(`🌟 Great week! ${recentPositive} positive reviews`);
+      }
+
+      if (averageRating >= 4.5) {
+        insights.push(`⭐ Excellent rating: ${averageRating} stars`);
+      }
+
+      // Generate time-based greeting
+      const hour = now.getHours();
+      let timeGreeting = "Hello";
+      if (hour < 12) timeGreeting = "Good morning";
+      else if (hour < 17) timeGreeting = "Good afternoon";
+      else timeGreeting = "Good evening";
+
+      const greeting = newToday > 0
+        ? `${timeGreeting}! You have ${newToday} new review${newToday > 1 ? "s" : ""} since yesterday.`
+        : `${timeGreeting}! Here's your business overview.`;
+
+      return {
+        success: true,
+        locationId,
+        summary: {
+          totalReviews,
+          averageRating,
+          newReviewsToday: newToday,
+          newReviewsThisWeek: newThisWeek,
+          pendingReplies: pending,
+          recentPositive,
+          recentNegative,
+        },
+        insights,
+        greeting,
+      };
+    },
+  }),
+
+  /**
+   * Tool 7: Get Urgent Alerts
+   * Returns urgent items that need immediate attention.
+   * Negative reviews, reviews without replies for 24h+, trending issues.
+   */
+  get_urgent_alerts: tool({
+    description: `Get urgent alerts that need immediate attention.
+Use this tool to check for critical items like:
+- New negative reviews (1-2 stars)
+- Reviews without replies for over 24 hours
+- Trending negative patterns`,
+    inputSchema: GetUrgentAlertsSchema,
+    execute: async (
+      input: GetUrgentAlertsInput
+    ): Promise<UrgentAlertsResult> => {
+      const { locationId } = input;
+
+      const now = new Date();
+      const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+      const twoDaysAgo = new Date(now.getTime() - 48 * 60 * 60 * 1000);
+
+      const alerts: UrgentAlert[] = [];
+
+      // Check for recent negative reviews (last 48 hours, 1-2 stars)
+      const negativeReviews = await db
+        .select({
+          id: reviews.id,
+          reviewerName: reviews.reviewerName,
+          starRating: reviews.starRating,
+          reviewDate: reviews.reviewDate,
+          isReplied: reviews.isReplied,
+        })
+        .from(reviews)
+        .where(
+          and(
+            eq(reviews.locationId, locationId),
+            sql`${reviews.starRating} <= 2`,
+            sql`${reviews.reviewDate} >= ${twoDaysAgo.toISOString()}`
+          )
+        )
+        .orderBy(desc(reviews.reviewDate))
+        .limit(5);
+
+      for (const review of negativeReviews) {
+        const hoursAgo = Math.round(
+          (now.getTime() - new Date(review.reviewDate).getTime()) / (1000 * 60 * 60)
+        );
+
+        alerts.push({
+          type: "negative_review",
+          severity: review.isReplied ? "medium" : "high",
+          message: review.isReplied
+            ? `${review.starRating}-star review from ${review.reviewerName} (${hoursAgo}h ago) - replied`
+            : `🚨 ${review.starRating}-star review from ${review.reviewerName} needs a response!`,
+          reviewId: review.id,
+          reviewerName: review.reviewerName || "Anonymous",
+          rating: review.starRating || 0,
+          hoursAgo,
+        });
+      }
+
+      // Check for reviews without replies for 24h+
+      const unrepliedOld = await db
+        .select({
+          id: reviews.id,
+          reviewerName: reviews.reviewerName,
+          starRating: reviews.starRating,
+          reviewDate: reviews.reviewDate,
+        })
+        .from(reviews)
+        .where(
+          and(
+            eq(reviews.locationId, locationId),
+            eq(reviews.isReplied, false),
+            sql`${reviews.reviewDate} <= ${oneDayAgo.toISOString()}`,
+            sql`${reviews.reviewDate} >= ${twoDaysAgo.toISOString()}`
+          )
+        )
+        .orderBy(desc(reviews.reviewDate))
+        .limit(5);
+
+      for (const review of unrepliedOld) {
+        const hoursAgo = Math.round(
+          (now.getTime() - new Date(review.reviewDate).getTime()) / (1000 * 60 * 60)
+        );
+
+        // Skip if already added as negative review
+        if (!alerts.find((a) => a.reviewId === review.id)) {
+          alerts.push({
+            type: "no_reply_24h",
+            severity: "medium",
+            message: `Review from ${review.reviewerName} (${review.starRating}★) waiting ${hoursAgo}h for reply`,
+            reviewId: review.id,
+            reviewerName: review.reviewerName || "Anonymous",
+            rating: review.starRating || 0,
+            hoursAgo,
+          });
+        }
+      }
+
+      // Sort by severity (high first) then by hours ago
+      alerts.sort((a, b) => {
+        if (a.severity === "high" && b.severity !== "high") return -1;
+        if (a.severity !== "high" && b.severity === "high") return 1;
+        return (a.hoursAgo || 0) - (b.hoursAgo || 0);
+      });
+
+      return {
+        success: true,
+        locationId,
+        alerts,
+        hasUrgentItems: alerts.some((a) => a.severity === "high"),
+        message:
+          alerts.length > 0
+            ? `Found ${alerts.length} item${alerts.length > 1 ? "s" : ""} needing attention`
+            : "No urgent items - you're all caught up! 🎉",
+      };
+    },
+  }),
+
+  /**
+   * Tool 8: Get Pending Actions
+   * Returns a list of reviews that need replies, prioritized by urgency.
+   */
+  get_pending_actions: tool({
+    description: `Get a prioritized list of reviews that need your reply.
+Returns reviews sorted by priority:
+- High: Negative reviews (1-2 stars) without reply
+- Medium: Neutral reviews (3 stars) without reply
+- Low: Positive reviews (4-5 stars) without reply`,
+    inputSchema: GetPendingActionsSchema,
+    execute: async (
+      input: GetPendingActionsInput
+    ): Promise<PendingActionsResult> => {
+      const { locationId } = input;
+
+      const now = new Date();
+
+      // Get all unreplied reviews
+      const unreplied = await db
+        .select({
+          id: reviews.id,
+          reviewerName: reviews.reviewerName,
+          starRating: reviews.starRating,
+          comment: reviews.comment,
+          reviewDate: reviews.reviewDate,
+        })
+        .from(reviews)
+        .where(
+          and(
+            eq(reviews.locationId, locationId),
+            eq(reviews.isReplied, false)
+          )
+        )
+        .orderBy(desc(reviews.reviewDate))
+        .limit(20);
+
+      const actions: PendingAction[] = unreplied.map((review) => {
+        const daysSince = Math.round(
+          (now.getTime() - new Date(review.reviewDate).getTime()) / (1000 * 60 * 60 * 24)
+        );
+
+        let priority: "high" | "medium" | "low" = "low";
+        let type: "needs_reply" | "low_rating_unreplied" = "needs_reply";
+
+        if ((review.starRating || 0) <= 2) {
+          priority = "high";
+          type = "low_rating_unreplied";
+        } else if ((review.starRating || 0) === 3) {
+          priority = "medium";
+        }
+
+        return {
+          type,
+          reviewId: review.id,
+          reviewerName: review.reviewerName || "Anonymous",
+          rating: review.starRating || 0,
+          comment: review.comment || "",
+          daysSinceReview: daysSince,
+          priority,
+        };
+      });
+
+      // Sort by priority (high > medium > low) then by days (older first)
+      actions.sort((a, b) => {
+        const priorityOrder = { high: 0, medium: 1, low: 2 };
+        if (priorityOrder[a.priority] !== priorityOrder[b.priority]) {
+          return priorityOrder[a.priority] - priorityOrder[b.priority];
+        }
+        return b.daysSinceReview - a.daysSinceReview;
+      });
+
+      const highPriority = actions.filter((a) => a.priority === "high").length;
+
+      return {
+        success: true,
+        locationId,
+        actions,
+        totalPending: actions.length,
+        message:
+          actions.length === 0
+            ? "All caught up! No reviews waiting for replies 🎉"
+            : highPriority > 0
+              ? `${actions.length} reviews need replies (${highPriority} urgent)`
+              : `${actions.length} reviews could use a friendly reply`,
+      };
     },
   }),
 };

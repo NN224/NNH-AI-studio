@@ -240,11 +240,22 @@ function ChatMessage({
 // ==================== EMPTY STATE COMPONENT ====================
 
 function EmptyState() {
+  // Get time-based greeting
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return "Good morning";
+    if (hour < 17) return "Good afternoon";
+    return "Good evening";
+  };
+
   return (
     <div className="flex flex-col items-center justify-center h-full text-center py-12 text-muted-foreground">
       <Bot className="h-12 w-12 mb-4 opacity-50" />
-      <p>I am your AI Business Manager.</p>
-      <p className="text-sm">Ready to help with reviews and insights.</p>
+      <p className="text-lg font-medium text-foreground">{getGreeting()}! 👋</p>
+      <p className="mt-1">I'm your AI Business Manager.</p>
+      <p className="text-sm mt-3 max-w-sm">
+        Ask me about your reviews, business stats, or let me help you craft the perfect reply to a customer.
+      </p>
     </div>
   );
 }
