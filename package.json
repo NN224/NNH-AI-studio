@@ -47,6 +47,10 @@
     "prepare": "node -e \"try { require('child_process').execSync('husky', {stdio: 'ignore'}) } catch {}\""
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^3.0.1",
+    "@ai-sdk/google": "^3.0.1",
+    "@ai-sdk/openai": "^3.0.1",
+    "@ai-sdk/react": "^3.0.3",
     "@anthropic-ai/sdk": "^0.71.2",
     "@emotion/is-prop-valid": "latest",
     "@flags-sdk/growthbook": "^0.2.0",
@@ -94,6 +98,7 @@
     "@vercel/analytics": "^1.5.0",
     "@vercel/speed-insights": "^1.2.0",
     "@xstate/react": "^6.0.0",
+    "ai": "^6.0.3",
     "async-mutex": "^0.5.0",
     "autoprefixer": "^10.4.20",
     "canvas-confetti": "^1.9.4",

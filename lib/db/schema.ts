@@ -248,10 +248,95 @@ export const reviews = pgTable("reviews", {
   };
 });
 
+// 6. Chats - المحادثات
+export const chats = pgTable("chats", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id").references(() => profiles.id, { onDelete: "cascade" }).notNull(),
+  locationId: uuid("location_id").references(() => locations.id, { onDelete: "set null" }),
+  title: text("title").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    userIdIdx: index("chats_user_id_idx").on(table.userId),
+    locationIdIdx: index("chats_location_id_idx").on(table.locationId),
+    createdAtIdx: index("chats_created_at_idx").on(table.createdAt),
+
+    // RLS Policies: Users can only select/insert/update/delete their own chats
+    selectOwn: pgPolicy("chats_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.userId} = auth.uid()`
+    }),
+    insertOwn: pgPolicy("chats_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.userId} = auth.uid()`
+    }),
+    updateOwn: pgPolicy("chats_update_own", {
+      for: "update",
+      to: authenticatedRole,
+      using: sql`${table.userId} = auth.uid()`
+    }),
+    deleteOwn: pgPolicy("chats_delete_own", {
+      for: "delete",
+      to: authenticatedRole,
+      using: sql`${table.userId} = auth.uid()`
+    }),
+  };
+});
+
+// 7. Messages - الرسائل
+export const messages = pgTable("messages", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  chatId: uuid("chat_id").references(() => chats.id, { onDelete: "cascade" }).notNull(),
+  role: text("role", { enum: ["user", "assistant", "system", "data"] }).notNull(),
+  content: text("content"),
+  toolCalls: jsonb("tool_calls"), // لتخزين طلبات الأدوات (tool invocations)
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    chatIdIdx: index("messages_chat_id_idx").on(table.chatId),
+    createdAtIdx: index("messages_created_at_idx").on(table.createdAt),
+    roleIdx: index("messages_role_idx").on(table.role),
+
+    // RLS Policies: Users can only select/insert/update/delete messages from their own chats
+    selectOwn: pgPolicy("messages_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.chatId} IN (
+        SELECT id FROM chats WHERE user_id = auth.uid()
+      )`
+    }),
+    insertOwn: pgPolicy("messages_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.chatId} IN (
+        SELECT id FROM chats WHERE user_id = auth.uid()
+      )`
+    }),
+    updateOwn: pgPolicy("messages_update_own", {
+      for: "update",
+      to: authenticatedRole,
+      using: sql`${table.chatId} IN (
+        SELECT id FROM chats WHERE user_id = auth.uid()
+      )`
+    }),
+    deleteOwn: pgPolicy("messages_delete_own", {
+      for: "delete",
+      to: authenticatedRole,
+      using: sql`${table.chatId} IN (
+        SELECT id FROM chats WHERE user_id = auth.uid()
+      )`
+    }),
+  };
+});
+
 // --- تعريف العلاقات (Relations) --- //
 
 export const profilesRelations = relations(profiles, ({ many }) => ({
   googleAccounts: many(googleAccounts),
+  chats: many(chats),
 }));
 
 export const googleAccountsRelations = relations(googleAccounts, ({ one, many }) => ({
@@ -262,8 +347,19 @@ export const googleAccountsRelations = relations(googleAccounts, ({ one, many })
 export const locationsRelations = relations(locations, ({ one, many }) => ({
   account: one(googleAccounts, { fields: [locations.accountId], references: [googleAccounts.id] }),
   reviews: many(reviews),
+  chats: many(chats),
 }));
 
 export const reviewsRelations = relations(reviews, ({ one }) => ({
   location: one(locations, { fields: [reviews.locationId], references: [locations.id] }),
+}));
+
+export const chatsRelations = relations(chats, ({ one, many }) => ({
+  user: one(profiles, { fields: [chats.userId], references: [profiles.id] }),
+  location: one(locations, { fields: [chats.locationId], references: [locations.id] }),
+  messages: many(messages),
+}));
+
+export const messagesRelations = relations(messages, ({ one }) => ({
+  chat: one(chats, { fields: [messages.chatId], references: [chats.id] }),
 }));

@@ -12,6 +12,7 @@ import {
   ChevronRight,
   Building2,
   Brain,
+  Bot,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,11 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
+  {
+    title: "AI Manager",
+    href: "/dashboard/agent",
+    icon: Bot,
+  },
   {
     title: "Dashboard",
     href: "/dashboard",
@@ -103,7 +109,7 @@ export function AppSidebar({ isCollapsed, onToggle }: AppSidebarProps) {
             )}
           >
             {!isCollapsed && (
-              <Link href="/dashboard" className="flex items-center gap-2">
+              <Link href="/dashboard/agent" className="flex items-center gap-2">
                 <Image
                   src="/nnh-logo.png"
                   alt="NNH AI Studio"
