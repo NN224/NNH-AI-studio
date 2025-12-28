@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { MapPin, Star, MessageSquare, ExternalLink, MoreHorizontal, Clock, CheckCircle2, AlertCircle, Info } from "lucide-react";
+import { MapPin, Star, MessageSquare, ExternalLink, MoreHorizontal, Clock, CheckCircle2, AlertCircle, Info, TrendingUp } from "lucide-react";
 import { calculateProfileStrength } from "@/lib/seo/profile-score";
 import { Button } from "@/components/ui/button";
 import {
@@ -281,6 +281,16 @@ export function LocationCard({ location, index }: LocationCardProps) {
                   }}
                 >
                   Manage Reviews
+                </DropdownMenuItem>
+                <DropdownMenuItem 
+                  className="text-xs text-zinc-300 focus:bg-white/[0.06] focus:text-white"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    window.location.href = `/dashboard/locations/${location.id}/rank-tracker`;
+                  }}
+                >
+                  <TrendingUp className="h-3 w-3 mr-2" />
+                  Rank Tracker
                 </DropdownMenuItem>
                 {location.metadata?.mapsUri && (
                   <>

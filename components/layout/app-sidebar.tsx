@@ -13,6 +13,7 @@ import {
   Building2,
   Brain,
   Bot,
+  TrendingUp,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -63,6 +64,11 @@ const navItems: NavItem[] = [
     title: "Reviews",
     href: "/dashboard/reviews",
     icon: MessageSquare,
+  },
+  {
+    title: "Rank Tracker",
+    href: "/dashboard/rank-tracker",
+    icon: TrendingUp,
   },
   {
     title: "Settings",

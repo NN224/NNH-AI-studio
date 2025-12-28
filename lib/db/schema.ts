@@ -361,6 +361,120 @@ export const messages = pgTable("messages", {
   };
 });
 
+// 6. Keywords Table - لتتبع الكلمات المفتاحية ومراتبها
+export const keywords = pgTable("keywords", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  locationId: uuid("location_id").references(() => locations.id, { onDelete: "cascade" }).notNull(),
+  term: text("term").notNull(), // الكلمة المفتاحية: "Best Pizza Dubai"
+  
+  // Tracking Data
+  currentRank: integer("current_rank"), // المرتبة الحالية
+  previousRank: integer("previous_rank"), // لمقارنة الصعود والهبوط
+  lastCheck: timestamp("last_check"),
+  
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => {
+  return {
+    locationIdIdx: index("keywords_location_id_idx").on(table.locationId),
+    termIdx: index("keywords_term_idx").on(table.term),
+    
+    // RLS Policies
+    selectOwn: pgPolicy("keywords_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    insertOwn: pgPolicy("keywords_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    updateOwn: pgPolicy("keywords_update_own", {
+      for: "update",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    deleteOwn: pgPolicy("keywords_delete_own", {
+      for: "delete",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+  };
+});
+
+// 7. Rank History Table - لتتبع تاريخ المراتب (للرسم البياني)
+export const rankHistory = pgTable("rank_history", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  keywordId: uuid("keyword_id").references(() => keywords.id, { onDelete: "cascade" }).notNull(),
+  rank: integer("rank").notNull(),
+  date: timestamp("date").defaultNow().notNull(),
+}, (table) => {
+  return {
+    keywordIdIdx: index("rank_history_keyword_id_idx").on(table.keywordId),
+    dateIdx: index("rank_history_date_idx").on(table.date),
+    
+    // RLS Policies
+    selectOwn: pgPolicy("rank_history_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.keywordId} IN (
+        SELECT k.id FROM keywords k
+        INNER JOIN locations l ON k.location_id = l.id
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    insertOwn: pgPolicy("rank_history_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.keywordId} IN (
+        SELECT k.id FROM keywords k
+        INNER JOIN locations l ON k.location_id = l.id
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    updateOwn: pgPolicy("rank_history_update_own", {
+      for: "update",
+      to: authenticatedRole,
+      using: sql`${table.keywordId} IN (
+        SELECT k.id FROM keywords k
+        INNER JOIN locations l ON k.location_id = l.id
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    deleteOwn: pgPolicy("rank_history_delete_own", {
+      for: "delete",
+      to: authenticatedRole,
+      using: sql`${table.keywordId} IN (
+        SELECT k.id FROM keywords k
+        INNER JOIN locations l ON k.location_id = l.id
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+  };
+});
+
 // --- تعريف العلاقات (Relations) --- //
 
 export const profilesRelations = relations(profiles, ({ many }) => ({
@@ -377,6 +491,7 @@ export const locationsRelations = relations(locations, ({ one, many }) => ({
   account: one(googleAccounts, { fields: [locations.accountId], references: [googleAccounts.id] }),
   reviews: many(reviews),
   chats: many(chats),
+  keywords: many(keywords),
 }));
 
 export const reviewsRelations = relations(reviews, ({ one }) => ({
@@ -391,4 +506,19 @@ export const chatsRelations = relations(chats, ({ one, many }) => ({
 
 export const messagesRelations = relations(messages, ({ one }) => ({
   chat: one(chats, { fields: [messages.chatId], references: [chats.id] }),
+}));
+
+export const keywordsRelations = relations(keywords, ({ one, many }) => ({
+  location: one(locations, {
+    fields: [keywords.locationId],
+    references: [locations.id],
+  }),
+  history: many(rankHistory),
+}));
+
+export const rankHistoryRelations = relations(rankHistory, ({ one }) => ({
+  keyword: one(keywords, {
+    fields: [rankHistory.keywordId],
+    references: [keywords.id],
+  }),
 }));
