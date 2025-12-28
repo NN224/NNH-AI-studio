@@ -528,9 +528,9 @@ export default function BusinessInfoPage() {
 
       <div className="min-h-screen bg-[#050505] text-gray-400 flex flex-col">
         {/* ═══════════════════════════════════════════════════════
-            BREADCRUMB HEADER (داخل الـ Content)
+            BREADCRUMB HEADER (ثابت - تحت Header العام مباشرة)
         ═══════════════════════════════════════════════════════ */}
-        <div className="sticky top-24 z-40 w-full bg-[#050505]/95 backdrop-blur-xl border-b border-orange-500/30">
+        <div className="fixed top-24 left-0 right-0 z-40 w-full bg-[#050505]/95 backdrop-blur-xl border-b border-orange-500/30">
           <div className="w-full px-6 h-14 flex items-center justify-between relative">
             {/* Left: Back */}
             <button
@@ -555,8 +555,9 @@ export default function BusinessInfoPage() {
 
         {/* ═══════════════════════════════════════════════════════
             MAIN CONTENT
+            (pt-[152px] = Beta Banner 32px + Header العام 64px + Header الخاص 56px)
         ═══════════════════════════════════════════════════════ */}
-        <main className="flex-1 w-full max-w-4xl mx-auto px-6 py-10 space-y-10">
+        <main className="flex-1 w-full max-w-4xl mx-auto px-6 pt-[152px] pb-10 space-y-10">
 
           {/* Mobile Title */}
           <div className="sm:hidden flex flex-col items-center pb-2">
