@@ -738,6 +738,10 @@ const updateLocationSchema = z.object({
       displayName: z.string(),
       categoryId: z.string(),
     }).nullable().optional(),
+    additionalCategories: z.array(z.object({
+      displayName: z.string(),
+      categoryId: z.string(),
+    })).nullable().optional(),
     storefrontAddress: z.object({
       regionCode: z.string().optional(),
       languageCode: z.string().optional(),
@@ -784,6 +788,9 @@ export const updateLocation = createSafeAction(
       if (input.data.primaryCategory !== undefined) {
         updateData.primaryCategory = input.data.primaryCategory?.displayName || null;
         updateData.primaryCategoryId = input.data.primaryCategory?.categoryId || null;
+      }
+      if (input.data.additionalCategories !== undefined) {
+        updateData.additionalCategories = input.data.additionalCategories || null;
       }
       if (input.data.storefrontAddress !== undefined) {
         updateData.address = input.data.storefrontAddress;

@@ -23,7 +23,7 @@ interface LocationData {
   } | null;
 }
 
-interface ProfileStrengthResult {
+export interface ProfileStrengthResult {
   score: number;
   status: {
     label: string;
