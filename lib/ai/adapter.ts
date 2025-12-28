@@ -159,7 +159,7 @@ export interface GenerateWithFallbackResult extends GenerateResult {
  * });
  *
  * if (result.success) {
- *   console.log(`Response from ${result.usedProvider}:`, result.text);
+ *   // Use result.text and result.usedProvider
  * }
  * ```
  */
@@ -190,8 +190,6 @@ export async function generateTextWithFallback(
   const failedProviders: { provider: AIProvider; error: string }[] = [];
 
   for (const provider of providersToTry) {
-    console.log(`[AI Fallback] Trying provider: ${provider}`);
-
     const result = await generateText(messages, {
       ...generateOptions,
       provider,
@@ -199,10 +197,6 @@ export async function generateTextWithFallback(
 
     if (result.success) {
       // Success! Return with metadata about which provider was used
-      if (failedProviders.length > 0) {
-        console.log(`[AI Fallback] ✅ Success with ${provider} after ${failedProviders.length} failed attempt(s)`);
-      }
-
       return {
         ...result,
         usedProvider: provider,
@@ -223,14 +217,12 @@ export async function generateTextWithFallback(
 
     if (!shouldFallback) {
       // Non-recoverable error (e.g., NO_API_KEY, INVALID_INPUT) - don't try other providers
-      console.log(`[AI Fallback] ❌ ${provider} failed with non-recoverable error: ${result.errorCode}`);
+      console.warn(`[AI Fallback] ${provider} failed with non-recoverable error: ${result.errorCode}`);
       return {
         ...result,
         failedProviders,
       };
     }
-
-    console.log(`[AI Fallback] ⚠️ ${provider} failed (${result.errorCode}), trying next provider...`);
   }
 
   // All providers failed
@@ -358,8 +350,6 @@ async function generateWithGemini(
 
   try {
     // Try with the requested model first, fallback to stable version if it fails
-    let modelToUse = model;
-
     // List of models to try in order (fallback chain)
     // Gemini 2.0 models are experimental but available
     const modelFallbacks = [
@@ -380,8 +370,6 @@ async function generateWithGemini(
             temperature,
           },
         });
-
-        modelToUse = tryModel;
 
         // Convert messages to Gemini format
         // Gemini doesn't have a separate system role, so we prepend system message to first user message
