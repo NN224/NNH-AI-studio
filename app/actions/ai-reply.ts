@@ -13,10 +13,12 @@ import { eq } from "drizzle-orm";
 // ============================================================================
 
 const generateReplySchema = z.object({
+  // ✅ إضافة locationId إجباري لجلب الإعدادات
+  locationId: z.string().uuid("Location ID is required"), 
   reviewerName: z.string().min(1, "Reviewer name is required"),
   comment: z.string().nullable(),
-  rating: z.number().min(1, "Rating is required").max(5, "Rating must be between 1 and 5"),
-  businessName: z.string().min(1, "Business name is required"),
+  rating: z.number().min(1).max(5),
+  businessName: z.string().min(1),
 });
 
 interface GenerateAIResponseResult {
@@ -30,9 +32,7 @@ interface GenerateAIResponseResult {
 // ============================================================================
 
 /**
- * Generate an AI-powered review reply
- * Note: This action doesn't require location ownership verification as it only
- * uses AI to generate text based on provided review data (no database access)
+ * Generate an AI-powered review reply with Brand DNA 🧬
  */
 export const generateAIResponse = createSafeAction(
   generateReplySchema,
@@ -41,39 +41,39 @@ export const generateAIResponse = createSafeAction(
     const startTime = Date.now();
 
     try {
-      // Generate AI reply using the AI adapter
+      // 1. Fetch Location Settings (DNA) from Database 🧬
+      // نحتاج لجلب الإعدادات لنعرف "شخصية" البزنس
+      const locationData = await ctx.db
+        .select({ settings: locations.settings })
+        .from(locations)
+        .where(eq(locations.id, input.locationId))
+        .limit(1);
+
+      const settings = locationData[0]?.settings || null;
+
+      // 2. Generate AI reply passing the settings
       const result = await generateReviewReply(
         {
           reviewerName: input.reviewerName,
           comment: input.comment,
           rating: input.rating,
         },
-        input.businessName
+        input.businessName,
+        settings // ✅ تمرير الإعدادات هنا
       );
 
       if (!result.success) {
-        console.error("❌ [AI Reply] Generation failed", {
-          userId: user.id,
-          error: result.error,
-        });
         throw new Error(result.error ?? "Failed to generate AI response");
       }
 
-      const duration = Date.now() - startTime;
-
       return { reply: result.reply };
+
     } catch (error) {
-      const duration = Date.now() - startTime;
       console.error("❌ [AI Reply] Generation failed", {
-        timestamp: new Date().toISOString(),
         userId: user.id,
-        reviewerName: input.reviewerName,
-        rating: input.rating,
-        duration: `${duration}ms`,
         error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
       });
-      throw error;
+      throw error; // Let the client handle the error toast
     }
   }
 );

@@ -120,6 +120,7 @@ export function ReviewsClient({
   const [isLoadingSettings, setIsLoadingSettings] = useState(false);
   const [selectedReview, setSelectedReview] = useState<{
     id: string;
+    locationId: string; // ✅ إضافة locationId
     reviewerName: string;
     starRating: number;
     comment: string | null;
@@ -171,6 +172,7 @@ export function ReviewsClient({
 
   const handleGenerateAIReply = (review: {
     id: string;
+    locationId: string; // ✅ إضافة locationId
     reviewerName: string;
     starRating: number;
     comment: string | null;
@@ -181,6 +183,7 @@ export function ReviewsClient({
 
   const handleWriteReply = (review: {
     id: string;
+    locationId: string; // ✅ إضافة locationId
     reviewerName: string;
     starRating: number;
     comment: string | null;
@@ -376,8 +379,20 @@ export function ReviewsClient({
                     reviewDate: review.reviewDate,
                   }}
                   locationName={review.locationName}
-                  onGenerateAIReply={handleGenerateAIReply}
-                  onWriteReply={handleWriteReply}
+                  onGenerateAIReply={() => handleGenerateAIReply({
+                    id: review.id,
+                    locationId: review.locationId, // ✅ إضافة locationId
+                    reviewerName: review.reviewerName,
+                    starRating: review.starRating,
+                    comment: review.comment,
+                  })}
+                  onWriteReply={() => handleWriteReply({
+                    id: review.id,
+                    locationId: review.locationId, // ✅ إضافة locationId
+                    reviewerName: review.reviewerName,
+                    starRating: review.starRating,
+                    comment: review.comment,
+                  })}
                 />
               ))}
             </div>

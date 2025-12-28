@@ -30,6 +30,7 @@ import {
   Linkedin,
   Twitter,
   Youtube,
+  Brain,
 } from "lucide-react";
 import { toast } from "sonner";
 import Image from "next/image";
@@ -1161,6 +1162,38 @@ export default function BusinessInfoPage() {
               regionCode={location.address?.regionCode || "AE"}
               onManageClick={() => setAttributesSheetOpen(true)}
             />
+          </section>
+
+          {/* ─────────────────────────────────────────────────────
+              BRAND DNA / AI PERSONALITY
+          ───────────────────────────────────────────────────── */}
+          <section className="space-y-4 pb-12">
+            <div className="flex items-center justify-between px-1">
+              <div className="flex items-center gap-2">
+                <Brain className="h-[18px] w-[18px] text-gray-500" strokeWidth={1.5} />
+                <h3 className="text-sm font-medium text-gray-200">Brand DNA</h3>
+              </div>
+              <button
+                onClick={() => router.push(`/dashboard/locations/${locationId}/settings/dna`)}
+                className="text-xs text-orange-500 hover:text-orange-400 font-medium flex items-center gap-1"
+              >
+                Configure
+                <ArrowRight className="h-3 w-3" />
+              </button>
+            </div>
+
+            <div className="bg-[#0A0A0A] border border-white/10 rounded-xl p-4">
+              <p className="text-sm text-gray-400 mb-3">
+                Train your AI to sound exactly like your business. Configure voice, knowledge, and rules.
+              </p>
+              <button
+                onClick={() => router.push(`/dashboard/locations/${locationId}/settings/dna`)}
+                className="w-full flex items-center justify-center gap-2 py-2.5 text-sm text-orange-500 hover:text-orange-400 hover:bg-orange-500/5 rounded-lg transition-colors border border-orange-500/20"
+              >
+                <Brain className="h-4 w-4" />
+                Configure Brand DNA
+              </button>
+            </div>
           </section>
 
           {/* Business Links Card */}

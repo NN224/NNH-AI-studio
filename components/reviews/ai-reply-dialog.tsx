@@ -26,6 +26,7 @@ interface AIReplyDialogProps {
   onOpenChange: (open: boolean) => void;
   review: {
     id: string;
+    locationId: string; // ✅ إضافة locationId
     reviewerName: string;
     starRating: number;
     comment: string | null;
@@ -89,6 +90,7 @@ export function AIReplyDialog({
 
   const handleGenerateAI = async () => {
     await executeGenerate({
+      locationId: review.locationId, // ✅ إضافة locationId
       reviewerName: review.reviewerName,
       comment: review.comment,
       rating: review.starRating,
