@@ -67,7 +67,7 @@ export function GlobalSyncButton() {
 
   const handleQuickSync = async () => {
     // Enforce minimum 2-second loading for better UX
-    const syncPromise = executeGlobal({});
+    const syncPromise = executeGlobal({ manual: true });
     const delayPromise = new Promise((resolve) => setTimeout(resolve, 2000));
     await Promise.all([syncPromise, delayPromise]);
   };
