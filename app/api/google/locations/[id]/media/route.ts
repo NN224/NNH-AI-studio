@@ -6,11 +6,18 @@ import { createClient } from "@/lib/supabase/server";
 import {
   getValidAccessToken,
   uploadLocationMedia,
-  buildResourceName,
+  fetchLocationMedia,
   parseResourceName,
 } from "@/lib/google/api-client";
 
-type MediaCategory = "COVER" | "PROFILE" | "LOGO" | "EXTERIOR" | "INTERIOR" | "PRODUCT" | "ADDITIONAL";
+type MediaCategory =
+  | "COVER"
+  | "PROFILE"
+  | "LOGO"
+  | "EXTERIOR"
+  | "INTERIOR"
+  | "PRODUCT"
+  | "ADDITIONAL";
 
 interface LocationMetadata {
   mapsUri?: string | null;
@@ -19,33 +26,14 @@ interface LocationMetadata {
   coverUrl?: string | null;
 }
 
-/**
- * POST /api/google/locations/[id]/media
- * Upload media (logo, cover, etc.) to Google Business Profile
- *
- * CRITICAL FIX: Properly constructs Google resource name as "accounts/{accountId}/locations/{locationId}"
- */
-export async function POST(
-  request: NextRequest,
+// ==================== GET: Fetch Gallery from Google ====================
+
+export async function GET(
+  _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const startTime = Date.now();
-
   try {
     const { id: locationId } = await params;
-    const body = await request.json();
-    const { category, base64Data, mediaFormat } = body as {
-      category: MediaCategory;
-      base64Data: string;
-      mediaFormat: "PHOTO";
-    };
-
-    console.log(`\n📸 [Media Upload] Starting`, {
-      timestamp: new Date().toISOString(),
-      locationId,
-      category,
-      mediaFormat,
-    });
 
     // 1. Verify user is authenticated
     const supabase = createClient();
@@ -55,16 +43,79 @@ export async function POST(
     } = await supabase.auth.getUser();
 
     if (authError || !user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // 2. Fetch location with account relation
+    const location = await db.query.locations.findFirst({
+      where: eq(locations.id, locationId),
+      with: {
+        account: true,
+      },
+    });
+
+    if (!location || !location.account) {
       return NextResponse.json(
-        { error: "Not authenticated" },
+        { error: "Location or Account not found" },
+        { status: 404 }
+      );
+    }
+
+    // 3. Verify ownership
+    if (location.account.profileId !== user.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+    }
+
+    // 4. Get valid access token
+    const accessToken = await getValidAccessToken(location.account);
+    if (!accessToken) {
+      return NextResponse.json(
+        { error: "Google Account needs reconnection" },
         { status: 401 }
       );
     }
 
-    console.log(`📸 [Media Upload] User authenticated:`, {
-      userId: user.id,
-      email: user.email,
-    });
+    // 5. Fetch media from Google API
+    const mediaData = await fetchLocationMedia(
+      location.googleLocationId,
+      accessToken
+    );
+
+    // 6. Return data to frontend
+    return NextResponse.json(mediaData);
+  } catch (error) {
+    console.error(
+      "[Media GET] Failed:",
+      error instanceof Error ? error.message : String(error)
+    );
+    return NextResponse.json({ error: "Internal Error" }, { status: 500 });
+  }
+}
+
+// ==================== POST: Upload Media to Google ====================
+
+export async function POST(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id: locationId } = await params;
+    const body = await request.json();
+    const { category, base64Data } = body as {
+      category: MediaCategory;
+      base64Data: string;
+    };
+
+    // 1. Verify user is authenticated
+    const supabase = createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    }
 
     // 2. Get user's Google account
     const googleAccount = await db
@@ -82,11 +133,6 @@ export async function POST(
 
     const account = googleAccount[0];
 
-    console.log(`📸 [Media Upload] Google account found:`, {
-      accountId: account.id,
-      status: account.status,
-    });
-
     // 3. Get the location with ownership verification
     const locationData = await db
       .select({
@@ -100,7 +146,7 @@ export async function POST(
       .where(
         and(
           eq(locations.id, locationId),
-          eq(locations.accountId, account.id) // ✅ Ownership check
+          eq(locations.accountId, account.id) // Ownership check
         )
       )
       .limit(1);
@@ -114,17 +160,10 @@ export async function POST(
 
     const loc = locationData[0];
 
-    console.log(`📸 [Media Upload] Location found:`, {
-      locationId: loc.id,
-      locationName: loc.locationName,
-      googleLocationId: loc.googleLocationId,
-    });
-
     // 4. Get valid access token
     const accessToken = await getValidAccessToken(account);
 
     if (!accessToken) {
-      // Mark account as expired
       await db
         .update(googleAccounts)
         .set({ status: "expired", updatedAt: new Date() })
@@ -136,20 +175,14 @@ export async function POST(
       );
     }
 
-    // 5. ✅ CRITICAL FIX: Build the correct Google resource name
-    // The googleLocationId might be stored in different formats:
-    // - Full: "accounts/123/locations/456" ✅ CORRECT
-    // - Partial: "locations/456" ❌ MISSING accounts prefix
-    // - Legacy: Just the ID "456" ❌ MISSING both prefixes
+    // 5. Validate Google resource name format
+    const googleResourceName = loc.googleLocationId;
 
-    let googleResourceName = loc.googleLocationId;
-
-    // Check if we need to reconstruct the resource name
     if (!googleResourceName.startsWith("accounts/")) {
-      console.warn(`⚠️ [Media Upload] googleLocationId is incomplete: "${googleResourceName}"`);
-      console.warn(`   Attempting to reconstruct using account information...`);
+      console.warn(
+        `[Media Upload] googleLocationId is incomplete: "${googleResourceName}"`
+      );
 
-      // Parse what we have
       const parsed = parseResourceName(googleResourceName);
 
       if (!parsed.locationId) {
@@ -159,20 +192,12 @@ export async function POST(
         );
       }
 
-      // We need the Google account ID (not our internal database ID)
-      // The account.id is our internal ID, but we need the actual Google account ID
-      // This might be stored in the googleAccounts table
-
-      // For now, if googleLocationId doesn't have accounts prefix, we can't proceed safely
-      // The user needs to re-sync locations from Google to get the correct format
-      console.error(`❌ [Media Upload] Cannot upload: Google resource name incomplete`);
-      console.error(`   Expected: "accounts/{accountId}/locations/{locationId}"`);
-      console.error(`   Found: "${googleResourceName}"`);
-      console.error(`   Solution: Re-sync locations from Google to fix this issue`);
+      console.error("[Media Upload] Cannot upload: Google resource name incomplete");
 
       return NextResponse.json(
         {
-          error: "Location data is incomplete. Please re-sync your locations from Google.",
+          error:
+            "Location data is incomplete. Please re-sync your locations from Google.",
           details: {
             issue: "Missing Google account ID in location resource name",
             currentValue: googleResourceName,
@@ -184,9 +209,7 @@ export async function POST(
       );
     }
 
-    console.log(`📸 [Media Upload] Using Google resource name: ${googleResourceName}`);
-
-    // 6. Upload to Google using the API client helper
+    // 6. Upload to Google
     const uploadResult = await uploadLocationMedia(
       googleResourceName,
       category,
@@ -201,11 +224,9 @@ export async function POST(
       );
     }
 
-    // 7. Update local metadata with the new image URL
+    // 7. Update local metadata
     const existingMetadata = (loc.metadata as LocationMetadata) || {};
-    const updatedMetadata: LocationMetadata = {
-      ...existingMetadata,
-    };
+    const updatedMetadata: LocationMetadata = { ...existingMetadata };
 
     if (uploadResult.url) {
       if (category === "LOGO" || category === "PROFILE") {
@@ -215,7 +236,6 @@ export async function POST(
       }
     }
 
-    // Update database with new metadata
     await db
       .update(locations)
       .set({
@@ -224,29 +244,18 @@ export async function POST(
       })
       .where(eq(locations.id, locationId));
 
-    const duration = Date.now() - startTime;
-    console.log("✅ [Media Upload] Success", {
-      userId: user.id,
-      locationId,
-      category,
-      duration: `${duration}ms`,
-      updatedField: category === "COVER" ? "coverUrl" : "logoUrl",
-    });
-
     return NextResponse.json({
       success: true,
       url: uploadResult.url,
       category,
-      message: "Image uploaded successfully! It may take 24-48 hours to appear publicly on Google.",
+      message:
+        "Image uploaded successfully! It may take 24-48 hours to appear publicly on Google.",
     });
   } catch (error) {
-    const duration = Date.now() - startTime;
-    console.error("❌ [Media Upload] Failed", {
-      timestamp: new Date().toISOString(),
-      duration: `${duration}ms`,
-      error: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? error.stack : undefined,
-    });
+    console.error(
+      "[Media Upload] Failed:",
+      error instanceof Error ? error.message : String(error)
+    );
 
     return NextResponse.json(
       {

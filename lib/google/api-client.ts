@@ -575,3 +575,84 @@ export async function uploadLocationMedia(
     };
   }
 }
+
+/**
+ * Upload image to Google Business Profile via a public URL
+ *
+ * This is the preferred production approach:
+ * 1. Upload image to Supabase Storage first
+ * 2. Get a public URL
+ * 3. Send the URL to Google (they fetch it)
+ *
+ * This method is more reliable than base64 and keeps a copy in our storage.
+ *
+ * @param locationResourceName - Full resource name (accounts/123/locations/456)
+ * @param accessToken - Valid Google OAuth2 access token
+ * @param publicImageUrl - Publicly accessible URL of the image
+ * @param category - Type of media (PROFILE, COVER, etc.)
+ */
+export async function uploadImageToGoogle(
+  locationResourceName: string,
+  accessToken: string,
+  publicImageUrl: string,
+  category: "PROFILE" | "COVER" | "LOGO" | "ADDITIONAL" = "ADDITIONAL"
+): Promise<{ success: boolean; googleUrl?: string; error?: string }> {
+  try {
+    // Validate resource name format
+    if (!locationResourceName.startsWith("accounts/")) {
+      return {
+        success: false,
+        error: `Invalid resource name format: ${locationResourceName}`,
+      };
+    }
+
+    const mediaUrl = `https://mybusiness.googleapis.com/v4/${locationResourceName}/media`;
+
+    const response = await fetch(mediaUrl, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        locationAssociation: {
+          category,
+        },
+        mediaFormat: "PHOTO",
+        sourceUrl: publicImageUrl, // Google fetches from this URL
+      }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response
+        .json()
+        .catch(() => ({ error: { message: response.statusText } }));
+      const errorMessage =
+        errorData.error?.message || `Upload failed with status ${response.status}`;
+
+      console.error(`[uploadImageToGoogle] Failed (${response.status}):`, errorMessage);
+
+      return { success: false, error: errorMessage };
+    }
+
+    const data = await response.json();
+    let googleUrl = data.googleUrl || data.thumbnailUrl;
+
+    // Apply size parameters based on category
+    if (googleUrl) {
+      const size = category === "COVER" ? "s800" : "s200";
+      googleUrl = googleUrl.replace(/=s\d+$/, `=${size}`).replace(/=s0$/, `=${size}`);
+      if (!googleUrl.includes("=s")) {
+        googleUrl = `${googleUrl}=${size}`;
+      }
+    }
+
+    return { success: true, googleUrl };
+  } catch (error) {
+    console.error("[uploadImageToGoogle] Error:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Upload failed",
+    };
+  }
+}

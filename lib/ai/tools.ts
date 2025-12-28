@@ -1,30 +1,10 @@
 // lib/ai/tools.ts
 import { z } from "zod";
 import { tool } from "ai";
-import { openai } from "@ai-sdk/openai";
-import { embed } from "ai";
 import { db } from "@/lib/db";
 import { reviews, locations } from "@/lib/db/schema";
 import { eq, desc, sql, and, isNotNull } from "drizzle-orm";
-
-// ==================== EMBEDDING HELPER ====================
-
-/**
- * Generates a vector embedding for the given text using OpenAI's text-embedding-3-small model.
- * Returns a 1536-dimensional vector that can be used for semantic similarity search.
- *
- * @param text - The text to generate an embedding for
- * @returns A promise that resolves to an array of 1536 numbers representing the embedding
- * @throws Error if the embedding generation fails
- */
-export async function generateEmbedding(text: string): Promise<number[]> {
-  const { embedding } = await embed({
-    model: openai.embedding("text-embedding-3-small"),
-    value: text,
-  });
-
-  return embedding;
-}
+import { generateEmbedding } from "./adapter";
 
 // ==================== ZOD SCHEMAS ====================
 

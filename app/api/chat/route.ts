@@ -1,5 +1,4 @@
 // app/api/chat/route.ts
-import { openai } from "@ai-sdk/openai";
 import { google } from "@ai-sdk/google";
 import { anthropic } from "@ai-sdk/anthropic";
 import { streamText, type LanguageModel } from "ai";
@@ -26,7 +25,7 @@ interface ProviderConfig {
 
 /**
  * Get ordered list of available AI providers for fallback
- * Order: Gemini (primary) → Claude → OpenAI
+ * Order: Gemini (primary) → Claude
  */
 function getAvailableProviders(): ProviderConfig[] {
   const providers: ProviderConfig[] = [];
@@ -40,20 +39,11 @@ function getAvailableProviders(): ProviderConfig[] {
     });
   }
 
-  // 2. Anthropic Claude
+  // 2. Anthropic Claude (Fallback)
   if (process.env.ANTHROPIC_API_KEY) {
     providers.push({
       name: "claude",
-      model: anthropic("claude-sonnet-4-5-20250929"),
-      available: true,
-    });
-  }
-
-  // 3. OpenAI (Last resort)
-  if (process.env.OPENAI_API_KEY) {
-    providers.push({
-      name: "openai",
-      model: openai("gpt-4o"),
+      model: anthropic("claude-haiku-4-5-20251001"),
       available: true,
     });
   }

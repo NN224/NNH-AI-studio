@@ -16,7 +16,7 @@ import {
   sendNegativeReviewNotification,
   sendThreeStarNotification,
 } from "../utils/notifications";
-import { generateEmbedding } from "@/lib/ai/tools";
+import { generateEmbedding } from "@/lib/ai/adapter";
 
 // Types for Google My Business API responses
 interface GoogleReview {
@@ -493,7 +493,7 @@ export const syncReviews = inngest.createFunction(
           // Create rich text for embedding (includes context)
           const textToEmbed = `${review.starRating}-star review from ${review.reviewerName}: ${review.comment}`;
 
-          // Generate embedding using OpenAI
+          // Generate embedding using Gemini text-embedding-004
           const embedding = await generateEmbedding(textToEmbed);
 
           // Store embedding in database
@@ -506,7 +506,7 @@ export const syncReviews = inngest.createFunction(
 
           processed++;
 
-          // Small delay to avoid rate limiting OpenAI
+          // Small delay to avoid rate limiting Gemini API
           if (processed % 10 === 0) {
             await new Promise((resolve) => setTimeout(resolve, 200));
           }

@@ -229,8 +229,8 @@ export const reviews = pgTable("reviews", {
   isReplied: boolean("is_replied").default(false),
   reviewDate: timestamp("review_date").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
-  // Vector embedding for semantic search (1536 dimensions for OpenAI text-embedding-3-small)
-  embedding: vector("embedding", { dimensions: 1536 }),
+  // Vector embedding for semantic search (768 dimensions for Gemini text-embedding-004)
+  embedding: vector("embedding", { dimensions: 768 }),
 }, (table) => {
   return {
     locationIdIdx: index("reviews_location_id_idx").on(table.locationId),

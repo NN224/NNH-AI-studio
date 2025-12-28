@@ -6,16 +6,9 @@ import { z } from "zod";
 import { googleAccounts, locations, reviews } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
 import {
-  generateTextWithFallback,
+  generateAIResponse,
   GRACEFUL_FALLBACK_RESPONSES,
-  type AIMessage,
 } from "@/lib/ai/adapter";
-
-interface GenerateDescriptionResult {
-  success: boolean;
-  description?: string;
-  error?: string;
-}
 
 interface LocationContext {
   locationName: string;
@@ -47,9 +40,11 @@ const generateDescriptionSchema = z.object({
 /**
  * Extract top keywords from reviews for better description generation
  */
-async function getReviewKeywords(db: any, locationId: string): Promise<string[]> {
+async function getReviewKeywords(
+  db: typeof import("@/lib/db").db,
+  locationId: string
+): Promise<string[]> {
   try {
-    // Get recent positive reviews (4-5 stars)
     const recentReviews = await db
       .select({ comment: reviews.comment })
       .from(reviews)
@@ -58,13 +53,11 @@ async function getReviewKeywords(db: any, locationId: string): Promise<string[]>
 
     if (recentReviews.length === 0) return [];
 
-    // Simple keyword extraction - get frequently mentioned words
     const allText = recentReviews
       .map((r: { comment: string | null }) => r.comment || "")
       .join(" ")
       .toLowerCase();
 
-    // Common positive keywords to look for
     const positiveKeywords = [
       "friendly",
       "professional",
@@ -102,13 +95,12 @@ async function getReviewKeywords(db: any, locationId: string): Promise<string[]>
 
 /**
  * Generate an optimized business description using AI
- * Now supports OpenAI, Google Gemini, and Anthropic Claude
+ * Uses Gemini 2.0 Flash with graceful fallback
  */
 export const generateDescription = createSafeAction(
   generateDescriptionSchema,
   async (input, ctx) => {
     const { user, db } = ctx;
-    const startTime = Date.now();
 
     try {
       // Step 1: Get user's Google account
@@ -121,13 +113,10 @@ export const generateDescription = createSafeAction(
         .limit(1);
 
       if (googleAccount.length === 0) {
-        console.error("❌ [AI Description] No Google account found", {
-          userId: user.id,
-        });
         throw new Error("No Google account connected");
       }
 
-      // Step 2: Verify ownership and get location data in single query
+      // Step 2: Verify ownership and get location data
       const locationData = await db
         .select({
           id: locations.id,
@@ -141,17 +130,15 @@ export const generateDescription = createSafeAction(
         .where(
           and(
             eq(locations.id, input.locationId),
-            eq(locations.accountId, googleAccount[0].id) // ✅ Ownership verification
+            eq(locations.accountId, googleAccount[0].id)
           )
         )
         .limit(1);
 
       if (locationData.length === 0) {
-        console.error("❌ [AI Description] Location not found or unauthorized", {
-          userId: user.id,
-          locationId: input.locationId,
-        });
-        throw new Error("Location not found or you don't have permission to access it");
+        throw new Error(
+          "Location not found or you don't have permission to access it"
+        );
       }
 
       const loc = locationData[0];
@@ -168,7 +155,7 @@ export const generateDescription = createSafeAction(
         topReviewKeywords,
       };
 
-      // Step 5: Generate description with unified AI adapter
+      // Step 5: Generate description
       const toneInstructions = {
         professional:
           "Write in a professional, informative tone that builds trust and credibility.",
@@ -208,59 +195,22 @@ Requirements:
 
 Return ONLY the description text, nothing else.`;
 
-      const messages: AIMessage[] = [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt },
-      ];
-
-      // Use fallback-enabled AI adapter
-      const result = await generateTextWithFallback(messages, {
-        maxTokens: 300,
-        temperature: 0.7,
-        enableFallback: true, // Try all providers if one fails
-      });
-
-      let finalDescription: string;
-
-      if (result.success && result.text) {
-        // AI generated successfully
-        finalDescription = result.text.slice(0, 750);
-
-        if (result.failedProviders && result.failedProviders.length > 0) {
-          console.warn("⚠️ [AI Description] Some providers failed, but succeeded with:", {
-            usedProvider: result.usedProvider,
-            failedProviders: result.failedProviders,
-          });
-        }
-      } else {
-        // All providers failed - use graceful fallback template
-        console.warn("⚠️ [AI Description] All AI providers failed, using template fallback", {
-          failedProviders: result.failedProviders,
-        });
-
-        finalDescription = GRACEFUL_FALLBACK_RESPONSES.description(
-          context.locationName,
-          context.primaryCategory || "business"
-        );
+      try {
+        const text = await generateAIResponse(systemPrompt, userPrompt, "smart");
+        return { description: text.slice(0, 750) };
+      } catch (aiError) {
+        console.warn("[AI Description] AI failed, using fallback template");
+        return {
+          description: GRACEFUL_FALLBACK_RESPONSES.description(
+            context.locationName,
+            context.primaryCategory || "business"
+          ),
+        };
       }
-
-      const duration = Date.now() - startTime;
-
-      return { description: finalDescription };
     } catch (error) {
-      const duration = Date.now() - startTime;
-      console.error("❌ [AI Description] Generation failed", {
-        timestamp: new Date().toISOString(),
-        userId: user.id,
-        locationId: input.locationId,
-        tone: input.tone,
-        duration: `${duration}ms`,
-        error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
-      });
+      console.error("[AI Description] Error:", error);
 
-      // Even on unexpected errors, return a template so user isn't blocked
-      // We re-throw only for authorization errors
+      // Re-throw for authorization errors
       if (
         error instanceof Error &&
         (error.message.includes("No Google account") ||
@@ -281,21 +231,16 @@ Return ONLY the description text, nothing else.`;
 );
 
 // ============================================================================
-// Legacy Wrappers (for backward compatibility)
+// Variations Action
 // ============================================================================
 
-/**
- * Get multiple description variations for user to choose (Safe Action)
- */
 const generateDescriptionVariationsSchema = z.object({
   locationId: z.string().uuid("Invalid location ID"),
 });
 
 export const generateDescriptionVariationsAction = createSafeAction(
   generateDescriptionVariationsSchema,
-  async (input, ctx) => {
-    const startTime = Date.now();
-
+  async (input, _ctx) => {
     try {
       const results = await Promise.all([
         generateDescription({ locationId: input.locationId, tone: "professional" }),
@@ -311,19 +256,9 @@ export const generateDescriptionVariationsAction = createSafeAction(
         throw new Error("Failed to generate descriptions");
       }
 
-      const duration = Date.now() - startTime;
-
       return { variations };
     } catch (error) {
-      const duration = Date.now() - startTime;
-      console.error("❌ [Generate Description Variations] Failed", {
-        userId: ctx.user.id,
-        locationId: input.locationId,
-        error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
-        duration: `${duration}ms`,
-        requestId: ctx.requestId,
-      });
+      console.error("[Generate Description Variations] Failed:", error);
       throw error;
     }
   }
