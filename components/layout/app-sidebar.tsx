@@ -11,6 +11,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Building2,
+  Brain,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,11 @@ const navItems: NavItem[] = [
     title: "Locations",
     href: "/dashboard/locations",
     icon: MapPin,
+  },
+  {
+    title: "Brand DNA",
+    href: "/dashboard/brand-dna",
+    icon: Brain,
   },
   {
     title: "Business Info",
@@ -95,15 +101,15 @@ export function AppSidebar({ isCollapsed, onToggle }: AppSidebarProps) {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                  "flex items-center rounded-lg text-sm font-medium transition-colors",
                   isActive
                     ? "bg-foreground text-background"
                     : "text-muted-foreground hover:bg-accent hover:text-foreground",
-                  isCollapsed && "justify-center px-2"
+                  isCollapsed ? "justify-center px-2 py-2 w-full" : "gap-3 px-3 py-2"
                 )}
                 title={isCollapsed ? item.title : undefined}
               >
-                <item.icon className="h-5 w-5 shrink-0" />
+                <item.icon className={cn("shrink-0", isCollapsed ? "h-5 w-5" : "h-5 w-5")} />
                 {!isCollapsed && <span>{item.title}</span>}
               </Link>
             );

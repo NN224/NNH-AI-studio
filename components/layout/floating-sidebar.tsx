@@ -8,6 +8,7 @@ import {
   MessageSquare,
   Settings,
   Building2,
+  Brain,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
@@ -33,6 +34,11 @@ const navItems: NavItem[] = [
     href: '/dashboard/locations',
     icon: MapPin,
     label: 'Locations',
+  },
+  {
+    href: '/dashboard/brand-dna',
+    icon: Brain,
+    label: 'Brand DNA',
   },
   {
     href: '/dashboard/business-info',
