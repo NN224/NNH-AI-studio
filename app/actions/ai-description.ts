@@ -5,8 +5,11 @@ import { eq, and } from "drizzle-orm";
 import { z } from "zod";
 import { googleAccounts, locations, reviews } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
-import { generateText, type AIMessage } from "@/lib/ai/adapter";
-import { ACTIVE_PROVIDER } from "@/lib/ai/config";
+import {
+  generateTextWithFallback,
+  GRACEFUL_FALLBACK_RESPONSES,
+  type AIMessage,
+} from "@/lib/ai/adapter";
 
 interface GenerateDescriptionResult {
   success: boolean;
@@ -33,7 +36,7 @@ interface LocationContext {
 const generateDescriptionSchema = z.object({
   locationId: z.string().uuid("Invalid location ID"),
   tone: z.enum(["professional", "friendly", "luxury"], {
-    errorMap: () => ({ message: "Tone must be 'professional', 'friendly', or 'luxury'" }),
+    message: "Tone must be 'professional', 'friendly', or 'luxury'",
   }),
 });
 
@@ -210,22 +213,36 @@ Return ONLY the description text, nothing else.`;
         { role: "user", content: userPrompt },
       ];
 
-      // Use unified AI adapter
-      const result = await generateText(messages, {
+      // Use fallback-enabled AI adapter
+      const result = await generateTextWithFallback(messages, {
         maxTokens: 300,
         temperature: 0.7,
+        enableFallback: true, // Try all providers if one fails
       });
 
-      if (!result.success || !result.text) {
-        console.error("❌ [AI Description] AI generation failed", {
-          provider: ACTIVE_PROVIDER,
-          error: result.error,
-        });
-        throw new Error(result.error || "Failed to generate description");
-      }
+      let finalDescription: string;
 
-      // Ensure it's within 750 characters
-      const finalDescription = result.text.slice(0, 750);
+      if (result.success && result.text) {
+        // AI generated successfully
+        finalDescription = result.text.slice(0, 750);
+
+        if (result.failedProviders && result.failedProviders.length > 0) {
+          console.warn("⚠️ [AI Description] Some providers failed, but succeeded with:", {
+            usedProvider: result.usedProvider,
+            failedProviders: result.failedProviders,
+          });
+        }
+      } else {
+        // All providers failed - use graceful fallback template
+        console.warn("⚠️ [AI Description] All AI providers failed, using template fallback", {
+          failedProviders: result.failedProviders,
+        });
+
+        finalDescription = GRACEFUL_FALLBACK_RESPONSES.description(
+          context.locationName,
+          context.primaryCategory || "business"
+        );
+      }
 
       const duration = Date.now() - startTime;
 
@@ -237,12 +254,28 @@ Return ONLY the description text, nothing else.`;
         userId: user.id,
         locationId: input.locationId,
         tone: input.tone,
-        provider: ACTIVE_PROVIDER,
         duration: `${duration}ms`,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
       });
-      throw error;
+
+      // Even on unexpected errors, return a template so user isn't blocked
+      // We re-throw only for authorization errors
+      if (
+        error instanceof Error &&
+        (error.message.includes("No Google account") ||
+          error.message.includes("don't have permission"))
+      ) {
+        throw error;
+      }
+
+      // For other errors, return a graceful fallback
+      return {
+        description: GRACEFUL_FALLBACK_RESPONSES.description(
+          "Your Business",
+          "business"
+        ),
+      };
     }
   }
 );

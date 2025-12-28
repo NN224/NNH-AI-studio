@@ -35,6 +35,60 @@ export interface GenerateResult {
     | "RATE_LIMIT";
 }
 
+// ==================== FALLBACK CONFIGURATION ====================
+
+/**
+ * Priority order for provider fallback
+ * When a provider fails, the system will try the next one in this order
+ */
+const PROVIDER_FALLBACK_ORDER: AIProvider[] = ["openai", "gemini", "claude"];
+
+/**
+ * Error codes that should trigger a fallback to the next provider
+ */
+const FALLBACK_ERROR_CODES: GenerateResult["errorCode"][] = [
+  "QUOTA_EXCEEDED",
+  "RATE_LIMIT",
+  "API_ERROR",
+];
+
+// ==================== GRACEFUL FALLBACK RESPONSES ====================
+
+/**
+ * Pre-written responses to use when ALL AI providers fail
+ * These ensure the user never sees a broken experience
+ */
+export const GRACEFUL_FALLBACK_RESPONSES = {
+  reviewReply: {
+    positive: (reviewerName: string, businessName: string) =>
+      `Thank you so much for your wonderful review, ${reviewerName}! We truly appreciate your kind words and are thrilled to hear about your positive experience at ${businessName}. Your feedback means the world to us, and we look forward to welcoming you back soon!`,
+    neutral: (reviewerName: string, businessName: string) =>
+      `Thank you for taking the time to share your feedback, ${reviewerName}. At ${businessName}, we're always looking for ways to improve. We appreciate your honest review and hope to serve you even better next time.`,
+    negative: (reviewerName: string, businessName: string) =>
+      `Dear ${reviewerName}, thank you for bringing this to our attention. At ${businessName}, your satisfaction is our priority. We sincerely apologize for any inconvenience and would love the opportunity to make things right. Please reach out to us directly so we can address your concerns.`,
+  },
+  description: (businessName: string, category: string) =>
+    `Welcome to ${businessName}! We are a trusted ${category || "business"} dedicated to providing exceptional service and quality to our valued customers. Visit us today and experience the difference. We look forward to serving you!`,
+  chat: "I apologize, but I'm experiencing some technical difficulties at the moment. Please try again in a few moments, or contact support if the issue persists.",
+} as const;
+
+/**
+ * Get a graceful fallback response for review replies
+ */
+export function getGracefulReviewReply(
+  reviewerName: string,
+  businessName: string,
+  rating: number
+): string {
+  if (rating >= 4) {
+    return GRACEFUL_FALLBACK_RESPONSES.reviewReply.positive(reviewerName, businessName);
+  } else if (rating === 3) {
+    return GRACEFUL_FALLBACK_RESPONSES.reviewReply.neutral(reviewerName, businessName);
+  } else {
+    return GRACEFUL_FALLBACK_RESPONSES.reviewReply.negative(reviewerName, businessName);
+  }
+}
+
 // ==================== UNIFIED AI GENERATION ====================
 
 /**
@@ -80,6 +134,137 @@ export async function generateText(
       errorCode: "API_ERROR",
     };
   }
+}
+
+// ==================== GENERATE WITH FALLBACK ====================
+
+export interface GenerateWithFallbackResult extends GenerateResult {
+  /** The provider that successfully generated the response */
+  usedProvider?: AIProvider;
+  /** List of providers that were tried and failed */
+  failedProviders?: { provider: AIProvider; error: string }[];
+}
+
+/**
+ * Generate text with automatic fallback to other providers
+ *
+ * If the primary provider fails with a recoverable error (quota, rate limit, API error),
+ * the system will automatically try the next available provider.
+ *
+ * @example
+ * ```typescript
+ * const result = await generateTextWithFallback(messages, {
+ *   preferredProvider: "openai", // Start with OpenAI
+ *   enableFallback: true,        // Fall back to Gemini/Claude if OpenAI fails
+ * });
+ *
+ * if (result.success) {
+ *   console.log(`Response from ${result.usedProvider}:`, result.text);
+ * }
+ * ```
+ */
+export async function generateTextWithFallback(
+  messages: AIMessage[],
+  options: GenerateOptions & {
+    /** The preferred provider to try first (defaults to ACTIVE_PROVIDER) */
+    preferredProvider?: AIProvider;
+    /** Enable automatic fallback to other providers (defaults to true) */
+    enableFallback?: boolean;
+  } = {}
+): Promise<GenerateWithFallbackResult> {
+  const { preferredProvider, enableFallback = true, ...generateOptions } = options;
+
+  // Build the ordered list of providers to try
+  const startProvider = preferredProvider || ACTIVE_PROVIDER;
+  const providersToTry: AIProvider[] = [startProvider];
+
+  if (enableFallback) {
+    // Add other available providers in fallback order
+    for (const provider of PROVIDER_FALLBACK_ORDER) {
+      if (provider !== startProvider && isProviderAvailable(provider)) {
+        providersToTry.push(provider);
+      }
+    }
+  }
+
+  const failedProviders: { provider: AIProvider; error: string }[] = [];
+
+  for (const provider of providersToTry) {
+    console.log(`[AI Fallback] Trying provider: ${provider}`);
+
+    const result = await generateText(messages, {
+      ...generateOptions,
+      provider,
+    });
+
+    if (result.success) {
+      // Success! Return with metadata about which provider was used
+      if (failedProviders.length > 0) {
+        console.log(`[AI Fallback] ✅ Success with ${provider} after ${failedProviders.length} failed attempt(s)`);
+      }
+
+      return {
+        ...result,
+        usedProvider: provider,
+        failedProviders: failedProviders.length > 0 ? failedProviders : undefined,
+      };
+    }
+
+    // Check if this error should trigger a fallback
+    const shouldFallback =
+      enableFallback &&
+      result.errorCode &&
+      FALLBACK_ERROR_CODES.includes(result.errorCode);
+
+    failedProviders.push({
+      provider,
+      error: result.error || "Unknown error",
+    });
+
+    if (!shouldFallback) {
+      // Non-recoverable error (e.g., NO_API_KEY, INVALID_INPUT) - don't try other providers
+      console.log(`[AI Fallback] ❌ ${provider} failed with non-recoverable error: ${result.errorCode}`);
+      return {
+        ...result,
+        failedProviders,
+      };
+    }
+
+    console.log(`[AI Fallback] ⚠️ ${provider} failed (${result.errorCode}), trying next provider...`);
+  }
+
+  // All providers failed
+  console.error(`[AI Fallback] ❌ All providers failed:`, failedProviders);
+
+  return {
+    success: false,
+    error: `All AI providers failed. Tried: ${failedProviders.map(f => `${f.provider} (${f.error})`).join(", ")}`,
+    errorCode: "API_ERROR",
+    failedProviders,
+  };
+}
+
+/**
+ * Check if a provider is available (has API key configured)
+ */
+function isProviderAvailable(provider: AIProvider): boolean {
+  switch (provider) {
+    case "openai":
+      return !!openai;
+    case "gemini":
+      return !!gemini;
+    case "claude":
+      return !!claude;
+    default:
+      return false;
+  }
+}
+
+/**
+ * Get list of all available (configured) providers
+ */
+export function getAvailableProviders(): AIProvider[] {
+  return PROVIDER_FALLBACK_ORDER.filter(isProviderAvailable);
 }
 
 // ==================== OPENAI IMPLEMENTATION ====================

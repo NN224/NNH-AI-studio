@@ -43,7 +43,7 @@ const businessDNASchema = z.object({
   rules: z.object({
     neverMention: z.array(z.string()).default([]),
     offerDiscount: z.boolean().default(false),
-  }).default({}),
+  }).default({ neverMention: [], offerDiscount: false }),
 });
 
 /**

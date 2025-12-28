@@ -1,26 +1,100 @@
 // app/api/chat/route.ts
 import { openai } from "@ai-sdk/openai";
-import { streamText } from "ai";
+import { google } from "@ai-sdk/google";
+import { anthropic } from "@ai-sdk/anthropic";
+import { streamText, type LanguageModel } from "ai";
+import type { ModelMessage } from "@ai-sdk/provider-utils";
 import { db } from "@/lib/db";
 import { chats, messages, locations } from "@/lib/db/schema";
 import { agentTools } from "@/lib/ai/tools";
+import { GRACEFUL_FALLBACK_RESPONSES } from "@/lib/ai/adapter";
 import { eq, and, desc } from "drizzle-orm";
 import { createClient } from "@/lib/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
-import type { LocationSettings, BusinessDNA } from "@/lib/db/schema";
+import type { BusinessDNA } from "@/lib/db/schema";
 
 // Allow streaming responses up to 30 seconds
 export const maxDuration = 30;
 
+// ==================== PROVIDER CONFIGURATION ====================
+
+interface ProviderConfig {
+  name: string;
+  model: LanguageModel;
+  available: boolean;
+}
+
+/**
+ * Get ordered list of available AI providers for fallback
+ */
+function getAvailableProviders(): ProviderConfig[] {
+  const providers: ProviderConfig[] = [];
+
+  // OpenAI
+  if (process.env.OPENAI_API_KEY) {
+    providers.push({
+      name: "openai",
+      model: openai("gpt-4o"),
+      available: true,
+    });
+  }
+
+  // Google Gemini
+  if (process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
+    providers.push({
+      name: "gemini",
+      model: google("gemini-2.0-flash-exp"),
+      available: true,
+    });
+  }
+
+  // Anthropic Claude
+  if (process.env.ANTHROPIC_API_KEY) {
+    providers.push({
+      name: "claude",
+      model: anthropic("claude-sonnet-4-20250514"),
+      available: true,
+    });
+  }
+
+  return providers;
+}
+
 // ==================== TYPE DEFINITIONS ====================
 
-interface ChatMessage {
+/**
+ * Message format with content string (legacy/simple format)
+ */
+interface ContentMessage {
   role: "user" | "assistant" | "system";
   content: string;
 }
 
+/**
+ * Message part type for UIMessage format
+ */
+interface MessagePart {
+  type: "text" | "image" | "file" | "tool-invocation" | "tool-result";
+  text?: string;
+  [key: string]: unknown;
+}
+
+/**
+ * Message format with parts array (AI SDK v6 UIMessage format)
+ */
+interface PartsMessage {
+  id?: string;
+  role: "user" | "assistant" | "system";
+  parts: MessagePart[];
+}
+
+/**
+ * Union type for incoming messages - supports both formats
+ */
+type IncomingMessage = ContentMessage | PartsMessage;
+
 interface ChatRequestBody {
-  messages: ChatMessage[];
+  messages: IncomingMessage[];
   locationId?: string;
   chatId?: string;
 }
@@ -32,6 +106,48 @@ interface LocationContext {
 }
 
 // ==================== HELPER FUNCTIONS ====================
+
+/**
+ * Type guard to check if a message has parts (UIMessage format)
+ */
+function isPartsMessage(message: IncomingMessage): message is PartsMessage {
+  return "parts" in message && Array.isArray(message.parts);
+}
+
+/**
+ * Extracts text content from a message, regardless of format
+ */
+function extractTextContent(message: IncomingMessage): string {
+  if (isPartsMessage(message)) {
+    // Extract text from parts array
+    return message.parts
+      .filter((part) => part.type === "text" && typeof part.text === "string")
+      .map((part) => part.text)
+      .join("");
+  }
+  // Simple content format
+  return message.content || "";
+}
+
+/**
+ * Converts incoming messages (any format) to ModelMessage format for streamText
+ */
+function convertToModelMessages(messages: IncomingMessage[]): ModelMessage[] {
+  return messages.map((msg) => {
+    const content = extractTextContent(msg);
+
+    switch (msg.role) {
+      case "user":
+        return { role: "user" as const, content };
+      case "assistant":
+        return { role: "assistant" as const, content };
+      case "system":
+        return { role: "system" as const, content };
+      default:
+        return { role: "user" as const, content };
+    }
+  });
+}
 
 /**
  * Formats the current date and time for the system prompt
@@ -106,7 +222,9 @@ When analyzing reviews:
 You have access to tools to:
 1. Fetch recent reviews for analysis
 2. Draft professional replies to customer reviews
-3. Get business statistics and metrics`;
+3. Get business statistics and metrics
+4. Update location information (description, hours, website)
+5. Search reviews semantically to find patterns and insights`;
 
   if (locationContext) {
     return basePrompt + buildLocationContext(locationContext);
@@ -170,7 +288,7 @@ async function saveMessage(
 async function loadChatHistory(
   chatId: string,
   limit: number = 50
-): Promise<ChatMessage[]> {
+): Promise<ModelMessage[]> {
   const chatMessages = await db
     .select()
     .from(messages)
@@ -214,6 +332,30 @@ async function fetchLocationContext(
   };
 }
 
+/**
+ * Check if an error should trigger a fallback to the next provider
+ */
+function shouldFallback(error: unknown): boolean {
+  if (!(error instanceof Error)) return true;
+
+  const message = error.message.toLowerCase();
+
+  // Errors that should trigger fallback
+  const fallbackErrors = [
+    "rate limit",
+    "quota",
+    "capacity",
+    "overloaded",
+    "timeout",
+    "503",
+    "529",
+    "too many requests",
+    "resource exhausted",
+  ];
+
+  return fallbackErrors.some((err) => message.includes(err));
+}
+
 // ==================== POST HANDLER ====================
 
 export async function POST(req: Request) {
@@ -247,62 +389,133 @@ export async function POST(req: Request) {
     // 5. Load chat history if chatId exists
     const historyMessages = chatId ? await loadChatHistory(chat.id) : [];
 
-    // 6. Combine messages (excluding system - we pass it separately)
-    const allMessages: ChatMessage[] = [...historyMessages, ...incomingMessages];
+    // 6. Convert incoming messages to ModelMessage format
+    const convertedIncoming = convertToModelMessages(incomingMessages);
 
-    // 7. Save user messages
+    // 7. Combine messages (excluding system - we pass it separately)
+    const allMessages: ModelMessage[] = [...historyMessages, ...convertedIncoming];
+
+    // 8. Save user messages
     for (const msg of incomingMessages) {
       if (msg.role === "user") {
-        await saveMessage(chat.id, msg.role, msg.content);
+        const content = extractTextContent(msg);
+        await saveMessage(chat.id, msg.role, content);
       }
     }
 
-    // 8. Validate API key
-    if (!process.env.OPENAI_API_KEY) {
-      return NextResponse.json(
-        { error: "OPENAI_API_KEY is not configured" },
-        { status: 500 }
-      );
+    // 9. Get available providers for fallback
+    const providers = getAvailableProviders();
+    console.log(`[Chat API] Available providers: ${providers.map(p => p.name).join(", ") || "none"}`);
+
+    if (providers.length === 0) {
+      // No providers configured - return graceful fallback
+      console.error("[Chat API] No AI providers configured");
+
+      await saveMessage(chat.id, "assistant", GRACEFUL_FALLBACK_RESPONSES.chat);
+
+      return new Response(GRACEFUL_FALLBACK_RESPONSES.chat, {
+        headers: {
+          "Content-Type": "text/plain",
+          "X-Chat-Id": chat.id,
+        },
+      });
     }
 
-    // 9. Stream Text with Tools
-    const result = streamText({
-      model: openai("gpt-4o"),
-      system: systemPrompt,
-      messages: allMessages,
-      tools: agentTools,
-      onFinish: async ({ text, toolCalls }) => {
-        try {
-          await saveMessage(
-            chat.id,
-            "assistant",
-            text || "",
-            toolCalls && toolCalls.length > 0 ? toolCalls : undefined
-          );
-          await db
-            .update(chats)
-            .set({ updatedAt: new Date() })
-            .where(eq(chats.id, chat.id));
-        } catch (error) {
-          console.error("Failed to save message:", error);
+    // 10. Try each provider with fallback
+    const failedProviders: { name: string; error: string }[] = [];
+
+    for (const provider of providers) {
+      console.log(`[Chat API] Trying provider: ${provider.name}`);
+
+      try {
+        const result = streamText({
+          model: provider.model,
+          system: systemPrompt,
+          messages: allMessages,
+          tools: agentTools,
+          onFinish: async ({ text, toolCalls }) => {
+            try {
+              await saveMessage(
+                chat.id,
+                "assistant",
+                text || "",
+                toolCalls && toolCalls.length > 0 ? toolCalls : undefined
+              );
+              await db
+                .update(chats)
+                .set({ updatedAt: new Date() })
+                .where(eq(chats.id, chat.id));
+            } catch (error) {
+              console.error("Failed to save message:", error);
+            }
+          },
+        });
+
+        // Check for errors by reading the first chunk from fullStream
+        // This will catch API errors (quota, auth, etc.) before we commit to this provider
+        const fullStreamIterator = result.fullStream[Symbol.asyncIterator]();
+        const firstChunk = await fullStreamIterator.next();
+
+        // Check if the first chunk is an error
+        if (!firstChunk.done && firstChunk.value.type === "error") {
+          const errorChunk = firstChunk.value as { type: "error"; error: unknown };
+          const errorMsg = typeof errorChunk.error === "object" && errorChunk.error !== null
+            ? JSON.stringify(errorChunk.error)
+            : String(errorChunk.error);
+          throw new Error(errorMsg);
         }
+
+        // Provider is working! Return the stream
+        console.log(`[Chat API] ✅ Using ${provider.name}, streaming response...`);
+        if (failedProviders.length > 0) {
+          console.log(`[Chat API] Success after ${failedProviders.length} failed attempt(s)`);
+        }
+
+        return result.toUIMessageStreamResponse({
+          headers: {
+            "X-Chat-Id": chat.id,
+            "X-AI-Provider": provider.name,
+          },
+        });
+
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        console.error(`[Chat API] ⚠️ ${provider.name} failed:`, errorMessage);
+
+        failedProviders.push({ name: provider.name, error: errorMessage });
+
+        if (shouldFallback(error)) {
+          console.log(`[Chat API] Trying next provider...`);
+          continue;
+        } else {
+          console.log(`[Chat API] ❌ Non-recoverable error, not trying fallback`);
+          break;
+        }
+      }
+    }
+
+    // All providers failed - return graceful fallback
+    console.error("[Chat API] ❌ All providers failed:", failedProviders);
+
+    await saveMessage(chat.id, "assistant", GRACEFUL_FALLBACK_RESPONSES.chat);
+
+    return new Response(GRACEFUL_FALLBACK_RESPONSES.chat, {
+      headers: {
+        "Content-Type": "text/plain",
+        "X-Chat-Id": chat.id,
+        "X-Fallback": "true",
       },
     });
 
-    return result.toTextStreamResponse({
-      headers: {
-        "X-Chat-Id": chat.id,
-      },
-    });
   } catch (error) {
     console.error("[Chat API] Error:", error);
-    return NextResponse.json(
-      {
-        error: "Internal server error",
-        message: error instanceof Error ? error.message : "Unknown error",
+
+    // Even on unexpected errors, try to return something graceful
+    return new Response(GRACEFUL_FALLBACK_RESPONSES.chat, {
+      headers: {
+        "Content-Type": "text/plain",
       },
-      { status: 500 }
-    );
+    });
   }
 }
 

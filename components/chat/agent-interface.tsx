@@ -45,6 +45,7 @@ type ToolInvocation = ToolInvocationPending | ToolInvocationResult;
 
 // Extended message type with tool invocations
 interface ChatUIMessage extends UIMessage {
+  content?: string; // AI SDK v6 can use content instead of parts
   toolInvocations?: ToolInvocation[];
 }
 
@@ -148,14 +149,23 @@ function ChatMessage({
 }: ChatMessageProps) {
   const isUser = message.role === "user";
 
-  // Get text content from message parts
-  const textContent =
-    message.parts
-      ?.filter(
-        (part): part is { type: "text"; text: string } => part.type === "text"
-      )
-      .map((part) => part.text)
-      .join("") || "";
+  // Get text content from message - handle both 'content' and 'parts' formats
+  const textContent = (() => {
+    // Check for direct content string first (AI SDK v6 format)
+    if ("content" in message && typeof message.content === "string") {
+      return message.content;
+    }
+    // Fall back to parts array
+    if (message.parts && Array.isArray(message.parts)) {
+      return message.parts
+        .filter(
+          (part): part is { type: "text"; text: string } => part.type === "text"
+        )
+        .map((part) => part.text)
+        .join("");
+    }
+    return "";
+  })();
 
   return (
     <div
@@ -330,9 +340,8 @@ export function AgentInterface({
       const input = inputRef.current?.value.trim();
       if (!input || isLoading) return;
 
-      sendMessage({
-        parts: [{ type: "text", text: input }],
-      });
+      // AI SDK v6: sendMessage accepts { text: string }
+      sendMessage({ text: input });
       if (inputRef.current) {
         inputRef.current.value = "";
       }
