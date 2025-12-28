@@ -687,6 +687,9 @@ export const getReviewsAction = createSafeAction(
         .select({
           id: reviews.id,
           googleReviewId: reviews.googleReviewId,
+          // 👇👇👇 هذا السطر هو الأهم - تأكد من وجوده
+          locationId: reviews.locationId, // ✅ ضروري لـ Business DNA
+          // 👆👆👆 بدونه، الميزة لن تعمل
           reviewerName: reviews.reviewerName,
           reviewerPhotoUrl: reviews.reviewerPhotoUrl,
           starRating: reviews.starRating,
@@ -694,11 +697,10 @@ export const getReviewsAction = createSafeAction(
           reply: reviews.reply,
           isReplied: reviews.isReplied,
           reviewDate: reviews.reviewDate,
-          locationId: reviews.locationId,
-          locationName: locations.locationName,
+          locationName: locations.locationName, // مفيد للعرض
         })
         .from(reviews)
-        .innerJoin(locations, eq(reviews.locationId, locations.id))
+        .innerJoin(locations, eq(reviews.locationId, locations.id)) // تأكد من الـ Join
         .where(whereClause)
         .orderBy(desc(reviews.reviewDate))
         .limit(limit)
