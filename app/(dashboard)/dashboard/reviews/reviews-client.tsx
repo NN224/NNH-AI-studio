@@ -347,7 +347,7 @@ export function ReviewsClient({
       />
 
       {/* AI Reply Dialog */}
-      {selectedReview && (
+      {selectedReview && selectedReview.locationId && (
         <AIReplyDialog
           open={aiReplyDialogOpen}
           onOpenChange={setAiReplyDialogOpen}
@@ -357,7 +357,7 @@ export function ReviewsClient({
             initialReviews.find((r) => r.locationId === selectedReview.locationId)?.locationName ||
             "Your Business"
           }
-          locationId={selectedReview.locationId} // 👈 لا تنسَ تمرير هذا وإلا سينهار التطبيق
+          locationId={selectedReview.locationId} // 👈 هذا هو الرابط المفقود! تأكد أن بيانات المراجعة تحتوي عليه
           onSuccess={handleReplySuccess}
         />
       )}
