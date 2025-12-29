@@ -1,5 +1,5 @@
-ALTER TABLE "locations" ADD COLUMN "phone" text;--> statement-breakpoint
-ALTER TABLE "locations" ADD COLUMN "website_url" text;--> statement-breakpoint
-ALTER TABLE "locations" ADD COLUMN "regular_hours" jsonb;--> statement-breakpoint
-ALTER TABLE "locations" ADD COLUMN "description" text;--> statement-breakpoint
-ALTER TABLE "locations" ADD COLUMN "social_profiles" jsonb;
+ALTER TABLE "locations" ADD COLUMN IF NOT EXISTS "phone" text;--> statement-breakpoint
+ALTER TABLE "locations" ADD COLUMN IF NOT EXISTS "website_url" text;--> statement-breakpoint
+ALTER TABLE "locations" ADD COLUMN IF NOT EXISTS "regular_hours" jsonb;--> statement-breakpoint
+ALTER TABLE "locations" ADD COLUMN IF NOT EXISTS "description" text;--> statement-breakpoint
+ALTER TABLE "locations" ADD COLUMN IF NOT EXISTS "social_profiles" jsonb;

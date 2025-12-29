@@ -82,6 +82,25 @@ export function AgentInterface({
       console.error("Chat error:", error);
       toast.error("Failed to send message. Please try again.");
     },
+    onFinish: async () => {
+      // Track chat interaction when AI response is complete
+      if (locationId) {
+        try {
+          const { trackInteractionAction } = await import("@/app/actions/analytics");
+
+          await trackInteractionAction({
+            chatId: chatId || "",
+            locationId,
+            interactionType: "chat",
+            toolCallsUsed: [], // TODO: Extract actual tool calls
+            satisfactionScore: 3, // Neutral until user provides feedback
+            engagementLevel: "medium",
+          });
+        } catch (error) {
+          console.error("Failed to track interaction:", error);
+        }
+      }
+    },
   });
 
   const isLoading = status === "streaming" || status === "submitted";
@@ -160,14 +179,18 @@ export function AgentInterface({
     if (!pendingApproval) return;
 
     const { action, data } = pendingApproval;
+    const startTime = Date.now();
 
     try {
+      let conversionAction: string | undefined;
+
       if (action === "reply_to_review") {
         await executeReplyToReview({
           reviewId: data.reviewId as string,
           replyText: editedContent || data.replyText as string
         });
         toast.success("Reply posted successfully!");
+        conversionAction = "reply_posted";
       } else if (action === "create_post") {
         await executeCreatePost({
           locationId: data.locationId as string,
@@ -175,10 +198,38 @@ export function AgentInterface({
           callToAction: data.callToAction as string | undefined
         });
         toast.success("Post published successfully!");
+        conversionAction = "post_created";
       }
+
+      // Track the approval interaction
+      const { trackInteractionAction } = await import("@/app/actions/analytics");
+      await trackInteractionAction({
+        chatId: chatId || "",
+        locationId: locationId || "",
+        interactionType: "approval",
+        responseTime: Date.now() - startTime,
+        approvalsRequested: 1,
+        approvalsGranted: 1,
+        conversionAction,
+        satisfactionScore: 5, // Assume satisfied when approved
+        engagementLevel: "high",
+      });
+
     } catch (error) {
       toast.error("Failed to execute action. Please try again.");
       console.error("Action execution error:", error);
+
+      // Track the rejection
+      const { trackInteractionAction } = await import("@/app/actions/analytics");
+      await trackInteractionAction({
+        chatId: chatId || "",
+        locationId: locationId || "",
+        interactionType: "approval",
+        approvalsRequested: 1,
+        approvalsRejected: 1,
+        satisfactionScore: 2, // Assume dissatisfied when error
+        engagementLevel: "medium",
+      });
     }
 
     setPendingApproval(null);
@@ -293,8 +344,17 @@ export function AgentInterface({
                           variant="ghost"
                           size="icon"
                           className="h-7 w-7 hover:bg-muted"
-                          onClick={() => {
-                            // TODO: Save feedback to DB
+                          onClick={async () => {
+                            // Track feedback
+                            const { trackInteractionAction } = await import("@/app/actions/analytics");
+                            await trackInteractionAction({
+                              chatId: chatId || "",
+                              locationId: locationId || "",
+                              interactionType: "chat",
+                              userFeedback: "thumbs_up",
+                              satisfactionScore: 5,
+                              engagementLevel: "medium",
+                            });
                             toast.success("Thanks for your feedback!");
                           }}
                           title="Good response"
@@ -307,8 +367,17 @@ export function AgentInterface({
                           variant="ghost"
                           size="icon"
                           className="h-7 w-7 hover:bg-muted"
-                          onClick={() => {
-                            // TODO: Save feedback to DB
+                          onClick={async () => {
+                            // Track feedback
+                            const { trackInteractionAction } = await import("@/app/actions/analytics");
+                            await trackInteractionAction({
+                              chatId: chatId || "",
+                              locationId: locationId || "",
+                              interactionType: "chat",
+                              userFeedback: "thumbs_down",
+                              satisfactionScore: 1,
+                              engagementLevel: "medium",
+                            });
                             toast.info("Thanks for your feedback");
                           }}
                           title="Bad response"

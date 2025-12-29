@@ -346,6 +346,7 @@ Use this when the user wants to reply to a review.`,
     }),
     execute: async (input) => {
       const { reviewId, includeDiscount, customTone } = input;
+      const startTime = Date.now();
 
       // Get review with location and DNA
       const review = await db.query.reviews.findFirst({
@@ -410,6 +411,21 @@ Generate the reply:`;
       const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash-exp" });
       const result = await model.generateContent(prompt);
       const replyText = result.response.text().trim();
+
+      // Track tool execution
+      try {
+        const { trackInteractionAction } = await import("@/app/actions/analytics");
+        await trackInteractionAction({
+          chatId: "", // Will be set by the agent interface
+          locationId: review.locationId,
+          interactionType: "tool_execution",
+          responseTime: Date.now() - startTime,
+          toolCallsUsed: ["generate_reply_with_dna"],
+          knowledgeBaseEntries: [], // TODO: Track which KB entries were used
+        });
+      } catch (error) {
+        console.error("Failed to track tool execution:", error);
+      }
 
       return {
         success: true,

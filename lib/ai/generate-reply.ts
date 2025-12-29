@@ -37,32 +37,30 @@ export async function generateReviewReply(
   const dna = settings?.dna;
 
   // Voice settings
-  const tone = dna?.voice?.tone || "professional";
-  const style = dna?.voice?.languageStyle || "direct";
-  const useEmojis = dna?.voice?.emojis
-    ? "Allowed (use sparingly and naturally)"
-    : "FORBIDDEN (Do not use emojis)";
-  const signature = dna?.voice?.signature ? `\n\n${dna.voice.signature}` : "";
+  const tone = dna?.voiceTone || "friendly";
+  const style = dna?.languageStyle || "direct";
+  const useEmojis = dna?.useEmojis;
+  const signature = dna?.signature ? `\n\n${dna.signature}` : "";
 
   // Knowledge settings
   let knowledgeContext = "";
-  if (dna?.knowledge?.businessType) {
-    knowledgeContext += `\n- Business Type: ${dna.knowledge.businessType}`;
+  if (dna?.businessType) {
+    knowledgeContext += `\n- Business Type: ${dna.businessType}`;
   }
-  if (dna?.knowledge?.keyServices?.length) {
-    knowledgeContext += `\n- Key Services (mention ONE if relevant): ${dna.knowledge.keyServices.join(", ")}`;
+  if (dna?.keyServices?.length) {
+    knowledgeContext += `\n- Key Services (mention ONE if relevant): ${dna.keyServices.join(", ")}`;
   }
 
   // Phone number for emergencies (only for very bad reviews)
-  const showPhone = review.rating <= 2 && dna?.knowledge?.contactInfo?.phone;
+  const showPhone = review.rating <= 2 && dna?.contactPhone;
   if (showPhone) {
-    knowledgeContext += `\n- Support Phone: ${dna.knowledge.contactInfo?.phone} (Offer this specifically for resolving this issue)`;
+    knowledgeContext += `\n- Support Phone: ${dna.contactPhone} (Offer this specifically for resolving this issue)`;
   }
 
   // Rules settings
   let negativeConstraints = "";
-  if (dna?.rules?.neverMention?.length) {
-    negativeConstraints = `\n9. NEVER MENTION: ${dna.rules.neverMention.join(", ")}`;
+  if (dna?.neverMention?.length) {
+    negativeConstraints = `\n9. NEVER MENTION: ${dna.neverMention.join(", ")}`;
   }
 
   // Determine base tone based on rating
@@ -88,7 +86,7 @@ STRICT RULES:
 5. Address the reviewer by name ("${review.reviewerName}").
 6. ${review.rating <= 2 ? "Focus on moving the conversation offline." : "Thank them warmly."}
 7. ${toneGuidance}
-8. Do not offer discounts unless explicitly authorized.${negativeConstraints}
+8. ${dna?.allowDiscountOffers && isNegativeReview ? "You may offer a discount if appropriate." : "Do not offer discounts unless explicitly authorized."}${negativeConstraints}
 
 RESPONSE FORMAT:
 - Direct reply to the feedback.

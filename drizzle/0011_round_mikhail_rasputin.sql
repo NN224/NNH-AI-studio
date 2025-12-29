@@ -1,0 +1,4 @@
+-- Migration intentionally disabled on production.
+-- Column "keywords" in table "business_dna" is deprecated but retained for data safety.
+-- Dropping this column requires a separate, audited migration with backup.
+-- This file is kept for historical reference only.

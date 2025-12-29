@@ -63,24 +63,24 @@ interface BrandDNAEditorProps {
 
 export function BrandDNAEditor({ locationId, initialSettings }: BrandDNAEditorProps) {
   const [_tagInput, setTagInput] = useState("");
-  
+
   // Default Values
   const defaultValues: FormValues = {
-    voice: initialSettings?.dna?.voice || {
-      tone: "friendly",
-      languageStyle: "direct",
-      emojis: true,
-      signature: "",
+    voice: {
+      tone: initialSettings?.dna?.voiceTone || "friendly",
+      languageStyle: initialSettings?.dna?.languageStyle || "direct",
+      emojis: initialSettings?.dna?.useEmojis || true,
+      signature: initialSettings?.dna?.signature || "",
     },
     knowledge: {
-      businessType: initialSettings?.dna?.knowledge?.businessType || "",
-      keyServices: initialSettings?.dna?.knowledge?.keyServices || [],
-      keywords: initialSettings?.dna?.knowledge?.keywords || [],
-      contactInfo: initialSettings?.dna?.knowledge?.contactInfo || { phone: "" },
+      businessType: initialSettings?.dna?.businessType || "",
+      keyServices: initialSettings?.dna?.keyServices || [],
+      keywords: initialSettings?.dna?.keyServices || [],
+      contactInfo: { phone: initialSettings?.dna?.contactPhone || "" },
     },
-    rules: initialSettings?.dna?.rules || {
-      neverMention: [],
-      offerDiscount: false,
+    rules: {
+      neverMention: initialSettings?.dna?.neverMention || [],
+      offerDiscount: initialSettings?.dna?.allowDiscountOffers || false,
     },
   };
 
@@ -110,7 +110,7 @@ export function BrandDNAEditor({ locationId, initialSettings }: BrandDNAEditorPr
     value: string
   ) => {
     if (!value.trim()) return;
-    
+
     if (field === "keyServices" || field === "keywords") {
       const currentKnowledge = form.getValues("knowledge");
       const currentTags = currentKnowledge[field] || [];
@@ -206,7 +206,7 @@ export function BrandDNAEditor({ locationId, initialSettings }: BrandDNAEditorPr
                   <Label>Primary Tone</Label>
                   <Select
                     value={form.watch("voice.tone")}
-                    onValueChange={(val: "formal" | "casual" | "friendly" | "witty" | "empathetic") => 
+                    onValueChange={(val: "formal" | "casual" | "friendly" | "witty" | "empathetic") =>
                       form.setValue("voice.tone", val)
                     }
                   >
@@ -227,7 +227,7 @@ export function BrandDNAEditor({ locationId, initialSettings }: BrandDNAEditorPr
                   <Label>Language Style</Label>
                   <Select
                     value={form.watch("voice.languageStyle")}
-                    onValueChange={(val: "modern" | "traditional" | "direct") => 
+                    onValueChange={(val: "modern" | "traditional" | "direct") =>
                       form.setValue("voice.languageStyle", val)
                     }
                   >
@@ -278,8 +278,8 @@ export function BrandDNAEditor({ locationId, initialSettings }: BrandDNAEditorPr
             <CardContent className="space-y-6">
               <div className="space-y-2">
                 <Label>Business Type</Label>
-                <Input 
-                  placeholder="e.g., Italian Restaurant, Dental Clinic, Spa" 
+                <Input
+                  placeholder="e.g., Italian Restaurant, Dental Clinic, Spa"
                   {...form.register("knowledge.businessType")}
                 />
               </div>
@@ -298,9 +298,9 @@ export function BrandDNAEditor({ locationId, initialSettings }: BrandDNAEditorPr
                       }
                     }}
                   />
-                  <Button 
-                    type="button" 
-                    size="icon" 
+                  <Button
+                    type="button"
+                    size="icon"
                     variant="outline"
                     onClick={() => {
                       const input = document.querySelector('input[placeholder="Add a service and press Enter..."]') as HTMLInputElement;
@@ -340,9 +340,9 @@ export function BrandDNAEditor({ locationId, initialSettings }: BrandDNAEditorPr
                       }
                     }}
                   />
-                  <Button 
-                    type="button" 
-                    size="icon" 
+                  <Button
+                    type="button"
+                    size="icon"
                     variant="outline"
                     onClick={() => {
                       const input = document.querySelector('input[placeholder="Add a keyword and press Enter..."]') as HTMLInputElement;
@@ -405,9 +405,9 @@ export function BrandDNAEditor({ locationId, initialSettings }: BrandDNAEditorPr
                       }
                     }}
                   />
-                  <Button 
-                    type="button" 
-                    size="icon" 
+                  <Button
+                    type="button"
+                    size="icon"
                     variant="outline"
                     onClick={() => {
                       const input = document.querySelector('input[placeholder="e.g., Competitors, Politics, Religion..."]') as HTMLInputElement;

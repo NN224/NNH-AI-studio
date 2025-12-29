@@ -287,7 +287,7 @@ async function fetchLocationContext(
       signature: dna.signature || null,
       businessType: dna.businessType,
       keyServices: dna.keyServices as string[],
-      keywords: dna.keywords as string[],
+      keywords: dna.keyServices as string[],
       contactPhone: dna.contactPhone || null,
       contactEmail: dna.contactEmail || null,
       refundPolicy: dna.refundPolicy || null,

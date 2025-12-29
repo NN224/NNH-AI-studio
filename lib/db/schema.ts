@@ -63,35 +63,6 @@ export const languageStyleEnum = pgEnum("language_style", ["modern", "traditiona
 
 // --- TypeScript Interfaces for JSON Fields ---
 
-/**
- * Business DNA Interface
- * The "Brain" of the AI for this specific location.
- */
-export interface BusinessDNA {
-  voice: {
-    tone: "formal" | "casual" | "friendly" | "witty" | "empathetic";
-    languageStyle: "modern" | "traditional" | "direct";
-    emojis: boolean; // هل يستخدم الايموجي؟
-    signature?: string; // التوقيع الدائم (مثلاً: "مع تحيات فريق المبيعات")
-  };
-  knowledge: {
-    businessType: string; // مطعم، عيادة، سبا...
-    keyServices: string[]; // الخدمات الأساسية لذكرها في الردود (SEO)
-    keywords: string[]; // كلمات مفتاحية يجب حشرها بذكاء
-    contactInfo?: {
-      phone?: string; // للطوارئ
-      email?: string;
-    };
-    policies?: {
-      refund?: string; // سياسة الاسترجاع (باختصار)
-      booking?: string; // سياسة الحجز
-    };
-  };
-  rules: {
-    neverMention: string[]; // أشياء ممنوع ذكرها (مثلاً: المنافسين)
-    offerDiscount: boolean; // هل مسموح للـ AI عرض خصم؟
-  };
-}
 
 /**
  * Location Settings Interface
@@ -185,7 +156,6 @@ export const businessDna = pgTable("business_dna", {
   // Knowledge Base
   businessType: text("business_type").notNull(), // e.g., "restaurant", "clinic", "spa"
   keyServices: jsonb("key_services").$type<string[]>().notNull().default(sql`'[]'::jsonb`), // Array of key services
-  keywords: jsonb("keywords").$type<string[]>().notNull().default(sql`'[]'::jsonb`), // SEO keywords
   contactPhone: text("contact_phone"), // Emergency contact
   contactEmail: text("contact_email"), // Emergency email
   refundPolicy: text("refund_policy"), // Brief refund policy
@@ -704,6 +674,80 @@ export const rankHistory = pgTable("rank_history", {
   };
 });
 
+// 11. Agent Interactions - Track AI Agent performance and analytics
+export const agentInteractions = pgTable("agent_interactions", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  chatId: uuid("chat_id").references(() => chats.id, { onDelete: "cascade" }).notNull(),
+  locationId: uuid("location_id").references(() => locations.id, { onDelete: "cascade" }).notNull(),
+
+  // Interaction Details
+  sessionId: text("session_id").notNull(), // Unique session identifier
+  interactionType: text("interaction_type", { enum: ["chat", "tool_execution", "approval"] }).notNull(),
+
+  // Performance Metrics
+  responseTime: integer("response_time"), // Response time in milliseconds
+  toolCallsUsed: jsonb("tool_calls_used"), // Array of tool names used
+  knowledgeBaseEntries: jsonb("knowledge_base_entries"), // KB entries referenced
+
+  // User Feedback
+  userFeedback: text("user_feedback", { enum: ["thumbs_up", "thumbs_down"] }),
+  feedbackComment: text("feedback_comment"),
+
+  // Approval Metrics
+  approvalsRequested: integer("approvals_requested").default(0),
+  approvalsGranted: integer("approvals_granted").default(0),
+  approvalsRejected: integer("approvals_rejected").default(0),
+
+  // Satisfaction & Engagement
+  satisfactionScore: integer("satisfaction_score"), // 1-5 scale
+  engagementLevel: text("engagement_level", { enum: ["low", "medium", "high"] }),
+
+  // Conversion Metrics
+  conversionAction: text("conversion_action"), // e.g., "reply_posted", "post_created"
+  conversionValue: real("conversion_value"), // Business value if applicable
+
+  // Timestamps
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    chatIdIdx: index("agent_interactions_chat_id_idx").on(table.chatId),
+    locationIdIdx: index("agent_interactions_location_id_idx").on(table.locationId),
+    sessionIdIdx: index("agent_interactions_session_id_idx").on(table.sessionId),
+    interactionTypeIdx: index("agent_interactions_type_idx").on(table.interactionType),
+    createdAtIdx: index("agent_interactions_created_at_idx").on(table.createdAt),
+
+    // RLS Policies
+    selectOwn: pgPolicy("agent_interactions_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    insertOwn: pgPolicy("agent_interactions_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    updateOwn: pgPolicy("agent_interactions_update_own", {
+      for: "update",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+  };
+});
+
 // --- تعريف العلاقات (Relations) --- //
 
 export const profilesRelations = relations(profiles, ({ many }) => ({
@@ -722,6 +766,7 @@ export const locationsRelations = relations(locations, ({ one, many }) => ({
   reviews: many(reviews),
   chats: many(chats),
   keywords: many(keywords),
+  interactions: many(agentInteractions),
 }));
 
 export const businessDnaRelations = relations(businessDna, ({ one, many }) => ({
@@ -752,6 +797,7 @@ export const chatsRelations = relations(chats, ({ one, many }) => ({
   user: one(profiles, { fields: [chats.userId], references: [profiles.id] }),
   location: one(locations, { fields: [chats.locationId], references: [locations.id] }),
   messages: many(messages),
+  interactions: many(agentInteractions),
 }));
 
 export const messagesRelations = relations(messages, ({ one }) => ({
@@ -772,3 +818,55 @@ export const rankHistoryRelations = relations(rankHistory, ({ one }) => ({
     references: [keywords.id],
   }),
 }));
+
+export const agentInteractionsRelations = relations(agentInteractions, ({ one }) => ({
+  chat: one(chats, { fields: [agentInteractions.chatId], references: [chats.id] }),
+  location: one(locations, { fields: [agentInteractions.locationId], references: [locations.id] }),
+}));
+
+// Export all schemas for convenience
+export const schemas = {
+  profiles,
+  googleAccounts,
+  locations,
+  businessDna,
+  knowledgeBase,
+  dnaVersions,
+  dnaPerformanceMetrics,
+  reviews,
+  chats,
+  messages,
+  keywords,
+  rankHistory,
+  agentInteractions,
+};
+
+// Export types for convenience
+export type Profile = typeof profiles.$inferSelect;
+export type GoogleAccount = typeof googleAccounts.$inferSelect;
+export type Location = typeof locations.$inferSelect;
+export type BusinessDNA = typeof businessDna.$inferSelect;
+export type KnowledgeBase = typeof knowledgeBase.$inferSelect;
+export type DnaVersion = typeof dnaVersions.$inferSelect;
+export type DnaPerformanceMetric = typeof dnaPerformanceMetrics.$inferSelect;
+export type Review = typeof reviews.$inferSelect;
+export type Chat = typeof chats.$inferSelect;
+export type Message = typeof messages.$inferSelect;
+export type Keyword = typeof keywords.$inferSelect;
+export type RankHistory = typeof rankHistory.$inferSelect;
+export type AgentInteraction = typeof agentInteractions.$inferSelect;
+
+// Insert types
+export type NewProfile = typeof profiles.$inferInsert;
+export type NewGoogleAccount = typeof googleAccounts.$inferInsert;
+export type NewLocation = typeof locations.$inferInsert;
+export type NewBusinessDNA = typeof businessDna.$inferInsert;
+export type NewKnowledgeBase = typeof knowledgeBase.$inferInsert;
+export type NewDnaVersion = typeof dnaVersions.$inferInsert;
+export type NewDnaPerformanceMetric = typeof dnaPerformanceMetrics.$inferInsert;
+export type NewReview = typeof reviews.$inferInsert;
+export type NewChat = typeof chats.$inferInsert;
+export type NewMessage = typeof messages.$inferInsert;
+export type NewKeyword = typeof keywords.$inferInsert;
+export type NewRankHistory = typeof rankHistory.$inferInsert;
+export type NewAgentInteraction = typeof agentInteractions.$inferInsert;

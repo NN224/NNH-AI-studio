@@ -424,7 +424,6 @@ export const syncLocations = inngest.createFunction(
                       useEmojis: dnaDefaults.useEmojis,
                       businessType: dnaDefaults.businessType,
                       keyServices: dnaDefaults.keyServices,
-                      keywords: dnaDefaults.keywords,
                       contactPhone: dnaDefaults.contactPhone,
                       contactEmail: null,
                       refundPolicy: null,
