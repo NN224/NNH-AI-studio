@@ -1,6 +1,8 @@
 // lib/ai/generate-reply.ts
 import { generateAIResponse, getGracefulReviewReply } from "./adapter";
 import { LocationSettings } from "@/lib/db/schema";
+import { semanticSearchReviewsAction, semanticSearchKnowledgeBaseAction } from "@/app/actions/embeddings";
+import { ReviewSearchResult, KnowledgeBaseSearchResult } from "@/lib/ai/embeddings";
 
 interface ReviewInput {
   reviewerName: string;
@@ -14,6 +16,59 @@ interface GenerateReplyResult {
   error?: string;
   /** Whether a graceful fallback was used */
   usedFallbackTemplate?: boolean;
+  /** Semantic context used for generation */
+  semanticContext?: {
+    similarReviews: string[];
+    relevantKnowledge: string[];
+  };
+}
+
+/**
+ * Retrieve semantic context for review reply generation
+ */
+async function getSemanticContext(
+  review: ReviewInput,
+  locationId?: string
+): Promise<{
+  similarReviews: string[];
+  relevantKnowledge: string[];
+}> {
+  if (!locationId || !review.comment) {
+    return { similarReviews: [], relevantKnowledge: [] };
+  }
+
+  try {
+    // Search for similar reviews
+    const reviewsResult = await semanticSearchReviewsAction({
+      locationId,
+      query: review.comment,
+      limit: 3,
+      threshold: 0.6,
+      useCache: true,
+    });
+
+    // Search for relevant knowledge base entries
+    const knowledgeResult = await semanticSearchKnowledgeBaseAction({
+      locationId,
+      query: review.comment,
+      limit: 3,
+      threshold: 0.5,
+      useCache: true,
+    });
+
+    const similarReviews = reviewsResult.success && (reviewsResult as unknown as { data: ReviewSearchResult[] }).data
+      ? (reviewsResult as unknown as { data: ReviewSearchResult[] }).data.map((r) => r.text).filter(Boolean)
+      : [];
+
+    const relevantKnowledge = knowledgeResult.success && (knowledgeResult as unknown as { data: KnowledgeBaseSearchResult[] }).data
+      ? (knowledgeResult as unknown as { data: KnowledgeBaseSearchResult[] }).data.map((k) => `${k.question}: ${k.answer}`).filter(Boolean)
+      : [];
+
+    return { similarReviews, relevantKnowledge };
+  } catch (error) {
+    console.error("Failed to retrieve semantic context:", error);
+    return { similarReviews: [], relevantKnowledge: [] };
+  }
 }
 
 /**
@@ -23,7 +78,8 @@ interface GenerateReplyResult {
 export async function generateReviewReply(
   review: ReviewInput,
   businessName: string,
-  settings?: LocationSettings | null
+  settings?: LocationSettings | null,
+  locationId?: string
 ): Promise<GenerateReplyResult> {
   // Validate inputs
   if (!review.reviewerName || !businessName) {
@@ -32,6 +88,9 @@ export async function generateReviewReply(
       error: "Missing required fields",
     };
   }
+
+  // --- Semantic Context Retrieval ---
+  const semanticContext = await getSemanticContext(review, locationId);
 
   // --- Business DNA Extraction ---
   const dna = settings?.dna;
@@ -69,6 +128,15 @@ export async function generateReviewReply(
     ? `The tone should be ${tone} but apologetic and solution-oriented. Acknowledge concerns.`
     : `The tone should be ${tone}, grateful, and enthusiastic.`;
 
+  // Add semantic context to knowledge
+  let semanticContextStr = "";
+  if (semanticContext.similarReviews.length > 0) {
+    semanticContextStr += `\n- Similar Reviews Context: ${semanticContext.similarReviews.slice(0, 2).join("; ")}`;
+  }
+  if (semanticContext.relevantKnowledge.length > 0) {
+    semanticContextStr += `\n- Relevant Knowledge: ${semanticContext.relevantKnowledge.slice(0, 2).join("; ")}`;
+  }
+
   // Build the system prompt with DNA injection
   const systemPrompt = `You are a representative for "${businessName}".
 
@@ -77,6 +145,7 @@ YOUR BRAND DNA:
 - Style: ${style}
 - Emojis: ${useEmojis}
 ${knowledgeContext}
+${semanticContextStr}
 
 STRICT RULES:
 1. Keep responses concise (under 60 words).
@@ -107,6 +176,7 @@ Comment: "${reviewContent}"`;
     return {
       success: true,
       reply,
+      semanticContext,
     };
   } catch (error) {
     console.error("[generateReviewReply] AI generation failed:", error);

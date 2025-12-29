@@ -501,7 +501,7 @@ async function getKnowledgeBaseMetrics(
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5)
     .map(([id, count]) => {
-      const kbEntry = dna.knowledgeBase?.find(kb => kb.id === id);
+      const kbEntry = (dna.knowledgeBase as unknown as Array<{ id: string; question: string }>)?.find((kb) => kb.id === id);
       return {
         id,
         question: kbEntry?.question || "Unknown",
@@ -510,7 +510,7 @@ async function getKnowledgeBaseMetrics(
     });
 
   return {
-    totalEntries: dna.knowledgeBase?.length || 0,
+    totalEntries: (dna.knowledgeBase as unknown as Array<unknown>)?.length || 0,
     usageCount: usage.reduce((sum, u) => sum + Number(u.count), 0),
     effectivenessScore: Number(effectiveness[0]?.score) || 0,
     topUsedEntries: topEntries,

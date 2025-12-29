@@ -1,0 +1,432 @@
+"use client";
+
+import { useState, useCallback } from "react";
+import { Search, FileText, Database, Loader2, AlertCircle, CheckCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { toast } from "sonner";
+
+interface SemanticSearchResult {
+  id: string;
+  text: string;
+  similarityScore: number;
+  rating?: number;
+  reviewerName?: string;
+  reviewDate?: string;
+  question?: string;
+  answer?: string;
+  category?: string;
+  usageCount?: number;
+}
+
+interface EmbeddingStats {
+  reviews: {
+    total: number;
+    withEmbeddings: number;
+    withoutEmbeddings: number;
+  };
+  knowledgeBase: {
+    total: number;
+    withEmbeddings: number;
+    withoutEmbeddings: number;
+  };
+  cache: {
+    total: number;
+    expired: number;
+    active: number;
+  };
+}
+
+interface SemanticSearchProps {
+  locationId: string;
+}
+
+export function SemanticSearch({ locationId }: SemanticSearchProps) {
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<SemanticSearchResult[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [searchType, setSearchType] = useState<"reviews" | "knowledge-base">("reviews");
+  const [threshold, setThreshold] = useState([0.7]);
+  const [limit, setLimit] = useState([10]);
+  const [useCache, setUseCache] = useState(true);
+  const [fromCache, setFromCache] = useState(false);
+  const [stats, setStats] = useState<EmbeddingStats | null>(null);
+  const [isGeneratingEmbeddings, setIsGeneratingEmbeddings] = useState(false);
+
+  const performSearch = useCallback(async () => {
+    if (!query.trim()) return;
+
+    setIsLoading(true);
+    setFromCache(false);
+
+    try {
+      const params = new URLSearchParams({
+        query,
+        locationId,
+        type: searchType,
+        limit: limit[0].toString(),
+        threshold: threshold[0].toString(),
+        useCache: useCache.toString(),
+      });
+
+      const response = await fetch(`/api/semantic-search?${params}`);
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Search failed");
+      }
+
+      setResults(data.data);
+      setFromCache(data.fromCache);
+    } catch (error) {
+      console.error("Search error:", error);
+      toast.error(error instanceof Error ? error.message : "Search failed");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [query, locationId, searchType, threshold, limit, useCache]);
+
+  const generateEmbeddings = useCallback(async (type: "reviews" | "knowledge-base") => {
+    setIsGeneratingEmbeddings(true);
+
+    try {
+      const response = await fetch("/api/semantic-search", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          locationId,
+          type,
+          batchSize: 5,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to generate embeddings");
+      }
+
+      toast.success(data.message);
+      // Refresh stats after generating embeddings
+      await fetchStats();
+    } catch (error) {
+      console.error("Embedding generation error:", error);
+      toast.error(error instanceof Error ? error.message : "Failed to generate embeddings");
+    } finally {
+      setIsGeneratingEmbeddings(false);
+    }
+  }, [locationId]);
+
+  const fetchStats = useCallback(async () => {
+    try {
+      const response = await fetch(`/api/semantic-search/stats?locationId=${locationId}`, {
+        method: "PUT",
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to fetch stats");
+      }
+
+      setStats(data.data);
+    } catch (error) {
+      console.error("Stats error:", error);
+    }
+  }, [locationId]);
+
+  // Fetch stats on mount
+  useState(() => {
+    fetchStats();
+  });
+
+  const renderStars = (rating: number) => {
+    return Array.from({ length: 5 }, (_, i) => (
+      <span key={i} className={i < rating ? "text-yellow-400" : "text-gray-300"}>
+        ★
+      </span>
+    ));
+  };
+
+  const renderResult = (result: SemanticSearchResult) => {
+    if (searchType === "reviews") {
+      return (
+        <Card key={result.id} className="mb-4">
+          <CardContent className="pt-6">
+            <div className="flex justify-between items-start mb-2">
+              <div className="flex-1">
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="font-medium">{result.reviewerName}</span>
+                  {result.rating && renderStars(result.rating)}
+                  <Badge variant="secondary">
+                    {(result.similarityScore * 100).toFixed(1)}% match
+                  </Badge>
+                </div>
+                <p className="text-sm text-gray-600 mb-2">{result.text}</p>
+                {result.reviewDate && (
+                  <p className="text-xs text-gray-500">
+                    {new Date(result.reviewDate).toLocaleDateString()}
+                  </p>
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      );
+    } else {
+      return (
+        <Card key={result.id} className="mb-4">
+          <CardContent className="pt-6">
+            <div className="flex justify-between items-start mb-2">
+              <div className="flex-1">
+                <div className="flex items-center gap-2 mb-2">
+                  <Badge variant="outline">{result.category}</Badge>
+                  <Badge variant="secondary">
+                    {(result.similarityScore * 100).toFixed(1)}% match
+                  </Badge>
+                  {result.usageCount && (
+                    <Badge variant="outline">Used {result.usageCount} times</Badge>
+                  )}
+                </div>
+                <h4 className="font-medium mb-2">{result.question}</h4>
+                <p className="text-sm text-gray-600">{result.answer}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      );
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <div>
+          <h2 className="text-2xl font-bold">Semantic Search</h2>
+          <p className="text-gray-600">
+            Search through reviews and knowledge base using AI-powered semantic understanding
+          </p>
+        </div>
+        {fromCache && (
+          <Badge variant="secondary" className="flex items-center gap-1">
+            <Database className="w-3 h-3" />
+            From Cache
+          </Badge>
+        )}
+      </div>
+
+      {/* Embedding Stats */}
+      {stats && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Database className="w-5 h-5" />
+              Embedding Statistics
+            </CardTitle>
+            <CardDescription>
+              Current status of vector embeddings for semantic search
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div>
+                <h4 className="font-medium mb-2 flex items-center gap-2">
+                  <FileText className="w-4 h-4" />
+                  Reviews
+                </h4>
+                <div className="space-y-1 text-sm">
+                  <p>Total: {stats.reviews.total}</p>
+                  <p className="text-green-600">
+                    With embeddings: {stats.reviews.withEmbeddings}
+                  </p>
+                  <p className="text-orange-600">
+                    Without embeddings: {stats.reviews.withoutEmbeddings}
+                  </p>
+                </div>
+                {stats.reviews.withoutEmbeddings > 0 && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="mt-2"
+                    onClick={() => generateEmbeddings("reviews")}
+                    disabled={isGeneratingEmbeddings}
+                  >
+                    {isGeneratingEmbeddings ? (
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                    ) : (
+                      "Generate"
+                    )}
+                  </Button>
+                )}
+              </div>
+
+              <div>
+                <h4 className="font-medium mb-2 flex items-center gap-2">
+                  <Database className="w-4 h-4" />
+                  Knowledge Base
+                </h4>
+                <div className="space-y-1 text-sm">
+                  <p>Total: {stats.knowledgeBase.total}</p>
+                  <p className="text-green-600">
+                    With embeddings: {stats.knowledgeBase.withEmbeddings}
+                  </p>
+                  <p className="text-orange-600">
+                    Without embeddings: {stats.knowledgeBase.withoutEmbeddings}
+                  </p>
+                </div>
+                {stats.knowledgeBase.withoutEmbeddings > 0 && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="mt-2"
+                    onClick={() => generateEmbeddings("knowledge-base")}
+                    disabled={isGeneratingEmbeddings}
+                  >
+                    {isGeneratingEmbeddings ? (
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                    ) : (
+                      "Generate"
+                    )}
+                  </Button>
+                )}
+              </div>
+
+              <div>
+                <h4 className="font-medium mb-2 flex items-center gap-2">
+                  <Database className="w-4 h-4" />
+                  Cache
+                </h4>
+                <div className="space-y-1 text-sm">
+                  <p>Total: {stats.cache.total}</p>
+                  <p className="text-green-600">Active: {stats.cache.active}</p>
+                  <p className="text-red-600">Expired: {stats.cache.expired}</p>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Search Controls */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Search Configuration</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex gap-4">
+            <div className="flex-1">
+              <Input
+                placeholder="Enter your search query..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyPress={(e) => e.key === "Enter" && performSearch()}
+                className="w-full"
+              />
+            </div>
+            <Button
+              onClick={performSearch}
+              disabled={!query.trim() || isLoading}
+              className="flex items-center gap-2"
+            >
+              {isLoading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Search className="w-4 h-4" />
+              )}
+              Search
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <Label className="text-sm font-medium">Search Type</Label>
+              <Tabs value={searchType} onValueChange={(value) => setSearchType(value as "reviews" | "knowledge-base")}>
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="reviews">Reviews</TabsTrigger>
+                  <TabsTrigger value="knowledge-base">Knowledge</TabsTrigger>
+                </TabsList>
+              </Tabs>
+            </div>
+
+            <div>
+              <Label className="text-sm font-medium">
+                Similarity Threshold: {threshold[0].toFixed(2)}
+              </Label>
+              <Slider
+                value={threshold}
+                onValueChange={setThreshold}
+                max={1}
+                min={0.1}
+                step={0.05}
+                className="mt-2"
+              />
+            </div>
+
+            <div>
+              <Label className="text-sm font-medium">Results Limit: {limit[0]}</Label>
+              <Slider
+                value={limit}
+                onValueChange={setLimit}
+                max={50}
+                min={1}
+                step={1}
+                className="mt-2"
+              />
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="use-cache"
+                checked={useCache}
+                onCheckedChange={setUseCache}
+              />
+              <Label htmlFor="use-cache" className="text-sm font-medium">
+                Use Cache
+              </Label>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Search Results */}
+      {results.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Search className="w-5 h-5" />
+              Search Results ({results.length})
+            </CardTitle>
+            <CardDescription>
+              {searchType === "reviews" ? "Customer reviews" : "Knowledge base entries"} matching your query
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {results.map(renderResult)}
+          </CardContent>
+        </Card>
+      )}
+
+      {results.length === 0 && query && !isLoading && (
+        <Card>
+          <CardContent className="pt-6">
+            <div className="text-center py-8">
+              <AlertCircle className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">No results found</h3>
+              <p className="text-gray-600">
+                Try adjusting your search query or lowering the similarity threshold.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

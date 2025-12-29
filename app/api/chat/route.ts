@@ -247,7 +247,7 @@ async function fetchLocationContext(
       businessDna: {
         with: {
           knowledgeBase: {
-            orderBy: (kb, { desc }) => [desc(kb.usageCount)],
+            orderBy: (kb: { usageCount: number }, { desc }: { desc: (value: number) => unknown }) => [desc(kb.usageCount)],
             limit: 20, // Top 20 most used KB entries
           },
         },
@@ -296,7 +296,7 @@ async function fetchLocationContext(
       allowDiscountOffers: dna.allowDiscountOffers,
       knowledgeBase: dna.knowledgeBase || null,
       // Structured FAQ from knowledge base table
-      faq: dna.knowledgeBase?.map(kb => ({
+      faq: (dna.knowledgeBase as unknown as Array<{ question: string; answer: string; category: string | null }>)?.map((kb) => ({
         question: kb.question,
         answer: kb.answer,
         category: kb.category || null,

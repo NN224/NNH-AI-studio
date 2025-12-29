@@ -231,6 +231,9 @@ export const knowledgeBase = pgTable("knowledge_base", {
   confidenceScore: real("confidence_score").notNull().default(1.0), // AI confidence in this answer
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  // Vector embedding for semantic search (768 dimensions for Gemini text-embedding-004)
+  embedding: vector("embedding", { dimensions: 768 }),
+  embeddingUpdatedAt: timestamp("embedding_updated_at"),
 }, (table) => {
   return {
     dnaIdIdx: index("knowledge_base_dna_id_idx").on(table.dnaId),
@@ -430,6 +433,7 @@ export const reviews = pgTable("reviews", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   // Vector embedding for semantic search (768 dimensions for Gemini text-embedding-004)
   embedding: vector("embedding", { dimensions: 768 }),
+  embeddingUpdatedAt: timestamp("embedding_updated_at"),
 }, (table) => {
   return {
     locationIdIdx: index("reviews_location_id_idx").on(table.locationId),
@@ -768,16 +772,39 @@ export const locationsRelations = relations(locations, ({ one, many }) => ({
   keywords: many(keywords),
   interactions: many(agentInteractions),
 }));
-
-export const businessDnaRelations = relations(businessDna, ({ one, many }) => ({
-  location: one(locations, { fields: [businessDna.locationId], references: [locations.id] }),
-  knowledgeBase: many(knowledgeBase),
-  versions: many(dnaVersions),
-  metrics: many(dnaPerformanceMetrics),
+export const knowledgeBaseRelations = relations(knowledgeBase, ({ one }) => ({
+  dna: one(businessDna, {
+    fields: [knowledgeBase.dnaId],
+    references: [businessDna.id],
+  }),
 }));
 
-export const knowledgeBaseRelations = relations(knowledgeBase, ({ one }) => ({
-  dna: one(businessDna, { fields: [knowledgeBase.dnaId], references: [businessDna.id] }),
+// Semantic Search Cache Table
+export const semanticSearchCache = pgTable(
+  "semantic_search_cache",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    locationId: uuid("location_id").notNull(),
+    queryHash: text("query_hash").notNull(),
+    queryText: text("query_text").notNull(),
+    results: jsonb("results").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    expiresAt: timestamp("expires_at").notNull(),
+  },
+  (table) => ({
+    locationIdQueryHashUniqueIndex: index("semantic_search_cache_location_id_query_hash_unique").on(table.locationId, table.queryHash),
+    locationIdIndex: index("semantic_search_cache_location_id_idx").on(table.locationId),
+    expiresAtIndex: index("semantic_search_cache_expires_at_idx").on(table.expiresAt),
+    queryHashIndex: index("semantic_search_cache_query_hash_idx").on(table.queryHash),
+  })
+);
+
+// Semantic Search Cache Relations
+export const semanticSearchCacheRelations = relations(semanticSearchCache, ({ one }) => ({
+  location: one(locations, {
+    fields: [semanticSearchCache.locationId],
+    references: [locations.id],
+  }),
 }));
 
 export const dnaVersionsRelations = relations(dnaVersions, ({ one }) => ({
