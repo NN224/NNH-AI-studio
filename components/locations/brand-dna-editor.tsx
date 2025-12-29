@@ -7,8 +7,7 @@ import { z } from "zod";
 import { Loader2, Save, Plus, X } from "lucide-react";
 import { useServerAction } from "@/hooks/use-server-action";
 import { updateLocationSettings } from "@/app/actions/location-settings";
-import { LocationSettings } from "@/lib/db/schema";
-
+import type { LocationSettings } from "@/lib/db/schema";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
