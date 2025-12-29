@@ -108,7 +108,10 @@ export function SEORankingsClient({
   const handleRefresh = async (id: string) => {
     setRefreshingId(id);
     try {
-      const result = await refreshKeywordRank({ keywordId: id });
+      const keyword = keywords.find(k => k.id === id);
+      if (!keyword) return;
+
+      const result = await refreshKeywordRank({ keywordId: id, locationId: keyword.location.id });
       if (result.success) {
         toast.success("Rank updated!");
         window.location.reload();
@@ -125,7 +128,10 @@ export function SEORankingsClient({
   // Delete keyword
   const handleDelete = async (id: string) => {
     try {
-      const result = await deleteKeyword({ keywordId: id });
+      const keyword = keywords.find(k => k.id === id);
+      if (!keyword) return;
+
+      const result = await deleteKeyword({ keywordId: id, locationId: keyword.location.id });
       if (result.success) {
         toast.success("Keyword deleted");
         setKeywords((prev) => prev.filter((k) => k.id !== id));
@@ -429,8 +435,8 @@ function KeywordDetailCard({
         <div>
           <p className="text-xs text-zinc-500 mb-1">KEYWORD</p>
           <h2 className="text-lg font-semibold text-white">{keyword.term}</h2>
-          {keyword.website && (
-            <p className="text-sm text-zinc-400 truncate">{keyword.website}</p>
+          {keyword.location.websiteUrl && (
+            <p className="text-sm text-zinc-400 truncate">{keyword.location.websiteUrl}</p>
           )}
         </div>
 
