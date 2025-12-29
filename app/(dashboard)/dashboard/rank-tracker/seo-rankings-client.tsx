@@ -23,6 +23,7 @@ import {
   Calendar,
   MapPin,
   BarChart3,
+  type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -374,7 +375,7 @@ function KeywordDetailCard({
   onRefresh: () => void;
   onDelete: () => void;
   isRefreshing: boolean;
-  getRankDisplay: (rank: number | null) => { text: string; color: string; bg: string; icon?: any };
+  getRankDisplay: (rank: number | null) => { text: string; color: string; bg: string; icon?: LucideIcon };
   getChangeDisplay: (current: number | null, previous: number | null) => { text: string; color: string } | null;
   formatTime: (date: Date | null) => string;
 }) {
@@ -514,7 +515,7 @@ function KeywordListItem({
   onClick: () => void;
   onRefresh: () => void;
   isRefreshing: boolean;
-  getRankDisplay: (rank: number | null) => { text: string; color: string; bg: string; icon?: any };
+  getRankDisplay: (rank: number | null) => { text: string; color: string; bg: string; icon?: LucideIcon };
   getChangeDisplay: (current: number | null, previous: number | null) => { text: string; color: string } | null;
   formatTime: (date: Date | null) => string;
 }) {

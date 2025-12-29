@@ -8,88 +8,12 @@ import { googleAccounts, locations, reviews } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
 import { inngest } from "@/lib/inngest/client";
 import { getOAuth2Client } from "@/lib/google/auth";
-import {
-  fetchLocationMedia as fetchMediaFromAPI,
-  buildResourceName,
-  parseResourceName,
-} from "@/lib/google/api-client";
-
-type DbClient = typeof import("@/lib/db").db;
-
-interface GoogleLocation {
-  name?: string | null;
-  title?: string | null;
-  storeCode?: string | null;
-  storefrontAddress?: {
-    addressLines?: string[] | null;
-    locality?: string | null;
-    administrativeArea?: string | null;
-    postalCode?: string | null;
-    regionCode?: string | null;
-  } | null;
-  categories?: {
-    primaryCategory?: {
-      displayName?: string | null;
-      name?: string | null;
-    } | null;
-    additionalCategories?: Array<{
-      displayName?: string | null;
-      name?: string | null;
-    }> | null;
-  } | null;
-  serviceArea?: {
-    businessType?: string | null;
-    places?: {
-      placeInfos?: Array<{
-        placeName?: string | null;
-        placeId?: string | null;
-      }> | null;
-    } | null;
-    regionCode?: string | null;
-  } | null;
-  latlng?: {
-    latitude?: number | null;
-    longitude?: number | null;
-  } | null;
-  metadata?: {
-    mapsUri?: string | null;
-  } | null;
-  // New SEO fields
-  phoneNumbers?: {
-    primaryPhone?: string | null;
-    additionalPhones?: string[] | null;
-  } | null;
-  websiteUri?: string | null;
-  regularHours?: {
-    periods?: Array<{
-      openDay?: string | null;
-      openTime?: { hours?: number; minutes?: number } | null;
-      closeDay?: string | null;
-      closeTime?: { hours?: number; minutes?: number } | null;
-    }> | null;
-  } | null;
-  profile?: {
-    description?: string | null;
-  } | null;
-}
-
-interface GoogleAccount {
-  name?: string | null;
-}
-
-// Extended metadata with images
-interface LocationMetadata {
-  mapsUri?: string | null;
-  placeId?: string | null;
-  logoUrl?: string | null;
-  coverUrl?: string | null;
-}
 
 /**
  * Refresh Google access token using refresh token
  */
 async function refreshAccessToken(
-  dbClient: DbClient,
+  dbClient: typeof import("@/lib/db").db,
   accountId: string,
   refreshToken: string
 ): Promise<string | null> {
@@ -120,139 +44,6 @@ async function refreshAccessToken(
     return null;
   }
 }
-
-/**
- * Get valid access token, refreshing if necessary
- */
-async function getValidAccessToken(
-  dbClient: DbClient,
-  account: {
-    id: string;
-    accessToken: string;
-    refreshToken: string;
-    tokenExpiresAt: Date | null;
-  }
-): Promise<string | null> {
-  const now = new Date();
-  const bufferMs = 5 * 60 * 1000; // 5 minutes buffer
-
-  // Check if token is expired or about to expire
-  if (account.tokenExpiresAt && account.tokenExpiresAt.getTime() - bufferMs < now.getTime()) {
-    return refreshAccessToken(dbClient, account.id, account.refreshToken);
-  }
-
-  return account.accessToken;
-}
-
-/**
- * Fetch media (logo & cover) for a location
- * UPDATED: Now uses centralized API client helper with proper resource name construction
- *
- * @param accountName - Google account resource name (e.g., "accounts/123456789")
- * @param locationName - Google location resource name (e.g., "accounts/123/locations/456")
- * @param accessToken - Valid Google OAuth access token
- */
-async function fetchLocationMedia(
-  accountName: string,
-  locationName: string,
-  accessToken: string
-): Promise<{ logoUrl: string | null; coverUrl: string | null }> {
-  // ✅ CRITICAL FIX: Ensure we have the full resource name
-  // The locationName should be in format: "accounts/{accountId}/locations/{locationId}"
-  let fullResourceName = locationName;
-
-  // If locationName doesn't include accounts prefix, build it
-  if (!locationName.startsWith("accounts/")) {
-    console.warn(`⚠️ [Sync] Location resource name missing accounts prefix: ${locationName}`);
-
-    // Parse what we have
-    const parsed = parseResourceName(locationName);
-
-    if (parsed.locationId && accountName) {
-      // Build the full resource name
-      fullResourceName = buildResourceName(accountName, parsed.locationId);
-    } else {
-      console.error(`❌ [Sync] Cannot construct full resource name`);
-      console.error(`   accountName: ${accountName}`);
-      console.error(`   locationName: ${locationName}`);
-      return { logoUrl: null, coverUrl: null };
-    }
-  }
-
-  // Use the centralized API client helper
-  const result = await fetchMediaFromAPI(fullResourceName, accessToken);
-
-  return {
-    logoUrl: result.logoUrl,
-    coverUrl: result.coverUrl,
-  };
-}
-
-/**
- * Sync locations from Google Business Profile (Safe Action)
- *
- * Refactored to trigger Inngest event instead of manual sync
- * This eliminates code duplication with lib/inngest/functions/sync-locations.ts
- */
-const syncLocationsSchema = z.object({});
-
-// Internal function - triggers async sync via Inngest
-const syncLocationsAction = createSafeAction(
-  syncLocationsSchema,
-  async (_input, ctx) => {
-    const { db, user, requestId } = ctx;
-    const startTime = Date.now();
-
-    try {
-      // 1. Verify ownership: Get Google account for this user
-      const googleAccount = await db
-        .select({
-          id: googleAccounts.id,
-          status: googleAccounts.status,
-        })
-        .from(googleAccounts)
-        .where(eq(googleAccounts.profileId, user.id))
-        .limit(1);
-
-      if (googleAccount.length === 0) {
-        throw new Error("No Google account connected. Please connect your Google Business Profile first.");
-      }
-
-      const account = googleAccount[0];
-
-      // 2. Check if account is disconnected/expired
-      if (account.status === "disconnected" || account.status === "expired") {
-        throw new Error("Your Google account connection has expired. Please reconnect.");
-      }
-
-      // 3. Trigger Inngest event for async location sync
-      await inngest.send({
-        name: "app/sync.account_locations",
-        data: {
-          accountId: account.id,
-        },
-      });
-
-      const _duration = Date.now() - startTime;
-
-      // 4. Return success immediately (sync happens in background)
-      return {
-        success: true,
-        message: "Location sync started in background",
-      };
-    } catch (error) {
-      const _duration = Date.now() - startTime;
-      console.error("❌ [Sync Locations] Failed to trigger sync", {
-        userId: user.id,
-        error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
-        duration: `${_duration}ms`,
-        requestId,
-      });
-      throw error;
-    }
-  }
-);
 
 /**
  * Get all locations for the current user (Safe Action)
@@ -418,18 +209,19 @@ export const getOrSyncLocationsAction = createSafeAction(
         userLocations = userLocations.concat(rows);
       }
 
-    // AUTO-SYNC: If no locations found, trigger background sync (fire and forget)
+    // AUTO-SYNC: If no locations found, trigger background sync via Inngest
     if (userLocations.length === 0 && connectedAccounts.length > 0) {
-      // Fire and forget - don't await the sync
-      syncLocationsAction({}).catch((error) => {
-        console.error("❌ [Auto-sync] Failed to trigger location sync", {
-          userId: user.id,
-          error: error instanceof Error ? error.message : String(error),
-          requestId,
-        });
-      });
+      console.warn(`[Locations] Empty state detected. Triggering Inngest sync for ${connectedAccounts.length} accounts.`);
 
-      const _duration = Date.now() - startTime;
+      // Trigger sync for all connected accounts in background
+      await Promise.all(connectedAccounts.map(acc =>
+        inngest.send({
+          name: "app/sync.account_locations",
+          data: { accountId: acc.id }
+        })
+      ));
+
+      const _duration = Date.now();
 
       // Return immediately with isSyncing flag
       return {

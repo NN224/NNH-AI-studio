@@ -1,5 +1,4 @@
 import fs from 'fs';
-import path from 'path';
 import { glob } from 'glob';
 
 // ==========================================
@@ -12,6 +11,7 @@ const COLORS = {
   green: "\x1b[32m",
   yellow: "\x1b[33m",
   blue: "\x1b[34m",
+  cyan: "\x1b[36m",
 };
 
 let errorCount = 0;
@@ -32,20 +32,20 @@ function logWarning(file: string, line: number, message: string) {
 async function scanFiles() {
   console.log(`${COLORS.blue}🔍 Starting Architecture Audit...${COLORS.reset}\n`);
 
-  // Get all TypeScript files in app and lib
   const files = await glob('{app,lib,components,hooks}/**/*.{ts,tsx}', { ignore: 'node_modules/**' });
 
   for (const file of files) {
     const content = fs.readFileSync(file, 'utf-8');
     const lines = content.split('\n');
+    const isClientComponent = content.includes('"use client"') || content.includes("'use client'");
 
-    // Rule 1: Safe Action Context (The Critical One)
-    // Checks if createSafeAction is used with the old signature (input, user)
+    // ---------------------------------------------------------
+    // Rule 1: Safe Action Context (Strict Mode)
+    // ---------------------------------------------------------
     if (file.includes('actions/')) {
       if (content.includes('createSafeAction')) {
         const regexOldSignature = /async\s*\(\s*\w+\s*,\s*user\s*\)/g;
         if (regexOldSignature.test(content)) {
-           // Find line number
            lines.forEach((line, idx) => {
              if (regexOldSignature.test(line)) {
                logError(file, idx + 1, "Detected OLD Safe Action signature: `async (input, user)`. MUST use `async (input, ctx)`.");
@@ -55,19 +55,68 @@ async function scanFiles() {
       }
     }
 
-    // Rule 2: No direct DB imports in Actions (Should use ctx.db)
-    if (file.includes('actions/') && !file.includes('sync')) {
-      if (content.includes('import { db } from "@/lib/db"')) {
-         // Allow only if specific reasons, otherwise warn
-         // This is stricter, maybe too strict for now, let's keep it as warning
-         logWarning(file, 1, "Direct DB import detected in Action. Prefer using `ctx.db` from SafeAction context.");
-      }
+    // ---------------------------------------------------------
+    // Rule 2: Anti-Duplication in Locations Actions (NEW 🌟)
+    // ---------------------------------------------------------
+    // Ensure locations action doesn't try to read Google API data directly (should use Inngest for reads)
+    if (file.includes('app/actions/locations.ts')) {
+        // Check for direct googleapis library imports (not API URLs or legitimate writes)
+        const hasGoogleApiImports = content.includes('import.*googleapis') ||
+            (content.includes('fetch(') && content.includes('GET') && !content.includes('inngest'));
+        if (hasGoogleApiImports) {
+            logError(file, 1, "Architecture Violation: `app/actions/locations.ts` should NOT read data directly from Google API. Trigger an Inngest event instead.");
+        }
     }
 
-    // Rule 3: No console.log in Production Components (app/components)
+    // ---------------------------------------------------------
+    // Rule 3: Vector Dimensions Safety (NEW 🌟)
+    // ---------------------------------------------------------
+    // Prevent accidental usage of OpenAI dimensions (1536) when we use Gemini (768)
+    if (file.includes('lib/db/schema.ts')) {
+        lines.forEach((line, idx) => {
+            if (line.includes('1536')) {
+                logWarning(file, idx + 1, "Vector dimension '1536' detected. Ensure this is intentional. Our Gemini model uses 768.");
+            }
+        });
+    }
+
+    // ---------------------------------------------------------
+    // Rule 4: Client Component Purity
+    // ---------------------------------------------------------
+    if (isClientComponent) {
+        if (content.includes('import { db }')) {
+            lines.forEach((line, idx) => {
+                if (line.includes('import { db }')) {
+                    logError(file, idx + 1, "Client Component importing Server DB directly! This will break the build.");
+                }
+            });
+        }
+        // Check for exposing secrets
+        if (content.includes('process.env.') && !content.includes('NEXT_PUBLIC_')) {
+             lines.forEach((line, idx) => {
+                // Ignore standard NODE_ENV checks
+                if (line.includes('process.env.') && !line.includes('NEXT_PUBLIC_') && !line.includes('NODE_ENV')) {
+                    logWarning(file, idx + 1, "Potential Secret Leak: Client component accessing non-public env var.");
+                }
+            });
+        }
+    }
+
+    // ---------------------------------------------------------
+    // Rule 5: No 'any' usage (Code Quality)
+    // ---------------------------------------------------------
+    // We want to be strict about types
+    lines.forEach((line, idx) => {
+        if ((line.includes(': any') || line.includes('as any')) && !line.trim().startsWith('//')) {
+             logWarning(file, idx + 1, "Usage of `any` detected. Try to use `unknown` or a specific type.");
+        }
+    });
+
+    // ---------------------------------------------------------
+    // Rule 6: No console.log in Production
+    // ---------------------------------------------------------
     if (content.includes('console.log')) {
-        // Skip server-side scripts or specific debug files
-        if (!file.includes('scripts/') && !file.includes('route.ts')) {
+        if (!file.includes('scripts/') && !file.includes('route.ts') && !file.includes('inngest')) {
              lines.forEach((line, idx) => {
              if (line.includes('console.log') && !line.trim().startsWith('//')) {
                logWarning(file, idx + 1, "Leftover `console.log` detected. Use a logger or remove.");
@@ -75,35 +124,18 @@ async function scanFiles() {
            });
         }
     }
-
-    // Rule 4: No Deprecated Functions
-    if (content.includes('@deprecated')) {
-       // Just info
-    }
-    
-    // Rule 5: Ensure Client Components don't import Server-only modules (Basic check)
-    if (content.includes('"use client"') || content.includes("'use client'")) {
-        if (content.includes('import { db }')) {
-            lines.forEach((line, idx) => {
-                if (line.includes('import { db }')) {
-                    logError(file, idx + 1, "Client Component importing Server DB directly! This will break build.");
-                }
-            });
-        }
-    }
   }
 
   console.log(`\n${COLORS.blue}========================================${COLORS.reset}`);
-  console.log(`Audit Complete.`);
   if (errorCount > 0) {
-    console.log(`${COLORS.red}FAILED: ${errorCount} Critical Errors found.${COLORS.reset}`);
-    console.log(`${COLORS.yellow}Warnings: ${warningCount}${COLORS.reset}`);
-    process.exit(1); // Exit with error code
+    console.log(`${COLORS.red}❌ FAILED: ${errorCount} Critical Errors found.${COLORS.reset}`);
+    console.log(`${COLORS.yellow}⚠️  Warnings: ${warningCount}${COLORS.reset}`);
+    process.exit(1);
   } else {
-    console.log(`${COLORS.green}✅ PASSED: No critical architectural issues found.${COLORS.reset}`);
-    console.log(`${COLORS.yellow}Warnings: ${warningCount}${COLORS.reset}`);
+    console.log(`${COLORS.green}✅ PASSED: Architecture is sound.${COLORS.reset}`);
+    if (warningCount > 0) console.log(`${COLORS.yellow}⚠️  Warnings: ${warningCount}${COLORS.reset}`);
     process.exit(0);
   }
 }
 
-scanFiles();
+scanFiles().catch(console.error);

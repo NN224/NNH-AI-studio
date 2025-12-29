@@ -8,7 +8,7 @@ import { relations, sql } from "drizzle-orm";
  *
  * IMPORTANT: dimensions must be explicitly specified to match your embedding model:
  * - Gemini text-embedding-004: 768 dimensions (current standard)
- * - OpenAI text-embedding-ada-002: 1536 dimensions
+ * - OpenAI models (Legacy): Not used in this project
  */
 const vector = customType<{
   data: number[];
