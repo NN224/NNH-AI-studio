@@ -19,6 +19,8 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { EmptyChatState } from "@/app/(dashboard)/dashboard/agent/components/empty-chat-state";
 import { ChatLoading } from "@/app/(dashboard)/dashboard/agent/components/chat-loading";
+import { ApprovalDialog } from "./approval-dialog";
+import { executeReplyToReview, executeCreatePost } from "@/lib/agent/actions";
 
 interface AgentInterfaceProps {
   locationId?: string;
@@ -45,6 +47,22 @@ export function AgentInterface({
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [input, setInput] = useState("");
+  const [pendingApproval, setPendingApproval] = useState<{
+    action: "reply_to_review" | "create_post";
+    preview: string;
+    data: {
+      reviewId?: string;
+      replyText?: string;
+      locationId?: string;
+      content?: string;
+      callToAction?: string;
+      usedDNA?: {
+        tone: string;
+        emojis: boolean;
+        discount: boolean;
+      };
+    };
+  } | null>(null);
 
   const transport = new DefaultChatTransport({
     api: "/api/chat",
@@ -110,6 +128,66 @@ export function AgentInterface({
       textareaRef.current.style.height = "auto";
     }
   }, [input]);
+
+  // Check for approval requests in messages
+  useEffect(() => {
+    messages.forEach(msg => {
+      if (msg.role === 'assistant') {
+        const parts = msg.parts || [];
+        parts.forEach(part => {
+          if (part.type === 'tool-result' && 'output' in part && part.output) {
+            const result = part.output as {
+              requiresApproval?: boolean;
+              action?: string;
+              preview?: string;
+              data?: Record<string, unknown>;
+            };
+
+            if (result?.requiresApproval && result.action && result.preview) {
+              setPendingApproval({
+                action: result.action as "reply_to_review" | "create_post",
+                preview: result.preview,
+                data: result.data || {}
+              });
+            }
+          }
+        });
+      }
+    });
+  }, [messages]);
+
+  const handleApprove = async (editedContent?: string) => {
+    if (!pendingApproval) return;
+
+    const { action, data } = pendingApproval;
+
+    try {
+      if (action === "reply_to_review") {
+        await executeReplyToReview({
+          reviewId: data.reviewId as string,
+          replyText: editedContent || data.replyText as string
+        });
+        toast.success("Reply posted successfully!");
+      } else if (action === "create_post") {
+        await executeCreatePost({
+          locationId: data.locationId as string,
+          content: editedContent || data.content as string,
+          callToAction: data.callToAction as string | undefined
+        });
+        toast.success("Post published successfully!");
+      }
+    } catch (error) {
+      toast.error("Failed to execute action. Please try again.");
+      console.error("Action execution error:", error);
+    }
+
+    setPendingApproval(null);
+  };
+
+  const handleReject = () => {
+    setPendingApproval(null);
+    toast.info("Action cancelled.");
+  };
 
   return (
     <div className={cn("flex flex-col h-full bg-background", className)}>
@@ -371,6 +449,19 @@ export function AgentInterface({
           </Button>
         </div>
       </form>
+
+      {/* Approval Dialog */}
+      {pendingApproval && (
+        <ApprovalDialog
+          open={!!pendingApproval}
+          onOpenChange={(open) => !open && setPendingApproval(null)}
+          action={pendingApproval.action}
+          preview={pendingApproval.preview}
+          data={pendingApproval.data}
+          onApprove={handleApprove}
+          onReject={handleReject}
+        />
+      )}
     </div>
   );
 }
@@ -486,4 +577,3 @@ function ReviewReplyApprovalCard({
     </Card>
   );
 }
-
