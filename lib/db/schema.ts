@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, boolean, uuid, jsonb, integer, pgEnum, index, pgPolicy, customType } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, uuid, jsonb, integer, real, pgEnum, index, pgPolicy, customType } from "drizzle-orm/pg-core";
 import { relations, sql } from "drizzle-orm";
 
 // --- Custom Types for pgvector ---
@@ -195,6 +195,14 @@ export const businessDna = pgTable("business_dna", {
   neverMention: jsonb("never_mention").$type<string[]>().notNull().default(sql`'[]'::jsonb`), // Forbidden words/topics
   allowDiscountOffers: boolean("allow_discount_offers").notNull().default(false), // Can AI offer discounts?
 
+  // Extended Knowledge Base (Free-text)
+  knowledgeBase: text("knowledge_base"), // Long-form knowledge about the business
+
+  // Versioning & A/B Testing
+  isActive: boolean("is_active").notNull().default(true), // For A/B testing
+  version: integer("version").notNull().default(1), // DNA version number
+  lastOptimizedAt: timestamp("last_optimized_at"), // When AI last optimized this DNA
+
   // Metadata
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
@@ -242,7 +250,143 @@ export const businessDna = pgTable("business_dna", {
   };
 });
 
-// 5. Locations
+// 5. Knowledge Base - FAQ and structured knowledge for Agent RAG
+export const knowledgeBase = pgTable("knowledge_base", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  dnaId: uuid("dna_id").references(() => businessDna.id, { onDelete: "cascade" }).notNull(),
+  question: text("question").notNull(),
+  answer: text("answer").notNull(),
+  category: text("category"), // "hours", "contact", "services", "policies", etc.
+  usageCount: integer("usage_count").notNull().default(0), // Track how often this entry is used
+  confidenceScore: real("confidence_score").notNull().default(1.0), // AI confidence in this answer
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    dnaIdIdx: index("knowledge_base_dna_id_idx").on(table.dnaId),
+    categoryIdx: index("knowledge_base_category_idx").on(table.category),
+
+    // RLS Policies: Ownership through business_dna -> locations -> google_accounts
+    selectOwn: pgPolicy("knowledge_base_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.dnaId} IN (
+        SELECT bd.id FROM business_dna bd
+        INNER JOIN locations l ON bd.location_id = l.id
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    insertOwn: pgPolicy("knowledge_base_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.dnaId} IN (
+        SELECT bd.id FROM business_dna bd
+        INNER JOIN locations l ON bd.location_id = l.id
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    updateOwn: pgPolicy("knowledge_base_update_own", {
+      for: "update",
+      to: authenticatedRole,
+      using: sql`${table.dnaId} IN (
+        SELECT bd.id FROM business_dna bd
+        INNER JOIN locations l ON bd.location_id = l.id
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    deleteOwn: pgPolicy("knowledge_base_delete_own", {
+      for: "delete",
+      to: authenticatedRole,
+      using: sql`${table.dnaId} IN (
+        SELECT bd.id FROM business_dna bd
+        INNER JOIN locations l ON bd.location_id = l.id
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+  };
+});
+
+// 6. DNA Version History - Track changes to Business DNA
+export const dnaVersions = pgTable("dna_versions", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  dnaId: uuid("dna_id").references(() => businessDna.id, { onDelete: "cascade" }).notNull(),
+  changedBy: uuid("changed_by").references(() => profiles.id, { onDelete: "set null" }),
+  changes: jsonb("changes").notNull(), // Store the diff/changes made
+  version: integer("version").notNull(), // Version number
+  reason: text("reason"), // Why was this change made?
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    dnaIdIdx: index("dna_versions_dna_id_idx").on(table.dnaId),
+    versionIdx: index("dna_versions_version_idx").on(table.version),
+
+    // RLS Policies
+    selectOwn: pgPolicy("dna_versions_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.dnaId} IN (
+        SELECT bd.id FROM business_dna bd
+        INNER JOIN locations l ON bd.location_id = l.id
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    insertOwn: pgPolicy("dna_versions_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.dnaId} IN (
+        SELECT bd.id FROM business_dna bd
+        INNER JOIN locations l ON bd.location_id = l.id
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+  };
+});
+
+// 7. DNA Performance Metrics - Track effectiveness of DNA configurations
+export const dnaPerformanceMetrics = pgTable("dna_performance_metrics", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  dnaId: uuid("dna_id").references(() => businessDna.id, { onDelete: "cascade" }).notNull(),
+  metricType: text("metric_type").notNull(), // "response_rate", "satisfaction", "conversion", etc.
+  metricValue: real("metric_value").notNull(),
+  period: text("period").notNull(), // "daily", "weekly", "monthly"
+  recordedAt: timestamp("recorded_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    dnaIdIdx: index("dna_metrics_dna_id_idx").on(table.dnaId),
+    metricTypeIdx: index("dna_metrics_type_idx").on(table.metricType),
+    recordedAtIdx: index("dna_metrics_recorded_at_idx").on(table.recordedAt),
+
+    // RLS Policies
+    selectOwn: pgPolicy("dna_metrics_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.dnaId} IN (
+        SELECT bd.id FROM business_dna bd
+        INNER JOIN locations l ON bd.location_id = l.id
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    insertOwn: pgPolicy("dna_metrics_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.dnaId} IN (
+        SELECT bd.id FROM business_dna bd
+        INNER JOIN locations l ON bd.location_id = l.id
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+  };
+});
+
+// 8. Locations
 export const locations = pgTable("locations", {
   id: uuid("id").defaultRandom().primaryKey(),
   accountId: uuid("account_id").references(() => googleAccounts.id, { onDelete: "cascade" }).notNull(),
@@ -362,7 +506,7 @@ export const reviews = pgTable("reviews", {
   };
 });
 
-// 6. Chats - المحادثات
+// 9. Chats - المحادثات
 export const chats = pgTable("chats", {
   id: uuid("id").defaultRandom().primaryKey(),
   userId: uuid("user_id").references(() => profiles.id, { onDelete: "cascade" }).notNull(),
@@ -400,7 +544,7 @@ export const chats = pgTable("chats", {
   };
 });
 
-// 7. Messages - الرسائل
+// 10. Messages - الرسائل
 export const messages = pgTable("messages", {
   id: uuid("id").defaultRandom().primaryKey(),
   chatId: uuid("chat_id").references(() => chats.id, { onDelete: "cascade" }).notNull(),
@@ -580,8 +724,24 @@ export const locationsRelations = relations(locations, ({ one, many }) => ({
   keywords: many(keywords),
 }));
 
-export const businessDnaRelations = relations(businessDna, ({ one }) => ({
+export const businessDnaRelations = relations(businessDna, ({ one, many }) => ({
   location: one(locations, { fields: [businessDna.locationId], references: [locations.id] }),
+  knowledgeBase: many(knowledgeBase),
+  versions: many(dnaVersions),
+  metrics: many(dnaPerformanceMetrics),
+}));
+
+export const knowledgeBaseRelations = relations(knowledgeBase, ({ one }) => ({
+  dna: one(businessDna, { fields: [knowledgeBase.dnaId], references: [businessDna.id] }),
+}));
+
+export const dnaVersionsRelations = relations(dnaVersions, ({ one }) => ({
+  dna: one(businessDna, { fields: [dnaVersions.dnaId], references: [businessDna.id] }),
+  changedBy: one(profiles, { fields: [dnaVersions.changedBy], references: [profiles.id] }),
+}));
+
+export const dnaPerformanceMetricsRelations = relations(dnaPerformanceMetrics, ({ one }) => ({
+  dna: one(businessDna, { fields: [dnaPerformanceMetrics.dnaId], references: [businessDna.id] }),
 }));
 
 export const reviewsRelations = relations(reviews, ({ one }) => ({

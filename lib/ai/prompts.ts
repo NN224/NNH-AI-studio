@@ -1,13 +1,45 @@
 // lib/ai/prompts.ts
-import type { BusinessDNA } from "@/lib/db/schema";
+
+/**
+ * FAQ entry from knowledge base
+ */
+interface FAQEntry {
+  question: string;
+  answer: string;
+  category: string | null;
+}
+
+/**
+ * Enhanced Business DNA with knowledge base
+ */
+export interface EnhancedBusinessDNA {
+  voiceTone: string;
+  languageStyle: string;
+  useEmojis: boolean;
+  signature: string | null;
+  businessType: string;
+  keyServices: string[];
+  keywords: string[];
+  contactPhone: string | null;
+  contactEmail: string | null;
+  refundPolicy: string | null;
+  bookingPolicy: string | null;
+  neverMention: string[];
+  allowDiscountOffers: boolean;
+  knowledgeBase: string | null;
+  faq: FAQEntry[];
+}
 
 /**
  * Location context structure for system prompt injection
  */
 export interface LocationContext {
-  name: string | null;
+  name: string;
   category: string | null;
-  dna: BusinessDNA | null;
+  description: string | null;
+  phone: string | null;
+  websiteUrl: string | null;
+  dna: EnhancedBusinessDNA | null;
 }
 
 /**
@@ -35,35 +67,117 @@ function getCurrentDateTimeContext(): string {
  * Builds the location context section for the system prompt
  */
 function buildLocationContext(locationData: LocationContext): string {
-  const parts: string[] = [];
+  const sections: string[] = [];
 
-  if (locationData.name) {
-    parts.push(`Business Name: ${locationData.name}`);
-  }
-
+  // Business Identity
+  sections.push("<business_identity>");
+  sections.push(`Business Name: ${locationData.name}`);
   if (locationData.category) {
-    parts.push(`Category: ${locationData.category}`);
+    sections.push(`Category: ${locationData.category}`);
+  }
+  if (locationData.description) {
+    sections.push(`Description: ${locationData.description}`);
+  }
+  sections.push("</business_identity>");
+
+  // Contact Information
+  if (locationData.phone || locationData.websiteUrl) {
+    sections.push("");
+    sections.push("<contact_info>");
+    if (locationData.phone) {
+      sections.push(`Phone: ${locationData.phone}`);
+    }
+    if (locationData.websiteUrl) {
+      sections.push(`Website: ${locationData.websiteUrl}`);
+    }
+    sections.push("</contact_info>");
   }
 
+  // Brand DNA - Voice & Style
   if (locationData.dna) {
     const dna = locationData.dna;
 
-    if (dna.voice?.tone || dna.voice?.languageStyle) {
-      parts.push("\nBRAND DNA:");
-      if (dna.voice?.tone) {
-        parts.push(`Tone: ${dna.voice.tone}`);
-      }
-      if (dna.voice?.languageStyle) {
-        parts.push(`Style: ${dna.voice.languageStyle}`);
-      }
+    sections.push("");
+    sections.push("<brand_voice>");
+    sections.push(`Tone: ${dna.voiceTone}`);
+    sections.push(`Language Style: ${dna.languageStyle}`);
+    sections.push(`Use Emojis: ${dna.useEmojis ? "Yes" : "No"}`);
+    if (dna.signature) {
+      sections.push(`Signature: "${dna.signature}"`);
+    }
+    sections.push("</brand_voice>");
+
+    // Business Knowledge
+    sections.push("");
+    sections.push("<business_knowledge>");
+    sections.push(`Business Type: ${dna.businessType}`);
+
+    if (dna.keyServices.length > 0) {
+      sections.push("");
+      sections.push("Key Services (mention these naturally when relevant):");
+      dna.keyServices.forEach(service => {
+        sections.push(`- ${service}`);
+      });
     }
 
-    if (dna.rules?.neverMention && dna.rules.neverMention.length > 0) {
-      parts.push(`FORBIDDEN WORDS: ${dna.rules.neverMention.join(", ")}`);
+    if (dna.keywords.length > 0) {
+      sections.push("");
+      sections.push("Keywords (use naturally for SEO):");
+      sections.push(dna.keywords.join(", "));
+    }
+
+    if (dna.contactPhone || dna.contactEmail) {
+      sections.push("");
+      sections.push("Emergency Contact:");
+      if (dna.contactPhone) sections.push(`Phone: ${dna.contactPhone}`);
+      if (dna.contactEmail) sections.push(`Email: ${dna.contactEmail}`);
+    }
+
+    if (dna.refundPolicy || dna.bookingPolicy) {
+      sections.push("");
+      sections.push("Policies:");
+      if (dna.refundPolicy) sections.push(`Refund: ${dna.refundPolicy}`);
+      if (dna.bookingPolicy) sections.push(`Booking: ${dna.bookingPolicy}`);
+    }
+
+    sections.push("</business_knowledge>");
+
+    // Rules & Restrictions
+    sections.push("");
+    sections.push("<business_rules>");
+    if (dna.neverMention.length > 0) {
+      sections.push(`NEVER MENTION: ${dna.neverMention.join(", ")}`);
+    }
+    sections.push(`Can offer discounts: ${dna.allowDiscountOffers ? "Yes" : "No"}`);
+    sections.push("</business_rules>");
+
+    // FAQ Knowledge Base
+    if (dna.faq.length > 0) {
+      sections.push("");
+      sections.push("<knowledge_base>");
+      sections.push("Frequently Asked Questions (use this to answer customer questions):");
+      sections.push("");
+      dna.faq.forEach((entry, index) => {
+        sections.push(`${index + 1}. Q: ${entry.question}`);
+        sections.push(`   A: ${entry.answer}`);
+        if (entry.category) {
+          sections.push(`   Category: ${entry.category}`);
+        }
+        sections.push("");
+      });
+      sections.push("</knowledge_base>");
+    }
+
+    // Extended Knowledge
+    if (dna.knowledgeBase) {
+      sections.push("");
+      sections.push("<extended_knowledge>");
+      sections.push(dna.knowledgeBase);
+      sections.push("</extended_knowledge>");
     }
   }
 
-  return parts.length > 0 ? `\n\nBUSINESS CONTEXT:\n${parts.join("\n")}` : "";
+  return `\n\n${sections.join("\n")}`;
 }
 
 /**

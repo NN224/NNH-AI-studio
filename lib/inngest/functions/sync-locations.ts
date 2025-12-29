@@ -3,10 +3,15 @@ import { eq } from "drizzle-orm";
 import { google } from "googleapis";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
-import { googleAccounts, locations } from "@/lib/db/schema";
+import { googleAccounts, locations, businessDna, knowledgeBase } from "@/lib/db/schema";
 import { getOAuth2Client } from "@/lib/google/auth";
 import { getValidAccessToken } from "../utils/auth";
 import { fetchLocationMedia } from "@/lib/google/api-client";
+import {
+  createSmartDefaultDNA,
+  createInitialKnowledgeBase
+} from "@/lib/business-dna/extractors";
+import type { GoogleLocation } from "@/lib/google/api-client";
 
 // Types for Google My Business API responses
 interface GoogleCategory {
@@ -14,7 +19,9 @@ interface GoogleCategory {
   name?: string | null; // e.g., "categories/gcid:night_club"
 }
 
-interface GoogleLocation {
+// Extended interface for Google location data from API
+// Includes legacy fields like primaryCategory and profile
+interface GoogleLocationFromAPI {
   name?: string | null;
   storeCode?: string | null;
   title?: string | null;
@@ -39,7 +46,7 @@ interface GoogleLocation {
     } | null;
     regionCode?: string | null;
   } | null;
-  primaryCategory?: GoogleCategory | null; // Legacy field
+  primaryCategory?: GoogleCategory | null; // Legacy field from older API versions
   latlng?: {
     latitude?: number | null;
     longitude?: number | null;
@@ -48,7 +55,6 @@ interface GoogleLocation {
     hasGoogleUpdated?: boolean | null;
     mapsUri?: string | null;
   } | null;
-  // Business Info fields
   phoneNumbers?: {
     primaryPhone?: string | null;
     additionalPhones?: string[] | null;
@@ -218,7 +224,7 @@ export const syncLocations = inngest.createFunction(
         do {
           try {
             logger.info(`Fetching locations from ${accountName} (pageToken: ${pageToken || 'none'})`);
-            
+
             const response = await mybusiness.accounts.locations.list({
               parent: accountName,
               pageSize: 100,
@@ -241,7 +247,7 @@ export const syncLocations = inngest.createFunction(
               }
 
               const googleLocationId = loc.name;
-              
+
               logger.info(`Processing location: ${googleLocationId} (${loc.title})`);
 
               // Check if location exists - include metadata to preserve existing logo/cover
@@ -250,15 +256,17 @@ export const syncLocations = inngest.createFunction(
                 .from(locations)
                 .where(eq(locations.googleLocationId, googleLocationId))
                 .limit(1);
-              
+
               // Get existing metadata to preserve logo/cover if they weren't fetched
-              const existingMeta = existing.length > 0 
-                ? (existing[0].metadata as { logoUrl?: string | null; coverUrl?: string | null; mapsUri?: string | null } | null) 
+              const existingMeta = existing.length > 0
+                ? (existing[0].metadata as { logoUrl?: string | null; coverUrl?: string | null; mapsUri?: string | null } | null)
                 : null;
 
               // Extract primary category
+              // Type assertion safe here as we know the API response structure
+              const apiLoc = loc as GoogleLocationFromAPI;
               const primaryCat =
-                loc.categories?.primaryCategory ?? loc.primaryCategory;
+                apiLoc.categories?.primaryCategory ?? apiLoc.primaryCategory;
               const primaryCategoryId =
                 primaryCat?.name?.replace("categories/", "") ?? null;
 
@@ -279,7 +287,7 @@ export const syncLocations = inngest.createFunction(
                 const mediaResourceName = googleLocationId.startsWith('accounts/')
                   ? googleLocationId
                   : `${accountName}/${googleLocationId}`;
-                
+
                 const media = await fetchLocationMedia(mediaResourceName, accessToken);
                 logoUrl = media.logoUrl;
                 coverUrl = media.coverUrl;
@@ -297,11 +305,11 @@ export const syncLocations = inngest.createFunction(
                 const attrResponse = await fetch(attributesUrl, {
                   headers: { Authorization: `Bearer ${accessToken}` },
                 });
-                
+
                 if (attrResponse.ok) {
                   const attrData = await attrResponse.json();
                   const attributes = attrData.attributes || [];
-                  
+
                   // Map Google attribute IDs to our platform IDs
                   const platformMapping: Record<string, string> = {
                     url_facebook: "facebook",
@@ -313,19 +321,19 @@ export const syncLocations = inngest.createFunction(
                     url_pinterest: "pinterest",
                     url_whatsapp: "whatsapp",
                   };
-                  
+
                   const profiles: Record<string, string> = {};
                   for (const attr of attributes) {
                     // Extract attribute ID from name (e.g., "locations/123/attributes/url_facebook")
                     const nameParts = (attr.name || "").split("/");
                     const attrId = nameParts[nameParts.length - 1];
-                    
+
                     const platformId = platformMapping[attrId];
                     if (platformId && attr.uriValues?.[0]?.uri) {
                       profiles[platformId] = attr.uriValues[0].uri;
                     }
                   }
-                  
+
                   if (Object.keys(profiles).length > 0) {
                     socialProfiles = profiles;
                     logger.info(`Fetched ${Object.keys(profiles).length} social profiles for ${loc.title}`);
@@ -361,7 +369,7 @@ export const syncLocations = inngest.createFunction(
                 phone: loc.phoneNumbers?.primaryPhone ?? null,
                 websiteUrl: loc.websiteUri ?? null,
                 regularHours: loc.regularHours ?? null,
-                description: loc.profile?.description ?? null,
+                description: (loc as GoogleLocationFromAPI).profile?.description ?? null,
                 socialProfiles,
                 lastSyncAt: new Date(),
               };
@@ -379,7 +387,7 @@ export const syncLocations = inngest.createFunction(
                 locationId = existing[0].id;
                 logger.info(`Updated location ${googleLocationId} with ID ${locationId}`);
               } else {
-                // Insert new
+                // Insert new location
                 logger.info(`Inserting new location: ${googleLocationId}`);
                 const inserted = await db
                   .insert(locations)
@@ -388,6 +396,70 @@ export const syncLocations = inngest.createFunction(
 
                 locationId = inserted[0].id;
                 logger.info(`Inserted new location ${googleLocationId} with ID ${locationId}`);
+
+                // ✅ AUTO-CREATE BUSINESS DNA for new location
+                try {
+                  logger.info(`Auto-creating Business DNA for location ${locationId}`);
+
+                  // Create smart defaults from Google data
+                  const googleLocationData: GoogleLocation = {
+                    name: googleLocationId,
+                    title: loc.title ?? null,
+                    storefrontAddress: loc.storefrontAddress ?? null,
+                    categories: loc.categories ?? null,
+                    phoneNumbers: loc.phoneNumbers ?? null,
+                    websiteUri: loc.websiteUri ?? null,
+                    regularHours: loc.regularHours ?? null,
+                  };
+
+                  const dnaDefaults = createSmartDefaultDNA(googleLocationData);
+
+                  // Insert Business DNA
+                  const [insertedDna] = await db
+                    .insert(businessDna)
+                    .values({
+                      locationId,
+                      voiceTone: dnaDefaults.voiceTone,
+                      languageStyle: dnaDefaults.languageStyle,
+                      useEmojis: dnaDefaults.useEmojis,
+                      businessType: dnaDefaults.businessType,
+                      keyServices: dnaDefaults.keyServices,
+                      keywords: dnaDefaults.keywords,
+                      contactPhone: dnaDefaults.contactPhone,
+                      contactEmail: null,
+                      refundPolicy: null,
+                      bookingPolicy: null,
+                      neverMention: [],
+                      allowDiscountOffers: false,
+                      knowledgeBase: dnaDefaults.knowledgeBase,
+                      isActive: true,
+                      version: 1,
+                    })
+                    .returning({ id: businessDna.id });
+
+                  logger.info(`Created Business DNA ${insertedDna.id} for location ${locationId}`);
+
+                  // ✅ AUTO-CREATE KNOWLEDGE BASE entries
+                  const kbEntries = createInitialKnowledgeBase(googleLocationData);
+
+                  if (kbEntries.length > 0) {
+                    await db.insert(knowledgeBase).values(
+                      kbEntries.map(entry => ({
+                        dnaId: insertedDna.id,
+                        question: entry.question,
+                        answer: entry.answer,
+                        category: entry.category,
+                        usageCount: 0,
+                        confidenceScore: 1.0,
+                      }))
+                    );
+
+                    logger.info(`Created ${kbEntries.length} knowledge base entries for DNA ${insertedDna.id}`);
+                  }
+                } catch (dnaError) {
+                  logger.error(`Failed to auto-create Business DNA for location ${locationId}: ${dnaError}`);
+                  // Don't fail the entire sync if DNA creation fails
+                }
               }
 
               allLocations.push({

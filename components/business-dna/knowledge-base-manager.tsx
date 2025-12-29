@@ -1,0 +1,426 @@
+"use client";
+
+import { useState } from "react";
+import { Plus, Edit2, Trash2, Save, X, BookOpen, MessageCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
+import {
+  addKnowledgeEntry,
+  updateKnowledgeEntry,
+  deleteKnowledgeEntry,
+} from "@/app/actions/knowledge-base";
+
+interface KnowledgeEntry {
+  id: string;
+  question: string;
+  answer: string;
+  category: string | null;
+  usageCount: number;
+  confidenceScore: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+interface KnowledgeBaseManagerProps {
+  dnaId: string;
+  entries: KnowledgeEntry[];
+  onUpdate: () => void;
+}
+
+export function KnowledgeBaseManager({
+  dnaId,
+  entries,
+  onUpdate,
+}: KnowledgeBaseManagerProps) {
+  const { toast } = useToast();
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [editingEntry, setEditingEntry] = useState<KnowledgeEntry | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Form state
+  const [formData, setFormData] = useState({
+    question: "",
+    answer: "",
+    category: "",
+  });
+
+  const resetForm = () => {
+    setFormData({ question: "", answer: "", category: "" });
+    setEditingEntry(null);
+  };
+
+  const handleAdd = async () => {
+    if (!formData.question.trim() || !formData.answer.trim()) {
+      toast({
+        title: "Validation Error",
+        description: "Question and answer are required",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const result = await addKnowledgeEntry({
+        dnaId,
+        question: formData.question.trim(),
+        answer: formData.answer.trim(),
+        category: formData.category.trim() || undefined,
+      });
+
+      if (result.success) {
+        toast({
+          title: "Success",
+          description: result.data?.message || "Entry added successfully",
+        });
+        setIsAddDialogOpen(false);
+        resetForm();
+        onUpdate();
+      } else {
+        toast({
+          title: "Error",
+          description: result.error || "Failed to add entry",
+          variant: "destructive",
+        });
+      }
+    } catch {
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleUpdate = async () => {
+    if (!editingEntry || !formData.question.trim() || !formData.answer.trim()) {
+      toast({
+        title: "Validation Error",
+        description: "Question and answer are required",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const result = await updateKnowledgeEntry({
+        entryId: editingEntry.id,
+        question: formData.question.trim(),
+        answer: formData.answer.trim(),
+        category: formData.category.trim() || undefined,
+      });
+
+      if (result.success) {
+        toast({
+          title: "Success",
+          description: result.data?.message || "Entry updated successfully",
+        });
+        resetForm();
+        onUpdate();
+      } else {
+        toast({
+          title: "Error",
+          description: result.error || "Failed to update entry",
+          variant: "destructive",
+        });
+      }
+    } catch {
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDelete = async (entryId: string) => {
+    if (!confirm("Are you sure you want to delete this entry?")) {
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const result = await deleteKnowledgeEntry({ entryId });
+
+      if (result.success) {
+        toast({
+          title: "Success",
+          description: result.data?.message || "Entry deleted successfully",
+        });
+        onUpdate();
+      } else {
+        toast({
+          title: "Error",
+          description: result.error || "Failed to delete entry",
+          variant: "destructive",
+        });
+      }
+    } catch {
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const startEdit = (entry: KnowledgeEntry) => {
+    setEditingEntry(entry);
+    setFormData({
+      question: entry.question,
+      answer: entry.answer,
+      category: entry.category || "",
+    });
+  };
+
+  const cancelEdit = () => {
+    resetForm();
+  };
+
+  // Group entries by category
+  const groupedEntries = entries.reduce((acc, entry) => {
+    const category = entry.category || "General";
+    if (!acc[category]) {
+      acc[category] = [];
+    }
+    acc[category].push(entry);
+    return acc;
+  }, {} as Record<string, KnowledgeEntry[]>);
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="flex size-10 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-900/20">
+            <BookOpen className="size-5 text-blue-600 dark:text-blue-400" />
+          </div>
+          <div>
+            <h3 className="text-lg font-semibold">Knowledge Base</h3>
+            <p className="text-sm text-muted-foreground">
+              {entries.length} {entries.length === 1 ? "entry" : "entries"}
+            </p>
+          </div>
+        </div>
+
+        <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+          <DialogTrigger asChild>
+            <Button>
+              <Plus className="mr-2 size-4" />
+              Add Entry
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>Add Knowledge Entry</DialogTitle>
+              <DialogDescription>
+                Add a new FAQ entry that the AI agent can use to answer customer questions
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="add-category">Category (optional)</Label>
+                <Input
+                  id="add-category"
+                  placeholder="e.g., hours, contact, services"
+                  value={formData.category}
+                  onChange={(e) =>
+                    setFormData({ ...formData, category: e.target.value })
+                  }
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="add-question">Question *</Label>
+                <Input
+                  id="add-question"
+                  placeholder="What are your opening hours?"
+                  value={formData.question}
+                  onChange={(e) =>
+                    setFormData({ ...formData, question: e.target.value })
+                  }
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="add-answer">Answer *</Label>
+                <Textarea
+                  id="add-answer"
+                  placeholder="We're open Monday-Friday 9am-5pm..."
+                  rows={4}
+                  value={formData.answer}
+                  onChange={(e) =>
+                    setFormData({ ...formData, answer: e.target.value })
+                  }
+                />
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setIsAddDialogOpen(false);
+                    resetForm();
+                  }}
+                  disabled={isSubmitting}
+                >
+                  Cancel
+                </Button>
+                <Button onClick={handleAdd} disabled={isSubmitting}>
+                  {isSubmitting ? "Adding..." : "Add Entry"}
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      {/* Empty State */}
+      {entries.length === 0 ? (
+        <Card className="border-dashed p-12">
+          <div className="flex flex-col items-center text-center">
+            <div className="flex size-16 items-center justify-center rounded-full bg-muted">
+              <MessageCircle className="size-8 text-muted-foreground" />
+            </div>
+            <h3 className="mt-4 text-lg font-semibold">No knowledge entries yet</h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Add FAQ entries to help your AI agent answer customer questions accurately
+            </p>
+            <Button
+              className="mt-4"
+              onClick={() => setIsAddDialogOpen(true)}
+            >
+              <Plus className="mr-2 size-4" />
+              Add First Entry
+            </Button>
+          </div>
+        </Card>
+      ) : (
+        <div className="space-y-6">
+          {Object.entries(groupedEntries).map(([category, categoryEntries]) => (
+            <div key={category}>
+              <div className="mb-3 flex items-center gap-2">
+                <Badge variant="secondary">{category}</Badge>
+                <span className="text-sm text-muted-foreground">
+                  {categoryEntries.length} {categoryEntries.length === 1 ? "entry" : "entries"}
+                </span>
+              </div>
+
+              <div className="space-y-3">
+                {categoryEntries.map((entry) => (
+                  <Card
+                    key={entry.id}
+                    className="p-4 transition-colors hover:bg-muted/50"
+                  >
+                    {editingEntry?.id === entry.id ? (
+                      <div className="space-y-3">
+                        <Input
+                          placeholder="Category (optional)"
+                          value={formData.category}
+                          onChange={(e) =>
+                            setFormData({ ...formData, category: e.target.value })
+                          }
+                        />
+                        <Input
+                          placeholder="Question"
+                          value={formData.question}
+                          onChange={(e) =>
+                            setFormData({ ...formData, question: e.target.value })
+                          }
+                        />
+                        <Textarea
+                          placeholder="Answer"
+                          rows={3}
+                          value={formData.answer}
+                          onChange={(e) =>
+                            setFormData({ ...formData, answer: e.target.value })
+                          }
+                        />
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={cancelEdit}
+                            disabled={isSubmitting}
+                          >
+                            <X className="mr-1 size-3" />
+                            Cancel
+                          </Button>
+                          <Button
+                            size="sm"
+                            onClick={handleUpdate}
+                            disabled={isSubmitting}
+                          >
+                            <Save className="mr-1 size-3" />
+                            {isSubmitting ? "Saving..." : "Save"}
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex-1 space-y-1">
+                            <p className="font-medium">Q: {entry.question}</p>
+                            <p className="text-sm text-muted-foreground">
+                              A: {entry.answer}
+                            </p>
+                          </div>
+
+                          <div className="flex shrink-0 gap-1">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => startEdit(entry)}
+                              disabled={isSubmitting}
+                            >
+                              <Edit2 className="size-3" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => handleDelete(entry.id)}
+                              disabled={isSubmitting}
+                            >
+                              <Trash2 className="size-3 text-destructive" />
+                            </Button>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                          <span>Used {entry.usageCount} times</span>
+                          <span>•</span>
+                          <span>Confidence: {(entry.confidenceScore * 100).toFixed(0)}%</span>
+                        </div>
+                      </div>
+                    )}
+                  </Card>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

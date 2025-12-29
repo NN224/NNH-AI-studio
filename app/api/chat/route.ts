@@ -11,7 +11,6 @@ import { buildSystemPrompt, type LocationContext } from "@/lib/ai/prompts";
 import { eq, and, desc } from "drizzle-orm";
 import { createClient } from "@/lib/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
-import type { BusinessDNA } from "@/lib/db/schema";
 
 // Allow streaming responses up to 30 seconds
 export const maxDuration = 30;
@@ -230,18 +229,27 @@ async function loadChatHistory(
 }
 
 /**
- * Fetches location data for context injection
+ * Fetches location data with Business DNA for context injection
  */
 async function fetchLocationContext(
   locationId: string,
   userId: string
 ): Promise<LocationContext | null> {
+  // Fetch location with business DNA and knowledge base
   const locationData = await db.query.locations.findFirst({
     where: eq(locations.id, locationId),
     with: {
       account: {
         columns: {
           profileId: true,
+        },
+      },
+      businessDna: {
+        with: {
+          knowledgeBase: {
+            orderBy: (kb, { desc }) => [desc(kb.usageCount)],
+            limit: 20, // Top 20 most used KB entries
+          },
         },
       },
     },
@@ -252,10 +260,48 @@ async function fetchLocationContext(
     return null;
   }
 
+  // If no business DNA exists, return minimal context
+  if (!locationData.businessDna) {
+    return {
+      name: locationData.locationName,
+      category: locationData.primaryCategory || null,
+      description: locationData.description || null,
+      phone: locationData.phone || null,
+      websiteUrl: locationData.websiteUrl || null,
+      dna: null,
+    };
+  }
+
+  const dna = locationData.businessDna;
+
   return {
     name: locationData.locationName,
     category: locationData.primaryCategory || null,
-    dna: (locationData.settings?.dna as BusinessDNA) || null,
+    description: locationData.description || null,
+    phone: locationData.phone || null,
+    websiteUrl: locationData.websiteUrl || null,
+    dna: {
+      voiceTone: dna.voiceTone,
+      languageStyle: dna.languageStyle,
+      useEmojis: dna.useEmojis,
+      signature: dna.signature || null,
+      businessType: dna.businessType,
+      keyServices: dna.keyServices as string[],
+      keywords: dna.keywords as string[],
+      contactPhone: dna.contactPhone || null,
+      contactEmail: dna.contactEmail || null,
+      refundPolicy: dna.refundPolicy || null,
+      bookingPolicy: dna.bookingPolicy || null,
+      neverMention: dna.neverMention as string[],
+      allowDiscountOffers: dna.allowDiscountOffers,
+      knowledgeBase: dna.knowledgeBase || null,
+      // Structured FAQ from knowledge base table
+      faq: dna.knowledgeBase?.map(kb => ({
+        question: kb.question,
+        answer: kb.answer,
+        category: kb.category || null,
+      })) || [],
+    },
   };
 }
 
