@@ -44,13 +44,20 @@ export default async function DashboardLayout({
 
   const hasConnectedAccount = !!googleAccount && googleAccount.status === "connected";
 
-  if (!profile.onboardingCompleted) {
-    // If no connected account, send user to onboarding
-    if (!hasConnectedAccount) {
+  // STRICT MODE: Always require a connected Google Business Profile
+  // No access to dashboard without an active connection
+  if (!hasConnectedAccount) {
+    // Determine appropriate redirect based on onboarding status
+    if (!profile.onboardingCompleted) {
       redirect("/onboarding");
+    } else {
+      // User was onboarded before but connection is now missing/disconnected/expired
+      redirect("/dashboard/settings?error=google_disconnected");
     }
+  }
 
-    // Self-heal only when a CONNECTED account exists
+  // If onboarding not completed but has connected account, mark as completed
+  if (!profile.onboardingCompleted) {
     await db
       .update(profiles)
       .set({ onboardingCompleted: true, updatedAt: new Date() })

@@ -1,21 +1,24 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { 
-  User, 
-  Lock, 
-  Bell, 
-  CreditCard, 
+import { useSearchParams } from "next/navigation";
+import {
+  User,
+  Lock,
+  Bell,
+  CreditCard,
   Link2,
   Loader2,
   Check,
   Camera,
-  X
+  X,
+  AlertCircle
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { GoogleConnectionCard } from "@/components/settings/google-connection-card";
 import { createClient } from "@/lib/supabase/client";
 import { Switch } from "@/components/ui/switch";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { toast } from "sonner";
 
 // Types
@@ -50,11 +53,15 @@ const navItems: NavItem[] = [
 ];
 
 export function SettingsClient() {
-  const [activeTab, setActiveTab] = useState<TabId>("profile");
+  const searchParams = useSearchParams();
+  const [activeTab, setActiveTab] = useState<TabId>("connected"); // Default to connected tab if error
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
-  
+
+  // Check for disconnect error from URL
+  const disconnectError = searchParams.get("error") === "google_disconnected";
+
   // Profile state
   const [profile, setProfile] = useState<UserProfile>({
     firstName: "",
@@ -85,7 +92,7 @@ export function SettingsClient() {
 
   // Subscription tier from database
   const [subscriptionTier, setSubscriptionTier] = useState<string>("free");
-  
+
   // Avatar state
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
@@ -95,7 +102,7 @@ export function SettingsClient() {
     async function loadUserData() {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
-      
+
       if (user) {
         // Fetch profile from database
         const { data: profileData } = await supabase
@@ -126,7 +133,7 @@ export function SettingsClient() {
             company: metadata.company || "",
           });
         }
-        
+
         // Load notification preferences from user metadata
         if (user.user_metadata?.notifications) {
           setNotifications(user.user_metadata.notifications);
@@ -134,7 +141,7 @@ export function SettingsClient() {
       }
       setIsLoading(false);
     }
-    
+
     loadUserData();
   }, []);
 
@@ -151,11 +158,11 @@ export function SettingsClient() {
   const handleSaveProfile = async () => {
     setIsSaving(true);
     setSaveSuccess(false);
-    
+
     try {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
-      
+
       if (!user) throw new Error("Not authenticated");
 
       const fullName = `${profile.firstName} ${profile.lastName}`.trim();
@@ -181,9 +188,9 @@ export function SettingsClient() {
           company: profile.company,
         }
       });
-      
+
       if (authError) throw authError;
-      
+
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
     } catch (error) {
@@ -215,7 +222,7 @@ export function SettingsClient() {
     try {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
-      
+
       if (!user) throw new Error("Not authenticated");
 
       // Create unique filename
@@ -249,8 +256,8 @@ export function SettingsClient() {
       setAvatarUrl(publicUrl);
       toast.success("Avatar updated!");
     } catch (error) {
-      toast.error("Upload failed", { 
-        description: error instanceof Error ? error.message : "Please try again" 
+      toast.error("Upload failed", {
+        description: error instanceof Error ? error.message : "Please try again"
       });
     } finally {
       setIsUploadingAvatar(false);
@@ -262,7 +269,7 @@ export function SettingsClient() {
     try {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
-      
+
       if (!user) return;
 
       await supabase
@@ -279,27 +286,27 @@ export function SettingsClient() {
   // Update password
   const handleUpdatePassword = async () => {
     setPasswordError("");
-    
+
     if (passwords.new !== passwords.confirm) {
       setPasswordError("Passwords do not match");
       return;
     }
-    
+
     if (passwords.new.length < 8) {
       setPasswordError("Password must be at least 8 characters");
       return;
     }
-    
+
     setIsUpdatingPassword(true);
-    
+
     try {
       const supabase = createClient();
       const { error } = await supabase.auth.updateUser({
         password: passwords.new
       });
-      
+
       if (error) throw error;
-      
+
       setPasswords({ current: "", new: "", confirm: "" });
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
@@ -314,7 +321,7 @@ export function SettingsClient() {
   const handleNotificationChange = async (key: keyof NotificationSettings, value: boolean) => {
     const newSettings = { ...notifications, [key]: value };
     setNotifications(newSettings);
-    
+
     try {
       const supabase = createClient();
       await supabase.auth.updateUser({
@@ -340,10 +347,24 @@ export function SettingsClient() {
         <h1 className="text-lg font-medium text-white tracking-tight">Settings</h1>
       </header>
 
+      {/* Disconnect Error Alert */}
+      {disconnectError && (
+        <div className="px-6 pt-4">
+          <Alert variant="destructive" className="border-red-500/50 bg-red-950/20">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>Google Business Profile Disconnected</AlertTitle>
+            <AlertDescription>
+              Your Google Business Profile connection has been disconnected or expired.
+              Please reconnect your account below to continue using the dashboard.
+            </AlertDescription>
+          </Alert>
+        </div>
+      )}
+
       {/* Content Grid */}
       <div className="flex-1 overflow-hidden">
         <div className="h-full flex flex-col md:flex-row">
-          
+
           {/* Left Sidebar (Tabs) */}
           <aside className="w-full md:w-72 lg:w-80 border-r border-white/5 bg-zinc-900/20 overflow-y-auto shrink-0">
             <div className="p-5">
@@ -363,8 +384,8 @@ export function SettingsClient() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <h3 className="text-white font-medium text-sm truncate">
-                    {profile.firstName || profile.lastName 
-                      ? `${profile.firstName} ${profile.lastName}`.trim() 
+                    {profile.firstName || profile.lastName
+                      ? `${profile.firstName} ${profile.lastName}`.trim()
                       : "User"}
                   </h3>
                   <p className="text-[11px] text-zinc-500 truncate">{profile.email}</p>
@@ -379,7 +400,7 @@ export function SettingsClient() {
                 {navItems.map((item) => {
                   const Icon = item.icon;
                   const isActive = activeTab === item.id;
-                  
+
                   return (
                     <button
                       key={item.id}
@@ -404,12 +425,12 @@ export function SettingsClient() {
           </aside>
 
           {/* Right Content Area */}
-          <div 
+          <div
             ref={contentRef}
             className="flex-1 overflow-y-auto bg-zinc-950 p-5 md:p-8 scroll-smooth"
           >
             <div className="max-w-2xl mx-auto space-y-10">
-              
+
               {/* ═══════════════════════════════════════════════════════════════
                   PROFILE SECTION
               ═══════════════════════════════════════════════════════════════ */}
@@ -468,7 +489,7 @@ export function SettingsClient() {
                     </div>
                   </div>
                 </div>
-                
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-[11px] font-medium text-zinc-400 mb-1.5 uppercase tracking-wider">
@@ -562,7 +583,7 @@ export function SettingsClient() {
                   <h2 className="text-lg font-medium text-white tracking-tight">Security</h2>
                   <p className="text-sm text-zinc-500 mt-0.5">Update your password and security settings.</p>
                 </div>
-                
+
                 <div className="bg-zinc-900/30 rounded-xl border border-white/5 p-5 space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
@@ -588,11 +609,11 @@ export function SettingsClient() {
                       />
                     </div>
                   </div>
-                  
+
                   {passwordError && (
                     <p className="text-sm text-red-400">{passwordError}</p>
                   )}
-                  
+
                   <div className="pt-2 flex justify-end">
                     <button
                       onClick={handleUpdatePassword}
@@ -631,7 +652,7 @@ export function SettingsClient() {
                       onCheckedChange={(checked) => handleNotificationChange("reviews", checked)}
                     />
                   </div>
-                  
+
                   <div className="flex items-center justify-between p-3 rounded-lg bg-zinc-900/30 border border-white/5">
                     <div>
                       <h3 className="text-sm font-medium text-white">Security Alerts</h3>

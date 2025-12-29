@@ -1,9 +1,8 @@
 # AI Integration Documentation
 
 This directory contains the unified AI integration for NNH AI Studio, supporting multiple providers:
-- **OpenAI** (GPT-4, GPT-4o-mini, GPT-3.5)
-- **Google Gemini** (Gemini 1.5 Flash, Gemini 1.5 Pro)
-- **Anthropic Claude** (Claude 3.5 Sonnet, Claude 3.5 Haiku)
+- **Google Gemini** (Gemini 2.0 Flash, Gemini 2.0 Pro)
+- **Anthropic Claude** (Claude 4.5 Sonnet, Claude 4.5 Haiku)
 
 ## 📦 Installation
 
@@ -17,10 +16,7 @@ Add the following to your `.env` file:
 
 ```env
 # AI Provider Selection (optional - auto-detects based on available keys)
-AI_PROVIDER=gemini  # Options: "openai" | "gemini" | "claude"
-
-# OpenAI
-OPENAI_API_KEY=sk-...
+AI_PROVIDER=gemini  # Options:  "gemini" | "claude"
 
 # Google Gemini
 GOOGLE_AI_API_KEY=AI...
@@ -31,9 +27,9 @@ ANTHROPIC_API_KEY=sk-ant-...
 
 ### How Provider Selection Works:
 
-1. **Explicit Selection**: Set `AI_PROVIDER` to `"openai"`, `"gemini"`, or `"claude"`
+1. **Explicit Selection**: Set `AI_PROVIDER` to `"gemini"` or `"claude"`
 2. **Auto-Detection**: If `AI_PROVIDER` is not set, the system automatically selects the first available provider in this order:
-   - OpenAI (if `OPENAI_API_KEY` is set)
+
    - Gemini (if `GOOGLE_AI_API_KEY` is set)
    - Claude (if `ANTHROPIC_API_KEY` is set)
 
@@ -43,8 +39,9 @@ ANTHROPIC_API_KEY=sk-ant-...
 lib/ai/
 ├── config.ts          # Provider configuration and client initialization
 ├── adapter.ts         # Unified adapter for all providers
-├── generate-reply.ts  # Review reply generation (uses adapter)
-└── openai.ts          # Convenience exports
+├── prompts.ts         # System prompts for AI agents
+├── tools.ts           # AI function calling tools
+└── generate-reply.ts  # Review reply generation (uses adapter)
 ```
 
 ## 🚀 Usage
@@ -52,7 +49,7 @@ lib/ai/
 ### Basic Usage (Review Replies)
 
 ```typescript
-import { generateReviewReply } from "@/lib/ai/openai";
+import { generateReviewReply } from "@/lib/ai/generate-reply";
 
 const result = await generateReviewReply(
   {
@@ -100,42 +97,30 @@ if (result.success) {
 ```typescript
 import { generateText } from "@/lib/ai/adapter";
 
-// Use OpenAI specifically
-const openaiResult = await generateText(messages, {
-  provider: "openai",
-  model: "gpt-4o",
-});
-
 // Use Gemini specifically
 const geminiResult = await generateText(messages, {
   provider: "gemini",
-  model: "gemini-1.5-pro",
+  model: "gemini-2.0-flash",
 });
 
 // Use Claude specifically
 const claudeResult = await generateText(messages, {
   provider: "claude",
-  model: "claude-3-5-sonnet-20241022",
+  model: "claude-haiku-4-5-20251001",
 });
 ```
 
 ## 📊 Available Models
 
-### OpenAI
-- **Default**: `gpt-4o-mini` (fast, cost-effective)
-- **Advanced**: `gpt-4o` (most capable)
-- **Cheap**: `gpt-3.5-turbo` (legacy, cheapest)
-
 ### Google Gemini
 - **Default**: `gemini-2.0-flash-exp` (latest, fastest)
 - **Advanced**: `gemini-2.0-flash-thinking-exp-01-21` (reasoning capabilities)
-- **Stable**: `gemini-1.5-flash` (production-ready)
-- **Pro**: `gemini-1.5-pro` (most capable)
+- **Stable**: `gemini-2.0-flash` (production-ready)
+- **Pro**: `gemini-2.0-flash` (most capable)
 
 ### Anthropic Claude
-- **Default**: `claude-3-5-sonnet-20241022` (balanced)
-- **Advanced**: `claude-3-5-sonnet-20241022` (most capable)
-- **Cheap**: `claude-3-5-haiku-20241022` (fast, affordable)
+- **Default**: `claude-haiku-4-5-20251001` (fast, affordable)
+- **Sonnet**: `claude-sonnet-4-5-20250514` (balanced, most capable)
 
 ## 🎯 Configuration
 
@@ -143,13 +128,7 @@ Modify `lib/ai/config.ts` to change default settings:
 
 ```typescript
 export const AI_CONFIG: Record<AIProvider, AIProviderConfig> = {
-  openai: {
-    provider: "openai",
-    model: AI_MODELS.openai.default,
-    maxTokens: 500,
-    temperature: 0.7,
-  },
-  gemini: {
+ gemini: {
     provider: "gemini",
     model: AI_MODELS.gemini.default,
     maxTokens: 500,
@@ -206,9 +185,9 @@ if (!result.success) {
 
 ## 💡 Tips
 
-1. **Cost Optimization**: Use Gemini Flash or Claude Haiku for high-volume, simple tasks
-2. **Quality**: Use GPT-4o or Gemini Pro for complex reasoning tasks
-3. **Speed**: Gemini Flash is generally fastest, followed by GPT-4o-mini
+1. **Cost Optimization**: Use Gemini 2.0 Flash or Claude Haiku for high-volume, simple tasks
+2. **Quality**: Use Gemini 2.0 Flash Thinking for complex reasoning tasks
+3. **Speed**: Gemini 2.0 Flash is generally fastest
 4. **Provider Switching**: Change `AI_PROVIDER` in `.env` to instantly switch providers
 5. **Fallback**: Keep multiple API keys configured for automatic failover
 
@@ -230,8 +209,6 @@ AI_PROVIDER=gemini npm run dev
 # Test with Claude
 AI_PROVIDER=claude npm run dev
 
-# Test with OpenAI
-AI_PROVIDER=openai npm run dev
 ```
 
 ## 📝 Migration from OpenAI-only
@@ -250,10 +227,9 @@ When adding new AI features:
 1. Use the `generateText()` adapter for all AI calls
 2. Follow the existing message format (system, user, assistant)
 3. Add proper error handling with error codes
-4. Test with all three providers before committing
+4. Test with both providers (Gemini and Claude) before committing
 
 ## 📚 Resources
 
-- [OpenAI API Docs](https://platform.openai.com/docs)
 - [Google Gemini API Docs](https://ai.google.dev/gemini-api/docs)
 - [Anthropic Claude API Docs](https://docs.anthropic.com/en/api)

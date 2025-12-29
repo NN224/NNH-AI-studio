@@ -499,6 +499,124 @@ export async function POST(req: Request) {
   }
 }
 
+// ==================== PATCH HANDLER (Update Chat Title) ====================
+
+export async function PATCH(req: NextRequest) {
+  try {
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    }
+
+    const { searchParams } = new URL(req.url);
+    const chatId = searchParams.get("chatId");
+
+    if (!chatId) {
+      return NextResponse.json(
+        { error: "Chat ID is required" },
+        { status: 400 }
+      );
+    }
+
+    const body = await req.json();
+    const { title } = body;
+
+    if (!title || typeof title !== "string" || !title.trim()) {
+      return NextResponse.json(
+        { error: "Valid title is required" },
+        { status: 400 }
+      );
+    }
+
+    // Verify ownership before updating
+    const chat = await db
+      .select()
+      .from(chats)
+      .where(and(eq(chats.id, chatId), eq(chats.userId, user.id)))
+      .limit(1);
+
+    if (chat.length === 0) {
+      return NextResponse.json(
+        { error: "Chat not found or unauthorized" },
+        { status: 404 }
+      );
+    }
+
+    // Update the chat title
+    await db
+      .update(chats)
+      .set({
+        title: title.trim(),
+        updatedAt: new Date(),
+      })
+      .where(and(eq(chats.id, chatId), eq(chats.userId, user.id)));
+
+    return NextResponse.json({ success: true, title: title.trim() });
+  } catch (error) {
+    console.error("[Chat API PATCH] Error:", error);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
+    );
+  }
+}
+
+// ==================== DELETE HANDLER (Delete Chat) ====================
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    }
+
+    const { searchParams } = new URL(req.url);
+    const chatId = searchParams.get("chatId");
+
+    if (!chatId) {
+      return NextResponse.json(
+        { error: "Chat ID is required" },
+        { status: 400 }
+      );
+    }
+
+    // Verify ownership before deleting
+    const chat = await db
+      .select()
+      .from(chats)
+      .where(and(eq(chats.id, chatId), eq(chats.userId, user.id)))
+      .limit(1);
+
+    if (chat.length === 0) {
+      return NextResponse.json(
+        { error: "Chat not found or unauthorized" },
+        { status: 404 }
+      );
+    }
+
+    // Delete the chat (messages will be cascade deleted via foreign key)
+    await db
+      .delete(chats)
+      .where(and(eq(chats.id, chatId), eq(chats.userId, user.id)));
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("[Chat API DELETE] Error:", error);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
+    );
+  }
+}
+
 // ==================== GET HANDLER (Load Chat History) ====================
 
 export async function GET(req: NextRequest) {
@@ -541,7 +659,13 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Chat not found" }, { status: 404 });
     }
 
-    const chatMessages = await loadChatHistory(chatId);
+    // Get chat messages with full details (id, createdAt, etc.)
+    const chatMessages = await db
+      .select()
+      .from(messages)
+      .where(eq(messages.chatId, chatId))
+      .orderBy(messages.createdAt)
+      .limit(50);
 
     return NextResponse.json({
       messages: chatMessages,

@@ -1,7 +1,8 @@
 // app/(dashboard)/dashboard/agent/agent-client.tsx
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Select,
   SelectContent,
@@ -9,9 +10,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
 import { AgentInterface } from "@/components/agent/agent-interface";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Bot } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { ChatSidebar } from "./components/chat-sidebar";
+import { Bot, Menu, MapPin, Plus, Trash2 } from "lucide-react";
 
 interface Location {
   id: string;
@@ -27,9 +31,38 @@ export function AgentPageClient({
   locations,
   primaryLocationId,
 }: AgentPageClientProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const [chatId, setChatId] = useState<string | undefined>(
+    searchParams.get("chatId") || undefined
+  );
   const [selectedLocationId, setSelectedLocationId] = useState<string | undefined>(
     primaryLocationId
   );
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Sync URL with chatId state
+  useEffect(() => {
+    const urlChatId = searchParams.get("chatId");
+    if (urlChatId !== chatId) {
+      setChatId(urlChatId || undefined);
+    }
+  }, [searchParams, chatId]);
+
+  // Handle chat selection from sidebar
+  const handleChatSelect = (newChatId: string) => {
+    setChatId(newChatId);
+    router.push(`/dashboard/agent?chatId=${newChatId}`);
+    setMobileMenuOpen(false);
+  };
+
+  // Handle new chat
+  const handleNewChat = () => {
+    setChatId(undefined);
+    router.push("/dashboard/agent");
+    setMobileMenuOpen(false);
+  };
 
   // If no locations, show empty state
   if (locations.length === 0) {
@@ -70,28 +103,61 @@ export function AgentPageClient({
   }
 
   return (
-    <div className="container mx-auto p-6">
-      <div className="max-w-6xl mx-auto">
+    <div className="flex h-[calc(100vh-4rem)] overflow-hidden">
+      {/* Desktop Sidebar */}
+      <ChatSidebar
+        currentChatId={chatId}
+        onChatSelect={handleChatSelect}
+        onNewChat={handleNewChat}
+      />
+
+      {/* Mobile Sidebar (Sheet) */}
+      <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+        <SheetContent side="left" className="w-72 p-0">
+          <ChatSidebar
+            currentChatId={chatId}
+            onChatSelect={handleChatSelect}
+            onNewChat={handleNewChat}
+          />
+        </SheetContent>
+      </Sheet>
+
+      {/* Main Chat Area */}
+      <div className="flex-1 flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="mb-6 flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold mb-2">AI Manager</h1>
-            <p className="text-muted-foreground">
-              Your AI-powered business assistant for managing reviews and insights
-            </p>
+        <header className="h-14 border-b flex items-center justify-between px-4 sm:px-6 bg-background/80 backdrop-blur-sm sticky top-0 z-10">
+          <div className="flex items-center gap-3">
+            {/* Mobile Menu Button */}
+            <Sheet>
+              <SheetTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="md:hidden"
+                  onClick={() => setMobileMenuOpen(true)}
+                >
+                  <Menu className="h-5 w-5" />
+                </Button>
+              </SheetTrigger>
+            </Sheet>
+
+            <div className="flex items-center gap-2">
+              <Bot className="h-5 w-5 text-primary" />
+              <h1 className="text-sm font-semibold tracking-tight">
+                AI Business Manager
+              </h1>
+            </div>
           </div>
 
-          {/* Location Selector (if multiple locations) */}
-          {locations.length > 1 && (
-            <div className="flex items-center gap-2">
-              <label htmlFor="location-select" className="text-sm text-muted-foreground">
-                Location:
-              </label>
+          <div className="flex items-center gap-2 sm:gap-3">
+            {/* Location Selector */}
+            {locations.length > 1 && (
               <Select
                 value={selectedLocationId || ""}
                 onValueChange={(value) => setSelectedLocationId(value)}
               >
-                <SelectTrigger id="location-select" className="w-[200px]">
+                <SelectTrigger className="hidden sm:flex w-[180px] h-8 text-xs">
+                  <MapPin className="h-3 w-3 mr-1 text-primary" />
                   <SelectValue placeholder="Select location" />
                 </SelectTrigger>
                 <SelectContent>
@@ -102,30 +168,44 @@ export function AgentPageClient({
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-          )}
-        </div>
+            )}
+
+            {/* Divider */}
+            <div className="hidden sm:block h-4 w-px bg-border" />
+
+            {/* Clear Chat Button */}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              onClick={handleNewChat}
+              title="Clear chat"
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+
+            {/* New Chat Button */}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              onClick={handleNewChat}
+              title="New chat"
+            >
+              <Plus className="h-4 w-4" />
+            </Button>
+          </div>
+        </header>
 
         {/* Chat Interface */}
-        <Card className="h-[calc(100vh-12rem)]">
-          <CardHeader className="border-b">
-            <CardTitle className="flex items-center gap-2">
-              <Bot className="h-5 w-5" />
-              AI Business Manager
-              {selectedLocationId && locations.length === 1 && (
-                <span className="text-sm font-normal text-muted-foreground ml-2">
-                  • {locations[0].locationName}
-                </span>
-              )}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-0 h-[calc(100%-4rem)]">
-            <AgentInterface
-              locationId={selectedLocationId}
-              className="h-full"
-            />
-          </CardContent>
-        </Card>
+        <div className="flex-1 overflow-hidden">
+          <AgentInterface
+            key={chatId} // Force remount on chat change
+            locationId={selectedLocationId}
+            chatId={chatId}
+            className="h-full"
+          />
+        </div>
       </div>
     </div>
   );
