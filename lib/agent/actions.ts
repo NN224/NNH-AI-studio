@@ -3,6 +3,35 @@
 import { db } from "@/lib/db";
 import { reviews, locations } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
+import {
+  createMyBusinessClient,
+  getValidAccessToken,
+  type LocalPostRequestBody,
+} from "@/lib/google/api-client";
+
+// --- Helper to ensure resource name format ---
+type LocationForResource = {
+  googleLocationId: string | null;
+  account: {
+    googleAccountId: string | null;
+  };
+};
+
+function ensureLocationResource(location: LocationForResource): string {
+  let resource = location.googleLocationId;
+  if (!resource) throw new Error("Location missing Google resource ID");
+
+  if (!resource.startsWith("accounts/")) {
+    const accountId = location.account.googleAccountId;
+    if (!accountId) throw new Error("Linked Google Account ID missing");
+    // Ensure account ID format
+    const accResource = accountId.startsWith("accounts/") ? accountId : `accounts/${accountId}`;
+    // Strip "locations/" prefix if present to avoid duplication, then append
+    const locId = resource.replace(/^locations\//, "");
+    resource = `${accResource}/locations/${locId}`;
+  }
+  return resource;
+}
 
 export async function executeReplyToReview(params: {
   reviewId: string;
@@ -10,39 +39,28 @@ export async function executeReplyToReview(params: {
 }) {
   const { reviewId, replyText } = params;
 
-  // Get review with location info
   const review = await db.query.reviews.findFirst({
     where: eq(reviews.id, reviewId),
-    with: {
-      location: {
-        with: {
-          account: true
-        }
-      }
-    }
+    with: { location: { with: { account: true } } }
   });
 
-  if (!review) {
-    throw new Error("Review not found");
-  }
+  if (!review) throw new Error("Review not found");
 
-  // TODO: Post reply to Google API
-  // const googleClient = await google.getAuthenticatedClient(
-  //   review.location.account.profileId
-  // );
-  // await googleClient.accounts.locations.reviews.updateReply({
-  //   name: review.name,
-  //   requestBody: {
-  //     comment: replyText
-  //   }
-  // });
+  const accessToken = await getValidAccessToken(review.location.account);
+  if (!accessToken) throw new Error("Failed to refresh Google access token");
 
-  // Update database
+  const locationResource = ensureLocationResource(review.location);
+  if (!review.googleReviewId) throw new Error("Review missing Google ID");
+
+  const mybusiness = createMyBusinessClient(accessToken);
+
+  await mybusiness.accounts.locations.reviews.updateReply({
+    name: `${locationResource}/reviews/${review.googleReviewId}`,
+    requestBody: { comment: replyText },
+  });
+
   await db.update(reviews)
-    .set({
-      reply: replyText,
-      isReplied: true
-    })
+    .set({ reply: replyText, isReplied: true })
     .where(eq(reviews.id, reviewId));
 
   return { success: true };
@@ -52,35 +70,48 @@ export async function executeCreatePost(params: {
   locationId: string;
   content: string;
   callToAction?: string;
+  url?: string; // Optional URL for CTA
 }) {
-  const { locationId, content, callToAction } = params;
+  const { locationId, content, callToAction, url } = params;
 
-  // Get location
   const location = await db.query.locations.findFirst({
     where: eq(locations.id, locationId),
-    with: {
-      account: true
-    }
+    with: { account: true }
   });
 
-  if (!location) {
-    throw new Error("Location not found");
+  if (!location) throw new Error("Location not found");
+
+  const accessToken = await getValidAccessToken(location.account);
+  if (!accessToken) throw new Error("Failed to refresh Google access token");
+
+  const locationResource = ensureLocationResource(location);
+  const mybusiness = createMyBusinessClient(accessToken);
+
+  // Build the post body
+  const requestBody: LocalPostRequestBody = {
+    languageCode: "en",
+    summary: content,
+    topicType: "STANDARD", // Standard update
+  };
+
+  // Add Call To Action if provided
+  if (callToAction && callToAction !== "CALL") {
+    // For actions like BOOK, ORDER, LEARN_MORE, a URL is required
+    const targetUrl = url || location.websiteUrl;
+    if (targetUrl) {
+      requestBody.callToAction = {
+        actionType: callToAction,
+        url: targetUrl
+      };
+    }
+  } else if (callToAction === "CALL") {
+    requestBody.callToAction = { actionType: "CALL" };
   }
 
-  // TODO: Create post on Google API
-  // const googleClient = await google.getAuthenticatedClient(
-  //   location.account.profileId
-  // );
-  // await googleClient.accounts.locations.localPosts.create({
-  //   parent: location.name,
-  //   requestBody: {
-  //     languageCode: "en",
-  //     summary: content,
-  //     callToAction: callToAction ? {
-  //       actionType: callToAction
-  //     } : undefined
-  //   }
-  // });
+  await mybusiness.accounts.locations.localPosts.create({
+    parent: locationResource,
+    requestBody,
+  });
 
-  return { success: true, message: "Post created successfully" };
+  return { success: true, message: "Post created successfully on Google" };
 }

@@ -175,10 +175,28 @@ export function createAccountManagementClient(accessToken: string) {
 }
 
 /**
- * CUSTOM IMPLEMENTATION FOR REVIEWS (Since google.mybusiness v4 is removed from library)
- * This mimics the library structure but uses direct fetch calls.
+ * CUSTOM IMPLEMENTATION FOR REVIEWS AND POSTS
+ * Mimics the library structure but uses direct fetch calls.
  */
+export interface LocalPostCallToAction {
+  actionType: string;
+  url?: string;
+}
+
+export interface LocalPostRequestBody {
+  languageCode: string;
+  summary: string;
+  topicType: string;
+  callToAction?: LocalPostCallToAction;
+}
+
 export function createMyBusinessClient(accessToken: string) {
+  const baseUrl = "https://mybusiness.googleapis.com/v4";
+  const headers = {
+    Authorization: `Bearer ${accessToken}`,
+    "Content-Type": "application/json",
+  };
+
   return {
     accounts: {
       locations: {
@@ -188,9 +206,7 @@ export function createMyBusinessClient(accessToken: string) {
             pageSize?: number;
             pageToken?: string;
           }) => {
-            const url = new URL(
-              `https://mybusiness.googleapis.com/v4/${params.parent}/reviews`
-            );
+            const url = new URL(`${baseUrl}/${params.parent}/reviews`);
             if (params.pageSize)
               url.searchParams.append("pageSize", params.pageSize.toString());
             if (params.pageToken)
@@ -198,46 +214,38 @@ export function createMyBusinessClient(accessToken: string) {
 
             const response = await fetch(url.toString(), {
               method: "GET",
-              headers: {
-                Authorization: `Bearer ${accessToken}`,
-                "Content-Type": "application/json",
-              },
+              headers,
             });
-
-            if (!response.ok) {
-              const errorBody = await response.text();
-              throw new Error(
-                `Google API Error (${response.status}): ${errorBody}`
-              );
-            }
-
-            const data = await response.json();
-            return { data }; // Mimic the Axios response structure used by the library
+            if (!response.ok) throw new Error(await response.text());
+            return { data: await response.json() };
           },
           updateReply: async (params: {
             name: string;
             requestBody: { comment: string };
           }) => {
-            const url = `https://mybusiness.googleapis.com/v4/${params.name}/reply`;
-            
+            const url = `${baseUrl}/${params.name}/reply`;
             const response = await fetch(url, {
               method: "PUT",
-              headers: {
-                Authorization: `Bearer ${accessToken}`,
-                "Content-Type": "application/json",
-              },
+              headers,
               body: JSON.stringify(params.requestBody),
             });
-
-            if (!response.ok) {
-              const errorBody = await response.text();
-              throw new Error(
-                `Google API Reply Error (${response.status}): ${errorBody}`
-              );
-            }
-
-            const data = await response.json();
-            return { data };
+            if (!response.ok) throw new Error(await response.text());
+            return { data: await response.json() };
+          },
+        },
+        localPosts: {
+          create: async (params: {
+            parent: string;
+            requestBody: LocalPostRequestBody;
+          }) => {
+            const url = `${baseUrl}/${params.parent}/localPosts`;
+            const response = await fetch(url, {
+              method: "POST",
+              headers,
+              body: JSON.stringify(params.requestBody),
+            });
+            if (!response.ok) throw new Error(await response.text());
+            return { data: await response.json() };
           },
         },
       },
