@@ -12,6 +12,7 @@ import {
   AlertCircle
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { sanitizeUrl } from "@/lib/utils";
 
 export interface BusinessInfoLocation {
   id: string;
@@ -129,9 +130,9 @@ export function BusinessInfoLocationSelector({
               >
                 {/* Logo */}
                 <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-zinc-800">
-                  {location.metadata?.logoUrl ? (
+                  {sanitizeUrl(location.metadata?.logoUrl) ? (
                     <img
-                      src={location.metadata.logoUrl}
+                      src={sanitizeUrl(location.metadata?.logoUrl)!}
                       alt={location.locationName}
                       className="h-full w-full object-cover"
                     />

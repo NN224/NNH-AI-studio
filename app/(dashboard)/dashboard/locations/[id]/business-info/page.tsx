@@ -43,7 +43,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
+import { cn, sanitizeUrl } from "@/lib/utils";
 import { updateLocation, syncLocationToGoogle } from "@/app/actions/locations";
 import { useServerAction } from "@/hooks/use-server-action";
 import {
@@ -667,9 +667,9 @@ export default function BusinessInfoPage() {
               <div>
                 <h3 className="text-sm font-medium text-gray-200 mb-4">Quick Actions</h3>
                 <div className="space-y-3">
-                  {location.metadata?.mapsUri && (
+                  {sanitizeUrl(location.metadata?.mapsUri) && (
                     <a
-                      href={location.metadata.mapsUri}
+                      href={sanitizeUrl(location.metadata?.mapsUri)!}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="w-full flex items-center justify-between text-xs font-medium text-gray-400 hover:text-white group p-2 hover:bg-white/5 rounded-lg transition-all"
@@ -821,8 +821,8 @@ export default function BusinessInfoPage() {
                 )}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2 w-full">
                   <span className="text-xs font-medium text-gray-500 w-32 shrink-0">Website</span>
-                  {location.websiteUrl ? (
-                    <a href={location.websiteUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-orange-500 hover:text-orange-400 hover:underline truncate max-w-xs transition-colors">
+                  {sanitizeUrl(location.websiteUrl) ? (
+                    <a href={sanitizeUrl(location.websiteUrl)!} target="_blank" rel="noopener noreferrer" className="text-sm text-orange-500 hover:text-orange-400 hover:underline truncate max-w-xs transition-colors">
                       {location.websiteUrl}
                     </a>
                   ) : (
@@ -1050,7 +1050,8 @@ export default function BusinessInfoPage() {
                   const profiles = location.socialProfiles as Record<string, string | null> | null;
 
                   return platforms.map(({ key, name, Icon, color }) => {
-                    const url = profiles?.[key];
+                    const rawUrl = profiles?.[key];
+                    const url = sanitizeUrl(rawUrl);
                     const hasProfile = !!url;
 
                     return (
