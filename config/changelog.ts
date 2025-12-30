@@ -16,39 +16,222 @@ export interface ChangelogEntry {
 }
 
 export const changelogData: ChangelogEntry[] = [
+  // ============================================================================
+  // v0.9.8-beta - Polish & Automation (Current)
+  // ============================================================================
   {
-    version: "v1.0.0",
-    codename: "The Multi-Platform Expansion",
-    date: "Coming Q2 2025",
-    isComingSoon: true,
+    version: "v0.9.8-beta",
+    codename: "Polish & Automation",
+    date: "Dec 30, 2025",
+    isCurrent: true,
     changes: [
       {
         type: "new",
-        title: "Mobile App (iOS & Android)",
-        description: "Reply to reviews and check analytics on the go.",
+        title: "Auto-Reply Rules Engine",
+        description:
+          "Configure automatic replies with delay-based posting to prevent rate limits.",
       },
       {
         type: "new",
-        title: "Competitor Rank Tracking",
-        description: "Monitor competitor rankings across local search grids.",
+        title: "Review Pattern Analysis",
+        description:
+          "AI identifies recurring themes, top issues, and strengths from your reviews.",
+      },
+      {
+        type: "new",
+        title: "Urgent Alerts System",
+        description:
+          "Get alerts for negative reviews and unreplied comments requiring attention.",
       },
       {
         type: "improved",
-        title: "White-label Agency Dashboard",
-        description: "Custom branding for agencies managing client locations.",
+        title: "Redesigned Location Cards",
+        description:
+          "Cleaner cards with cover image, logo, ratings, hours status, and quick action buttons.",
       },
       {
-        type: "new",
-        title: "Advanced Analytics & Reports",
-        description: "Detailed performance reports with PDF export and scheduled emails.",
+        type: "improved",
+        title: "Streamlined Navigation",
+        description:
+          "Reorganized sidebar with Owner Tools section for admin features.",
+      },
+      {
+        type: "improved",
+        title: "Unified List/Map View",
+        description:
+          "Replaced Split view with cleaner List/Map toggle for better usability.",
+      },
+      {
+        type: "improved",
+        title: "Chat History Sidebar",
+        description:
+          "Expandable chat history with new chat, deletion, and location filtering.",
+      },
+      {
+        type: "improved",
+        title: "Approval Dialog System",
+        description:
+          "Preview and edit AI-generated content before publishing to Google.",
+      },
+      {
+        type: "fix",
+        title: "Gemini Empty Message Error",
+        description:
+          "Fixed 400 errors by filtering empty messages before sending to AI.",
+      },
+      {
+        type: "fix",
+        title: "Business DNA Auto-Creation",
+        description:
+          "DNA and Knowledge Base now created for all locations automatically.",
       },
     ],
   },
+  // ============================================================================
+  // v0.9.7-beta - Content & Knowledge
+  // ============================================================================
+  {
+    version: "v0.9.7-beta",
+    codename: "Content & Knowledge",
+    date: "Dec 30, 2025",
+    changes: [
+      {
+        type: "new",
+        title: "Embedding Management",
+        description:
+          "Generate and manage vector embeddings for reviews and knowledge base entries.",
+      },
+      {
+        type: "new",
+        title: "Semantic Search Page",
+        description:
+          "Search reviews and knowledge base using AI-powered semantic understanding.",
+      },
+      {
+        type: "new",
+        title: "Semantic Review Search",
+        description:
+          "AI-powered search through reviews using vector embeddings and cosine similarity.",
+      },
+      {
+        type: "new",
+        title: "Media Library",
+        description:
+          "Dedicated page for managing photos, logos, and cover images per location.",
+      },
+      {
+        type: "new",
+        title: "Media Sync from Google",
+        description:
+          "Automatic synchronization of media assets from Google Business Profile.",
+      },
+      {
+        type: "new",
+        title: "Knowledge Base System",
+        description:
+          "FAQ-style Q&A entries with categories, usage tracking, and confidence scoring.",
+      },
+      {
+        type: "new",
+        title: "Enhanced Brand DNA",
+        description:
+          "Refund policy, booking policy, emergency contacts, discount rules, and restricted topics.",
+      },
+    ],
+  },
+  // ============================================================================
+  // v0.9.6-beta - Analytics & SEO
+  // ============================================================================
+  {
+    version: "v0.9.6-beta",
+    codename: "Analytics & SEO",
+    date: "Dec 29, 2025",
+    changes: [
+      {
+        type: "new",
+        title: "Analytics Dashboard",
+        description:
+          "Track AI Agent performance, response times, engagement levels, and optimization suggestions.",
+      },
+      {
+        type: "new",
+        title: "System Health Dashboard",
+        description:
+          "Monitor database, auth, AI services, Google API, and background job status in real-time.",
+      },
+      {
+        type: "new",
+        title: "Interaction Analytics Tracking",
+        description:
+          "Track tool executions, user approvals, knowledge base usage, and satisfaction scores.",
+      },
+      {
+        type: "new",
+        title: "Keyword Rank Tracker",
+        description:
+          "Track keyword rankings across locations with history, sparklines, and bulk refresh.",
+      },
+      {
+        type: "new",
+        title: "Per-Location Rank Tracking",
+        description:
+          "Add and track keywords for individual locations with ranking history.",
+      },
+    ],
+  },
+  // ============================================================================
+  // v0.9.5-beta - AI Agent Core
+  // ============================================================================
+  {
+    version: "v0.9.5-beta",
+    codename: "The AI Agent",
+    date: "Dec 29, 2025",
+    changes: [
+      {
+        type: "new",
+        title: "AI Agent with 11 Powerful Tools",
+        description:
+          "Full-featured AI assistant with tools for reviews, replies, posts, analytics, and business updates.",
+      },
+      {
+        type: "new",
+        title: "Auto-Generate Review Replies",
+        description:
+          "AI generates personalized replies using your Brand DNA voice and knowledge base.",
+      },
+      {
+        type: "new",
+        title: "Create Google Posts via AI",
+        description:
+          "Ask the AI to create promotional posts with call-to-action buttons.",
+      },
+      {
+        type: "new",
+        title: "AI Provider Fallback System",
+        description:
+          "Primary Gemini 2.0 Flash with automatic fallback to Claude Haiku on failures.",
+      },
+      {
+        type: "fix",
+        title: "Infinite Sync Loop",
+        description:
+          "Smart sync detection using timestamp comparison prevents unnecessary syncs.",
+      },
+      {
+        type: "fix",
+        title: "Token Expiry Handling",
+        description:
+          "Automatic detection of expired OAuth tokens with reconnect flow.",
+      },
+    ],
+  },
+  // ============================================================================
+  // v0.9.0-beta - The Sync Engine Overhaul
+  // ============================================================================
   {
     version: "v0.9.0-beta",
     codename: "The Sync Engine Overhaul",
-    date: "Dec 28, 2024",
-    isCurrent: true,
+    date: "Dec 28, 2025",
     changes: [
       {
         type: "new",
@@ -100,10 +283,13 @@ export const changelogData: ChangelogEntry[] = [
       },
     ],
   },
+  // ============================================================================
+  // v0.8.5 - AI Intelligence Layer
+  // ============================================================================
   {
     version: "v0.8.5",
     codename: "AI Intelligence Layer",
-    date: "Dec 20, 2024",
+    date: "Dec 20, 2025",
     changes: [
       {
         type: "new",
@@ -131,10 +317,13 @@ export const changelogData: ChangelogEntry[] = [
       },
     ],
   },
+  // ============================================================================
+  // v0.8.0 - Foundation
+  // ============================================================================
   {
     version: "v0.8.0",
     codename: "Foundation",
-    date: "Dec 10, 2024",
+    date: "Dec 10, 2025",
     changes: [
       {
         type: "new",
@@ -168,10 +357,13 @@ export const changelogData: ChangelogEntry[] = [
       },
     ],
   },
+  // ============================================================================
+  // v0.7.0 - The Dark Theme
+  // ============================================================================
   {
     version: "v0.7.0",
     codename: "The Dark Theme",
-    date: "Nov 28, 2024",
+    date: "Nov 28, 2025",
     changes: [
       {
         type: "new",
@@ -189,6 +381,210 @@ export const changelogData: ChangelogEntry[] = [
         type: "improved",
         title: "Mobile Responsive Layouts",
         description: "Complete mobile-first redesign with touch-optimized interactions.",
+      },
+    ],
+  },
+  // ============================================================================
+  // v0.6.0 - Location Management
+  // ============================================================================
+  {
+    version: "v0.6.0",
+    codename: "Location Management",
+    date: "Nov 20, 2025",
+    changes: [
+      {
+        type: "new",
+        title: "Location CRUD Operations",
+        description:
+          "Create, read, update, and delete business locations with full data persistence.",
+      },
+      {
+        type: "new",
+        title: "Location Details Page",
+        description:
+          "Dedicated page for each location with all business information and quick actions.",
+      },
+      {
+        type: "new",
+        title: "Basic Map Integration",
+        description:
+          "Interactive map view showing all business locations with markers.",
+      },
+      {
+        type: "new",
+        title: "Location Search & Filter",
+        description:
+          "Search locations by name and filter by status or category.",
+      },
+    ],
+  },
+  // ============================================================================
+  // v0.5.0 - Google API Integration
+  // ============================================================================
+  {
+    version: "v0.5.0",
+    codename: "Google Connection",
+    date: "Nov 12, 2025",
+    changes: [
+      {
+        type: "new",
+        title: "Google OAuth Setup",
+        description:
+          "OAuth 2.0 flow for connecting Google Business Profile accounts securely.",
+      },
+      {
+        type: "new",
+        title: "GBP API Integration",
+        description:
+          "Initial integration with Google Business Profile API for fetching location data.",
+      },
+      {
+        type: "new",
+        title: "Token Management",
+        description:
+          "Secure storage and automatic refresh of Google OAuth tokens.",
+      },
+      {
+        type: "new",
+        title: "Account Selector",
+        description:
+          "UI for selecting which Google account and business to connect.",
+      },
+    ],
+  },
+  // ============================================================================
+  // v0.4.0 - Core UI Components
+  // ============================================================================
+  {
+    version: "v0.4.0",
+    codename: "UI Foundation",
+    date: "Nov 5, 2025",
+    changes: [
+      {
+        type: "new",
+        title: "Dashboard Layout",
+        description:
+          "Main application layout with sidebar navigation and header.",
+      },
+      {
+        type: "new",
+        title: "Basic Navigation",
+        description:
+          "Sidebar with navigation links to all main sections of the app.",
+      },
+      {
+        type: "new",
+        title: "Loading States",
+        description:
+          "Skeleton loaders and spinners for async operations.",
+      },
+      {
+        type: "new",
+        title: "Toast Notifications",
+        description:
+          "Success, error, and info notifications using Sonner.",
+      },
+    ],
+  },
+  // ============================================================================
+  // v0.3.0 - Database Design
+  // ============================================================================
+  {
+    version: "v0.3.0",
+    codename: "Data Layer",
+    date: "Oct 28, 2025",
+    changes: [
+      {
+        type: "new",
+        title: "Drizzle ORM Setup",
+        description:
+          "Type-safe database operations with Drizzle ORM and PostgreSQL.",
+      },
+      {
+        type: "new",
+        title: "Database Schema",
+        description:
+          "Core tables for users, locations, reviews, and settings.",
+      },
+      {
+        type: "new",
+        title: "Row Level Security",
+        description:
+          "RLS policies ensuring users can only access their own data.",
+      },
+      {
+        type: "new",
+        title: "Database Migrations",
+        description:
+          "Automated migration system for schema changes.",
+      },
+    ],
+  },
+  // ============================================================================
+  // v0.2.0 - Authentication
+  // ============================================================================
+  {
+    version: "v0.2.0",
+    codename: "Auth System",
+    date: "Oct 20, 2025",
+    changes: [
+      {
+        type: "new",
+        title: "Supabase Auth Integration",
+        description:
+          "User authentication with email/password and OAuth providers.",
+      },
+      {
+        type: "new",
+        title: "Login & Signup Pages",
+        description:
+          "Clean authentication forms with validation and error handling.",
+      },
+      {
+        type: "new",
+        title: "Protected Routes",
+        description:
+          "Middleware to protect dashboard routes from unauthenticated access.",
+      },
+      {
+        type: "new",
+        title: "Session Management",
+        description:
+          "Automatic session refresh and logout functionality.",
+      },
+    ],
+  },
+  // ============================================================================
+  // v0.1.0 - Project Genesis
+  // ============================================================================
+  {
+    version: "v0.1.0",
+    codename: "Genesis",
+    date: "Oct 15, 2025",
+    changes: [
+      {
+        type: "new",
+        title: "Project Initialization",
+        description:
+          "Next.js 14 with App Router, TypeScript, and Tailwind CSS setup.",
+      },
+      {
+        type: "new",
+        title: "Development Environment",
+        description:
+          "ESLint, Prettier, and TypeScript strict mode configuration.",
+      },
+      {
+        type: "new",
+        title: "Project Structure",
+        description:
+          "Organized folder structure following Next.js best practices.",
+      },
+      {
+        type: "new",
+        title: "Git Repository",
+        description:
+          "Version control setup with conventional commit standards.",
       },
     ],
   },
