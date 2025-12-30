@@ -4,7 +4,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
-  LayoutDashboard,
   MapPin,
   MessageSquare,
   Settings,
@@ -15,6 +14,9 @@ import {
   Bot,
   TrendingUp,
   Activity,
+  BarChart3,
+  Search,
+  Database,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -44,11 +46,6 @@ const navItems: NavItem[] = [
     icon: Bot,
   },
   {
-    title: "Dashboard",
-    href: "/dashboard",
-    icon: LayoutDashboard,
-  },
-  {
     title: "Locations",
     href: "/dashboard/locations",
     icon: MapPin,
@@ -69,6 +66,11 @@ const navItems: NavItem[] = [
     icon: MessageSquare,
   },
   {
+    title: "Analytics",
+    href: "/dashboard/analytics",
+    icon: BarChart3,
+  },
+  {
     title: "SEO Rankings",
     href: "/dashboard/rank-tracker",
     icon: TrendingUp,
@@ -85,6 +87,16 @@ const ownerNavItems: NavItem[] = [
     title: "System Health",
     href: "/dashboard/owner/health",
     icon: Activity,
+  },
+  {
+    title: "AI Search",
+    href: "/dashboard/semantic-search",
+    icon: Search,
+  },
+  {
+    title: "Embeddings",
+    href: "/dashboard/admin/embeddings",
+    icon: Database,
   },
 ];
 

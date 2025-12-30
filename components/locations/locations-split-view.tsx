@@ -2,11 +2,11 @@
 
 import { useState, useMemo, useCallback } from "react";
 import { motion } from "framer-motion";
-import { Search, MapPin, List, Map as MapIcon, Star, MessageSquare, Phone, Globe, Clock, ChevronRight, Info, CheckCircle2, AlertCircle } from "lucide-react";
+import { Search, MapPin, List, Map as MapIcon, Star, MessageSquare, Phone, Globe, Clock, Info, CheckCircle2, AlertCircle, ImageIcon, Brain, TrendingUp, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { LocationCard, type LocationData, type ServiceArea } from "./location-card";
+import { type LocationData, type ServiceArea } from "./location-card";
 import { LocationsMap } from "./locations-map";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { calculateProfileStrength } from "@/lib/seo/profile-score";
@@ -294,11 +294,62 @@ function LocationDetailCard({ location }: { location: LocationData }) {
             </HoverCard>
           </div>
 
-          {/* Action Button */}
+          {/* Quick Action Buttons */}
           <div className="mt-4 pt-3 border-t border-white/5">
-            <div className="flex items-center justify-between text-primary text-sm font-medium group-hover:translate-x-1 transition-transform">
-              <span>Edit Business Info</span>
-              <ChevronRight className="h-4 w-4" />
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-zinc-500">Quick Actions</span>
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 rounded-lg bg-white/5 text-zinc-400 hover:bg-primary/20 hover:text-primary"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    window.location.href = `/dashboard/locations/${location.id}/media`;
+                  }}
+                  title="Media Library"
+                >
+                  <ImageIcon className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 rounded-lg bg-white/5 text-zinc-400 hover:bg-primary/20 hover:text-primary"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    window.location.href = `/dashboard/locations/${location.id}/settings/dna`;
+                  }}
+                  title="Brand DNA"
+                >
+                  <Brain className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 rounded-lg bg-white/5 text-zinc-400 hover:bg-primary/20 hover:text-primary"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    window.location.href = `/dashboard/locations/${location.id}/rank-tracker`;
+                  }}
+                  title="SEO Rank Tracker"
+                >
+                  <TrendingUp className="h-4 w-4" />
+                </Button>
+                {location.metadata?.mapsUri && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 rounded-lg bg-white/5 text-zinc-400 hover:bg-primary/20 hover:text-primary"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      window.open(location.metadata?.mapsUri!, '_blank');
+                    }}
+                    title="View on Google Maps"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -314,7 +365,7 @@ export function LocationsSplitView({
 }: LocationsSplitViewProps) {
   const [selectedLocationId, setSelectedLocationId] = useState<string | null>(null);
   const [hoveredLocationId, setHoveredLocationId] = useState<string | null>(null);
-  const [viewMode, setViewMode] = useState<"split" | "list" | "map">("split");
+  const [viewMode, setViewMode] = useState<"list" | "map">("list");
 
   const filteredLocations = useMemo(() => {
     if (!searchQuery.trim()) return locations;
@@ -339,12 +390,6 @@ export function LocationsSplitView({
     setHoveredLocationId(locationId);
   }, []);
 
-  const _showCards = viewMode === "split" || viewMode === "list";
-  const _showMap = viewMode === "split" || viewMode === "map";
-
-  // For split view, get the first location to show detailed card
-  const selectedLocation = filteredLocations.find(l => l.id === selectedLocationId) || filteredLocations[0];
-
   return (
     <div className="flex flex-col h-full">
       {/* Toolbar */}
@@ -364,28 +409,11 @@ export function LocationsSplitView({
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => setViewMode("split")}
-            className={cn(
-              "h-8 px-3 gap-1.5",
-              viewMode === "split" 
-                ? "bg-primary/20 text-primary" 
-                : "text-zinc-400 hover:text-white hover:bg-white/5"
-            )}
-          >
-            <div className="flex gap-0.5">
-              <List className="h-3.5 w-3.5" />
-              <MapIcon className="h-3.5 w-3.5" />
-            </div>
-            <span className="hidden sm:inline">Split</span>
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
             onClick={() => setViewMode("list")}
             className={cn(
               "h-8 px-3 gap-1.5",
-              viewMode === "list" 
-                ? "bg-primary/20 text-primary" 
+              viewMode === "list"
+                ? "bg-primary/20 text-primary"
                 : "text-zinc-400 hover:text-white hover:bg-white/5"
             )}
           >
@@ -398,8 +426,8 @@ export function LocationsSplitView({
             onClick={() => setViewMode("map")}
             className={cn(
               "h-8 px-3 gap-1.5",
-              viewMode === "map" 
-                ? "bg-primary/20 text-primary" 
+              viewMode === "map"
+                ? "bg-primary/20 text-primary"
                 : "text-zinc-400 hover:text-white hover:bg-white/5"
             )}
           >
@@ -411,18 +439,11 @@ export function LocationsSplitView({
 
       {/* Content */}
       <div className="flex-1 flex gap-4 overflow-hidden min-h-0">
-        {/* Split View - Detail Card */}
-        {viewMode === "split" && selectedLocation && (
-          <div className="w-[320px] flex-shrink-0">
-            <LocationDetailCard location={selectedLocation} />
-          </div>
-        )}
-
         {/* List View - Grid of Cards */}
         {viewMode === "list" && (
           <div className="flex-1 overflow-hidden">
             <ScrollArea className="h-full pr-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 pb-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pb-4">
                 {filteredLocations.length === 0 ? (
                   <div className="col-span-full flex flex-col items-center justify-center py-12 text-center">
                     <MapPin className="h-12 w-12 text-zinc-600 mb-4" />
@@ -439,7 +460,7 @@ export function LocationsSplitView({
                     </Button>
                   </div>
                 ) : (
-                  filteredLocations.map((location, index) => (
+                  filteredLocations.map((location) => (
                     <div
                       key={location.id}
                       id={`location-card-${location.id}`}
@@ -450,7 +471,7 @@ export function LocationsSplitView({
                         selectedLocationId === location.id && "ring-2 ring-primary ring-offset-2 ring-offset-zinc-950"
                       )}
                     >
-                      <LocationCard location={location} index={index} />
+                      <LocationDetailCard location={location} />
                     </div>
                   ))
                 )}
@@ -460,21 +481,16 @@ export function LocationsSplitView({
         )}
 
         {/* Map */}
-        <div 
-          className={cn(
-            "flex-1 min-w-0 transition-all duration-300",
-            (viewMode === "split" || viewMode === "map") && filteredLocations.length > 0 
-              ? "opacity-100" 
-              : "opacity-0 pointer-events-none absolute -left-[9999px]"
-          )}
-        >
-          <LocationsMap
-            locations={filteredLocations}
-            selectedLocationId={selectedLocationId || hoveredLocationId}
-            onLocationSelect={handleLocationSelect}
-            onLocationHover={handleLocationHover}
-          />
-        </div>
+        {viewMode === "map" && filteredLocations.length > 0 && (
+          <div className="flex-1 min-w-0">
+            <LocationsMap
+              locations={filteredLocations}
+              selectedLocationId={selectedLocationId || hoveredLocationId}
+              onLocationSelect={handleLocationSelect}
+              onLocationHover={handleLocationHover}
+            />
+          </div>
+        )}
       </div>
 
       {/* Footer */}

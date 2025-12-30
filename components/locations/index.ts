@@ -1,5 +1,4 @@
-export { LocationCard, type LocationData } from "./location-card";
-export { LocationsGrid } from "./locations-grid";
+export { type LocationData } from "./location-card";
 export { LocationsContainer } from "./locations-container";
 export { LocationsSplitView } from "./locations-split-view";
 export { LocationsMap } from "./locations-map";

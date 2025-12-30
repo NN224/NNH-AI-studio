@@ -183,11 +183,35 @@ async function loadChatHistory(
     .filter((msg) => msg.content.trim() !== ""); // Remove empty history
 }
 
+// Type for location with relations
+interface LocationWithRelations {
+  locationName: string;
+  primaryCategory: string | null;
+  description: string | null;
+  phone: string | null;
+  websiteUrl: string | null;
+  account?: { profileId: string } | null;
+  businessDna?: {
+    voiceTone: "formal" | "casual" | "friendly" | "witty" | "empathetic";
+    languageStyle: "modern" | "traditional" | "direct";
+    useEmojis: boolean;
+    signature: string | null;
+    businessType: string;
+    keyServices: string[];
+    contactPhone: string | null;
+    contactEmail: string | null;
+    refundPolicy: string | null;
+    bookingPolicy: string | null;
+    neverMention: string[];
+    allowDiscountOffers: boolean;
+    knowledgeBase: string | null;
+  } | null;
+}
+
 async function fetchLocationContext(
   locationId: string,
   userId: string
 ): Promise<LocationContext | null> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const locationData = await db.query.locations.findFirst({
     where: eq(locations.id, locationId),
     with: {
@@ -200,7 +224,7 @@ async function fetchLocationContext(
         },
       },
     },
-  }) as any;
+  }) as LocationWithRelations | undefined;
 
   if (!locationData || locationData?.account?.profileId !== userId) return null;
 
