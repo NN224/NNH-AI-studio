@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
-import { 
-  AlertCircle, 
-  MapPin, 
-  Star, 
-  MessageSquare, 
+import {
+  AlertCircle,
+  MapPin,
+  Star,
+  MessageSquare,
   AlertTriangle
 } from "lucide-react";
 import { toast } from "sonner";
@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { LocationsSplitView } from "./locations-split-view";
 import { EmptyLocationsState } from "./empty-state";
+import { disconnectGoogleAction } from "@/app/actions/auth";
 import type { LocationData } from "./location-card";
 import Link from "next/link";
 
@@ -59,6 +60,22 @@ export function LocationsContainer({
       toast.error(error);
     }
   }, [error, errorCode]);
+
+  // Handle disconnect - redirect to onboarding
+  const handleDisconnect = useCallback(async () => {
+    try {
+      await disconnectGoogleAction();
+      window.location.href = "/onboarding";
+    } catch (err) {
+      console.error("Failed to disconnect:", err);
+      toast.error("Failed to disconnect account");
+    }
+  }, []);
+
+  // Handle contact support
+  const handleContactSupport = useCallback(() => {
+    window.open("mailto:support@nnh.ai?subject=Google Business Profile Issue", "_blank");
+  }, []);
 
   // Calculate stats
   const stats = useMemo(() => calculateStats(initialLocations), [initialLocations]);
@@ -176,7 +193,11 @@ export function LocationsContainer({
             </Button>
           </motion.div>
         ) : initialLocations.length === 0 ? (
-          <EmptyLocationsState hasGoogleAccount={hasGoogleAccount} />
+          <EmptyLocationsState
+            hasGoogleAccount={hasGoogleAccount}
+            onDisconnect={handleDisconnect}
+            onContactSupport={handleContactSupport}
+          />
         ) : (
           <motion.div
             initial={{ opacity: 0, y: 10 }}

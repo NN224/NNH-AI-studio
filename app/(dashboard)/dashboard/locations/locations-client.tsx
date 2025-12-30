@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { RefreshCw, MapPin, Star, Search, Settings } from "lucide-react";
+import { RefreshCw, Star, Search } from "lucide-react";
 import { cva } from "class-variance-authority";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { EmptyLocationsState } from "@/components/locations/empty-state";
+import { disconnectGoogleAction } from "@/app/actions/auth";
 
 interface Address {
   addressLines?: string[] | null;
@@ -101,39 +103,28 @@ function formatAddress(address: Address | null): string {
   return parts.length > 0 ? parts.join(", ") : "—";
 }
 
-function EmptyState({ hasGoogleAccount }: { hasGoogleAccount: boolean }) {
-  if (!hasGoogleAccount) {
-    return (
-      <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-muted/10 p-12 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted">
-          <MapPin className="h-8 w-8 text-muted-foreground" />
-        </div>
-        <h3 className="mt-4 text-lg font-semibold">Connect Google Business</h3>
-        <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-          Connect your Google Business Profile to import and manage your locations.
-        </p>
-        <Button asChild className="mt-6 gap-2">
-          <a href="/dashboard/settings?tab=integrations">
-            <Settings className="h-4 w-4" />
-            Go to Settings
-          </a>
-        </Button>
-      </div>
-    );
-  }
+function LocationsEmptyState({ hasGoogleAccount }: { hasGoogleAccount: boolean }) {
+  const handleDisconnect = async () => {
+    try {
+      await disconnectGoogleAction();
+      window.location.href = "/onboarding";
+    } catch (error) {
+      console.error("Failed to disconnect:", error);
+      toast.error("Failed to disconnect account");
+    }
+  };
+
+  const handleContactSupport = () => {
+    window.open("mailto:support@nnh.ai?subject=Google Business Profile Issue", "_blank");
+  };
 
   return (
-    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-muted/10 p-12 text-center">
-      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-muted">
-        <MapPin className="h-8 w-8 text-muted-foreground" />
-      </div>
-      <h3 className="mt-4 text-lg font-semibold">No Locations Found</h3>
-      <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-        Your Google Business account is connected but no locations were found.
-      </p>
-      <p className="mt-1 text-xs text-muted-foreground">
-        Use the sync button in the header (top-right) to import locations from Google Business Profile.
-      </p>
+    <div className="flex items-center justify-center py-12">
+      <EmptyLocationsState
+        hasGoogleAccount={hasGoogleAccount}
+        onDisconnect={handleDisconnect}
+        onContactSupport={handleContactSupport}
+      />
     </div>
   );
 }
@@ -189,7 +180,7 @@ export function LocationsClient({
 
       {/* Content */}
       {initialLocations.length === 0 ? (
-        <EmptyState hasGoogleAccount={hasGoogleAccount} />
+        <LocationsEmptyState hasGoogleAccount={hasGoogleAccount} />
       ) : filteredLocations.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-muted/10 p-12 text-center">
           <Search className="h-8 w-8 text-muted-foreground" />

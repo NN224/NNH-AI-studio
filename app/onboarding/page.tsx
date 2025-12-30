@@ -5,8 +5,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import { ArrowRight, Shield, Zap, BarChart3, Loader2, Check, MapPin, Star, ImageIcon } from 'lucide-react';
 import { createClient as createBrowserSupabaseClient } from '@/lib/supabase/client';
-import { completeOnboardingAction, signInWithGoogleAction } from '@/app/actions/auth';
+import { completeOnboardingAction, signInWithGoogleAction, disconnectGoogleAction } from '@/app/actions/auth';
 import { triggerGlobalSync, checkSyncStatus } from '@/app/actions/sync-enhanced';
+import { EmptyLocationsState } from '@/components/locations/empty-state';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -30,6 +31,7 @@ export default function OnboardingPage() {
   const searchParams = useSearchParams();
   const [isConnecting, setIsConnecting] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
+  const [isEmpty, setIsEmpty] = useState(false);
   const [syncProgress, setSyncProgress] = useState<SyncProgress>({
     step: 'connecting',
     locationsCount: 0,
@@ -188,6 +190,25 @@ export default function OnboardingPage() {
         }
         lastReviewsCount = reviewsCount;
 
+        // Empty state detection: No locations found after sync completed
+        // Wait at least 10 attempts (20 seconds) before declaring empty to allow sync to complete
+        const syncFinishedEmpty = !isSyncing && locationsCount === 0 && attempts >= 10;
+
+        if (syncFinishedEmpty) {
+          log('', 'info');
+          log('┌─────────────────────────────────────────────────┐', 'divider');
+          log('│  ⚠️  No Business Profiles Found                 │', 'error');
+          log('└─────────────────────────────────────────────────┘', 'divider');
+          log('', 'info');
+          log('  No verified Google Business Profiles were found.', 'info');
+          log('  This may happen if:', 'info');
+          log('    • Your profile is not yet verified', 'info');
+          log('    • You used a different Google account', 'info');
+
+          setIsEmpty(true);
+          return;
+        }
+
         // Success condition
         const syncComplete = !isSyncing && locationsCount > 0 && (reviewsCount > 0 && stableCount >= 3);
         const timeoutWithData = attempts > 30 && locationsCount > 0;
@@ -290,6 +311,34 @@ export default function OnboardingPage() {
     checkStatus();
   }, [router, searchParams, startSyncProcess]);
 
+  // Handle disconnect and reconnect with different account
+  const handleDisconnect = async () => {
+    try {
+      await disconnectGoogleAction();
+
+      // Force full page refresh to clear all cached state and re-run server checks
+      // This ensures the dashboard layout re-evaluates the connection status
+      window.location.href = '/onboarding';
+    } catch (error) {
+      console.error('Failed to disconnect:', error);
+    }
+  };
+
+  // Handle contact support
+  const handleContactSupport = () => {
+    window.open('mailto:support@nnh.ai?subject=Google Business Profile Issue', '_blank');
+  };
+
+  // Handle continue to dashboard (skip empty state, complete onboarding)
+  const handleContinue = async () => {
+    try {
+      await completeOnboardingAction();
+      window.location.href = '/dashboard';
+    } catch (error) {
+      console.error('Failed to complete onboarding:', error);
+    }
+  };
+
   // Handle Google Connect
   const handleConnectGoogle = async () => {
     setIsConnecting(true);
@@ -377,9 +426,9 @@ export default function OnboardingPage() {
             )}
           </AnimatePresence>
 
-          {/* Sync Progress (show when connected) */}
+          {/* Sync Progress (show when connected and not empty) */}
           <AnimatePresence>
-            {isConnected && (
+            {isConnected && !isEmpty && (
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -487,14 +536,31 @@ export default function OnboardingPage() {
                     )}
                   </div>
                   <span className="font-medium text-sm">
-                    {syncProgress.step === 'complete' 
-                      ? 'All done! Launching dashboard...' 
+                    {syncProgress.step === 'complete'
+                      ? 'All done! Launching dashboard...'
                       : syncProgress.step === 'connecting'
                         ? 'Connected! Starting sync...'
                         : `Syncing ${syncProgress.step}...`
                     }
                   </span>
                 </div>
+              </motion.div>
+            )}
+
+            {/* Empty State - No Business Profiles Found */}
+            {isEmpty && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="mb-10"
+              >
+                <EmptyLocationsState
+                  hasGoogleAccount={true}
+                  onDisconnect={handleDisconnect}
+                  onContactSupport={handleContactSupport}
+                  onContinue={handleContinue}
+                  showContinueOption={true}
+                />
               </motion.div>
             )}
           </AnimatePresence>

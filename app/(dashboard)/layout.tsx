@@ -43,25 +43,30 @@ export default async function DashboardLayout({
   });
 
   const hasConnectedAccount = !!googleAccount && googleAccount.status === "connected";
+  const hasExpiredAccount = !!googleAccount && googleAccount.status === "expired";
 
-  // STRICT MODE: Always require a connected Google Business Profile
-  // No access to dashboard without an active connection
+  // STRICT MODE: Require both connected account AND completed onboarding
+  // This ensures users go through the sync flow before accessing dashboard
+
+  // Check 1: Token expired - needs to reconnect
+  if (hasExpiredAccount) {
+    redirect("/dashboard/settings?error=token_expired");
+  }
+
+  // Check 2: No connected account or disconnected
   if (!hasConnectedAccount) {
-    // Determine appropriate redirect based on onboarding status
     if (!profile.onboardingCompleted) {
       redirect("/onboarding");
     } else {
-      // User was onboarded before but connection is now missing/disconnected/expired
+      // User was onboarded before but connection is now missing/disconnected
       redirect("/dashboard/settings?error=google_disconnected");
     }
   }
 
-  // If onboarding not completed but has connected account, mark as completed
+  // Check 2: Has connected account but onboarding not completed
+  // Force users to complete the onboarding/sync flow first
   if (!profile.onboardingCompleted) {
-    await db
-      .update(profiles)
-      .set({ onboardingCompleted: true, updatedAt: new Date() })
-      .where(eq(profiles.id, user.id));
+    redirect("/onboarding?connected=1");
   }
 
   // Extract user info for the client component

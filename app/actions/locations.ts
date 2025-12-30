@@ -151,6 +151,8 @@ export const getOrSyncLocationsAction = createSafeAction(
           accessToken: googleAccounts.accessToken,
           refreshToken: googleAccounts.refreshToken,
           tokenExpiresAt: googleAccounts.tokenExpiresAt,
+          createdAt: googleAccounts.createdAt,
+          updatedAt: googleAccounts.updatedAt,
         })
         .from(googleAccounts)
         .where(eq(googleAccounts.profileId, user.id));
@@ -210,8 +212,47 @@ export const getOrSyncLocationsAction = createSafeAction(
       }
 
     // AUTO-SYNC: If no locations found, trigger background sync via Inngest
+    // Smart Sync Detection: Avoid infinite loop by checking if sync was actually attempted
     if (userLocations.length === 0 && connectedAccounts.length > 0) {
-      console.warn(`[Locations] Empty state detected. Triggering Inngest sync for ${connectedAccounts.length} accounts.`);
+      const SYNC_COOLDOWN_MS = 2 * 60 * 1000; // 2 minutes
+      const ACCOUNT_AGE_THRESHOLD_MS = 30 * 1000; // 30 seconds - if createdAt and updatedAt are within this, account is brand new
+      const now = Date.now();
+
+      // Determine if this is a brand new account (just connected via OAuth)
+      // Brand new = updatedAt is very close to createdAt (within 30 seconds)
+      // This means no sync has been attempted yet, just OAuth callback updated the record
+      const isNewAccount = connectedAccounts.some(acc => {
+        if (!acc.createdAt || !acc.updatedAt) return true; // Assume new if missing timestamps
+        const timeBetweenCreateAndUpdate = Math.abs(acc.updatedAt.getTime() - acc.createdAt.getTime());
+        return timeBetweenCreateAndUpdate < ACCOUNT_AGE_THRESHOLD_MS;
+      });
+
+      // Check if sync was attempted recently (updatedAt significantly different from createdAt AND within cooldown)
+      const syncAttemptedRecently = connectedAccounts.some(acc => {
+        if (!acc.createdAt || !acc.updatedAt) return false;
+        const timeBetweenCreateAndUpdate = Math.abs(acc.updatedAt.getTime() - acc.createdAt.getTime());
+        const timeSinceUpdate = now - acc.updatedAt.getTime();
+
+        // Sync was attempted if: account is not brand new AND was updated recently
+        const accountIsNotNew = timeBetweenCreateAndUpdate >= ACCOUNT_AGE_THRESHOLD_MS;
+        const updatedRecently = timeSinceUpdate < SYNC_COOLDOWN_MS;
+
+        return accountIsNotNew && updatedRecently;
+      });
+
+      // If sync was attempted recently and still no locations, this is truly empty
+      if (!isNewAccount && syncAttemptedRecently) {
+        console.info(`[Locations] Sync was attempted recently but no locations found. Returning empty state (no re-sync).`);
+
+        return {
+          locations: [],
+          hasGoogleAccount: true,
+          isSyncing: false,
+        };
+      }
+
+      // New account or no recent sync attempt - trigger background sync via Inngest
+      console.warn(`[Locations] ${isNewAccount ? 'New account' : 'No recent sync'} detected. Triggering Inngest sync for ${connectedAccounts.length} accounts.`);
 
       // Trigger sync for all connected accounts in background
       await Promise.all(connectedAccounts.map(acc =>

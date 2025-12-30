@@ -59,12 +59,13 @@ export function DashboardLayoutClient({
           <AppSidebar
             isCollapsed={false}
             onToggle={handleCloseSidebar}
+            userEmail={user.email}
           />
         )}
       </div>
 
       {/* Floating Sidebar - always visible on desktop */}
-      <FloatingSidebar onOpenSidebar={handleOpenSidebar} />
+      <FloatingSidebar onOpenSidebar={handleOpenSidebar} userEmail={user.email} />
 
       {/* Header */}
       <Header

@@ -7,6 +7,7 @@ import { getOAuth2Client } from "@/lib/google/auth";
 /**
  * Refresh access token if expired
  * Updates the token in the database automatically
+ * Marks account as expired if refresh fails
  */
 export async function refreshAccessToken(
   accountId: string,
@@ -19,6 +20,8 @@ export async function refreshAccessToken(
     const { credentials } = await oauth2Client.refreshAccessToken();
 
     if (!credentials.access_token) {
+      console.error(`[Auth] Token refresh returned no access token for account ${accountId}`);
+      await markAccountAsExpired(accountId, "No access token received from Google");
       return null;
     }
 
@@ -34,10 +37,41 @@ export async function refreshAccessToken(
       })
       .where(eq(googleAccounts.id, accountId));
 
+    console.info(`[Auth] Successfully refreshed token for account ${accountId}`);
     return credentials.access_token;
   } catch (error) {
-    console.error("Failed to refresh token:", error);
+    // Extract error details for better debugging
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    const errorDetails = JSON.stringify(error, null, 2);
+
+    console.error(`[Auth] Failed to refresh Google OAuth token for account ${accountId}:`, {
+      error: errorMessage,
+      details: errorDetails,
+    });
+
+    // Mark account as expired so user knows to reconnect
+    await markAccountAsExpired(accountId, errorMessage);
+
     return null;
+  }
+}
+
+/**
+ * Mark account as expired when token refresh fails
+ */
+async function markAccountAsExpired(accountId: string, reason: string): Promise<void> {
+  try {
+    await db
+      .update(googleAccounts)
+      .set({
+        status: "expired",
+        updatedAt: new Date(),
+      })
+      .where(eq(googleAccounts.id, accountId));
+
+    console.warn(`[Auth] Marked account ${accountId} as expired. Reason: ${reason}`);
+  } catch (dbError) {
+    console.error(`[Auth] Failed to mark account as expired:`, dbError);
   }
 }
 

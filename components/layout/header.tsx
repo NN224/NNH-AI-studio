@@ -370,7 +370,7 @@ export function Header({ user, onSignOut, sidebarCollapsed, onSidebarToggle }: H
                   Main navigation menu for accessing dashboard pages
                 </SheetDescription>
               </SheetHeader>
-              <MobileSidebarContent onNavigate={() => setMobileMenuOpen(false)} />
+              <MobileSidebarContent onNavigate={() => setMobileMenuOpen(false)} userEmail={user.email} />
             </SheetContent>
           </Sheet>
 

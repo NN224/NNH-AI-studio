@@ -14,6 +14,7 @@ import {
   Brain,
   Bot,
   TrendingUp,
+  Activity,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,8 @@ interface NavItem {
   href: string;
   icon: React.ComponentType<{ className?: string }>;
 }
+
+const OWNER_EMAIL = "info@nnh.ae";
 
 const navItems: NavItem[] = [
   {
@@ -77,6 +80,14 @@ const navItems: NavItem[] = [
   },
 ];
 
+const ownerNavItems: NavItem[] = [
+  {
+    title: "System Health",
+    href: "/dashboard/owner/health",
+    icon: Activity,
+  },
+];
+
 // ============================================================================
 // Full Sidebar (Desktop - Expanded)
 // ============================================================================
@@ -84,10 +95,12 @@ const navItems: NavItem[] = [
 interface AppSidebarProps {
   isCollapsed: boolean;
   onToggle: () => void;
+  userEmail?: string | null;
 }
 
-export function AppSidebar({ isCollapsed, onToggle }: AppSidebarProps) {
+export function AppSidebar({ isCollapsed, onToggle, userEmail }: AppSidebarProps) {
   const pathname = usePathname();
+  const isOwner = userEmail === OWNER_EMAIL;
 
   return (
     <>
@@ -164,6 +177,44 @@ export function AppSidebar({ isCollapsed, onToggle }: AppSidebarProps) {
                 </Link>
               );
             })}
+
+            {/* Owner Tools - Only visible to owner */}
+            {isOwner && (
+              <>
+                <div className={cn(
+                  "my-3 border-t border-border",
+                  isCollapsed ? "mx-2" : "mx-1"
+                )} />
+                {!isCollapsed && (
+                  <span className="px-3 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    Owner Tools
+                  </span>
+                )}
+                {ownerNavItems.map((item) => {
+                  const isActive = pathname.startsWith(item.href);
+
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={cn(
+                        "flex items-center rounded-lg text-sm font-medium transition-colors",
+                        isActive
+                          ? "bg-orange-500/20 text-orange-400"
+                          : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                        isCollapsed
+                          ? "justify-center px-2 py-2 w-full"
+                          : "gap-3 px-3 py-2"
+                      )}
+                      title={isCollapsed ? item.title : undefined}
+                    >
+                      <item.icon className="h-5 w-5 shrink-0" />
+                      {!isCollapsed && <span>{item.title}</span>}
+                    </Link>
+                  );
+                })}
+              </>
+            )}
           </nav>
 
           {/* Collapse Toggle */}
@@ -196,10 +247,12 @@ export function AppSidebar({ isCollapsed, onToggle }: AppSidebarProps) {
 
 interface FloatingSidebarProps {
   onOpenSidebar?: () => void;
+  userEmail?: string | null;
 }
 
-export function FloatingSidebar({ onOpenSidebar }: FloatingSidebarProps) {
+export function FloatingSidebar({ onOpenSidebar, userEmail }: FloatingSidebarProps) {
   const pathname = usePathname();
+  const isOwner = userEmail === OWNER_EMAIL;
 
   const isActive = (href: string) => {
     if (href === "/dashboard") {
@@ -237,6 +290,38 @@ export function FloatingSidebar({ onOpenSidebar }: FloatingSidebarProps) {
           );
         })}
 
+        {/* Owner Tools - Only visible to owner */}
+        {isOwner && (
+          <>
+            <div className="border-t border-zinc-800/50 my-1" />
+            {ownerNavItems.map((item) => {
+              const Icon = item.icon;
+              const active = isActive(item.href);
+
+              return (
+                <Tooltip key={item.href} delayDuration={0}>
+                  <TooltipTrigger asChild>
+                    <Link
+                      href={item.href}
+                      className={cn(
+                        "h-10 w-10 rounded-full grid place-items-center transition-all",
+                        active
+                          ? "bg-orange-500/20 text-orange-400 shadow-lg shadow-orange-500/25 border border-orange-500/50"
+                          : "text-zinc-400 hover:text-orange-400 hover:bg-orange-500/10"
+                      )}
+                    >
+                      <Icon className="h-5 w-5" />
+                    </Link>
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="ml-2">
+                    {item.title}
+                  </TooltipContent>
+                </Tooltip>
+              );
+            })}
+          </>
+        )}
+
         {/* زر السهم لفتح Sidebar الكبير */}
         {onOpenSidebar && (
           <div className="border-t border-zinc-800/50 pt-2 mt-1">
@@ -271,10 +356,12 @@ export function FloatingSidebar({ onOpenSidebar }: FloatingSidebarProps) {
 
 interface MobileSidebarContentProps {
   onNavigate?: () => void;
+  userEmail?: string | null;
 }
 
-export function MobileSidebarContent({ onNavigate }: MobileSidebarContentProps) {
+export function MobileSidebarContent({ onNavigate, userEmail }: MobileSidebarContentProps) {
   const pathname = usePathname();
+  const isOwner = userEmail === OWNER_EMAIL;
 
   return (
     <nav className="flex flex-col gap-1 pt-4">
@@ -300,6 +387,36 @@ export function MobileSidebarContent({ onNavigate }: MobileSidebarContentProps) 
           </Link>
         );
       })}
+
+      {/* Owner Tools - Only visible to owner */}
+      {isOwner && (
+        <>
+          <div className="my-3 mx-1 border-t border-border" />
+          <span className="px-3 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            Owner Tools
+          </span>
+          {ownerNavItems.map((item) => {
+            const isActive = pathname.startsWith(item.href);
+
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={onNavigate}
+                className={cn(
+                  "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                  isActive
+                    ? "bg-orange-500/20 text-orange-400"
+                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                )}
+              >
+                <item.icon className="h-5 w-5" />
+                <span>{item.title}</span>
+              </Link>
+            );
+          })}
+        </>
+      )}
     </nav>
   );
 }

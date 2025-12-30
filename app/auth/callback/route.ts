@@ -36,29 +36,22 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       );
     }
 
-    // Ensure onboarding flag is false for newly created users (idempotent)
+    // Always redirect to onboarding after Google OAuth to ensure sync flow runs
+    // This guarantees users see the sync progress and empty state handling
     const supabase = createClient();
     const {
       data: { user: authUser },
     } = await supabase.auth.getUser();
 
     if (authUser?.id) {
+      // Reset onboarding status to force the sync flow
       await db
         .update(profiles)
-        .set({ onboardingCompleted: false })
-        .where(and(eq(profiles.id, authUser.id), eq(profiles.onboardingCompleted, false)));
+        .set({ onboardingCompleted: false, updatedAt: new Date() })
+        .where(eq(profiles.id, authUser.id));
 
-      const profileRow = await db
-        .select({ onboardingCompleted: profiles.onboardingCompleted })
-        .from(profiles)
-        .where(eq(profiles.id, authUser.id))
-        .limit(1);
-
-      const needsOnboarding = profileRow[0]?.onboardingCompleted === false;
-
-      if (needsOnboarding) {
-        return NextResponse.redirect(`${baseUrl}/onboarding?connected=1`);
-      }
+      // Always go to onboarding after OAuth - let the sync flow determine next steps
+      return NextResponse.redirect(`${baseUrl}/onboarding?connected=1`);
     }
 
     // النجاح! توجيه لصفحة الإعدادات لرؤية العلامة الخضراء
