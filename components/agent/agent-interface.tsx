@@ -29,6 +29,29 @@ interface AgentInterfaceProps {
 }
 
 /**
+ * Helper to extract text content from a UIMessage
+ * Handles both 'parts' array and direct 'content' string
+ */
+function getMessageText(message: UIMessage): string {
+  // First try parts array
+  if (message.parts && Array.isArray(message.parts) && message.parts.length > 0) {
+    const textParts = message.parts
+      .filter((part) => part.type === "text" && "text" in part)
+      .map((part) => (part as { type: "text"; text: string }).text)
+      .join("");
+    if (textParts) return textParts;
+  }
+
+  // Fallback to content property (for older API or loaded messages)
+  const msgWithContent = message as unknown as { content?: string };
+  if (msgWithContent.content && typeof msgWithContent.content === "string") {
+    return msgWithContent.content;
+  }
+
+  return "";
+}
+
+/**
  * AI Co-Pilot Chat Interface Component
  *
  * Features:
@@ -72,14 +95,17 @@ export function AgentInterface({
     },
   });
 
+  const [initialMessagesLoaded, setInitialMessagesLoaded] = useState(false);
+
   const {
     messages,
     sendMessage,
+    setMessages,
     status,
   } = useChat({
     transport,
     onError: (error: Error) => {
-      console.error("Chat error:", error);
+      console.error("[Agent Chat] Error:", error);
       toast.error("Failed to send message. Please try again.");
     },
     onFinish: async () => {
@@ -102,6 +128,47 @@ export function AgentInterface({
       }
     },
   });
+
+  // Load existing chat messages when chatId is provided
+  useEffect(() => {
+    async function loadChatMessages() {
+      if (!chatId) {
+        setInitialMessagesLoaded(true);
+        return;
+      }
+
+      try {
+        const response = await fetch(`/api/chat?chatId=${chatId}`);
+        if (!response.ok) {
+          throw new Error("Failed to load chat");
+        }
+
+        const data = await response.json();
+        if (data.messages && data.messages.length > 0) {
+          // Convert DB messages to UIMessage format
+          const uiMessages: UIMessage[] = data.messages.map((msg: {
+            id: string;
+            role: string;
+            content: string;
+            createdAt: string;
+          }) => ({
+            id: msg.id,
+            role: msg.role as "user" | "assistant",
+            parts: [{ type: "text" as const, text: msg.content }],
+            createdAt: new Date(msg.createdAt),
+          }));
+          setMessages(uiMessages);
+        }
+      } catch (error) {
+        console.error("Failed to load chat messages:", error);
+        toast.error("Failed to load chat history");
+      } finally {
+        setInitialMessagesLoaded(true);
+      }
+    }
+
+    loadChatMessages();
+  }, [chatId, setMessages]);
 
   const isLoading = status === "streaming" || status === "submitted";
 
@@ -247,7 +314,16 @@ export function AgentInterface({
         className="flex-1 overflow-y-auto p-4 space-y-4"
         ref={scrollRef}
       >
-        {messages.length === 0 && !isLoading && (
+        {/* Loading state for existing chat */}
+        {!initialMessagesLoaded && chatId && (
+          <div className="flex items-center justify-center py-8">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            <span className="ml-2 text-sm text-muted-foreground">Loading chat...</span>
+          </div>
+        )}
+
+        {/* Empty state for new chat */}
+        {messages.length === 0 && !isLoading && initialMessagesLoaded && (
           <EmptyChatState onSuggestedPrompt={handleSuggestedPrompt} />
         )}
 
@@ -256,6 +332,15 @@ export function AgentInterface({
           if (message.role === "system") return null;
 
           const isUser = message.role === "user";
+          const messageText = getMessageText(message);
+
+          // Check if message has tool parts (for tool invocations display)
+          const hasToolParts = message.parts?.some(
+            (part) => part.type.startsWith("tool-") || part.type === "dynamic-tool"
+          );
+
+          // Skip empty messages unless they have tool parts
+          if (!messageText && !hasToolParts) return null;
 
           return (
             <div
@@ -279,7 +364,8 @@ export function AgentInterface({
                   isUser && "items-end"
                 )}
               >
-                {/* Message Content */}
+                {/* Message Content - Only render if there's text */}
+                {messageText && (
                 <div className="relative">
                   <Card
                     className={cn(
@@ -291,10 +377,7 @@ export function AgentInterface({
                   >
                     <CardContent className="p-0">
                       <div className="whitespace-pre-wrap text-sm">
-                        {message.parts
-                          .filter((part) => part.type === "text")
-                          .map((part) => (part.type === "text" ? part.text : ""))
-                          .join("")}
+                        {messageText}
                       </div>
                     </CardContent>
                   </Card>
@@ -310,11 +393,7 @@ export function AgentInterface({
                       size="icon"
                       className="h-7 w-7 hover:bg-muted"
                       onClick={() => {
-                        const text = message.parts
-                          .filter((part) => part.type === "text")
-                          .map((part) => (part.type === "text" ? part.text : ""))
-                          .join("");
-                        navigator.clipboard.writeText(text);
+                        navigator.clipboard.writeText(getMessageText(message));
                         toast.success("Copied to clipboard");
                       }}
                       title="Copy message"
@@ -394,11 +473,7 @@ export function AgentInterface({
                         size="icon"
                         className="h-7 w-7 hover:bg-muted"
                         onClick={() => {
-                          const text = message.parts
-                            .filter((part) => part.type === "text")
-                            .map((part) => (part.type === "text" ? part.text : ""))
-                            .join("");
-                          setInput(text);
+                          setInput(getMessageText(message));
                           toast.info("Message copied to input");
                         }}
                         title="Edit message"
@@ -408,14 +483,14 @@ export function AgentInterface({
                     )}
                   </div>
                 </div>
+                )}
 
                 {/* Tool Invocations - Generative UI */}
-                {message.parts
-                  .filter((part) => part.type.startsWith("tool-") || part.type === "dynamic-tool")
+                {message.parts?.filter((part) => part.type.startsWith("tool-") || part.type === "dynamic-tool")
                   .length > 0 && (
                     <div className="space-y-2 mt-2 w-full">
                         {message.parts
-                          .filter((part) => part.type.startsWith("tool-") || part.type === "dynamic-tool")
+                          ?.filter((part) => part.type.startsWith("tool-") || part.type === "dynamic-tool")
                           .map((toolPart) => {
                             const toolInvocation = toolPart.type === "dynamic-tool" ? toolPart : null;
                             if (!toolInvocation) return null;

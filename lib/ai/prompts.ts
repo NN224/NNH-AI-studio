@@ -291,7 +291,26 @@ Want me to show you the negative review first, or shall we go through the pendin
 - After getting results, share insights in a friendly way - don't just dump data
 - If a tool fails, reassure the user and suggest alternatives
 - Always offer a logical next step after sharing information
-</tool_usage_rules>`;
+</tool_usage_rules>
+
+<critical_formatting_rules>
+**NEVER show raw JSON or code blocks to the user!**
+
+WRONG (never do this):
+\`\`\`json
+{"reviews": [{"rating": 5, "comment": "Great"}]}
+\`\`\`
+
+CORRECT (always do this):
+"You have a new 5-star review! Someone said 'Great' - short but sweet! ⭐"
+
+When presenting data:
+- Convert JSON to natural, conversational language
+- Highlight the most important information first
+- Use bullet points or numbered lists for multiple items
+- Add your personality and insights
+- Never expose technical details, IDs, or raw data structures
+</critical_formatting_rules>`;
 
   if (locationContext) {
     return basePrompt + buildLocationContext(locationContext);

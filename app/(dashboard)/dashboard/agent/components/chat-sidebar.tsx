@@ -187,15 +187,22 @@ export function ChatSidebar({
                       const isEditing = editingId === chat.id;
 
                       return (
-                        <button
+                        <div
                           key={chat.id}
-                          onClick={() => !isEditing && onChatSelect(chat.id)}
-                          disabled={isDeleting}
+                          onClick={() => !isEditing && !isDeleting && onChatSelect(chat.id)}
+                          role="button"
+                          tabIndex={isDeleting ? -1 : 0}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" && !isEditing && !isDeleting) {
+                              onChatSelect(chat.id);
+                            }
+                          }}
                           className={cn(
-                            "w-full flex items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm transition-colors group relative",
+                            "w-full flex items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm transition-colors group relative cursor-pointer",
                             isActive
                               ? "bg-secondary shadow-sm"
-                              : "hover:bg-muted/50"
+                              : "hover:bg-muted/50",
+                            isDeleting && "opacity-50 cursor-not-allowed"
                           )}
                         >
                           <MessageSquare
@@ -240,7 +247,7 @@ export function ChatSidebar({
                           </div>
 
                           {/* Action Buttons (appear on hover) */}
-                          <div className="absolute right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <div className="absolute right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none group-hover:pointer-events-auto">
                             {isEditing ? (
                               <>
                                 <button
@@ -278,7 +285,7 @@ export function ChatSidebar({
                               </>
                             )}
                           </div>
-                        </button>
+                        </div>
                       );
                     })}
                   </div>

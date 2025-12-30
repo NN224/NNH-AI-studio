@@ -10,12 +10,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { AgentInterface } from "@/components/agent/agent-interface";
 import { Card, CardContent } from "@/components/ui/card";
 import { ChatSidebar } from "./components/chat-sidebar";
-import { Bot, Menu, MapPin, Plus, Trash2 } from "lucide-react";
+import { Bot, Menu, MapPin, Plus } from "lucide-react";
 
 interface Location {
   id: string;
@@ -128,18 +128,14 @@ export function AgentPageClient({
         <header className="h-14 border-b flex items-center justify-between px-4 sm:px-6 bg-background/80 backdrop-blur-sm sticky top-0 z-10">
           <div className="flex items-center gap-3">
             {/* Mobile Menu Button */}
-            <Sheet>
-              <SheetTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="md:hidden"
-                  onClick={() => setMobileMenuOpen(true)}
-                >
-                  <Menu className="h-5 w-5" />
-                </Button>
-              </SheetTrigger>
-            </Sheet>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="md:hidden"
+              onClick={() => setMobileMenuOpen(true)}
+            >
+              <Menu className="h-5 w-5" />
+            </Button>
 
             <div className="flex items-center gap-2">
               <Bot className="h-5 w-5 text-primary" />
@@ -172,17 +168,6 @@ export function AgentPageClient({
 
             {/* Divider */}
             <div className="hidden sm:block h-4 w-px bg-border" />
-
-            {/* Clear Chat Button */}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              onClick={handleNewChat}
-              title="Clear chat"
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
 
             {/* New Chat Button */}
             <Button
