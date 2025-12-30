@@ -1,5 +1,5 @@
 import { getLocationsAction } from "@/app/actions/locations";
-import { EmbeddingManagement } from "@/components/admin/embedding-management";
+import { EmbeddingManagementWithSelector } from "@/components/admin/embedding-management-with-selector";
 
 export default async function AdminEmbeddingsPage() {
   // Get user's locations
@@ -21,8 +21,10 @@ export default async function AdminEmbeddingsPage() {
     );
   }
 
-  // Use the first location for now (TODO: Add location selector)
-  const primaryLocation = locationsResult.data.locations[0];
+  const locations = locationsResult.data.locations.map(loc => ({
+    id: loc.id,
+    name: loc.locationName || "Unknown Location",
+  }));
 
   return (
     <div className="space-y-6">
@@ -33,7 +35,7 @@ export default async function AdminEmbeddingsPage() {
         </p>
       </div>
 
-      <EmbeddingManagement locationId={primaryLocation.id} />
+      <EmbeddingManagementWithSelector locations={locations} />
     </div>
   );
 }

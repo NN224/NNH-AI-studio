@@ -1,10 +1,6 @@
 "use client";
 
-// import {
-//   getSafeErrorMessage,
-//   logErrorInternal,
-// } from "@/lib/security/error-sanitizer";
-// import * as Sentry from "@sentry/nextjs";
+import * as Sentry from "@sentry/nextjs";
 import { useEffect } from "react";
 
 /**
@@ -22,22 +18,19 @@ export default function GlobalError({
 }) {
   useEffect(() => {
     // Log full error to Sentry (with all details for debugging)
-    // Sentry.captureException(error, {
-    //   tags: {
-    //     errorBoundary: "global",
-    //   },
-    //   extra: {
-    //     digest: error.digest,
-    //   },
-    // });
+    Sentry.captureException(error, {
+      tags: {
+        errorBoundary: "global",
+      },
+      extra: {
+        digest: error.digest,
+      },
+    });
 
-    // Log internally for server-side monitoring
-    // logErrorInternal(error, { boundary: "global", digest: error.digest });
     console.error("Global error:", error);
   }, [error]);
 
   // Get safe message (sanitized in production)
-  // const safeMessage = getSafeErrorMessage(error);
   const safeMessage = process.env.NODE_ENV === 'production'
     ? 'An unexpected error occurred. Please try again.'
     : error.message || 'An unexpected error occurred.';

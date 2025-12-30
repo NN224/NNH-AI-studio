@@ -1,9 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -42,32 +41,63 @@ interface EmbeddingStats {
   };
 }
 
+const defaultStats: EmbeddingStats = {
+  reviews: { total: 0, withEmbeddings: 0, withoutEmbeddings: 0 },
+  knowledgeBase: { total: 0, withEmbeddings: 0, withoutEmbeddings: 0 },
+  cache: { total: 0, expired: 0, active: 0 },
+};
+
 interface EmbeddingManagementProps {
   locationId: string;
 }
 
 export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
-  const [stats, setStats] = useState<EmbeddingStats | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [stats, setStats] = useState<EmbeddingStats>(defaultStats);
+  const [isLoading, setIsLoading] = useState(true);
   const [isGenerating, setIsGenerating] = useState<"reviews" | "knowledge-base" | null>(null);
   const [isCleaning, setIsCleaning] = useState(false);
 
-  const fetchStats = async () => {
+  const fetchStats = useCallback(async () => {
     setIsLoading(true);
     try {
       const result = await getEmbeddingStatsAction({ locationId });
       if (result.success && result.data) {
-        setStats(result.data as unknown as EmbeddingStats);
+        // Safely extract stats with defaults
+        const data = result.data as { 
+          reviews?: { total?: number; withEmbeddings?: number; withoutEmbeddings?: number };
+          knowledgeBase?: { total?: number; withEmbeddings?: number; withoutEmbeddings?: number };
+          cache?: { total?: number; expired?: number; active?: number };
+        };
+        
+        setStats({
+          reviews: {
+            total: data.reviews?.total ?? 0,
+            withEmbeddings: data.reviews?.withEmbeddings ?? 0,
+            withoutEmbeddings: data.reviews?.withoutEmbeddings ?? 0,
+          },
+          knowledgeBase: {
+            total: data.knowledgeBase?.total ?? 0,
+            withEmbeddings: data.knowledgeBase?.withEmbeddings ?? 0,
+            withoutEmbeddings: data.knowledgeBase?.withoutEmbeddings ?? 0,
+          },
+          cache: {
+            total: data.cache?.total ?? 0,
+            expired: data.cache?.expired ?? 0,
+            active: data.cache?.active ?? 0,
+          },
+        });
       } else {
         toast.error("Failed to fetch embedding statistics");
+        setStats(defaultStats);
       }
     } catch (error) {
       console.error("Error fetching stats:", error);
       toast.error("Failed to fetch embedding statistics");
+      setStats(defaultStats);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [locationId]);
 
   const generateEmbeddings = async (type: "reviews" | "knowledge-base") => {
     setIsGenerating(type);
@@ -85,7 +115,7 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
         toast.success("Embeddings generated successfully");
         await fetchStats(); // Refresh stats
       } else {
-        toast.error("Failed to generate embeddings");
+        toast.error(result.error || "Failed to generate embeddings");
       }
     } catch (error) {
       console.error("Error generating embeddings:", error);
@@ -114,8 +144,10 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
   };
 
   useEffect(() => {
-    fetchStats();
-  }, [locationId]);
+    if (locationId) {
+      fetchStats();
+    }
+  }, [locationId, fetchStats]);
 
   const getProgressPercentage = (withValue: number, total: number) => {
     return total > 0 ? Math.round((withValue / total) * 100) : 0;
@@ -129,11 +161,10 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
 
   const getStatusIcon = (percentage: number) => {
     if (percentage === 100) return <CheckCircle className="w-4 h-4" />;
-    if (percentage >= 50) return <AlertCircle className="w-4 h-4" />;
     return <AlertCircle className="w-4 h-4" />;
   };
 
-  if (isLoading || !stats) {
+  if (isLoading) {
     return (
       <Card>
         <CardContent className="pt-6">
@@ -146,12 +177,15 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
     );
   }
 
+  const reviewPercentage = getProgressPercentage(stats.reviews.withEmbeddings, stats.reviews.total);
+  const kbPercentage = getProgressPercentage(stats.knowledgeBase.withEmbeddings, stats.knowledgeBase.total);
+
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
           <h2 className="text-2xl font-bold">Embedding Management</h2>
-          <p className="text-gray-600">
+          <p className="text-muted-foreground">
             Manage vector embeddings for semantic search capabilities
           </p>
         </div>
@@ -187,7 +221,7 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
                 <span className="text-orange-600">{stats.reviews.withoutEmbeddings}</span>
               </div>
               <Progress
-                value={getProgressPercentage(stats.reviews.withEmbeddings, stats.reviews.total)}
+                value={reviewPercentage}
                 className="mt-2"
               />
             </div>
@@ -214,7 +248,7 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
                 <span className="text-orange-600">{stats.knowledgeBase.withoutEmbeddings}</span>
               </div>
               <Progress
-                value={getProgressPercentage(stats.knowledgeBase.withEmbeddings, stats.knowledgeBase.total)}
+                value={kbPercentage}
                 className="mt-2"
               />
             </div>
@@ -266,9 +300,9 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
                   <CardHeader className="pb-3">
                     <CardTitle className="text-base">Reviews</CardTitle>
                     <div className="flex items-center gap-2">
-                      {getStatusIcon(getProgressPercentage(stats.reviews.withEmbeddings, stats.reviews.total))}
-                      <span className={`text-sm ${getStatusColor(getProgressPercentage(stats.reviews.withEmbeddings, stats.reviews.total))}`}>
-                        {getProgressPercentage(stats.reviews.withEmbeddings, stats.reviews.total)}% Complete
+                      {getStatusIcon(reviewPercentage)}
+                      <span className={`text-sm ${getStatusColor(reviewPercentage)}`}>
+                        {reviewPercentage}% Complete
                       </span>
                     </div>
                   </CardHeader>
@@ -285,8 +319,11 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
                       )}
                       Generate Review Embeddings
                     </Button>
-                    {stats.reviews.withoutEmbeddings === 0 && (
-                      <p className="text-sm text-green-600 mt-2">All reviews have embeddings</p>
+                    {stats.reviews.withoutEmbeddings === 0 && stats.reviews.total > 0 && (
+                      <p className="text-sm text-green-600 mt-2">All reviews have embeddings ✓</p>
+                    )}
+                    {stats.reviews.total === 0 && (
+                      <p className="text-sm text-muted-foreground mt-2">No reviews found</p>
                     )}
                   </CardContent>
                 </Card>
@@ -295,9 +332,9 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
                   <CardHeader className="pb-3">
                     <CardTitle className="text-base">Knowledge Base</CardTitle>
                     <div className="flex items-center gap-2">
-                      {getStatusIcon(getProgressPercentage(stats.knowledgeBase.withEmbeddings, stats.knowledgeBase.total))}
-                      <span className={`text-sm ${getStatusColor(getProgressPercentage(stats.knowledgeBase.withEmbeddings, stats.knowledgeBase.total))}`}>
-                        {getProgressPercentage(stats.knowledgeBase.withEmbeddings, stats.knowledgeBase.total)}% Complete
+                      {getStatusIcon(kbPercentage)}
+                      <span className={`text-sm ${getStatusColor(kbPercentage)}`}>
+                        {kbPercentage}% Complete
                       </span>
                     </div>
                   </CardHeader>
@@ -314,8 +351,11 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
                       )}
                       Generate KB Embeddings
                     </Button>
-                    {stats.knowledgeBase.withoutEmbeddings === 0 && (
-                      <p className="text-sm text-green-600 mt-2">All entries have embeddings</p>
+                    {stats.knowledgeBase.withoutEmbeddings === 0 && stats.knowledgeBase.total > 0 && (
+                      <p className="text-sm text-green-600 mt-2">All entries have embeddings ✓</p>
+                    )}
+                    {stats.knowledgeBase.total === 0 && (
+                      <p className="text-sm text-muted-foreground mt-2">No knowledge base entries found</p>
                     )}
                   </CardContent>
                 </Card>
@@ -350,7 +390,7 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
                     </Button>
                   </div>
                   {stats.cache.expired === 0 && (
-                    <p className="text-sm text-green-600">No expired cache entries</p>
+                    <p className="text-sm text-green-600">No expired cache entries ✓</p>
                   )}
                 </CardContent>
               </Card>

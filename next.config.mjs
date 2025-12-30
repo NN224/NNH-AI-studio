@@ -1,4 +1,5 @@
 import createNextIntlPlugin from 'next-intl/plugin';
+import { withSentryConfig } from "@sentry/nextjs";
 
 // 1. إعداد إضافة تعدد اللغات (Internationalization)
 const withNextIntl = createNextIntlPlugin();
@@ -79,4 +80,31 @@ const nextConfig = {
 };
 
 // 3. تصدير الإعدادات مع دمج الإضافات (Plugins)
-export default withNextIntl(nextConfig);
+const configWithIntl = withNextIntl(nextConfig);
+
+// 4. Wrap with Sentry
+export default withSentryConfig(configWithIntl, {
+  // Sentry organization and project
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+
+  // Only upload source maps in production builds
+  silent: !process.env.CI,
+
+  // Upload source maps for better stack traces
+  widenClientFileUpload: true,
+
+  // Automatically tree-shake Sentry logger statements
+  disableLogger: true,
+
+  // Hide source maps from users
+  hideSourceMaps: true,
+
+  // Tunnel Sentry events through your server (optional - bypasses ad blockers)
+  // tunnelRoute: "/monitoring",
+
+  // Automatically annotate React components (shows component names in breadcrumbs)
+  reactComponentAnnotation: {
+    enabled: true,
+  },
+});

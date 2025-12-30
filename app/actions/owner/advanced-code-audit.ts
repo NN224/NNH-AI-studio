@@ -1,0 +1,1198 @@
+"use server";
+
+import { z } from "zod";
+import { createSafeAction } from "@/lib/safe-action";
+import { promises as fs } from "fs";
+import path from "path";
+
+const OWNER_EMAIL = "info@nnh.ae";
+
+// ============================================================================
+// Types
+// ============================================================================
+
+export interface CodeIssue {
+  id: string;
+  category: 
+    | "security" 
+    | "error-handling" 
+    | "performance" 
+    | "best-practices"
+    | "ai-mistakes"
+    | "typescript"
+    | "react"
+    | "api"
+    | "database"
+    | "accessibility"
+    | "frontend"
+    | "backend";
+  severity: "critical" | "high" | "medium" | "low";
+  title: string;
+  description: string;
+  file: string;
+  line: number;
+  code?: string;
+  fix?: string;
+}
+
+export interface AdvancedCodeAuditResult {
+  status: "ok" | "warning" | "error" | "critical";
+  score: number;
+  issues: CodeIssue[];
+  summary: {
+    critical: number;
+    high: number;
+    medium: number;
+    low: number;
+    total: number;
+    filesScanned: number;
+    linesScanned: number;
+  };
+  checkedAt: string;
+}
+
+// ============================================================================
+// File Scanner
+// ============================================================================
+
+async function getAllFiles(dir: string, extensions: string[]): Promise<string[]> {
+  const files: string[] = [];
+  
+  const ignoreDirs = [
+    "node_modules",
+    ".next",
+    ".git",
+    "dist",
+    "build",
+    ".turbo",
+    "coverage",
+    ".vercel",
+  ];
+
+  async function scan(currentDir: string) {
+    try {
+      const entries = await fs.readdir(currentDir, { withFileTypes: true });
+      
+      for (const entry of entries) {
+        const fullPath = path.join(currentDir, entry.name);
+        
+        if (entry.isDirectory()) {
+          if (!ignoreDirs.includes(entry.name) && !entry.name.startsWith(".")) {
+            await scan(fullPath);
+          }
+        } else if (entry.isFile()) {
+          const ext = path.extname(entry.name);
+          if (extensions.includes(ext)) {
+            files.push(fullPath);
+          }
+        }
+      }
+    } catch {
+      // Skip directories we can't read
+    }
+  }
+
+  await scan(dir);
+  return files;
+}
+
+// ============================================================================
+// Pattern Detectors
+// ============================================================================
+
+interface PatternMatch {
+  line: number;
+  content: string;
+  match: string;
+}
+
+function findPatterns(content: string, patterns: RegExp[]): PatternMatch[] {
+  const lines = content.split("\n");
+  const matches: PatternMatch[] = [];
+
+  lines.forEach((line, index) => {
+    for (const pattern of patterns) {
+      const match = line.match(pattern);
+      if (match) {
+        matches.push({
+          line: index + 1,
+          content: line.trim(),
+          match: match[0],
+        });
+      }
+    }
+  });
+
+  return matches;
+}
+
+// ============================================================================
+// Security Checks
+// ============================================================================
+
+function checkHardcodedSecrets(content: string, file: string): CodeIssue[] {
+  const issues: CodeIssue[] = [];
+  
+  const secretPatterns = [
+    // API Keys
+    /(?:api[_-]?key|apikey)\s*[:=]\s*["'][a-zA-Z0-9_\-]{20,}["']/gi,
+    // AWS
+    /AKIA[0-9A-Z]{16}/g,
+    // Stripe
+    /sk_live_[a-zA-Z0-9]{24,}/g,
+    /pk_live_[a-zA-Z0-9]{24,}/g,
+    // Google
+    /AIza[0-9A-Za-z_-]{35}/g,
+    // JWT Secrets
+    /(?:jwt[_-]?secret|secret[_-]?key)\s*[:=]\s*["'][^"']{10,}["']/gi,
+    // Database URLs with passwords
+    /(?:postgres|mysql|mongodb):\/\/[^:]+:[^@]+@/gi,
+    // Private Keys
+    /-----BEGIN (?:RSA |EC )?PRIVATE KEY-----/g,
+    // Hardcoded passwords
+    /(?:password|passwd|pwd)\s*[:=]\s*["'][^"']{4,}["']/gi,
+  ];
+
+  const matches = findPatterns(content, secretPatterns);
+  
+  for (const match of matches) {
+    if (match.content.includes("process.env") || match.content.includes("import.meta.env")) {
+      continue;
+    }
+    if (match.content.trim().startsWith("//") || match.content.trim().startsWith("*")) {
+      continue;
+    }
+    
+    issues.push({
+      id: `secret-${file}-${match.line}`,
+      category: "security",
+      severity: "critical",
+      title: "🔐 Hardcoded Secret Detected",
+      description: "API key, password, or secret found in source code. This is a security risk!",
+      file,
+      line: match.line,
+      code: match.content.substring(0, 80) + "...",
+      fix: "Move to environment variables (.env.local)",
+    });
+  }
+
+  return issues;
+}
+
+function checkDangerousPatterns(content: string, file: string): CodeIssue[] {
+  const issues: CodeIssue[] = [];
+
+  const dangerousPatterns = [
+    { pattern: /eval\s*\(/g, title: "eval() Usage", desc: "eval() can execute arbitrary code - XSS risk" },
+    { pattern: /dangerouslySetInnerHTML/g, title: "dangerouslySetInnerHTML", desc: "Can lead to XSS attacks if not sanitized" },
+    { pattern: /innerHTML\s*=/g, title: "innerHTML Assignment", desc: "Direct innerHTML can lead to XSS" },
+    { pattern: /document\.write/g, title: "document.write", desc: "Deprecated and can cause security issues" },
+    { pattern: /new\s+Function\s*\(/g, title: "new Function()", desc: "Similar to eval(), can execute arbitrary code" },
+    { pattern: /\.exec\s*\(\s*req\./g, title: "Unvalidated exec()", desc: "Command injection risk" },
+  ];
+
+  for (const { pattern, title, desc } of dangerousPatterns) {
+    const matches = findPatterns(content, [pattern]);
+    for (const match of matches) {
+      if (match.content.trim().startsWith("//")) continue;
+      
+      issues.push({
+        id: `danger-${file}-${match.line}`,
+        category: "security",
+        severity: "critical",
+        title: `⚠️ ${title}`,
+        description: desc,
+        file,
+        line: match.line,
+        code: match.content,
+        fix: "Use safer alternatives or sanitize input",
+      });
+    }
+  }
+
+  return issues;
+}
+
+function checkSQLInjection(content: string, file: string): CodeIssue[] {
+  const issues: CodeIssue[] = [];
+
+  const sqlPatterns = [
+    /\$\{.*\}.*(?:SELECT|INSERT|UPDATE|DELETE|WHERE)/gi,
+    /`.*\$\{.*\}.*(?:SELECT|INSERT|UPDATE|DELETE|WHERE)/gi,
+    /["'].*\+.*(?:SELECT|INSERT|UPDATE|DELETE|WHERE)/gi,
+  ];
+
+  const matches = findPatterns(content, sqlPatterns);
+  
+  for (const match of matches) {
+    if (match.content.trim().startsWith("//")) continue;
+    if (match.content.includes("sql`") || match.content.includes("sql.raw")) {
+      continue;
+    }
+    
+    issues.push({
+      id: `sql-${file}-${match.line}`,
+      category: "security",
+      severity: "critical",
+      title: "💉 Potential SQL Injection",
+      description: "String concatenation in SQL query detected",
+      file,
+      line: match.line,
+      code: match.content,
+      fix: "Use parameterized queries (Drizzle ORM sql``)",
+    });
+  }
+
+  return issues;
+}
+
+// ============================================================================
+// Sensitive Data Exposure
+// ============================================================================
+
+function checkSensitiveDataExposure(content: string, file: string): CodeIssue[] {
+  const issues: CodeIssue[] = [];
+
+  // Check for sensitive data in responses
+  const sensitivePatterns = [
+    { pattern: /password\s*:/gi, field: "password" },
+    { pattern: /accessToken\s*:/gi, field: "accessToken" },
+    { pattern: /refreshToken\s*:/gi, field: "refreshToken" },
+    { pattern: /secret\s*:/gi, field: "secret" },
+    { pattern: /privateKey\s*:/gi, field: "privateKey" },
+    { pattern: /creditCard\s*:/gi, field: "creditCard" },
+    { pattern: /ssn\s*:/gi, field: "ssn" },
+  ];
+
+  // Only check API routes and actions
+  if (file.includes("/api/") || file.includes("/actions/")) {
+    for (const { pattern, field } of sensitivePatterns) {
+      const matches = findPatterns(content, [pattern]);
+      for (const match of matches) {
+        if (match.content.trim().startsWith("//")) continue;
+        // Check if it's in a return or response
+        if (match.content.includes("return") || match.content.includes("json(") || match.content.includes("Response")) {
+          issues.push({
+            id: `sensitive-${file}-${match.line}`,
+            category: "security",
+            severity: "critical",
+            title: `🔓 Sensitive Data in Response: ${field}`,
+            description: `${field} might be exposed in API response`,
+            file,
+            line: match.line,
+            code: match.content,
+            fix: "Exclude sensitive fields from API responses",
+          });
+        }
+      }
+    }
+  }
+
+  // Check for logging sensitive data
+  const logPatterns = findPatterns(content, [
+    /console\.(log|info|debug)\s*\([^)]*(?:password|token|secret|key|auth)[^)]*\)/gi,
+  ]);
+  for (const match of logPatterns) {
+    issues.push({
+      id: `log-sensitive-${file}-${match.line}`,
+      category: "security",
+      severity: "high",
+      title: "📋 Logging Sensitive Data",
+      description: "Sensitive data might be logged - security risk!",
+      file,
+      line: match.line,
+      code: match.content,
+      fix: "Remove sensitive data from logs",
+    });
+  }
+
+  return issues;
+}
+
+// ============================================================================
+// Error Handling Checks
+// ============================================================================
+
+function checkMissingErrorHandling(content: string, file: string): CodeIssue[] {
+  const issues: CodeIssue[] = [];
+  const lines = content.split("\n");
+
+  let inAsyncFunction = false;
+  let asyncStartLine = 0;
+  let hasTryCatch = false;
+  let braceCount = 0;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    
+    if (line.includes("async") && (line.includes("function") || line.includes("=>"))) {
+      inAsyncFunction = true;
+      asyncStartLine = i + 1;
+      hasTryCatch = false;
+      braceCount = 0;
+    }
+
+    if (inAsyncFunction) {
+      braceCount += (line.match(/\{/g) || []).length;
+      braceCount -= (line.match(/\}/g) || []).length;
+      
+      if (line.includes("try")) {
+        hasTryCatch = true;
+      }
+
+      if (braceCount <= 0 && asyncStartLine !== i + 1) {
+        if (!hasTryCatch && content.substring(
+          content.indexOf(lines[asyncStartLine - 1]),
+          content.indexOf(lines[i])
+        ).includes("await")) {
+          issues.push({
+            id: `no-try-${file}-${asyncStartLine}`,
+            category: "error-handling",
+            severity: "high",
+            title: "🚫 Async Function Without Try-Catch",
+            description: "Async function with await but no error handling",
+            file,
+            line: asyncStartLine,
+            fix: "Wrap await calls in try-catch block",
+          });
+        }
+        inAsyncFunction = false;
+      }
+    }
+  }
+
+  // Empty catch blocks
+  const emptyCatch = findPatterns(content, [/catch\s*\([^)]*\)\s*\{\s*\}/g]);
+  for (const match of emptyCatch) {
+    issues.push({
+      id: `empty-catch-${file}-${match.line}`,
+      category: "error-handling",
+      severity: "high",
+      title: "🕳️ Empty Catch Block",
+      description: "Errors are being silently swallowed",
+      file,
+      line: match.line,
+      code: match.content,
+      fix: "Handle the error or at least log it",
+    });
+  }
+
+  return issues;
+}
+
+// ============================================================================
+// AI Common Mistakes
+// ============================================================================
+
+function checkAIMistakes(content: string, file: string): CodeIssue[] {
+  const issues: CodeIssue[] = [];
+
+  // Console.log left in code
+  const consoleLogs = findPatterns(content, [/console\.(log|debug|info)\s*\(/g]);
+  for (const match of consoleLogs) {
+    if (match.content.trim().startsWith("//")) continue;
+    
+    issues.push({
+      id: `console-${file}-${match.line}`,
+      category: "ai-mistakes",
+      severity: "medium",
+      title: "📝 Console.log in Code",
+      description: "Debug statement left in code - should be removed for production",
+      file,
+      line: match.line,
+      code: match.content,
+      fix: "Remove console.log or use proper logging service",
+    });
+  }
+
+  // TODO/FIXME comments
+  const todoPatterns = findPatterns(content, [/\/\/\s*(TODO|FIXME|HACK|XXX|BUG):/gi]);
+  for (const match of todoPatterns) {
+    issues.push({
+      id: `todo-${file}-${match.line}`,
+      category: "ai-mistakes",
+      severity: "low",
+      title: "📌 TODO/FIXME Comment",
+      description: "Unfinished work marked in code",
+      file,
+      line: match.line,
+      code: match.content,
+      fix: "Complete the TODO or create a ticket",
+    });
+  }
+
+  // Commented out code blocks
+  const commentedCode = findPatterns(content, [
+    /\/\/\s*(const|let|var|function|import|export|return|if|for|while)\s+/g,
+  ]);
+  for (const match of commentedCode) {
+    issues.push({
+      id: `commented-${file}-${match.line}`,
+      category: "ai-mistakes",
+      severity: "low",
+      title: "💬 Commented Out Code",
+      description: "Dead code left as comments - clutters codebase",
+      file,
+      line: match.line,
+      code: match.content.substring(0, 60),
+      fix: "Remove commented code (use git for history)",
+    });
+  }
+
+  // Hardcoded strings that look like config
+  const hardcodedConfig = findPatterns(content, [
+    /(?:url|endpoint|host)\s*[:=]\s*["']https?:\/\/(?!localhost)[^"']+["']/gi,
+  ]);
+  for (const match of hardcodedConfig) {
+    if (match.content.includes("process.env")) continue;
+    if (match.content.trim().startsWith("//")) continue;
+    
+    issues.push({
+      id: `hardcoded-${file}-${match.line}`,
+      category: "ai-mistakes",
+      severity: "medium",
+      title: "🔧 Hardcoded Configuration",
+      description: "URL or config should be in environment variables",
+      file,
+      line: match.line,
+      code: match.content,
+      fix: "Move to .env file",
+    });
+  }
+
+  // any type usage
+  const anyTypes = findPatterns(content, [/:\s*any\b/g, /<any>/g, /as\s+any/g]);
+  for (const match of anyTypes) {
+    if (match.content.trim().startsWith("//")) continue;
+    
+    issues.push({
+      id: `any-${file}-${match.line}`,
+      category: "typescript",
+      severity: "medium",
+      title: "🎭 TypeScript 'any' Type",
+      description: "Using 'any' defeats TypeScript's purpose",
+      file,
+      line: match.line,
+      code: match.content,
+      fix: "Define proper types",
+    });
+  }
+
+  // @ts-ignore without explanation
+  const tsIgnore = findPatterns(content, [/@ts-ignore(?!\s+\S)/g, /@ts-nocheck/g]);
+  for (const match of tsIgnore) {
+    issues.push({
+      id: `ts-ignore-${file}-${match.line}`,
+      category: "typescript",
+      severity: "high",
+      title: "🙈 @ts-ignore Without Reason",
+      description: "TypeScript errors are being suppressed",
+      file,
+      line: match.line,
+      code: match.content,
+      fix: "Fix the type error or add explanation",
+    });
+  }
+
+  return issues;
+}
+
+// ============================================================================
+// React Specific Checks (Frontend)
+// ============================================================================
+
+function checkReactIssues(content: string, file: string): CodeIssue[] {
+  const issues: CodeIssue[] = [];
+
+  if (!file.endsWith(".tsx") && !file.endsWith(".jsx")) {
+    return issues;
+  }
+
+  // useEffect without cleanup for timers/listeners
+  const lines = content.split("\n");
+  let inUseEffect = false;
+  let effectStartLine = 0;
+  let hasTimer = false;
+  let hasCleanup = false;
+  let braceCount = 0;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    
+    if (line.includes("useEffect")) {
+      inUseEffect = true;
+      effectStartLine = i + 1;
+      hasTimer = false;
+      hasCleanup = false;
+      braceCount = 0;
+    }
+
+    if (inUseEffect) {
+      braceCount += (line.match(/\{/g) || []).length;
+      braceCount -= (line.match(/\}/g) || []).length;
+      
+      if (line.includes("setInterval") || line.includes("setTimeout") || 
+          line.includes("addEventListener") || line.includes("subscribe")) {
+        hasTimer = true;
+      }
+      if (line.includes("return") && line.includes("=>")) {
+        hasCleanup = true;
+      }
+      if (line.includes("clearInterval") || line.includes("clearTimeout") ||
+          line.includes("removeEventListener") || line.includes("unsubscribe")) {
+        hasCleanup = true;
+      }
+
+      if (braceCount <= 0 && effectStartLine !== i + 1) {
+        if (hasTimer && !hasCleanup) {
+          issues.push({
+            id: `effect-cleanup-${file}-${effectStartLine}`,
+            category: "react",
+            severity: "high",
+            title: "🧹 useEffect Missing Cleanup",
+            description: "useEffect with timer/listener but no cleanup - memory leak!",
+            file,
+            line: effectStartLine,
+            fix: "Return cleanup function from useEffect",
+          });
+        }
+        inUseEffect = false;
+      }
+    }
+  }
+
+  // Missing key prop in map
+  const mapNoKey = findPatterns(content, [/\.map\s*\([^)]+\)\s*=>\s*[(<]/g]);
+  for (const match of mapNoKey) {
+    const nextLines = lines.slice(match.line - 1, match.line + 3).join(" ");
+    if (!nextLines.includes("key=") && !nextLines.includes("key:")) {
+      issues.push({
+        id: `no-key-${file}-${match.line}`,
+        category: "react",
+        severity: "medium",
+        title: "🔑 Missing Key Prop in Map",
+        description: "Array items should have unique keys for React reconciliation",
+        file,
+        line: match.line,
+        fix: "Add key prop to mapped elements",
+      });
+    }
+  }
+
+  // Direct state mutation
+  const stateMutation = findPatterns(content, [
+    /(?:state|data|items|list)\s*\.\s*(?:push|pop|shift|unshift|splice|sort|reverse)\s*\(/g,
+  ]);
+  for (const match of stateMutation) {
+    issues.push({
+      id: `mutation-${file}-${match.line}`,
+      category: "react",
+      severity: "high",
+      title: "🔄 Direct State Mutation",
+      description: "Mutating state directly won't trigger re-render",
+      file,
+      line: match.line,
+      code: match.content,
+      fix: "Use setState with new array/object spread",
+    });
+  }
+
+  // Missing Error Boundary (check for components without error boundary)
+  if (file.includes("/app/") && file.includes("page.tsx")) {
+    if (!content.includes("ErrorBoundary") && !content.includes("error.tsx")) {
+      issues.push({
+        id: `no-error-boundary-${file}`,
+        category: "react",
+        severity: "medium",
+        title: "🛡️ Page Without Error Boundary",
+        description: "Page might crash without proper error handling",
+        file,
+        line: 1,
+        fix: "Add error.tsx file or ErrorBoundary component",
+      });
+    }
+  }
+
+  // Missing loading state
+  if (content.includes("useState") && content.includes("fetch")) {
+    if (!content.includes("loading") && !content.includes("isLoading") && !content.includes("isPending")) {
+      issues.push({
+        id: `no-loading-${file}`,
+        category: "frontend",
+        severity: "medium",
+        title: "⏳ Missing Loading State",
+        description: "Component fetches data but has no loading indicator",
+        file,
+        line: 1,
+        fix: "Add loading state for better UX",
+      });
+    }
+  }
+
+  return issues;
+}
+
+// ============================================================================
+// Accessibility Checks
+// ============================================================================
+
+function checkAccessibility(content: string, file: string): CodeIssue[] {
+  const issues: CodeIssue[] = [];
+
+  if (!file.endsWith(".tsx") && !file.endsWith(".jsx")) {
+    return issues;
+  }
+
+  // Images without alt
+  const imgNoAlt = findPatterns(content, [/<img[^>]*(?!alt=)[^>]*>/gi, /<Image[^>]*(?!alt=)[^>]*\/>/gi]);
+  for (const match of imgNoAlt) {
+    if (!match.content.includes("alt=")) {
+      issues.push({
+        id: `no-alt-${file}-${match.line}`,
+        category: "accessibility",
+        severity: "high",
+        title: "🖼️ Image Without Alt Text",
+        description: "Images must have alt text for screen readers",
+        file,
+        line: match.line,
+        code: match.content.substring(0, 50),
+        fix: "Add alt='description' attribute",
+      });
+    }
+  }
+
+  // Buttons without accessible name
+  const buttonNoLabel = findPatterns(content, [/<button[^>]*>[^<]*<\/button>/gi, /<Button[^>]*>[^<]*<\/Button>/gi]);
+  for (const match of buttonNoLabel) {
+    // Check if button has icon only without aria-label
+    if (match.content.includes("Icon") || match.content.includes("icon")) {
+      if (!match.content.includes("aria-label") && !match.content.includes("title=")) {
+        issues.push({
+          id: `no-aria-${file}-${match.line}`,
+          category: "accessibility",
+          severity: "medium",
+          title: "🔘 Button Without Accessible Name",
+          description: "Icon-only buttons need aria-label for screen readers",
+          file,
+          line: match.line,
+          code: match.content.substring(0, 50),
+          fix: "Add aria-label='description'",
+        });
+      }
+    }
+  }
+
+  // Links without href
+  const linkNoHref = findPatterns(content, [/<a(?![^>]*href)[^>]*>/gi]);
+  for (const match of linkNoHref) {
+    issues.push({
+      id: `no-href-${file}-${match.line}`,
+      category: "accessibility",
+      severity: "medium",
+      title: "🔗 Link Without href",
+      description: "Links should have href attribute",
+      file,
+      line: match.line,
+      code: match.content,
+      fix: "Add href or use button instead",
+    });
+  }
+
+  // Missing form labels
+  const inputNoLabel = findPatterns(content, [/<input[^>]*(?!aria-label)[^>]*>/gi]);
+  for (const match of inputNoLabel) {
+    if (!match.content.includes("aria-label") && !match.content.includes("id=")) {
+      // Check if there's a label nearby
+      const lines = content.split("\n");
+      const prevLine = lines[match.line - 2] || "";
+      const nextLine = lines[match.line] || "";
+      if (!prevLine.includes("<label") && !nextLine.includes("<label") && !prevLine.includes("<Label") && !nextLine.includes("<Label")) {
+        issues.push({
+          id: `no-label-${file}-${match.line}`,
+          category: "accessibility",
+          severity: "medium",
+          title: "📝 Input Without Label",
+          description: "Form inputs should have associated labels",
+          file,
+          line: match.line,
+          code: match.content.substring(0, 50),
+          fix: "Add <label> or aria-label",
+        });
+      }
+    }
+  }
+
+  // Color contrast (hardcoded light colors on white)
+  const lowContrast = findPatterns(content, [
+    /(?:text|color).*(?:#(?:eee|ddd|ccc|fff|fafafa)|gray-[123]00|slate-[123]00)/gi,
+  ]);
+  for (const match of lowContrast) {
+    issues.push({
+      id: `low-contrast-${file}-${match.line}`,
+      category: "accessibility",
+      severity: "low",
+      title: "🎨 Potential Low Contrast",
+      description: "Light colors might have poor contrast",
+      file,
+      line: match.line,
+      code: match.content,
+      fix: "Check color contrast ratio (min 4.5:1)",
+    });
+  }
+
+  return issues;
+}
+
+// ============================================================================
+// API Route Checks (Backend)
+// ============================================================================
+
+function checkAPIRoutes(content: string, file: string): CodeIssue[] {
+  const issues: CodeIssue[] = [];
+
+  if (!file.includes("/api/") && !file.includes("route.ts") && !file.includes("route.js")) {
+    return issues;
+  }
+
+  // Missing authentication check
+  if (!content.includes("getUser") && 
+      !content.includes("auth") && 
+      !content.includes("session") &&
+      !content.includes("OWNER_EMAIL") &&
+      !content.includes("verifyToken")) {
+    
+    if (!content.toLowerCase().includes("public") && !file.includes("public") && !file.includes("webhook")) {
+      issues.push({
+        id: `no-auth-${file}`,
+        category: "api",
+        severity: "critical",
+        title: "🔓 API Route Without Authentication",
+        description: "API route has no authentication check - anyone can access!",
+        file,
+        line: 1,
+        fix: "Add authentication check at the start",
+      });
+    }
+  }
+
+  // Missing rate limiting
+  if (!content.includes("rateLimit") && !content.includes("rate-limit") && !content.includes("rateLimiter")) {
+    issues.push({
+      id: `no-rate-limit-${file}`,
+      category: "api",
+      severity: "medium",
+      title: "⏱️ No Rate Limiting",
+      description: "API route has no rate limiting - vulnerable to abuse",
+      file,
+      line: 1,
+      fix: "Add rate limiting middleware",
+    });
+  }
+
+  // Missing input validation
+  if ((content.includes("req.body") || content.includes("request.json") || content.includes("await request")) &&
+      !content.includes("zod") && 
+      !content.includes("validate") &&
+      !content.includes("schema") &&
+      !content.includes("parse")) {
+    issues.push({
+      id: `no-validation-${file}`,
+      category: "api",
+      severity: "high",
+      title: "📝 Missing Input Validation",
+      description: "API accepts input without validation - security risk!",
+      file,
+      line: 1,
+      fix: "Use Zod for input validation",
+    });
+  }
+
+  // Missing CORS headers check
+  if (content.includes("OPTIONS") && !content.includes("Access-Control")) {
+    issues.push({
+      id: `cors-${file}`,
+      category: "api",
+      severity: "medium",
+      title: "🌐 CORS Not Configured",
+      description: "API handles OPTIONS but no CORS headers",
+      file,
+      line: 1,
+      fix: "Add proper CORS headers",
+    });
+  }
+
+  // Timeout missing for external calls
+  if ((content.includes("fetch(") || content.includes("axios")) && !content.includes("timeout") && !content.includes("AbortController")) {
+    issues.push({
+      id: `no-timeout-${file}`,
+      category: "backend",
+      severity: "medium",
+      title: "⏰ No Timeout on External Calls",
+      description: "External API calls without timeout can hang forever",
+      file,
+      line: 1,
+      fix: "Add AbortController with timeout",
+    });
+  }
+
+  return issues;
+}
+
+// ============================================================================
+// Database Checks
+// ============================================================================
+
+function checkDatabaseQueries(content: string, file: string): CodeIssue[] {
+  const issues: CodeIssue[] = [];
+
+  const lines = content.split("\n");
+  let inLoop = false;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    
+    if (line.includes("for ") || line.includes("forEach") || line.includes(".map(")) {
+      inLoop = true;
+    }
+    
+    if (inLoop && line.includes("await") && 
+        (line.includes("db.") || line.includes("select") || line.includes("insert") || line.includes("update"))) {
+      issues.push({
+        id: `n-plus-1-${file}-${i + 1}`,
+        category: "database",
+        severity: "high",
+        title: "🔁 Potential N+1 Query",
+        description: "Database query inside loop - performance issue!",
+        file,
+        line: i + 1,
+        code: line.trim(),
+        fix: "Batch queries or use JOIN",
+      });
+    }
+    
+    if (inLoop && line.includes("}") && !line.includes("{")) {
+      inLoop = false;
+    }
+  }
+
+  // DELETE without WHERE
+  const unsafeDelete = findPatterns(content, [/\.delete\s*\(\s*[^)]*\)/g]);
+  for (const match of unsafeDelete) {
+    const lineContent = content.split("\n")[match.line - 1] || "";
+    const nextLine = content.split("\n")[match.line] || "";
+    if (!lineContent.includes(".where") && !nextLine.includes(".where")) {
+      issues.push({
+        id: `unsafe-delete-${file}-${match.line}`,
+        category: "database",
+        severity: "critical",
+        title: "💀 DELETE Without WHERE",
+        description: "Delete operation without where clause - could delete all data!",
+        file,
+        line: match.line,
+        code: match.content,
+        fix: "Add .where() clause",
+      });
+    }
+  }
+
+  // UPDATE without WHERE
+  const unsafeUpdate = findPatterns(content, [/\.update\s*\(\s*[^)]*\)/g]);
+  for (const match of unsafeUpdate) {
+    const lineContent = content.split("\n")[match.line - 1] || "";
+    const nextLine = content.split("\n")[match.line] || "";
+    if (!lineContent.includes(".where") && !nextLine.includes(".where")) {
+      issues.push({
+        id: `unsafe-update-${file}-${match.line}`,
+        category: "database",
+        severity: "critical",
+        title: "⚠️ UPDATE Without WHERE",
+        description: "Update operation without where clause - could update all records!",
+        file,
+        line: match.line,
+        code: match.content,
+        fix: "Add .where() clause",
+      });
+    }
+  }
+
+  // Missing pagination (select all without limit)
+  const selectAll = findPatterns(content, [/\.select\s*\([^)]*\)\s*\.from/g]);
+  for (const match of selectAll) {
+    const fullLine = content.split("\n").slice(match.line - 1, match.line + 2).join(" ");
+    if (!fullLine.includes(".limit") && !fullLine.includes(".take") && !fullLine.includes("LIMIT")) {
+      issues.push({
+        id: `no-pagination-${file}-${match.line}`,
+        category: "database",
+        severity: "medium",
+        title: "📄 Query Without Pagination",
+        description: "SELECT without LIMIT can return too much data",
+        file,
+        line: match.line,
+        code: match.content,
+        fix: "Add .limit() for pagination",
+      });
+    }
+  }
+
+  return issues;
+}
+
+// ============================================================================
+// Performance Checks
+// ============================================================================
+
+function checkPerformance(content: string, file: string): CodeIssue[] {
+  const issues: CodeIssue[] = [];
+
+  // Large bundle imports
+  const largeImports = findPatterns(content, [
+    /import\s+(?:\*\s+as\s+\w+|{\s*[\w\s,]+\s*})\s+from\s+['"](?:lodash|moment|@mui\/material|antd)['"]/g,
+  ]);
+  for (const match of largeImports) {
+    issues.push({
+      id: `large-import-${file}-${match.line}`,
+      category: "performance",
+      severity: "medium",
+      title: "📦 Large Bundle Import",
+      description: "Importing entire library increases bundle size",
+      file,
+      line: match.line,
+      code: match.content,
+      fix: "Use specific imports (e.g., lodash/debounce)",
+    });
+  }
+
+  // Inline function in JSX (re-creates on every render)
+  if (file.endsWith(".tsx") || file.endsWith(".jsx")) {
+    const inlineFunctions = findPatterns(content, [
+      /onClick=\{\s*\(\)\s*=>/g,
+      /onChange=\{\s*\([^)]*\)\s*=>/g,
+      /onSubmit=\{\s*\([^)]*\)\s*=>/g,
+    ]);
+    for (const match of inlineFunctions) {
+      // Skip if it's a simple one-liner
+      if (!match.content.includes("{")) continue;
+      
+      issues.push({
+        id: `inline-func-${file}-${match.line}`,
+        category: "performance",
+        severity: "low",
+        title: "🔄 Inline Function in JSX",
+        description: "Function re-created on every render - consider useCallback",
+        file,
+        line: match.line,
+        code: match.content.substring(0, 40),
+        fix: "Extract to useCallback or define outside",
+      });
+    }
+  }
+
+  // Missing Suspense for lazy loading
+  if (content.includes("lazy(") && !content.includes("Suspense")) {
+    issues.push({
+      id: `no-suspense-${file}`,
+      category: "performance",
+      severity: "high",
+      title: "⏳ Lazy Without Suspense",
+      description: "React.lazy() requires Suspense boundary",
+      file,
+      line: 1,
+      fix: "Wrap lazy component with Suspense",
+    });
+  }
+
+  // Missing image optimization
+  if (file.endsWith(".tsx") || file.endsWith(".jsx")) {
+    const rawImages = findPatterns(content, [/<img\s+/gi]);
+    for (const match of rawImages) {
+      if (!match.content.includes("next/image")) {
+        issues.push({
+          id: `raw-img-${file}-${match.line}`,
+          category: "performance",
+          severity: "low",
+          title: "🖼️ Unoptimized Image",
+          description: "Using raw <img> instead of next/image",
+          file,
+          line: match.line,
+          code: match.content,
+          fix: "Use next/image for optimization",
+        });
+      }
+    }
+  }
+
+  return issues;
+}
+
+// ============================================================================
+// Forms Validation Check
+// ============================================================================
+
+function checkFormsValidation(content: string, file: string): CodeIssue[] {
+  const issues: CodeIssue[] = [];
+
+  if (!file.endsWith(".tsx") && !file.endsWith(".jsx")) {
+    return issues;
+  }
+
+  // Form without validation
+  const formPatterns = findPatterns(content, [/<form[^>]*onSubmit/gi, /handleSubmit/g]);
+  for (const match of formPatterns) {
+    // Check if file has any validation
+    if (!content.includes("zod") && 
+        !content.includes("yup") && 
+        !content.includes("validate") &&
+        !content.includes("required") &&
+        !content.includes("react-hook-form")) {
+      issues.push({
+        id: `form-no-validation-${file}-${match.line}`,
+        category: "frontend",
+        severity: "high",
+        title: "📋 Form Without Validation",
+        description: "Form submits without client-side validation",
+        file,
+        line: match.line,
+        fix: "Add validation with react-hook-form + zod",
+      });
+      break; // Only report once per file
+    }
+  }
+
+  // Missing confirmation for destructive actions
+  const destructivePatterns = findPatterns(content, [
+    /onClick[^}]*delete/gi,
+    /onClick[^}]*remove/gi,
+    /handleDelete/g,
+    /handleRemove/g,
+  ]);
+  for (const match of destructivePatterns) {
+    const nearbyContent = content.split("\n").slice(
+      Math.max(0, match.line - 5),
+      match.line + 5
+    ).join("\n");
+    
+    if (!nearbyContent.includes("confirm") && 
+        !nearbyContent.includes("Dialog") && 
+        !nearbyContent.includes("Modal") &&
+        !nearbyContent.includes("AlertDialog")) {
+      issues.push({
+        id: `no-confirm-${file}-${match.line}`,
+        category: "frontend",
+        severity: "medium",
+        title: "⚠️ Destructive Action Without Confirmation",
+        description: "Delete/remove action without user confirmation",
+        file,
+        line: match.line,
+        code: match.content.substring(0, 40),
+        fix: "Add confirmation dialog before destructive action",
+      });
+    }
+  }
+
+  return issues;
+}
+
+// ============================================================================
+// Main Action
+// ============================================================================
+
+const advancedCodeAuditSchema = z.object({
+  scanPath: z.string().optional(),
+});
+
+export const advancedCodeAuditAction = createSafeAction(
+  advancedCodeAuditSchema,
+  async (input, ctx): Promise<AdvancedCodeAuditResult> => {
+    const { user } = ctx;
+
+    if (user.email !== OWNER_EMAIL) {
+      throw new Error("Unauthorized: Owner access required");
+    }
+
+    const projectRoot = process.cwd();
+    const scanPath = input.scanPath || projectRoot;
+    
+    const allIssues: CodeIssue[] = [];
+    let totalLines = 0;
+
+    const files = await getAllFiles(scanPath, [".ts", ".tsx", ".js", ".jsx"]);
+
+    for (const file of files) {
+      try {
+        const content = await fs.readFile(file, "utf-8");
+        const relativePath = path.relative(projectRoot, file);
+        const lineCount = content.split("\n").length;
+        totalLines += lineCount;
+
+        // Run all checks
+        allIssues.push(...checkHardcodedSecrets(content, relativePath));
+        allIssues.push(...checkDangerousPatterns(content, relativePath));
+        allIssues.push(...checkSQLInjection(content, relativePath));
+        allIssues.push(...checkSensitiveDataExposure(content, relativePath));
+        allIssues.push(...checkMissingErrorHandling(content, relativePath));
+        allIssues.push(...checkAIMistakes(content, relativePath));
+        allIssues.push(...checkReactIssues(content, relativePath));
+        allIssues.push(...checkAccessibility(content, relativePath));
+        allIssues.push(...checkAPIRoutes(content, relativePath));
+        allIssues.push(...checkDatabaseQueries(content, relativePath));
+        allIssues.push(...checkPerformance(content, relativePath));
+        allIssues.push(...checkFormsValidation(content, relativePath));
+
+        // Large file check
+        if (lineCount > 500) {
+          allIssues.push({
+            id: `large-file-${relativePath}`,
+            category: "best-practices",
+            severity: "medium",
+            title: "📄 Large File",
+            description: `File has ${lineCount} lines - consider splitting`,
+            file: relativePath,
+            line: 1,
+            fix: "Split into smaller modules",
+          });
+        }
+
+      } catch {
+        // Skip files we can't read
+      }
+    }
+
+    // Calculate summary
+    const summary = {
+      critical: allIssues.filter(i => i.severity === "critical").length,
+      high: allIssues.filter(i => i.severity === "high").length,
+      medium: allIssues.filter(i => i.severity === "medium").length,
+      low: allIssues.filter(i => i.severity === "low").length,
+      total: allIssues.length,
+      filesScanned: files.length,
+      linesScanned: totalLines,
+    };
+
+    // Calculate score
+    let score = 100;
+    score -= summary.critical * 15;
+    score -= summary.high * 8;
+    score -= summary.medium * 3;
+    score -= summary.low * 1;
+    score = Math.max(0, Math.min(100, score));
+
+    const status: AdvancedCodeAuditResult["status"] =
+      summary.critical > 0 ? "critical" :
+      summary.high > 0 ? "error" :
+      summary.medium > 0 ? "warning" : "ok";
+
+    // Sort by severity
+    allIssues.sort((a, b) => {
+      const severityOrder = { critical: 0, high: 1, medium: 2, low: 3 };
+      return severityOrder[a.severity] - severityOrder[b.severity];
+    });
+
+    return {
+      status,
+      score,
+      issues: allIssues,
+      summary,
+      checkedAt: new Date().toISOString(),
+    };
+  }
+);
