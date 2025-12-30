@@ -396,10 +396,19 @@ export const syncLocations = inngest.createFunction(
 
                 locationId = inserted[0].id;
                 logger.info(`Inserted new location ${googleLocationId} with ID ${locationId}`);
+              }
 
-                // ✅ AUTO-CREATE BUSINESS DNA for new location
+              // ✅ Check & Create Business DNA (For BOTH new and existing locations)
+              // This fixes the issue where existing locations wouldn't get DNA
+              const existingDna = await db
+                .select({ id: businessDna.id })
+                .from(businessDna)
+                .where(eq(businessDna.locationId, locationId))
+                .limit(1);
+
+              if (existingDna.length === 0) {
                 try {
-                  logger.info(`Auto-creating Business DNA for location ${locationId}`);
+                  logger.info(`Creating missing Business DNA for location ${locationId}`);
 
                   // Create smart defaults from Google data
                   const googleLocationData: GoogleLocation = {
@@ -459,6 +468,8 @@ export const syncLocations = inngest.createFunction(
                   logger.error(`Failed to auto-create Business DNA for location ${locationId}: ${dnaError}`);
                   // Don't fail the entire sync if DNA creation fails
                 }
+              } else {
+                logger.info(`Business DNA already exists for location ${locationId}, skipping creation`);
               }
 
               allLocations.push({

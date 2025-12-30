@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Plus, Edit2, Trash2, Save, X, BookOpen, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,14 +38,13 @@ interface KnowledgeEntry {
 interface KnowledgeBaseManagerProps {
   dnaId: string;
   entries: KnowledgeEntry[];
-  onUpdate: () => void;
 }
 
 export function KnowledgeBaseManager({
   dnaId,
   entries,
-  onUpdate,
 }: KnowledgeBaseManagerProps) {
+  const router = useRouter();
   const { toast } = useToast();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<KnowledgeEntry | null>(null);
@@ -88,7 +88,7 @@ export function KnowledgeBaseManager({
         });
         setIsAddDialogOpen(false);
         resetForm();
-        onUpdate();
+        router.refresh();
       } else {
         toast({
           title: "Error",
@@ -132,7 +132,7 @@ export function KnowledgeBaseManager({
           description: result.data?.message || "Entry updated successfully",
         });
         resetForm();
-        onUpdate();
+        router.refresh();
       } else {
         toast({
           title: "Error",
@@ -165,7 +165,7 @@ export function KnowledgeBaseManager({
           title: "Success",
           description: result.data?.message || "Entry deleted successfully",
         });
-        onUpdate();
+        router.refresh();
       } else {
         toast({
           title: "Error",

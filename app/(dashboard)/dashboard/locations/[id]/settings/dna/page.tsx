@@ -88,9 +88,6 @@ export default async function BrandDNAPage({ params }: BrandDNAPageProps) {
             <KnowledgeBaseManager
               dnaId={dnaRecord.id}
               entries={knowledgeBaseEntries}
-              onUpdate={() => {
-                // Will be handled by revalidatePath in actions
-              }}
             />
           </div>
         )}

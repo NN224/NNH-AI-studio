@@ -779,6 +779,17 @@ export const knowledgeBaseRelations = relations(knowledgeBase, ({ one }) => ({
   }),
 }));
 
+// Business DNA Relations
+export const businessDnaRelations = relations(businessDna, ({ one, many }) => ({
+  location: one(locations, {
+    fields: [businessDna.locationId],
+    references: [locations.id],
+  }),
+  knowledgeBase: many(knowledgeBase),
+  versions: many(dnaVersions),
+  metrics: many(dnaPerformanceMetrics),
+}));
+
 // Semantic Search Cache Table
 export const semanticSearchCache = pgTable(
   "semantic_search_cache",
