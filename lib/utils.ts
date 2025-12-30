@@ -1,5 +1,6 @@
 import { type ClassValue, clsx } from "clsx"
 import { twMerge } from "tailwind-merge"
+import DOMPurify from "dompurify"
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -7,7 +8,9 @@ export function cn(...inputs: ClassValue[]) {
 
 /**
  * Sanitize and validate URLs to prevent XSS attacks
- * Only allows http:, https:, and mailto: protocols
+ * Uses DOMPurify for sanitization + custom protocol whitelist
+ * Only allows http:, https:, mailto:, and tel: protocols
+ * Blocks javascript:, data:, vbscript:, and other dangerous schemes
  * Returns null for invalid/malicious URLs
  */
 export function sanitizeUrl(url: string | null | undefined): string | null {
@@ -16,36 +19,69 @@ export function sanitizeUrl(url: string | null | undefined): string | null {
   const trimmedUrl = url.trim();
   if (!trimmedUrl) return null;
   
-  // Allowed protocols
+  // Use DOMPurify to sanitize the URL first
+  const purifiedUrl = typeof window !== 'undefined' 
+    ? DOMPurify.sanitize(trimmedUrl, { ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|tel):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i })
+    : trimmedUrl;
+  
+  if (!purifiedUrl) return null;
+  
+  // Blocked protocols - check FIRST before any parsing
+  const dangerousProtocols = [
+    'javascript:',
+    'data:',
+    'vbscript:',
+    'file:',
+    'blob:',
+  ];
+  
+  const lowerUrl = purifiedUrl.toLowerCase();
+  
+  // Block dangerous protocols immediately
+  for (const protocol of dangerousProtocols) {
+    if (lowerUrl.startsWith(protocol)) {
+      console.warn(`[Security] Blocked dangerous URL protocol: ${protocol}`);
+      return null;
+    }
+  }
+  
+  // Block protocol-relative URLs that could be exploited
+  if (purifiedUrl.startsWith('//')) {
+    console.warn('[Security] Blocked protocol-relative URL');
+    return null;
+  }
+  
+  // Allowed protocols whitelist
   const allowedProtocols = ['http:', 'https:', 'mailto:', 'tel:'];
   
   try {
-    const parsed = new URL(trimmedUrl);
+    const parsed = new URL(purifiedUrl);
     
-    // Check protocol
-    if (!allowedProtocols.includes(parsed.protocol)) {
-      console.warn(`[Security] Blocked URL with unsafe protocol: ${parsed.protocol}`);
-      return null;
-    }
-    
-    // Block javascript: and data: URLs (extra safety)
-    if (parsed.protocol === 'javascript:' || parsed.protocol === 'data:') {
-      console.warn('[Security] Blocked javascript/data URL');
+    // Verify protocol is in whitelist
+    if (!allowedProtocols.includes(parsed.protocol.toLowerCase())) {
+      console.warn(`[Security] Blocked URL with non-whitelisted protocol: ${parsed.protocol}`);
       return null;
     }
     
     return parsed.href;
   } catch {
-    // If URL parsing fails, check if it's a relative URL or invalid
-    // For relative URLs starting with /, allow them
-    if (trimmedUrl.startsWith('/') && !trimmedUrl.startsWith('//')) {
-      return trimmedUrl;
+    // Handle relative URLs (starting with /)
+    if (purifiedUrl.startsWith('/')) {
+      // Ensure it's a proper path, not //evil.com
+      if (purifiedUrl.startsWith('//')) {
+        return null;
+      }
+      // Basic path validation
+      if (/^\/(\w|\-|\/|\.)*$/.test(purifiedUrl)) {
+        return purifiedUrl;
+      }
+      return null;
     }
     
-    // Try adding https:// for URLs like "google.com"
-    if (!trimmedUrl.includes('://') && !trimmedUrl.startsWith('javascript:')) {
+    // Try adding https:// for bare domains like "google.com"
+    if (!purifiedUrl.includes('://')) {
       try {
-        const withProtocol = new URL(`https://${trimmedUrl}`);
+        const withProtocol = new URL(`https://${purifiedUrl}`);
         return withProtocol.href;
       } catch {
         return null;
