@@ -76,7 +76,7 @@ export function extractBusinessType(primaryCategory?: string | null): string {
 
 /**
  * Extract key services from description using simple keyword matching
- * For production, could be enhanced with AI/NLP
+ * Also provides default services based on business category
  */
 export function extractKeyServices(
   description?: string | null,
@@ -88,45 +88,74 @@ export function extractKeyServices(
 
   const text = `${description || ""} ${category || ""}`.toLowerCase();
 
-  // Service keywords to look for
-  const servicePatterns = [
-    // Nightclub/Entertainment
-    { keywords: ["vip", "table", "bottle service"], service: "VIP Tables & Bottle Service" },
-    { keywords: ["dj", "music", "live music"], service: "Live DJ & Music" },
-    { keywords: ["dance", "dancing"], service: "Dance Floor" },
-    { keywords: ["private", "event"], service: "Private Events" },
+  // Default services based on business category
+  const categoryDefaults: Record<string, string[]> = {
+    // Nightlife
+    "night_club": ["VIP Tables & Bottle Service", "Live DJ & Music", "Dance Floor", "Private Events"],
+    "nightclub": ["VIP Tables & Bottle Service", "Live DJ & Music", "Dance Floor", "Private Events"],
+    "night club": ["VIP Tables & Bottle Service", "Live DJ & Music", "Dance Floor", "Private Events"],
+    "bar": ["Drinks & Cocktails", "Live Music", "Private Events"],
+    "lounge": ["VIP Seating", "Drinks & Cocktails", "Live Entertainment"],
 
     // Restaurant/Food
+    "restaurant": ["Dine-in", "Reservations", "Takeout"],
+    "cafe": ["Coffee & Beverages", "Pastries", "Free WiFi"],
+    "bakery": ["Fresh Baked Goods", "Custom Orders", "Catering"],
+
+    // Healthcare
+    "clinic": ["Appointments", "Consultations", "Emergency Services"],
+    "hospital": ["Emergency Services", "Inpatient Care", "Outpatient Services"],
+    "dentist": ["Dental Checkups", "Teeth Cleaning", "Cosmetic Dentistry"],
+    "pharmacy": ["Prescriptions", "Health Consultations", "Home Delivery"],
+
+    // Beauty/Wellness
+    "spa": ["Massage", "Facials", "Body Treatments", "Relaxation"],
+    "beauty_salon": ["Hair Services", "Nail Services", "Makeup", "Waxing"],
+    "salon": ["Hair Services", "Nail Services", "Makeup"],
+    "gym": ["Gym Equipment", "Personal Training", "Group Classes"],
+    "fitness": ["Workouts", "Personal Training", "Group Classes"],
+
+    // Retail
+    "store": ["Shopping", "Product Catalog", "Customer Service"],
+    "shop": ["Shopping", "Product Catalog", "Customer Service"],
+    "boutique": ["Fashion", "Accessories", "Personal Styling"],
+
+    // Hotel
+    "hotel": ["Accommodation", "Room Service", "Concierge", "Amenities"],
+  };
+
+  // First, check for category-based defaults
+  for (const [catKey, defaultServices] of Object.entries(categoryDefaults)) {
+    if (text.includes(catKey)) {
+      services.push(...defaultServices);
+      break; // Use first match
+    }
+  }
+
+  // Then, look for additional keywords in description
+  const servicePatterns = [
+    // Additional services from description
+    { keywords: ["vip", "bottle service"], service: "VIP Tables & Bottle Service" },
+    { keywords: ["dj", "live music"], service: "Live DJ & Music" },
     { keywords: ["delivery", "takeout", "take-out"], service: "Delivery & Takeout" },
     { keywords: ["reservation", "booking"], service: "Reservations" },
     { keywords: ["catering"], service: "Catering" },
     { keywords: ["outdoor", "terrace", "patio"], service: "Outdoor Seating" },
-
-    // Healthcare
-    { keywords: ["appointment", "consultation"], service: "Appointments" },
-    { keywords: ["emergency"], service: "Emergency Services" },
-    { keywords: ["insurance"], service: "Insurance Accepted" },
-
-    // Beauty/Spa
-    { keywords: ["massage"], service: "Massage" },
-    { keywords: ["facial"], service: "Facials" },
-    { keywords: ["manicure", "pedicure"], service: "Nail Services" },
-    { keywords: ["hair"], service: "Hair Services" },
-
-    // General
     { keywords: ["parking"], service: "Parking Available" },
     { keywords: ["wifi", "wi-fi"], service: "Free WiFi" },
-    { keywords: ["card", "credit"], service: "Card Payments" },
+    { keywords: ["24 hour", "24/7"], service: "Open 24/7" },
   ];
 
   for (const pattern of servicePatterns) {
     if (pattern.keywords.some(keyword => text.includes(keyword))) {
-      services.push(pattern.service);
+      if (!services.includes(pattern.service)) {
+        services.push(pattern.service);
+      }
     }
   }
 
-  // Limit to top 5 services
-  return services.slice(0, 5);
+  // Limit to top 5 services and remove duplicates
+  return [...new Set(services)].slice(0, 5);
 }
 
 /**

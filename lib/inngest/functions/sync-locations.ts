@@ -3,13 +3,14 @@ import { eq } from "drizzle-orm";
 import { google } from "googleapis";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
-import { googleAccounts, locations, businessDna, knowledgeBase } from "@/lib/db/schema";
+import { googleAccounts, locations, businessDna, knowledgeBase, keywords } from "@/lib/db/schema";
 import { getOAuth2Client } from "@/lib/google/auth";
 import { getValidAccessToken } from "../utils/auth";
 import { fetchLocationMedia } from "@/lib/google/api-client";
 import {
   createSmartDefaultDNA,
-  createInitialKnowledgeBase
+  createInitialKnowledgeBase,
+  extractKeywords
 } from "@/lib/business-dna/extractors";
 import type { GoogleLocation } from "@/lib/google/api-client";
 
@@ -463,6 +464,26 @@ export const syncLocations = inngest.createFunction(
                     );
 
                     logger.info(`Created ${kbEntries.length} knowledge base entries for DNA ${insertedDna.id}`);
+                  }
+
+                  // ✅ AUTO-CREATE KEYWORDS for Rank Tracker
+                  const keywordTerms = extractKeywords(
+                    googleLocationData.title || "Business",
+                    googleLocationData.title,
+                    primaryCat?.displayName ?? null,
+                    googleLocationData.storefrontAddress
+                  );
+
+                  if (keywordTerms.length > 0) {
+                    await db.insert(keywords).values(
+                      keywordTerms.map(term => ({
+                        locationId,
+                        term,
+                        isActive: true,
+                      }))
+                    );
+
+                    logger.info(`Created ${keywordTerms.length} keywords for location ${locationId}`);
                   }
                 } catch (dnaError) {
                   logger.error(`Failed to auto-create Business DNA for location ${locationId}: ${dnaError}`);

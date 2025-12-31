@@ -1056,18 +1056,28 @@ export const fixDataIntegrityAction = createSafeAction(
       }
 
       case "sync-location-reviews": {
-        // Get locations without reviews
+        // Get locations without reviews - only for connected accounts
         const locationsWithReviews = db
           .select({ locationId: reviews.locationId })
           .from(reviews)
           .groupBy(reviews.locationId);
 
         const locationsToSync = await db
-          .select({ id: locations.id, accountId: locations.accountId })
+          .select({
+            id: locations.id,
+            accountId: locations.accountId,
+            accountStatus: googleAccounts.status,
+          })
           .from(locations)
-          .where(notInArray(locations.id, locationsWithReviews));
+          .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+          .where(
+            and(
+              notInArray(locations.id, locationsWithReviews),
+              eq(googleAccounts.status, "connected")
+            )
+          );
 
-        // Trigger review sync for each location
+        // Trigger review sync for each location with connected account
         for (const loc of locationsToSync) {
           await inngest.send({
             name: "app/sync.location_reviews",
@@ -1080,27 +1090,33 @@ export const fixDataIntegrityAction = createSafeAction(
 
         return {
           success: true,
-          message: `Triggered review sync for ${locationsToSync.length} locations`,
+          message: `Triggered review sync for ${locationsToSync.length} locations (skipped disconnected accounts)`,
           affected: locationsToSync.length,
         };
       }
 
       case "sync-stale-locations": {
-        // Get stale locations (not synced in 7+ days)
+        // Get stale locations (not synced in 7+ days) - only for connected accounts
         const sevenDaysAgo = new Date();
         sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 
         const staleLocations = await db
-          .select({ id: locations.id, accountId: locations.accountId })
+          .select({
+            id: locations.id,
+            accountId: locations.accountId,
+            accountStatus: googleAccounts.status,
+          })
           .from(locations)
+          .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
           .where(
             and(
               isNotNull(locations.lastSyncAt),
-              lt(locations.lastSyncAt, sevenDaysAgo)
+              lt(locations.lastSyncAt, sevenDaysAgo),
+              eq(googleAccounts.status, "connected")
             )
           );
 
-        // Trigger sync for each stale location
+        // Trigger sync for each stale location with connected account
         for (const loc of staleLocations) {
           await inngest.send({
             name: "app/sync.location_reviews",
@@ -1113,7 +1129,7 @@ export const fixDataIntegrityAction = createSafeAction(
 
         return {
           success: true,
-          message: `Triggered sync for ${staleLocations.length} stale locations`,
+          message: `Triggered sync for ${staleLocations.length} stale locations (skipped disconnected accounts)`,
           affected: staleLocations.length,
         };
       }
