@@ -906,16 +906,16 @@ function checkDatabaseQueries(content: string, file: string): CodeIssue[] {
     }
   }
 
-  // DELETE without WHERE - check more lines for Drizzle's method chaining
-  const unsafeDelete = findPatterns(content, [/\.delete\s*\(\s*[^)]*\)/g]);
+  // DELETE without WHERE - only check for db.delete (Drizzle ORM pattern)
+  // We specifically look for db.delete to avoid false positives from:
+  // - Set.delete(), Map.delete() - JavaScript collection methods
+  // - cookies.delete() - HTTP cookie operations
+  // - headers.delete() - HTTP header operations
+  // - someVar.delete() - any other non-database delete
+  const unsafeDelete = findPatterns(content, [/db\.delete\s*\(\s*[^)]*\)/g]);
   for (const match of unsafeDelete) {
     // Check 5 lines after for .where() in method chain
     const followingLines = lines.slice(match.line - 1, match.line + 5).join(" ");
-    // Skip if it's JavaScript Set/Map.delete, cookies.delete, or HTTP headers
-    if (match.content.includes(".delete(") &&
-        (match.content.includes("Set") || match.content.includes("Map") ||
-         match.content.includes("cookies") || match.content.includes("headers") ||
-         match.content.includes("Timeouts"))) continue;
     // Skip if .where() is in the chain
     if (followingLines.includes(".where(")) continue;
 
