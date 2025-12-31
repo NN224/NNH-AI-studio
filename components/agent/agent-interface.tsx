@@ -36,18 +36,35 @@ function getMessageText(message: UIMessage): string {
   // First try parts array
   if (message.parts && Array.isArray(message.parts) && message.parts.length > 0) {
     const textParts = message.parts
-      .filter((part) => part.type === "text" && "text" in part)
-      .map((part) => (part as { type: "text"; text: string }).text)
+      .filter((part) => {
+        // Check for text type parts
+        if (part.type === "text") return true;
+        // Skip tool invocations
+        if (part.type === "tool-invocation" || part.type === "step-start") return false;
+        return false;
+      })
+      .map((part) => {
+        // Cast to access text property
+        const textPart = part as { type: "text"; text: string };
+        return textPart.text || "";
+      })
+      .filter(Boolean)
       .join("");
-    if (textParts) return textParts;
+    
+    if (textParts) {
+      console.log("[getMessageText] Found text:", textParts.slice(0, 50));
+      return textParts;
+    }
   }
 
   // Fallback to content property (for older API or loaded messages)
   const msgWithContent = message as unknown as { content?: string };
   if (msgWithContent.content && typeof msgWithContent.content === "string") {
+    console.log("[getMessageText] Using content fallback:", msgWithContent.content.slice(0, 50));
     return msgWithContent.content;
   }
 
+  console.log("[getMessageText] No text found for message:", message.role, message.parts?.map(p => p.type));
   return "";
 }
 
@@ -152,6 +169,14 @@ export function AgentInterface({
 
     loadChatMessages();
   }, [chatId, setMessages]);
+
+  // Debug: Log messages changes
+  useEffect(() => {
+    console.log("[Agent Chat] Messages updated:", messages.length);
+    messages.forEach((m, i) => {
+      console.log(`  Message ${i} (${m.role}):`, JSON.stringify(m.parts?.map(p => ({ type: p.type, keys: Object.keys(p) }))));
+    });
+  }, [messages]);
 
   const isLoading = status === "streaming" || status === "submitted";
 
@@ -305,11 +330,18 @@ export function AgentInterface({
           </div>
         )}
 
-        {/* Empty state for new chat */}
+        {/* Empty state for new chat - full screen with its own input */}
         {messages.length === 0 && !isLoading && initialMessagesLoaded && (
           <EmptyChatState 
             locationId={locationId}
-            onSuggestedPrompt={handleSuggestedPrompt} 
+            onSuggestedPrompt={(prompt) => {
+              console.log("[AgentInterface] Received prompt from EmptyChat:", prompt);
+              // Directly send the message instead of filling input
+              sendMessage({
+                role: "user",
+                parts: [{ type: "text", text: prompt }],
+              });
+            }} 
           />
         )}
 
@@ -322,7 +354,7 @@ export function AgentInterface({
 
           // Check if message has tool parts (for tool invocations display)
           const hasToolParts = message.parts?.some(
-            (part) => part.type.startsWith("tool-") || part.type === "dynamic-tool"
+            (part) => part.type === "tool-invocation" || part.type.startsWith("tool-") || part.type === "dynamic-tool"
           );
 
           // Skip empty messages unless they have tool parts
@@ -476,55 +508,76 @@ export function AgentInterface({
                 )}
 
                 {/* Tool Invocations - Generative UI */}
-                {message.parts?.filter((part) => part.type.startsWith("tool-") || part.type === "dynamic-tool")
+                {message.parts?.filter((part) => part.type === "tool-invocation")
                   .length > 0 && (
                     <div className="space-y-2 mt-2 w-full">
                         {message.parts
-                          ?.filter((part) => part.type.startsWith("tool-") || part.type === "dynamic-tool")
-                          .map((toolPart) => {
-                            const toolInvocation = toolPart.type === "dynamic-tool" ? toolPart : null;
-                            if (!toolInvocation) return null;
-                        const { toolName, toolCallId, state } = toolInvocation;
+                          ?.filter((part) => part.type === "tool-invocation")
+                          .map((toolPart, index) => {
+                            const toolInvocation = toolPart as unknown as {
+                              type: "tool-invocation";
+                              toolCallId: string;
+                              toolName: string;
+                              args: Record<string, unknown>;
+                              state: "partial-call" | "call" | "result";
+                              result?: unknown;
+                            };
+                            const { toolName, toolCallId, state, result } = toolInvocation;
 
-                        // Show loading state
-                        if (state === "input-streaming" || state === "input-available" || state === "approval-requested") {
+                        // Show loading state for in-progress tools
+                        if (state === "partial-call" || state === "call") {
+                          const loadingMessages: Record<string, string> = {
+                            get_activity_summary: "Getting your business overview...",
+                            get_business_insights: "Analyzing your business...",
+                            analyze_review_patterns: "Finding patterns in reviews...",
+                            get_pending_actions: "Checking pending actions...",
+                            get_urgent_alerts: "Checking for urgent alerts...",
+                            get_recent_reviews: "Fetching recent reviews...",
+                            get_business_stats: "Calculating statistics...",
+                            search_reviews_semantically: "Searching reviews...",
+                            generate_reply_with_dna: "Drafting reply...",
+                          };
+                          
                           return (
                             <Card
-                              key={toolCallId}
+                              key={toolCallId || index}
                               className="p-3 bg-muted/50 border-dashed"
                             >
                               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                 <Loader2 className="h-4 w-4 animate-spin" />
-                                <span>
-                                  {toolName === "get_recent_reviews" &&
-                                    "Fetching reviews..."}
-                                  {toolName === "draft_reply" &&
-                                    "Drafting reply..."}
-                                  {toolName === "get_business_stats" &&
-                                    "Calculating statistics..."}
-                                </span>
+                                <span>{loadingMessages[toolName] || `Running ${toolName}...`}</span>
                               </div>
                             </Card>
                           );
                         }
 
-                        // Show result - Draft Reply Tool
-                        if (state === "output-available" && "output" in toolPart && toolName === "draft_reply") {
-                          const result = toolPart.output as {
-                            reviewId: string;
-                            draftText: string;
-                            rationale: string;
-                            status: string;
-                          };
-
-                          return (
-                            <ReviewReplyApprovalCard
-                              key={toolCallId}
-                              reviewId={result.reviewId}
-                              draftText={result.draftText}
-                              rationale={result.rationale}
-                            />
-                          );
+                        // Show completed tool (state === "result")
+                        if (state === "result" && result) {
+                          // For draft_reply, show special approval card
+                          if (toolName === "generate_reply_with_dna" || toolName === "draft_reply") {
+                            const replyResult = result as {
+                              reviewId?: string;
+                              replyText?: string;
+                              draftText?: string;
+                              rationale?: string;
+                              message?: string;
+                            };
+                            
+                            if (replyResult.replyText || replyResult.draftText) {
+                              return (
+                                <ReviewReplyApprovalCard
+                                  key={toolCallId || index}
+                                  reviewId={replyResult.reviewId || ""}
+                                  draftText={replyResult.replyText || replyResult.draftText || ""}
+                                  rationale={replyResult.rationale || replyResult.message || ""}
+                                />
+                              );
+                            }
+                          }
+                          
+                          // For other tools, just show a subtle completion indicator
+                          // The actual results will be in the assistant's text response
+                          return null;
                         }
 
                         return null;
@@ -548,10 +601,13 @@ export function AgentInterface({
         {isLoading && messages.length > 0 && <ChatLoading />}
       </div>
 
-      {/* Input Area */}
+      {/* Input Area - Hide when showing empty state (which has its own input) */}
       <form
         onSubmit={handleSubmit}
-        className="p-4 border-t bg-background"
+        className={cn(
+          "p-4 border-t bg-background",
+          messages.length === 0 && !isLoading && initialMessagesLoaded && "hidden"
+        )}
       >
         <div className="flex items-end gap-2">
           <Textarea

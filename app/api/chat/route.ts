@@ -1,7 +1,7 @@
 // app/api/chat/route.ts
 import { google } from "@ai-sdk/google";
 import { anthropic } from "@ai-sdk/anthropic";
-import { streamText, type LanguageModel } from "ai";
+import { streamText, type LanguageModel, stepCountIs } from "ai";
 import type { ModelMessage } from "@ai-sdk/provider-utils";
 import { db } from "@/lib/db";
 import { chats, messages, locations, agentInteractions, businessDna, dnaPerformanceMetrics, learnedPatterns } from "@/lib/db/schema";
@@ -396,7 +396,9 @@ async function generateResponseWithFallback(
         system: systemWithCaching,
         messages: validMessages,
         tools: agentTools,
+        stopWhen: stepCountIs(5), // Allow up to 5 steps for tool calls + final response
         onFinish: async ({ text, toolCalls }) => {
+          console.log("[Chat API] onFinish - text:", text?.slice(0, 100), "toolCalls:", toolCalls?.length || 0);
           try {
             await saveMessage(
               chatId,

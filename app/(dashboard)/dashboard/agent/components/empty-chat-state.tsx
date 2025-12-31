@@ -1,37 +1,30 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import {
   Bot,
-  AlertTriangle,
-  MessageSquare,
   Star,
   TrendingUp,
   TrendingDown,
-  Megaphone,
-  BarChart3,
-  Rocket,
   Loader2,
-  ChevronRight,
+  ArrowUp,
   Sparkles,
+  Target,
+  Trophy,
+  Search,
+  Lightbulb,
+  BarChart3,
+  Clock,
+  AlertTriangle,
+  ArrowRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
 interface EmptyChatStateProps {
   locationId?: string;
   onSuggestedPrompt?: (prompt: string) => void;
-}
-
-interface UrgentAlert {
-  id: string;
-  type: string;
-  title: string;
-  subtitle?: string;
-  prompt: string;
-  severity: "high" | "medium";
 }
 
 interface LocationStats {
@@ -45,97 +38,53 @@ interface LocationStats {
   newReviewsThisWeek: number;
 }
 
-// Prompt Categories
-const promptCategories = {
-  reviews: {
-    icon: MessageSquare,
-    title: "Reviews",
-    prompts: [
-      {
-        id: "reply_positive",
-        label: "Reply to positive reviews",
-        prompt: "Help me reply to all my unreplied positive reviews (4-5 stars). Show me what you'll send.",
-        dynamic: true,
-        dynamicKey: "positiveUnreplied",
-      },
-      {
-        id: "reply_negative",
-        label: "Handle negative reviews",
-        prompt: "Show me my negative reviews that need responses and help me handle them professionally.",
-        dynamic: true,
-        dynamicKey: "negativeUnreplied",
-      },
-      {
-        id: "common_complaints",
-        label: "What do customers complain about?",
-        prompt: "Analyze my reviews and tell me the most common complaints and issues customers mention.",
-      },
-    ],
-  },
-  content: {
-    icon: Megaphone,
-    title: "Content",
-    prompts: [
-      {
-        id: "create_post",
-        label: "Create a new post",
-        prompt: "Help me create an engaging Google Business post. Ask me what I want to promote.",
-      },
-      {
-        id: "weekly_posts",
-        label: "Plan posts for the week",
-        prompt: "Create a content plan with 5 post ideas for this week based on my business type.",
-      },
-      {
-        id: "promote_offer",
-        label: "Promote a special offer",
-        prompt: "Help me create a promotional post for a special offer or discount.",
-      },
-    ],
-  },
-  understand: {
-    icon: BarChart3,
-    title: "Understand",
-    prompts: [
-      {
-        id: "rating_analysis",
-        label: "Why did my rating change?",
-        prompt: "Analyze my recent reviews and explain why my rating went up or down.",
-      },
-      {
-        id: "customer_love",
-        label: "What do customers love?",
-        prompt: "What are the things customers praise most about my business?",
-      },
-      {
-        id: "monthly_summary",
-        label: "Monthly performance summary",
-        prompt: "Give me a summary of my business performance this month - reviews, rating trends, and key insights.",
-      },
-    ],
-  },
-  grow: {
-    icon: Rocket,
-    title: "Grow",
-    prompts: [
-      {
-        id: "get_more_reviews",
-        label: "How to get more reviews?",
-        prompt: "Give me practical strategies to get more customer reviews for my business.",
-      },
-      {
-        id: "improvement_plan",
-        label: "Create improvement plan",
-        prompt: "Based on my reviews and performance, create an action plan to improve my rating.",
-      },
-      {
-        id: "competitive_edge",
-        label: "What makes me stand out?",
-        prompt: "Based on my reviews, what's my competitive advantage? What makes customers choose me?",
-      },
-    ],
-  },
-};
+// Quick action buttons (like the second image)
+const quickActions = [
+  { id: "briefing", icon: BarChart3, label: "Daily Briefing", prompt: "Give me my daily briefing - what's new today and what needs attention?" },
+  { id: "priorities", icon: Target, label: "Weekly Priorities", prompt: "What should I focus on this week to improve my business?" },
+  { id: "analysis", icon: Trophy, label: "Business Analysis", prompt: "Analyze my business - show me strengths, weaknesses, and recommendations." },
+  { id: "insights", icon: Search, label: "Deep Insights", prompt: "What patterns do you see in my reviews? What do customers love and complain about?" },
+  { id: "quick-wins", icon: Lightbulb, label: "Quick Wins", prompt: "Give me 3 quick wins I can do right now to improve my business." },
+];
+
+// Secondary actions (second row)
+const secondaryActions = [
+  { id: "monthly", label: "Monthly Report", prompt: "Create a monthly performance report with trends and insights." },
+  { id: "quarterly", label: "Quarterly Plan", prompt: "Help me create a quarterly action plan with goals and milestones." },
+  { id: "rating", label: "Reach 5 Stars", prompt: "How can I reach and maintain a 5-star rating? What's hurting my rating?" },
+];
+
+function useAutoResizeTextarea(minHeight: number, maxHeight: number) {
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const adjustHeight = useCallback(
+    (reset?: boolean) => {
+      const textarea = textareaRef.current;
+      if (!textarea) return;
+
+      if (reset) {
+        textarea.style.height = `${minHeight}px`;
+        return;
+      }
+
+      textarea.style.height = `${minHeight}px`;
+      const newHeight = Math.max(
+        minHeight,
+        Math.min(textarea.scrollHeight, maxHeight)
+      );
+      textarea.style.height = `${newHeight}px`;
+    },
+    [minHeight, maxHeight]
+  );
+
+  useEffect(() => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = `${minHeight}px`;
+    }
+  }, [minHeight]);
+
+  return { textareaRef, adjustHeight };
+}
 
 export function EmptyChatState({
   locationId,
@@ -143,7 +92,9 @@ export function EmptyChatState({
 }: EmptyChatStateProps) {
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<LocationStats | null>(null);
-  const [urgentAlerts, setUrgentAlerts] = useState<UrgentAlert[]>([]);
+  const [message, setMessage] = useState("");
+
+  const { textareaRef, adjustHeight } = useAutoResizeTextarea(56, 150);
 
   // Fetch location stats
   useEffect(() => {
@@ -155,48 +106,9 @@ export function EmptyChatState({
 
       try {
         const response = await fetch(`/api/agent/stats?locationId=${locationId}`);
-
         if (response.ok) {
           const data = await response.json();
           setStats(data.stats);
-          
-          // Build urgent alerts from stats
-          const alerts: UrgentAlert[] = [];
-          
-          if (data.stats?.negativeUnreplied > 0) {
-            alerts.push({
-              id: "negative_reviews",
-              type: "negative",
-              title: `${data.stats.negativeUnreplied} negative review${data.stats.negativeUnreplied > 1 ? "s" : ""} need attention`,
-              subtitle: "Respond quickly to protect your reputation",
-              prompt: `I have ${data.stats.negativeUnreplied} negative reviews that need responses. Help me handle them professionally.`,
-              severity: "high",
-            });
-          }
-
-          if (data.stats?.ratingChange < -0.1) {
-            alerts.push({
-              id: "rating_drop",
-              type: "rating",
-              title: `Rating dropped ${Math.abs(data.stats.ratingChange).toFixed(1)} this week`,
-              subtitle: "Let's find out why",
-              prompt: "My rating dropped this week. Analyze the recent reviews and tell me what's causing the decline.",
-              severity: "high",
-            });
-          }
-
-          if (data.stats?.pendingReplies > 10) {
-            alerts.push({
-              id: "pending_many",
-              type: "pending",
-              title: `${data.stats.pendingReplies} reviews waiting for reply`,
-              subtitle: "Customers appreciate quick responses",
-              prompt: `I have ${data.stats.pendingReplies} reviews waiting for replies. Help me catch up efficiently.`,
-              severity: "medium",
-            });
-          }
-
-          setUrgentAlerts(alerts);
         }
       } catch (error) {
         console.error("Failed to fetch stats:", error);
@@ -208,183 +120,247 @@ export function EmptyChatState({
     fetchStats();
   }, [locationId]);
 
-  // Get dynamic label with count
-  const getDynamicLabel = (prompt: typeof promptCategories.reviews.prompts[0]) => {
-    if (!prompt.dynamic || !stats) return prompt.label;
-    
-    const count = stats[prompt.dynamicKey as keyof LocationStats];
-    if (typeof count === "number" && count > 0) {
-      if (prompt.id === "reply_positive") {
-        return `Reply to ${count} positive`;
-      }
-      if (prompt.id === "reply_negative") {
-        return `Handle ${count} negative`;
-      }
-    }
-    return prompt.label;
+  const handleSubmit = () => {
+    if (!message.trim()) return;
+    onSuggestedPrompt?.(message);
+    setMessage("");
+    adjustHeight(true);
   };
 
+  const handlePromptClick = (prompt: string) => {
+    onSuggestedPrompt?.(prompt);
+  };
+
+  // Generate dynamic alerts based on stats
+  const getDynamicAlerts = () => {
+    if (!stats) return [];
+    
+    const alerts = [];
+    
+    if (stats.negativeUnreplied > 0) {
+      alerts.push({
+        type: "urgent",
+        icon: AlertTriangle,
+        message: `${stats.negativeUnreplied} negative review${stats.negativeUnreplied > 1 ? 's' : ''} need response`,
+        action: "Handle now",
+        prompt: "Show me the negative reviews that need responses and help me handle them professionally",
+      });
+    }
+    
+    if (Number(stats.ratingChange) < -0.1) {
+      alerts.push({
+        type: "warning",
+        icon: TrendingDown,
+        message: `Rating dropped ${Math.abs(Number(stats.ratingChange)).toFixed(1)} this week`,
+        action: "Analyze why",
+        prompt: "Why did my rating drop this week? Give me specific reasons and how to fix them",
+      });
+    }
+    
+    if (stats.pendingReplies > 5) {
+      alerts.push({
+        type: "info",
+        icon: Clock,
+        message: `${stats.pendingReplies} reviews waiting for reply`,
+        action: "Catch up",
+        prompt: "Help me catch up on my pending review replies efficiently",
+      });
+    }
+    
+    return alerts;
+  };
+
+  const alerts = getDynamicAlerts();
+
   return (
-    <div className="flex flex-col h-full overflow-y-auto">
-      <div className="flex-1 p-4 sm:p-6 max-w-4xl mx-auto w-full space-y-6">
+    <div className="flex flex-col items-center justify-center h-full w-full px-4">
+      <div className="w-full max-w-3xl mx-auto">
         
         {/* Header */}
-        <div className="text-center space-y-3 pt-4 pb-2">
-          <div className="inline-flex items-center justify-center size-14 bg-primary/10 rounded-2xl border border-primary/20">
-            <Bot className="h-7 w-7 text-primary" />
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center justify-center size-16 bg-primary/10 rounded-2xl border border-primary/20 mb-4">
+            <Bot className="h-8 w-8 text-primary" />
           </div>
-          <div>
-            <h1 className="text-xl font-bold">How can I help you today?</h1>
-            <p className="text-muted-foreground text-sm mt-1">
-              Manage reviews, create content, and grow your business
-            </p>
-          </div>
+          <h1 className="text-2xl font-bold">AI Business Advisor</h1>
+          <p className="text-muted-foreground text-sm mt-2">
+            Strategic insights, reports, and recommendations for your business
+          </p>
         </div>
 
-        {/* Stats Cards */}
+        {/* Stats Row */}
         {!loading && stats && (
-          <div className="grid grid-cols-4 gap-3">
-            {/* Rating */}
-            <Card>
-              <CardContent className="p-3 text-center">
-                <div className="flex items-center justify-center gap-1">
-                  <Star className="h-4 w-4 fill-yellow-500 text-yellow-500" />
-                  <span className="text-xl font-bold">
-                    {stats.rating ? Number(stats.rating).toFixed(1) : "—"}
-                  </span>
-                </div>
-                <p className="text-[11px] text-muted-foreground mt-1">Rating</p>
-              </CardContent>
-            </Card>
-
-            {/* Total Reviews */}
-            <Card>
-              <CardContent className="p-3 text-center">
-                <div className="text-xl font-bold text-blue-600 dark:text-blue-400">
-                  {stats.totalReviews || 0}
-                </div>
-                <p className="text-[11px] text-muted-foreground mt-1">Reviews</p>
-              </CardContent>
-            </Card>
-
-            {/* Pending */}
-            <Card>
-              <CardContent className="p-3 text-center">
-                <div className="text-xl font-bold text-orange-600 dark:text-orange-400">
-                  {stats.pendingReplies || 0}
-                </div>
-                <p className="text-[11px] text-muted-foreground mt-1">Pending</p>
-              </CardContent>
-            </Card>
-
-            {/* This Week */}
-            <Card>
-              <CardContent className="p-3 text-center">
-                <div className={cn(
-                  "text-xl font-bold flex items-center justify-center gap-0.5",
-                  Number(stats.ratingChange) >= 0 
-                    ? "text-green-600 dark:text-green-400" 
-                    : "text-red-600 dark:text-red-400"
-                )}>
-                  {Number(stats.ratingChange) >= 0 ? (
-                    <TrendingUp className="h-4 w-4" />
-                  ) : (
-                    <TrendingDown className="h-4 w-4" />
-                  )}
-                  <span>
-                    {Number(stats.ratingChange) >= 0 ? "+" : ""}
-                    {stats.ratingChange ? Number(stats.ratingChange).toFixed(1) : "0"}
-                  </span>
-                </div>
-                <p className="text-[11px] text-muted-foreground mt-1">This Week</p>
-              </CardContent>
-            </Card>
+          <div className="flex items-center justify-center gap-6 mb-6 p-4 rounded-xl bg-muted/30 border">
+            <div className="text-center">
+              <div className="flex items-center justify-center gap-1">
+                <Star className="h-4 w-4 fill-yellow-500 text-yellow-500" />
+                <span className="text-xl font-bold">
+                  {stats.rating ? Number(stats.rating).toFixed(1) : "—"}
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">Rating</p>
+            </div>
+            
+            <div className="h-10 w-px bg-border" />
+            
+            <div className="text-center">
+              <span className="text-xl font-bold">{stats.totalReviews || 0}</span>
+              <p className="text-xs text-muted-foreground">Reviews</p>
+            </div>
+            
+            <div className="h-10 w-px bg-border" />
+            
+            <div className="text-center">
+              <span className={cn(
+                "text-xl font-bold",
+                stats.pendingReplies > 0 ? "text-orange-500" : "text-green-500"
+              )}>
+                {stats.pendingReplies || 0}
+              </span>
+              <p className="text-xs text-muted-foreground">Pending</p>
+            </div>
+            
+            <div className="h-10 w-px bg-border" />
+            
+            <div className="text-center">
+              <div className={cn(
+                "flex items-center justify-center gap-0.5 text-xl font-bold",
+                Number(stats.ratingChange) >= 0 ? "text-green-500" : "text-red-500"
+              )}>
+                {Number(stats.ratingChange) >= 0 ? (
+                  <TrendingUp className="h-4 w-4" />
+                ) : (
+                  <TrendingDown className="h-4 w-4" />
+                )}
+                <span>
+                  {Number(stats.ratingChange) >= 0 ? "+" : ""}
+                  {stats.ratingChange ? Number(stats.ratingChange).toFixed(1) : "0"}
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">This Week</p>
+            </div>
           </div>
         )}
 
         {/* Loading State */}
         {loading && locationId && (
-          <div className="flex items-center justify-center py-6 text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin mr-2" />
-            <span className="text-sm">Loading...</span>
+          <div className="flex items-center justify-center gap-2 text-muted-foreground mb-6">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            <span className="text-sm">Loading your data...</span>
           </div>
         )}
 
-        {/* Urgent Alerts */}
-        {!loading && urgentAlerts.length > 0 && (
-          <Card className="border-destructive/50 bg-destructive/5">
-            <CardContent className="p-4">
-              <div className="flex items-center gap-2 mb-3">
-                <AlertTriangle className="h-4 w-4 text-destructive" />
-                <span className="font-semibold text-destructive text-sm">Action Needed</span>
+        {/* Dynamic Alerts */}
+        {alerts.length > 0 && (
+          <div className="space-y-2 mb-6">
+            {alerts.map((alert, index) => (
+              <div
+                key={index}
+                className={cn(
+                  "flex items-center justify-between p-3 rounded-lg border",
+                  alert.type === "urgent" && "bg-red-500/10 border-red-500/20",
+                  alert.type === "warning" && "bg-yellow-500/10 border-yellow-500/20",
+                  alert.type === "info" && "bg-blue-500/10 border-blue-500/20"
+                )}
+              >
+                <div className="flex items-center gap-3">
+                  <alert.icon className={cn(
+                    "h-5 w-5",
+                    alert.type === "urgent" && "text-red-500",
+                    alert.type === "warning" && "text-yellow-500",
+                    alert.type === "info" && "text-blue-500"
+                  )} />
+                  <span className="text-sm font-medium">{alert.message}</span>
+                </div>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="gap-1 text-xs"
+                  onClick={() => handlePromptClick(alert.prompt)}
+                >
+                  {alert.action}
+                  <ArrowRight className="h-3 w-3" />
+                </Button>
               </div>
-              <div className="space-y-2">
-                {urgentAlerts.map((alert) => (
-                  <button
-                    key={alert.id}
-                    onClick={() => onSuggestedPrompt?.(alert.prompt)}
-                    className="w-full p-3 rounded-lg bg-background hover:bg-muted border transition-all text-left group flex items-center justify-between"
-                  >
-                    <div>
-                      <div className="font-medium text-sm flex items-center gap-2">
-                        {alert.title}
-                        {alert.severity === "high" && (
-                          <Badge variant="destructive" className="text-[10px] px-1.5 py-0">
-                            Urgent
-                          </Badge>
-                        )}
-                      </div>
-                      {alert.subtitle && (
-                        <p className="text-xs text-muted-foreground mt-0.5">{alert.subtitle}</p>
-                      )}
-                    </div>
-                    <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:translate-x-0.5 transition-transform" />
-                  </button>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+            ))}
+          </div>
         )}
 
-        {/* Prompt Categories Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {Object.entries(promptCategories).map(([key, category]) => {
-            const Icon = category.icon;
+        {/* Input Box */}
+        <div className="mb-6">
+          <div className="relative rounded-2xl border-2 bg-muted/30 backdrop-blur-sm">
+            <Textarea
+              ref={textareaRef}
+              value={message}
+              onChange={(e) => {
+                setMessage(e.target.value);
+                adjustHeight();
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  handleSubmit();
+                }
+              }}
+              placeholder="Type your request..."
+              className={cn(
+                "w-full px-5 py-4 pr-14 resize-none border-none",
+                "bg-transparent text-base",
+                "focus-visible:ring-0 focus-visible:ring-offset-0",
+                "placeholder:text-muted-foreground min-h-[56px]"
+              )}
+              style={{ overflow: "hidden" }}
+            />
+            
+            <div className="absolute right-3 bottom-3">
+              <Button
+                size="icon"
+                className="h-10 w-10 rounded-xl"
+                onClick={handleSubmit}
+                disabled={!message.trim()}
+              >
+                <ArrowUp className="h-5 w-5" />
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        {/* Quick Actions - Big Buttons */}
+        <div className="flex flex-wrap items-center justify-center gap-3 mb-4">
+          {quickActions.map((action) => {
+            const Icon = action.icon;
             return (
-              <Card key={key}>
-                <CardContent className="p-4">
-                  <div className="flex items-center gap-2 mb-3">
-                    <Icon className="h-4 w-4 text-primary" />
-                    <span className="font-semibold text-sm">{category.title}</span>
-                  </div>
-                  <div className="space-y-1">
-                    {category.prompts.map((prompt) => (
-                      <button
-                        key={prompt.id}
-                        onClick={() => onSuggestedPrompt?.(prompt.prompt)}
-                        className={cn(
-                          "w-full px-3 py-2 rounded-md text-left text-sm transition-all",
-                          "hover:bg-muted group flex items-center justify-between"
-                        )}
-                      >
-                        <span className="text-muted-foreground group-hover:text-foreground">
-                          {getDynamicLabel(prompt)}
-                        </span>
-                        <ChevronRight className="h-3 w-3 text-muted-foreground/50 group-hover:text-muted-foreground group-hover:translate-x-0.5 transition-all" />
-                      </button>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
+              <Button
+                key={action.id}
+                variant="outline"
+                className="rounded-full h-11 px-5 gap-2.5 text-sm font-medium border-2 hover:bg-muted/50"
+                onClick={() => handlePromptClick(action.prompt)}
+              >
+                <Icon className="h-4 w-4" />
+                {action.label}
+              </Button>
             );
           })}
         </div>
 
-        {/* Custom Question Hint */}
-        <div className="text-center pb-4">
+        {/* Secondary Actions */}
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          {secondaryActions.map((action) => (
+            <Button
+              key={action.id}
+              variant="outline"
+              className="rounded-full h-10 px-5 gap-2 text-sm border-2 hover:bg-muted/50"
+              onClick={() => handlePromptClick(action.prompt)}
+            >
+              {action.label}
+            </Button>
+          ))}
+        </div>
+
+        {/* Pro Tip */}
+        <div className="mt-8 text-center">
           <p className="text-xs text-muted-foreground flex items-center justify-center gap-1.5">
             <Sparkles className="h-3 w-3" />
-            Or type any question below
+            Strategic advisor for big-picture decisions
           </p>
         </div>
       </div>
