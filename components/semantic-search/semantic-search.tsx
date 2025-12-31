@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { Search, FileText, Database, Loader2, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -143,9 +143,9 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
   }, [locationId, fetchStats]);
 
   // Fetch stats on mount
-  useState(() => {
+  useEffect(() => {
     fetchStats();
-  });
+  }, [fetchStats]);
 
   const renderStars = (rating: number) => {
     return Array.from({ length: 5 }, (_, i) => (

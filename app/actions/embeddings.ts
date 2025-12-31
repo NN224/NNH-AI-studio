@@ -64,26 +64,39 @@ export const generateReviewEmbeddingsAction = createSafeAction(
       prepareTextForEmbedding(review.comment || "")
     );
 
-    // Generate embeddings in batch
+    // Generate embeddings in batch (with retry mechanism)
     const embeddings = await generateBatchEmbeddings(texts, input.batchSize);
 
-    // Update reviews with embeddings
-    const updatePromises = reviewsWithoutEmbeddings.map((review, index) =>
-      db
-        .update(reviews)
-        .set({
-          embedding: embeddings[index],
-          embeddingUpdatedAt: new Date(),
-        })
-        .where(eq(reviews.id, review.id))
-    );
+    // Update reviews with embeddings (skip failed ones - null values)
+    let successCount = 0;
+    const updatePromises = reviewsWithoutEmbeddings
+      .map((review, index) => {
+        const embedding = embeddings[index];
+        if (embedding === null) {
+          console.warn(`Skipping review ${review.id} - embedding generation failed after retries`);
+          return null;
+        }
+        successCount++;
+        return db
+          .update(reviews)
+          .set({
+            embedding: embedding,
+            embeddingUpdatedAt: new Date(),
+          })
+          .where(eq(reviews.id, review.id));
+      })
+      .filter(Boolean);
 
     await Promise.all(updatePromises);
 
+    const failedCount = reviewsWithoutEmbeddings.length - successCount;
     return {
       success: true,
-      message: `Generated embeddings for ${reviewsWithoutEmbeddings.length} reviews`,
-      processed: reviewsWithoutEmbeddings.length,
+      message: failedCount > 0
+        ? `Generated embeddings for ${successCount} reviews (${failedCount} failed)`
+        : `Generated embeddings for ${successCount} reviews`,
+      processed: successCount,
+      failed: failedCount,
     };
   }
 );
@@ -134,26 +147,39 @@ export const generateKnowledgeBaseEmbeddingsAction = createSafeAction(
       prepareTextForEmbedding(`${kb.question} ${kb.answer}`)
     );
 
-    // Generate embeddings in batch
+    // Generate embeddings in batch (with retry mechanism)
     const embeddings = await generateBatchEmbeddings(texts, input.batchSize);
 
-    // Update knowledge base entries with embeddings
-    const updatePromises = kbWithoutEmbeddings.map((kb, index) =>
-      db
-        .update(knowledgeBase)
-        .set({
-          embedding: embeddings[index],
-          embeddingUpdatedAt: new Date(),
-        })
-        .where(eq(knowledgeBase.id, kb.id))
-    );
+    // Update knowledge base entries with embeddings (skip failed ones - null values)
+    let successCount = 0;
+    const updatePromises = kbWithoutEmbeddings
+      .map((kb, index) => {
+        const embedding = embeddings[index];
+        if (embedding === null) {
+          console.warn(`Skipping KB entry ${kb.id} - embedding generation failed after retries`);
+          return null;
+        }
+        successCount++;
+        return db
+          .update(knowledgeBase)
+          .set({
+            embedding: embedding,
+            embeddingUpdatedAt: new Date(),
+          })
+          .where(eq(knowledgeBase.id, kb.id));
+      })
+      .filter(Boolean);
 
     await Promise.all(updatePromises);
 
+    const failedCount = kbWithoutEmbeddings.length - successCount;
     return {
       success: true,
-      message: `Generated embeddings for ${kbWithoutEmbeddings.length} knowledge base entries`,
-      processed: kbWithoutEmbeddings.length,
+      message: failedCount > 0
+        ? `Generated embeddings for ${successCount} knowledge base entries (${failedCount} failed)`
+        : `Generated embeddings for ${successCount} knowledge base entries`,
+      processed: successCount,
+      failed: failedCount,
     };
   }
 );

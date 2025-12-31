@@ -28,30 +28,50 @@ export async function generateEmbedding(text: string): Promise<number[]> {
 }
 
 /**
+ * Generate a single embedding with retry mechanism
+ * @param text - Text to embed
+ * @param maxRetries - Maximum retry attempts (default: 3)
+ * @returns Promise<number[] | null> - Embedding or null if all retries failed
+ */
+async function generateEmbeddingWithRetry(
+  text: string,
+  maxRetries: number = 3
+): Promise<number[] | null> {
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      return await generateEmbedding(text);
+    } catch (error) {
+      console.warn(`Embedding attempt ${attempt}/${maxRetries} failed:`, error);
+      if (attempt < maxRetries) {
+        // Exponential backoff: 1s, 2s, 4s
+        const delay = Math.pow(2, attempt - 1) * 1000;
+        await new Promise(resolve => setTimeout(resolve, delay));
+      }
+    }
+  }
+  return null;
+}
+
+/**
  * Generate embeddings in batches for better performance
+ * Uses retry mechanism with exponential backoff for failed items
  * @param texts - Array of texts to embed
  * @param batchSize - Number of texts to process in each batch (default: 5)
- * @returns Promise<number[][]> - Array of embeddings
+ * @returns Promise<(number[] | null)[]> - Array of embeddings (null for failed items)
  */
 export async function generateBatchEmbeddings(
   texts: string[],
   batchSize: number = 5
-): Promise<number[][]> {
-  const embeddings: number[][] = [];
+): Promise<(number[] | null)[]> {
+  const embeddings: (number[] | null)[] = [];
 
   for (let i = 0; i < texts.length; i += batchSize) {
     const batch = texts.slice(i, i + batchSize);
-    const batchPromises = batch.map(text => generateEmbedding(text));
+    // Process each item with retry mechanism
+    const batchPromises = batch.map(text => generateEmbeddingWithRetry(text));
 
-    try {
-      const batchResults = await Promise.all(batchPromises);
-      embeddings.push(...batchResults);
-    } catch (error) {
-      console.error(`Error processing batch ${i / batchSize + 1}:`, error);
-      // Add zero vectors for failed embeddings to maintain array length
-      const zeroVectors = batch.map(() => new Array(768).fill(0));
-      embeddings.push(...zeroVectors);
-    }
+    const batchResults = await Promise.all(batchPromises);
+    embeddings.push(...batchResults);
 
     // Add delay to avoid rate limiting
     if (i + batchSize < texts.length) {

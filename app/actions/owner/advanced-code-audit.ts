@@ -226,20 +226,36 @@ function checkDangerousPatterns(content: string, file: string): CodeIssue[] {
 function checkSQLInjection(content: string, file: string): CodeIssue[] {
   const issues: CodeIssue[] = [];
 
+  // Skip audit/scanner files that contain patterns to SEARCH for SQL injection
+  if (file.includes("code-audit") || file.includes("audit.ts")) {
+    return issues;
+  }
+
+  // Only detect actual SQL query construction with string concatenation
+  // Look for: db.query(), db.execute(), db.raw(), query(), or raw SQL strings
   const sqlPatterns = [
-    /\$\{.*\}.*(?:SELECT|INSERT|UPDATE|DELETE|WHERE)/gi,
-    /`.*\$\{.*\}.*(?:SELECT|INSERT|UPDATE|DELETE|WHERE)/gi,
-    /["'].*\+.*(?:SELECT|INSERT|UPDATE|DELETE|WHERE)/gi,
+    // Raw SQL execution with concatenation
+    /(?:db\.query|db\.execute|db\.raw|\.query|\.execute)\s*\(\s*[`"'].*\$\{/gi,
+    // Direct SQL string with SELECT/INSERT/UPDATE/DELETE + variable interpolation
+    /(?:SELECT|INSERT INTO|UPDATE|DELETE FROM)\s+[^;]*\$\{/gi,
   ];
 
   const matches = findPatterns(content, sqlPatterns);
-  
+
   for (const match of matches) {
+    // Skip comments
     if (match.content.trim().startsWith("//")) continue;
-    if (match.content.includes("sql`") || match.content.includes("sql.raw")) {
-      continue;
-    }
-    
+    // Skip Drizzle ORM safe template tags (these auto-parameterize)
+    if (match.content.includes("sql`") || match.content.includes("sql.raw")) continue;
+    // Skip if it's inside a regex pattern definition
+    if (match.content.includes("/") && match.content.includes("/g")) continue;
+    // Skip URLs (googleapis, etc.)
+    if (match.content.includes("http") || match.content.includes("api.") || match.content.includes(".com")) continue;
+    // Skip log/message strings (common false positives)
+    if (match.content.includes("message:") || match.content.includes("logger.") || match.content.includes("console.")) continue;
+    // Skip SVG paths
+    if (match.content.includes("<path") || match.content.includes("fill=")) continue;
+
     issues.push({
       id: `sql-${file}-${match.line}`,
       category: "security",
