@@ -106,19 +106,32 @@ async function scanFiles() {
     // Rule 5: No 'any' usage (Code Quality)
     // ---------------------------------------------------------
     // We want to be strict about types
-    lines.forEach((line, idx) => {
-        if ((line.includes(': any') || line.includes('as any')) && !line.trim().startsWith('//')) {
-             logWarning(file, idx + 1, "Usage of `any` detected. Try to use `unknown` or a specific type.");
-        }
-    });
+    // Skip audit/scanner files that contain patterns as strings (not actual usage)
+    if (!file.includes('code-quality') && !file.includes('code-audit') && !file.includes('audit.ts')) {
+      lines.forEach((line, idx) => {
+          // Skip if it's inside a string (grep command, message, etc.)
+          const isInString = (line.includes('"') && (line.includes('": any') || line.includes('"as any'))) ||
+                            (line.includes("'") && (line.includes("': any") || line.includes("'as any"))) ||
+                            line.includes('`') && (line.includes('`: any') || line.includes('`as any'));
+          if ((line.includes(': any') || line.includes('as any')) &&
+              !line.trim().startsWith('//') &&
+              !isInString) {
+               logWarning(file, idx + 1, "Usage of `any` detected. Try to use `unknown` or a specific type.");
+          }
+      });
+    }
 
     // ---------------------------------------------------------
     // Rule 6: No console.log in Production
     // ---------------------------------------------------------
     if (content.includes('console.log')) {
-        if (!file.includes('scripts/') && !file.includes('route.ts') && !file.includes('inngest')) {
+        // Skip: scripts, routes (API logs are ok), inngest, audit/scanner files
+        if (!file.includes('scripts/') && !file.includes('route.ts') && !file.includes('inngest') &&
+            !file.includes('code-quality') && !file.includes('code-audit') && !file.includes('audit.ts')) {
              lines.forEach((line, idx) => {
-             if (line.includes('console.log') && !line.trim().startsWith('//')) {
+             // Skip if it's inside a string (message, grep pattern, etc.)
+             const isInString = line.includes('"console.log') || line.includes("'console.log") || line.includes('`console.log');
+             if (line.includes('console.log') && !line.trim().startsWith('//') && !isInString) {
                logWarning(file, idx + 1, "Leftover `console.log` detected. Use a logger or remove.");
              }
            });
