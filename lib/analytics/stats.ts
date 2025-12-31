@@ -62,81 +62,88 @@ async function getUserLocationIds(userId: string): Promise<string[]> {
  * Get comprehensive review statistics for a user
  */
 export async function getReviewStats(userId: string): Promise<ReviewStats> {
-  const locationIds = await getUserLocationIds(userId);
-
-  if (locationIds.length === 0) {
-    return {
-      totalReviews: 0,
-      previousMonthReviews: 0,
-      averageRating: 0,
-      previousMonthAverageRating: 0,
-      repliedCount: 0,
-      unrepliedCount: 0,
-    };
-  }
-
-  const now = new Date();
-  const currentMonthStart = getMonthStart(now);
-  const previousMonthStart = getPreviousMonthStart(now);
-
-  // Build location filter - for single location, use eq; for multiple, use inArray
-  const locationFilter =
-    locationIds.length === 1
-      ? eq(reviews.locationId, locationIds[0])
-      : inArray(reviews.locationId, locationIds);
-
-  // Current month stats
-  const currentMonthStats = await db
-    .select({
-      count: count(),
-      avgRating: sql<number>`COALESCE(AVG(${reviews.starRating}), 0)`,
-      repliedCount: sql<number>`SUM(CASE WHEN ${reviews.isReplied} = true THEN 1 ELSE 0 END)`,
-    })
-    .from(reviews)
-    .where(
-      and(
-        locationFilter,
-        gte(reviews.reviewDate, currentMonthStart)
-      )
-    );
-
-  // Previous month stats
-  const previousMonthStats = await db
-    .select({
-      count: count(),
-      avgRating: sql<number>`COALESCE(AVG(${reviews.starRating}), 0)`,
-    })
-    .from(reviews)
-    .where(
-      and(
-        locationFilter,
-        gte(reviews.reviewDate, previousMonthStart),
-        lt(reviews.reviewDate, currentMonthStart)
-      )
-    );
-
-  // All-time stats for totals
-  const allTimeStats = await db
-    .select({
-      count: count(),
-      avgRating: sql<number>`COALESCE(AVG(${reviews.starRating}), 0)`,
-      repliedCount: sql<number>`SUM(CASE WHEN ${reviews.isReplied} = true THEN 1 ELSE 0 END)`,
-    })
-    .from(reviews)
-    .where(locationFilter);
-
-  const _currentMonth = currentMonthStats[0];
-  const previous = previousMonthStats[0];
-  const allTime = allTimeStats[0];
-
-  return {
-    totalReviews: Number(allTime?.count ?? 0),
-    previousMonthReviews: Number(previous?.count ?? 0),
-    averageRating: Number(allTime?.avgRating ?? 0),
-    previousMonthAverageRating: Number(previous?.avgRating ?? 0),
-    repliedCount: Number(allTime?.repliedCount ?? 0),
-    unrepliedCount: Number(allTime?.count ?? 0) - Number(allTime?.repliedCount ?? 0),
+  const defaultStats: ReviewStats = {
+    totalReviews: 0,
+    previousMonthReviews: 0,
+    averageRating: 0,
+    previousMonthAverageRating: 0,
+    repliedCount: 0,
+    unrepliedCount: 0,
   };
+
+  try {
+    const locationIds = await getUserLocationIds(userId);
+
+    if (locationIds.length === 0) {
+      return defaultStats;
+    }
+
+    const now = new Date();
+    const currentMonthStart = getMonthStart(now);
+    const previousMonthStart = getPreviousMonthStart(now);
+
+    // Build location filter - for single location, use eq; for multiple, use inArray
+    const locationFilter =
+      locationIds.length === 1
+        ? eq(reviews.locationId, locationIds[0])
+        : inArray(reviews.locationId, locationIds);
+
+    // Current month stats
+    const currentMonthStats = await db
+      .select({
+        count: count(),
+        avgRating: sql<number>`COALESCE(AVG(${reviews.starRating}), 0)`,
+        repliedCount: sql<number>`SUM(CASE WHEN ${reviews.isReplied} = true THEN 1 ELSE 0 END)`,
+      })
+      .from(reviews)
+      .where(
+        and(
+          locationFilter,
+          gte(reviews.reviewDate, currentMonthStart)
+        )
+      );
+
+    // Previous month stats
+    const previousMonthStats = await db
+      .select({
+        count: count(),
+        avgRating: sql<number>`COALESCE(AVG(${reviews.starRating}), 0)`,
+      })
+      .from(reviews)
+      .where(
+        and(
+          locationFilter,
+          gte(reviews.reviewDate, previousMonthStart),
+          lt(reviews.reviewDate, currentMonthStart)
+        )
+      );
+
+    // All-time stats for totals
+    const allTimeStats = await db
+      .select({
+        count: count(),
+        avgRating: sql<number>`COALESCE(AVG(${reviews.starRating}), 0)`,
+        repliedCount: sql<number>`SUM(CASE WHEN ${reviews.isReplied} = true THEN 1 ELSE 0 END)`,
+      })
+      .from(reviews)
+      .where(locationFilter);
+
+    const _currentMonth = currentMonthStats[0];
+    const previous = previousMonthStats[0];
+    const allTime = allTimeStats[0];
+
+    return {
+      totalReviews: Number(allTime?.count ?? 0),
+      previousMonthReviews: Number(previous?.count ?? 0),
+      averageRating: Number(allTime?.avgRating ?? 0),
+      previousMonthAverageRating: Number(previous?.avgRating ?? 0),
+      repliedCount: Number(allTime?.repliedCount ?? 0),
+      unrepliedCount: Number(allTime?.count ?? 0) - Number(allTime?.repliedCount ?? 0),
+    };
+  } catch (error) {
+    console.error("[getReviewStats] Error fetching stats:", error);
+    return defaultStats;
+  }
 }
 
 /**

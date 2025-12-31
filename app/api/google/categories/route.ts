@@ -2,9 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { googleCategories } from "@/lib/db/schema";
 import { ilike, and, eq } from "drizzle-orm";
+import { applyRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export async function GET(req: NextRequest) {
   try {
+    // Rate limiting by IP (public endpoint)
+    const clientIp = getClientIp(req);
+    const rateLimitResponse = await applyRateLimit(clientIp, "public");
+    if (rateLimitResponse) return rateLimitResponse;
+
     const { searchParams } = new URL(req.url);
     const search = searchParams.get("search")?.trim();
     const regionCode = searchParams.get("regionCode") ?? "AE";

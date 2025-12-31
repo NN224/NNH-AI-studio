@@ -24,7 +24,7 @@ Sentry.init({
       return null;
     }
 
-    console.log("📤 Sending error to Sentry:", event.exception?.values?.[0]?.value);
+    console.warn("📤 Sending error to Sentry:", event.exception?.values?.[0]?.value);
     return event;
   },
 

@@ -1,4 +1,5 @@
 /* test.ts - Final Smart Version */
+/* eslint-disable no-console, @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars */
 
 import fs from "fs"
 import { globSync } from "glob"

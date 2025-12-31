@@ -4,8 +4,6 @@ import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
 import { exec } from "child_process";
 import { promisify } from "util";
-import { readFile } from "fs/promises";
-import path from "path";
 
 const execAsync = promisify(exec);
 const OWNER_EMAIL = "info@nnh.ae";
@@ -131,7 +129,6 @@ async function scanTodos(): Promise<CodeIssue[]> {
     for (const line of lines) {
       const match = line.match(/^(.+?):(\d+):(.+)$/);
       if (match) {
-        const isTodo = /TODO:/i.test(match[3]);
         const isFixme = /FIXME:/i.test(match[3]);
         const isHack = /HACK:/i.test(match[3]);
         
@@ -191,7 +188,7 @@ async function scanSecurity(): Promise<CodeIssue[]> {
           });
         }
       }
-    } catch (error) {
+    } catch {
       // Pattern not found, continue
     }
   }

@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { googleCategories } from "@/lib/db/schema";
 import { getValidAccessToken } from "@/lib/google/api-client";
 import { googleAccounts } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { createClient } from "@/lib/supabase/server";
 
 interface Category {
@@ -97,22 +97,24 @@ export async function POST(request: NextRequest) {
     const batchSize = 100;
     for (let i = 0; i < allCategories.length; i += batchSize) {
       const batch = allCategories.slice(i, i + batchSize);
-      
-      for (const cat of batch) {
-        if (!cat.name) continue;
-        
+
+      const values = batch
+        .filter((cat) => cat.name)
+        .map((cat) => ({
+          name: cat.name,
+          displayName: cat.displayName,
+          regionCode,
+          languageCode,
+        }));
+
+      if (values.length > 0) {
         await db
           .insert(googleCategories)
-          .values({
-            name: cat.name,
-            displayName: cat.displayName,
-            regionCode,
-            languageCode,
-          })
+          .values(values)
           .onConflictDoUpdate({
             target: googleCategories.name,
             set: {
-              displayName: cat.displayName,
+              displayName: sql`excluded.display_name`,
               updatedAt: new Date(),
             },
           });

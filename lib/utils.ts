@@ -21,7 +21,7 @@ export function sanitizeUrl(url: string | null | undefined): string | null {
   
   // Use DOMPurify to sanitize the URL first
   const purifiedUrl = typeof window !== 'undefined' 
-    ? DOMPurify.sanitize(trimmedUrl, { ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|tel):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i })
+    ? DOMPurify.sanitize(trimmedUrl, { ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|tel):|[^a-z]|[a-z+.-]+(?:[^a-z+.:-]|$))/i })
     : trimmedUrl;
   
   if (!purifiedUrl) return null;
@@ -72,7 +72,7 @@ export function sanitizeUrl(url: string | null | undefined): string | null {
         return null;
       }
       // Basic path validation
-      if (/^\/(\w|\-|\/|\.)*$/.test(purifiedUrl)) {
+      if (/^\/(\w|-|\/|\.)*$/.test(purifiedUrl)) {
         return purifiedUrl;
       }
       return null;

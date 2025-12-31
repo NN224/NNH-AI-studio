@@ -34,18 +34,23 @@ export interface ChatsListResponse {
  * Fetch all chats for the current user
  */
 export async function fetchUserChats(): Promise<ChatsListResponse> {
-  const response = await fetch("/api/chat", {
-    method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-    },
-  });
+  try {
+    const response = await fetch("/api/chat", {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
 
-  if (!response.ok) {
-    throw new Error("Failed to fetch chats");
+    if (!response.ok) {
+      throw new Error("Failed to fetch chats");
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error("[fetchUserChats] Error:", error);
+    throw error;
   }
-
-  return response.json();
 }
 
 /**
@@ -54,32 +59,42 @@ export async function fetchUserChats(): Promise<ChatsListResponse> {
 export async function fetchChatHistory(
   chatId: string
 ): Promise<ChatHistoryResponse> {
-  const response = await fetch(`/api/chat?chatId=${chatId}`, {
-    method: "GET",
-    headers: {
-      "Content-Type": "application/json",
-    },
-  });
+  try {
+    const response = await fetch(`/api/chat?chatId=${chatId}`, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
 
-  if (!response.ok) {
-    throw new Error("Failed to fetch chat history");
+    if (!response.ok) {
+      throw new Error("Failed to fetch chat history");
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error("[fetchChatHistory] Error:", error);
+    throw error;
   }
-
-  return response.json();
 }
 
 /**
- * Delete a chat (to be implemented on backend)
+ * Delete a chat
  */
 export async function deleteChat(chatId: string): Promise<void> {
-  const response = await fetch(`/api/chat?chatId=${chatId}`, {
-    method: "DELETE",
-    headers: {
-      "Content-Type": "application/json",
-    },
-  });
+  try {
+    const response = await fetch(`/api/chat?chatId=${chatId}`, {
+      method: "DELETE",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
 
-  if (!response.ok) {
-    throw new Error("Failed to delete chat");
+    if (!response.ok) {
+      throw new Error("Failed to delete chat");
+    }
+  } catch (error) {
+    console.error("[deleteChat] Error:", error);
+    throw error;
   }
 }

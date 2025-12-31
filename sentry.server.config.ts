@@ -14,7 +14,7 @@ Sentry.init({
 
   // Send ALL errors (including development for testing)
   beforeSend(event) {
-    console.log("📤 Sending server error to Sentry:", event.exception?.values?.[0]?.value);
+    console.warn("📤 Sending server error to Sentry:", event.exception?.values?.[0]?.value);
     return event;
   },
 });

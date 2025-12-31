@@ -13,7 +13,6 @@ import {
   ExternalLink,
   Trophy,
   Medal,
-  Award,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -40,7 +39,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { toast } from "sonner";
 import { refreshKeywordRank, deleteKeyword } from "@/app/actions/rank-tracker";
 import { useServerAction } from "@/hooks/use-server-action";
 import type { KeywordWithLocation } from "@/app/actions/seo-rankings";

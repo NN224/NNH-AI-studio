@@ -11,6 +11,7 @@ import { buildSystemPrompt, type LocationContext } from "@/lib/ai/prompts";
 import { eq, and, desc } from "drizzle-orm";
 import { createClient } from "@/lib/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
+import { applyRateLimit } from "@/lib/rate-limit";
 
 // Allow streaming responses up to 30 seconds
 export const maxDuration = 30;
@@ -357,6 +358,10 @@ export async function POST(req: Request) {
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return new Response("Unauthorized", { status: 401 });
+
+    // Rate limiting for chat (AI calls are expensive)
+    const rateLimitResponse = await applyRateLimit(user.id, "chat");
+    if (rateLimitResponse) return rateLimitResponse;
 
     const body: ChatRequestBody = await req.json();
     const { messages: incomingMessages, locationId, chatId } = body;

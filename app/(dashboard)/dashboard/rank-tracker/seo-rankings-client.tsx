@@ -6,7 +6,6 @@ import { motion } from "framer-motion";
 import {
   Trophy,
   TrendingUp,
-  TrendingDown,
   Target,
   Search,
   Plus,
@@ -19,7 +18,6 @@ import {
   Trash2,
   Medal,
   Award,
-  Eye,
   Calendar,
   MapPin,
   BarChart3,

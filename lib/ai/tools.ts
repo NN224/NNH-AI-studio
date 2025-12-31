@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { tool } from "ai";
 import { db } from "@/lib/db";
-import { reviews, locations, businessDna } from "@/lib/db/schema";
+import { reviews, locations } from "@/lib/db/schema";
 import { eq, desc, sql, and, isNotNull, gte } from "drizzle-orm";
 import { generateEmbedding } from "./adapter";
 import { GoogleGenerativeAI } from "@google/generative-ai";
@@ -1026,46 +1026,63 @@ Use this to provide proactive insights and suggestions.`,
     execute: async (input) => {
       const { locationId, days } = input;
 
-      const cutoffDate = new Date();
-      cutoffDate.setDate(cutoffDate.getDate() - days);
+      try {
+        const cutoffDate = new Date();
+        cutoffDate.setDate(cutoffDate.getDate() - days);
 
-      // Get reviews
-      const reviewsData = await db
-        .select()
-        .from(reviews)
-        .where(
-          and(
-            eq(reviews.locationId, locationId),
-            gte(reviews.reviewDate, cutoffDate)
-          )
-        );
+        // Get reviews
+        const reviewsData = await db
+          .select()
+          .from(reviews)
+          .where(
+            and(
+              eq(reviews.locationId, locationId),
+              gte(reviews.reviewDate, cutoffDate)
+            )
+          );
 
-      // Extract keywords from negative reviews
-      const negativeReviews = reviewsData.filter(r => (r.starRating || 0) <= 2);
-      const negativeComments = negativeReviews.map(r => r.comment || "").join(" ");
+        // Extract keywords from negative reviews
+        const negativeReviews = reviewsData.filter(r => (r.starRating || 0) <= 2);
+        const negativeComments = negativeReviews.map(r => r.comment || "").join(" ");
 
-      // Simple keyword extraction
-      const keywords = extractKeywords(negativeComments);
-      const topIssues = keywords.slice(0, 5);
+        // Simple keyword extraction
+        const keywords = extractKeywords(negativeComments);
+        const topIssues = keywords.slice(0, 5);
 
-      // Positive themes
-      const positiveReviews = reviewsData.filter(r => (r.starRating || 0) >= 4);
-      const positiveComments = positiveReviews.map(r => r.comment || "").join(" ");
-      const positiveKeywords = extractKeywords(positiveComments);
-      const topStrengths = positiveKeywords.slice(0, 5);
+        // Positive themes
+        const positiveReviews = reviewsData.filter(r => (r.starRating || 0) >= 4);
+        const positiveComments = positiveReviews.map(r => r.comment || "").join(" ");
+        const positiveKeywords = extractKeywords(positiveComments);
+        const topStrengths = positiveKeywords.slice(0, 5);
 
-      return {
-        success: true,
-        period: `Last ${days} days`,
-        totalReviews: reviewsData.length,
-        patterns: {
-          commonIssues: topIssues,
-          strengths: topStrengths,
-          negativeCount: negativeReviews.length,
-          positiveCount: positiveReviews.length
-        },
-        insights: generatePatternInsights(topIssues, topStrengths)
-      };
+        return {
+          success: true,
+          period: `Last ${days} days`,
+          totalReviews: reviewsData.length,
+          patterns: {
+            commonIssues: topIssues,
+            strengths: topStrengths,
+            negativeCount: negativeReviews.length,
+            positiveCount: positiveReviews.length
+          },
+          insights: generatePatternInsights(topIssues, topStrengths)
+        };
+      } catch (error) {
+        console.error("[analyze_review_patterns] Error:", error);
+        return {
+          success: false,
+          period: `Last ${days} days`,
+          totalReviews: 0,
+          patterns: {
+            commonIssues: [],
+            strengths: [],
+            negativeCount: 0,
+            positiveCount: 0
+          },
+          insights: [],
+          error: error instanceof Error ? error.message : "Failed to analyze review patterns"
+        };
+      }
     }
   }),
 

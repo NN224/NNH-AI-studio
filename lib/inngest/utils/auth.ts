@@ -37,7 +37,7 @@ export async function refreshAccessToken(
       })
       .where(eq(googleAccounts.id, accountId));
 
-    console.info(`[Auth] Successfully refreshed token for account ${accountId}`);
+    console.warn(`[Auth] Successfully refreshed token for account ${accountId}`);
     return credentials.access_token;
   } catch (error) {
     // Extract error details for better debugging

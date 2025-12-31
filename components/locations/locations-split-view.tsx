@@ -342,7 +342,9 @@ function LocationDetailCard({ location }: { location: LocationData }) {
                     className="h-8 w-8 rounded-lg bg-white/5 text-zinc-400 hover:bg-primary/20 hover:text-primary"
                     onClick={(e) => {
                       e.preventDefault();
-                      window.open(location.metadata?.mapsUri!, '_blank');
+                      if (location.metadata?.mapsUri) {
+                        window.open(location.metadata.mapsUri, '_blank');
+                      }
                     }}
                     title="View on Google Maps"
                   >

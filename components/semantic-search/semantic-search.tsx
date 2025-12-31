@@ -1,13 +1,12 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { Search, FileText, Database, Loader2, AlertCircle, CheckCircle } from "lucide-react";
+import { Search, FileText, Database, Loader2, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -93,6 +92,23 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
     }
   }, [query, locationId, searchType, threshold, limit, useCache]);
 
+  const fetchStats = useCallback(async () => {
+    try {
+      const response = await fetch(`/api/semantic-search/stats?locationId=${locationId}`, {
+        method: "PUT",
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to fetch stats");
+      }
+
+      setStats(data.data);
+    } catch (error) {
+      console.error("Stats error:", error);
+    }
+  }, [locationId]);
+
   const generateEmbeddings = useCallback(async (type: "reviews" | "knowledge-base") => {
     setIsGeneratingEmbeddings(true);
 
@@ -124,24 +140,7 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
     } finally {
       setIsGeneratingEmbeddings(false);
     }
-  }, [locationId]);
-
-  const fetchStats = useCallback(async () => {
-    try {
-      const response = await fetch(`/api/semantic-search/stats?locationId=${locationId}`, {
-        method: "PUT",
-      });
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "Failed to fetch stats");
-      }
-
-      setStats(data.data);
-    } catch (error) {
-      console.error("Stats error:", error);
-    }
-  }, [locationId]);
+  }, [locationId, fetchStats]);
 
   // Fetch stats on mount
   useState(() => {

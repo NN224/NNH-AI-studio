@@ -4,8 +4,6 @@ import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
 import { exec } from "child_process";
 import { promisify } from "util";
-import * as fs from "fs/promises";
-import * as path from "path";
 
 const execAsync = promisify(exec);
 const OWNER_EMAIL = "info@nnh.ae";

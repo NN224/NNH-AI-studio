@@ -38,7 +38,7 @@ export default function RootNotFound() {
           {/* Actions */}
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Button asChild size="lg" className="gap-2 gradient-orange">
-              <Link href="/en/home">
+              <Link href="/">
                 <Home className="w-5 h-5" />
                 Go to Home
               </Link>
@@ -63,11 +63,11 @@ export default function RootNotFound() {
             <CardContent>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                 {[
-                  { label: 'Dashboard', href: '/en/dashboard' },
-                  { label: 'YouTube Dashboard', href: '/en/youtube-dashboard' },
-                  { label: 'GMB Posts', href: '/en/posts' },
-                  { label: 'Analytics', href: '/en/analytics' },
-                  { label: 'About', href: '/en/about' },
+                  { label: 'Dashboard', href: '/dashboard' },
+                  { label: 'Locations', href: '/dashboard/locations' },
+                  { label: 'Reviews', href: '/dashboard/reviews' },
+                  { label: 'Analytics', href: '/dashboard/analytics' },
+                  { label: 'Settings', href: '/dashboard/settings' },
                 ].map((link) => (
                   <Link
                     key={link.href}

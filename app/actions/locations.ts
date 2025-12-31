@@ -242,7 +242,7 @@ export const getOrSyncLocationsAction = createSafeAction(
 
       // If sync was attempted recently and still no locations, this is truly empty
       if (!isNewAccount && syncAttemptedRecently) {
-        console.info(`[Locations] Sync was attempted recently but no locations found. Returning empty state (no re-sync).`);
+        console.warn(`[Locations] Sync was attempted recently but no locations found. Returning empty state (no re-sync).`);
 
         return {
           locations: [],

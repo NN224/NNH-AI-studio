@@ -6,6 +6,8 @@ import {
   generateKnowledgeBaseEmbeddingsAction,
   getEmbeddingStatsAction,
 } from "@/app/actions/embeddings";
+import { createClient } from "@/lib/supabase/server";
+import { applyRateLimit } from "@/lib/rate-limit";
 import { z } from "zod";
 
 const searchSchema = z.object({
@@ -42,6 +44,19 @@ const statsSchema = z.object({
  */
 export async function GET(request: NextRequest) {
   try {
+    // 1. Authentication check
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // 2. Rate limiting (by user ID)
+    const rateLimitResponse = await applyRateLimit(user.id, "search");
+    if (rateLimitResponse) return rateLimitResponse;
+
     const { searchParams } = new URL(request.url);
     const params = Object.fromEntries(searchParams.entries());
 
@@ -110,6 +125,19 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
+    // 1. Authentication check
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // 2. Rate limiting (strict - embedding generation is expensive)
+    const rateLimitResponse = await applyRateLimit(user.id, "strict");
+    if (rateLimitResponse) return rateLimitResponse;
+
     const body = await request.json();
 
     // Parse and validate request body
@@ -169,6 +197,19 @@ export async function POST(request: NextRequest) {
  */
 export async function PUT(request: NextRequest) {
   try {
+    // 1. Authentication check
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // 2. Rate limiting (by user ID)
+    const rateLimitResponse = await applyRateLimit(user.id, "search");
+    if (rateLimitResponse) return rateLimitResponse;
+
     const { searchParams } = new URL(request.url);
     const params = Object.fromEntries(searchParams.entries());
 

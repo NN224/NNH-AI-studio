@@ -12,7 +12,7 @@ import {
 } from "@/lib/db/schema";
 import { generateText } from "ai";
 import { google, anthropic } from "@/lib/ai/config";
-import { count, isNull, notInArray, sql, eq, and, lt, isNotNull, ne } from "drizzle-orm";
+import { count, isNull, notInArray, sql, eq, and, lt, isNotNull } from "drizzle-orm";
 
 const OWNER_EMAIL = "info@nnh.ae";
 
@@ -134,12 +134,12 @@ export const checkSystemHealthAction = createSafeAction(
 const checkIntegrationsSchema = z.object({});
 
 // Database Health Check
-async function checkDatabase(db: any): Promise<IntegrationStatus> {
+async function checkDatabase(db: typeof import("@/lib/db").db): Promise<IntegrationStatus> {
   const startTime = performance.now();
 
   try {
     // Test basic query
-    const [result] = await db.execute(sql`SELECT 1 as test, NOW() as time`);
+    await db.execute(sql`SELECT 1 as test, NOW() as time`);
     const latency = Math.round(performance.now() - startTime);
 
     // Check connection pool (if degraded response time)
@@ -207,7 +207,7 @@ async function checkGoogleOAuth(): Promise<IntegrationStatus> {
 }
 
 // Google Business Profile API Check
-async function checkGoogleBusinessAPI(db: any): Promise<IntegrationStatus> {
+async function checkGoogleBusinessAPI(db: typeof import("@/lib/db").db): Promise<IntegrationStatus> {
   const startTime = performance.now();
 
   try {

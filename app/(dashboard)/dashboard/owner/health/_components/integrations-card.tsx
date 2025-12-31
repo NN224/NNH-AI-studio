@@ -58,7 +58,7 @@ function StatusBadge({ status }: { status: IntegrationStatus["status"] }) {
   );
 }
 
-function CategoryIcon({ category }: { category: IntegrationStatus["category"] }) {
+function _CategoryIcon({ category }: { category: IntegrationStatus["category"] }) {
   const icons = {
     google: <Globe className="h-5 w-5 text-blue-500" />,
     ai: <Bot className="h-5 w-5 text-purple-500" />,

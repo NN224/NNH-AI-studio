@@ -114,8 +114,8 @@ export function DataIntegrityCard() {
     
     setFixingIssue(issue.id);
     try {
-      const response = await fixDataIntegrityAction({ 
-        action: issue.fixAction as any 
+      const response = await fixDataIntegrityAction({
+        action: issue.fixAction as "delete-orphaned-locations" | "delete-orphaned-reviews" | "delete-orphaned-kb" | "generate-review-embeddings" | "generate-kb-embeddings" | "sync-location-reviews" | "sync-stale-locations"
       });
       if (response.success && response.data) {
         toast.success(`Fixed: ${response.data.message} (${response.data.affected} affected)`);
@@ -419,7 +419,7 @@ ${issue.description}
               <TabsList className="mb-4 flex-wrap h-auto gap-1">
                 {Object.entries(issuesByCategory).map(([category, issues]) => (
                   <TabsTrigger key={category} value={category} className="gap-2">
-                    <CategoryIcon category={category as any} />
+                    <CategoryIcon category={category as DataIntegrityIssue["category"]} />
                     {categoryLabels[category] || category}
                     <Badge variant="secondary" className="ml-1">
                       {issues.reduce((sum, i) => sum + i.count, 0)}

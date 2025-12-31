@@ -24,7 +24,6 @@ import {
   FileWarning,
   Package,
   ListTodo,
-  ChevronRight,
   Zap,
   Copy,
   ClipboardCheck,

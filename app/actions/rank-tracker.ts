@@ -101,7 +101,7 @@ function extractLocationName(location: {
     const cleaned = location.locationName
       .split("|")[0] // Take only the part before "|" if it exists
       .trim()
-      .replace(/[^\x00-\x7F]/g, "") // Remove non-ASCII characters (Arabic, etc.)
+      .replace(/[^\u0020-\u007F]/g, "") // Remove non-ASCII characters (Arabic, etc.) - keep printable ASCII only
       .replace(/[^\w\s,-]/g, "") // Remove special characters except commas, hyphens
       .trim();
     
