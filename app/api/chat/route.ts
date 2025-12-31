@@ -8,7 +8,9 @@ import { chats, messages, locations, agentInteractions, businessDna, dnaPerforma
 import { randomUUID } from "crypto";
 import { agentTools } from "@/lib/ai/tools";
 import { GRACEFUL_FALLBACK_RESPONSES, generateEmbedding } from "@/lib/ai/adapter";
-import { buildSystemPrompt, type LocationContext } from "@/lib/ai/prompts";
+// NEW: Modular prompts system
+import { buildSystemPrompt, type LocationContext } from "@/lib/ai/prompts/index";
+import type { AgentMode } from "@/lib/ai/prompts/index";
 import { eq, and, desc, sql, isNotNull } from "drizzle-orm";
 import { createClient } from "@/lib/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
@@ -532,17 +534,29 @@ export async function POST(req: Request) {
     if (locationId) {
       locationContext = await fetchLocationContext(locationId, user.id);
     }
-    let systemPrompt = buildSystemPrompt(locationContext || undefined);
+    // NEW: Use modular prompt system with owner-assistant mode
+    let systemPrompt = buildSystemPrompt({
+      mode: "owner-assistant" as AgentMode,
+      locationContext: locationContext || undefined,
+      includeToolsGuide: true,
+    });
 
     // ========================================
-    // SELF-LEARNING: Inject learned patterns into system prompt
+    // SELF-LEARNING: Fetch and inject learned patterns
     // ========================================
+    let learnedPatternsContext: string | undefined;
     if (locationId && firstMessageContent) {
       try {
         const learnedPats = await fetchLearnedPatterns(locationId, firstMessageContent, 3);
         if (learnedPats.length > 0) {
-          const patternsContext = buildLearnedPatternsContext(learnedPats);
-          systemPrompt += patternsContext;
+          learnedPatternsContext = buildLearnedPatternsContext(learnedPats);
+          // Rebuild prompt with learned patterns
+          systemPrompt = buildSystemPrompt({
+            mode: "owner-assistant" as AgentMode,
+            locationContext: locationContext || undefined,
+            includeToolsGuide: true,
+            learnedPatternsContext,
+          });
           console.log(`[Self-Learning] Injected ${learnedPats.length} learned patterns into context`);
         }
       } catch (error) {

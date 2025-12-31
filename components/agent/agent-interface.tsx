@@ -307,7 +307,10 @@ export function AgentInterface({
 
         {/* Empty state for new chat */}
         {messages.length === 0 && !isLoading && initialMessagesLoaded && (
-          <EmptyChatState onSuggestedPrompt={handleSuggestedPrompt} />
+          <EmptyChatState 
+            locationId={locationId}
+            onSuggestedPrompt={handleSuggestedPrompt} 
+          />
         )}
 
         {messages.map((message: UIMessage) => {

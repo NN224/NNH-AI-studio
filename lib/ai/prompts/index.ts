@@ -1,0 +1,166 @@
+// lib/ai/prompts/index.ts
+
+/**
+ * Modular Prompt Builder
+ * 
+ * This is the main entry point for building system prompts.
+ * It combines different prompt layers based on the agent mode.
+ * 
+ * Benefits:
+ * - Smaller prompts = lower cost & faster responses
+ * - Easy to maintain and update individual sections
+ * - Different modes load only what they need
+ */
+
+import { getCorePrompt } from "./core";
+import { getOwnerModePrompt } from "./owner-mode";
+import { getToolsGuidePrompt } from "./tools-guide";
+import { 
+  buildLocationContext, 
+  buildMinimalLocationContext,
+  type LocationContext,
+  type EnhancedBusinessDNA 
+} from "./context-builder";
+
+// Re-export types for external use
+export type { LocationContext, EnhancedBusinessDNA };
+
+/**
+ * Agent modes determine which prompt layers to load
+ */
+export type AgentMode = 
+  | "owner-assistant"   // Business owner in dashboard
+  | "auto-responder"    // Background job for auto-replies
+  | "customer-agent";   // Customer-facing chat widget
+
+/**
+ * Options for building prompts
+ */
+export interface BuildPromptOptions {
+  mode: AgentMode;
+  locationContext?: LocationContext;
+  includeToolsGuide?: boolean;
+  learnedPatternsContext?: string;
+}
+
+/**
+ * Build a complete system prompt based on mode and context
+ * 
+ * Token estimates:
+ * - Core: ~300 tokens
+ * - Owner Mode: ~600 tokens
+ * - Tools Guide: ~1,200 tokens
+ * - Location Context: ~200-800 tokens (depends on DNA)
+ * - Learned Patterns: ~200-400 tokens (if any)
+ * 
+ * Total for Owner Mode: ~2,500-3,300 tokens (vs ~8,000 before!)
+ */
+export function buildSystemPrompt(options: BuildPromptOptions): string {
+  const {
+    mode,
+    locationContext,
+    includeToolsGuide = true,
+    learnedPatternsContext,
+  } = options;
+
+  const sections: string[] = [];
+
+  // 1. Core Identity (always included)
+  sections.push(getCorePrompt());
+
+  // 2. Mode-specific prompt
+  switch (mode) {
+    case "owner-assistant":
+      sections.push(getOwnerModePrompt());
+      break;
+    
+    case "auto-responder":
+      // TODO: Add auto-responder mode in Phase 2
+      sections.push(getAutoResponderPrompt());
+      break;
+    
+    case "customer-agent":
+      // TODO: Add customer agent mode in Phase 3
+      sections.push(getCustomerAgentPrompt());
+      break;
+  }
+
+  // 3. Tools Guide (if enabled and mode uses tools)
+  if (includeToolsGuide && mode !== "customer-agent") {
+    sections.push(getToolsGuidePrompt());
+  }
+
+  // 4. Location Context (if provided)
+  if (locationContext) {
+    if (mode === "customer-agent") {
+      // Customers get minimal context
+      sections.push(buildMinimalLocationContext(locationContext));
+    } else {
+      // Owners get full context
+      sections.push(buildLocationContext(locationContext));
+    }
+  }
+
+  // 5. Learned Patterns (self-learning injection)
+  if (learnedPatternsContext) {
+    sections.push(learnedPatternsContext);
+  }
+
+  return sections.join("\n\n");
+}
+
+/**
+ * Placeholder for Auto-Responder mode (Phase 2)
+ */
+function getAutoResponderPrompt(): string {
+  return `<mode>
+AUTO-RESPONDER MODE - Background job processing
+Generate replies for reviews automatically.
+</mode>
+
+<auto_reply_rules>
+- For 4-5 star reviews: Generate warm, thankful reply
+- For 3 star reviews: Generate balanced reply, acknowledge feedback
+- For 1-2 star reviews: Generate empathetic reply, offer resolution
+- Always match Business DNA voice and rules
+- Keep replies under 150 words
+</auto_reply_rules>`;
+}
+
+/**
+ * Placeholder for Customer Agent mode (Phase 3)
+ */
+function getCustomerAgentPrompt(): string {
+  return `<mode>
+CUSTOMER AGENT MODE - Speaking directly with customers
+You ARE the business. Speak as "we/our".
+</mode>
+
+<customer_rules>
+- Answer questions from knowledge base
+- Be warm, helpful, professional
+- Never share internal business information
+- Transfer to human when: legal threats, complex complaints, manager requests
+</customer_rules>`;
+}
+
+// ============================================================
+// BACKWARDS COMPATIBILITY
+// ============================================================
+
+/**
+ * Legacy function for backwards compatibility
+ * Maps to the new modular system
+ * 
+ * @deprecated Use buildSystemPrompt({ mode: "owner-assistant", ... }) instead
+ */
+export function buildSystemPromptLegacy(locationContext?: LocationContext): string {
+  return buildSystemPrompt({
+    mode: "owner-assistant",
+    locationContext,
+    includeToolsGuide: true,
+  });
+}
+
+// Default export for easy migration
+export default buildSystemPrompt;

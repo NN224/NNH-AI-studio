@@ -1,0 +1,159 @@
+// lib/ai/prompts/context-builder.ts
+
+/**
+ * Context Builder - Injects location and Business DNA into prompts
+ * 
+ * This handles all the dynamic business-specific context.
+ */
+
+/**
+ * FAQ entry from knowledge base
+ */
+interface FAQEntry {
+  question: string;
+  answer: string;
+  category: string | null;
+}
+
+/**
+ * Enhanced Business DNA with knowledge base
+ */
+export interface EnhancedBusinessDNA {
+  voiceTone: string;
+  languageStyle: string;
+  useEmojis: boolean;
+  signature: string | null;
+  businessType: string;
+  keyServices: string[];
+  keywords: string[];
+  contactPhone: string | null;
+  contactEmail: string | null;
+  refundPolicy: string | null;
+  bookingPolicy: string | null;
+  neverMention: string[];
+  allowDiscountOffers: boolean;
+  knowledgeBase: string | null;
+  faq: FAQEntry[];
+}
+
+/**
+ * Location context structure for system prompt injection
+ */
+export interface LocationContext {
+  id: string;
+  name: string;
+  category: string | null;
+  description: string | null;
+  phone: string | null;
+  websiteUrl: string | null;
+  dna: EnhancedBusinessDNA | null;
+}
+
+/**
+ * Builds the location context section for the system prompt
+ */
+export function buildLocationContext(locationData: LocationContext): string {
+  const sections: string[] = [];
+
+  // Location ID - CRITICAL for tool calls
+  sections.push(`<location_context>
+Location ID: ${locationData.id}
+IMPORTANT: Always use this Location ID when calling any tool that requires a locationId parameter.
+</location_context>`);
+
+  // Business Identity
+  sections.push(`
+<business_identity>
+Business Name: ${locationData.name}${locationData.category ? `\nCategory: ${locationData.category}` : ""}${locationData.description ? `\nDescription: ${locationData.description}` : ""}
+</business_identity>`);
+
+  // Contact Information
+  if (locationData.phone || locationData.websiteUrl) {
+    sections.push(`
+<contact_info>${locationData.phone ? `\nPhone: ${locationData.phone}` : ""}${locationData.websiteUrl ? `\nWebsite: ${locationData.websiteUrl}` : ""}
+</contact_info>`);
+  }
+
+  // Brand DNA - Voice & Style
+  if (locationData.dna) {
+    const dna = locationData.dna;
+
+    sections.push(`
+<brand_voice>
+Tone: ${dna.voiceTone}
+Language Style: ${dna.languageStyle}
+Use Emojis: ${dna.useEmojis ? "Yes" : "No"}${dna.signature ? `\nSignature: "${dna.signature}"` : ""}
+</brand_voice>`);
+
+    // Business Knowledge
+    const knowledgeParts: string[] = [`Business Type: ${dna.businessType}`];
+    
+    if (dna.keyServices.length > 0) {
+      knowledgeParts.push(`\nKey Services (mention naturally when relevant):\n${dna.keyServices.map(s => `- ${s}`).join("\n")}`);
+    }
+
+    if (dna.keywords.length > 0) {
+      knowledgeParts.push(`\nKeywords (use naturally for SEO): ${dna.keywords.join(", ")}`);
+    }
+
+    if (dna.contactPhone || dna.contactEmail) {
+      knowledgeParts.push(`\nEmergency Contact:${dna.contactPhone ? ` Phone: ${dna.contactPhone}` : ""}${dna.contactEmail ? ` Email: ${dna.contactEmail}` : ""}`);
+    }
+
+    if (dna.refundPolicy || dna.bookingPolicy) {
+      knowledgeParts.push(`\nPolicies:${dna.refundPolicy ? `\n- Refund: ${dna.refundPolicy}` : ""}${dna.bookingPolicy ? `\n- Booking: ${dna.bookingPolicy}` : ""}`);
+    }
+
+    sections.push(`
+<business_knowledge>
+${knowledgeParts.join("")}
+</business_knowledge>`);
+
+    // Rules & Restrictions
+    const rules: string[] = [];
+    if (dna.neverMention.length > 0) {
+      rules.push(`NEVER MENTION: ${dna.neverMention.join(", ")}`);
+    }
+    rules.push(`Can offer discounts: ${dna.allowDiscountOffers ? "Yes" : "No"}`);
+
+    sections.push(`
+<business_rules>
+${rules.join("\n")}
+</business_rules>`);
+
+    // FAQ Knowledge Base (compact format)
+    if (dna.faq.length > 0) {
+      const faqText = dna.faq.map((entry, i) => 
+        `${i + 1}. Q: ${entry.question}\n   A: ${entry.answer}${entry.category ? ` [${entry.category}]` : ""}`
+      ).join("\n");
+
+      sections.push(`
+<knowledge_base>
+FAQ (use to answer customer questions):
+
+${faqText}
+</knowledge_base>`);
+    }
+
+    // Extended Knowledge
+    if (dna.knowledgeBase) {
+      sections.push(`
+<extended_knowledge>
+${dna.knowledgeBase}
+</extended_knowledge>`);
+    }
+  }
+
+  return sections.join("\n");
+}
+
+/**
+ * Builds minimal location context (for modes that don't need full DNA)
+ */
+export function buildMinimalLocationContext(locationData: LocationContext): string {
+  return `<location_context>
+Location ID: ${locationData.id}
+Business Name: ${locationData.name}
+IMPORTANT: Always use this Location ID for tool calls.
+</location_context>`;
+}
