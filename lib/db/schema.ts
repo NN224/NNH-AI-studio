@@ -752,6 +752,74 @@ export const agentInteractions = pgTable("agent_interactions", {
   };
 });
 
+// 12. Learned Patterns - Self-Learning from conversations
+export const learnedPatterns = pgTable("learned_patterns", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  locationId: uuid("location_id").references(() => locations.id, { onDelete: "cascade" }).notNull(),
+
+  // Pattern Information
+  questionPattern: text("question_pattern").notNull(), // The question/input pattern
+  questionEmbedding: vector("question_embedding", { dimensions: 768 }), // For semantic matching
+  goodAnswer: text("good_answer").notNull(), // The successful answer
+  toolsUsed: jsonb("tools_used").$type<string[]>().default(sql`'[]'::jsonb`), // Tools that helped answer
+
+  // Learning Metrics
+  successCount: integer("success_count").notNull().default(1), // How many times this worked
+  lastUsedAt: timestamp("last_used_at").defaultNow().notNull(),
+
+  // Source Context
+  sourceType: text("source_type", { enum: ["thumbs_up", "explicit_feedback", "auto_extracted"] }).notNull().default("thumbs_up"),
+  sourceChatId: uuid("source_chat_id").references(() => chats.id, { onDelete: "set null" }),
+
+  // Metadata
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    locationIdIdx: index("learned_patterns_location_id_idx").on(table.locationId),
+    lastUsedAtIdx: index("learned_patterns_last_used_at_idx").on(table.lastUsedAt),
+    successCountIdx: index("learned_patterns_success_count_idx").on(table.successCount),
+
+    // RLS Policies
+    selectOwn: pgPolicy("learned_patterns_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    insertOwn: pgPolicy("learned_patterns_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    updateOwn: pgPolicy("learned_patterns_update_own", {
+      for: "update",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    deleteOwn: pgPolicy("learned_patterns_delete_own", {
+      for: "delete",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+  };
+});
+
 // --- تعريف العلاقات (Relations) --- //
 
 export const profilesRelations = relations(profiles, ({ many }) => ({
@@ -862,6 +930,12 @@ export const agentInteractionsRelations = relations(agentInteractions, ({ one })
   location: one(locations, { fields: [agentInteractions.locationId], references: [locations.id] }),
 }));
 
+// Learned Patterns Relations
+export const learnedPatternsRelations = relations(learnedPatterns, ({ one }) => ({
+  location: one(locations, { fields: [learnedPatterns.locationId], references: [locations.id] }),
+  sourceChat: one(chats, { fields: [learnedPatterns.sourceChatId], references: [chats.id] }),
+}));
+
 // Export all schemas for convenience
 export const schemas = {
   profiles,
@@ -877,6 +951,7 @@ export const schemas = {
   keywords,
   rankHistory,
   agentInteractions,
+  learnedPatterns,
 };
 
 // Export types for convenience
@@ -893,6 +968,7 @@ export type Message = typeof messages.$inferSelect;
 export type Keyword = typeof keywords.$inferSelect;
 export type RankHistory = typeof rankHistory.$inferSelect;
 export type AgentInteraction = typeof agentInteractions.$inferSelect;
+export type LearnedPattern = typeof learnedPatterns.$inferSelect;
 
 // Insert types
 export type NewProfile = typeof profiles.$inferInsert;
@@ -908,3 +984,4 @@ export type NewMessage = typeof messages.$inferInsert;
 export type NewKeyword = typeof keywords.$inferInsert;
 export type NewRankHistory = typeof rankHistory.$inferInsert;
 export type NewAgentInteraction = typeof agentInteractions.$inferInsert;
+export type NewLearnedPattern = typeof learnedPatterns.$inferInsert;

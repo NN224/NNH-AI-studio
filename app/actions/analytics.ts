@@ -7,7 +7,10 @@ import {
   locations,
   businessDna,
   dnaPerformanceMetrics,
-  knowledgeBase
+  knowledgeBase,
+  learnedPatterns,
+  messages,
+  chats
 } from "@/lib/db/schema";
 import {
   eq,
@@ -16,8 +19,10 @@ import {
   gte,
   sql,
   count,
-  avg
+  avg,
+  isNotNull
 } from "drizzle-orm";
+import { generateEmbedding } from "@/lib/ai/embeddings";
 import { randomUUID } from "crypto";
 
 // Types for analytics
@@ -132,6 +137,179 @@ export const trackInteractionAction = createSafeAction(
       success: true,
       sessionId,
       message: "Interaction tracked successfully"
+    };
+  }
+);
+
+// Action: Update Interaction Feedback
+// Supports both interactionId (direct) and chatId (finds latest interaction)
+const updateFeedbackSchema = z.object({
+  interactionId: z.string().uuid().optional(),
+  chatId: z.string().uuid().optional(),
+  feedback: z.enum(["thumbs_up", "thumbs_down"]),
+  comment: z.string().max(500).optional(),
+}).refine(data => data.interactionId || data.chatId, {
+  message: "Either interactionId or chatId must be provided"
+});
+
+export const updateInteractionFeedbackAction = createSafeAction(
+  updateFeedbackSchema,
+  async (input, ctx) => {
+    const { db, user } = ctx;
+
+    let interaction;
+
+    if (input.interactionId) {
+      // Direct lookup by interaction ID
+      interaction = await db.query.agentInteractions.findFirst({
+        where: eq(agentInteractions.id, input.interactionId),
+        with: {
+          location: {
+            with: {
+              account: true,
+            },
+          },
+        },
+      });
+    } else if (input.chatId) {
+      // Find the most recent interaction for this chat
+      interaction = await db.query.agentInteractions.findFirst({
+        where: eq(agentInteractions.chatId, input.chatId),
+        orderBy: [desc(agentInteractions.createdAt)],
+        with: {
+          location: {
+            with: {
+              account: true,
+            },
+          },
+        },
+      });
+    }
+
+    if (!interaction || interaction.location.account.profileId !== user.id) {
+      throw new Error("Interaction not found or access denied");
+    }
+
+    // Update feedback
+    const satisfactionScore = input.feedback === "thumbs_up" ? 5 : 1;
+
+    await db
+      .update(agentInteractions)
+      .set({
+        userFeedback: input.feedback,
+        feedbackComment: input.comment || null,
+        satisfactionScore,
+        updatedAt: new Date(),
+      })
+      .where(eq(agentInteractions.id, interaction.id));
+
+    // Update DNA performance metrics
+    const dna = await db.query.businessDna.findFirst({
+      where: eq(businessDna.locationId, interaction.locationId),
+    });
+
+    if (dna) {
+      await db.insert(dnaPerformanceMetrics).values({
+        dnaId: dna.id,
+        metricType: "satisfaction",
+        metricValue: satisfactionScore,
+        period: "daily",
+        recordedAt: new Date(),
+      });
+    }
+
+    // ========================================
+    // SELF-LEARNING: Extract patterns from thumbs_up feedback
+    // ========================================
+    if (input.feedback === "thumbs_up") {
+      try {
+        // Get the chat messages to extract Q&A pattern
+        const chatMessages = await db
+          .select({
+            role: messages.role,
+            content: messages.content,
+            toolCalls: messages.toolCalls,
+          })
+          .from(messages)
+          .where(eq(messages.chatId, interaction.chatId))
+          .orderBy(desc(messages.createdAt))
+          .limit(10); // Get last 10 messages
+
+        // Find the user question and assistant answer pair
+        const userMessages = chatMessages.filter(m => m.role === "user" && m.content);
+        const assistantMessages = chatMessages.filter(m => m.role === "assistant" && m.content);
+
+        if (userMessages.length > 0 && assistantMessages.length > 0) {
+          const userQuestion = userMessages[0].content;
+          const assistantAnswer = assistantMessages[0].content;
+
+          // Skip if question is too short (greetings, etc.)
+          if (userQuestion && userQuestion.length > 10 && assistantAnswer && assistantAnswer.length > 20) {
+            // Extract tools used from the interaction
+            const toolsUsed = interaction.toolCallsUsed || [];
+
+            // Check for similar existing pattern using embedding similarity
+            const questionEmbedding = await generateEmbedding(userQuestion);
+
+            const similarPatterns = await db
+              .select({
+                id: learnedPatterns.id,
+                questionPattern: learnedPatterns.questionPattern,
+                successCount: learnedPatterns.successCount,
+                similarity: sql<number>`1 - (${learnedPatterns.questionEmbedding} <=> ${`[${questionEmbedding.join(",")}]`}::vector)`
+              })
+              .from(learnedPatterns)
+              .where(
+                and(
+                  eq(learnedPatterns.locationId, interaction.locationId),
+                  isNotNull(learnedPatterns.questionEmbedding),
+                  sql`1 - (${learnedPatterns.questionEmbedding} <=> ${`[${questionEmbedding.join(",")}]`}::vector) > 0.85`
+                )
+              )
+              .orderBy(sql`${learnedPatterns.questionEmbedding} <=> ${`[${questionEmbedding.join(",")}]`}::vector`)
+              .limit(1);
+
+            if (similarPatterns.length > 0) {
+              // Update existing pattern - increment success count
+              await db
+                .update(learnedPatterns)
+                .set({
+                  successCount: sql`${learnedPatterns.successCount} + 1`,
+                  lastUsedAt: new Date(),
+                  updatedAt: new Date(),
+                  // Update answer if this one is longer/better
+                  ...(assistantAnswer.length > 100 ? { goodAnswer: assistantAnswer } : {}),
+                })
+                .where(eq(learnedPatterns.id, similarPatterns[0].id));
+
+              console.log(`[Self-Learning] Updated existing pattern: ${similarPatterns[0].id}, success count: ${similarPatterns[0].successCount + 1}`);
+            } else {
+              // Create new pattern
+              await db.insert(learnedPatterns).values({
+                locationId: interaction.locationId,
+                questionPattern: userQuestion,
+                questionEmbedding,
+                goodAnswer: assistantAnswer,
+                toolsUsed: toolsUsed as string[],
+                sourceType: "thumbs_up",
+                sourceChatId: interaction.chatId,
+                successCount: 1,
+                lastUsedAt: new Date(),
+              });
+
+              console.log(`[Self-Learning] Created new pattern for: "${userQuestion.slice(0, 50)}..."`);
+            }
+          }
+        }
+      } catch (learnError) {
+        // Don't fail the feedback update if learning fails
+        console.error("[Self-Learning] Failed to extract pattern:", learnError);
+      }
+    }
+
+    return {
+      success: true,
+      message: "Feedback updated successfully",
     };
   }
 );

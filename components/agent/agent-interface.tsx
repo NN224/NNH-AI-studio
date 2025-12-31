@@ -108,25 +108,8 @@ export function AgentInterface({
       console.error("[Agent Chat] Error:", error);
       toast.error("Failed to send message. Please try again.");
     },
-    onFinish: async () => {
-      // Track chat interaction when AI response is complete
-      if (locationId) {
-        try {
-          const { trackInteractionAction } = await import("@/app/actions/analytics");
-
-          await trackInteractionAction({
-            chatId: chatId || "",
-            locationId,
-            interactionType: "chat",
-            toolCallsUsed: [], // TODO: Extract actual tool calls
-            satisfactionScore: 3, // Neutral until user provides feedback
-            engagementLevel: "medium",
-          });
-        } catch (error) {
-          console.error("Failed to track interaction:", error);
-        }
-      }
-    },
+    // NOTE: Interaction tracking is now handled in /api/chat/route.ts
+    // to capture actual response times and tool calls
   });
 
   // Load existing chat messages when chatId is provided
@@ -382,7 +365,7 @@ export function AgentInterface({
                     </CardContent>
                   </Card>
 
-                  {/* Message Actions - Show on hover */}
+                  {/* Message Actions - Show on hover (side buttons) */}
                   <div className={cn(
                     "absolute top-0 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity",
                     isUser ? "right-full mr-2" : "left-full ml-2"
@@ -401,69 +384,19 @@ export function AgentInterface({
                       <Copy className="h-3.5 w-3.5" />
                     </Button>
 
-                    {/* AI Message Actions */}
+                    {/* Regenerate Button for AI */}
                     {!isUser && (
-                      <>
-                        {/* Regenerate Button */}
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 hover:bg-muted"
-                          onClick={() => {
-                            // TODO: Implement regenerate
-                            toast.info("Regenerating response...");
-                          }}
-                          title="Regenerate response"
-                        >
-                          <RefreshCw className="h-3.5 w-3.5" />
-                        </Button>
-
-                        {/* Thumbs Up */}
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 hover:bg-muted"
-                          onClick={async () => {
-                            // Track feedback
-                            const { trackInteractionAction } = await import("@/app/actions/analytics");
-                            await trackInteractionAction({
-                              chatId: chatId || "",
-                              locationId: locationId || "",
-                              interactionType: "chat",
-                              userFeedback: "thumbs_up",
-                              satisfactionScore: 5,
-                              engagementLevel: "medium",
-                            });
-                            toast.success("Thanks for your feedback!");
-                          }}
-                          title="Good response"
-                        >
-                          <ThumbsUp className="h-3.5 w-3.5" />
-                        </Button>
-
-                        {/* Thumbs Down */}
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 hover:bg-muted"
-                          onClick={async () => {
-                            // Track feedback
-                            const { trackInteractionAction } = await import("@/app/actions/analytics");
-                            await trackInteractionAction({
-                              chatId: chatId || "",
-                              locationId: locationId || "",
-                              interactionType: "chat",
-                              userFeedback: "thumbs_down",
-                              satisfactionScore: 1,
-                              engagementLevel: "medium",
-                            });
-                            toast.info("Thanks for your feedback");
-                          }}
-                          title="Bad response"
-                        >
-                          <ThumbsDown className="h-3.5 w-3.5" />
-                        </Button>
-                      </>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 hover:bg-muted"
+                        onClick={() => {
+                          toast.info("Regenerating response...");
+                        }}
+                        title="Regenerate response"
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" />
+                      </Button>
                     )}
 
                     {/* User Message Actions */}
@@ -483,6 +416,60 @@ export function AgentInterface({
                     )}
                   </div>
                 </div>
+                )}
+
+                {/* Feedback buttons - Always visible under AI messages */}
+                {!isUser && messageText && (
+                  <div className="flex items-center gap-1 mt-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 px-2 text-xs text-muted-foreground hover:text-green-600 hover:bg-green-50"
+                      onClick={async () => {
+                        if (!chatId) {
+                          toast.info("Thanks for your feedback!");
+                          return;
+                        }
+                        try {
+                          const { updateInteractionFeedbackAction } = await import("@/app/actions/analytics");
+                          await updateInteractionFeedbackAction({
+                            chatId,
+                            feedback: "thumbs_up",
+                          });
+                          toast.success("Thanks for your feedback!");
+                        } catch {
+                          toast.info("Thanks for your feedback!");
+                        }
+                      }}
+                    >
+                      <ThumbsUp className="h-3.5 w-3.5 mr-1" />
+                      Helpful
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 px-2 text-xs text-muted-foreground hover:text-red-600 hover:bg-red-50"
+                      onClick={async () => {
+                        if (!chatId) {
+                          toast.info("Thanks for your feedback");
+                          return;
+                        }
+                        try {
+                          const { updateInteractionFeedbackAction } = await import("@/app/actions/analytics");
+                          await updateInteractionFeedbackAction({
+                            chatId,
+                            feedback: "thumbs_down",
+                          });
+                          toast.info("Thanks for your feedback");
+                        } catch {
+                          toast.info("Thanks for your feedback");
+                        }
+                      }}
+                    >
+                      <ThumbsDown className="h-3.5 w-3.5 mr-1" />
+                      Not helpful
+                    </Button>
+                  </div>
                 )}
 
                 {/* Tool Invocations - Generative UI */}

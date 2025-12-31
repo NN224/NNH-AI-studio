@@ -4,11 +4,12 @@ import { anthropic } from "@ai-sdk/anthropic";
 import { streamText, type LanguageModel } from "ai";
 import type { ModelMessage } from "@ai-sdk/provider-utils";
 import { db } from "@/lib/db";
-import { chats, messages, locations } from "@/lib/db/schema";
+import { chats, messages, locations, agentInteractions, businessDna, dnaPerformanceMetrics, learnedPatterns } from "@/lib/db/schema";
+import { randomUUID } from "crypto";
 import { agentTools } from "@/lib/ai/tools";
-import { GRACEFUL_FALLBACK_RESPONSES } from "@/lib/ai/adapter";
+import { GRACEFUL_FALLBACK_RESPONSES, generateEmbedding } from "@/lib/ai/adapter";
 import { buildSystemPrompt, type LocationContext } from "@/lib/ai/prompts";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, sql, isNotNull } from "drizzle-orm";
 import { createClient } from "@/lib/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
 import { applyRateLimit } from "@/lib/rate-limit";
@@ -231,6 +232,7 @@ async function fetchLocationContext(
 
   if (!locationData.businessDna) {
     return {
+      id: locationId, // CRITICAL: Include location ID for tool calls
       name: locationData.locationName,
       category: locationData.primaryCategory || null,
       description: locationData.description || null,
@@ -242,6 +244,7 @@ async function fetchLocationContext(
 
   const dna = locationData.businessDna;
   return {
+    id: locationId, // CRITICAL: Include location ID for tool calls
     name: locationData.locationName,
     category: locationData.primaryCategory || null,
     description: locationData.description || null,
@@ -280,11 +283,93 @@ function shouldFallback(error: unknown): boolean {
   ].some((err) => message.includes(err));
 }
 
+/**
+ * Fetches similar learned patterns based on user question
+ * Uses vector similarity to find patterns that worked before
+ */
+async function fetchLearnedPatterns(
+  locationId: string,
+  userQuestion: string,
+  limit: number = 3
+): Promise<{ pattern: string; answer: string; tools: string[]; successCount: number }[]> {
+  try {
+    if (!userQuestion || userQuestion.length < 10) return [];
+
+    // Generate embedding for user question
+    const questionEmbedding = await generateEmbedding(userQuestion);
+
+    // Find similar patterns using cosine similarity
+    const similarPatterns = await db
+      .select({
+        questionPattern: learnedPatterns.questionPattern,
+        goodAnswer: learnedPatterns.goodAnswer,
+        toolsUsed: learnedPatterns.toolsUsed,
+        successCount: learnedPatterns.successCount,
+        similarity: sql<number>`1 - (${learnedPatterns.questionEmbedding} <=> ${`[${questionEmbedding.join(",")}]`}::vector)`
+      })
+      .from(learnedPatterns)
+      .where(
+        and(
+          eq(learnedPatterns.locationId, locationId),
+          isNotNull(learnedPatterns.questionEmbedding),
+          // Minimum similarity threshold of 0.65 for relevant patterns
+          sql`1 - (${learnedPatterns.questionEmbedding} <=> ${`[${questionEmbedding.join(",")}]`}::vector) > 0.65`
+        )
+      )
+      .orderBy(sql`${learnedPatterns.questionEmbedding} <=> ${`[${questionEmbedding.join(",")}]`}::vector`)
+      .limit(limit);
+
+    return similarPatterns.map(p => ({
+      pattern: p.questionPattern,
+      answer: p.goodAnswer,
+      tools: (p.toolsUsed as string[]) || [],
+      successCount: p.successCount,
+    }));
+  } catch (error) {
+    console.error("[Self-Learning] Failed to fetch learned patterns:", error);
+    return [];
+  }
+}
+
+/**
+ * Builds context from learned patterns to inject into system prompt
+ */
+function buildLearnedPatternsContext(
+  patterns: { pattern: string; answer: string; tools: string[]; successCount: number }[]
+): string {
+  if (patterns.length === 0) return "";
+
+  const patternsText = patterns.map((p, i) => {
+    const toolsUsed = p.tools.length > 0 ? `Tools: ${p.tools.join(", ")}` : "";
+    return `${i + 1}. Q: "${p.pattern.slice(0, 100)}${p.pattern.length > 100 ? "..." : ""}"
+   → Used ${p.successCount} times successfully
+   ${toolsUsed}
+   → Answer approach: ${p.answer.slice(0, 150)}${p.answer.length > 150 ? "..." : ""}`;
+  }).join("\n\n");
+
+  return `
+
+<learned_patterns>
+**Similar questions that worked well before (use as guidance):**
+
+${patternsText}
+
+Note: These patterns have been successful with similar questions. Consider using similar approaches.
+</learned_patterns>`;
+}
+
+interface InteractionTrackingContext {
+  startTime: number;
+  locationId?: string;
+  messageCount: number;
+}
+
 async function generateResponseWithFallback(
   providers: ProviderConfig[],
   systemPrompt: string,
   messages: ModelMessage[],
-  chatId: string
+  chatId: string,
+  trackingContext?: InteractionTrackingContext
 ): Promise<{ response: Response; providerName: string } | null> {
   const failedProviders: { name: string; error: string }[] = [];
 
@@ -318,8 +403,73 @@ async function generateResponseWithFallback(
               toolCalls && toolCalls.length > 0 ? toolCalls : undefined
             );
             await db.update(chats).set({ updatedAt: new Date() }).where(eq(chats.id, chatId));
+
+            // Track interaction if we have location context
+            if (trackingContext?.locationId) {
+              const responseTime = Date.now() - trackingContext.startTime;
+              // Extract tool calls - AI SDK uses 'input' not 'args'
+              const extractedToolCalls = toolCalls?.map(tc => ({
+                name: tc.toolName,
+                input: tc.input,
+              })) || [];
+
+              // Calculate engagement level based on message count
+              const engagementLevel = trackingContext.messageCount <= 2 ? "low" :
+                                     trackingContext.messageCount <= 5 ? "medium" : "high";
+
+              await db.insert(agentInteractions).values({
+                chatId,
+                locationId: trackingContext.locationId,
+                sessionId: randomUUID(),
+                interactionType: "chat",
+                responseTime,
+                toolCallsUsed: extractedToolCalls,
+                knowledgeBaseEntries: [], // Will be populated when KB search is used
+                engagementLevel,
+                approvalsRequested: 0,
+                approvalsGranted: 0,
+                approvalsRejected: 0,
+              });
+
+              // Record DNA performance metrics
+              const dna = await db.query.businessDna.findFirst({
+                where: eq(businessDna.locationId, trackingContext.locationId),
+              });
+
+              if (dna) {
+                // Record response time metric
+                await db.insert(dnaPerformanceMetrics).values({
+                  dnaId: dna.id,
+                  metricType: "response_time",
+                  metricValue: responseTime,
+                  period: "daily",
+                  recordedAt: new Date(),
+                });
+
+                // Record engagement metric (1=low, 2=medium, 3=high)
+                const engagementValue = engagementLevel === "low" ? 1 : engagementLevel === "medium" ? 2 : 3;
+                await db.insert(dnaPerformanceMetrics).values({
+                  dnaId: dna.id,
+                  metricType: "engagement",
+                  metricValue: engagementValue,
+                  period: "daily",
+                  recordedAt: new Date(),
+                });
+
+                // Record tool usage metric
+                if (extractedToolCalls.length > 0) {
+                  await db.insert(dnaPerformanceMetrics).values({
+                    dnaId: dna.id,
+                    metricType: "tool_usage",
+                    metricValue: extractedToolCalls.length,
+                    period: "daily",
+                    recordedAt: new Date(),
+                  });
+                }
+              }
+            }
           } catch (error) {
-            console.error("Failed to save message:", error);
+            console.error("Failed to save message or track interaction:", error);
           }
         },
       });
@@ -354,6 +504,8 @@ async function generateResponseWithFallback(
 // ==================== POST HANDLER ====================
 
 export async function POST(req: Request) {
+  const startTime = Date.now(); // Track response time
+
   try {
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
@@ -380,7 +532,23 @@ export async function POST(req: Request) {
     if (locationId) {
       locationContext = await fetchLocationContext(locationId, user.id);
     }
-    const systemPrompt = buildSystemPrompt(locationContext || undefined);
+    let systemPrompt = buildSystemPrompt(locationContext || undefined);
+
+    // ========================================
+    // SELF-LEARNING: Inject learned patterns into system prompt
+    // ========================================
+    if (locationId && firstMessageContent) {
+      try {
+        const learnedPats = await fetchLearnedPatterns(locationId, firstMessageContent, 3);
+        if (learnedPats.length > 0) {
+          const patternsContext = buildLearnedPatternsContext(learnedPats);
+          systemPrompt += patternsContext;
+          console.log(`[Self-Learning] Injected ${learnedPats.length} learned patterns into context`);
+        }
+      } catch (error) {
+        console.error("[Self-Learning] Failed to inject patterns:", error);
+      }
+    }
 
     const historyMessages = chatId ? await loadChatHistory(chat.id) : [];
     const convertedIncoming = convertToModelMessages(incomingMessages);
@@ -408,11 +576,19 @@ export async function POST(req: Request) {
       });
     }
 
+    // Build tracking context for agent interactions
+    const trackingContext: InteractionTrackingContext = {
+      startTime,
+      locationId: locationId || undefined,
+      messageCount: allMessages.length,
+    };
+
     const result = await generateResponseWithFallback(
       providers,
       systemPrompt,
       allMessages,
-      chat.id
+      chat.id,
+      trackingContext
     );
 
     if (result) return result.response;

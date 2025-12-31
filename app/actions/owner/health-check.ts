@@ -1040,18 +1040,52 @@ export const fixDataIntegrityAction = createSafeAction(
       }
 
       case "generate-kb-embeddings": {
-        // Get count of KB entries without embeddings
-        const [kbCount] = await db
-          .select({ count: sql`count(*)`.mapWith(Number) })
+        // Get KB entries without embeddings
+        const kbEntries = await db
+          .select({
+            id: knowledgeBase.id,
+            question: knowledgeBase.question,
+            answer: knowledgeBase.answer,
+          })
           .from(knowledgeBase)
-          .where(isNull(knowledgeBase.embedding));
+          .where(isNull(knowledgeBase.embedding))
+          .limit(50); // Process in batches of 50
 
-        // Note: KB embeddings are generated when DNA is created
-        // For now, return the count - would need a dedicated KB embedding job
+        if (kbEntries.length === 0) {
+          return {
+            success: true,
+            message: "All KB entries already have embeddings",
+            affected: 0,
+          };
+        }
+
+        // Generate embeddings for each entry
+        const { generateEmbedding } = await import("@/lib/ai/embeddings");
+        let generated = 0;
+
+        for (const entry of kbEntries) {
+          try {
+            const textToEmbed = `${entry.question} ${entry.answer}`;
+            const embedding = await generateEmbedding(textToEmbed);
+
+            await db
+              .update(knowledgeBase)
+              .set({ embedding })
+              .where(eq(knowledgeBase.id, entry.id));
+
+            generated++;
+
+            // Small delay to avoid rate limiting
+            await new Promise(resolve => setTimeout(resolve, 200));
+          } catch (error) {
+            console.error(`Failed to generate embedding for KB entry ${entry.id}:`, error);
+          }
+        }
+
         return {
           success: true,
-          message: `Found ${kbCount?.count ?? 0} KB entries without embeddings. Re-generate DNA to fix.`,
-          affected: kbCount?.count ?? 0,
+          message: `Generated embeddings for ${generated}/${kbEntries.length} KB entries`,
+          affected: generated,
         };
       }
 

@@ -20,54 +20,80 @@ export function extractBusinessType(primaryCategory?: string | null): string {
 
   const categoryLower = primaryCategory.toLowerCase();
 
-  // Mapping of Google categories to business types
-  const categoryMapping: Record<string, string> = {
+  // Mapping of category keywords to business types
+  // Order matters - more specific matches should come first
+  const categoryPatterns: Array<{ keywords: string[]; type: string }> = [
+    // Nightlife (check specific nightclub keywords first)
+    {
+      keywords: ["night club", "nightclub", "night_club", "dance club", "disco"],
+      type: "nightclub",
+    },
+    {
+      keywords: ["bar", "pub", "tavern"],
+      type: "bar",
+    },
+    {
+      keywords: ["lounge", "cocktail bar"],
+      type: "lounge",
+    },
+
     // Hospitality & Food
-    "restaurant": "restaurant",
-    "cafe": "cafe",
-    "bar": "bar",
-    "night_club": "nightclub",
-    "nightclub": "nightclub",
-    "lounge": "lounge",
-    "hotel": "hotel",
+    {
+      keywords: ["restaurant", "eatery", "dining"],
+      type: "restaurant",
+    },
+    {
+      keywords: ["cafe", "coffee", "coffeehouse"],
+      type: "cafe",
+    },
+    {
+      keywords: ["hotel", "resort", "inn"],
+      type: "hotel",
+    },
 
     // Healthcare
-    "clinic": "healthcare",
-    "hospital": "healthcare",
-    "doctor": "healthcare",
-    "dentist": "healthcare",
-    "pharmacy": "healthcare",
+    {
+      keywords: ["clinic", "hospital", "doctor", "medical", "dentist", "dental", "pharmacy"],
+      type: "healthcare",
+    },
 
     // Beauty & Wellness
-    "spa": "spa",
-    "beauty_salon": "beauty_salon",
-    "salon": "beauty_salon",
-    "gym": "fitness",
-    "fitness": "fitness",
+    {
+      keywords: ["spa", "wellness"],
+      type: "spa",
+    },
+    {
+      keywords: ["beauty salon", "beauty_salon", "hair salon", "salon"],
+      type: "beauty_salon",
+    },
+    {
+      keywords: ["gym", "fitness", "health club"],
+      type: "fitness",
+    },
 
     // Retail
-    "store": "retail",
-    "shop": "retail",
-    "boutique": "retail",
-    "clothing": "retail",
+    {
+      keywords: ["store", "shop", "boutique", "retail", "clothing"],
+      type: "retail",
+    },
 
     // Services
-    "lawyer": "professional_services",
-    "attorney": "professional_services",
-    "accountant": "professional_services",
-    "consultant": "professional_services",
+    {
+      keywords: ["lawyer", "attorney", "accountant", "consultant", "law firm"],
+      type: "professional_services",
+    },
 
     // Entertainment
-    "cinema": "entertainment",
-    "theater": "entertainment",
-    "museum": "entertainment",
-    "live_music": "entertainment",
-  };
+    {
+      keywords: ["cinema", "theater", "theatre", "museum", "live music", "entertainment"],
+      type: "entertainment",
+    },
+  ];
 
-  // Check for exact matches or partial matches
-  for (const [key, value] of Object.entries(categoryMapping)) {
-    if (categoryLower.includes(key)) {
-      return value;
+  // Check for keyword matches
+  for (const pattern of categoryPatterns) {
+    if (pattern.keywords.some(keyword => categoryLower.includes(keyword))) {
+      return pattern.type;
     }
   }
 
@@ -88,46 +114,90 @@ export function extractKeyServices(
 
   const text = `${description || ""} ${category || ""}`.toLowerCase();
 
-  // Default services based on business category
-  const categoryDefaults: Record<string, string[]> = {
-    // Nightlife
-    "night_club": ["VIP Tables & Bottle Service", "Live DJ & Music", "Dance Floor", "Private Events"],
-    "nightclub": ["VIP Tables & Bottle Service", "Live DJ & Music", "Dance Floor", "Private Events"],
-    "night club": ["VIP Tables & Bottle Service", "Live DJ & Music", "Dance Floor", "Private Events"],
-    "bar": ["Drinks & Cocktails", "Live Music", "Private Events"],
-    "lounge": ["VIP Seating", "Drinks & Cocktails", "Live Entertainment"],
+  // Default services based on business category keywords
+  // Each entry maps keywords to default services
+  const categoryPatterns: Array<{ keywords: string[]; services: string[] }> = [
+    // Nightlife (check "club" keywords first since they're more specific)
+    {
+      keywords: ["night club", "nightclub", "night_club", "dance club", "disco", "nightlife"],
+      services: ["VIP Tables & Bottle Service", "Live DJ & Music", "Dance Floor", "Private Events"],
+    },
+    {
+      keywords: ["bar", "pub", "tavern"],
+      services: ["Drinks & Cocktails", "Live Music", "Private Events"],
+    },
+    {
+      keywords: ["lounge", "cocktail"],
+      services: ["VIP Seating", "Drinks & Cocktails", "Live Entertainment"],
+    },
 
     // Restaurant/Food
-    "restaurant": ["Dine-in", "Reservations", "Takeout"],
-    "cafe": ["Coffee & Beverages", "Pastries", "Free WiFi"],
-    "bakery": ["Fresh Baked Goods", "Custom Orders", "Catering"],
+    {
+      keywords: ["restaurant", "eatery", "dining", "food"],
+      services: ["Dine-in", "Reservations", "Takeout"],
+    },
+    {
+      keywords: ["cafe", "coffee", "coffeehouse"],
+      services: ["Coffee & Beverages", "Pastries", "Free WiFi"],
+    },
+    {
+      keywords: ["bakery", "pastry"],
+      services: ["Fresh Baked Goods", "Custom Orders", "Catering"],
+    },
 
     // Healthcare
-    "clinic": ["Appointments", "Consultations", "Emergency Services"],
-    "hospital": ["Emergency Services", "Inpatient Care", "Outpatient Services"],
-    "dentist": ["Dental Checkups", "Teeth Cleaning", "Cosmetic Dentistry"],
-    "pharmacy": ["Prescriptions", "Health Consultations", "Home Delivery"],
+    {
+      keywords: ["clinic", "medical center"],
+      services: ["Appointments", "Consultations", "Emergency Services"],
+    },
+    {
+      keywords: ["hospital"],
+      services: ["Emergency Services", "Inpatient Care", "Outpatient Services"],
+    },
+    {
+      keywords: ["dentist", "dental"],
+      services: ["Dental Checkups", "Teeth Cleaning", "Cosmetic Dentistry"],
+    },
+    {
+      keywords: ["pharmacy", "drugstore"],
+      services: ["Prescriptions", "Health Consultations", "Home Delivery"],
+    },
 
     // Beauty/Wellness
-    "spa": ["Massage", "Facials", "Body Treatments", "Relaxation"],
-    "beauty_salon": ["Hair Services", "Nail Services", "Makeup", "Waxing"],
-    "salon": ["Hair Services", "Nail Services", "Makeup"],
-    "gym": ["Gym Equipment", "Personal Training", "Group Classes"],
-    "fitness": ["Workouts", "Personal Training", "Group Classes"],
+    {
+      keywords: ["spa", "wellness center"],
+      services: ["Massage", "Facials", "Body Treatments", "Relaxation"],
+    },
+    {
+      keywords: ["beauty salon", "beauty_salon", "hair salon", "salon"],
+      services: ["Hair Services", "Nail Services", "Makeup", "Waxing"],
+    },
+    {
+      keywords: ["gym", "fitness", "health club"],
+      services: ["Gym Equipment", "Personal Training", "Group Classes"],
+    },
 
     // Retail
-    "store": ["Shopping", "Product Catalog", "Customer Service"],
-    "shop": ["Shopping", "Product Catalog", "Customer Service"],
-    "boutique": ["Fashion", "Accessories", "Personal Styling"],
+    {
+      keywords: ["store", "shop", "retail"],
+      services: ["Shopping", "Product Catalog", "Customer Service"],
+    },
+    {
+      keywords: ["boutique"],
+      services: ["Fashion", "Accessories", "Personal Styling"],
+    },
 
     // Hotel
-    "hotel": ["Accommodation", "Room Service", "Concierge", "Amenities"],
-  };
+    {
+      keywords: ["hotel", "resort", "inn", "accommodation"],
+      services: ["Accommodation", "Room Service", "Concierge", "Amenities"],
+    },
+  ];
 
-  // First, check for category-based defaults
-  for (const [catKey, defaultServices] of Object.entries(categoryDefaults)) {
-    if (text.includes(catKey)) {
-      services.push(...defaultServices);
+  // First, check for category-based defaults using keyword matching
+  for (const pattern of categoryPatterns) {
+    if (pattern.keywords.some(keyword => text.includes(keyword))) {
+      services.push(...pattern.services);
       break; // Use first match
     }
   }

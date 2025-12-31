@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { tool } from "ai";
 import { db } from "@/lib/db";
-import { reviews, locations } from "@/lib/db/schema";
+import { reviews, locations, knowledgeBase, businessDna } from "@/lib/db/schema";
 import { eq, desc, sql, and, isNotNull, gte } from "drizzle-orm";
 import { generateEmbedding } from "./adapter";
 import { GoogleGenerativeAI } from "@google/generative-ai";
@@ -1087,7 +1087,337 @@ Use this to provide proactive insights and suggestions.`,
   }),
 
   /**
-   * Tool 11: Create Post
+   * Tool 11: Get Business Insights
+   * Comprehensive insights tool that combines multiple data sources
+   */
+  get_business_insights: tool({
+    description: `Get comprehensive business insights including strengths, weaknesses, trends, and recommendations.
+Use this tool when the user asks:
+- "شو لازم أحسن؟" (What should I improve?)
+- "اعطيني نصيحة" (Give me advice)
+- "كيف أطور شغلي؟" (How to grow my business?)
+- "شو نقاط القوة والضعف؟" (What are my strengths and weaknesses?)
+This tool provides actionable insights based on review analysis.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid().describe("The location ID"),
+      period: z.enum(["week", "month", "quarter"]).default("month").describe("Analysis period")
+    }),
+    execute: async (input) => {
+      const { locationId, period } = input;
+
+      const now = new Date();
+      let daysBack = 30;
+      if (period === "week") daysBack = 7;
+      if (period === "quarter") daysBack = 90;
+
+      const cutoffDate = new Date(now.getTime() - daysBack * 24 * 60 * 60 * 1000);
+      const previousPeriodStart = new Date(cutoffDate.getTime() - daysBack * 24 * 60 * 60 * 1000);
+
+      try {
+        // Current period reviews
+        const currentReviews = await db
+          .select({
+            starRating: reviews.starRating,
+            comment: reviews.comment,
+            reviewDate: reviews.reviewDate,
+          })
+          .from(reviews)
+          .where(
+            and(
+              eq(reviews.locationId, locationId),
+              gte(reviews.reviewDate, cutoffDate)
+            )
+          );
+
+        // Previous period reviews (for comparison)
+        const previousReviews = await db
+          .select({
+            starRating: reviews.starRating,
+          })
+          .from(reviews)
+          .where(
+            and(
+              eq(reviews.locationId, locationId),
+              gte(reviews.reviewDate, previousPeriodStart),
+              sql`${reviews.reviewDate} < ${cutoffDate.toISOString()}`
+            )
+          );
+
+        // Calculate metrics
+        const currentAvg = currentReviews.length > 0
+          ? currentReviews.reduce((sum, r) => sum + (r.starRating || 0), 0) / currentReviews.length
+          : 0;
+
+        const previousAvg = previousReviews.length > 0
+          ? previousReviews.reduce((sum, r) => sum + (r.starRating || 0), 0) / previousReviews.length
+          : 0;
+
+        const ratingChange = Math.round((currentAvg - previousAvg) * 10) / 10;
+        const volumeChange = currentReviews.length - previousReviews.length;
+
+        // Analyze strengths (from 4-5 star reviews)
+        const positiveReviews = currentReviews.filter(r => (r.starRating || 0) >= 4);
+        const positiveComments = positiveReviews.map(r => r.comment || "").filter(c => c.length > 10);
+        const strengthKeywords = extractKeywordsWithCount(positiveComments.join(" "));
+
+        // Analyze weaknesses (from 1-2 star reviews)
+        const negativeReviews = currentReviews.filter(r => (r.starRating || 0) <= 2);
+        const negativeComments = negativeReviews.map(r => r.comment || "").filter(c => c.length > 10);
+        const weaknessKeywords = extractKeywordsWithCount(negativeComments.join(" "));
+
+        // Generate recommendations
+        const recommendations: string[] = [];
+
+        if (negativeReviews.length > 0 && weaknessKeywords.length > 0) {
+          recommendations.push(`Address "${weaknessKeywords[0].word}" - mentioned in ${weaknessKeywords[0].count} negative reviews`);
+        }
+
+        if (ratingChange < 0) {
+          recommendations.push(`Rating dropped ${Math.abs(ratingChange)} points - review recent negative feedback`);
+        }
+
+        if (positiveReviews.length > negativeReviews.length * 2 && strengthKeywords.length > 0) {
+          recommendations.push(`Highlight "${strengthKeywords[0].word}" in marketing - it's your top strength!`);
+        }
+
+        // Pending replies recommendation
+        const pendingCount = await db
+          .select({ count: sql<number>`count(*)` })
+          .from(reviews)
+          .where(
+            and(
+              eq(reviews.locationId, locationId),
+              eq(reviews.isReplied, false)
+            )
+          );
+
+        const pending = Number(pendingCount[0]?.count || 0);
+        if (pending > 0) {
+          recommendations.push(`Reply to ${pending} pending reviews to improve engagement`);
+        }
+
+        // Overall sentiment
+        const positivePercent = currentReviews.length > 0
+          ? Math.round((positiveReviews.length / currentReviews.length) * 100)
+          : 0;
+
+        let overallSentiment: "excellent" | "good" | "needs_attention" | "critical" = "good";
+        if (positivePercent >= 80) overallSentiment = "excellent";
+        else if (positivePercent >= 60) overallSentiment = "good";
+        else if (positivePercent >= 40) overallSentiment = "needs_attention";
+        else overallSentiment = "critical";
+
+        return {
+          success: true,
+          period: `Last ${daysBack} days`,
+          overview: {
+            totalReviews: currentReviews.length,
+            averageRating: Math.round(currentAvg * 10) / 10,
+            positiveCount: positiveReviews.length,
+            negativeCount: negativeReviews.length,
+            positivePercent,
+            overallSentiment,
+          },
+          trends: {
+            ratingChange,
+            ratingTrend: ratingChange > 0 ? "improving" : ratingChange < 0 ? "declining" : "stable",
+            volumeChange,
+            volumeTrend: volumeChange > 0 ? "growing" : volumeChange < 0 ? "declining" : "stable",
+          },
+          strengths: strengthKeywords.slice(0, 5).map(k => ({
+            topic: k.word,
+            mentions: k.count,
+            insight: `Customers frequently praise "${k.word}"`
+          })),
+          weaknesses: weaknessKeywords.slice(0, 5).map(k => ({
+            topic: k.word,
+            mentions: k.count,
+            insight: `"${k.word}" appears in negative reviews - consider addressing`
+          })),
+          recommendations,
+          actionItems: [
+            ...(pending > 0 ? [`Reply to ${pending} pending reviews`] : []),
+            ...(negativeReviews.length > 0 ? [`Address ${negativeReviews.length} negative review${negativeReviews.length > 1 ? 's' : ''}`] : []),
+            ...(recommendations.length > 0 ? [recommendations[0]] : []),
+          ],
+        };
+      } catch (error) {
+        console.error("[get_business_insights] Error:", error);
+        return {
+          success: false,
+          period: `Last ${daysBack} days`,
+          overview: null,
+          trends: null,
+          strengths: [],
+          weaknesses: [],
+          recommendations: [],
+          actionItems: [],
+          error: error instanceof Error ? error.message : "Failed to generate insights"
+        };
+      }
+    }
+  }),
+
+  /**
+   * Tool 12: Search Knowledge Base
+   * Semantic search on business FAQ and knowledge base
+   */
+  search_knowledge_base: tool({
+    description: `Search the business knowledge base (FAQ) using semantic similarity.
+Use this tool when the user asks questions about:
+- Business policies (refund, booking, etc.)
+- Operating hours or contact info
+- Services and pricing
+- Common customer questions
+This finds relevant answers even if the question is asked differently.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid().describe("The location ID"),
+      query: z.string().min(3).max(500).describe("The question or search query"),
+      limit: z.number().int().min(1).max(10).default(5).optional().describe("Max results to return")
+    }),
+    execute: async (input) => {
+      const { locationId, query, limit = 5 } = input;
+
+      try {
+        // First get the DNA ID for this location
+        const dna = await db
+          .select({ id: businessDna.id })
+          .from(businessDna)
+          .where(eq(businessDna.locationId, locationId))
+          .limit(1);
+
+        if (dna.length === 0) {
+          return {
+            success: false,
+            query,
+            results: [],
+            count: 0,
+            message: "Business DNA not configured for this location"
+          };
+        }
+
+        const dnaId = dna[0].id;
+
+        // Check if we have any KB entries with embeddings
+        const hasEmbeddings = await db
+          .select({ count: sql<number>`count(*)` })
+          .from(knowledgeBase)
+          .where(
+            and(
+              eq(knowledgeBase.dnaId, dnaId),
+              isNotNull(knowledgeBase.embedding)
+            )
+          );
+
+        const embeddingsCount = Number(hasEmbeddings[0]?.count || 0);
+
+        if (embeddingsCount === 0) {
+          // Fallback to text search if no embeddings
+          const textResults = await db
+            .select({
+              id: knowledgeBase.id,
+              question: knowledgeBase.question,
+              answer: knowledgeBase.answer,
+              category: knowledgeBase.category,
+              usageCount: knowledgeBase.usageCount,
+            })
+            .from(knowledgeBase)
+            .where(
+              and(
+                eq(knowledgeBase.dnaId, dnaId),
+                sql`(
+                  ${knowledgeBase.question} ILIKE ${'%' + query + '%'} OR
+                  ${knowledgeBase.answer} ILIKE ${'%' + query + '%'}
+                )`
+              )
+            )
+            .limit(limit);
+
+          return {
+            success: true,
+            query,
+            searchType: "text_fallback",
+            results: textResults.map(r => ({
+              id: r.id,
+              question: r.question,
+              answer: r.answer,
+              category: r.category,
+              usageCount: r.usageCount,
+              similarity: null
+            })),
+            count: textResults.length,
+            message: textResults.length > 0
+              ? `Found ${textResults.length} relevant KB entries (text search)`
+              : "No matching knowledge base entries found"
+          };
+        }
+
+        // Semantic search with embeddings
+        const queryEmbedding = await generateEmbedding(query);
+
+        const results = await db
+          .select({
+            id: knowledgeBase.id,
+            question: knowledgeBase.question,
+            answer: knowledgeBase.answer,
+            category: knowledgeBase.category,
+            usageCount: knowledgeBase.usageCount,
+            similarity: sql<number>`1 - (${knowledgeBase.embedding} <=> ${`[${queryEmbedding.join(",")}]`}::vector)`
+          })
+          .from(knowledgeBase)
+          .where(
+            and(
+              eq(knowledgeBase.dnaId, dnaId),
+              isNotNull(knowledgeBase.embedding),
+              // Minimum similarity threshold
+              sql`1 - (${knowledgeBase.embedding} <=> ${`[${queryEmbedding.join(",")}]`}::vector) > 0.4`
+            )
+          )
+          .orderBy(
+            sql`${knowledgeBase.embedding} <=> ${`[${queryEmbedding.join(",")}]`}::vector`
+          )
+          .limit(limit);
+
+        // Update usage count for returned entries
+        if (results.length > 0) {
+          const ids = results.map(r => r.id);
+          await db.execute(
+            sql`UPDATE knowledge_base SET usage_count = usage_count + 1 WHERE id = ANY(${ids})`
+          );
+        }
+
+        return {
+          success: true,
+          query,
+          searchType: "semantic",
+          results: results.map(r => ({
+            id: r.id,
+            question: r.question,
+            answer: r.answer,
+            category: r.category,
+            usageCount: r.usageCount,
+            similarity: Math.round(r.similarity * 100) / 100
+          })),
+          count: results.length,
+          message: results.length > 0
+            ? `Found ${results.length} relevant KB entries`
+            : "No matching knowledge base entries found. You may need to add more FAQ entries."
+        };
+      } catch (error) {
+        console.error("[search_knowledge_base] Error:", error);
+        return {
+          success: false,
+          query,
+          results: [],
+          count: 0,
+          message: `Failed to search knowledge base: ${error instanceof Error ? error.message : "Unknown error"}`
+        };
+      }
+    }
+  }),
+
+  /**
+   * Tool 13: Create Post
    * Creates a Google Business post (requires approval)
    */
   create_post: tool({
@@ -1130,6 +1460,33 @@ function extractKeywords(text: string): string[] {
   return Array.from(frequency.entries())
     .sort((a, b) => b[1] - a[1])
     .map(([word]) => word);
+}
+
+// Helper function for get_business_insights - returns keywords with counts
+function extractKeywordsWithCount(text: string): { word: string; count: number }[] {
+  // Common stop words to filter out
+  const stopWords = new Set([
+    'the', 'and', 'for', 'was', 'were', 'are', 'been', 'being', 'have', 'has', 'had',
+    'this', 'that', 'with', 'from', 'they', 'will', 'would', 'could', 'should',
+    'very', 'really', 'just', 'about', 'there', 'their', 'what', 'when', 'where',
+    'which', 'while', 'also', 'here', 'more', 'some', 'such', 'than', 'then',
+    'these', 'those', 'only', 'other', 'into', 'over', 'after', 'before',
+    'place', 'time', 'good', 'great', 'nice', 'best', 'ever', 'come', 'came',
+    'went', 'going', 'make', 'made', 'like', 'love', 'back', 'well', 'even'
+  ]);
+
+  const words = text.toLowerCase()
+    .replace(/[^\w\s]/g, '')
+    .split(/\s+/)
+    .filter(w => w.length > 3 && !stopWords.has(w));
+
+  const frequency = new Map<string, number>();
+  words.forEach(w => frequency.set(w, (frequency.get(w) || 0) + 1));
+
+  return Array.from(frequency.entries())
+    .filter(([, count]) => count >= 2) // Only keywords mentioned at least twice
+    .sort((a, b) => b[1] - a[1])
+    .map(([word, count]) => ({ word, count }));
 }
 
 function generatePatternInsights(issues: string[], strengths: string[]): string[] {

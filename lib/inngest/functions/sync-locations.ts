@@ -399,24 +399,45 @@ export const syncLocations = inngest.createFunction(
                 logger.info(`Inserted new location ${googleLocationId} with ID ${locationId}`);
               }
 
-              // ✅ Check & Create Business DNA (For BOTH new and existing locations)
+              // ✅ Check & Create/Update Business DNA (For BOTH new and existing locations)
               // This fixes the issue where existing locations wouldn't get DNA
               const existingDna = await db
-                .select({ id: businessDna.id })
+                .select({
+                  id: businessDna.id,
+                  keyServices: businessDna.keyServices,
+                  businessType: businessDna.businessType,
+                })
                 .from(businessDna)
                 .where(eq(businessDna.locationId, locationId))
                 .limit(1);
 
-              if (existingDna.length === 0) {
+              // Create new DNA or update existing one with empty keyServices
+              const needsUpdate = existingDna.length > 0 &&
+                (existingDna[0].keyServices === null ||
+                 (Array.isArray(existingDna[0].keyServices) && existingDna[0].keyServices.length === 0) ||
+                 existingDna[0].businessType === "business");
+
+              if (existingDna.length === 0 || needsUpdate) {
                 try {
-                  logger.info(`Creating missing Business DNA for location ${locationId}`);
+                  const isUpdate = needsUpdate && existingDna.length > 0;
+                  logger.info(`${isUpdate ? "Updating" : "Creating"} Business DNA for location ${locationId}`);
 
                   // Create smart defaults from Google data
+                  // Use the extracted primaryCat which handles both new and legacy API formats
+                  // IMPORTANT: Use category name (e.g., "gcid:night_club") for matching since displayName might be localized (e.g., Arabic)
+                  const categoryForMatching = primaryCat?.name?.replace("categories/", "").replace("gcid:", "") ?? primaryCat?.displayName ?? null;
+
                   const googleLocationData: GoogleLocation = {
                     name: googleLocationId,
                     title: loc.title ?? null,
                     storefrontAddress: loc.storefrontAddress ?? null,
-                    categories: loc.categories ?? null,
+                    categories: primaryCat ? {
+                      primaryCategory: {
+                        // Use the category ID for matching (e.g., "night_club" instead of "ملهى ليلي")
+                        displayName: categoryForMatching,
+                        name: primaryCat.name ?? null,
+                      },
+                    } : null,
                     phoneNumbers: loc.phoneNumbers ?? null,
                     websiteUri: loc.websiteUri ?? null,
                     regularHours: loc.regularHours ?? null,
@@ -424,73 +445,91 @@ export const syncLocations = inngest.createFunction(
 
                   const dnaDefaults = createSmartDefaultDNA(googleLocationData);
 
-                  // Insert Business DNA
-                  const [insertedDna] = await db
-                    .insert(businessDna)
-                    .values({
-                      locationId,
-                      voiceTone: dnaDefaults.voiceTone,
-                      languageStyle: dnaDefaults.languageStyle,
-                      useEmojis: dnaDefaults.useEmojis,
-                      businessType: dnaDefaults.businessType,
-                      keyServices: dnaDefaults.keyServices,
-                      contactPhone: dnaDefaults.contactPhone,
-                      contactEmail: null,
-                      refundPolicy: null,
-                      bookingPolicy: null,
-                      neverMention: [],
-                      allowDiscountOffers: false,
-                      knowledgeBase: dnaDefaults.knowledgeBase,
-                      isActive: true,
-                      version: 1,
-                    })
-                    .returning({ id: businessDna.id });
+                  let dnaId: string;
 
-                  logger.info(`Created Business DNA ${insertedDna.id} for location ${locationId}`);
+                  if (isUpdate) {
+                    // Update existing DNA with empty keyServices
+                    await db
+                      .update(businessDna)
+                      .set({
+                        businessType: dnaDefaults.businessType,
+                        keyServices: dnaDefaults.keyServices,
+                        updatedAt: new Date(),
+                      })
+                      .where(eq(businessDna.id, existingDna[0].id));
 
-                  // ✅ AUTO-CREATE KNOWLEDGE BASE entries
-                  const kbEntries = createInitialKnowledgeBase(googleLocationData);
-
-                  if (kbEntries.length > 0) {
-                    await db.insert(knowledgeBase).values(
-                      kbEntries.map(entry => ({
-                        dnaId: insertedDna.id,
-                        question: entry.question,
-                        answer: entry.answer,
-                        category: entry.category,
-                        usageCount: 0,
-                        confidenceScore: 1.0,
-                      }))
-                    );
-
-                    logger.info(`Created ${kbEntries.length} knowledge base entries for DNA ${insertedDna.id}`);
-                  }
-
-                  // ✅ AUTO-CREATE KEYWORDS for Rank Tracker
-                  const keywordTerms = extractKeywords(
-                    googleLocationData.title || "Business",
-                    googleLocationData.title,
-                    primaryCat?.displayName ?? null,
-                    googleLocationData.storefrontAddress
-                  );
-
-                  if (keywordTerms.length > 0) {
-                    await db.insert(keywords).values(
-                      keywordTerms.map(term => ({
+                    dnaId = existingDna[0].id;
+                    logger.info(`Updated Business DNA ${dnaId} for location ${locationId} with keyServices: ${JSON.stringify(dnaDefaults.keyServices)}`);
+                  } else {
+                    // Insert new Business DNA
+                    const [insertedDna] = await db
+                      .insert(businessDna)
+                      .values({
                         locationId,
-                        term,
+                        voiceTone: dnaDefaults.voiceTone,
+                        languageStyle: dnaDefaults.languageStyle,
+                        useEmojis: dnaDefaults.useEmojis,
+                        businessType: dnaDefaults.businessType,
+                        keyServices: dnaDefaults.keyServices,
+                        contactPhone: dnaDefaults.contactPhone,
+                        contactEmail: null,
+                        refundPolicy: null,
+                        bookingPolicy: null,
+                        neverMention: [],
+                        allowDiscountOffers: false,
+                        knowledgeBase: dnaDefaults.knowledgeBase,
                         isActive: true,
-                      }))
+                        version: 1,
+                      })
+                      .returning({ id: businessDna.id });
+
+                    dnaId = insertedDna.id;
+                    logger.info(`Created Business DNA ${dnaId} for location ${locationId}`);
+
+                    // ✅ AUTO-CREATE KNOWLEDGE BASE entries (only for new DNA)
+                    const kbEntries = createInitialKnowledgeBase(googleLocationData);
+
+                    if (kbEntries.length > 0) {
+                      await db.insert(knowledgeBase).values(
+                        kbEntries.map(entry => ({
+                          dnaId: insertedDna.id,
+                          question: entry.question,
+                          answer: entry.answer,
+                          category: entry.category,
+                          usageCount: 0,
+                          confidenceScore: 1.0,
+                        }))
+                      );
+
+                      logger.info(`Created ${kbEntries.length} knowledge base entries for DNA ${insertedDna.id}`);
+                    }
+
+                    // ✅ AUTO-CREATE KEYWORDS for Rank Tracker (only for new DNA)
+                    const keywordTerms = extractKeywords(
+                      googleLocationData.title || "Business",
+                      googleLocationData.title,
+                      primaryCat?.displayName ?? null,
+                      googleLocationData.storefrontAddress
                     );
 
-                    logger.info(`Created ${keywordTerms.length} keywords for location ${locationId}`);
+                    if (keywordTerms.length > 0) {
+                      await db.insert(keywords).values(
+                        keywordTerms.map(term => ({
+                          locationId,
+                          term,
+                          isActive: true,
+                        }))
+                      );
+
+                      logger.info(`Created ${keywordTerms.length} keywords for location ${locationId}`);
+                    }
                   }
                 } catch (dnaError) {
-                  logger.error(`Failed to auto-create Business DNA for location ${locationId}: ${dnaError}`);
-                  // Don't fail the entire sync if DNA creation fails
+                  logger.error(`Failed to auto-create/update Business DNA for location ${locationId}: ${dnaError}`);
+                  // Don't fail the entire sync if DNA creation/update fails
                 }
               } else {
-                logger.info(`Business DNA already exists for location ${locationId}, skipping creation`);
+                logger.info(`Business DNA already exists for location ${locationId} with valid data, skipping`);
               }
 
               allLocations.push({
