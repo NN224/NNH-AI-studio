@@ -13,6 +13,7 @@ import {
 import { generateText } from "ai";
 import { google, anthropic } from "@/lib/ai/config";
 import { count, isNull, notInArray, sql, eq, and, lt, isNotNull } from "drizzle-orm";
+import { inngest } from "@/lib/inngest/client";
 
 const OWNER_EMAIL = "info@nnh.ae";
 
@@ -1015,43 +1016,105 @@ export const fixDataIntegrityAction = createSafeAction(
       }
 
       case "generate-review-embeddings": {
-        // This would trigger an Inngest job - for now just return count
-        const [count] = await db
+        // Get count of reviews without embeddings
+        const [reviewCount] = await db
           .select({ count: sql`count(*)`.mapWith(Number) })
           .from(reviews)
           .where(isNull(reviews.embedding));
+
+        // Trigger sync for all user accounts (reviews sync includes embedding generation)
+        await inngest.send({
+          name: "app/sync.all",
+          data: {
+            userId: user.id,
+            manual: true,
+            scopeFilter: "reviews",
+          },
+        });
+
         return {
           success: true,
-          message: "Embedding generation job queued (implement Inngest trigger)",
-          affected: count?.count ?? 0,
+          message: "Review embedding generation triggered via Inngest",
+          affected: reviewCount?.count ?? 0,
         };
       }
 
       case "generate-kb-embeddings": {
-        const [count] = await db
+        // Get count of KB entries without embeddings
+        const [kbCount] = await db
           .select({ count: sql`count(*)`.mapWith(Number) })
           .from(knowledgeBase)
           .where(isNull(knowledgeBase.embedding));
+
+        // Note: KB embeddings are generated when DNA is created
+        // For now, return the count - would need a dedicated KB embedding job
         return {
           success: true,
-          message: "KB embedding generation job queued (implement Inngest trigger)",
-          affected: count?.count ?? 0,
+          message: `Found ${kbCount?.count ?? 0} KB entries without embeddings. Re-generate DNA to fix.`,
+          affected: kbCount?.count ?? 0,
         };
       }
 
       case "sync-location-reviews": {
+        // Get locations without reviews
+        const locationsWithReviews = db
+          .select({ locationId: reviews.locationId })
+          .from(reviews)
+          .groupBy(reviews.locationId);
+
+        const locationsToSync = await db
+          .select({ id: locations.id, accountId: locations.accountId })
+          .from(locations)
+          .where(notInArray(locations.id, locationsWithReviews));
+
+        // Trigger review sync for each location
+        for (const loc of locationsToSync) {
+          await inngest.send({
+            name: "app/sync.location_reviews",
+            data: {
+              locationId: loc.id,
+              accountId: loc.accountId,
+            },
+          });
+        }
+
         return {
           success: true,
-          message: "Review sync job queued (implement Inngest trigger)",
-          affected: 0,
+          message: `Triggered review sync for ${locationsToSync.length} locations`,
+          affected: locationsToSync.length,
         };
       }
 
       case "sync-stale-locations": {
+        // Get stale locations (not synced in 7+ days)
+        const sevenDaysAgo = new Date();
+        sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+        const staleLocations = await db
+          .select({ id: locations.id, accountId: locations.accountId })
+          .from(locations)
+          .where(
+            and(
+              isNotNull(locations.lastSyncAt),
+              lt(locations.lastSyncAt, sevenDaysAgo)
+            )
+          );
+
+        // Trigger sync for each stale location
+        for (const loc of staleLocations) {
+          await inngest.send({
+            name: "app/sync.location_reviews",
+            data: {
+              locationId: loc.id,
+              accountId: loc.accountId,
+            },
+          });
+        }
+
         return {
           success: true,
-          message: "Stale location sync job queued (implement Inngest trigger)",
-          affected: 0,
+          message: `Triggered sync for ${staleLocations.length} stale locations`,
+          affected: staleLocations.length,
         };
       }
 
