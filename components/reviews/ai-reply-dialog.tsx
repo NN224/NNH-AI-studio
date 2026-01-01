@@ -31,7 +31,8 @@ interface AIReplyDialogProps {
     comment: string | null;
   };
   locationName: string;
-  locationId: string; // 👈 1. أضف هذا الحقل إجبارياً
+  locationId: string;
+  existingReply?: string | null;
   onSuccess?: () => void;
 }
 
@@ -40,11 +41,13 @@ export function AIReplyDialog({
   onOpenChange,
   review,
   locationName,
-  locationId, // 👈 2. استقبله هنا
+  locationId,
+  existingReply,
   onSuccess,
 }: AIReplyDialogProps) {
-  const [replyText, setReplyText] = useState("");
+  const [replyText, setReplyText] = useState(existingReply || "");
   const [hasGenerated, setHasGenerated] = useState(false);
+  const isEditing = !!existingReply;
 
   // ✅ NEW: Use Safe Action hook for AI generation
   const {
@@ -83,7 +86,7 @@ export function AIReplyDialog({
   const handleOpenChange = (newOpen: boolean) => {
     if (!newOpen) {
       // Reset state when closing
-      setReplyText("");
+      setReplyText(existingReply || "");
       setHasGenerated(false);
     }
     onOpenChange(newOpen);
@@ -123,10 +126,13 @@ export function AIReplyDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-purple-600" />
-            AI-Powered Reply
+            {isEditing ? "Edit Reply" : "AI-Powered Reply"}
           </DialogTitle>
           <DialogDescription>
-            Generate a professional reply with AI, then edit and send
+            {isEditing
+              ? "Edit your existing reply or regenerate with AI"
+              : "Generate a professional reply with AI, then edit and send"
+            }
           </DialogDescription>
         </DialogHeader>
 
@@ -212,7 +218,7 @@ export function AIReplyDialog({
               value={replyText}
               onChange={(e) => setReplyText(e.target.value)}
               placeholder="Click 'Generate with AI' to create a professional reply, or write your own..."
-              className="min-h-[150px] resize-none"
+              className="min-h-[150px] resize-none bg-zinc-900/50 border-white/10 text-white placeholder:text-zinc-500"
               maxLength={4096}
               disabled={isGenerating || isSubmitting}
             />
@@ -279,12 +285,12 @@ export function AIReplyDialog({
             {isSubmitting ? (
               <>
                 <RefreshCw className="h-4 w-4 animate-spin" />
-                Posting...
+                {isEditing ? "Updating..." : "Posting..."}
               </>
             ) : (
               <>
                 <Send className="h-4 w-4" />
-                Post Reply
+                {isEditing ? "Update Reply" : "Post Reply"}
               </>
             )}
           </Button>

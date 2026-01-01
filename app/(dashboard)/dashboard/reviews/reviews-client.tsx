@@ -120,11 +120,12 @@ export function ReviewsClient({
   const [isLoadingSettings, setIsLoadingSettings] = useState(false);
   const [selectedReview, setSelectedReview] = useState<{
     id: string;
-    locationId: string; // ✅ إضافة locationId
+    locationId: string;
     reviewerName: string;
     starRating: number;
     comment: string | null;
   } | null>(null);
+  const [existingReply, setExistingReply] = useState<string | null>(null);
 
   // Auto-reply settings - initialized from server or default
   const [autoReplySettings, setAutoReplySettings] = useState<AutoReplySettingsFormValues>(
@@ -172,23 +173,44 @@ export function ReviewsClient({
 
   const handleGenerateAIReply = (review: {
     id: string;
-    locationId: string; // ✅ إضافة locationId
+    locationId: string;
     reviewerName: string;
     starRating: number;
     comment: string | null;
   }) => {
     setSelectedReview(review);
+    setExistingReply(null);
     setAiReplyDialogOpen(true);
   };
 
   const handleWriteReply = (review: {
     id: string;
-    locationId: string; // ✅ إضافة locationId
+    locationId: string;
     reviewerName: string;
     starRating: number;
     comment: string | null;
   }) => {
     setSelectedReview(review);
+    setExistingReply(null);
+    setAiReplyDialogOpen(true);
+  };
+
+  const handleEditReply = (review: {
+    id: string;
+    locationId: string;
+    reviewerName: string;
+    starRating: number;
+    comment: string | null;
+    reply: string | null;
+  }) => {
+    setSelectedReview({
+      id: review.id,
+      locationId: review.locationId,
+      reviewerName: review.reviewerName,
+      starRating: review.starRating,
+      comment: review.comment,
+    });
+    setExistingReply(review.reply);
     setAiReplyDialogOpen(true);
   };
 
@@ -357,7 +379,8 @@ export function ReviewsClient({
             initialReviews.find((r) => r.locationId === selectedReview.locationId)?.locationName ||
             "Your Business"
           }
-          locationId={selectedReview.locationId} // 👈 هذا هو الرابط المفقود! تأكد أن بيانات المراجعة تحتوي عليه
+          locationId={selectedReview.locationId}
+          existingReply={existingReply}
           onSuccess={handleReplySuccess}
         />
       )}
@@ -372,7 +395,7 @@ export function ReviewsClient({
                   key={review.id}
                   review={{
                     id: review.id,
-                    locationId: review.locationId, // 👈 إضافة locationId إلى review object
+                    locationId: review.locationId,
                     reviewerName: review.reviewerName,
                     reviewerPhotoUrl: review.reviewerPhotoUrl,
                     starRating: review.starRating,
@@ -395,6 +418,14 @@ export function ReviewsClient({
                     reviewerName: review.reviewerName,
                     starRating: review.starRating,
                     comment: review.comment,
+                  })}
+                  onEditReply={() => handleEditReply({
+                    id: review.id,
+                    locationId: review.locationId,
+                    reviewerName: review.reviewerName,
+                    starRating: review.starRating,
+                    comment: review.comment,
+                    reply: review.reply,
                   })}
                 />
               ))}

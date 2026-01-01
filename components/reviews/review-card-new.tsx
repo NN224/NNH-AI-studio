@@ -1,6 +1,6 @@
 "use client";
 
-import { Star, Sparkles, PenLine } from "lucide-react";
+import { Star, Sparkles, PenLine, Edit3 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -22,6 +22,7 @@ interface ReviewCardNewProps {
   locationName?: string;
   onGenerateAIReply?: (review: ReviewCardNewProps["review"]) => void;
   onWriteReply?: (review: ReviewCardNewProps["review"]) => void;
+  onEditReply?: (review: ReviewCardNewProps["review"]) => void;
 }
 
 // Format relative time
@@ -48,6 +49,7 @@ export function ReviewCardNew({
   locationName,
   onGenerateAIReply,
   onWriteReply,
+  onEditReply,
 }: ReviewCardNewProps) {
   const initials = review.reviewerName
     .split(" ")
@@ -176,9 +178,20 @@ export function ReviewCardNew({
             </Button>
           </div>
         ) : (
-          <div className="flex items-center gap-2 text-green-600 dark:text-green-400">
-            <div className="h-2 w-2 rounded-full bg-green-600 dark:bg-green-400"></div>
-            <span className="text-sm font-medium">Replied</span>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-green-600 dark:text-green-400">
+              <div className="h-2 w-2 rounded-full bg-green-600 dark:bg-green-400"></div>
+              <span className="text-sm font-medium">Replied</span>
+            </div>
+            <Button
+              onClick={() => onEditReply?.(review)}
+              variant="outline"
+              size="sm"
+              className="gap-2"
+            >
+              <Edit3 className="h-3.5 w-3.5" />
+              Edit Reply
+            </Button>
           </div>
         )}
       </CardContent>

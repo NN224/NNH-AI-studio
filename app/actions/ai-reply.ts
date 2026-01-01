@@ -3,15 +3,15 @@
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
 import { generateReviewReply } from "@/lib/ai/generate-reply";
-import { locations } from "@/lib/db/schema";
+import { locations, businessDna } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 
 const generateReplySchema = z.object({
-  locationId: z.string().uuid("Location ID is required"), // 👈 هذا الحقل الجديد ضروري
+  locationId: z.string().uuid("Location ID is required"),
   reviewerName: z.string().min(1, "Reviewer name is required"),
   comment: z.string().nullable(),
   rating: z.number().min(1).max(5),
-  businessName: z.string().min(1),
+  businessName: z.string().optional(),
 });
 
 export const generateAIResponse = createSafeAction(
@@ -20,24 +20,35 @@ export const generateAIResponse = createSafeAction(
     const { user, db } = ctx;
 
     try {
-      // 1. جلب إعدادات الـ DNA من قاعدة البيانات 🧬
+      // 1. جلب بيانات الموقع
       const locationData = await db
-        .select({ settings: locations.settings })
+        .select({
+          locationName: locations.locationName,
+        })
         .from(locations)
         .where(eq(locations.id, input.locationId))
         .limit(1);
 
-      const settings = locationData[0]?.settings || null;
+      // 2. جلب Brand DNA من الجدول الجديد 🧬
+      const dnaData = await db
+        .select()
+        .from(businessDna)
+        .where(eq(businessDna.locationId, input.locationId))
+        .limit(1);
 
-      // 2. استدعاء الـ AI مع تمرير الإعدادات
+      const dna = dnaData[0] || null;
+      const businessName = locationData[0]?.locationName || input.businessName || "Our Business";
+
+      // 3. استدعاء الـ AI مع تمرير الـ DNA
       const result = await generateReviewReply(
         {
           reviewerName: input.reviewerName,
           comment: input.comment,
           rating: input.rating,
         },
-        input.businessName,
-        settings // ✅ تمرير الـ DNA هنا
+        businessName,
+        dna,
+        input.locationId
       );
 
       if (!result.success) {

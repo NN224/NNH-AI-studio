@@ -1,6 +1,6 @@
 // lib/ai/generate-reply.ts
 import { generateAIResponse, getGracefulReviewReply } from "./adapter";
-import { LocationSettings } from "@/lib/db/schema";
+import { BusinessDNA } from "@/lib/db/schema";
 import { semanticSearchReviewsAction, semanticSearchKnowledgeBaseAction } from "@/app/actions/embeddings";
 import { ReviewSearchResult, KnowledgeBaseSearchResult } from "@/lib/ai/embeddings";
 
@@ -78,7 +78,7 @@ async function getSemanticContext(
 export async function generateReviewReply(
   review: ReviewInput,
   businessName: string,
-  settings?: LocationSettings | null,
+  dna?: BusinessDNA | null,
   locationId?: string
 ): Promise<GenerateReplyResult> {
   // Validate inputs
@@ -92,12 +92,9 @@ export async function generateReviewReply(
   // --- Semantic Context Retrieval ---
   const semanticContext = await getSemanticContext(review, locationId);
 
-  // --- Business DNA Extraction ---
-  const dna = settings?.dna;
-
   // Voice settings
   const tone = dna?.voiceTone || "friendly";
-  const style = dna?.languageStyle || "direct";
+  const style = dna?.languageStyle || "modern";
   const useEmojis = dna?.useEmojis;
   const signature = dna?.signature ? `\n\n${dna.signature}` : "";
 
@@ -110,10 +107,26 @@ export async function generateReviewReply(
     knowledgeContext += `\n- Key Services (mention ONE if relevant): ${dna.keyServices.join(", ")}`;
   }
 
-  // Phone number for emergencies (only for very bad reviews)
-  const showPhone = review.rating <= 2 && dna?.contactPhone;
-  if (showPhone) {
-    knowledgeContext += `\n- Support Phone: ${dna.contactPhone} (Offer this specifically for resolving this issue)`;
+  // Contact info for negative reviews
+  const isNegativeReview = review.rating <= 2;
+  if (isNegativeReview && dna?.contactPhone) {
+    knowledgeContext += `\n- Support Phone: ${dna.contactPhone} (Offer for resolving issues)`;
+  }
+  if (isNegativeReview && dna?.contactEmail) {
+    knowledgeContext += `\n- Support Email: ${dna.contactEmail}`;
+  }
+
+  // Policies (for context when relevant)
+  if (dna?.refundPolicy) {
+    knowledgeContext += `\n- Refund Policy: ${dna.refundPolicy}`;
+  }
+  if (dna?.bookingPolicy) {
+    knowledgeContext += `\n- Booking Policy: ${dna.bookingPolicy}`;
+  }
+
+  // Extended knowledge base
+  if (dna?.knowledgeBase) {
+    knowledgeContext += `\n- Additional Context: ${dna.knowledgeBase}`;
   }
 
   // Rules settings
@@ -122,8 +135,7 @@ export async function generateReviewReply(
     negativeConstraints = `\n9. NEVER MENTION: ${dna.neverMention.join(", ")}`;
   }
 
-  // Determine base tone based on rating
-  const isNegativeReview = review.rating <= 2;
+  // Determine tone guidance based on rating
   const toneGuidance = isNegativeReview
     ? `The tone should be ${tone} but apologetic and solution-oriented. Acknowledge concerns.`
     : `The tone should be ${tone}, grateful, and enthusiastic.`;

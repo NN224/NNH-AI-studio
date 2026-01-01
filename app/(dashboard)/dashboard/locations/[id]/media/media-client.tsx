@@ -2,19 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertCircle, Image as ImageIcon, Camera } from "lucide-react";
+import { AlertCircle, ImageIcon, Trash2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { MediaUploader } from "@/components/locations/media-uploader";
-import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 interface MediaItem {
   name: string;
@@ -55,146 +46,72 @@ export function MediaClient({ location }: MediaClientProps) {
     fetchGallery();
   }, [location.id]);
 
-  return (
-    <Tabs defaultValue="identity" className="space-y-4">
-      <TabsList>
-        <TabsTrigger value="identity">Brand Identity</TabsTrigger>
-        <TabsTrigger value="gallery">Photo Gallery</TabsTrigger>
-      </TabsList>
+  if (error) {
+    return (
+      <Alert variant="destructive">
+        <AlertCircle className="h-4 w-4" />
+        <AlertTitle>Error</AlertTitle>
+        <AlertDescription>{error}</AlertDescription>
+      </Alert>
+    );
+  }
 
-      {/* --- Tab 1: Identity (Fast DB Data) --- */}
-      <TabsContent value="identity" className="space-y-4">
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-2">
-          {/* Logo Card */}
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div>
-                <CardTitle>Logo</CardTitle>
-                <CardDescription>
-                  Your business icon on Google Maps.
-                </CardDescription>
-              </div>
-              <MediaUploader
-                locationId={location.id}
-                category="PROFILE"
-                currentImageUrl={location.logoUrl}
-                title="Upload Logo"
-                description="Upload a square image for your logo"
-                aspectRatio="square"
-                minWidth={250}
-                minHeight={250}
-                trigger={
-                  <Button variant="outline" size="sm">
-                    <Camera className="mr-2 h-4 w-4" />
-                    Change
-                  </Button>
-                }
-              />
-            </CardHeader>
-            <CardContent className="flex justify-center p-6">
-              {location.logoUrl ? (
-                <div className="relative h-48 w-48 overflow-hidden rounded-full border-4 border-muted">
-                  <Image
-                    src={location.logoUrl}
-                    alt="Logo"
-                    fill
-                    className="object-cover"
-                  />
-                </div>
-              ) : (
-                <div className="flex h-48 w-48 items-center justify-center rounded-full bg-muted">
-                  <ImageIcon className="h-12 w-12 text-muted-foreground" />
-                </div>
-              )}
-            </CardContent>
-          </Card>
+  if (isLoading) {
+    return (
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+        {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+          <Skeleton key={i} className="aspect-square w-full rounded-xl bg-zinc-800" />
+        ))}
+      </div>
+    );
+  }
 
-          {/* Cover Card */}
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div>
-                <CardTitle>Cover Photo</CardTitle>
-                <CardDescription>
-                  The main image displayed on your listing.
-                </CardDescription>
-              </div>
-              <MediaUploader
-                locationId={location.id}
-                category="COVER"
-                currentImageUrl={location.coverUrl}
-                title="Upload Cover Photo"
-                description="Upload a wide image for your cover"
-                aspectRatio="video"
-                minWidth={1024}
-                minHeight={576}
-                trigger={
-                  <Button variant="outline" size="sm">
-                    <Camera className="mr-2 h-4 w-4" />
-                    Change
-                  </Button>
-                }
-              />
-            </CardHeader>
-            <CardContent className="flex justify-center p-6">
-              {location.coverUrl ? (
-                <div className="relative aspect-video w-full overflow-hidden rounded-lg border">
-                  <Image
-                    src={location.coverUrl}
-                    alt="Cover"
-                    fill
-                    className="object-cover"
-                  />
-                </div>
-              ) : (
-                <div className="flex aspect-video w-full items-center justify-center rounded-lg bg-muted">
-                  <ImageIcon className="h-12 w-12 text-muted-foreground" />
-                </div>
-              )}
-            </CardContent>
-          </Card>
+  if (galleryImages.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16 text-center">
+        <div className="mb-4 rounded-full bg-zinc-800 p-4">
+          <ImageIcon className="h-8 w-8 text-zinc-500" />
         </div>
-      </TabsContent>
+        <h3 className="text-lg font-semibold text-white mb-2">No Photos Yet</h3>
+        <p className="text-sm text-zinc-400 max-w-md">
+          Upload photos to showcase your business. Photos help customers understand what you offer.
+        </p>
+      </div>
+    );
+  }
 
-      {/* --- Tab 2: Gallery (Live API Data) --- */}
-      <TabsContent value="gallery">
-        {error && (
-          <Alert variant="destructive">
-            <AlertCircle className="h-4 w-4" />
-            <AlertTitle>Error</AlertTitle>
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
+  return (
+    <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+      {galleryImages.map((item) => (
+        <div
+          key={item.name}
+          className={cn(
+            "group relative aspect-square overflow-hidden rounded-xl",
+            "bg-zinc-800 border border-white/10",
+            "hover:border-primary/50 transition-all duration-300"
+          )}
+        >
+          <Image
+            src={item.googleUrl}
+            alt="Gallery Image"
+            fill
+            className="object-cover transition-transform duration-300 group-hover:scale-105"
+            sizes="(max-width: 768px) 50vw, 33vw"
+          />
 
-        {isLoading ? (
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-            {[1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} className="aspect-square w-full rounded-xl" />
-            ))}
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-            {galleryImages.map((item) => (
-              <div
-                key={item.name}
-                className="group relative aspect-square overflow-hidden rounded-xl bg-muted"
-              >
-                <Image
-                  src={item.googleUrl}
-                  alt="Gallery Image"
-                  fill
-                  className="object-cover transition-transform duration-300 group-hover:scale-105"
-                  sizes="(max-width: 768px) 50vw, 33vw"
-                />
-              </div>
-            ))}
-            {galleryImages.length === 0 && (
-              <div className="col-span-full py-10 text-center text-muted-foreground">
-                No gallery photos found on Google.
-              </div>
-            )}
-          </div>
-        )}
-      </TabsContent>
-    </Tabs>
+          {/* Category Badge */}
+          {item.category && (
+            <div className="absolute top-2 left-2 px-2 py-1 rounded-md bg-black/60 backdrop-blur-sm">
+              <span className="text-[10px] font-medium text-white uppercase tracking-wider">
+                {item.category.replace(/_/g, ' ')}
+              </span>
+            </div>
+          )}
+
+          {/* Hover Overlay */}
+          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors duration-300" />
+        </div>
+      ))}
+    </div>
   );
 }
