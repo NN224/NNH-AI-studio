@@ -226,47 +226,92 @@ function checkDangerousPatterns(content: string, file: string): CodeIssue[] {
 function checkSQLInjection(content: string, file: string): CodeIssue[] {
   const issues: CodeIssue[] = [];
 
-  // Skip audit/scanner files that contain patterns to SEARCH for SQL injection
+  // Skip audit/scanner files
   if (file.includes("code-audit") || file.includes("audit.ts")) {
     return issues;
   }
 
-  // Only detect actual SQL query construction with string concatenation
-  // Look for: db.query(), db.execute(), db.raw(), query(), or raw SQL strings
-  const sqlPatterns = [
-    // Raw SQL execution with concatenation
-    /(?:db\.query|db\.execute|db\.raw|\.query|\.execute)\s*\(\s*[`"'].*\$\{/gi,
-    // Direct SQL string with SELECT/INSERT/UPDATE/DELETE + variable interpolation
-    /(?:SELECT|INSERT INTO|UPDATE|DELETE FROM)\s+[^;]*\$\{/gi,
-  ];
+  // Skip frontend/UI files - they don't have SQL
+  if (file.includes("/components/") ||
+      file.includes("/marketing/") ||
+      file.includes("/ui/") ||
+      file.endsWith(".tsx") && !file.includes("/actions/") && !file.includes("/api/")) {
+    return issues;
+  }
 
-  const matches = findPatterns(content, sqlPatterns);
+  const lines = content.split("\n");
 
-  for (const match of matches) {
+  // Only check files that actually import database modules
+  const hasDbImport = content.includes("from \"drizzle-orm\"") ||
+                      content.includes("from '@/lib/db'") ||
+                      content.includes("from \"@/lib/db\"") ||
+                      content.includes("supabase") ||
+                      content.includes("prisma");
+
+  if (!hasDbImport) {
+    return issues; // No database usage in this file
+  }
+
+  // Only detect UNSAFE SQL patterns - raw string concatenation without ORM protection
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const trimmedLine = line.trim();
+
     // Skip comments
-    if (match.content.trim().startsWith("//")) continue;
-    // Skip Drizzle ORM safe template tags (these auto-parameterize)
-    if (match.content.includes("sql`") || match.content.includes("sql.raw")) continue;
-    // Skip if it's inside a regex pattern definition
-    if (match.content.includes("/") && match.content.includes("/g")) continue;
-    // Skip URLs (googleapis, etc.)
-    if (match.content.includes("http") || match.content.includes("api.") || match.content.includes(".com")) continue;
-    // Skip log/message strings (common false positives)
-    if (match.content.includes("message:") || match.content.includes("logger.") || match.content.includes("console.")) continue;
-    // Skip SVG paths
-    if (match.content.includes("<path") || match.content.includes("fill=")) continue;
+    if (trimmedLine.startsWith("//") || trimmedLine.startsWith("*")) continue;
 
-    issues.push({
-      id: `sql-${file}-${match.line}`,
-      category: "security",
-      severity: "critical",
-      title: "💉 Potential SQL Injection",
-      description: "String concatenation in SQL query detected",
-      file,
-      line: match.line,
-      code: match.content,
-      fix: "Use parameterized queries (Drizzle ORM sql``)",
-    });
+    // Skip error messages
+    if (line.includes("throw new Error") || line.includes("new Error(")) continue;
+
+    // Skip static strings (quotes without database context)
+    if (trimmedLine.startsWith('"') || trimmedLine.startsWith("'")) continue;
+
+    // Skip Drizzle ORM sql`` tag - these are SAFE
+    const contextLines = lines.slice(Math.max(0, i - 3), i + 1).join(" ");
+    if (contextLines.includes("sql`") || contextLines.includes("sql(")) continue;
+
+    // Must have explicit database operation context
+    const hasDbOperation = line.includes("db.") ||
+                           line.includes("execute(") ||
+                           line.includes(".query(") ||
+                           line.includes(".raw(");
+
+    if (!hasDbOperation) continue;
+
+    // Check for dangerous patterns
+    const hasSQLKeywords = /\b(SELECT|INSERT|UPDATE|DELETE|WHERE|FROM)\b/i.test(line);
+    const hasInterpolation = line.includes("${");
+    const hasStringConcat = /[+]\s*['"`]|['"`]\s*[+]/.test(line);
+
+    // Flag: db.query("SELECT * FROM users WHERE id = " + id)
+    if (hasSQLKeywords && hasStringConcat && !line.includes("sql`")) {
+      issues.push({
+        id: `sql-${file}-${i + 1}`,
+        category: "security",
+        severity: "critical",
+        title: "💉 Potential SQL Injection",
+        description: "String concatenation in SQL query - use parameterized queries",
+        file,
+        line: i + 1,
+        code: trimmedLine.substring(0, 80),
+        fix: "Use Drizzle ORM sql`` template tag for safe parameterization",
+      });
+    }
+
+    // Flag: db.execute(`SELECT * FROM users WHERE id = ${userId}`) without sql tag
+    if (hasSQLKeywords && hasInterpolation && !contextLines.includes("sql`")) {
+      issues.push({
+        id: `sql-${file}-${i + 1}`,
+        category: "security",
+        severity: "critical",
+        title: "💉 Potential SQL Injection",
+        description: "Template literal in SQL without parameterization",
+        file,
+        line: i + 1,
+        code: trimmedLine.substring(0, 80),
+        fix: "Use Drizzle ORM sql`` template tag for safe parameterization",
+      });
+    }
   }
 
   return issues;
