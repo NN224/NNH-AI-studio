@@ -5,11 +5,10 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Loader2, Save, Plus, X } from "lucide-react";
-import { useServerAction } from "@/hooks/use-server-action";
-import { updateLocationSettings } from "@/app/actions/location-settings";
-import type { LocationSettings } from "@/lib/db/schema";
+import type { BusinessDNA } from "@/lib/db/schema";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -30,57 +29,54 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 
-// --- Types & Schema (Matching Backend) ---
+// --- Schema matching business_dna table ---
 const formSchema = z.object({
-  voice: z.object({
-    tone: z.enum(["formal", "casual", "friendly", "witty", "empathetic"]),
-    languageStyle: z.enum(["modern", "traditional", "direct"]),
-    emojis: z.boolean(),
-    signature: z.string().optional(),
-  }),
-  knowledge: z.object({
-    businessType: z.string().min(2),
-    keyServices: z.array(z.string()),
-    keywords: z.array(z.string()),
-    contactInfo: z.object({
-      phone: z.string().optional(),
-      email: z.string().email().optional().or(z.literal("")),
-    }).optional(),
-  }),
-  rules: z.object({
-    neverMention: z.array(z.string()),
-    offerDiscount: z.boolean(),
-  }),
+  // Voice Configuration
+  voiceTone: z.enum(["formal", "casual", "friendly", "witty", "empathetic"]),
+  languageStyle: z.enum(["modern", "traditional", "direct"]),
+  useEmojis: z.boolean(),
+  signature: z.string().optional(),
+
+  // Knowledge Base
+  businessType: z.string().min(2, "Business type is required"),
+  keyServices: z.array(z.string()),
+  contactPhone: z.string().optional(),
+  contactEmail: z.string().email().optional().or(z.literal("")),
+  refundPolicy: z.string().optional(),
+  bookingPolicy: z.string().optional(),
+  knowledgeBase: z.string().optional(),
+
+  // Rules and Restrictions
+  neverMention: z.array(z.string()),
+  allowDiscountOffers: z.boolean(),
 });
 
 type FormValues = z.infer<typeof formSchema>;
 
 interface BrandDNAEditorProps {
   locationId: string;
-  initialSettings?: LocationSettings | null;
+  initialDna?: BusinessDNA | null;
 }
 
-export function BrandDNAEditor({ locationId, initialSettings }: BrandDNAEditorProps) {
-  const [_tagInput, setTagInput] = useState("");
+export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) {
+  const [isPending, setIsPending] = useState(false);
+  const isNew = !initialDna;
 
-  // Default Values
+  // Default Values matching business_dna table
   const defaultValues: FormValues = {
-    voice: {
-      tone: initialSettings?.dna?.voiceTone || "friendly",
-      languageStyle: initialSettings?.dna?.languageStyle || "direct",
-      emojis: initialSettings?.dna?.useEmojis || true,
-      signature: initialSettings?.dna?.signature || "",
-    },
-    knowledge: {
-      businessType: initialSettings?.dna?.businessType || "",
-      keyServices: initialSettings?.dna?.keyServices || [],
-      keywords: initialSettings?.dna?.keyServices || [],
-      contactInfo: { phone: initialSettings?.dna?.contactPhone || "" },
-    },
-    rules: {
-      neverMention: initialSettings?.dna?.neverMention || [],
-      offerDiscount: initialSettings?.dna?.allowDiscountOffers || false,
-    },
+    voiceTone: initialDna?.voiceTone || "friendly",
+    languageStyle: initialDna?.languageStyle || "modern",
+    useEmojis: initialDna?.useEmojis ?? true,
+    signature: initialDna?.signature || "",
+    businessType: initialDna?.businessType || "",
+    keyServices: initialDna?.keyServices || [],
+    contactPhone: initialDna?.contactPhone || "",
+    contactEmail: initialDna?.contactEmail || "",
+    refundPolicy: initialDna?.refundPolicy || "",
+    bookingPolicy: initialDna?.bookingPolicy || "",
+    knowledgeBase: initialDna?.knowledgeBase || "",
+    neverMention: initialDna?.neverMention || [],
+    allowDiscountOffers: initialDna?.allowDiscountOffers ?? false,
   };
 
   const form = useForm<FormValues>({
@@ -88,85 +84,45 @@ export function BrandDNAEditor({ locationId, initialSettings }: BrandDNAEditorPr
     defaultValues,
   });
 
-  const { execute, isPending } = useServerAction(updateLocationSettings, {
-    onSuccess: () => toast.success("Brand DNA saved successfully!"),
-    onError: (err) => toast.error(err),
-  });
+  const onSubmit = async (data: FormValues) => {
+    setIsPending(true);
+    try {
+      const method = isNew ? "POST" : "PUT";
+      const response = await fetch(`/api/locations/${locationId}/brand-dna`, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
 
-  const onSubmit = (data: FormValues) => {
-    execute({
-      locationId,
-      settings: {
-        autoReply: initialSettings?.autoReply, // Preserve existing
-        dna: data,
-      },
-    });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || "Failed to save Brand DNA");
+      }
+
+      toast.success("Brand DNA saved successfully!");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to save");
+    } finally {
+      setIsPending(false);
+    }
   };
 
   // Helper for Tag Inputs
-  const handleAddTag = (
-    field: "keyServices" | "keywords" | "neverMention",
-    value: string
-  ) => {
+  const handleAddTag = (field: "keyServices" | "neverMention", value: string) => {
     if (!value.trim()) return;
-
-    if (field === "keyServices" || field === "keywords") {
-      const currentKnowledge = form.getValues("knowledge");
-      const currentTags = currentKnowledge[field] || [];
-      if (!currentTags.includes(value.trim())) {
-        form.setValue(
-          "knowledge",
-          {
-            ...currentKnowledge,
-            [field]: [...currentTags, value.trim()],
-          },
-          { shouldDirty: true }
-        );
-      }
-    } else if (field === "neverMention") {
-      const currentRules = form.getValues("rules");
-      const currentTags = currentRules.neverMention || [];
-      if (!currentTags.includes(value.trim())) {
-        form.setValue(
-          "rules",
-          {
-            ...currentRules,
-            neverMention: [...currentTags, value.trim()],
-          },
-          { shouldDirty: true }
-        );
-      }
+    const currentTags = form.getValues(field) || [];
+    if (!currentTags.includes(value.trim())) {
+      form.setValue(field, [...currentTags, value.trim()], { shouldDirty: true });
     }
-    setTagInput("");
   };
 
-  const removeTag = (
-    field: "keyServices" | "keywords" | "neverMention",
-    index: number
-  ) => {
-    if (field === "keyServices" || field === "keywords") {
-      const currentKnowledge = form.getValues("knowledge");
-      const currentTags = currentKnowledge[field] || [];
-      form.setValue(
-        "knowledge",
-        {
-          ...currentKnowledge,
-          [field]: currentTags.filter((_, i: number) => i !== index),
-        },
-        { shouldDirty: true }
-      );
-    } else if (field === "neverMention") {
-      const currentRules = form.getValues("rules");
-      const currentTags = currentRules.neverMention || [];
-      form.setValue(
-        "rules",
-        {
-          ...currentRules,
-          neverMention: currentTags.filter((_, i: number) => i !== index),
-        },
-        { shouldDirty: true }
-      );
-    }
+  const removeTag = (field: "keyServices" | "neverMention", index: number) => {
+    const currentTags = form.getValues(field) || [];
+    form.setValue(
+      field,
+      currentTags.filter((_, i) => i !== index),
+      { shouldDirty: true }
+    );
   };
 
   return (
@@ -187,9 +143,9 @@ export function BrandDNAEditor({ locationId, initialSettings }: BrandDNAEditorPr
 
       <Tabs defaultValue="voice" className="w-full">
         <TabsList className="grid w-full grid-cols-3 lg:w-[400px]">
-          <TabsTrigger value="voice">Voice 🗣️</TabsTrigger>
-          <TabsTrigger value="knowledge">Knowledge 🧠</TabsTrigger>
-          <TabsTrigger value="rules">Rules 🛡️</TabsTrigger>
+          <TabsTrigger value="voice">Voice</TabsTrigger>
+          <TabsTrigger value="knowledge">Knowledge</TabsTrigger>
+          <TabsTrigger value="rules">Rules</TabsTrigger>
         </TabsList>
 
         {/* --- VOICE TAB --- */}
@@ -204,20 +160,20 @@ export function BrandDNAEditor({ locationId, initialSettings }: BrandDNAEditorPr
                 <div className="space-y-2">
                   <Label>Primary Tone</Label>
                   <Select
-                    value={form.watch("voice.tone")}
-                    onValueChange={(val: "formal" | "casual" | "friendly" | "witty" | "empathetic") =>
-                      form.setValue("voice.tone", val)
+                    value={form.watch("voiceTone")}
+                    onValueChange={(val: FormValues["voiceTone"]) =>
+                      form.setValue("voiceTone", val)
                     }
                   >
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="formal">Formal 👔</SelectItem>
-                      <SelectItem value="friendly">Friendly & Warm 😊</SelectItem>
-                      <SelectItem value="casual">Casual & Laid-back 😎</SelectItem>
-                      <SelectItem value="empathetic">Empathetic & Caring ❤️</SelectItem>
-                      <SelectItem value="witty">Witty & Fun ⚡</SelectItem>
+                      <SelectItem value="formal">Formal</SelectItem>
+                      <SelectItem value="friendly">Friendly & Warm</SelectItem>
+                      <SelectItem value="casual">Casual & Laid-back</SelectItem>
+                      <SelectItem value="empathetic">Empathetic & Caring</SelectItem>
+                      <SelectItem value="witty">Witty & Fun</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -225,9 +181,9 @@ export function BrandDNAEditor({ locationId, initialSettings }: BrandDNAEditorPr
                 <div className="space-y-2">
                   <Label>Language Style</Label>
                   <Select
-                    value={form.watch("voice.languageStyle")}
-                    onValueChange={(val: "modern" | "traditional" | "direct") =>
-                      form.setValue("voice.languageStyle", val)
+                    value={form.watch("languageStyle")}
+                    onValueChange={(val: FormValues["languageStyle"]) =>
+                      form.setValue("languageStyle", val)
                     }
                   >
                     <SelectTrigger>
@@ -250,8 +206,8 @@ export function BrandDNAEditor({ locationId, initialSettings }: BrandDNAEditorPr
                   </p>
                 </div>
                 <Switch
-                  checked={form.watch("voice.emojis")}
-                  onCheckedChange={(val) => form.setValue("voice.emojis", val)}
+                  checked={form.watch("useEmojis")}
+                  onCheckedChange={(val) => form.setValue("useEmojis", val)}
                 />
               </div>
 
@@ -259,7 +215,7 @@ export function BrandDNAEditor({ locationId, initialSettings }: BrandDNAEditorPr
                 <Label>Email Signature / Sign-off</Label>
                 <Input
                   placeholder="e.g., Best regards, The NNH Team"
-                  {...form.register("voice.signature")}
+                  {...form.register("signature")}
                 />
                 <p className="text-xs text-muted-foreground">This will be appended to every AI response.</p>
               </div>
@@ -276,16 +232,19 @@ export function BrandDNAEditor({ locationId, initialSettings }: BrandDNAEditorPr
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="space-y-2">
-                <Label>Business Type</Label>
+                <Label>Business Type *</Label>
                 <Input
-                  placeholder="e.g., Italian Restaurant, Dental Clinic, Spa"
-                  {...form.register("knowledge.businessType")}
+                  placeholder="e.g., Italian Restaurant, Dental Clinic, Luxury Hotel"
+                  {...form.register("businessType")}
                 />
+                {form.formState.errors.businessType && (
+                  <p className="text-xs text-red-500">{form.formState.errors.businessType.message}</p>
+                )}
               </div>
 
               {/* Key Services Tags */}
               <div className="space-y-2">
-                <Label>Key Services (SEO Keywords)</Label>
+                <Label>Key Services (for SEO mentions)</Label>
                 <div className="flex gap-2">
                   <Input
                     placeholder="Add a service and press Enter..."
@@ -313,7 +272,7 @@ export function BrandDNAEditor({ locationId, initialSettings }: BrandDNAEditorPr
                   </Button>
                 </div>
                 <div className="flex flex-wrap gap-2 mt-2">
-                  {form.watch("knowledge.keyServices")?.map((tag, i) => (
+                  {form.watch("keyServices")?.map((tag, i) => (
                     <Badge key={i} variant="secondary" className="px-3 py-1">
                       {tag}
                       <X
@@ -325,57 +284,58 @@ export function BrandDNAEditor({ locationId, initialSettings }: BrandDNAEditorPr
                 </div>
               </div>
 
-              {/* Keywords Tags */}
-              <div className="space-y-2">
-                <Label>Keywords (SEO)</Label>
-                <div className="flex gap-2">
+              {/* Contact Info */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Support Phone</Label>
                   <Input
-                    placeholder="Add a keyword and press Enter..."
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        handleAddTag("keywords", e.currentTarget.value);
-                        e.currentTarget.value = "";
-                      }
-                    }}
+                    placeholder="+971 50 123 4567"
+                    {...form.register("contactPhone")}
                   />
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="outline"
-                    onClick={() => {
-                      const input = document.querySelector('input[placeholder="Add a keyword and press Enter..."]') as HTMLInputElement;
-                      if (input?.value) {
-                        handleAddTag("keywords", input.value);
-                        input.value = "";
-                      }
-                    }}
-                  >
-                    <Plus className="h-4 w-4" />
-                  </Button>
+                  <p className="text-xs text-muted-foreground">
+                    AI will share this for urgent negative reviews.
+                  </p>
                 </div>
-                <div className="flex flex-wrap gap-2 mt-2">
-                  {form.watch("knowledge.keywords")?.map((tag, i) => (
-                    <Badge key={i} variant="secondary" className="px-3 py-1">
-                      {tag}
-                      <X
-                        className="ml-2 h-3 w-3 cursor-pointer hover:text-red-500"
-                        onClick={() => removeTag("keywords", i)}
-                      />
-                    </Badge>
-                  ))}
+                <div className="space-y-2">
+                  <Label>Support Email</Label>
+                  <Input
+                    type="email"
+                    placeholder="support@business.com"
+                    {...form.register("contactEmail")}
+                  />
                 </div>
               </div>
 
-              {/* Support Phone */}
+              {/* Policies */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Refund Policy (brief)</Label>
+                  <Textarea
+                    placeholder="e.g., Full refund within 24 hours of booking"
+                    rows={2}
+                    {...form.register("refundPolicy")}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Booking Policy (brief)</Label>
+                  <Textarea
+                    placeholder="e.g., Reservations required 48 hours in advance"
+                    rows={2}
+                    {...form.register("bookingPolicy")}
+                  />
+                </div>
+              </div>
+
+              {/* Extended Knowledge Base */}
               <div className="space-y-2">
-                <Label>Emergency/Support Phone</Label>
-                <Input
-                  placeholder="+971 50..."
-                  {...form.register("knowledge.contactInfo.phone")}
+                <Label>Extended Knowledge Base</Label>
+                <Textarea
+                  placeholder="Add any additional information about your business that AI should know...&#10;&#10;Examples:&#10;- We've been in business since 1995&#10;- Our chef trained in Italy&#10;- We use only organic ingredients"
+                  rows={6}
+                  {...form.register("knowledgeBase")}
                 />
                 <p className="text-xs text-muted-foreground">
-                  AI will only share this for urgent negative reviews (1-2 stars).
+                  AI will use this context when crafting personalized responses.
                 </p>
               </div>
             </CardContent>
@@ -420,7 +380,7 @@ export function BrandDNAEditor({ locationId, initialSettings }: BrandDNAEditorPr
                   </Button>
                 </div>
                 <div className="flex flex-wrap gap-2 mt-2">
-                  {form.watch("rules.neverMention")?.map((tag, i) => (
+                  {form.watch("neverMention")?.map((tag, i) => (
                     <Badge key={i} variant="destructive" className="px-3 py-1">
                       {tag}
                       <X
@@ -440,8 +400,8 @@ export function BrandDNAEditor({ locationId, initialSettings }: BrandDNAEditorPr
                   </p>
                 </div>
                 <Switch
-                  checked={form.watch("rules.offerDiscount")}
-                  onCheckedChange={(val) => form.setValue("rules.offerDiscount", val)}
+                  checked={form.watch("allowDiscountOffers")}
+                  onCheckedChange={(val) => form.setValue("allowDiscountOffers", val)}
                 />
               </div>
             </CardContent>
@@ -451,4 +411,3 @@ export function BrandDNAEditor({ locationId, initialSettings }: BrandDNAEditorPr
     </form>
   );
 }
-

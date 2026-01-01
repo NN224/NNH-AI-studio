@@ -317,7 +317,7 @@ function LocationDetailCard({ location }: { location: LocationData }) {
                   className="h-8 w-8 rounded-lg bg-white/5 text-zinc-400 hover:bg-primary/20 hover:text-primary"
                   onClick={(e) => {
                     e.preventDefault();
-                    window.location.href = `/dashboard/locations/${location.id}/settings/dna`;
+                    window.location.href = `/dashboard/locations/${location.id}/brand-dna`;
                   }}
                   title="Brand DNA"
                 >

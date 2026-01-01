@@ -9,15 +9,13 @@ import {
   BookOpen,
   Shield,
 } from "lucide-react";
-import { toast } from "sonner";
 import {
   SectionHeader,
   Card,
-  EmptyState,
   PageSkeleton,
 } from "@/components/locations/shared";
 import { BrandDNAEditor } from "@/components/locations/brand-dna-editor";
-import type { LocationSettings } from "@/lib/db/schema";
+import type { BusinessDNA } from "@/lib/db/schema";
 
 // ============================================================================
 // Main Component
@@ -27,34 +25,34 @@ export default function BrandDNAPage() {
   const params = useParams();
   const locationId = params.id as string;
 
-  const [settings, setSettings] = useState<LocationSettings | null>(null);
+  const [dna, setDna] = useState<BusinessDNA | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Fetch Location Settings (which includes Brand DNA)
+  // Fetch Brand DNA from the correct API endpoint
   useEffect(() => {
-    async function fetchSettings() {
+    async function fetchBrandDNA() {
       try {
-        const response = await fetch(`/api/locations/${locationId}/settings`);
+        const response = await fetch(`/api/locations/${locationId}/brand-dna`);
         if (!response.ok) {
           if (response.status === 404) {
-            // No settings yet - that's okay
-            setSettings(null);
+            // No DNA yet - that's okay, show empty form
+            setDna(null);
           } else {
-            throw new Error("Failed to fetch settings");
+            throw new Error("Failed to fetch Brand DNA");
           }
         } else {
           const data = await response.json();
-          setSettings(data);
+          setDna(data);
         }
       } catch (err) {
-        console.error("Error fetching settings:", err);
+        console.error("Error fetching Brand DNA:", err);
         setError("Failed to load Brand DNA settings");
       } finally {
         setIsLoading(false);
       }
     }
-    fetchSettings();
+    fetchBrandDNA();
   }, [locationId]);
 
   if (isLoading) return <PageSkeleton />;
@@ -81,7 +79,7 @@ export default function BrandDNAPage() {
       {!error && (
         <BrandDNAEditor
           locationId={locationId}
-          initialSettings={settings}
+          initialDna={dna}
         />
       )}
 

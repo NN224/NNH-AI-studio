@@ -75,9 +75,21 @@ export async function GET(
       );
     }
 
-    // 5. Fetch media from Google API
+    // 5. Build full resource name for Google API
+    // Format: accounts/{accountId}/locations/{locationId}
+    let fullResourceName = location.googleLocationId;
+
+    if (!fullResourceName.startsWith("accounts/")) {
+      // Extract just the location ID number
+      const locationIdMatch = fullResourceName.match(/locations\/(\d+)/);
+      if (locationIdMatch && location.account.googleAccountId) {
+        fullResourceName = `accounts/${location.account.googleAccountId}/locations/${locationIdMatch[1]}`;
+      }
+    }
+
+    // 6. Fetch media from Google API
     const mediaData = await fetchLocationMedia(
-      location.googleLocationId,
+      fullResourceName,
       accessToken
     );
 
