@@ -5,16 +5,11 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   MapPin,
-  MessageSquare,
   Settings,
   ChevronLeft,
   ChevronRight,
-  Building2,
-  Brain,
   Bot,
-  TrendingUp,
   Activity,
-  BarChart3,
   Search,
   Database,
 } from "lucide-react";
@@ -49,31 +44,6 @@ const navItems: NavItem[] = [
     title: "Locations",
     href: "/dashboard/locations",
     icon: MapPin,
-  },
-  {
-    title: "Brand DNA",
-    href: "/dashboard/brand-dna",
-    icon: Brain,
-  },
-  {
-    title: "Business Info",
-    href: "/dashboard/business-info",
-    icon: Building2,
-  },
-  {
-    title: "Reviews",
-    href: "/dashboard/reviews",
-    icon: MessageSquare,
-  },
-  {
-    title: "Analytics",
-    href: "/dashboard/analytics",
-    icon: BarChart3,
-  },
-  {
-    title: "SEO Rankings",
-    href: "/dashboard/rank-tracker",
-    icon: TrendingUp,
   },
   {
     title: "Settings",

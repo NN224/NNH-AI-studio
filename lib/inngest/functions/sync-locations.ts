@@ -231,7 +231,7 @@ export const syncLocations = inngest.createFunction(
               pageSize: 100,
               pageToken,
               readMask:
-                "name,storeCode,title,storefrontAddress,categories,serviceArea,latlng,metadata,phoneNumbers,websiteUri,regularHours,profile",
+                "name,storeCode,title,storefrontAddress,categories,serviceArea,latlng,metadata,phoneNumbers,websiteUri,regularHours,specialHours,profile",
             });
 
             const data = response.data as ListLocationsResponse;
@@ -370,6 +370,7 @@ export const syncLocations = inngest.createFunction(
                 phone: loc.phoneNumbers?.primaryPhone ?? null,
                 websiteUrl: loc.websiteUri ?? null,
                 regularHours: loc.regularHours ?? null,
+                specialHours: (loc as GoogleLocationFromAPI).specialHours?.specialHourPeriods ?? null,
                 description: (loc as GoogleLocationFromAPI).profile?.description ?? null,
                 socialProfiles,
                 lastSyncAt: new Date(),

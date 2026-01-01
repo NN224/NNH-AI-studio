@@ -112,36 +112,40 @@ const socialPlatforms = [
 
 function formatAddress(address: LocationData["address"]): string {
   if (!address) return "";
-  
+
   const parts: string[] = [];
-  
+
   if (address.addressLines?.length) {
     parts.push(...address.addressLines);
   }
-  
+
   if (address.locality) {
     parts.push(address.locality);
   }
-  
+
   if (address.administrativeArea) {
     parts.push(address.administrativeArea);
   }
-  
+
   return parts.join(", ");
 }
 
 function getServiceAreaDescription(serviceArea: ServiceAreaBusiness | null): string {
   if (!serviceArea) return "";
-  
-  // Check for places - could be either placeInfos or places structure
-  const placeInfos = (serviceArea.places as { placeInfos?: ServiceAreaPlace[] })?.placeInfos;
-  const placesArray = serviceArea.places?.places;
-  const places = placeInfos || placesArray;
-  
+
+  if (serviceArea.businessType === "CUSTOMER_LOCATION_ONLY") {
+    return "Service area business (visits customers)";
+  }
+
+  if (serviceArea.businessType === "CUSTOMER_AND_BUSINESS_LOCATION") {
+    return "Serves customers at business location and at their location";
+  }
+
+  const places = serviceArea.places?.places;
   if (places?.length) {
     return places.map(p => p.placeName).filter(Boolean).join(", ");
   }
-  
+
   return "";
 }
 
@@ -162,7 +166,7 @@ export default function ProfilePage() {
   const [socialSheetOpen, setSocialSheetOpen] = useState(false);
   const [serviceAreaSheetOpen, setServiceAreaSheetOpen] = useState(false);
   const [isSavingServiceArea, setIsSavingServiceArea] = useState(false);
-  
+
   // Sync prompt dialog state
   const [syncPromptOpen, setSyncPromptOpen] = useState(false);
 
@@ -272,10 +276,7 @@ export default function ProfilePage() {
         onSave={async (serviceArea) => {
           setIsSavingServiceArea(true);
           try {
-            // Use server action to update service area
             await handleUpdate({ serviceArea });
-            
-            // Update local state
             setLocation((prev) => prev ? { ...prev, serviceArea } as LocationData : null);
             toast.success("Service area updated!");
           } catch (error) {
@@ -297,7 +298,6 @@ export default function ProfilePage() {
 
       {/* Page Content */}
       <div className="p-6 space-y-8 max-w-4xl mx-auto">
-
         {/* ═══════════════════════════════════════════════════════
             BASIC INFO SECTION
         ═══════════════════════════════════════════════════════ */}
@@ -410,7 +410,7 @@ export default function ProfilePage() {
                   value={
                     <span className="flex items-center gap-2">
                       <span className="text-lg">
-                        {location.address.regionCode === "AE" ? "🇦🇪" : 
+                        {location.address.regionCode === "AE" ? "🇦🇪" :
                          location.address.regionCode === "SA" ? "🇸🇦" :
                          location.address.regionCode === "US" ? "🇺🇸" :
                          location.address.regionCode === "GB" ? "🇬🇧" : "🌍"}
@@ -467,8 +467,8 @@ export default function ProfilePage() {
                   value={
                     <div>
                       <p className="text-sm text-white">
-                        {location.serviceArea.businessType === "CUSTOMER_LOCATION_ONLY" 
-                          ? "Service area business" 
+                        {location.serviceArea.businessType === "CUSTOMER_LOCATION_ONLY"
+                          ? "Service area business"
                           : "Hybrid business"}
                       </p>
                       {serviceAreaDesc && (

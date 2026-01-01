@@ -4,7 +4,6 @@ import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
-  ArrowLeft,
   Phone,
   Globe,
   Clock,
@@ -134,15 +133,13 @@ function formatTime(time: { hours?: number; minutes?: number } | null | undefine
 // Loading skeleton
 function BusinessInfoSkeleton() {
   return (
-    <div className="min-h-screen bg-[#050505]">
-      <div className="max-w-4xl mx-auto px-6 py-10 space-y-10">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Skeleton className="md:col-span-2 h-[200px] rounded-xl bg-zinc-900" />
-          <Skeleton className="h-[200px] rounded-xl bg-zinc-900" />
-        </div>
-        <Skeleton className="h-[160px] rounded-xl bg-zinc-900" />
-        <Skeleton className="h-[300px] rounded-xl bg-zinc-900" />
+    <div className="p-6 space-y-6 max-w-4xl mx-auto">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Skeleton className="md:col-span-2 h-[200px] rounded-xl bg-zinc-900" />
+        <Skeleton className="h-[200px] rounded-xl bg-zinc-900" />
       </div>
+      <Skeleton className="h-[160px] rounded-xl bg-zinc-900" />
+      <Skeleton className="h-[300px] rounded-xl bg-zinc-900" />
     </div>
   );
 }
@@ -522,51 +519,7 @@ export default function BusinessInfoPage() {
         </AlertDialogContent>
       </AlertDialog>
 
-      <div className="min-h-screen bg-[#050505] text-gray-400 flex flex-col">
-        {/* ═══════════════════════════════════════════════════════
-            BREADCRUMB HEADER (ثابت - تحت Header العام مباشرة)
-        ═══════════════════════════════════════════════════════ */}
-        <div className="fixed top-24 left-0 right-0 z-40 w-full bg-[#050505]/95 backdrop-blur-xl border-b border-orange-500/30">
-          <div className="w-full px-6 h-14 flex items-center justify-between relative">
-            {/* Left: Back */}
-            <button
-              onClick={() => hasUnsavedChanges ? setShowUnsavedWarning(true) : router.back()}
-              className="flex items-center gap-2 text-gray-500 hover:text-white transition-colors group z-10"
-            >
-              <ArrowLeft className="h-[18px] w-[18px] text-gray-600 group-hover:text-orange-500 transition-colors" strokeWidth={1.5} />
-              <span className="text-sm font-medium">Locations</span>
-            </button>
-
-            {/* Center: Business Name */}
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse" />
-                <h1 className="text-sm font-medium text-gray-200 tracking-tight hidden sm:block">
-                  {location.locationName}
-                </h1>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* ═══════════════════════════════════════════════════════
-            MAIN CONTENT
-            (pt-[152px] = Beta Banner 32px + Header العام 64px + Header الخاص 56px)
-        ═══════════════════════════════════════════════════════ */}
-        <main className="flex-1 w-full max-w-4xl mx-auto px-6 pt-[152px] pb-10 space-y-10">
-
-          {/* Mobile Title */}
-          <div className="sm:hidden flex flex-col items-center pb-2">
-            <div className="w-12 h-12 rounded-full bg-gradient-to-br from-gray-800 to-black border border-white/10 flex items-center justify-center text-white font-medium tracking-tighter text-lg mb-4 shadow-lg shadow-orange-500/10 overflow-hidden">
-              {location.metadata?.logoUrl ? (
-                <Image src={location.metadata.logoUrl} alt={location.locationName} width={48} height={48} className="object-cover" />
-              ) : (
-                initials
-              )}
-            </div>
-            <h2 className="text-lg font-medium text-white tracking-tight">{location.locationName}</h2>
-            <p className="text-xs text-gray-500 mt-1">{location.primaryCategory || "Business"}</p>
-          </div>
+      <div className="p-6 space-y-8 max-w-4xl mx-auto">
 
           {/* ─────────────────────────────────────────────────────
               DASHBOARD STATS / SCORE
@@ -1206,22 +1159,6 @@ export default function BusinessInfoPage() {
             categoryId={location.primaryCategoryId || null}
             regionCode={location.address?.regionCode || "AE"}
           />
-        </main>
-
-        {/* ═══════════════════════════════════════════════════════
-            FOOTER
-        ═══════════════════════════════════════════════════════ */}
-        <footer className="border-t border-white/5 bg-[#050505] py-8 mt-auto">
-          <div className="max-w-4xl mx-auto px-6 flex flex-col sm:flex-row justify-between items-center gap-4">
-            <div className="flex items-center gap-2">
-              <div className="w-4 h-4 rounded-sm bg-orange-500" />
-              <span className="text-xs text-gray-500 font-medium">NNH AI Studio</span>
-            </div>
-            <div className="text-xs text-gray-600">
-              All systems operational.
-            </div>
-          </div>
-        </footer>
       </div>
     </>
   );

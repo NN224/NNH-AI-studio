@@ -119,7 +119,7 @@ function LocationDetailCard({ location }: { location: LocationData }) {
   };
 
   return (
-    <Link href={`/dashboard/locations/${location.id}/business-info`} className="block h-full">
+    <Link href={`/dashboard/locations/${location.id}`} className="block h-full">
       <div className="h-full rounded-xl border border-white/10 bg-zinc-900/80 overflow-hidden hover:border-primary/50 transition-all duration-300 flex flex-col">
         {/* Cover Image */}
         <div className="relative h-32 bg-gradient-to-br from-zinc-800 to-zinc-900 flex-shrink-0">
