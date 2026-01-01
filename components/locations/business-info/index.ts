@@ -8,3 +8,4 @@ export { HoursEditSheet } from "./hours-edit-sheet";
 export { SocialEditSheet } from "./social-edit-sheet";
 export { AttributesEditSheet, AttributesSummary } from "./attributes-edit-sheet";
 export { BusinessLinksCard } from "./business-links-card";
+export { ServiceAreaEditSheet, type ServiceAreaData } from "./service-area-edit-sheet";
