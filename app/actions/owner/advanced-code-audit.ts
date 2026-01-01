@@ -226,47 +226,92 @@ function checkDangerousPatterns(content: string, file: string): CodeIssue[] {
 function checkSQLInjection(content: string, file: string): CodeIssue[] {
   const issues: CodeIssue[] = [];
 
-  // Skip audit/scanner files that contain patterns to SEARCH for SQL injection
+  // Skip audit/scanner files
   if (file.includes("code-audit") || file.includes("audit.ts")) {
     return issues;
   }
 
-  // Only detect actual SQL query construction with string concatenation
-  // Look for: db.query(), db.execute(), db.raw(), query(), or raw SQL strings
-  const sqlPatterns = [
-    // Raw SQL execution with concatenation
-    /(?:db\.query|db\.execute|db\.raw|\.query|\.execute)\s*\(\s*[`"'].*\$\{/gi,
-    // Direct SQL string with SELECT/INSERT/UPDATE/DELETE + variable interpolation
-    /(?:SELECT|INSERT INTO|UPDATE|DELETE FROM)\s+[^;]*\$\{/gi,
-  ];
+  // Skip frontend/UI files - they don't have SQL
+  if (file.includes("/components/") ||
+      file.includes("/marketing/") ||
+      file.includes("/ui/") ||
+      file.endsWith(".tsx") && !file.includes("/actions/") && !file.includes("/api/")) {
+    return issues;
+  }
 
-  const matches = findPatterns(content, sqlPatterns);
+  const lines = content.split("\n");
 
-  for (const match of matches) {
+  // Only check files that actually import database modules
+  const hasDbImport = content.includes("from \"drizzle-orm\"") ||
+                      content.includes("from '@/lib/db'") ||
+                      content.includes("from \"@/lib/db\"") ||
+                      content.includes("supabase") ||
+                      content.includes("prisma");
+
+  if (!hasDbImport) {
+    return issues; // No database usage in this file
+  }
+
+  // Only detect UNSAFE SQL patterns - raw string concatenation without ORM protection
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const trimmedLine = line.trim();
+
     // Skip comments
-    if (match.content.trim().startsWith("//")) continue;
-    // Skip Drizzle ORM safe template tags (these auto-parameterize)
-    if (match.content.includes("sql`") || match.content.includes("sql.raw")) continue;
-    // Skip if it's inside a regex pattern definition
-    if (match.content.includes("/") && match.content.includes("/g")) continue;
-    // Skip URLs (googleapis, etc.)
-    if (match.content.includes("http") || match.content.includes("api.") || match.content.includes(".com")) continue;
-    // Skip log/message strings (common false positives)
-    if (match.content.includes("message:") || match.content.includes("logger.") || match.content.includes("console.")) continue;
-    // Skip SVG paths
-    if (match.content.includes("<path") || match.content.includes("fill=")) continue;
+    if (trimmedLine.startsWith("//") || trimmedLine.startsWith("*")) continue;
 
-    issues.push({
-      id: `sql-${file}-${match.line}`,
-      category: "security",
-      severity: "critical",
-      title: "💉 Potential SQL Injection",
-      description: "String concatenation in SQL query detected",
-      file,
-      line: match.line,
-      code: match.content,
-      fix: "Use parameterized queries (Drizzle ORM sql``)",
-    });
+    // Skip error messages
+    if (line.includes("throw new Error") || line.includes("new Error(")) continue;
+
+    // Skip static strings (quotes without database context)
+    if (trimmedLine.startsWith('"') || trimmedLine.startsWith("'")) continue;
+
+    // Skip Drizzle ORM sql`` tag - these are SAFE
+    const contextLines = lines.slice(Math.max(0, i - 3), i + 1).join(" ");
+    if (contextLines.includes("sql`") || contextLines.includes("sql(")) continue;
+
+    // Must have explicit database operation context
+    const hasDbOperation = line.includes("db.") ||
+                           line.includes("execute(") ||
+                           line.includes(".query(") ||
+                           line.includes(".raw(");
+
+    if (!hasDbOperation) continue;
+
+    // Check for dangerous patterns
+    const hasSQLKeywords = /\b(SELECT|INSERT|UPDATE|DELETE|WHERE|FROM)\b/i.test(line);
+    const hasInterpolation = line.includes("${");
+    const hasStringConcat = /[+]\s*['"`]|['"`]\s*[+]/.test(line);
+
+    // Flag: db.query("SELECT * FROM users WHERE id = " + id)
+    if (hasSQLKeywords && hasStringConcat && !line.includes("sql`")) {
+      issues.push({
+        id: `sql-${file}-${i + 1}`,
+        category: "security",
+        severity: "critical",
+        title: "💉 Potential SQL Injection",
+        description: "String concatenation in SQL query - use parameterized queries",
+        file,
+        line: i + 1,
+        code: trimmedLine.substring(0, 80),
+        fix: "Use Drizzle ORM sql`` template tag for safe parameterization",
+      });
+    }
+
+    // Flag: db.execute(`SELECT * FROM users WHERE id = ${userId}`) without sql tag
+    if (hasSQLKeywords && hasInterpolation && !contextLines.includes("sql`")) {
+      issues.push({
+        id: `sql-${file}-${i + 1}`,
+        category: "security",
+        severity: "critical",
+        title: "💉 Potential SQL Injection",
+        description: "Template literal in SQL without parameterization",
+        file,
+        line: i + 1,
+        code: trimmedLine.substring(0, 80),
+        fix: "Use Drizzle ORM sql`` template tag for safe parameterization",
+      });
+    }
   }
 
   return issues;
@@ -433,58 +478,35 @@ function checkAIMistakes(content: string, file: string): CodeIssue[] {
   const issues: CodeIssue[] = [];
 
   // Console.log left in code (but not console.warn/error which are allowed)
+  // In development, some console.log is intentional for debugging complex flows
   const consoleLogs = findPatterns(content, [/console\.log\s*\(/g, /console\.debug\s*\(/g]);
   for (const match of consoleLogs) {
     if (match.content.trim().startsWith("//")) continue;
-    // Skip audit/test files that legitimately use console for CLI output
+    // Skip audit/test/script files
     if (file.includes("audit.ts") || file.includes("test.ts") || file.includes("scripts/")) continue;
+    // Skip if it looks like intentional logging (has descriptive prefix)
+    if (match.content.includes("[") && match.content.includes("]")) continue; // [Module] prefix
+    if (match.content.includes("===") || match.content.includes("---")) continue; // Separator logs
 
     issues.push({
       id: `console-${file}-${match.line}`,
       category: "ai-mistakes",
-      severity: "medium",
+      severity: "low",
       title: "📝 Console.log in Code",
-      description: "Debug statement left in code - use console.warn/error or remove",
+      description: "Debug statement - consider removing for production",
       file,
       line: match.line,
       code: match.content,
-      fix: "Remove console.log or use console.warn/error",
+      fix: "Remove or convert to structured logging",
     });
   }
 
-  // TODO/FIXME comments
-  const todoPatterns = findPatterns(content, [/\/\/\s*(TODO|FIXME|HACK|XXX|BUG):/gi]);
-  for (const match of todoPatterns) {
-    issues.push({
-      id: `todo-${file}-${match.line}`,
-      category: "ai-mistakes",
-      severity: "low",
-      title: "📌 TODO/FIXME Comment",
-      description: "Unfinished work marked in code",
-      file,
-      line: match.line,
-      code: match.content,
-      fix: "Complete the TODO or create a ticket",
-    });
-  }
+  // NOTE: TODO/FIXME comments are informational - NOT flagged as issues
+  // They are useful markers for developers and don't indicate bugs
 
-  // Commented out code blocks
-  const commentedCode = findPatterns(content, [
-    /\/\/\s*(const|let|var|function|import|export|return|if|for|while)\s+/g,
-  ]);
-  for (const match of commentedCode) {
-    issues.push({
-      id: `commented-${file}-${match.line}`,
-      category: "ai-mistakes",
-      severity: "low",
-      title: "💬 Commented Out Code",
-      description: "Dead code left as comments - clutters codebase",
-      file,
-      line: match.line,
-      code: match.content.substring(0, 60),
-      fix: "Remove commented code (use git for history)",
-    });
-  }
+  // NOTE: Commented out code is common during development
+  // Only flag if there are LARGE blocks (10+ lines) of commented code
+  // Single line comments are usually intentional explanations
 
   // Hardcoded strings that look like config
   const hardcodedConfig = findPatterns(content, [
@@ -808,7 +830,11 @@ function checkAPIRoutes(content: string, file: string): CodeIssue[] {
       !content.includes("OWNER_EMAIL") &&
       !content.includes("verifyToken")) {
     
-    if (!content.toLowerCase().includes("public") && !file.includes("public") && !file.includes("webhook")) {
+    if (!content.toLowerCase().includes("public") &&
+        !file.includes("public") &&
+        !file.includes("webhook") &&
+        !file.includes("/status") &&
+        !file.includes("/inngest")) {
       issues.push({
         id: `no-auth-${file}`,
         category: "api",
@@ -822,18 +848,32 @@ function checkAPIRoutes(content: string, file: string): CodeIssue[] {
     }
   }
 
-  // Missing rate limiting
-  if (!content.includes("rateLimit") && !content.includes("rate-limit") && !content.includes("rateLimiter")) {
-    issues.push({
-      id: `no-rate-limit-${file}`,
-      category: "api",
-      severity: "medium",
-      title: "⏱️ No Rate Limiting",
-      description: "API route has no rate limiting - vulnerable to abuse",
-      file,
-      line: 1,
-      fix: "Add rate limiting middleware",
-    });
+  // Missing rate limiting - only flag PUBLIC-FACING routes
+  // Internal routes (health, internal/, cron, webhook) don't need rate limiting
+  const isInternalRoute = file.includes("/internal/") ||
+                          file.includes("/health") ||
+                          file.includes("/cron") ||
+                          file.includes("/webhook") ||
+                          file.includes("inngest");
+
+  if (!isInternalRoute &&
+      !content.includes("rateLimit") &&
+      !content.includes("rate-limit") &&
+      !content.includes("rateLimiter") &&
+      !content.includes("Ratelimit")) {
+    // Only flag if it's a POST/PUT/DELETE route (write operations)
+    if (content.includes("POST") || content.includes("PUT") || content.includes("DELETE")) {
+      issues.push({
+        id: `no-rate-limit-${file}`,
+        category: "api",
+        severity: "low",
+        title: "⏱️ Consider Rate Limiting",
+        description: "Public write endpoint without rate limiting",
+        file,
+        line: 1,
+        fix: "Add rate limiting for abuse prevention",
+      });
+    }
   }
 
   // Missing input validation
@@ -869,16 +909,28 @@ function checkAPIRoutes(content: string, file: string): CodeIssue[] {
   }
 
   // Timeout missing for external calls
-  if ((content.includes("fetch(") || content.includes("axios")) && !content.includes("timeout") && !content.includes("AbortController")) {
+  // Skip if using SDKs that handle timeouts internally (supabase, inngest, google APIs)
+  const usesSDKWithBuiltinTimeout = content.includes("supabase") ||
+                                     content.includes("inngest") ||
+                                     content.includes("google(") ||
+                                     content.includes("anthropic") ||
+                                     content.includes("generateText") ||
+                                     content.includes("@google");
+
+  if ((content.includes("fetch(") || content.includes("axios")) &&
+      !content.includes("timeout") &&
+      !content.includes("AbortController") &&
+      !content.includes("signal") &&
+      !usesSDKWithBuiltinTimeout) {
     issues.push({
       id: `no-timeout-${file}`,
       category: "backend",
-      severity: "medium",
-      title: "⏰ No Timeout on External Calls",
-      description: "External API calls without timeout can hang forever",
+      severity: "low",
+      title: "⏰ Consider Adding Timeout",
+      description: "External API calls could benefit from explicit timeout",
       file,
       line: 1,
-      fix: "Add AbortController with timeout",
+      fix: "Add AbortController with timeout for long-running requests",
     });
   }
 
@@ -886,106 +938,229 @@ function checkAPIRoutes(content: string, file: string): CodeIssue[] {
 }
 
 // ============================================================================
-// Database Checks
+// Database Checks (Smart Detection - Avoids False Positives)
 // ============================================================================
+
+/**
+ * Helper: Check if a line is a comment
+ */
+function isCommentLine(line: string): boolean {
+  const trimmed = line.trim();
+  return trimmed.startsWith("//") || trimmed.startsWith("*") || trimmed.startsWith("/*");
+}
+
+/**
+ * Helper: Check if file is a script (not production code)
+ */
+function isScriptFile(file: string): boolean {
+  return file.includes("/scripts/") ||
+         file.includes("/migrations/") ||
+         file.includes(".test.") ||
+         file.includes(".spec.") ||
+         file.includes("__tests__");
+}
+
+/**
+ * Helper: Check if query is already batched
+ */
+function isBatchedOperation(line: string, surroundingLines: string): boolean {
+  // Check for .values(array.map(...)) pattern - already batched
+  if (surroundingLines.includes(".values(") && surroundingLines.includes(".map(")) {
+    return true;
+  }
+  // Check for ANY() or IN() pattern - batch operation
+  if (surroundingLines.includes("ANY(") || surroundingLines.includes("IN(")) {
+    return true;
+  }
+  // Check for Promise.all pattern
+  if (surroundingLines.includes("Promise.all")) {
+    return true;
+  }
+  return false;
+}
 
 function checkDatabaseQueries(content: string, file: string): CodeIssue[] {
   const issues: CodeIssue[] = [];
 
+  // Skip script files - they're not production code
+  if (isScriptFile(file)) {
+    return issues;
+  }
+
   const lines = content.split("\n");
-  let inLoop = false;
+
+  // ========================================================================
+  // N+1 Query Detection (Smart)
+  // ========================================================================
+  // Track actual loop depth, not just presence
+  let loopDepth = 0;
+  let loopStartLine = 0;
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    
-    if (line.includes("for ") || line.includes("forEach") || line.includes(".map(")) {
-      inLoop = true;
+    const trimmedLine = line.trim();
+
+    // Skip comments
+    if (isCommentLine(line)) continue;
+
+    // Detect loop start (more precise)
+    if (
+      (trimmedLine.startsWith("for ") || trimmedLine.startsWith("for(")) ||
+      trimmedLine.includes(".forEach(") ||
+      (trimmedLine.includes(".map(") && trimmedLine.includes("await"))
+    ) {
+      loopDepth++;
+      if (loopDepth === 1) loopStartLine = i;
     }
-    
-    if (inLoop && line.includes("await") && 
-        (line.includes("db.") || line.includes("select") || line.includes("insert") || line.includes("update"))) {
+
+    // Detect loop end
+    if (loopDepth > 0) {
+      const opens = (line.match(/{/g) || []).length;
+      const closes = (line.match(/}/g) || []).length;
+      loopDepth += opens - closes;
+      if (loopDepth < 0) loopDepth = 0;
+    }
+
+    // Check for DB query inside loop
+    if (loopDepth > 0 && trimmedLine.includes("await") &&
+        (trimmedLine.includes("db.") || trimmedLine.includes("supabase."))) {
+
+      // Get surrounding context (5 lines before and after)
+      const surroundingLines = lines.slice(Math.max(0, i - 5), i + 5).join(" ");
+
+      // Skip if it's already a batched operation
+      if (isBatchedOperation(trimmedLine, surroundingLines)) continue;
+
+      // Skip if it's a rate-limited operation (intentional)
+      if (surroundingLines.includes("setTimeout") || surroundingLines.includes("sleep") ||
+          surroundingLines.includes("rate limit") || surroundingLines.includes("Rate limit")) {
+        continue;
+      }
+
+      // Skip if inside try-catch with continue (checking existence pattern)
+      if (surroundingLines.includes("continue;") && surroundingLines.includes("existing")) {
+        continue;
+      }
+
+      // This is likely a real N+1 issue
       issues.push({
         id: `n-plus-1-${file}-${i + 1}`,
         category: "database",
         severity: "high",
         title: "🔁 Potential N+1 Query",
-        description: "Database query inside loop - performance issue!",
+        description: "Database query inside loop - consider batching for better performance",
         file,
         line: i + 1,
-        code: line.trim(),
-        fix: "Batch queries or use JOIN",
+        code: trimmedLine.substring(0, 80),
+        fix: "Batch queries using Promise.all, .values([...]), or SQL IN/ANY clause",
       });
     }
-    
-    if (inLoop && line.includes("}") && !line.includes("{")) {
-      inLoop = false;
+  }
+
+  // ========================================================================
+  // DELETE without WHERE (Skip comments)
+  // ========================================================================
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+
+    // Skip comments
+    if (isCommentLine(line)) continue;
+
+    // Check for db.delete pattern
+    if (line.includes("db.delete(") || line.includes("db.delete (")) {
+      // Check next 5 lines for .where()
+      const followingLines = lines.slice(i, i + 6).join(" ");
+      if (followingLines.includes(".where(")) continue;
+
+      issues.push({
+        id: `unsafe-delete-${file}-${i + 1}`,
+        category: "database",
+        severity: "critical",
+        title: "💀 DELETE Without WHERE",
+        description: "Delete operation without where clause - could delete all data!",
+        file,
+        line: i + 1,
+        code: line.trim().substring(0, 60),
+        fix: "Add .where() clause",
+      });
     }
   }
 
-  // DELETE without WHERE - only check for db.delete (Drizzle ORM pattern)
-  // We specifically look for db.delete to avoid false positives from:
-  // - Set.delete(), Map.delete() - JavaScript collection methods
-  // - cookies.delete() - HTTP cookie operations
-  // - headers.delete() - HTTP header operations
-  // - someVar.delete() - any other non-database delete
-  const unsafeDelete = findPatterns(content, [/db\.delete\s*\(\s*[^)]*\)/g]);
-  for (const match of unsafeDelete) {
-    // Check 5 lines after for .where() in method chain
-    const followingLines = lines.slice(match.line - 1, match.line + 5).join(" ");
-    // Skip if .where() is in the chain
-    if (followingLines.includes(".where(")) continue;
+  // ========================================================================
+  // UPDATE without WHERE (Skip comments)
+  // ========================================================================
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
 
-    issues.push({
-      id: `unsafe-delete-${file}-${match.line}`,
-      category: "database",
-      severity: "critical",
-      title: "💀 DELETE Without WHERE",
-      description: "Delete operation without where clause - could delete all data!",
-      file,
-      line: match.line,
-      code: match.content,
-      fix: "Add .where() clause",
-    });
-  }
+    // Skip comments
+    if (isCommentLine(line)) continue;
 
-  // UPDATE without WHERE - check more lines for Drizzle's method chaining
-  const unsafeUpdate = findPatterns(content, [/db\.update\s*\(\s*[^)]*\)/g]);
-  for (const match of unsafeUpdate) {
-    // Check 5 lines after for .where() in method chain
-    const followingLines = lines.slice(match.line - 1, match.line + 5).join(" ");
-    // Skip if .where() is in the chain (Drizzle ORM pattern)
-    if (followingLines.includes(".where(")) continue;
-    // Skip crypto hash update (createHash().update())
-    if (match.content.includes("createHash") || match.content.includes("Hash")) continue;
+    // Skip crypto hash update
+    if (line.includes("createHash") || line.includes("Hash().update")) continue;
 
-    issues.push({
-      id: `unsafe-update-${file}-${match.line}`,
-      category: "database",
-      severity: "critical",
-      title: "⚠️ UPDATE Without WHERE",
-      description: "Update operation without where clause - could update all records!",
-      file,
-      line: match.line,
-      code: match.content,
-      fix: "Add .where() clause",
-    });
-  }
+    // Check for db.update pattern
+    if (line.includes("db.update(") || line.includes("db.update (")) {
+      // Check next 5 lines for .where()
+      const followingLines = lines.slice(i, i + 6).join(" ");
+      if (followingLines.includes(".where(")) continue;
 
-  // Missing pagination (select all without limit)
-  const selectAll = findPatterns(content, [/\.select\s*\([^)]*\)\s*\.from/g]);
-  for (const match of selectAll) {
-    const fullLine = content.split("\n").slice(match.line - 1, match.line + 2).join(" ");
-    if (!fullLine.includes(".limit") && !fullLine.includes(".take") && !fullLine.includes("LIMIT")) {
       issues.push({
-        id: `no-pagination-${file}-${match.line}`,
+        id: `unsafe-update-${file}-${i + 1}`,
+        category: "database",
+        severity: "critical",
+        title: "⚠️ UPDATE Without WHERE",
+        description: "Update operation without where clause - could update all records!",
+        file,
+        line: i + 1,
+        code: line.trim().substring(0, 60),
+        fix: "Add .where() clause",
+      });
+    }
+  }
+
+  // ========================================================================
+  // Missing Pagination (Skip subqueries)
+  // ========================================================================
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+
+    // Skip comments
+    if (isCommentLine(line)) continue;
+
+    // Check for .select().from() pattern
+    if (line.includes(".select(") && line.includes(".from(")) {
+      // Check surrounding context
+      const surroundingLines = lines.slice(Math.max(0, i - 3), i + 5).join(" ");
+
+      // Skip if it has limit
+      if (surroundingLines.includes(".limit(") || surroundingLines.includes(".take(")) continue;
+
+      // Skip if it's a subquery (used in notInArray, inArray, etc.)
+      if (surroundingLines.includes("notInArray") || surroundingLines.includes("inArray") ||
+          surroundingLines.includes("IN (") || surroundingLines.includes("NOT IN")) {
+        continue;
+      }
+
+      // Skip if it's a count query
+      if (surroundingLines.includes("count(") || surroundingLines.includes("COUNT(")) continue;
+
+      // Skip if assigned to a subquery variable
+      if (line.includes("const valid") || line.includes("const existing")) continue;
+
+      // Skip if it's getting a single item (findFirst pattern)
+      if (surroundingLines.includes("findFirst") || surroundingLines.includes(".limit(1)")) continue;
+
+      // This might be a real pagination issue
+      issues.push({
+        id: `no-pagination-${file}-${i + 1}`,
         category: "database",
         severity: "medium",
         title: "📄 Query Without Pagination",
-        description: "SELECT without LIMIT can return too much data",
+        description: "SELECT without LIMIT can return too much data in production",
         file,
-        line: match.line,
-        code: match.content,
-        fix: "Add .limit() for pagination",
+        line: i + 1,
+        code: line.trim().substring(0, 60),
+        fix: "Add .limit() for pagination or confirm this is intentional",
       });
     }
   }

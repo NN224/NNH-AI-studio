@@ -755,17 +755,24 @@ export const checkDataIntegrityAction = createSafeAction(
     // HIGH SEVERITY CHECKS
     // ========================================================================
 
-    // 4. Reviews without embeddings
+    // 4. Reviews without embeddings (only count reviews WITH text content)
+    // Rating-only reviews (no comment) cannot have embeddings - this is expected
     const [reviewsNoEmbedding] = await db
       .select({ count: count() })
       .from(reviews)
-      .where(isNull(reviews.embedding));
+      .where(
+        and(
+          isNull(reviews.embedding),
+          isNotNull(reviews.comment),
+          sql`LENGTH(${reviews.comment}) > 0`
+        )
+      );
 
     if ((reviewsNoEmbedding?.count ?? 0) > 0) {
       issues.push({
         id: "reviews-no-embedding",
         name: "Reviews Missing Embeddings",
-        description: "Reviews not processed for AI search - semantic search won't find them",
+        description: "Reviews with text not processed for AI search - semantic search won't find them",
         count: reviewsNoEmbedding?.count ?? 0,
         severity: "high",
         category: "missing",
@@ -808,7 +815,7 @@ export const checkDataIntegrityAction = createSafeAction(
       issues.push({
         id: "locations-no-reviews",
         name: "Locations Without Reviews",
-        description: "Locations that haven't synced any reviews yet",
+        description: "Locations with no reviews - check if Google account is connected and not expired",
         count: locationsNoReviews?.count ?? 0,
         severity: "medium",
         category: "sync",
