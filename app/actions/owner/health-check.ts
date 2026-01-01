@@ -18,10 +18,24 @@ import { inngest } from "@/lib/inngest/client";
 const OWNER_EMAIL = "info@nnh.ae";
 
 const REQUIRED_ENV_VARS = [
+  // Database
   "DATABASE_URL",
+  // Supabase
+  "NEXT_PUBLIC_SUPABASE_URL",
+  "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+  "SUPABASE_SERVICE_ROLE_KEY",
+  // Google
   "GOOGLE_CLIENT_ID",
+  "GOOGLE_CLIENT_SECRET",
+  // AI
   "GOOGLE_GENERATIVE_AI_API_KEY",
   "ANTHROPIC_API_KEY",
+  // Inngest
+  "INNGEST_SIGNING_KEY",
+  "INNGEST_EVENT_KEY",
+  // Upstash Redis
+  "UPSTASH_REDIS_REST_URL",
+  "UPSTASH_REDIS_REST_TOKEN",
 ] as const;
 
 export interface SystemHealthResult {
@@ -77,6 +91,7 @@ export interface DataIntegrityResult {
     totalReviews: number;
     totalKB: number;
     totalAccounts: number;
+    totalBrandDna: number;
   };
   totalIssues: number;
   checkedAt: string;
@@ -458,6 +473,74 @@ async function checkInngest(): Promise<IntegrationStatus> {
   }
 }
 
+// Upstash Redis Check
+async function checkUpstashRedis(): Promise<IntegrationStatus> {
+  const startTime = performance.now();
+
+  const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
+  const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+
+  if (!redisUrl || !redisToken) {
+    return {
+      id: "upstash-redis",
+      name: "Upstash Redis",
+      description: "Rate limiting and caching service",
+      status: "offline",
+      latency: -1,
+      category: "database",
+      errorMessage: "Missing UPSTASH_REDIS_REST_URL or UPSTASH_REDIS_REST_TOKEN",
+    };
+  }
+
+  try {
+    // Test Redis connection with a simple PING
+    const response = await fetch(`${redisUrl}/ping`, {
+      headers: {
+        Authorization: `Bearer ${redisToken}`,
+      },
+      signal: AbortSignal.timeout(5000),
+    });
+
+    const latency = Math.round(performance.now() - startTime);
+
+    if (response.ok) {
+      const data = await response.json();
+      return {
+        id: "upstash-redis",
+        name: "Upstash Redis",
+        description: "Rate limiting and caching service",
+        status: latency > 500 ? "degraded" : "online",
+        latency,
+        category: "database",
+        details: {
+          response: data.result || "PONG",
+          healthy: true,
+        },
+      };
+    }
+
+    return {
+      id: "upstash-redis",
+      name: "Upstash Redis",
+      description: "Rate limiting and caching service",
+      status: "offline",
+      latency,
+      category: "database",
+      errorMessage: `HTTP ${response.status}: ${response.statusText}`,
+    };
+  } catch (error) {
+    return {
+      id: "upstash-redis",
+      name: "Upstash Redis",
+      description: "Rate limiting and caching service",
+      status: "offline",
+      latency: Math.round(performance.now() - startTime),
+      category: "database",
+      errorMessage: error instanceof Error ? error.message : "Connection failed",
+    };
+  }
+}
+
 // Supabase Storage Check (if using)
 async function checkSupabaseStorage(): Promise<IntegrationStatus> {
   const startTime = performance.now();
@@ -526,6 +609,7 @@ export const checkIntegrationsAction = createSafeAction(
     // Run all integration checks in parallel
     const integrations = await Promise.all([
       checkDatabase(db),
+      checkUpstashRedis(),
       checkGoogleOAuth(),
       checkGoogleBusinessAPI(db),
       checkGemini(),
@@ -592,6 +676,7 @@ export const checkDataIntegrityAction = createSafeAction(
     const [reviewsCount] = await db.select({ count: count() }).from(reviews);
     const [kbCount] = await db.select({ count: count() }).from(knowledgeBase);
     const [accountsCount] = await db.select({ count: count() }).from(googleAccounts);
+    const [dnaCount] = await db.select({ count: count() }).from(businessDna);
 
     const stats = {
       totalProfiles: profilesCount?.count ?? 0,
@@ -599,6 +684,7 @@ export const checkDataIntegrityAction = createSafeAction(
       totalReviews: reviewsCount?.count ?? 0,
       totalKB: kbCount?.count ?? 0,
       totalAccounts: accountsCount?.count ?? 0,
+      totalBrandDna: dnaCount?.count ?? 0,
     };
 
     // ========================================================================
@@ -885,7 +971,7 @@ export const checkDataIntegrityAction = createSafeAction(
       .select({ accountId: locations.accountId })
       .from(locations)
       .groupBy(locations.accountId);
-    
+
     const [accountsNoLocations] = await db
       .select({ count: count() })
       .from(googleAccounts)
@@ -898,6 +984,46 @@ export const checkDataIntegrityAction = createSafeAction(
         description: "Google accounts with no locations synced",
         count: accountsNoLocations?.count ?? 0,
         severity: "low",
+        category: "missing",
+        fixable: false,
+      });
+    }
+
+    // 15. Locations without Brand DNA configured
+    const locationsWithDna = db
+      .select({ locationId: businessDna.locationId })
+      .from(businessDna);
+
+    const [locationsNoDna] = await db
+      .select({ count: count() })
+      .from(locations)
+      .where(notInArray(locations.id, locationsWithDna));
+
+    if ((locationsNoDna?.count ?? 0) > 0) {
+      issues.push({
+        id: "locations-no-dna",
+        name: "Locations Without Brand DNA",
+        description: "Locations without Brand DNA configured - AI replies will use generic settings",
+        count: locationsNoDna?.count ?? 0,
+        severity: "medium",
+        category: "missing",
+        fixable: false,
+      });
+    }
+
+    // 16. Brand DNA without businessType (incomplete setup)
+    const [incompleteDna] = await db
+      .select({ count: count() })
+      .from(businessDna)
+      .where(isNull(businessDna.businessType));
+
+    if ((incompleteDna?.count ?? 0) > 0) {
+      issues.push({
+        id: "incomplete-dna",
+        name: "Incomplete Brand DNA",
+        description: "Brand DNA entries missing businessType - AI won't know what type of business this is",
+        count: incompleteDna?.count ?? 0,
+        severity: "medium",
         category: "missing",
         fixable: false,
       });
