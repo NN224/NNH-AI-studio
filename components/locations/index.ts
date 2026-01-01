@@ -1,5 +1,6 @@
 export { type LocationData } from "./location-card";
 export { LocationsContainer } from "./locations-container";
+export { LocationsPageContent } from "./locations-page-content";
 export { LocationsSplitView } from "./locations-split-view";
 export { LocationsMap } from "./locations-map";
 export { LocationsSkeleton } from "./locations-skeleton";

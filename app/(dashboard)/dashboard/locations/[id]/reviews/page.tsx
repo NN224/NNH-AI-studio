@@ -68,7 +68,7 @@ interface ReviewsData {
 
 function StarRating({ rating, size = "sm" }: { rating: number; size?: "sm" | "md" }) {
   const sizeClasses = size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4";
-  
+
   return (
     <div className="flex items-center gap-0.5">
       {Array.from({ length: 5 }).map((_, i) => (
@@ -140,7 +140,7 @@ function ReviewCard({
               </div>
             </div>
           </div>
-          
+
           <div className="flex items-center gap-2">
             {hasReply ? (
               <span className="text-xs text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-full flex items-center gap-1">
@@ -153,7 +153,7 @@ function ReviewCard({
                 Pending
               </span>
             )}
-            
+
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button className="p-1.5 rounded-lg text-zinc-500 hover:text-white hover:bg-white/5 transition-colors">

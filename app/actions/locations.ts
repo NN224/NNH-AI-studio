@@ -568,94 +568,98 @@ export const syncLocationToGoogle = createSafeAction(
       }
 
       // Step 5: Build the update payload for Google API
+      // IMPORTANT: Only include fields that have valid values
+      // Google API is strict about field formats
     const updatePayload: Record<string, unknown> = {};
     const updateMaskFields: string[] = [];
 
     // === SAFE FIELDS (no re-verification needed) ===
 
-    // Phone numbers
-    if (loc.phone) {
+    // Phone numbers - only if we have a valid phone
+    if (loc.phone && loc.phone.trim()) {
       updatePayload.phoneNumbers = {
-        primaryPhone: loc.phone,
+        primaryPhone: loc.phone.trim(),
       };
       updateMaskFields.push("phoneNumbers");
     }
 
-    // Website
-    if (loc.websiteUrl) {
-      updatePayload.websiteUri = loc.websiteUrl;
+    // Website - only if we have a valid URL
+    if (loc.websiteUrl && loc.websiteUrl.trim()) {
+      updatePayload.websiteUri = loc.websiteUrl.trim();
       updateMaskFields.push("websiteUri");
     }
 
-    // Regular hours
-    if (loc.regularHours) {
-      updatePayload.regularHours = loc.regularHours;
-      updateMaskFields.push("regularHours");
+    // Regular hours - only if we have valid periods
+    const regularHours = loc.regularHours as {
+      periods?: Array<{
+        openDay?: string | null;
+        closeDay?: string | null;
+        openTime?: { hours?: number; minutes?: number } | null;
+        closeTime?: { hours?: number; minutes?: number } | null;
+      }> | null;
+    } | null;
+
+    if (regularHours?.periods && regularHours.periods.length > 0) {
+      // Filter out invalid periods and format correctly
+      const validPeriods = regularHours.periods
+        .filter(p => p.openDay && p.closeDay)
+        .map(p => ({
+          openDay: p.openDay,
+          closeDay: p.closeDay,
+          openTime: p.openTime ? {
+            hours: p.openTime.hours ?? 0,
+            minutes: p.openTime.minutes ?? 0,
+          } : undefined,
+          closeTime: p.closeTime ? {
+            hours: p.closeTime.hours ?? 0,
+            minutes: p.closeTime.minutes ?? 0,
+          } : undefined,
+        }));
+
+      if (validPeriods.length > 0) {
+        updatePayload.regularHours = { periods: validPeriods };
+        updateMaskFields.push("regularHours");
+      }
     }
 
-    // Special hours (holidays, events, etc.)
-    if (loc.specialHours) {
-      updatePayload.specialHours = {
-        specialHourPeriods: loc.specialHours,
-      };
-      updateMaskFields.push("specialHours");
+    // Special hours (holidays, events, etc.) - only if valid
+    const specialHours = loc.specialHours as Array<{
+      startDate?: { year: number; month: number; day: number };
+      endDate?: { year: number; month: number; day: number };
+      isClosed?: boolean;
+      openTime?: { hours?: number; minutes?: number };
+      closeTime?: { hours?: number; minutes?: number };
+    }> | null;
+
+    if (specialHours && specialHours.length > 0) {
+      const validSpecialHours = specialHours.filter(sh => sh.startDate);
+      if (validSpecialHours.length > 0) {
+        updatePayload.specialHours = {
+          specialHourPeriods: validSpecialHours,
+        };
+        updateMaskFields.push("specialHours");
+      }
     }
 
-    // Description (profile)
-    if (loc.description) {
+    // Description (profile) - only if we have content
+    if (loc.description && loc.description.trim()) {
       updatePayload.profile = {
-        description: loc.description,
+        description: loc.description.trim(),
       };
       updateMaskFields.push("profile.description");
     }
 
-    // Social Media URLs (Google API format)
-    const socialProfiles = loc.socialProfiles as {
-      facebook?: string | null;
-      instagram?: string | null;
-      linkedin?: string | null;
-      twitter?: string | null;
-      youtube?: string | null;
-      tiktok?: string | null;
-      pinterest?: string | null;
-    } | null;
+    // NOTE: Social Media URLs are synced via Attributes API (separate endpoint)
+    // See syncSocialProfilesToGoogle() function below
+    // They cannot be sent in the main location update payload
 
-    if (socialProfiles && Object.keys(socialProfiles).length > 0) {
-      const socialMediaUrls: Array<{ platform: string; url: string }> = [];
-
-      if (socialProfiles.facebook) {
-        socialMediaUrls.push({ platform: "FACEBOOK", url: socialProfiles.facebook });
-      }
-      if (socialProfiles.instagram) {
-        socialMediaUrls.push({ platform: "INSTAGRAM", url: socialProfiles.instagram });
-      }
-      if (socialProfiles.linkedin) {
-        socialMediaUrls.push({ platform: "LINKEDIN", url: socialProfiles.linkedin });
-      }
-      if (socialProfiles.twitter) {
-        socialMediaUrls.push({ platform: "TWITTER", url: socialProfiles.twitter });
-      }
-      if (socialProfiles.youtube) {
-        socialMediaUrls.push({ platform: "YOUTUBE", url: socialProfiles.youtube });
-      }
-      if (socialProfiles.tiktok) {
-        socialMediaUrls.push({ platform: "TIKTOK", url: socialProfiles.tiktok });
-      }
-      if (socialProfiles.pinterest) {
-        socialMediaUrls.push({ platform: "PINTEREST", url: socialProfiles.pinterest });
-      }
-
-      if (socialMediaUrls.length > 0) {
-        updatePayload.socialMediaUrls = socialMediaUrls;
-        updateMaskFields.push("socialMediaUrls");
-      }
-    }
-
-    // === SENSITIVE FIELDS (may trigger re-verification) ===
+    // === SENSITIVE FIELDS (may trigger re-verification on Google) ===
+    // These fields might require Google verification, but we let the user try
+    // If Google rejects, we show the error message
 
     // Business Name (title)
-    if (loc.locationName) {
-      updatePayload.title = loc.locationName;
+    if (loc.locationName && loc.locationName.trim()) {
+      updatePayload.title = loc.locationName.trim();
       updateMaskFields.push("title");
     }
 
@@ -669,7 +673,7 @@ export const syncLocationToGoogle = createSafeAction(
       languageCode?: string | null;
     } | null;
 
-    if (address) {
+    if (address && (address.addressLines?.length || address.locality)) {
       updatePayload.storefrontAddress = {
         regionCode: address.regionCode || "AE",
         languageCode: address.languageCode || "en",
@@ -683,13 +687,39 @@ export const syncLocationToGoogle = createSafeAction(
 
     // Primary Category
     const primaryCategoryId = loc.primaryCategoryId as string | null;
-    if (primaryCategoryId) {
+    if (primaryCategoryId && primaryCategoryId.trim()) {
       updatePayload.categories = {
         primaryCategory: {
-          name: primaryCategoryId,
+          name: primaryCategoryId.trim(),
         },
       };
       updateMaskFields.push("categories.primaryCategory");
+    }
+
+    // Service Area
+    const serviceArea = loc.serviceArea as {
+      businessType?: string | null;
+      places?: {
+        placeInfos?: Array<{
+          placeName?: string | null;
+          placeId?: string | null;
+        }> | null;
+      } | null;
+      regionCode?: string | null;
+    } | null;
+
+    if (serviceArea && serviceArea.businessType) {
+      updatePayload.serviceArea = {
+        businessType: serviceArea.businessType,
+        places: serviceArea.places?.placeInfos ? {
+          placeInfos: serviceArea.places.placeInfos.map(p => ({
+            placeName: p.placeName,
+            placeId: p.placeId,
+          })),
+        } : undefined,
+        regionCode: serviceArea.regionCode,
+      };
+      updateMaskFields.push("serviceArea");
     }
 
       if (updateMaskFields.length === 0) {

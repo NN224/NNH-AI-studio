@@ -469,7 +469,7 @@ export default function LocationOverviewPage() {
               icon={AlertTriangle}
               title="Profile Health"
               description={`${profileStrength.missingFields.length} items need attention`}
-              href={`/dashboard/locations/${locationId}/profile`}
+              href={`/dashboard/locations/${locationId}/business-info`}
               badge={
                 profileStrength.missingFields.length > 0
                   ? {

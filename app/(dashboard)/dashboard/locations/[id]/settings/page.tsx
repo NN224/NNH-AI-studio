@@ -265,7 +265,7 @@ export default function SettingsPage() {
               <div>
                 <p className="text-xs text-emerald-300 font-medium">Auto-reply is active</p>
                 <p className="text-xs text-zinc-500 mt-1">
-                  AI will respond to 5-star and 4-star reviews automatically. 
+                  AI will respond to 5-star and 4-star reviews automatically.
                   3-star and negative reviews will be flagged for manual review.
                 </p>
               </div>

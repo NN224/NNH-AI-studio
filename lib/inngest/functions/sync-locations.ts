@@ -69,6 +69,15 @@ interface GoogleLocationFromAPI {
       closeTime?: { hours?: number; minutes?: number } | null;
     }> | null;
   } | null;
+  specialHours?: {
+    specialHourPeriods?: Array<{
+      startDate?: { year: number; month: number; day: number };
+      endDate?: { year: number; month: number; day: number };
+      isClosed?: boolean;
+      openTime?: { hours?: number; minutes?: number };
+      closeTime?: { hours?: number; minutes?: number };
+    }> | null;
+  } | null;
   profile?: {
     description?: string | null;
   } | null;
@@ -231,7 +240,7 @@ export const syncLocations = inngest.createFunction(
               pageSize: 100,
               pageToken,
               readMask:
-                "name,storeCode,title,storefrontAddress,categories,serviceArea,latlng,metadata,phoneNumbers,websiteUri,regularHours,profile",
+                "name,storeCode,title,storefrontAddress,categories,serviceArea,latlng,metadata,phoneNumbers,websiteUri,regularHours,specialHours,profile",
             });
 
             const data = response.data as ListLocationsResponse;
@@ -370,6 +379,7 @@ export const syncLocations = inngest.createFunction(
                 phone: loc.phoneNumbers?.primaryPhone ?? null,
                 websiteUrl: loc.websiteUri ?? null,
                 regularHours: loc.regularHours ?? null,
+                specialHours: (loc as GoogleLocationFromAPI).specialHours?.specialHourPeriods ?? null,
                 description: (loc as GoogleLocationFromAPI).profile?.description ?? null,
                 socialProfiles,
                 lastSyncAt: new Date(),
