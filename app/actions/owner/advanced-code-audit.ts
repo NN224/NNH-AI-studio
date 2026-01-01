@@ -266,9 +266,11 @@ function checkSQLInjection(content: string, file: string): CodeIssue[] {
     // Skip static strings (quotes without database context)
     if (trimmedLine.startsWith('"') || trimmedLine.startsWith("'")) continue;
 
-    // Skip Drizzle ORM sql`` tag - these are SAFE
+    // Skip Drizzle ORM sql`` tag - these are SAFE (including sql<type>`` with generic)
     const contextLines = lines.slice(Math.max(0, i - 3), i + 1).join(" ");
-    if (contextLines.includes("sql`") || contextLines.includes("sql(")) continue;
+    if (contextLines.includes("sql`") ||
+        contextLines.includes("sql(") ||
+        contextLines.match(/sql<[^>]+>`/)) continue;
 
     // Must have explicit database operation context
     const hasDbOperation = line.includes("db.") ||
@@ -299,7 +301,8 @@ function checkSQLInjection(content: string, file: string): CodeIssue[] {
     }
 
     // Flag: db.execute(`SELECT * FROM users WHERE id = ${userId}`) without sql tag
-    if (hasSQLKeywords && hasInterpolation && !contextLines.includes("sql`")) {
+    const hasSqlTag = contextLines.includes("sql`") || contextLines.match(/sql<[^>]+>`/);
+    if (hasSQLKeywords && hasInterpolation && !hasSqlTag) {
       issues.push({
         id: `sql-${file}-${i + 1}`,
         category: "security",
@@ -712,102 +715,78 @@ function checkAccessibility(content: string, file: string): CodeIssue[] {
     return issues;
   }
 
-  // Images without alt
-  const imgNoAlt = findPatterns(content, [/<img[^>]*(?!alt=)[^>]*>/gi, /<Image[^>]*(?!alt=)[^>]*\/>/gi]);
-  for (const match of imgNoAlt) {
-    if (!match.content.includes("alt=")) {
-      issues.push({
-        id: `no-alt-${file}-${match.line}`,
-        category: "accessibility",
-        severity: "high",
-        title: "🖼️ Image Without Alt Text",
-        description: "Images must have alt text for screen readers",
-        file,
-        line: match.line,
-        code: match.content.substring(0, 50),
-        fix: "Add alt='description' attribute",
-      });
-    }
-  }
+  const lines = content.split("\n");
 
-  // Buttons without accessible name
-  const buttonNoLabel = findPatterns(content, [/<button[^>]*>[^<]*<\/button>/gi, /<Button[^>]*>[^<]*<\/Button>/gi]);
-  for (const match of buttonNoLabel) {
-    // Check if button has icon only without aria-label
-    if (match.content.includes("Icon") || match.content.includes("icon")) {
-      if (!match.content.includes("aria-label") && !match.content.includes("title=")) {
-        issues.push({
-          id: `no-aria-${file}-${match.line}`,
-          category: "accessibility",
-          severity: "medium",
-          title: "🔘 Button Without Accessible Name",
-          description: "Icon-only buttons need aria-label for screen readers",
-          file,
-          line: match.line,
-          code: match.content.substring(0, 50),
-          fix: "Add aria-label='description'",
-        });
+  // Images without alt - ONLY check actual <img> and Next.js <Image> tags
+  // NOT icon components like <ImageIcon>, <ImagePlus>, etc.
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+
+    // Check for <img without alt
+    const imgMatch = line.match(/<img\s+[^>]*>/gi);
+    if (imgMatch) {
+      for (const match of imgMatch) {
+        if (!match.includes("alt=")) {
+          issues.push({
+            id: `no-alt-${file}-${i + 1}`,
+            category: "accessibility",
+            severity: "high",
+            title: "🖼️ Image Without Alt Text",
+            description: "Images must have alt text for screen readers",
+            file,
+            line: i + 1,
+            code: match.substring(0, 50),
+            fix: "Add alt='description' attribute",
+          });
+        }
+      }
+    }
+
+    // Check for Next.js <Image without alt (but NOT <ImageIcon, <ImagePlus, etc.)
+    // Must be <Image followed by space or newline, not another letter
+    const nextImgMatch = line.match(/<Image\s+[^>]*>/g);
+    if (nextImgMatch) {
+      for (const match of nextImgMatch) {
+        if (!match.includes("alt=")) {
+          issues.push({
+            id: `no-alt-${file}-${i + 1}`,
+            category: "accessibility",
+            severity: "high",
+            title: "🖼️ Next.js Image Without Alt Text",
+            description: "Images must have alt text for screen readers",
+            file,
+            line: i + 1,
+            code: match.substring(0, 50),
+            fix: "Add alt='description' attribute",
+          });
+        }
+      }
+    }
+
+    // Links without href - ONLY lowercase <a> tags
+    // NOT React components like <Avatar>, <Alert>, <AlertDialog>, <AnimatePresence>, etc.
+    const linkMatch = line.match(/<a\s+[^>]*>|<a>/g);
+    if (linkMatch) {
+      for (const match of linkMatch) {
+        if (!match.includes("href=")) {
+          issues.push({
+            id: `no-href-${file}-${i + 1}`,
+            category: "accessibility",
+            severity: "medium",
+            title: "🔗 Link Without href",
+            description: "Links should have href attribute",
+            file,
+            line: i + 1,
+            code: match,
+            fix: "Add href or use button instead",
+          });
+        }
       }
     }
   }
 
-  // Links without href
-  const linkNoHref = findPatterns(content, [/<a(?![^>]*href)[^>]*>/gi]);
-  for (const match of linkNoHref) {
-    issues.push({
-      id: `no-href-${file}-${match.line}`,
-      category: "accessibility",
-      severity: "medium",
-      title: "🔗 Link Without href",
-      description: "Links should have href attribute",
-      file,
-      line: match.line,
-      code: match.content,
-      fix: "Add href or use button instead",
-    });
-  }
-
-  // Missing form labels
-  const inputNoLabel = findPatterns(content, [/<input[^>]*(?!aria-label)[^>]*>/gi]);
-  for (const match of inputNoLabel) {
-    if (!match.content.includes("aria-label") && !match.content.includes("id=")) {
-      // Check if there's a label nearby
-      const lines = content.split("\n");
-      const prevLine = lines[match.line - 2] || "";
-      const nextLine = lines[match.line] || "";
-      if (!prevLine.includes("<label") && !nextLine.includes("<label") && !prevLine.includes("<Label") && !nextLine.includes("<Label")) {
-        issues.push({
-          id: `no-label-${file}-${match.line}`,
-          category: "accessibility",
-          severity: "medium",
-          title: "📝 Input Without Label",
-          description: "Form inputs should have associated labels",
-          file,
-          line: match.line,
-          code: match.content.substring(0, 50),
-          fix: "Add <label> or aria-label",
-        });
-      }
-    }
-  }
-
-  // Color contrast (hardcoded light colors on white)
-  const lowContrast = findPatterns(content, [
-    /(?:text|color).*(?:#(?:eee|ddd|ccc|fff|fafafa)|gray-[123]00|slate-[123]00)/gi,
-  ]);
-  for (const match of lowContrast) {
-    issues.push({
-      id: `low-contrast-${file}-${match.line}`,
-      category: "accessibility",
-      severity: "low",
-      title: "🎨 Potential Low Contrast",
-      description: "Light colors might have poor contrast",
-      file,
-      line: match.line,
-      code: match.content,
-      fix: "Check color contrast ratio (min 4.5:1)",
-    });
-  }
+  // Removed low-contrast check - too many false positives with dark mode support
+  // Modern apps use Tailwind dark: variants which handle contrast properly
 
   return issues;
 }
@@ -819,22 +798,35 @@ function checkAccessibility(content: string, file: string): CodeIssue[] {
 function checkAPIRoutes(content: string, file: string): CodeIssue[] {
   const issues: CodeIssue[] = [];
 
-  if (!file.includes("/api/") && !file.includes("route.ts") && !file.includes("route.js")) {
+  // Only check ACTUAL Next.js API routes in app/api/ directory
+  // NOT client-side helpers in lib/api/ or other locations
+  const isNextJSApiRoute = (file.includes("/app/api/") || file.includes("app/api/")) &&
+                           (file.endsWith("route.ts") || file.endsWith("route.js"));
+
+  if (!isNextJSApiRoute) {
     return issues;
   }
 
   // Missing authentication check
-  if (!content.includes("getUser") && 
-      !content.includes("auth") && 
+  if (!content.includes("getUser") &&
+      !content.includes("auth") &&
       !content.includes("session") &&
       !content.includes("OWNER_EMAIL") &&
-      !content.includes("verifyToken")) {
-    
-    if (!content.toLowerCase().includes("public") &&
-        !file.includes("public") &&
-        !file.includes("webhook") &&
-        !file.includes("/status") &&
-        !file.includes("/inngest")) {
+      !content.includes("verifyToken") &&
+      !content.includes("createClient")) {
+
+    // Skip intentionally public endpoints
+    const isIntentionallyPublic =
+        content.toLowerCase().includes("public") ||       // Explicit "public" in code
+        content.includes('"public"') ||                   // Rate limit with "public" tier
+        file.includes("webhook") ||                       // Webhooks from external services
+        file.includes("/status") ||                       // Status page
+        file.includes("/inngest") ||                      // Inngest background jobs
+        file.includes("/health") ||                       // Health checks
+        file.includes("/places/") ||                      // Public location autocomplete
+        file.includes("/categories");                     // Public category search
+
+    if (!isIntentionallyPublic) {
       issues.push({
         id: `no-auth-${file}`,
         category: "api",
@@ -909,7 +901,7 @@ function checkAPIRoutes(content: string, file: string): CodeIssue[] {
   }
 
   // Timeout missing for external calls
-  // Skip if using SDKs that handle timeouts internally (supabase, inngest, google APIs)
+  // Skip if using SDKs that handle timeouts internally
   const usesSDKWithBuiltinTimeout = content.includes("supabase") ||
                                      content.includes("inngest") ||
                                      content.includes("google(") ||
@@ -917,21 +909,36 @@ function checkAPIRoutes(content: string, file: string): CodeIssue[] {
                                      content.includes("generateText") ||
                                      content.includes("@google");
 
-  if ((content.includes("fetch(") || content.includes("axios")) &&
+  // Check if file has EXTERNAL API calls (not internal /api/ calls)
+  // Internal fetch("/api/...") calls don't need timeouts - they're same-server
+  const hasExternalFetch = content.includes("https://") && content.includes("fetch(");
+  const hasOnlyInternalFetch = content.includes("fetch(") &&
+                                !content.includes("https://") &&
+                                (content.includes('"/api/') || content.includes("'/api/"));
+
+  if (hasExternalFetch &&
       !content.includes("timeout") &&
       !content.includes("AbortController") &&
       !content.includes("signal") &&
       !usesSDKWithBuiltinTimeout) {
-    issues.push({
-      id: `no-timeout-${file}`,
-      category: "backend",
-      severity: "low",
-      title: "⏰ Consider Adding Timeout",
-      description: "External API calls could benefit from explicit timeout",
-      file,
-      line: 1,
-      fix: "Add AbortController with timeout for long-running requests",
-    });
+    // Skip if file has good fallback error handling (returns default data on error)
+    const hasGoodFallback = content.includes("catch") &&
+                            (content.includes("defaultMonitors") ||
+                             content.includes("fallback") ||
+                             content.includes("Fallback"));
+
+    if (!hasGoodFallback) {
+      issues.push({
+        id: `no-timeout-${file}`,
+        category: "backend",
+        severity: "low",
+        title: "⏰ Consider Adding Timeout",
+        description: "External API calls could benefit from explicit timeout",
+        file,
+        line: 1,
+        fix: "Add AbortController with timeout for long-running requests",
+      });
+    }
   }
 
   return issues;

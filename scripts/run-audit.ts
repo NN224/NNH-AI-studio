@@ -99,14 +99,24 @@ async function runAudit() {
       }
 
       // 7. API routes without auth (only if no auth check)
-      if (relativePath.includes("/api/") && relativePath.includes("route.ts")) {
-        if (!content.includes("getUser") &&
-            !content.includes("auth") &&
-            !content.includes("session") &&
-            !content.includes("OWNER_EMAIL") &&
-            !content.toLowerCase().includes("public") &&
-            !relativePath.includes("webhook") &&
-            !relativePath.includes("health")) {
+      // Only check actual Next.js API routes (app/api/*/route.ts)
+      if (relativePath.includes("app/api/") && relativePath.endsWith("route.ts")) {
+        const hasAuth = content.includes("getUser") ||
+                        content.includes("auth") ||
+                        content.includes("session") ||
+                        content.includes("OWNER_EMAIL") ||
+                        content.includes("createClient");
+
+        const isIntentionallyPublic = content.toLowerCase().includes("public") ||
+                                      content.includes('"public"') ||
+                                      relativePath.includes("webhook") ||
+                                      relativePath.includes("health") ||
+                                      relativePath.includes("status") ||
+                                      relativePath.includes("inngest") ||
+                                      relativePath.includes("places") ||
+                                      relativePath.includes("categories");
+
+        if (!hasAuth && !isIntentionallyPublic) {
           issues.push({ severity: "critical", title: "API without auth", file: relativePath });
         }
       }

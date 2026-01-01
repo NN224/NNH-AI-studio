@@ -1,9 +1,9 @@
-// lib/ai/prompts/__tests__/prompt-builder.test.ts
-// Manual test file - run with: npx ts-node lib/ai/prompts/__tests__/prompt-builder.test.ts
+// scripts/test-prompt-builder.ts
+// Manual test file - run with: npx tsx scripts/test-prompt-builder.ts
 
-import { buildSystemPrompt } from "../index";
-import type { LocationContext } from "../context-builder";
-import { estimateTokens } from "../debug";
+import { buildSystemPrompt } from "../lib/ai/prompts/index";
+import type { LocationContext } from "../lib/ai/prompts/context-builder";
+import { estimateTokens } from "../lib/ai/prompts/debug";
 
 // Test 1: Build prompt without location context
 function testBasicPrompt() {
