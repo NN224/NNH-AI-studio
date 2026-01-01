@@ -390,6 +390,7 @@ export default function ProfilePage() {
             icon={MapPin}
             title="Location & Service Area"
             description="Your business address and service coverage"
+            action={{ label: "Edit", onClick: () => setServiceAreaSheetOpen(true) }}
           />
 
           <Card>

@@ -653,21 +653,74 @@ export const syncLocationToGoogle = createSafeAction(
     // See syncSocialProfilesToGoogle() function below
     // They cannot be sent in the main location update payload
 
-    // === SENSITIVE FIELDS (may trigger re-verification) ===
-    // Skip these for now - they require special handling and re-verification
-    // Only sync safe fields to avoid INVALID_ARGUMENT errors
+    // === SENSITIVE FIELDS (may trigger re-verification on Google) ===
+    // These fields might require Google verification, but we let the user try
+    // If Google rejects, we show the error message
 
-    // Business Name - SKIP (sensitive, requires verification)
-    // if (loc.locationName) { ... }
+    // Business Name (title)
+    if (loc.locationName && loc.locationName.trim()) {
+      updatePayload.title = loc.locationName.trim();
+      updateMaskFields.push("title");
+    }
 
-    // Address - SKIP (sensitive, requires verification)
-    // if (address) { ... }
+    // Address (storefrontAddress)
+    const address = loc.address as {
+      addressLines?: string[] | null;
+      locality?: string | null;
+      administrativeArea?: string | null;
+      postalCode?: string | null;
+      regionCode?: string | null;
+      languageCode?: string | null;
+    } | null;
 
-    // Primary Category - SKIP (sensitive, requires verification)
-    // if (primaryCategoryId) { ... }
+    if (address && (address.addressLines?.length || address.locality)) {
+      updatePayload.storefrontAddress = {
+        regionCode: address.regionCode || "AE",
+        languageCode: address.languageCode || "en",
+        postalCode: address.postalCode || "",
+        administrativeArea: address.administrativeArea || "",
+        locality: address.locality || "",
+        addressLines: address.addressLines || [],
+      };
+      updateMaskFields.push("storefrontAddress");
+    }
 
-    // Service Area - SKIP (sensitive, requires verification)
-    // if (serviceArea) { ... }
+    // Primary Category
+    const primaryCategoryId = loc.primaryCategoryId as string | null;
+    if (primaryCategoryId && primaryCategoryId.trim()) {
+      updatePayload.categories = {
+        primaryCategory: {
+          name: primaryCategoryId.trim(),
+        },
+      };
+      updateMaskFields.push("categories.primaryCategory");
+    }
+
+    // Service Area
+    const serviceArea = loc.serviceArea as {
+      businessType?: string | null;
+      places?: {
+        placeInfos?: Array<{
+          placeName?: string | null;
+          placeId?: string | null;
+        }> | null;
+      } | null;
+      regionCode?: string | null;
+    } | null;
+
+    if (serviceArea && serviceArea.businessType) {
+      updatePayload.serviceArea = {
+        businessType: serviceArea.businessType,
+        places: serviceArea.places?.placeInfos ? {
+          placeInfos: serviceArea.places.placeInfos.map(p => ({
+            placeName: p.placeName,
+            placeId: p.placeId,
+          })),
+        } : undefined,
+        regionCode: serviceArea.regionCode,
+      };
+      updateMaskFields.push("serviceArea");
+    }
 
       if (updateMaskFields.length === 0) {
         throw new Error("No changes to sync. Please make some updates first.");

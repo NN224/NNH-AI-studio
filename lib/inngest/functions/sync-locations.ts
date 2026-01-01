@@ -69,6 +69,15 @@ interface GoogleLocationFromAPI {
       closeTime?: { hours?: number; minutes?: number } | null;
     }> | null;
   } | null;
+  specialHours?: {
+    specialHourPeriods?: Array<{
+      startDate?: { year: number; month: number; day: number };
+      endDate?: { year: number; month: number; day: number };
+      isClosed?: boolean;
+      openTime?: { hours?: number; minutes?: number };
+      closeTime?: { hours?: number; minutes?: number };
+    }> | null;
+  } | null;
   profile?: {
     description?: string | null;
   } | null;
