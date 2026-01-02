@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 // Only show toolbar to owner in development/staging
-const OWNER_EMAIL = "info@nnh.ae";
+const OWNER_EMAIL = "admin@nnh.ae";
 
 declare global {
   interface Window {

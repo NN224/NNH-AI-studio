@@ -53,7 +53,6 @@ export const generateReviewEmbeddingsAction = createSafeAction(
 
     if (reviewsWithoutEmbeddings.length === 0) {
       return {
-        success: true,
         message: "No reviews without embeddings found",
         processed: 0,
       };
@@ -91,7 +90,6 @@ export const generateReviewEmbeddingsAction = createSafeAction(
 
     const failedCount = reviewsWithoutEmbeddings.length - successCount;
     return {
-      success: true,
       message: failedCount > 0
         ? `Generated embeddings for ${successCount} reviews (${failedCount} failed)`
         : `Generated embeddings for ${successCount} reviews`,
@@ -136,7 +134,6 @@ export const generateKnowledgeBaseEmbeddingsAction = createSafeAction(
 
     if (kbWithoutEmbeddings.length === 0) {
       return {
-        success: true,
         message: "No knowledge base entries without embeddings found",
         processed: 0,
       };
@@ -174,7 +171,6 @@ export const generateKnowledgeBaseEmbeddingsAction = createSafeAction(
 
     const failedCount = kbWithoutEmbeddings.length - successCount;
     return {
-      success: true,
       message: failedCount > 0
         ? `Generated embeddings for ${successCount} knowledge base entries (${failedCount} failed)`
         : `Generated embeddings for ${successCount} knowledge base entries`,
@@ -220,8 +216,7 @@ export const semanticSearchReviewsAction = createSafeAction(
 
       if (cachedResult.length > 0) {
         return {
-          success: true,
-          data: cachedResult[0].results as ReviewSearchResult[],
+          results: cachedResult[0].results as ReviewSearchResult[],
           fromCache: true,
         };
       }
@@ -229,6 +224,16 @@ export const semanticSearchReviewsAction = createSafeAction(
 
     // Generate embedding for query
     const queryEmbedding = await generateEmbedding(prepareTextForEmbedding(query));
+
+    // Format embedding as PostgreSQL vector literal using sql.raw to prevent parameterization
+    const embeddingVector = sql.raw(`'[${queryEmbedding.join(',')}]'::vector`);
+
+    console.log("Semantic search debug:", {
+      locationId,
+      query,
+      threshold,
+      embeddingLength: queryEmbedding.length,
+    });
 
     // Perform semantic search using PostgreSQL vector similarity
     const searchResults = await db
@@ -238,18 +243,20 @@ export const semanticSearchReviewsAction = createSafeAction(
         rating: reviews.starRating,
         reviewerName: reviews.reviewerName,
         reviewDate: reviews.reviewDate,
-        similarityScore: sql`1 - (${reviews.embedding} <=> ${queryEmbedding})`,
+        similarityScore: sql`1 - (${reviews.embedding} <=> ${embeddingVector})`,
       })
       .from(reviews)
       .where(
         and(
           eq(reviews.locationId, locationId),
           sql`${reviews.embedding} IS NOT NULL`,
-          sql`1 - (${reviews.embedding} <=> ${queryEmbedding}) >= ${threshold}`
+          sql`1 - (${reviews.embedding} <=> ${embeddingVector}) >= ${threshold}`
         )
       )
-      .orderBy(sql`1 - (${reviews.embedding} <=> ${queryEmbedding}) DESC`)
+      .orderBy(sql`1 - (${reviews.embedding} <=> ${embeddingVector}) DESC`)
       .limit(limit);
+
+    console.log("Search results count:", searchResults.length);
 
     const results: ReviewSearchResult[] = searchResults.map(row => ({
       id: row.id,
@@ -288,8 +295,7 @@ export const semanticSearchReviewsAction = createSafeAction(
     }
 
     return {
-      success: true,
-      data: results,
+      results,
       fromCache: false,
     };
   }
@@ -331,8 +337,7 @@ export const semanticSearchKnowledgeBaseAction = createSafeAction(
 
       if (cachedResult.length > 0) {
         return {
-          success: true,
-          data: cachedResult[0].results as KnowledgeBaseSearchResult[],
+          results: cachedResult[0].results as KnowledgeBaseSearchResult[],
           fromCache: true,
         };
       }
@@ -340,6 +345,9 @@ export const semanticSearchKnowledgeBaseAction = createSafeAction(
 
     // Generate embedding for query
     const queryEmbedding = await generateEmbedding(prepareTextForEmbedding(query));
+
+    // Format embedding as PostgreSQL vector literal using sql.raw to prevent parameterization
+    const embeddingVector = sql.raw(`'[${queryEmbedding.join(',')}]'::vector`);
 
     // Perform semantic search using PostgreSQL vector similarity
     const searchResults = await db
@@ -349,7 +357,7 @@ export const semanticSearchKnowledgeBaseAction = createSafeAction(
         answer: knowledgeBase.answer,
         category: knowledgeBase.category,
         usageCount: knowledgeBase.usageCount,
-        similarityScore: sql`1 - (${knowledgeBase.embedding} <=> ${queryEmbedding})`,
+        similarityScore: sql`1 - (${knowledgeBase.embedding} <=> ${embeddingVector})`,
       })
       .from(knowledgeBase)
       .innerJoin(businessDna, eq(knowledgeBase.dnaId, businessDna.id))
@@ -357,10 +365,10 @@ export const semanticSearchKnowledgeBaseAction = createSafeAction(
         and(
           eq(businessDna.locationId, locationId),
           sql`${knowledgeBase.embedding} IS NOT NULL`,
-          sql`1 - (${knowledgeBase.embedding} <=> ${queryEmbedding}) >= ${threshold}`
+          sql`1 - (${knowledgeBase.embedding} <=> ${embeddingVector}) >= ${threshold}`
         )
       )
-      .orderBy(sql`1 - (${knowledgeBase.embedding} <=> ${queryEmbedding}) DESC`)
+      .orderBy(sql`1 - (${knowledgeBase.embedding} <=> ${embeddingVector}) DESC`)
       .limit(limit);
 
     const results: KnowledgeBaseSearchResult[] = searchResults.map(row => ({
@@ -401,8 +409,7 @@ export const semanticSearchKnowledgeBaseAction = createSafeAction(
     }
 
     return {
-      success: true,
-      data: results,
+      results,
       fromCache: false,
     };
   }
@@ -423,7 +430,6 @@ export const cleanupSearchCacheAction = createSafeAction(
       .where(sql`${semanticSearchCache.expiresAt} < NOW()`);
 
     return {
-      success: true,
       message: `Cleaned up cache entries`,
       deletedCount: 0, // TODO: Fix rowCount issue
     };
@@ -443,12 +449,12 @@ export const getEmbeddingStatsAction = createSafeAction(
     const { db } = ctx;
     const { locationId } = input;
 
-    // Get review embedding stats
+    // Get review embedding stats (only count reviews WITH comments - rating-only reviews can't have embeddings)
     const reviewStats = await db
       .select({
-        total: sql<number>`count(*)`.mapWith(Number),
-        withEmbeddings: sql<number>`count(${reviews.embedding})`.mapWith(Number),
-        withoutEmbeddings: sql<number>`count(*) - count(${reviews.embedding})`.mapWith(Number),
+        total: sql<number>`count(*) filter (where ${reviews.comment} is not null)`.mapWith(Number),
+        withEmbeddings: sql<number>`count(${reviews.embedding}) filter (where ${reviews.comment} is not null)`.mapWith(Number),
+        withoutEmbeddings: sql<number>`count(*) filter (where ${reviews.comment} is not null and ${reviews.embedding} is null)`.mapWith(Number),
       })
       .from(reviews)
       .where(eq(reviews.locationId, locationId));
@@ -474,13 +480,11 @@ export const getEmbeddingStatsAction = createSafeAction(
       .from(semanticSearchCache)
       .where(eq(semanticSearchCache.locationId, locationId));
 
+    // Return data directly - createSafeAction wraps it in { success, data }
     return {
-      success: true,
-      data: {
-        reviews: reviewStats[0] || { total: 0, withEmbeddings: 0, withoutEmbeddings: 0 },
-        knowledgeBase: kbStats[0] || { total: 0, withEmbeddings: 0, withoutEmbeddings: 0 },
-        cache: cacheStats[0] || { total: 0, expired: 0, active: 0 },
-      },
+      reviews: reviewStats[0] || { total: 0, withEmbeddings: 0, withoutEmbeddings: 0 },
+      knowledgeBase: kbStats[0] || { total: 0, withEmbeddings: 0, withoutEmbeddings: 0 },
+      cache: cacheStats[0] || { total: 0, expired: 0, active: 0 },
     };
   }
 );

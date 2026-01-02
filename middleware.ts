@@ -10,10 +10,11 @@ export const config = {
   matcher: [
     /*
      * تطبيق الميدل وير على كل المسارات ما عدا:
-     * - ملفات الـ api (ما عدا الراوتات الخاصة بنا)
-     * - الملفات الثابتة (_next/static, _next/image, favicon.ico)
+     * - /api/inngest (Inngest webhook handler - must not consume body)
+     * - /api/webhooks (External webhooks)
+     * - ملفات الثابتة (_next/static, _next/image, favicon.ico)
      * - الصور (svg, png, jpg, jpeg, gif, webp)
      */
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!api/inngest|api/webhooks|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 }

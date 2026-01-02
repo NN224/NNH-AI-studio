@@ -479,6 +479,7 @@ export const syncLocations = inngest.createFunction(
                         voiceTone: dnaDefaults.voiceTone,
                         languageStyle: dnaDefaults.languageStyle,
                         useEmojis: dnaDefaults.useEmojis,
+                        signature: dnaDefaults.signature, // Auto-generated signature
                         businessType: dnaDefaults.businessType,
                         keyServices: dnaDefaults.keyServices,
                         contactPhone: dnaDefaults.contactPhone,

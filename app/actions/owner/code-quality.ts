@@ -6,7 +6,7 @@ import { exec } from "child_process";
 import { promisify } from "util";
 
 const execAsync = promisify(exec);
-const OWNER_EMAIL = "info@nnh.ae";
+const OWNER_EMAIL = "admin@nnh.ae";
 
 // ============================================================================
 // Types

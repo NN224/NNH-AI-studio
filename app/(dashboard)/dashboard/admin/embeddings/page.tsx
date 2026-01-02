@@ -1,9 +1,25 @@
-import { getLocationsAction } from "@/app/actions/locations";
+import { getAllLocationsForAdminAction } from "@/app/actions/locations";
 import { EmbeddingManagementWithSelector } from "@/components/admin/embedding-management-with-selector";
 
 export default async function AdminEmbeddingsPage() {
-  // Get user's locations
-  const locationsResult = await getLocationsAction({});
+  // Get ALL locations (Admin only)
+  const locationsResult = await getAllLocationsForAdminAction({});
+
+  if (!locationsResult.success) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Embedding Management</h1>
+          <p className="text-muted-foreground">
+            Manage vector embeddings for semantic search
+          </p>
+        </div>
+        <div className="text-center py-12">
+          <p className="text-destructive">{locationsResult.error || "Unauthorized access"}</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!locationsResult.data || locationsResult.data.locations.length === 0) {
     return (
@@ -15,15 +31,16 @@ export default async function AdminEmbeddingsPage() {
           </p>
         </div>
         <div className="text-center py-12">
-          <p className="text-muted-foreground">No locations found. Please add a location first.</p>
+          <p className="text-muted-foreground">No locations found in the system.</p>
         </div>
       </div>
     );
   }
 
+  // Include account email in display name for admin
   const locations = locationsResult.data.locations.map(loc => ({
     id: loc.id,
-    name: loc.locationName || "Unknown Location",
+    name: `${loc.name} (${loc.accountEmail})`,
   }));
 
   return (
@@ -31,7 +48,7 @@ export default async function AdminEmbeddingsPage() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Embedding Management</h1>
         <p className="text-muted-foreground">
-          Manage vector embeddings for semantic search
+          Manage vector embeddings for semantic search (All Accounts)
         </p>
       </div>
 

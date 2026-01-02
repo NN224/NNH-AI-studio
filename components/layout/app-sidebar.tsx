@@ -32,7 +32,7 @@ interface NavItem {
   icon: React.ComponentType<{ className?: string }>;
 }
 
-const OWNER_EMAIL = "info@nnh.ae";
+const OWNER_EMAIL = "admin@nnh.ae";
 
 const navItems: NavItem[] = [
   {

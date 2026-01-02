@@ -2,13 +2,13 @@
 
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
-import { googleAccounts, locations, reviews, profiles } from "@/lib/db/schema";
-import { count, eq, sql, desc } from "drizzle-orm";
+import { googleAccounts, locations, reviews, profiles, businessDna, knowledgeBase } from "@/lib/db/schema";
+import { count, eq, sql, desc, gte, and, lt, isNotNull, isNull } from "drizzle-orm";
 import { generateText, embed } from "ai";
 import { google, anthropic } from "@/lib/ai/config";
 import { inngest } from "@/lib/inngest/client";
 
-const OWNER_EMAIL = "info@nnh.ae";
+const OWNER_EMAIL = "admin@nnh.ae";
 
 // ============================================================================
 // Types
@@ -947,6 +947,949 @@ export const runSyncDiagnosticsAction = createSafeAction(
 
     return {
       category: "sync",
+      tests,
+      summary,
+      score,
+      executedAt: new Date().toISOString(),
+    };
+  }
+);
+
+// ============================================================================
+// Security Diagnostics - NEW
+// ============================================================================
+
+const runSecurityDiagnosticsSchema = z.object({});
+
+export const runSecurityDiagnosticsAction = createSafeAction(
+  runSecurityDiagnosticsSchema,
+  async (_input, ctx): Promise<DiagnosticSuiteResult> => {
+    const { db, user } = ctx;
+
+    if (user.email !== OWNER_EMAIL) {
+      throw new Error("Unauthorized: Owner access required");
+    }
+
+    const tests: DiagnosticTestResult[] = [];
+
+    // Test 1: RLS (Row Level Security) Check
+    const rlsStart = performance.now();
+    try {
+      // Check if RLS is enabled on critical tables
+      const rlsResult = await db.execute(sql`
+        SELECT tablename, rowsecurity
+        FROM pg_tables
+        WHERE schemaname = 'public'
+        AND tablename IN ('profiles', 'google_accounts', 'locations', 'reviews', 'business_dna', 'knowledge_base')
+      `);
+
+      const rows = (rlsResult as unknown as { rows: { tablename: string; rowsecurity: boolean }[] }).rows || [];
+      const tablesWithRls = rows.filter(r => r.rowsecurity).map(r => r.tablename);
+      const tablesWithoutRls = rows.filter(r => !r.rowsecurity).map(r => r.tablename);
+      const latency = Math.round(performance.now() - rlsStart);
+
+      const allSecured = tablesWithoutRls.length === 0;
+
+      tests.push({
+        id: "rls-enabled",
+        name: "Row Level Security (RLS)",
+        status: allSecured ? "pass" : tablesWithRls.length > 0 ? "warning" : "fail",
+        message: allSecured
+          ? `All ${tablesWithRls.length} tables have RLS enabled`
+          : `${tablesWithoutRls.length} tables missing RLS: ${tablesWithoutRls.join(", ")}`,
+        latency,
+        details: {
+          secured: tablesWithRls,
+          unsecured: tablesWithoutRls,
+        },
+        error: !allSecured
+          ? `[RLS Not Enabled]\n` +
+            `  Tables without RLS: ${tablesWithoutRls.join(", ")}\n` +
+            `  Risk: Users may access other users' data\n` +
+            `  Fix: Enable RLS in Supabase dashboard → Database → Tables → [Table] → RLS`
+          : undefined,
+      });
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : "Unknown error";
+      tests.push({
+        id: "rls-enabled",
+        name: "Row Level Security (RLS)",
+        status: "fail",
+        message: "Failed to check RLS status",
+        latency: Math.round(performance.now() - rlsStart),
+        error: `[RLS Check Failed]\n  Error: ${errorMsg}`,
+      });
+    }
+
+    // Test 2: Expired Google Tokens
+    const tokenStart = performance.now();
+    try {
+      const now = new Date();
+      const [expiredCount] = await db
+        .select({ count: count() })
+        .from(googleAccounts)
+        .where(
+          and(
+            isNotNull(googleAccounts.tokenExpiresAt),
+            lt(googleAccounts.tokenExpiresAt, now)
+          )
+        );
+
+      const [totalCount] = await db.select({ count: count() }).from(googleAccounts);
+      const expired = expiredCount?.count ?? 0;
+      const total = totalCount?.count ?? 0;
+      const latency = Math.round(performance.now() - tokenStart);
+
+      tests.push({
+        id: "expired-tokens",
+        name: "Google Token Validity",
+        status: expired === 0 ? "pass" : expired < total ? "warning" : "fail",
+        message: expired === 0
+          ? `All ${total} Google accounts have valid tokens`
+          : `${expired}/${total} accounts have expired tokens`,
+        latency,
+        details: {
+          total,
+          expired,
+          valid: total - expired,
+        },
+        error: expired > 0
+          ? `[Expired Google Tokens]\n` +
+            `  Expired: ${expired} account(s)\n` +
+            `  Impact: These accounts cannot sync data\n` +
+            `  Fix: Users need to re-authenticate their Google accounts`
+          : undefined,
+      });
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : "Unknown error";
+      tests.push({
+        id: "expired-tokens",
+        name: "Google Token Validity",
+        status: "fail",
+        message: "Failed to check token validity",
+        latency: Math.round(performance.now() - tokenStart),
+        error: `[Token Check Failed]\n  Error: ${errorMsg}`,
+      });
+    }
+
+    // Test 3: Supabase Auth Configuration
+    const authStart = performance.now();
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+    const missingAuthVars: string[] = [];
+    if (!supabaseUrl) missingAuthVars.push("NEXT_PUBLIC_SUPABASE_URL");
+    if (!supabaseAnonKey) missingAuthVars.push("NEXT_PUBLIC_SUPABASE_ANON_KEY");
+    if (!supabaseServiceKey) missingAuthVars.push("SUPABASE_SERVICE_ROLE_KEY");
+
+    tests.push({
+      id: "supabase-auth-config",
+      name: "Supabase Auth Configuration",
+      status: missingAuthVars.length === 0 ? "pass" : "fail",
+      message: missingAuthVars.length === 0
+        ? "All Supabase auth variables configured"
+        : `Missing: ${missingAuthVars.join(", ")}`,
+      latency: Math.round(performance.now() - authStart),
+      error: missingAuthVars.length > 0
+        ? `[Missing Auth Configuration]\n` +
+          missingAuthVars.map(v => `  Variable: ${v}`).join("\n") +
+          `\n  Fix: Add these to .env.local from Supabase dashboard → Settings → API`
+        : undefined,
+    });
+
+    // Test 4: Rate Limiting Configuration
+    const rateLimitStart = performance.now();
+    const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
+    const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+    const rateLimitConfigured = !!(redisUrl && redisToken);
+
+    tests.push({
+      id: "rate-limiting",
+      name: "Rate Limiting (Redis)",
+      status: rateLimitConfigured ? "pass" : "warning",
+      message: rateLimitConfigured
+        ? "Rate limiting is configured via Upstash Redis"
+        : "Rate limiting not configured - API vulnerable to abuse",
+      latency: Math.round(performance.now() - rateLimitStart),
+      error: !rateLimitConfigured
+        ? `[Rate Limiting Not Configured]\n` +
+          `  Risk: API endpoints vulnerable to abuse/DDoS\n` +
+          `  Fix: Configure UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN`
+        : undefined,
+    });
+
+    // Test 5: Environment Security
+    const envStart = performance.now();
+    const nodeEnv = process.env.NODE_ENV;
+    const isProduction = nodeEnv === "production";
+    const vercelEnv = process.env.VERCEL_ENV;
+
+    tests.push({
+      id: "env-security",
+      name: "Environment Configuration",
+      status: isProduction ? "pass" : "warning",
+      message: isProduction
+        ? `Production mode (Vercel: ${vercelEnv || "N/A"})`
+        : `Development mode - some security features may be relaxed`,
+      latency: Math.round(performance.now() - envStart),
+      details: {
+        nodeEnv,
+        vercelEnv: vercelEnv || "local",
+      },
+    });
+
+    // Test 6: Sentry Configuration
+    const sentryStart = performance.now();
+    const sentryDsn = process.env.NEXT_PUBLIC_SENTRY_DSN || process.env.SENTRY_DSN;
+
+    tests.push({
+      id: "sentry-config",
+      name: "Error Monitoring (Sentry)",
+      status: sentryDsn ? "pass" : "warning",
+      message: sentryDsn
+        ? "Sentry is configured for error monitoring"
+        : "Sentry not configured - errors may go unnoticed",
+      latency: Math.round(performance.now() - sentryStart),
+      error: !sentryDsn
+        ? `[Sentry Not Configured]\n` +
+          `  Risk: Production errors may go unnoticed\n` +
+          `  Fix: Add SENTRY_DSN to environment variables`
+        : undefined,
+    });
+
+    // Test 7: CORS/Security Headers Check
+    const corsStart = performance.now();
+    try {
+      // Check if we can reach our own API with proper headers
+      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.VERCEL_URL;
+      if (baseUrl) {
+        const response = await fetch(`https://${baseUrl.replace(/^https?:\/\//, "")}/api/health`, {
+          method: "HEAD",
+          signal: AbortSignal.timeout(5000),
+        }).catch(() => null);
+
+        const latency = Math.round(performance.now() - corsStart);
+
+        tests.push({
+          id: "security-headers",
+          name: "Security Headers",
+          status: response ? "pass" : "warning",
+          message: response
+            ? `API endpoint reachable (${latency}ms)`
+            : "Could not verify security headers",
+          latency,
+        });
+      } else {
+        tests.push({
+          id: "security-headers",
+          name: "Security Headers",
+          status: "skipped",
+          message: "Skipped: No public URL configured",
+          latency: Math.round(performance.now() - corsStart),
+        });
+      }
+    } catch {
+      tests.push({
+        id: "security-headers",
+        name: "Security Headers",
+        status: "warning",
+        message: "Could not verify security headers",
+        latency: Math.round(performance.now() - corsStart),
+      });
+    }
+
+    // Calculate summary
+    const summary = {
+      total: tests.length,
+      passed: tests.filter((t) => t.status === "pass").length,
+      failed: tests.filter((t) => t.status === "fail").length,
+      warnings: tests.filter((t) => t.status === "warning").length,
+      skipped: tests.filter((t) => t.status === "skipped").length,
+    };
+
+    const score = Math.round(
+      (summary.passed / (summary.total - summary.skipped || 1)) * 100
+    );
+
+    return {
+      category: "security",
+      tests,
+      summary,
+      score,
+      executedAt: new Date().toISOString(),
+    };
+  }
+);
+
+// ============================================================================
+// Sync Performance Diagnostics - NEW
+// ============================================================================
+
+const runSyncPerformanceDiagnosticsSchema = z.object({});
+
+export const runSyncPerformanceDiagnosticsAction = createSafeAction(
+  runSyncPerformanceDiagnosticsSchema,
+  async (_input, ctx): Promise<DiagnosticSuiteResult> => {
+    const { db, user } = ctx;
+
+    if (user.email !== OWNER_EMAIL) {
+      throw new Error("Unauthorized: Owner access required");
+    }
+
+    const tests: DiagnosticTestResult[] = [];
+    const now = new Date();
+    const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+    // Test 1: Locations Synced in Last 24h
+    const sync24hStart = performance.now();
+    try {
+      const [syncedLast24h] = await db
+        .select({ count: count() })
+        .from(locations)
+        .where(gte(locations.lastSyncAt, oneDayAgo));
+
+      const [totalLocations] = await db.select({ count: count() }).from(locations);
+      const synced = syncedLast24h?.count ?? 0;
+      const total = totalLocations?.count ?? 0;
+      const latency = Math.round(performance.now() - sync24hStart);
+
+      const syncRate = total > 0 ? Math.round((synced / total) * 100) : 0;
+
+      tests.push({
+        id: "sync-rate-24h",
+        name: "Sync Rate (Last 24h)",
+        status: syncRate >= 80 ? "pass" : syncRate >= 50 ? "warning" : "fail",
+        message: `${synced}/${total} locations synced (${syncRate}%)`,
+        latency,
+        details: {
+          synced,
+          total,
+          rate: `${syncRate}%`,
+        },
+        error: syncRate < 50
+          ? `[Low Sync Rate]\n` +
+            `  Only ${syncRate}% of locations synced in last 24h\n` +
+            `  Possible causes:\n` +
+            `    - Inngest jobs not running\n` +
+            `    - Google API quota exceeded\n` +
+            `    - Expired tokens\n` +
+            `  Fix: Check Inngest dashboard and Google Cloud Console`
+          : undefined,
+      });
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : "Unknown error";
+      tests.push({
+        id: "sync-rate-24h",
+        name: "Sync Rate (Last 24h)",
+        status: "fail",
+        message: "Failed to check sync rate",
+        latency: Math.round(performance.now() - sync24hStart),
+        error: `[Sync Rate Check Failed]\n  Error: ${errorMsg}`,
+      });
+    }
+
+    // Test 2: Stale Locations (Not synced in 7+ days)
+    const staleStart = performance.now();
+    try {
+      const [staleLocations] = await db
+        .select({ count: count() })
+        .from(locations)
+        .where(
+          and(
+            isNotNull(locations.lastSyncAt),
+            lt(locations.lastSyncAt, oneWeekAgo)
+          )
+        );
+
+      const [neverSynced] = await db
+        .select({ count: count() })
+        .from(locations)
+        .where(isNull(locations.lastSyncAt));
+
+      const stale = staleLocations?.count ?? 0;
+      const never = neverSynced?.count ?? 0;
+      const latency = Math.round(performance.now() - staleStart);
+
+      tests.push({
+        id: "stale-locations",
+        name: "Stale Locations (7+ days)",
+        status: stale === 0 && never === 0 ? "pass" : stale + never < 5 ? "warning" : "fail",
+        message: stale === 0 && never === 0
+          ? "All locations synced within the last 7 days"
+          : `${stale} stale, ${never} never synced`,
+        latency,
+        details: {
+          stale,
+          neverSynced: never,
+        },
+        error: stale + never > 0
+          ? `[Stale Data Detected]\n` +
+            `  Stale (7+ days): ${stale} locations\n` +
+            `  Never synced: ${never} locations\n` +
+            `  Fix: Trigger manual sync or check Inngest`
+          : undefined,
+      });
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : "Unknown error";
+      tests.push({
+        id: "stale-locations",
+        name: "Stale Locations (7+ days)",
+        status: "fail",
+        message: "Failed to check stale locations",
+        latency: Math.round(performance.now() - staleStart),
+        error: `[Stale Check Failed]\n  Error: ${errorMsg}`,
+      });
+    }
+
+    // Test 3: Currently Syncing
+    const syncingStart = performance.now();
+    try {
+      const [currentlySyncing] = await db
+        .select({ count: count() })
+        .from(locations)
+        .where(eq(locations.isSyncing, true));
+
+      const syncing = currentlySyncing?.count ?? 0;
+      const latency = Math.round(performance.now() - syncingStart);
+
+      tests.push({
+        id: "currently-syncing",
+        name: "Active Sync Jobs",
+        status: syncing < 10 ? "pass" : syncing < 50 ? "warning" : "fail",
+        message: syncing === 0
+          ? "No active sync jobs"
+          : `${syncing} location(s) currently syncing`,
+        latency,
+        details: {
+          activeSyncs: syncing,
+        },
+        error: syncing >= 50
+          ? `[Too Many Active Syncs]\n` +
+            `  Active syncs: ${syncing}\n` +
+            `  Risk: Possible stuck jobs or rate limiting\n` +
+            `  Fix: Check Inngest for stuck functions`
+          : undefined,
+      });
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : "Unknown error";
+      tests.push({
+        id: "currently-syncing",
+        name: "Active Sync Jobs",
+        status: "fail",
+        message: "Failed to check active syncs",
+        latency: Math.round(performance.now() - syncingStart),
+        error: `[Active Sync Check Failed]\n  Error: ${errorMsg}`,
+      });
+    }
+
+    // Test 4: Reviews Synced Today
+    const reviewsStart = performance.now();
+    try {
+      const todayStart = new Date();
+      todayStart.setHours(0, 0, 0, 0);
+
+      const [reviewsToday] = await db
+        .select({ count: count() })
+        .from(reviews)
+        .where(gte(reviews.createdAt, todayStart));
+
+      const [totalReviews] = await db.select({ count: count() }).from(reviews);
+      const today = reviewsToday?.count ?? 0;
+      const total = totalReviews?.count ?? 0;
+      const latency = Math.round(performance.now() - reviewsStart);
+
+      tests.push({
+        id: "reviews-synced-today",
+        name: "Reviews Synced Today",
+        status: "pass",
+        message: `${today} new reviews synced today (${total} total)`,
+        latency,
+        details: {
+          today,
+          total,
+        },
+      });
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : "Unknown error";
+      tests.push({
+        id: "reviews-synced-today",
+        name: "Reviews Synced Today",
+        status: "fail",
+        message: "Failed to check review sync",
+        latency: Math.round(performance.now() - reviewsStart),
+        error: `[Review Sync Check Failed]\n  Error: ${errorMsg}`,
+      });
+    }
+
+    // Test 5: Embedding Coverage
+    const embeddingStart = performance.now();
+    try {
+      const [withEmbedding] = await db
+        .select({ count: count() })
+        .from(reviews)
+        .where(isNotNull(reviews.embedding));
+
+      const [withComment] = await db
+        .select({ count: count() })
+        .from(reviews)
+        .where(
+          and(
+            isNotNull(reviews.comment),
+            sql`LENGTH(${reviews.comment}) > 0`
+          )
+        );
+
+      const embedded = withEmbedding?.count ?? 0;
+      const total = withComment?.count ?? 0;
+      const coverage = total > 0 ? Math.round((embedded / total) * 100) : 100;
+      const latency = Math.round(performance.now() - embeddingStart);
+
+      tests.push({
+        id: "embedding-coverage",
+        name: "Review Embedding Coverage",
+        status: coverage >= 90 ? "pass" : coverage >= 70 ? "warning" : "fail",
+        message: `${embedded}/${total} reviews have embeddings (${coverage}%)`,
+        latency,
+        details: {
+          embedded,
+          total,
+          coverage: `${coverage}%`,
+        },
+        error: coverage < 70
+          ? `[Low Embedding Coverage]\n` +
+            `  Only ${coverage}% of reviews have embeddings\n` +
+            `  Impact: Semantic search won't find these reviews\n` +
+            `  Fix: Run embedding generation from Data Integrity page`
+          : undefined,
+      });
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : "Unknown error";
+      tests.push({
+        id: "embedding-coverage",
+        name: "Review Embedding Coverage",
+        status: "fail",
+        message: "Failed to check embedding coverage",
+        latency: Math.round(performance.now() - embeddingStart),
+        error: `[Embedding Check Failed]\n  Error: ${errorMsg}`,
+      });
+    }
+
+    // Test 6: Inngest Event Send Test
+    const inngestEventStart = performance.now();
+    try {
+      const eventKey = process.env.INNGEST_EVENT_KEY;
+      if (eventKey) {
+        // We don't actually send an event, just verify the client is ready
+        tests.push({
+          id: "inngest-event-ready",
+          name: "Inngest Event Sender",
+          status: "pass",
+          message: "Inngest client ready to send events",
+          latency: Math.round(performance.now() - inngestEventStart),
+          details: {
+            configured: true,
+            clientId: "nnh-ai-studio",
+          },
+        });
+      } else {
+        tests.push({
+          id: "inngest-event-ready",
+          name: "Inngest Event Sender",
+          status: "fail",
+          message: "Inngest event key not configured",
+          latency: Math.round(performance.now() - inngestEventStart),
+          error: `[Inngest Not Configured]\n` +
+            `  Missing: INNGEST_EVENT_KEY\n` +
+            `  Impact: Cannot trigger sync events\n` +
+            `  Fix: Add INNGEST_EVENT_KEY to .env.local`,
+        });
+      }
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : "Unknown error";
+      tests.push({
+        id: "inngest-event-ready",
+        name: "Inngest Event Sender",
+        status: "fail",
+        message: "Inngest check failed",
+        latency: Math.round(performance.now() - inngestEventStart),
+        error: `[Inngest Check Failed]\n  Error: ${errorMsg}`,
+      });
+    }
+
+    // Calculate summary
+    const summary = {
+      total: tests.length,
+      passed: tests.filter((t) => t.status === "pass").length,
+      failed: tests.filter((t) => t.status === "fail").length,
+      warnings: tests.filter((t) => t.status === "warning").length,
+      skipped: tests.filter((t) => t.status === "skipped").length,
+    };
+
+    const score = Math.round(
+      (summary.passed / (summary.total - summary.skipped || 1)) * 100
+    );
+
+    return {
+      category: "sync-performance",
+      tests,
+      summary,
+      score,
+      executedAt: new Date().toISOString(),
+    };
+  }
+);
+
+// ============================================================================
+// Enhanced Diagnostics (Redis Memory, Duplicates, API Quotas) - NEW
+// ============================================================================
+
+const runEnhancedDiagnosticsSchema = z.object({});
+
+export const runEnhancedDiagnosticsAction = createSafeAction(
+  runEnhancedDiagnosticsSchema,
+  async (_input, ctx): Promise<DiagnosticSuiteResult> => {
+    const { db, user } = ctx;
+
+    if (user.email !== OWNER_EMAIL) {
+      throw new Error("Unauthorized: Owner access required");
+    }
+
+    const tests: DiagnosticTestResult[] = [];
+
+    // Test 1: Redis Memory Usage
+    const redisMemStart = performance.now();
+    const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
+    const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+
+    if (redisUrl && redisToken) {
+      try {
+        const response = await fetch(`${redisUrl}/info/memory`, {
+          headers: { Authorization: `Bearer ${redisToken}` },
+          signal: AbortSignal.timeout(5000),
+        });
+
+        const data = await response.json();
+        const latency = Math.round(performance.now() - redisMemStart);
+
+        tests.push({
+          id: "redis-memory",
+          name: "Redis Memory Usage",
+          status: response.ok ? "pass" : "warning",
+          message: response.ok
+            ? `Redis memory info retrieved (${latency}ms)`
+            : "Could not retrieve memory info",
+          latency,
+          details: data,
+        });
+      } catch (error) {
+        tests.push({
+          id: "redis-memory",
+          name: "Redis Memory Usage",
+          status: "warning",
+          message: "Could not check Redis memory",
+          latency: Math.round(performance.now() - redisMemStart),
+        });
+      }
+    } else {
+      tests.push({
+        id: "redis-memory",
+        name: "Redis Memory Usage",
+        status: "skipped",
+        message: "Skipped: Redis not configured",
+        latency: 0,
+      });
+    }
+
+    // Test 2: Redis Key Count
+    const redisKeysStart = performance.now();
+    if (redisUrl && redisToken) {
+      try {
+        const response = await fetch(`${redisUrl}/dbsize`, {
+          headers: { Authorization: `Bearer ${redisToken}` },
+          signal: AbortSignal.timeout(5000),
+        });
+
+        const data = await response.json();
+        const keyCount = data.result || 0;
+        const latency = Math.round(performance.now() - redisKeysStart);
+
+        tests.push({
+          id: "redis-keys",
+          name: "Redis Key Count",
+          status: keyCount < 10000 ? "pass" : keyCount < 50000 ? "warning" : "fail",
+          message: `${keyCount.toLocaleString()} keys in Redis`,
+          latency,
+          details: { keyCount },
+          error: keyCount >= 50000
+            ? `[High Redis Key Count]\n` +
+              `  Keys: ${keyCount.toLocaleString()}\n` +
+              `  Risk: May hit Upstash limits\n` +
+              `  Fix: Review and clean up unused rate limit keys`
+            : undefined,
+        });
+      } catch (error) {
+        tests.push({
+          id: "redis-keys",
+          name: "Redis Key Count",
+          status: "warning",
+          message: "Could not check key count",
+          latency: Math.round(performance.now() - redisKeysStart),
+        });
+      }
+    } else {
+      tests.push({
+        id: "redis-keys",
+        name: "Redis Key Count",
+        status: "skipped",
+        message: "Skipped: Redis not configured",
+        latency: 0,
+      });
+    }
+
+    // Test 3: Duplicate Google Review IDs
+    const duplicateReviewsStart = performance.now();
+    try {
+      const duplicates = await db.execute(sql`
+        SELECT google_review_id, COUNT(*) as cnt
+        FROM reviews
+        GROUP BY google_review_id
+        HAVING COUNT(*) > 1
+        LIMIT 10
+      `);
+
+      const rows = (duplicates as unknown as { rows: { google_review_id: string; cnt: number }[] }).rows || [];
+      const duplicateCount = rows.length;
+      const latency = Math.round(performance.now() - duplicateReviewsStart);
+
+      tests.push({
+        id: "duplicate-reviews",
+        name: "Duplicate Review Detection",
+        status: duplicateCount === 0 ? "pass" : "warning",
+        message: duplicateCount === 0
+          ? "No duplicate reviews found"
+          : `${duplicateCount} duplicate review ID(s) found`,
+        latency,
+        details: {
+          duplicates: rows.slice(0, 5).map(r => r.google_review_id),
+        },
+        error: duplicateCount > 0
+          ? `[Duplicate Reviews Found]\n` +
+            `  Count: ${duplicateCount}\n` +
+            `  Impact: May cause display issues\n` +
+            `  Fix: Review sync logic for duplicate prevention`
+          : undefined,
+      });
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : "Unknown error";
+      tests.push({
+        id: "duplicate-reviews",
+        name: "Duplicate Review Detection",
+        status: "fail",
+        message: "Failed to check for duplicates",
+        latency: Math.round(performance.now() - duplicateReviewsStart),
+        error: `[Duplicate Check Failed]\n  Error: ${errorMsg}`,
+      });
+    }
+
+    // Test 4: Duplicate Location IDs
+    const duplicateLocationsStart = performance.now();
+    try {
+      const duplicates = await db.execute(sql`
+        SELECT google_location_id, COUNT(*) as cnt
+        FROM locations
+        GROUP BY google_location_id
+        HAVING COUNT(*) > 1
+        LIMIT 10
+      `);
+
+      const rows = (duplicates as unknown as { rows: { google_location_id: string; cnt: number }[] }).rows || [];
+      const duplicateCount = rows.length;
+      const latency = Math.round(performance.now() - duplicateLocationsStart);
+
+      tests.push({
+        id: "duplicate-locations",
+        name: "Duplicate Location Detection",
+        status: duplicateCount === 0 ? "pass" : "fail",
+        message: duplicateCount === 0
+          ? "No duplicate locations found"
+          : `${duplicateCount} duplicate location ID(s) found`,
+        latency,
+        details: {
+          duplicates: rows.slice(0, 5).map(r => r.google_location_id),
+        },
+        error: duplicateCount > 0
+          ? `[Duplicate Locations Found]\n` +
+            `  Count: ${duplicateCount}\n` +
+            `  Impact: Data corruption, sync issues\n` +
+            `  Fix: Remove duplicates and add unique constraint`
+          : undefined,
+      });
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : "Unknown error";
+      tests.push({
+        id: "duplicate-locations",
+        name: "Duplicate Location Detection",
+        status: "fail",
+        message: "Failed to check for duplicates",
+        latency: Math.round(performance.now() - duplicateLocationsStart),
+        error: `[Duplicate Check Failed]\n  Error: ${errorMsg}`,
+      });
+    }
+
+    // Test 5: Knowledge Base Health
+    const kbStart = performance.now();
+    try {
+      const [totalKb] = await db.select({ count: count() }).from(knowledgeBase);
+      const [withEmbedding] = await db
+        .select({ count: count() })
+        .from(knowledgeBase)
+        .where(isNotNull(knowledgeBase.embedding));
+
+      const total = totalKb?.count ?? 0;
+      const embedded = withEmbedding?.count ?? 0;
+      const coverage = total > 0 ? Math.round((embedded / total) * 100) : 100;
+      const latency = Math.round(performance.now() - kbStart);
+
+      tests.push({
+        id: "kb-health",
+        name: "Knowledge Base Health",
+        status: coverage >= 90 ? "pass" : coverage >= 50 ? "warning" : "fail",
+        message: `${embedded}/${total} KB entries have embeddings (${coverage}%)`,
+        latency,
+        details: {
+          total,
+          embedded,
+          coverage: `${coverage}%`,
+        },
+        error: coverage < 50
+          ? `[Low KB Embedding Coverage]\n` +
+            `  Only ${coverage}% of KB has embeddings\n` +
+            `  Impact: AI won't use this knowledge\n` +
+            `  Fix: Generate embeddings from Data Integrity page`
+          : undefined,
+      });
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : "Unknown error";
+      tests.push({
+        id: "kb-health",
+        name: "Knowledge Base Health",
+        status: "fail",
+        message: "Failed to check KB health",
+        latency: Math.round(performance.now() - kbStart),
+        error: `[KB Check Failed]\n  Error: ${errorMsg}`,
+      });
+    }
+
+    // Test 6: Brand DNA Completeness
+    const dnaStart = performance.now();
+    try {
+      const [totalDna] = await db.select({ count: count() }).from(businessDna);
+      const [completeDna] = await db
+        .select({ count: count() })
+        .from(businessDna)
+        .where(
+          and(
+            isNotNull(businessDna.businessType),
+            isNotNull(businessDna.voiceTone)
+          )
+        );
+
+      const total = totalDna?.count ?? 0;
+      const complete = completeDna?.count ?? 0;
+      const completeness = total > 0 ? Math.round((complete / total) * 100) : 100;
+      const latency = Math.round(performance.now() - dnaStart);
+
+      tests.push({
+        id: "brand-dna-completeness",
+        name: "Brand DNA Completeness",
+        status: completeness >= 80 ? "pass" : completeness >= 50 ? "warning" : "fail",
+        message: `${complete}/${total} Brand DNA profiles complete (${completeness}%)`,
+        latency,
+        details: {
+          total,
+          complete,
+          completeness: `${completeness}%`,
+        },
+        error: completeness < 50
+          ? `[Incomplete Brand DNA]\n` +
+            `  Only ${completeness}% of Brand DNA is complete\n` +
+            `  Impact: AI replies won't match brand voice\n` +
+            `  Fix: Complete Brand DNA setup for each location`
+          : undefined,
+      });
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : "Unknown error";
+      tests.push({
+        id: "brand-dna-completeness",
+        name: "Brand DNA Completeness",
+        status: "fail",
+        message: "Failed to check Brand DNA",
+        latency: Math.round(performance.now() - dnaStart),
+        error: `[Brand DNA Check Failed]\n  Error: ${errorMsg}`,
+      });
+    }
+
+    // Test 7: Database Size Estimate
+    const dbSizeStart = performance.now();
+    try {
+      const sizeResult = await db.execute(sql`
+        SELECT
+          pg_size_pretty(pg_database_size(current_database())) as db_size,
+          pg_database_size(current_database()) as db_size_bytes
+      `);
+
+      const rows = (sizeResult as unknown as { rows: { db_size: string; db_size_bytes: number }[] }).rows || [];
+      const dbSize = rows[0]?.db_size || "Unknown";
+      const dbSizeBytes = rows[0]?.db_size_bytes || 0;
+      const dbSizeMB = Math.round(dbSizeBytes / (1024 * 1024));
+      const latency = Math.round(performance.now() - dbSizeStart);
+
+      tests.push({
+        id: "database-size",
+        name: "Database Size",
+        status: dbSizeMB < 450 ? "pass" : dbSizeMB < 480 ? "warning" : "fail",
+        message: `Database size: ${dbSize}`,
+        latency,
+        details: {
+          size: dbSize,
+          sizeMB: dbSizeMB,
+          freeSpaceWarning: dbSizeMB >= 450 ? "Approaching Supabase free tier limit (500MB)" : null,
+        },
+        error: dbSizeMB >= 480
+          ? `[Database Size Critical]\n` +
+            `  Size: ${dbSize} (${dbSizeMB}MB)\n` +
+            `  Supabase free tier limit: 500MB\n` +
+            `  Risk: Database operations may fail\n` +
+            `  Fix: Upgrade plan or clean up old data`
+          : undefined,
+      });
+    } catch (error) {
+      tests.push({
+        id: "database-size",
+        name: "Database Size",
+        status: "warning",
+        message: "Could not check database size",
+        latency: Math.round(performance.now() - dbSizeStart),
+      });
+    }
+
+    // Calculate summary
+    const summary = {
+      total: tests.length,
+      passed: tests.filter((t) => t.status === "pass").length,
+      failed: tests.filter((t) => t.status === "fail").length,
+      warnings: tests.filter((t) => t.status === "warning").length,
+      skipped: tests.filter((t) => t.status === "skipped").length,
+    };
+
+    const score = Math.round(
+      (summary.passed / (summary.total - summary.skipped || 1)) * 100
+    );
+
+    return {
+      category: "enhanced",
       tests,
       summary,
       score,

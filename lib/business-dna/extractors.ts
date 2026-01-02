@@ -328,73 +328,179 @@ export function shouldUseEmojis(businessType: string): boolean {
 }
 
 /**
+ * Comprehensive FAQ Templates by Business Category
+ */
+const FAQ_TEMPLATES: Record<string, Array<{ question: string; answer: string; category: string }>> = {
+  restaurant: [
+    { question: "Do you offer delivery?", answer: "Yes, we offer delivery. You can order through our website or delivery apps.", category: "services" },
+    { question: "Do you offer takeaway?", answer: "Yes, takeaway orders are available.", category: "services" },
+    { question: "Can I make a reservation?", answer: "Yes, you can make a reservation by calling us or visiting our website.", category: "booking" },
+    { question: "Do you cater for events?", answer: "Yes, we offer catering services for events. Please contact us for details.", category: "services" },
+    { question: "Do you have vegetarian options?", answer: "Yes, we offer vegetarian dishes. Please check our menu or ask our staff.", category: "menu" },
+    { question: "Do you have vegan options?", answer: "Yes, we have vegan-friendly options available.", category: "menu" },
+    { question: "Do you have halal food?", answer: "Please contact us to confirm halal options.", category: "menu" },
+    { question: "Do you have kids menu?", answer: "Yes, we have a special menu for children.", category: "menu" },
+    { question: "Do you have parking?", answer: "Please contact us for parking information.", category: "facilities" },
+    { question: "Do you have WiFi?", answer: "Yes, we offer free WiFi for our guests.", category: "facilities" },
+    { question: "What payment methods do you accept?", answer: "We accept cash, credit cards, and digital payments.", category: "payment" },
+  ],
+  hotel: [
+    { question: "What are your check-in and check-out times?", answer: "Check-in is at 3:00 PM and check-out is at 12:00 PM.", category: "booking" },
+    { question: "Can I do early check-in?", answer: "Early check-in is subject to availability. Please contact us in advance.", category: "booking" },
+    { question: "Do you have free WiFi?", answer: "Yes, we offer complimentary WiFi for all guests.", category: "amenities" },
+    { question: "Is breakfast included?", answer: "Breakfast options vary by room type. Please check your booking details.", category: "amenities" },
+    { question: "Do you have a swimming pool?", answer: "Please contact us for information about our pool facilities.", category: "amenities" },
+    { question: "Do you have parking?", answer: "Yes, we offer parking facilities. Please contact us for rates.", category: "facilities" },
+    { question: "Do you allow pets?", answer: "Please contact us to confirm our pet policy.", category: "policies" },
+    { question: "What payment methods do you accept?", answer: "We accept cash, credit cards, and bank transfers.", category: "payment" },
+  ],
+  salon: [
+    { question: "Do I need an appointment?", answer: "We recommend booking an appointment to ensure availability.", category: "booking" },
+    { question: "How do I book an appointment?", answer: "You can book by calling us, through our website, or via WhatsApp.", category: "booking" },
+    { question: "Do you accept walk-ins?", answer: "Walk-ins are welcome based on availability.", category: "booking" },
+    { question: "Do you do hair coloring?", answer: "Yes, we offer a full range of hair coloring services.", category: "services" },
+    { question: "Do you do bridal makeup?", answer: "Yes, we offer bridal packages. Please book in advance.", category: "services" },
+    { question: "What are your prices?", answer: "Please contact us or visit our website for our price list.", category: "pricing" },
+    { question: "What payment methods do you accept?", answer: "We accept cash, credit cards, and digital payments.", category: "payment" },
+  ],
+  gym: [
+    { question: "What membership plans do you offer?", answer: "We offer daily, monthly, and annual memberships. Contact us for details.", category: "membership" },
+    { question: "Can I get a free trial?", answer: "Yes, we offer trial sessions. Please contact us to book.", category: "membership" },
+    { question: "Do you offer personal training?", answer: "Yes, we have certified personal trainers available.", category: "services" },
+    { question: "Do you have group classes?", answer: "Yes, we offer various group fitness classes.", category: "services" },
+    { question: "Do you have locker rooms?", answer: "Yes, we have locker rooms with showers.", category: "facilities" },
+    { question: "Is there an age limit?", answer: "Members must be 16+ or accompanied by an adult.", category: "policies" },
+    { question: "What payment methods do you accept?", answer: "We accept cash, credit cards, and bank transfers.", category: "payment" },
+  ],
+  clinic: [
+    { question: "How do I book an appointment?", answer: "You can book by calling us or through our website.", category: "booking" },
+    { question: "Can I walk in without appointment?", answer: "We recommend booking an appointment. Walk-ins are accepted based on availability.", category: "booking" },
+    { question: "Do you accept insurance?", answer: "We accept various insurance providers. Please contact us to verify.", category: "insurance" },
+    { question: "Do you offer emergency services?", answer: "Please contact us directly for emergency inquiries.", category: "emergency" },
+    { question: "Is the clinic wheelchair accessible?", answer: "Yes, our clinic is wheelchair accessible.", category: "facilities" },
+    { question: "What payment methods do you accept?", answer: "We accept cash, credit cards, and insurance.", category: "payment" },
+  ],
+  nightclub: [
+    { question: "What is the dress code?", answer: "Smart casual attire is required. No sportswear or sandals.", category: "policies" },
+    { question: "What is the age requirement?", answer: "Guests must be 21+ with valid ID.", category: "policies" },
+    { question: "Do you have a guest list?", answer: "Yes, contact us or check our social media for guest list registration.", category: "policies" },
+    { question: "Can I book a VIP table?", answer: "Yes, VIP table reservations are available. Please contact us.", category: "booking" },
+    { question: "Is there an entry fee?", answer: "Entry fees vary by night and events. Please check our social media.", category: "pricing" },
+    { question: "Do you have bottle service?", answer: "Yes, we offer premium bottle service for VIP tables.", category: "services" },
+    { question: "What music do you play?", answer: "We feature various genres including house, hip-hop, and Arabic music.", category: "entertainment" },
+    { question: "Do you have live DJs?", answer: "Yes, we feature resident and guest DJs.", category: "entertainment" },
+    { question: "Do you have parking?", answer: "Valet parking is available.", category: "facilities" },
+    { question: "What payment methods do you accept?", answer: "We accept cash and credit cards.", category: "payment" },
+  ],
+  default: [
+    { question: "Do you have parking?", answer: "Please contact us for parking information.", category: "facilities" },
+    { question: "What payment methods do you accept?", answer: "We accept cash and credit cards.", category: "payment" },
+    { question: "How do I make a booking?", answer: "You can contact us by phone or through our website.", category: "booking" },
+  ],
+};
+
+/**
  * Create initial knowledge base entries from Google location data
+ * Now includes comprehensive FAQ templates based on business type
  */
 export function createInitialKnowledgeBase(
   googleData: GoogleLocation
 ): Array<{ question: string; answer: string; category: string }> {
   const entries: Array<{ question: string; answer: string; category: string }> = [];
 
-  // Hours
-  if (googleData.regularHours?.periods) {
-    const hours = formatBusinessHours(googleData.regularHours.periods);
-    if (hours) {
-      entries.push({
-        question: "What are your opening hours?",
-        answer: hours,
-        category: "hours",
-      });
-    }
+  // Prepare auto-fill values
+  const hoursAnswer = googleData.regularHours?.periods
+    ? formatBusinessHours(googleData.regularHours.periods)
+    : "Please contact us for our opening hours.";
+
+  const addressAnswer = googleData.storefrontAddress
+    ? formatAddress(googleData.storefrontAddress)
+    : "Please contact us for our address.";
+
+  const phoneAnswer = googleData.phoneNumbers?.primaryPhone || "Please visit our website for contact information.";
+
+  const websiteAnswer = googleData.websiteUri
+    ? `Yes, visit us at ${googleData.websiteUri}`
+    : "Please contact us for our website information.";
+
+  const categoryName = googleData.categories?.primaryCategory?.displayName || "business";
+  const categoryAnswer = `We are a ${categoryName}.`;
+
+  // Basic Info - Always included
+  if (hoursAnswer) {
+    entries.push({
+      question: "What are your opening hours?",
+      answer: hoursAnswer,
+      category: "hours",
+    });
   }
 
-  // Location/Address
-  if (googleData.storefrontAddress) {
-    const address = formatAddress(googleData.storefrontAddress);
-    if (address) {
-      entries.push({
-        question: "Where are you located?",
-        answer: address,
-        category: "location",
-      });
+  if (addressAnswer) {
+    entries.push({
+      question: "Where are you located?",
+      answer: addressAnswer,
+      category: "location",
+    });
 
-      entries.push({
-        question: "What is your address?",
-        answer: address,
-        category: "location",
-      });
-    }
+    entries.push({
+      question: "What is your address?",
+      answer: addressAnswer,
+      category: "location",
+    });
   }
 
-  // Contact - Phone
   if (googleData.phoneNumbers?.primaryPhone) {
     entries.push({
       question: "What is your phone number?",
-      answer: googleData.phoneNumbers.primaryPhone,
+      answer: phoneAnswer,
       category: "contact",
     });
 
     entries.push({
       question: "How can I contact you?",
-      answer: `You can call us at ${googleData.phoneNumbers.primaryPhone}`,
+      answer: `You can call us at ${phoneAnswer}`,
       category: "contact",
     });
   }
 
-  // Website
-  if (googleData.websiteUri) {
-    entries.push({
-      question: "Do you have a website?",
-      answer: `Yes, visit us at ${googleData.websiteUri}`,
-      category: "contact",
-    });
+  entries.push({
+    question: "Do you have a website?",
+    answer: websiteAnswer,
+    category: "contact",
+  });
+
+  entries.push({
+    question: "What type of business are you?",
+    answer: categoryAnswer,
+    category: "services",
+  });
+
+  // Determine business type and add category-specific FAQs
+  const businessType = extractBusinessType(categoryName);
+
+  // Find matching template
+  let templateKey = "default";
+  for (const key of Object.keys(FAQ_TEMPLATES)) {
+    if (businessType.includes(key) || key.includes(businessType)) {
+      templateKey = key;
+      break;
+    }
   }
 
-  // Category/Services
-  if (googleData.categories?.primaryCategory?.displayName) {
+  // Add business-specific FAQ entries
+  const templates = FAQ_TEMPLATES[templateKey] || FAQ_TEMPLATES.default;
+  const existingQuestions = new Set(entries.map(e => e.question.toLowerCase()));
+
+  for (const template of templates) {
+    // Skip if already exists
+    if (existingQuestions.has(template.question.toLowerCase())) {
+      continue;
+    }
+
     entries.push({
-      question: "What type of business are you?",
-      answer: `We are a ${googleData.categories.primaryCategory.displayName}`,
-      category: "services",
+      question: template.question,
+      answer: template.answer,
+      category: template.category,
     });
   }
 
@@ -482,6 +588,58 @@ function formatAddress(address: PostalAddress | null | undefined): string | null
 }
 
 /**
+ * Generate a default signature based on business name and type
+ */
+export function generateDefaultSignature(
+  businessName: string,
+  businessType?: string
+): string {
+  // Clean up business name (remove common suffixes)
+  const cleanName = businessName
+    .replace(/\s*(LLC|Inc|Ltd|Corp|Co\.?|Restaurant|Hotel|Spa|Salon|Gym|Clinic)\.?\s*$/i, "")
+    .trim() || businessName;
+
+  // Different signature styles based on business type
+  const signatureTemplates: Record<string, string[]> = {
+    nightclub: [
+      `See you soon!\n${cleanName} Team`,
+      `Party on!\n${cleanName}`,
+    ],
+    restaurant: [
+      `Bon Appetit!\n${cleanName} Team`,
+      `We look forward to serving you!\n${cleanName}`,
+    ],
+    hotel: [
+      `We look forward to hosting you!\n${cleanName} Team`,
+      `Warm regards,\n${cleanName} Concierge`,
+    ],
+    spa: [
+      `Relax & Rejuvenate,\n${cleanName} Team`,
+      `Warmly,\n${cleanName}`,
+    ],
+    salon: [
+      `Looking forward to seeing you!\n${cleanName} Team`,
+      `Best,\n${cleanName}`,
+    ],
+    gym: [
+      `Stay Strong!\n${cleanName} Team`,
+      `Let's achieve your goals together!\n${cleanName}`,
+    ],
+    clinic: [
+      `Wishing you good health,\n${cleanName} Team`,
+      `Best regards,\n${cleanName}`,
+    ],
+    default: [
+      `Best regards,\n${cleanName} Team`,
+      `Thank you for reaching out!\n${cleanName}`,
+    ],
+  };
+
+  const templates = signatureTemplates[businessType || "default"] || signatureTemplates.default;
+  return templates[0]; // Use first template as default
+}
+
+/**
  * Create smart default DNA configuration from Google location data
  */
 export function createSmartDefaultDNA(googleData: GoogleLocation) {
@@ -505,6 +663,12 @@ export function createSmartDefaultDNA(googleData: GoogleLocation) {
     googleData.storefrontAddress
   );
 
+  // Generate default signature
+  const signature = generateDefaultSignature(
+    googleData.title || "Business",
+    businessType
+  );
+
   return {
     voiceTone,
     languageStyle: "modern" as const,
@@ -514,5 +678,6 @@ export function createSmartDefaultDNA(googleData: GoogleLocation) {
     keywords,
     contactPhone: googleData.phoneNumbers?.primaryPhone || null,
     knowledgeBase: googleData.title || null,
+    signature,
   };
 }

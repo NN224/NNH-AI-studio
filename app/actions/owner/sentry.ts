@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
 
-const OWNER_EMAIL = "info@nnh.ae";
+const OWNER_EMAIL = "admin@nnh.ae";
 
 export interface SentryIssue {
   id: string;

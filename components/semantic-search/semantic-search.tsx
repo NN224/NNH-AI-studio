@@ -94,7 +94,7 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
 
   const fetchStats = useCallback(async () => {
     try {
-      const response = await fetch(`/api/semantic-search/stats?locationId=${locationId}`, {
+      const response = await fetch(`/api/semantic-search?locationId=${locationId}`, {
         method: "PUT",
       });
       const data = await response.json();

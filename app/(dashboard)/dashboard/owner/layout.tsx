@@ -5,21 +5,16 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import {
   Activity,
-  BarChart3,
   Bot,
   Bug,
   ChevronLeft,
   ChevronRight,
-  Cloud,
-  Code2,
-  Cpu,
   Database,
-  FileText,
   Globe,
+  HardDrive,
   LayoutDashboard,
   Package,
   RefreshCw,
-  Settings,
   Shield,
   Zap,
 } from "lucide-react";
@@ -42,6 +37,9 @@ const sidebarItems = [
       { title: "AI Tests", href: "/dashboard/owner/diagnostics/ai", icon: Bot },
       { title: "Database Tests", href: "/dashboard/owner/diagnostics/database", icon: Database },
       { title: "Sync Tests", href: "/dashboard/owner/diagnostics/sync", icon: RefreshCw },
+      { title: "Security Tests", href: "/dashboard/owner/diagnostics/security", icon: Shield },
+      { title: "Performance", href: "/dashboard/owner/diagnostics/performance", icon: Activity },
+      { title: "Enhanced", href: "/dashboard/owner/diagnostics/enhanced", icon: HardDrive },
     ],
   },
   {
@@ -54,7 +52,6 @@ const sidebarItems = [
   {
     title: "System",
     items: [
-      { title: "Monitoring", href: "/dashboard/owner/monitoring", icon: Activity },
       { title: "Error Logs", href: "/dashboard/owner/errors", icon: Bug },
     ],
   },

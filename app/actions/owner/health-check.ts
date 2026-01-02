@@ -15,7 +15,7 @@ import { google, anthropic } from "@/lib/ai/config";
 import { count, isNull, notInArray, sql, eq, and, lt, isNotNull } from "drizzle-orm";
 import { inngest } from "@/lib/inngest/client";
 
-const OWNER_EMAIL = "info@nnh.ae";
+const OWNER_EMAIL = "admin@nnh.ae";
 
 const REQUIRED_ENV_VARS = [
   // Database

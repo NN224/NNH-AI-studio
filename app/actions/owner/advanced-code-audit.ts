@@ -5,7 +5,7 @@ import { createSafeAction } from "@/lib/safe-action";
 import { promises as fs } from "fs";
 import path from "path";
 
-const OWNER_EMAIL = "info@nnh.ae";
+const OWNER_EMAIL = "admin@nnh.ae";
 
 // ============================================================================
 // Types

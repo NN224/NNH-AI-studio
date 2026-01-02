@@ -14,15 +14,15 @@ const searchSchema = z.object({
   query: z.string().min(1).max(1000),
   locationId: z.string().uuid(),
   type: z.enum(["reviews", "knowledge-base"]).default("reviews"),
-  limit: z.number().min(1).max(50).default(10),
-  threshold: z.number().min(0).max(1).default(0.7),
-  useCache: z.boolean().default(true),
+  limit: z.coerce.number().min(1).max(50).default(10),
+  threshold: z.coerce.number().min(0).max(1).default(0.7),
+  useCache: z.string().default("true").transform(val => val === "true"),
 });
 
 const generateEmbeddingsSchema = z.object({
   locationId: z.string().uuid(),
   type: z.enum(["reviews", "knowledge-base"]).default("reviews"),
-  batchSize: z.number().min(1).max(10).default(5),
+  batchSize: z.coerce.number().min(1).max(10).default(5),
 });
 
 const statsSchema = z.object({
@@ -90,10 +90,17 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    const data = result.data as { results?: unknown[]; fromCache?: boolean } | undefined;
+    console.log("Semantic search results:", {
+      resultsCount: data?.results?.length || 0,
+      fromCache: data?.fromCache,
+      type: validatedParams.type,
+      query: validatedParams.query,
+    });
     return NextResponse.json({
       success: true,
-      data: result.data,
-      fromCache: (result as unknown as { fromCache?: boolean }).fromCache || false,
+      data: data?.results,
+      fromCache: data?.fromCache || false,
       type: validatedParams.type,
     });
   } catch (error) {
@@ -164,10 +171,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const genData = result.data as { message?: string; processed?: number } | undefined;
     return NextResponse.json({
       success: true,
-      message: (result as unknown as { message?: string }).message,
-      processed: (result as unknown as { processed?: number }).processed,
+      message: genData?.message,
+      processed: genData?.processed,
       type: validatedBody.type,
     });
   } catch (error) {

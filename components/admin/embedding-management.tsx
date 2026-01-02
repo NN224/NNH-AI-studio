@@ -111,8 +111,9 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
         batchSize: 10
       });
 
-      if (result.success) {
-        toast.success("Embeddings generated successfully");
+      if (result.success && result.data) {
+        const data = result.data as { message?: string; processed?: number };
+        toast.success(data.message || "Embeddings generated successfully");
         await fetchStats(); // Refresh stats
       } else {
         toast.error(result.error || "Failed to generate embeddings");
@@ -129,11 +130,12 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
     setIsCleaning(true);
     try {
       const result = await cleanupSearchCacheAction({});
-      if (result.success) {
-        toast.success("Cache cleaned successfully");
+      if (result.success && result.data) {
+        const data = result.data as { message?: string };
+        toast.success(data.message || "Cache cleaned successfully");
         await fetchStats(); // Refresh stats
       } else {
-        toast.error("Failed to cleanup cache");
+        toast.error(result.error || "Failed to cleanup cache");
       }
     } catch (error) {
       console.error("Error cleaning cache:", error);
