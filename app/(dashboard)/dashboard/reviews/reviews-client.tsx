@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { MapPin, Loader2, MessageSquare } from "lucide-react";
+import { MapPin, Loader2, MessageSquare, Globe } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
 import { ReviewStats } from "@/components/reviews/review-stats";
 import { ReviewFilters } from "@/components/reviews/review-filters";
 import { ReviewCardNew } from "@/components/reviews/review-card-new";
@@ -297,7 +298,13 @@ export function ReviewsClient({ initialLocationId }: ReviewsClientProps) {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Reviews</h1>
+          <div className="flex items-center gap-3">
+            <h1 className="text-3xl font-bold tracking-tight">Reviews</h1>
+            <Badge variant="secondary" className="gap-1.5 px-2.5 py-1">
+              <Globe className="h-3.5 w-3.5" />
+              Overview
+            </Badge>
+          </div>
           <p className="text-muted-foreground mt-1">
             Manage and respond to customer reviews across all locations
           </p>

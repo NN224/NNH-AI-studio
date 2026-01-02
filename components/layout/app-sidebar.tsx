@@ -13,6 +13,8 @@ import {
   Search,
   Database,
   MessageSquare,
+  BarChart3,
+  Target,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -50,6 +52,16 @@ const navItems: NavItem[] = [
     title: "Reviews",
     href: "/dashboard/reviews",
     icon: MessageSquare,
+  },
+  {
+    title: "Analytics",
+    href: "/dashboard/analytics",
+    icon: BarChart3,
+  },
+  {
+    title: "Rank Tracker",
+    href: "/dashboard/rank-tracker",
+    icon: Target,
   },
   {
     title: "Settings",

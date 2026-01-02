@@ -206,12 +206,18 @@ export function SEORankingsClient({
           className="flex items-center justify-between"
         >
           <div>
-            <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-              <Sparkles className="h-6 w-6 text-orange-400" />
-              SEO Rankings
-            </h1>
+            <div className="flex items-center gap-3">
+              <h1 className="text-2xl font-bold text-white flex items-center gap-2">
+                <Sparkles className="h-6 w-6 text-orange-400" />
+                SEO Rankings
+              </h1>
+              <Badge variant="secondary" className="gap-1.5 px-2.5 py-1">
+                <Globe className="h-3.5 w-3.5" />
+                Overview
+              </Badge>
+            </div>
             <p className="text-sm text-zinc-400">
-              Track your Google search positions
+              Track your Google search positions across all locations
             </p>
           </div>
           <Button
