@@ -2,8 +2,7 @@
 
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
-
-const OWNER_EMAIL = "admin@nnh.ae";
+import { isOwnerEmail } from "@/lib/config/owner";
 
 export interface SentryIssue {
   id: string;
@@ -55,7 +54,7 @@ export const getSentryIssuesAction = createSafeAction(
     const { user } = ctx;
 
     // Owner-only check
-    if (user.email !== OWNER_EMAIL) {
+    if (!isOwnerEmail(user.email)) {
       throw new Error("Unauthorized: Owner access required");
     }
 

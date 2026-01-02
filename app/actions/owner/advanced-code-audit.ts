@@ -4,8 +4,7 @@ import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
 import { promises as fs } from "fs";
 import path from "path";
-
-const OWNER_EMAIL = "admin@nnh.ae";
+import { isOwnerEmail } from "@/lib/config/owner";
 
 // ============================================================================
 // Types
@@ -1338,7 +1337,7 @@ export const advancedCodeAuditAction = createSafeAction(
   async (input, ctx): Promise<AdvancedCodeAuditResult> => {
     const { user } = ctx;
 
-    if (user.email !== OWNER_EMAIL) {
+    if (!isOwnerEmail(user.email)) {
       throw new Error("Unauthorized: Owner access required");
     }
 

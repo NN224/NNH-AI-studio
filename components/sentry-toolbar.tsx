@@ -2,9 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-
-// Only show toolbar to owner in development/staging
-const OWNER_EMAIL = "admin@nnh.ae";
+import { isOwnerEmail } from "@/lib/config/owner";
 
 declare global {
   interface Window {
@@ -30,7 +28,7 @@ export function SentryToolbar() {
     const checkUser = async () => {
       const supabase = createClient();
       const { data: { user } } = await supabase.auth.getUser();
-      if (user?.email === OWNER_EMAIL) {
+      if (isOwnerEmail(user?.email)) {
         setIsOwner(true);
       }
     };

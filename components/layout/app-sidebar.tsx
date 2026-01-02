@@ -10,18 +10,12 @@ import {
   ChevronRight,
   Bot,
   Activity,
-  Search,
-  Database,
   MessageSquare,
   BarChart3,
   Target,
-  Code2,
-  Bug,
-  Plug,
-  Stethoscope,
-  HardDrive,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { isOwnerEmail } from "@/lib/config/owner";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -39,8 +33,6 @@ interface NavItem {
   href: string;
   icon: React.ComponentType<{ className?: string }>;
 }
-
-const OWNER_EMAIL = "admin@nnh.ae";
 
 const navItems: NavItem[] = [
   {
@@ -75,46 +67,12 @@ const navItems: NavItem[] = [
   },
 ];
 
+// Single link to Admin Panel (has its own sidebar)
 const ownerNavItems: NavItem[] = [
   {
-    title: "System Health",
-    href: "/dashboard/owner/health",
+    title: "Admin Panel",
+    href: "/dashboard/owner",
     icon: Activity,
-  },
-  {
-    title: "Diagnostics",
-    href: "/dashboard/owner/diagnostics/enhanced",
-    icon: Stethoscope,
-  },
-  {
-    title: "Code Audit",
-    href: "/dashboard/owner/code",
-    icon: Code2,
-  },
-  {
-    title: "Data Integrity",
-    href: "/dashboard/owner/data",
-    icon: HardDrive,
-  },
-  {
-    title: "Errors",
-    href: "/dashboard/owner/errors",
-    icon: Bug,
-  },
-  {
-    title: "Integrations",
-    href: "/dashboard/owner/integrations",
-    icon: Plug,
-  },
-  {
-    title: "AI Search",
-    href: "/dashboard/semantic-search",
-    icon: Search,
-  },
-  {
-    title: "Embeddings",
-    href: "/dashboard/admin/embeddings",
-    icon: Database,
   },
 ];
 
@@ -130,7 +88,7 @@ interface AppSidebarProps {
 
 export function AppSidebar({ isCollapsed, onToggle, userEmail }: AppSidebarProps) {
   const pathname = usePathname();
-  const isOwner = userEmail === OWNER_EMAIL;
+  const isOwner = isOwnerEmail(userEmail);
 
   return (
     <>
@@ -282,7 +240,7 @@ interface FloatingSidebarProps {
 
 export function FloatingSidebar({ onOpenSidebar, userEmail }: FloatingSidebarProps) {
   const pathname = usePathname();
-  const isOwner = userEmail === OWNER_EMAIL;
+  const isOwner = isOwnerEmail(userEmail);
 
   const isActive = (href: string) => {
     if (href === "/dashboard") {
@@ -391,7 +349,7 @@ interface MobileSidebarContentProps {
 
 export function MobileSidebarContent({ onNavigate, userEmail }: MobileSidebarContentProps) {
   const pathname = usePathname();
-  const isOwner = userEmail === OWNER_EMAIL;
+  const isOwner = isOwnerEmail(userEmail);
 
   return (
     <nav className="flex flex-col gap-1 pt-4">

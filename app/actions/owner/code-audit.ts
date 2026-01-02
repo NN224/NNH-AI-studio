@@ -5,8 +5,9 @@ import { createSafeAction } from "@/lib/safe-action";
 import { exec } from "child_process";
 import { promisify } from "util";
 
+import { isOwnerEmail } from "@/lib/config/owner";
+
 const execAsync = promisify(exec);
-const OWNER_EMAIL = "admin@nnh.ae";
 const PROJECT_ROOT = process.cwd();
 
 // ============================================================================
@@ -316,7 +317,7 @@ export const checkCodeQualityAction = createSafeAction(
     const { user } = ctx;
 
     // Owner-only check
-    if (user.email !== OWNER_EMAIL) {
+    if (!isOwnerEmail(user.email)) {
       throw new Error("Unauthorized: Owner access required");
     }
 

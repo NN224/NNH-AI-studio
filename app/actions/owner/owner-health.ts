@@ -16,9 +16,9 @@ import { generateText } from "ai";
 import { google, anthropic } from "@/lib/ai/config";
 import { count, isNull, notInArray, sql, eq, and, lt, isNotNull } from "drizzle-orm";
 import { inngest } from "@/lib/inngest/client";
+import { isOwnerEmail } from "@/lib/config/owner";
 
 const execAsync = promisify(exec);
-const OWNER_EMAIL = "admin@nnh.ae";
 
 // ============================================================================
 // SHARED TYPES
@@ -276,7 +276,7 @@ export const runSystemHealthAction = createSafeAction(
   runSystemHealthSchema,
   async (input, ctx): Promise<SystemHealthResult> => {
     const { user } = ctx;
-    if (user.email !== OWNER_EMAIL) throw new Error("Unauthorized: Owner access required");
+    if (!isOwnerEmail(user.email)) throw new Error("Unauthorized: Owner access required");
 
     const checks: HealthCheck[] = [];
 
@@ -314,7 +314,7 @@ export const runQuickHealthAction = createSafeAction(
   z.object({}),
   async (_input, ctx): Promise<SystemHealthResult> => {
     const { user } = ctx;
-    if (user.email !== OWNER_EMAIL) throw new Error("Unauthorized: Owner access required");
+    if (!isOwnerEmail(user.email)) throw new Error("Unauthorized: Owner access required");
 
     const checks = await Promise.all([checkEnvVars(), checkDatabaseConnection(), checkRedisConnection()]);
     const passed = checks.filter((c) => c.status === "pass").length;
@@ -471,7 +471,7 @@ export const checkIntegrationsAction = createSafeAction(
   z.object({}),
   async (_input, ctx): Promise<IntegrationsResult> => {
     const { db, user } = ctx;
-    if (user.email !== OWNER_EMAIL) throw new Error("Unauthorized: Owner access required");
+    if (!isOwnerEmail(user.email)) throw new Error("Unauthorized: Owner access required");
 
     const integrations = await Promise.all([
       checkDatabaseIntegration(db),
@@ -537,7 +537,7 @@ export const checkDataIntegrityAction = createSafeAction(
   z.object({}),
   async (_input, ctx): Promise<DataIntegrityResult> => {
     const { db, user } = ctx;
-    if (user.email !== OWNER_EMAIL) throw new Error("Unauthorized: Owner access required");
+    if (!isOwnerEmail(user.email)) throw new Error("Unauthorized: Owner access required");
 
     const issues: DataIntegrityIssue[] = [];
 
@@ -663,7 +663,7 @@ export const fixDataIntegrityAction = createSafeAction(
   fixDataIntegritySchema,
   async (input, ctx): Promise<{ success: boolean; message: string; affected: number }> => {
     const { db, user } = ctx;
-    if (user.email !== OWNER_EMAIL) throw new Error("Unauthorized: Owner access required");
+    if (!isOwnerEmail(user.email)) throw new Error("Unauthorized: Owner access required");
 
     const { action } = input;
 
@@ -755,7 +755,7 @@ export const checkSystemHealthAction = createSafeAction(
   z.object({}),
   async (_input, ctx): Promise<SimpleSystemHealthResult> => {
     const { db, user } = ctx;
-    if (user.email !== OWNER_EMAIL) throw new Error("Unauthorized: Owner access required");
+    if (!isOwnerEmail(user.email)) throw new Error("Unauthorized: Owner access required");
 
     let dbConnected = false;
     let dbLatency = 0;

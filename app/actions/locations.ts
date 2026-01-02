@@ -782,7 +782,7 @@ export const syncLocationToGoogle = createSafeAction(
 // Admin Actions (Owner Only)
 // ============================================================================
 
-const OWNER_EMAIL = "admin@nnh.ae";
+import { isOwnerEmail } from "@/lib/config/owner";
 
 /**
  * Get ALL locations across ALL accounts (Owner/Admin only)
@@ -796,7 +796,7 @@ export const getAllLocationsForAdminAction = createSafeAction(
     const { db, user } = ctx;
 
     // Owner-only check
-    if (user.email !== OWNER_EMAIL) {
+    if (!isOwnerEmail(user.email)) {
       throw new Error("Unauthorized: Owner access required");
     }
 

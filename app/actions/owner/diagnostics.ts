@@ -6,8 +6,7 @@ import { googleAccounts, locations, reviews, profiles, businessDna, knowledgeBas
 import { count, eq, sql, gte, and, lt, isNotNull, isNull } from "drizzle-orm";
 import { generateText, embed } from "ai";
 import { google, anthropic } from "@/lib/ai/config";
-
-const OWNER_EMAIL = "admin@nnh.ae";
+import { isOwnerEmail } from "@/lib/config/owner";
 
 // ============================================================================
 // Types
@@ -48,7 +47,7 @@ export const runGoogleDiagnosticsAction = createSafeAction(
   async (_input, ctx): Promise<DiagnosticSuiteResult> => {
     const { db, user } = ctx;
 
-    if (user.email !== OWNER_EMAIL) {
+    if (!isOwnerEmail(user.email)) {
       throw new Error("Unauthorized: Owner access required");
     }
 
@@ -228,7 +227,7 @@ export const runAIDiagnosticsAction = createSafeAction(
   async (_input, ctx): Promise<DiagnosticSuiteResult> => {
     const { user } = ctx;
 
-    if (user.email !== OWNER_EMAIL) {
+    if (!isOwnerEmail(user.email)) {
       throw new Error("Unauthorized: Owner access required");
     }
 
@@ -469,7 +468,7 @@ export const runDatabaseDiagnosticsAction = createSafeAction(
   async (_input, ctx): Promise<DiagnosticSuiteResult> => {
     const { db, user } = ctx;
 
-    if (user.email !== OWNER_EMAIL) {
+    if (!isOwnerEmail(user.email)) {
       throw new Error("Unauthorized: Owner access required");
     }
 
@@ -761,7 +760,7 @@ export const runSyncDiagnosticsAction = createSafeAction(
   async (_input, ctx): Promise<DiagnosticSuiteResult> => {
     const { user } = ctx;
 
-    if (user.email !== OWNER_EMAIL) {
+    if (!isOwnerEmail(user.email)) {
       throw new Error("Unauthorized: Owner access required");
     }
 
@@ -965,7 +964,7 @@ export const runSecurityDiagnosticsAction = createSafeAction(
   async (_input, ctx): Promise<DiagnosticSuiteResult> => {
     const { db, user } = ctx;
 
-    if (user.email !== OWNER_EMAIL) {
+    if (!isOwnerEmail(user.email)) {
       throw new Error("Unauthorized: Owner access required");
     }
 
@@ -1232,7 +1231,7 @@ export const runSyncPerformanceDiagnosticsAction = createSafeAction(
   async (_input, ctx): Promise<DiagnosticSuiteResult> => {
     const { db, user } = ctx;
 
-    if (user.email !== OWNER_EMAIL) {
+    if (!isOwnerEmail(user.email)) {
       throw new Error("Unauthorized: Owner access required");
     }
 
@@ -1551,7 +1550,7 @@ export const runEnhancedDiagnosticsAction = createSafeAction(
   async (_input, ctx): Promise<DiagnosticSuiteResult> => {
     const { db, user } = ctx;
 
-    if (user.email !== OWNER_EMAIL) {
+    if (!isOwnerEmail(user.email)) {
       throw new Error("Unauthorized: Owner access required");
     }
 

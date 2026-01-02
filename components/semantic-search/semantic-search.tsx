@@ -26,17 +26,17 @@ interface SemanticSearchResult {
 }
 
 interface EmbeddingStats {
-  reviews: {
+  reviews?: {
     total: number;
     withEmbeddings: number;
     withoutEmbeddings: number;
   };
-  knowledgeBase: {
+  knowledgeBase?: {
     total: number;
     withEmbeddings: number;
     withoutEmbeddings: number;
   };
-  cache: {
+  cache?: {
     total: number;
     expired: number;
     active: number;
@@ -242,15 +242,15 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
                   Reviews
                 </h4>
                 <div className="space-y-1 text-sm">
-                  <p>Total: {stats.reviews.total}</p>
+                  <p>Total: {stats.reviews?.total ?? 0}</p>
                   <p className="text-green-600">
-                    With embeddings: {stats.reviews.withEmbeddings}
+                    With embeddings: {stats.reviews?.withEmbeddings ?? 0}
                   </p>
                   <p className="text-orange-600">
-                    Without embeddings: {stats.reviews.withoutEmbeddings}
+                    Without embeddings: {stats.reviews?.withoutEmbeddings ?? 0}
                   </p>
                 </div>
-                {stats.reviews.withoutEmbeddings > 0 && (
+                {(stats.reviews?.withoutEmbeddings ?? 0) > 0 && (
                   <Button
                     size="sm"
                     variant="outline"
@@ -273,15 +273,15 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
                   Knowledge Base
                 </h4>
                 <div className="space-y-1 text-sm">
-                  <p>Total: {stats.knowledgeBase.total}</p>
+                  <p>Total: {stats.knowledgeBase?.total ?? 0}</p>
                   <p className="text-green-600">
-                    With embeddings: {stats.knowledgeBase.withEmbeddings}
+                    With embeddings: {stats.knowledgeBase?.withEmbeddings ?? 0}
                   </p>
                   <p className="text-orange-600">
-                    Without embeddings: {stats.knowledgeBase.withoutEmbeddings}
+                    Without embeddings: {stats.knowledgeBase?.withoutEmbeddings ?? 0}
                   </p>
                 </div>
-                {stats.knowledgeBase.withoutEmbeddings > 0 && (
+                {(stats.knowledgeBase?.withoutEmbeddings ?? 0) > 0 && (
                   <Button
                     size="sm"
                     variant="outline"
@@ -304,9 +304,9 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
                   Cache
                 </h4>
                 <div className="space-y-1 text-sm">
-                  <p>Total: {stats.cache.total}</p>
-                  <p className="text-green-600">Active: {stats.cache.active}</p>
-                  <p className="text-red-600">Expired: {stats.cache.expired}</p>
+                  <p>Total: {stats.cache?.total ?? 0}</p>
+                  <p className="text-green-600">Active: {stats.cache?.active ?? 0}</p>
+                  <p className="text-red-600">Expired: {stats.cache?.expired ?? 0}</p>
                 </div>
               </div>
             </div>
