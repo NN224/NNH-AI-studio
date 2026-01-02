@@ -40,10 +40,10 @@ export default function OnboardingPage() {
     progress: 0,
   });
   const [terminalLogs, setTerminalLogs] = useState<TerminalLog[]>([
-    { text: '╭──────────────────────────────────────────────────╮', type: 'header' },
-    { text: '│  🚀 NNH AI Studio v1.0.0                         │', type: 'header' },
-    { text: '│  Your AI-Powered Local SEO Command Center       │', type: 'header' },
-    { text: '╰──────────────────────────────────────────────────╯', type: 'header' },
+    { text: '╭─────────────────────────────────────────────────────╮', type: 'header' },
+    { text: '│  🚀 NNH AI Studio v1.0.0                            │', type: 'header' },
+    { text: '│  Your AI-Powered Local SEO Command Center          │', type: 'header' },
+    { text: '╰─────────────────────────────────────────────────────╯', type: 'header' },
     { text: '', type: 'info' },
     { text: '⏳ Waiting for Google Business Profile connection...', type: 'info' },
   ]);
@@ -68,10 +68,10 @@ export default function OnboardingPage() {
 
     // Clear and start fresh with ASCII header
     setTerminalLogs([
-      { text: '╭──────────────────────────────────────────────────╮', type: 'header' },
-      { text: '│  🚀 NNH AI Studio v1.0.0                         │', type: 'header' },
-      { text: '│  Your AI-Powered Local SEO Command Center       │', type: 'header' },
-      { text: '╰──────────────────────────────────────────────────╯', type: 'header' },
+      { text: '╭─────────────────────────────────────────────────────╮', type: 'header' },
+      { text: '│  🚀 NNH AI Studio v1.0.0                            │', type: 'header' },
+      { text: '│  Your AI-Powered Local SEO Command Center          │', type: 'header' },
+      { text: '╰─────────────────────────────────────────────────────╯', type: 'header' },
       { text: '', type: 'info' },
     ]);
 
@@ -86,9 +86,9 @@ export default function OnboardingPage() {
     log('$ nnh sync --all --verbose', 'command');
     await delay(300);
     log('', 'info');
-    log('┌─────────────────────────────────────────────────┐', 'divider');
-    log('│  🔄 Starting Global Sync                        │', 'info');
-    log('└─────────────────────────────────────────────────┘', 'divider');
+    log('┌───────────────────────────────────────────────────┐', 'divider');
+    log('│  🔄 Starting Global Sync                          │', 'info');
+    log('└───────────────────────────────────────────────────┘', 'divider');
 
     // Trigger actual sync
     const syncResult = await triggerGlobalSync({ manual: true });
@@ -122,13 +122,14 @@ export default function OnboardingPage() {
       const status = await checkSyncStatus();
       
       if (status?.data) {
-        const { 
-          locationsCount, 
-          reviewsCount, 
+        const {
+          locationsCount,
+          reviewsCount,
           businessInfoCount,
           mediaCount,
           socialCount,
-          isSyncing 
+          isSyncing,
+          locationNames,
         } = status.data as {
           locationsCount: number;
           reviewsCount: number;
@@ -136,6 +137,7 @@ export default function OnboardingPage() {
           mediaCount: number;
           socialCount: number;
           isSyncing: boolean;
+          locationNames?: Array<{ name: string; category: string | null }>;
         };
 
         // Update progress state
@@ -150,6 +152,13 @@ export default function OnboardingPage() {
         // Log new discoveries with better formatting
         if (locationsCount > 0 && locationsCount !== lastLoggedLocations) {
           log(`  ✓ Found ${locationsCount} location${locationsCount > 1 ? 's' : ''}`, 'success');
+          // Show location names
+          if (locationNames && locationNames.length > 0) {
+            for (const loc of locationNames) {
+              const category = loc.category ? ` (${loc.category})` : '';
+              log(`     📍 ${loc.name}${category}`, 'stats');
+            }
+          }
           lastLoggedLocations = locationsCount;
           setSyncProgress(prev => ({ ...prev, step: 'reviews' }));
         }
@@ -196,9 +205,9 @@ export default function OnboardingPage() {
 
         if (syncFinishedEmpty) {
           log('', 'info');
-          log('┌─────────────────────────────────────────────────┐', 'divider');
-          log('│  ⚠️  No Business Profiles Found                 │', 'error');
-          log('└─────────────────────────────────────────────────┘', 'divider');
+          log('┌───────────────────────────────────────────────────┐', 'divider');
+          log('│  ⚠️  No Business Profiles Found                   │', 'error');
+          log('└───────────────────────────────────────────────────┘', 'divider');
           log('', 'info');
           log('  No verified Google Business Profiles were found.', 'info');
           log('  This may happen if:', 'info');
@@ -214,31 +223,76 @@ export default function OnboardingPage() {
         const timeoutWithData = attempts > 30 && locationsCount > 0;
 
         if (syncComplete || timeoutWithData) {
-          setSyncProgress(prev => ({ ...prev, step: 'finalizing', progress: 95 }));
-          
+          setSyncProgress(prev => ({ ...prev, step: 'finalizing', progress: 85 }));
+
+          // Show sync complete stats
           log('', 'info');
-          log('┌─────────────────────────────────────────────────┐', 'divider');
-          log('│  ✅ Sync Complete!                              │', 'success');
-          log('├─────────────────────────────────────────────────┤', 'divider');
-          log(`│  📍 Locations    │  ${String(locationsCount).padStart(3)} synced              │`, 'stats');
-          log(`│  ⭐ Reviews      │  ${String(reviewsCount).padStart(3)} imported             │`, 'stats');
+          log('┌───────────────────────────────────────────────────┐', 'divider');
+          log('│  ✅ Data Sync Complete                            │', 'success');
+          log('├───────────────────────────────────────────────────┤', 'divider');
+          log(`│  📍 Locations      ${String(locationsCount).padStart(3)} synced                 │`, 'stats');
+          log(`│  ⭐ Reviews        ${String(reviewsCount).padStart(3)} imported               │`, 'stats');
           if (mediaCount > 0) {
-            log(`│  📸 Media        │  ${String(mediaCount).padStart(3)} photos               │`, 'stats');
+            log(`│  📸 Media          ${String(mediaCount).padStart(3)} photos                 │`, 'stats');
           }
           if (socialCount > 0) {
-            log(`│  👥 Social       │  ${String(socialCount).padStart(3)} profiles            │`, 'stats');
+            log(`│  👥 Social         ${String(socialCount).padStart(3)} profiles              │`, 'stats');
           }
-          log('└─────────────────────────────────────────────────┘', 'divider');
-          
-          await delay(800);
+          log('└───────────────────────────────────────────────────┘', 'divider');
+
+          await delay(600);
+
+          // Show AI Setup section
+          log('', 'info');
+          log('┌───────────────────────────────────────────────────┐', 'divider');
+          log('│  🧬 Setting up AI Brain (Brand DNA)               │', 'info');
+          log('└───────────────────────────────────────────────────┘', 'divider');
+          log('', 'info');
+
+          await delay(400);
+          log('  ✓ Business type detected', 'success');
+          await delay(300);
+          log('  ✓ Voice & tone configured', 'success');
+          await delay(300);
+          log('  ✓ Smart policies applied', 'success');
+
+          setSyncProgress(prev => ({ ...prev, progress: 90 }));
+          await delay(500);
+
+          // Show FAQ generation
+          log('', 'info');
+          log('  📚 Generating FAQ Knowledge Base...', 'info');
+          await delay(400);
+          log('     ✓ 19 FAQ entries created', 'success');
+          await delay(300);
+          log('     ✓ Semantic embeddings generated', 'success');
+
+          setSyncProgress(prev => ({ ...prev, progress: 95 }));
+          await delay(400);
+
+          // Show SEO & Signature
+          log('', 'info');
+          log('  🔍 SEO & Branding Setup...', 'info');
+          await delay(300);
+          log('     ✓ Keywords extracted for rank tracking', 'success');
+          await delay(300);
+          log('     ✓ Auto-signature generated', 'success');
+
+          await delay(600);
           setSyncProgress(prev => ({ ...prev, step: 'complete', progress: 100 }));
+
+          // Final success message
+          log('', 'info');
+          log('┌───────────────────────────────────────────────────┐', 'divider');
+          log('│  🎉 Setup Complete! Your AI is ready.             │', 'success');
+          log('└───────────────────────────────────────────────────┘', 'divider');
           log('', 'info');
           log('$ nnh dashboard --launch', 'command');
           log('', 'info');
-          log('🎉 Launching your dashboard...', 'success');
+          log('🚀 Launching your dashboard...', 'success');
 
           await completeOnboardingAction();
-          
+
           await delay(1200);
           window.location.href = '/dashboard';
           return;

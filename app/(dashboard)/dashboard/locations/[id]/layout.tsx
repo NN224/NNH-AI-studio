@@ -21,6 +21,7 @@ import {
   Sparkles,
   Tags,
 } from "lucide-react";
+import { GlobalSyncButton } from "@/components/layout/global-sync-button";
 import { cn } from "@/lib/utils";
 
 // ============================================================================
@@ -221,6 +222,11 @@ function LocationHeader({ location }: { location: LocationBasicInfo | null }) {
             )}
           </div>
         </div>
+      </div>
+
+      {/* Sync Button */}
+      <div className="ml-auto">
+        <GlobalSyncButton />
       </div>
     </div>
   );

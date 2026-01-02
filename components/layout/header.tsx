@@ -38,7 +38,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { MobileSidebarContent } from "./app-sidebar";
-import { GlobalSyncButton } from "./global-sync-button";
 import { createClient } from "@/lib/supabase/client";
 
 // Search Command Dialog
@@ -404,9 +403,6 @@ export function Header({ user, onSignOut, sidebarCollapsed, onSidebarToggle }: H
 
         {/* Actions & User Navigation */}
         <div className="flex items-center gap-1.5">
-          {/* Global Sync */}
-          <GlobalSyncButton />
-
           {/* Notifications */}
           <NotificationsDropdown />
 

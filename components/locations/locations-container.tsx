@@ -12,6 +12,7 @@ import {
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { GlobalSyncButton } from "@/components/layout/global-sync-button";
 import { LocationsSplitView } from "./locations-split-view";
 import { EmptyLocationsState } from "./empty-state";
 import { disconnectGoogleAction } from "@/app/actions/auth";
@@ -98,6 +99,8 @@ export function LocationsContainer({
               Manage your Google Business Profile locations
             </p>
           </div>
+          {/* Sync Button */}
+          <GlobalSyncButton />
         </motion.div>
 
         {/* Summary Stats Bar - Compact */}

@@ -308,6 +308,17 @@ export const checkSyncStatus = createSafeAction(
         sql`${locations.socialProfiles} IS NOT NULL AND ${locations.socialProfiles}::text != '{}'`
       ));
 
+    // 7. Get location names for terminal display
+    const locationNamesResult = await ctx.db
+      .select({
+        name: locations.locationName,
+        category: locations.primaryCategory,
+      })
+      .from(locations)
+      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+      .where(eq(googleAccounts.profileId, ctx.user.id))
+      .limit(5);
+
     return {
       locationsCount: Number(locationsCountResult[0]?.count || 0),
       reviewsCount: Number(reviewsCountResult[0]?.count || 0),
@@ -315,6 +326,10 @@ export const checkSyncStatus = createSafeAction(
       mediaCount: Number(mediaCountResult[0]?.count || 0),
       socialCount: Number(socialCountResult[0]?.count || 0),
       isSyncing: Number(syncingCountResult[0]?.count || 0) > 0,
+      locationNames: locationNamesResult.map(l => ({
+        name: l.name,
+        category: l.category,
+      })),
     };
   }
 );
