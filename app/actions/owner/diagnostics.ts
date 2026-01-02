@@ -55,195 +55,145 @@ export const runGoogleDiagnosticsAction = createSafeAction(
 
     const tests: DiagnosticTestResult[] = [];
 
-    // Test 1: Check OAuth Configuration
+    // Test 1: OAuth Environment Variables
     const oauthStart = performance.now();
     const clientId = process.env.GOOGLE_CLIENT_ID;
     const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+    const oauthConfigured = !!(clientId && clientSecret);
+
+    const missingOAuthVars: string[] = [];
+    if (!clientId) missingOAuthVars.push("GOOGLE_CLIENT_ID");
+    if (!clientSecret) missingOAuthVars.push("GOOGLE_CLIENT_SECRET");
 
     tests.push({
-      id: "oauth-config",
-      name: "OAuth Configuration",
-      status: clientId && clientSecret ? "pass" : "fail",
-      message: clientId && clientSecret
-        ? "Google OAuth credentials are configured"
-        : `Missing: ${!clientId ? "GOOGLE_CLIENT_ID " : ""}${!clientSecret ? "GOOGLE_CLIENT_SECRET" : ""}`,
+      id: "oauth-env-vars",
+      name: "OAuth Environment Variables",
+      status: oauthConfigured ? "pass" : "fail",
+      message: oauthConfigured
+        ? "GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set"
+        : `Missing: ${missingOAuthVars.join(", ")}`,
       latency: Math.round(performance.now() - oauthStart),
-      details: {
-        hasClientId: !!clientId,
-        hasClientSecret: !!clientSecret,
-      },
+      error: !oauthConfigured
+        ? `[Missing Google OAuth Configuration]\n` +
+          missingOAuthVars.map(v => `  Variable: ${v}\n  Fix: Add ${v}=your_value to .env.local`).join("\n") +
+          `\n  Get values from: https://console.cloud.google.com/apis/credentials`
+        : undefined,
     });
 
-    // Test 2: Check Connected Accounts
-    const accountsStart = performance.now();
+    // Test 2: Google OAuth Endpoint Reachable
+    const oauthEndpointStart = performance.now();
+    const oauthEndpointUrl = "https://accounts.google.com/.well-known/openid-configuration";
     try {
-      const [accountsResult] = await db
-        .select({ count: count() })
-        .from(googleAccounts);
-
-      const [connectedResult] = await db
-        .select({ count: count() })
-        .from(googleAccounts)
-        .where(eq(googleAccounts.status, "connected"));
-
-      const totalAccounts = accountsResult?.count ?? 0;
-      const connectedAccounts = connectedResult?.count ?? 0;
+      const response = await fetch(oauthEndpointUrl, {
+        signal: AbortSignal.timeout(5000),
+      });
+      const latency = Math.round(performance.now() - oauthEndpointStart);
 
       tests.push({
-        id: "connected-accounts",
-        name: "Connected Google Accounts",
-        status: connectedAccounts > 0 ? "pass" : totalAccounts > 0 ? "warning" : "fail",
-        message: connectedAccounts > 0
-          ? `${connectedAccounts} of ${totalAccounts} accounts connected`
-          : totalAccounts > 0
-            ? "No accounts are currently connected"
-            : "No Google accounts found in database",
-        latency: Math.round(performance.now() - accountsStart),
-        details: {
-          totalAccounts,
-          connectedAccounts,
-          disconnectedAccounts: totalAccounts - connectedAccounts,
-        },
+        id: "oauth-endpoint",
+        name: "Google OAuth Endpoint",
+        status: response.ok ? "pass" : "fail",
+        message: response.ok
+          ? `Google OAuth endpoint reachable (${latency}ms)`
+          : `Google OAuth endpoint returned ${response.status}`,
+        latency,
+        error: !response.ok
+          ? `[Google OAuth Endpoint Error]\n` +
+            `  URL: ${oauthEndpointUrl}\n` +
+            `  Status: HTTP ${response.status}\n` +
+            `  Fix: Check your internet connection or firewall settings`
+          : undefined,
       });
     } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : "Network error";
       tests.push({
-        id: "connected-accounts",
-        name: "Connected Google Accounts",
+        id: "oauth-endpoint",
+        name: "Google OAuth Endpoint",
         status: "fail",
-        message: "Failed to query accounts",
-        latency: Math.round(performance.now() - accountsStart),
-        error: error instanceof Error ? error.message : "Unknown error",
+        message: "Cannot reach Google OAuth endpoint",
+        latency: Math.round(performance.now() - oauthEndpointStart),
+        error: `[Google OAuth Endpoint Unreachable]\n` +
+          `  URL: ${oauthEndpointUrl}\n` +
+          `  Error: ${errorMsg}\n` +
+          `  Possible causes:\n` +
+          `    - No internet connection\n` +
+          `    - Firewall blocking Google\n` +
+          `  Fix: Check network connectivity`,
       });
     }
 
-    // Test 3: Check Token Validity
-    const tokenStart = performance.now();
+    // Test 3: Google Business Profile API Endpoint
+    const gbpStart = performance.now();
+    const gbpApiUrl = "https://mybusinessbusinessinformation.googleapis.com/$discovery/rest?version=v1";
     try {
-      const accounts = await db
-        .select({
-          id: googleAccounts.id,
-          email: googleAccounts.googleEmail,
-          tokenExpiresAt: googleAccounts.tokenExpiresAt,
-          status: googleAccounts.status,
-        })
-        .from(googleAccounts)
-        .where(eq(googleAccounts.status, "connected"))
-        .limit(5);
-
-      const now = new Date();
-      const validTokens = accounts.filter(
-        (a) => a.tokenExpiresAt && new Date(a.tokenExpiresAt) > now
-      );
-      const expiredTokens = accounts.filter(
-        (a) => a.tokenExpiresAt && new Date(a.tokenExpiresAt) <= now
-      );
+      // Just check if the API endpoint is reachable (will return 401 without auth, but that's ok)
+      const response = await fetch(gbpApiUrl, {
+        signal: AbortSignal.timeout(5000),
+      });
+      const latency = Math.round(performance.now() - gbpStart);
 
       tests.push({
-        id: "token-validity",
-        name: "OAuth Token Validity",
-        status: expiredTokens.length === 0 ? "pass" : validTokens.length > 0 ? "warning" : "fail",
-        message: expiredTokens.length === 0
-          ? `All ${validTokens.length} tokens are valid`
-          : `${expiredTokens.length} expired, ${validTokens.length} valid`,
-        latency: Math.round(performance.now() - tokenStart),
-        details: {
-          validTokens: validTokens.length,
-          expiredTokens: expiredTokens.length,
-          expiredEmails: expiredTokens.map(a => a.email),
-        },
+        id: "gbp-api-endpoint",
+        name: "GBP API Endpoint",
+        status: response.ok ? "pass" : "warning",
+        message: response.ok
+          ? `Google Business Profile API reachable (${latency}ms)`
+          : `GBP API returned ${response.status} (may need auth)`,
+        latency,
       });
     } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : "Network error";
       tests.push({
-        id: "token-validity",
-        name: "OAuth Token Validity",
+        id: "gbp-api-endpoint",
+        name: "GBP API Endpoint",
         status: "fail",
-        message: "Failed to check token validity",
-        latency: Math.round(performance.now() - tokenStart),
-        error: error instanceof Error ? error.message : "Unknown error",
+        message: "Cannot reach Google Business Profile API",
+        latency: Math.round(performance.now() - gbpStart),
+        error: `[Google Business Profile API Unreachable]\n` +
+          `  URL: ${gbpApiUrl}\n` +
+          `  Error: ${errorMsg}\n` +
+          `  Possible causes:\n` +
+          `    - No internet connection\n` +
+          `    - API endpoint changed\n` +
+          `  Fix: Check https://developers.google.com/my-business for API updates`,
       });
     }
 
-    // Test 4: Check Synced Locations
-    const locationsStart = performance.now();
+    // Test 4: Database Tables Accessible
+    const dbStart = performance.now();
     try {
-      const [locationsResult] = await db
-        .select({ count: count() })
-        .from(locations);
-
-      const [recentSync] = await db
-        .select({ lastSyncAt: locations.lastSyncAt })
-        .from(locations)
-        .orderBy(desc(locations.lastSyncAt))
-        .limit(1);
-
-      const totalLocations = locationsResult?.count ?? 0;
-      const lastSync = recentSync?.lastSyncAt;
-      const hoursSinceSync = lastSync
-        ? Math.round((Date.now() - new Date(lastSync).getTime()) / (1000 * 60 * 60))
-        : null;
+      const [accountCount] = await db.select({ count: count() }).from(googleAccounts);
+      const [locationCount] = await db.select({ count: count() }).from(locations);
+      const [reviewCount] = await db.select({ count: count() }).from(reviews);
+      const latency = Math.round(performance.now() - dbStart);
 
       tests.push({
-        id: "synced-locations",
-        name: "Synced Locations",
-        status: totalLocations > 0 ? (hoursSinceSync && hoursSinceSync < 24 ? "pass" : "warning") : "fail",
-        message: totalLocations > 0
-          ? `${totalLocations} locations synced${hoursSinceSync !== null ? `, last sync ${hoursSinceSync}h ago` : ""}`
-          : "No locations synced from Google Business Profile",
-        latency: Math.round(performance.now() - locationsStart),
+        id: "db-tables",
+        name: "Google Data Tables",
+        status: "pass",
+        message: `Tables accessible (${latency}ms)`,
+        latency,
         details: {
-          totalLocations,
-          lastSyncAt: lastSync?.toISOString(),
-          hoursSinceSync,
+          googleAccounts: accountCount?.count ?? 0,
+          locations: locationCount?.count ?? 0,
+          reviews: reviewCount?.count ?? 0,
         },
       });
     } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : "Database error";
       tests.push({
-        id: "synced-locations",
-        name: "Synced Locations",
+        id: "db-tables",
+        name: "Google Data Tables",
         status: "fail",
-        message: "Failed to query locations",
-        latency: Math.round(performance.now() - locationsStart),
-        error: error instanceof Error ? error.message : "Unknown error",
-      });
-    }
-
-    // Test 5: Check Reviews Sync
-    const reviewsStart = performance.now();
-    try {
-      const [reviewsResult] = await db
-        .select({ count: count() })
-        .from(reviews);
-
-      const [recentReview] = await db
-        .select({ createdAt: reviews.createdAt })
-        .from(reviews)
-        .orderBy(desc(reviews.createdAt))
-        .limit(1);
-
-      const totalReviews = reviewsResult?.count ?? 0;
-      const latestReview = recentReview?.createdAt;
-
-      tests.push({
-        id: "synced-reviews",
-        name: "Synced Reviews",
-        status: totalReviews > 0 ? "pass" : "warning",
-        message: totalReviews > 0
-          ? `${totalReviews} reviews synced`
-          : "No reviews synced yet",
-        latency: Math.round(performance.now() - reviewsStart),
-        details: {
-          totalReviews,
-          latestReviewAt: latestReview?.toISOString(),
-        },
-      });
-    } catch (error) {
-      tests.push({
-        id: "synced-reviews",
-        name: "Synced Reviews",
-        status: "fail",
-        message: "Failed to query reviews",
-        latency: Math.round(performance.now() - reviewsStart),
-        error: error instanceof Error ? error.message : "Unknown error",
+        message: "Failed to query Google-related tables",
+        latency: Math.round(performance.now() - dbStart),
+        error: `[Database Query Error]\n` +
+          `  Tables: google_accounts, locations, reviews\n` +
+          `  Error: ${errorMsg}\n` +
+          `  Possible causes:\n` +
+          `    - Database connection failed\n` +
+          `    - Tables don't exist (run migrations)\n` +
+          `  Fix: Run 'npx drizzle-kit push' to sync schema`,
       });
     }
 
@@ -256,7 +206,7 @@ export const runGoogleDiagnosticsAction = createSafeAction(
       skipped: tests.filter((t) => t.status === "skipped").length,
     };
 
-    const score = Math.round((summary.passed / summary.total) * 100);
+    const score = Math.round((summary.passed / (summary.total - summary.skipped || 1)) * 100);
 
     return {
       category: "google",
@@ -297,6 +247,12 @@ export const runAIDiagnosticsAction = createSafeAction(
         ? "GOOGLE_GENERATIVE_AI_API_KEY is configured"
         : "Missing GOOGLE_GENERATIVE_AI_API_KEY",
       latency: Math.round(performance.now() - geminiKeyStart),
+      error: !geminiKey
+        ? `[Missing Gemini API Key]\n` +
+          `  Variable: GOOGLE_GENERATIVE_AI_API_KEY\n` +
+          `  Fix: Add GOOGLE_GENERATIVE_AI_API_KEY=your_api_key to .env.local\n` +
+          `  Get key from: https://aistudio.google.com/apikey`
+        : undefined,
     });
 
     // Test 2: Gemini Text Generation
@@ -324,13 +280,21 @@ export const runAIDiagnosticsAction = createSafeAction(
           },
         });
       } catch (error) {
+        const errorMsg = error instanceof Error ? error.message : "Unknown error";
         tests.push({
           id: "gemini-text-generation",
           name: "Gemini Text Generation",
           status: "fail",
           message: "Failed to generate text with Gemini",
           latency: Math.round(performance.now() - geminiGenStart),
-          error: error instanceof Error ? error.message : "Unknown error",
+          error: `[Gemini Text Generation Failed]\n` +
+            `  Model: gemini-2.0-flash\n` +
+            `  Error: ${errorMsg}\n` +
+            `  Possible causes:\n` +
+            `    - Invalid or expired API key\n` +
+            `    - API quota exceeded\n` +
+            `    - Model name changed\n` +
+            `  Fix: Check API key at https://aistudio.google.com/apikey`,
         });
       }
     } else {
@@ -366,15 +330,28 @@ export const runAIDiagnosticsAction = createSafeAction(
             model: "text-embedding-004",
             dimensions: result.embedding?.length,
           },
+          error: !hasEmbedding
+            ? `[Gemini Embeddings Failed]\n` +
+              `  Model: text-embedding-004\n` +
+              `  Error: Empty embedding returned\n` +
+              `  Fix: Check if embedding model is available`
+            : undefined,
         });
       } catch (error) {
+        const errorMsg = error instanceof Error ? error.message : "Unknown error";
         tests.push({
           id: "gemini-embeddings",
           name: "Gemini Embeddings",
           status: "fail",
           message: "Failed to generate embeddings",
           latency: Math.round(performance.now() - embeddingsStart),
-          error: error instanceof Error ? error.message : "Unknown error",
+          error: `[Gemini Embeddings Failed]\n` +
+            `  Model: text-embedding-004\n` +
+            `  Error: ${errorMsg}\n` +
+            `  Possible causes:\n` +
+            `    - Invalid API key\n` +
+            `    - Embedding model not available\n` +
+            `  Fix: Check https://ai.google.dev/gemini-api/docs/embeddings`,
         });
       }
     } else {
@@ -399,6 +376,12 @@ export const runAIDiagnosticsAction = createSafeAction(
         ? "ANTHROPIC_API_KEY is configured"
         : "Missing ANTHROPIC_API_KEY",
       latency: Math.round(performance.now() - anthropicKeyStart),
+      error: !anthropicKey
+        ? `[Missing Anthropic API Key]\n` +
+          `  Variable: ANTHROPIC_API_KEY\n` +
+          `  Fix: Add ANTHROPIC_API_KEY=your_api_key to .env.local\n` +
+          `  Get key from: https://console.anthropic.com/settings/keys`
+        : undefined,
     });
 
     // Test 5: Claude Text Generation
@@ -426,13 +409,21 @@ export const runAIDiagnosticsAction = createSafeAction(
           },
         });
       } catch (error) {
+        const errorMsg = error instanceof Error ? error.message : "Unknown error";
         tests.push({
           id: "claude-text-generation",
           name: "Claude Text Generation",
           status: "fail",
           message: "Failed to generate text with Claude",
           latency: Math.round(performance.now() - claudeGenStart),
-          error: error instanceof Error ? error.message : "Unknown error",
+          error: `[Claude Text Generation Failed]\n` +
+            `  Model: claude-haiku-4-5-20251001\n` +
+            `  Error: ${errorMsg}\n` +
+            `  Possible causes:\n` +
+            `    - Invalid or expired API key\n` +
+            `    - API quota exceeded\n` +
+            `    - Model name changed\n` +
+            `  Fix: Check API key at https://console.anthropic.com`,
         });
       }
     } else {
@@ -500,15 +491,30 @@ export const runDatabaseDiagnosticsAction = createSafeAction(
         details: {
           serverTime: (result as unknown as { rows: { server_time: string }[] }).rows?.[0]?.server_time,
         },
+        error: latency >= 500
+          ? `[PostgreSQL Slow Connection]\n` +
+            `  Latency: ${latency}ms (should be < 500ms)\n` +
+            `  Possible causes:\n` +
+            `    - Database server overloaded\n` +
+            `    - Network latency issues\n` +
+            `  Fix: Check Supabase dashboard for performance`
+          : undefined,
       });
     } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : "Unknown error";
       tests.push({
         id: "postgres-connection",
         name: "PostgreSQL Connection",
         status: "fail",
         message: "Failed to connect to PostgreSQL",
         latency: Math.round(performance.now() - pgConnStart),
-        error: error instanceof Error ? error.message : "Unknown error",
+        error: `[PostgreSQL Connection Failed]\n` +
+          `  Error: ${errorMsg}\n` +
+          `  Possible causes:\n` +
+          `    - DATABASE_URL is incorrect\n` +
+          `    - Database server is down\n` +
+          `    - Network/firewall blocking\n` +
+          `  Fix: Check DATABASE_URL in .env.local and Supabase dashboard`,
       });
     }
 
@@ -531,15 +537,29 @@ export const runDatabaseDiagnosticsAction = createSafeAction(
           locations: locationCount?.count ?? 0,
           reviews: reviewCount?.count ?? 0,
         },
+        error: latency >= 1000
+          ? `[PostgreSQL Slow Queries]\n` +
+            `  Latency: ${latency}ms (should be < 1000ms)\n` +
+            `  Possible causes:\n` +
+            `    - Missing database indexes\n` +
+            `    - Large tables without optimization\n` +
+            `  Fix: Check query performance in Supabase dashboard`
+          : undefined,
       });
     } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : "Unknown error";
       tests.push({
         id: "postgres-query-performance",
         name: "PostgreSQL Query Performance",
         status: "fail",
         message: "Query performance test failed",
         latency: Math.round(performance.now() - pgQueryStart),
-        error: error instanceof Error ? error.message : "Unknown error",
+        error: `[PostgreSQL Query Failed]\n` +
+          `  Error: ${errorMsg}\n` +
+          `  Possible causes:\n` +
+          `    - Tables don't exist\n` +
+          `    - Connection dropped\n` +
+          `  Fix: Run 'npx drizzle-kit push' to sync schema`,
       });
     }
 
@@ -548,14 +568,23 @@ export const runDatabaseDiagnosticsAction = createSafeAction(
     const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
     const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
 
+    const missingRedisVars: string[] = [];
+    if (!redisUrl) missingRedisVars.push("UPSTASH_REDIS_REST_URL");
+    if (!redisToken) missingRedisVars.push("UPSTASH_REDIS_REST_TOKEN");
+
     tests.push({
       id: "redis-config",
       name: "Redis Configuration",
       status: redisUrl && redisToken ? "pass" : "fail",
       message: redisUrl && redisToken
         ? "Upstash Redis credentials configured"
-        : `Missing: ${!redisUrl ? "UPSTASH_REDIS_REST_URL " : ""}${!redisToken ? "UPSTASH_REDIS_REST_TOKEN" : ""}`,
+        : `Missing: ${missingRedisVars.join(", ")}`,
       latency: Math.round(performance.now() - redisConfigStart),
+      error: missingRedisVars.length > 0
+        ? `[Missing Redis Configuration]\n` +
+          missingRedisVars.map(v => `  Variable: ${v}\n  Fix: Add ${v}=your_value to .env.local`).join("\n") +
+          `\n  Get values from: https://console.upstash.com → Your Database → REST API`
+        : undefined,
     });
 
     // Test 4: Redis Connection (PING)
@@ -579,15 +608,38 @@ export const runDatabaseDiagnosticsAction = createSafeAction(
             : `Failed with status ${response.status}`,
           latency,
           details: { response: data },
+          error: !response.ok
+            ? `[Redis PING Failed]\n` +
+              `  URL: ${redisUrl}/ping\n` +
+              `  Status: HTTP ${response.status}\n` +
+              `  Possible causes:\n` +
+              `    - Invalid UPSTASH_REDIS_REST_TOKEN\n` +
+              `    - Redis database disabled\n` +
+              `  Fix: Check https://console.upstash.com`
+            : latency >= 200
+              ? `[Redis Slow Response]\n` +
+                `  Latency: ${latency}ms (should be < 200ms)\n` +
+                `  Possible causes:\n` +
+                `    - High Redis load\n` +
+                `    - Network latency\n` +
+                `  Fix: Check Upstash dashboard for usage`
+              : undefined,
         });
       } catch (error) {
+        const errorMsg = error instanceof Error ? error.message : "Unknown error";
         tests.push({
           id: "redis-ping",
           name: "Redis PING",
           status: "fail",
           message: "Failed to ping Redis",
           latency: Math.round(performance.now() - redisPingStart),
-          error: error instanceof Error ? error.message : "Unknown error",
+          error: `[Redis PING Failed]\n` +
+            `  URL: ${redisUrl}/ping\n` +
+            `  Error: ${errorMsg}\n` +
+            `  Possible causes:\n` +
+            `    - Invalid Redis URL\n` +
+            `    - Network issue\n` +
+            `  Fix: Check UPSTASH_REDIS_REST_URL format`,
         });
       }
     } else {
@@ -640,15 +692,30 @@ export const runDatabaseDiagnosticsAction = createSafeAction(
             setValue: testValue,
             getValue: getData.result,
           },
+          error: !valueMatches
+            ? `[Redis SET/GET Mismatch]\n` +
+              `  Set value: ${testValue}\n` +
+              `  Got value: ${getData.result}\n` +
+              `  Possible causes:\n` +
+              `    - Redis data corruption\n` +
+              `    - Encoding issue\n` +
+              `  Fix: Check Redis data in Upstash dashboard`
+            : undefined,
         });
       } catch (error) {
+        const errorMsg = error instanceof Error ? error.message : "Unknown error";
         tests.push({
           id: "redis-set-get",
           name: "Redis SET/GET",
           status: "fail",
           message: "SET/GET test failed",
           latency: Math.round(performance.now() - redisSetGetStart),
-          error: error instanceof Error ? error.message : "Unknown error",
+          error: `[Redis SET/GET Failed]\n` +
+            `  Error: ${errorMsg}\n` +
+            `  Possible causes:\n` +
+            `    - Redis connection dropped\n` +
+            `    - Invalid credentials\n` +
+            `  Fix: Check https://console.upstash.com`,
         });
       }
     } else {
@@ -706,20 +773,30 @@ export const runSyncDiagnosticsAction = createSafeAction(
     const signingKey = process.env.INNGEST_SIGNING_KEY;
     const eventKey = process.env.INNGEST_EVENT_KEY;
 
+    const missingInngestVars: string[] = [];
+    if (!signingKey) missingInngestVars.push("INNGEST_SIGNING_KEY");
+    if (!eventKey) missingInngestVars.push("INNGEST_EVENT_KEY");
+
     tests.push({
       id: "inngest-config",
       name: "Inngest Configuration",
       status: signingKey && eventKey ? "pass" : "fail",
       message: signingKey && eventKey
         ? "Inngest keys are configured"
-        : `Missing: ${!signingKey ? "INNGEST_SIGNING_KEY " : ""}${!eventKey ? "INNGEST_EVENT_KEY" : ""}`,
+        : `Missing: ${missingInngestVars.join(", ")}`,
       latency: Math.round(performance.now() - inngestConfigStart),
+      error: missingInngestVars.length > 0
+        ? `[Missing Inngest Configuration]\n` +
+          missingInngestVars.map(v => `  Variable: ${v}\n  Fix: Add ${v}=your_value to .env.local`).join("\n") +
+          `\n  Get values from: https://app.inngest.com → Your App → Manage → Keys`
+        : undefined,
     });
 
     // Test 2: Inngest Health Check
     const inngestHealthStart = performance.now();
+    const inngestHealthUrl = "https://api.inngest.com/health";
     try {
-      const response = await fetch("https://api.inngest.com/health", {
+      const response = await fetch(inngestHealthUrl, {
         signal: AbortSignal.timeout(5000),
       });
 
@@ -733,15 +810,27 @@ export const runSyncDiagnosticsAction = createSafeAction(
           ? `Inngest API is healthy (${latency}ms)`
           : `Inngest API returned ${response.status}`,
         latency,
+        error: !response.ok
+          ? `[Inngest API Issue]\n` +
+            `  URL: ${inngestHealthUrl}\n` +
+            `  Status: HTTP ${response.status}\n` +
+            `  Note: This may be temporary\n` +
+            `  Check: https://status.inngest.com`
+          : undefined,
       });
     } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : "Unknown error";
       tests.push({
         id: "inngest-health",
         name: "Inngest API Health",
         status: "warning",
         message: "Could not reach Inngest API (may be normal in dev)",
         latency: Math.round(performance.now() - inngestHealthStart),
-        error: error instanceof Error ? error.message : "Unknown error",
+        error: `[Inngest API Unreachable]\n` +
+          `  URL: ${inngestHealthUrl}\n` +
+          `  Error: ${errorMsg}\n` +
+          `  Note: In dev mode, this is normal if using local dev server\n` +
+          `  Check: https://status.inngest.com`,
       });
     }
 
@@ -765,61 +854,22 @@ export const runSyncDiagnosticsAction = createSafeAction(
           "app/sync.location_media",
         ],
       },
+      error: !(signingKey && eventKey)
+        ? `[Inngest Client Not Ready]\n` +
+          `  Missing keys - events cannot be sent\n` +
+          `  Fix: Configure INNGEST_SIGNING_KEY and INNGEST_EVENT_KEY in .env.local`
+        : undefined,
     });
 
-    // Test 4: Check Recent Sync Activity
-    const syncActivityStart = performance.now();
-    try {
-      const recentLocations = await db
-        .select({
-          id: locations.id,
-          name: locations.locationName,
-          lastSyncAt: locations.lastSyncAt,
-        })
-        .from(locations)
-        .orderBy(desc(locations.lastSyncAt))
-        .limit(5);
-
-      const now = Date.now();
-      const recentlySynced = recentLocations.filter(
-        (l) => l.lastSyncAt && now - new Date(l.lastSyncAt).getTime() < 24 * 60 * 60 * 1000
-      );
-
-      tests.push({
-        id: "recent-sync-activity",
-        name: "Recent Sync Activity",
-        status: recentlySynced.length > 0 ? "pass" : recentLocations.length > 0 ? "warning" : "fail",
-        message: recentlySynced.length > 0
-          ? `${recentlySynced.length} locations synced in last 24h`
-          : recentLocations.length > 0
-            ? "No locations synced in last 24h"
-            : "No sync activity found",
-        latency: Math.round(performance.now() - syncActivityStart),
-        details: {
-          totalChecked: recentLocations.length,
-          recentlySynced: recentlySynced.length,
-          lastSync: recentLocations[0]?.lastSyncAt?.toISOString(),
-        },
-      });
-    } catch (error) {
-      tests.push({
-        id: "recent-sync-activity",
-        name: "Recent Sync Activity",
-        status: "fail",
-        message: "Failed to check sync activity",
-        latency: Math.round(performance.now() - syncActivityStart),
-        error: error instanceof Error ? error.message : "Unknown error",
-      });
-    }
-
-    // Test 5: Supabase Storage
+    // Test 4: Supabase Storage
     const storageStart = performance.now();
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
     if (supabaseUrl && supabaseKey) {
+      const storageUrl = `${supabaseUrl}/storage/v1/bucket`;
       try {
-        const response = await fetch(`${supabaseUrl}/storage/v1/bucket`, {
+        const response = await fetch(storageUrl, {
           headers: {
             apikey: supabaseKey,
             Authorization: `Bearer ${supabaseKey}`,
@@ -837,24 +887,48 @@ export const runSyncDiagnosticsAction = createSafeAction(
             ? `Storage API accessible (${latency}ms)`
             : `Storage API returned ${response.status}`,
           latency,
+          error: !response.ok
+            ? `[Supabase Storage Issue]\n` +
+              `  URL: ${storageUrl}\n` +
+              `  Status: HTTP ${response.status}\n` +
+              `  Possible causes:\n` +
+              `    - Invalid SUPABASE_SERVICE_ROLE_KEY\n` +
+              `    - Storage not enabled in project\n` +
+              `  Fix: Check https://supabase.com/dashboard → Storage`
+            : undefined,
         });
       } catch (error) {
+        const errorMsg = error instanceof Error ? error.message : "Unknown error";
         tests.push({
           id: "supabase-storage",
           name: "Supabase Storage",
           status: "fail",
           message: "Failed to access Supabase Storage",
           latency: Math.round(performance.now() - storageStart),
-          error: error instanceof Error ? error.message : "Unknown error",
+          error: `[Supabase Storage Failed]\n` +
+            `  URL: ${supabaseUrl}/storage/v1/bucket\n` +
+            `  Error: ${errorMsg}\n` +
+            `  Possible causes:\n` +
+            `    - Invalid Supabase URL\n` +
+            `    - Network issue\n` +
+            `  Fix: Check NEXT_PUBLIC_SUPABASE_URL in .env.local`,
         });
       }
     } else {
+      const missingSupabaseVars: string[] = [];
+      if (!supabaseUrl) missingSupabaseVars.push("NEXT_PUBLIC_SUPABASE_URL");
+      if (!supabaseKey) missingSupabaseVars.push("SUPABASE_SERVICE_ROLE_KEY");
+
       tests.push({
         id: "supabase-storage",
         name: "Supabase Storage",
         status: "skipped",
         message: "Skipped: Supabase not configured",
         latency: 0,
+        error: `[Missing Supabase Configuration]\n` +
+          missingSupabaseVars.map(v => `  Variable: ${v}`).join("\n") +
+          `\n  Fix: Add these variables to .env.local\n` +
+          `  Get values from: https://supabase.com/dashboard → Project Settings → API`,
       });
     }
 

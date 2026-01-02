@@ -14,6 +14,7 @@ import {
   AlertCircle,
   CheckCircle,
   Clock,
+  Copy,
   Globe,
   Loader2,
   PlayCircle,
@@ -22,6 +23,31 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+
+// Copy error to clipboard for AI
+const copyError = async (test: DiagnosticTestResult) => {
+  const errorText = test.error || test.message;
+  await navigator.clipboard.writeText(
+    `## ${test.name} - FAILED\n\n${errorText}`
+  );
+  toast.success("Error copied! Paste to AI to fix");
+};
+
+// Copy all errors
+const copyAllErrors = async (tests: DiagnosticTestResult[]) => {
+  const failedTests = tests.filter(t => t.status === "fail" && t.error);
+  if (failedTests.length === 0) {
+    toast.info("No errors to copy");
+    return;
+  }
+
+  let errorText = "# Google Diagnostics - Failed Tests\n\n";
+  for (const test of failedTests) {
+    errorText += `## ${test.name}\n${test.error}\n\n`;
+  }
+  await navigator.clipboard.writeText(errorText);
+  toast.success(`${failedTests.length} error(s) copied! Paste to AI to fix`);
+};
 
 export default function GoogleDiagnosticsPage() {
   const [result, setResult] = useState<DiagnosticSuiteResult | null>(null);
@@ -99,19 +125,30 @@ export default function GoogleDiagnosticsPage() {
             </p>
           </div>
         </div>
-        <Button onClick={runTests} disabled={loading} size="lg">
-          {loading ? (
-            <>
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              Running...
-            </>
-          ) : (
-            <>
-              <PlayCircle className="h-4 w-4 mr-2" />
-              Run All Tests
-            </>
+        <div className="flex gap-2">
+          {result && result.summary.failed > 0 && (
+            <Button
+              onClick={() => copyAllErrors(result.tests)}
+              variant="destructive"
+            >
+              <Copy className="h-4 w-4 mr-2" />
+              Copy All Errors
+            </Button>
           )}
-        </Button>
+          <Button onClick={runTests} disabled={loading} size="lg">
+            {loading ? (
+              <>
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                Running...
+              </>
+            ) : (
+              <>
+                <PlayCircle className="h-4 w-4 mr-2" />
+                Run All Tests
+              </>
+            )}
+          </Button>
+        </div>
       </div>
 
       {/* Results */}
@@ -247,9 +284,25 @@ export default function GoogleDiagnosticsPage() {
                           </p>
 
                           {test.error && (
-                            <p className="text-xs text-red-500 mt-2 font-mono bg-red-100 dark:bg-red-900/30 p-2 rounded">
-                              {test.error}
-                            </p>
+                            <div className="mt-3 p-3 bg-red-100 dark:bg-red-950/30 rounded-lg">
+                              <div className="flex items-center justify-between mb-2">
+                                <span className="text-xs font-medium text-red-600">
+                                  Error (copy and paste to AI):
+                                </span>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  className="h-6 text-xs"
+                                  onClick={() => copyError(test)}
+                                >
+                                  <Copy className="h-3 w-3 mr-1" />
+                                  Copy
+                                </Button>
+                              </div>
+                              <pre className="text-xs text-red-700 dark:text-red-400 whitespace-pre-wrap font-mono overflow-x-auto">
+                                {test.error}
+                              </pre>
+                            </div>
                           )}
 
                           {test.details && (

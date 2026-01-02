@@ -4,6 +4,8 @@ import { googleCategories } from "@/lib/db/schema";
 import { ilike, and, eq } from "drizzle-orm";
 import { applyRateLimit, getClientIp } from "@/lib/rate-limit";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(req: NextRequest) {
   try {
     // Rate limiting by IP (public endpoint)

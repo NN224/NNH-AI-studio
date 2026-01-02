@@ -13,10 +13,6 @@ import {
   type DataIntegrityResult,
 } from "@/app/actions/owner/health-check";
 import {
-  advancedCodeAuditAction,
-  type AdvancedCodeAuditResult,
-} from "@/app/actions/owner/advanced-code-audit";
-import {
   Activity,
   AlertCircle,
   CheckCircle,
@@ -40,7 +36,6 @@ interface DashboardStats {
   systemHealth: SystemHealthResult | null;
   integrations: IntegrationsResult | null;
   dataIntegrity: DataIntegrityResult | null;
-  codeAudit: AdvancedCodeAuditResult | null;
 }
 
 export default function OwnerDashboard() {
@@ -48,25 +43,22 @@ export default function OwnerDashboard() {
     systemHealth: null,
     integrations: null,
     dataIntegrity: null,
-    codeAudit: null,
   });
   const [loading, setLoading] = useState(true);
 
   const fetchAllStats = async () => {
     setLoading(true);
     try {
-      const [healthRes, integrationsRes, dataRes, codeRes] = await Promise.all([
+      const [healthRes, integrationsRes, dataRes] = await Promise.all([
         checkSystemHealthAction({}),
         checkIntegrationsAction({}),
         checkDataIntegrityAction({}),
-        advancedCodeAuditAction({}),
       ]);
 
       setStats({
         systemHealth: healthRes.success ? healthRes.data! : null,
         integrations: integrationsRes.success ? integrationsRes.data! : null,
         dataIntegrity: dataRes.success ? dataRes.data! : null,
-        codeAudit: codeRes.success ? codeRes.data! : null,
       });
     } catch (error) {
       console.error("[OwnerDashboard] Error fetching stats:", error);
@@ -83,7 +75,6 @@ export default function OwnerDashboard() {
     const scores: number[] = [];
     if (stats.integrations) scores.push(stats.integrations.score);
     if (stats.dataIntegrity) scores.push(stats.dataIntegrity.score);
-    if (stats.codeAudit) scores.push(stats.codeAudit.score);
     if (stats.systemHealth?.dbConnected) scores.push(100);
 
     if (scores.length === 0) return 0;
@@ -105,10 +96,10 @@ export default function OwnerDashboard() {
   };
 
   const quickActions = [
-    { title: "System Health", href: "/dashboard/owner/monitoring", icon: Activity, color: "text-blue-500" },
-    { title: "Code Audit", href: "/dashboard/owner/code", icon: Shield, color: "text-purple-500" },
+    { title: "System Health", href: "/dashboard/owner/health", icon: Activity, color: "text-blue-500" },
     { title: "Data Integrity", href: "/dashboard/owner/data", icon: Database, color: "text-green-500" },
-    { title: "Diagnostics", href: "/dashboard/owner/diagnostics", icon: Zap, color: "text-orange-500" },
+    { title: "Google Tests", href: "/dashboard/owner/diagnostics/google", icon: Globe, color: "text-purple-500" },
+    { title: "AI Tests", href: "/dashboard/owner/diagnostics/ai", icon: Zap, color: "text-orange-500" },
   ];
 
   const externalLinks = [
@@ -229,20 +220,20 @@ export default function OwnerDashboard() {
           </CardContent>
         </Card>
 
-        {/* Code Quality */}
+        {/* Reviews Count */}
         <Card>
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-medium">Code</CardTitle>
-              <Code2 className="h-4 w-4 text-muted-foreground" />
+              <CardTitle className="text-sm font-medium">Reviews</CardTitle>
+              <TrendingUp className="h-4 w-4 text-muted-foreground" />
             </div>
           </CardHeader>
           <CardContent>
-            <div className={`text-2xl font-bold ${getHealthColor(stats.codeAudit?.score || 0)}`}>
-              {stats.codeAudit?.score || 0}%
+            <div className="text-2xl font-bold text-primary">
+              {stats.dataIntegrity?.stats.totalReviews || 0}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              {stats.codeAudit?.summary.total || 0} issues
+              Total synced reviews
             </p>
           </CardContent>
         </Card>
@@ -294,22 +285,22 @@ export default function OwnerDashboard() {
         </Card>
       </div>
 
-      {/* Issues Summary */}
-      {(stats.codeAudit?.summary.critical || 0) > 0 && (
-        <Card className="border-red-500/50">
+      {/* Data Issues Summary */}
+      {(stats.dataIntegrity?.totalIssues || 0) > 0 && (
+        <Card className="border-yellow-500/50">
           <CardHeader>
             <div className="flex items-center gap-2">
-              <AlertCircle className="h-5 w-5 text-red-500" />
-              <CardTitle className="text-red-500">Critical Issues Detected</CardTitle>
+              <AlertCircle className="h-5 w-5 text-yellow-500" />
+              <CardTitle className="text-yellow-500">Data Issues Detected</CardTitle>
             </div>
           </CardHeader>
           <CardContent>
             <div className="flex items-center justify-between">
               <p className="text-sm text-muted-foreground">
-                {stats.codeAudit?.summary.critical} critical issues require immediate attention
+                {stats.dataIntegrity?.totalIssues} data integrity issues found
               </p>
-              <Link href="/dashboard/owner/code">
-                <Button variant="destructive" size="sm">
+              <Link href="/dashboard/owner/data">
+                <Button variant="outline" size="sm">
                   View Issues
                 </Button>
               </Link>

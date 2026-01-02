@@ -32,7 +32,7 @@ const sidebarItems = [
     title: "Overview",
     items: [
       { title: "Dashboard", href: "/dashboard/owner", icon: LayoutDashboard },
-      { title: "Integrations", href: "/dashboard/owner/integrations", icon: Package },
+      { title: "System Health", href: "/dashboard/owner/health", icon: Zap },
     ],
   },
   {
@@ -45,24 +45,17 @@ const sidebarItems = [
     ],
   },
   {
-    title: "Code Quality",
-    items: [
-      { title: "Code Audit", href: "/dashboard/owner/code", icon: Shield },
-      { title: "ESLint Report", href: "/dashboard/owner/eslint", icon: Code2 },
-    ],
-  },
-  {
     title: "Data",
     items: [
       { title: "Data Integrity", href: "/dashboard/owner/data", icon: Database },
-      { title: "Error Logs", href: "/dashboard/owner/errors", icon: Bug },
+      { title: "Integrations", href: "/dashboard/owner/integrations", icon: Package },
     ],
   },
   {
     title: "System",
     items: [
       { title: "Monitoring", href: "/dashboard/owner/monitoring", icon: Activity },
-      { title: "Settings", href: "/dashboard/owner/settings", icon: Settings },
+      { title: "Error Logs", href: "/dashboard/owner/errors", icon: Bug },
     ],
   },
 ];

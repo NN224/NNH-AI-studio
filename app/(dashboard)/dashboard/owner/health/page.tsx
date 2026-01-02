@@ -1,0 +1,278 @@
+"use client";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  runSystemHealthAction,
+  runQuickHealthAction,
+  type SystemHealthResult,
+  type HealthCheck,
+} from "@/app/actions/owner/system-health";
+import {
+  CheckCircle,
+  XCircle,
+  Copy,
+  Loader2,
+  RefreshCw,
+  Zap,
+  Shield,
+  Clock,
+} from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+
+export default function SystemHealthPage() {
+  const [result, setResult] = useState<SystemHealthResult | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [loadingType, setLoadingType] = useState<"quick" | "full" | null>(null);
+
+  const runQuickCheck = async () => {
+    setLoading(true);
+    setLoadingType("quick");
+    toast.info("Running quick health check...");
+
+    try {
+      const response = await runQuickHealthAction({});
+      if (response.success && response.data) {
+        setResult(response.data);
+        if (response.data.overall === "healthy") {
+          toast.success("All systems healthy!");
+        } else {
+          toast.error(`${response.data.summary.failed} check(s) failed`);
+        }
+      }
+    } catch (error) {
+      console.error("[HealthCheck] Error:", error);
+      toast.error("Failed to run health check");
+    } finally {
+      setLoading(false);
+      setLoadingType(null);
+    }
+  };
+
+  const runFullCheck = async () => {
+    setLoading(true);
+    setLoadingType("full");
+    toast.info("Running full health check (this may take a minute)...");
+
+    try {
+      const response = await runSystemHealthAction({ skipBuild: true });
+      if (response.success && response.data) {
+        setResult(response.data);
+        if (response.data.overall === "healthy") {
+          toast.success("All systems healthy!");
+        } else {
+          toast.error(`${response.data.summary.failed} check(s) failed`);
+        }
+      }
+    } catch (error) {
+      console.error("[HealthCheck] Error:", error);
+      toast.error("Failed to run health check");
+    } finally {
+      setLoading(false);
+      setLoadingType(null);
+    }
+  };
+
+  const copyErrors = async (check: HealthCheck) => {
+    if (!check.errors || check.errors.length === 0) return;
+
+    const errorText = `## ${check.name} Errors\n\n${check.errors.join("\n")}`;
+    await navigator.clipboard.writeText(errorText);
+    toast.success("Errors copied to clipboard - paste to AI to fix!");
+  };
+
+  const copyAllErrors = async () => {
+    if (!result) return;
+
+    const failedChecks = result.checks.filter((c) => c.status === "fail" && c.errors);
+    if (failedChecks.length === 0) {
+      toast.info("No errors to copy");
+      return;
+    }
+
+    let errorText = "# System Health Errors\n\n";
+    for (const check of failedChecks) {
+      errorText += `## ${check.name}\n`;
+      errorText += `${check.errors?.join("\n")}\n\n`;
+    }
+
+    await navigator.clipboard.writeText(errorText);
+    toast.success("All errors copied - paste to AI to fix!");
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-lg bg-primary/10">
+            <Shield className="h-6 w-6 text-primary" />
+          </div>
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">System Health</h1>
+            <p className="text-muted-foreground">
+              Real checks that tell the truth
+            </p>
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            onClick={runQuickCheck}
+            disabled={loading}
+            variant="outline"
+          >
+            {loadingType === "quick" ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Zap className="h-4 w-4 mr-2" />
+            )}
+            Quick Check
+          </Button>
+          <Button
+            onClick={runFullCheck}
+            disabled={loading}
+          >
+            {loadingType === "full" ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <RefreshCw className="h-4 w-4 mr-2" />
+            )}
+            Full Check
+          </Button>
+        </div>
+      </div>
+
+      {/* Results */}
+      {result && (
+        <>
+          {/* Overall Status */}
+          <Card className={result.overall === "healthy" ? "border-green-500/50" : "border-red-500/50"}>
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  {result.overall === "healthy" ? (
+                    <div className="p-3 rounded-full bg-green-500/10">
+                      <CheckCircle className="h-10 w-10 text-green-500" />
+                    </div>
+                  ) : (
+                    <div className="p-3 rounded-full bg-red-500/10">
+                      <XCircle className="h-10 w-10 text-red-500" />
+                    </div>
+                  )}
+                  <div>
+                    <h2 className={`text-3xl font-bold ${result.overall === "healthy" ? "text-green-500" : "text-red-500"}`}>
+                      {result.overall === "healthy" ? "All Systems Healthy" : "Issues Detected"}
+                    </h2>
+                    <p className="text-muted-foreground">
+                      {result.summary.passed}/{result.summary.total} checks passed
+                    </p>
+                  </div>
+                </div>
+                {result.overall === "unhealthy" && (
+                  <Button onClick={copyAllErrors} variant="destructive">
+                    <Copy className="h-4 w-4 mr-2" />
+                    Copy All Errors
+                  </Button>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Individual Checks */}
+          <div className="space-y-3">
+            {result.checks.map((check) => (
+              <Card
+                key={check.id}
+                className={check.status === "fail" ? "border-red-500/30 bg-red-500/5" : ""}
+              >
+                <CardContent className="pt-4 pb-4">
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-start gap-3">
+                      {check.status === "pass" ? (
+                        <CheckCircle className="h-5 w-5 text-green-500 mt-0.5" />
+                      ) : (
+                        <XCircle className="h-5 w-5 text-red-500 mt-0.5" />
+                      )}
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-medium">{check.name}</h3>
+                          <Badge variant={check.status === "pass" ? "default" : "destructive"}>
+                            {check.status === "pass" ? "PASS" : "FAIL"}
+                          </Badge>
+                          <span className="text-xs text-muted-foreground flex items-center gap-1">
+                            <Clock className="h-3 w-3" />
+                            {check.duration}ms
+                          </span>
+                        </div>
+                        <p className={`text-sm mt-1 ${check.status === "fail" ? "text-red-600" : "text-muted-foreground"}`}>
+                          {check.message}
+                        </p>
+
+                        {/* Errors List */}
+                        {check.errors && check.errors.length > 0 && (
+                          <div className="mt-3 p-3 bg-red-100 dark:bg-red-950/30 rounded-lg">
+                            <div className="flex items-center justify-between mb-2">
+                              <span className="text-xs font-medium text-red-600">
+                                Errors (copy and paste to AI):
+                              </span>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-6 text-xs"
+                                onClick={() => copyErrors(check)}
+                              >
+                                <Copy className="h-3 w-3 mr-1" />
+                                Copy
+                              </Button>
+                            </div>
+                            <pre className="text-xs text-red-700 dark:text-red-400 whitespace-pre-wrap font-mono overflow-x-auto">
+                              {check.errors.join("\n")}
+                            </pre>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          {/* Timestamp */}
+          <p className="text-xs text-muted-foreground text-center">
+            Last checked: {new Date(result.checkedAt).toLocaleString()}
+          </p>
+        </>
+      )}
+
+      {/* Empty State */}
+      {!result && !loading && (
+        <Card className="border-dashed">
+          <CardContent className="flex flex-col items-center justify-center py-16">
+            <Shield className="h-16 w-16 text-muted-foreground/50 mb-4" />
+            <h3 className="text-lg font-medium mb-2">No Health Check Run Yet</h3>
+            <p className="text-sm text-muted-foreground mb-6 text-center max-w-md">
+              Run a health check to verify your system is working correctly.
+              <br />
+              <strong>Quick Check:</strong> Fast - checks connections only
+              <br />
+              <strong>Full Check:</strong> Includes TypeScript and ESLint checks
+            </p>
+            <div className="flex gap-3">
+              <Button onClick={runQuickCheck} variant="outline">
+                <Zap className="h-4 w-4 mr-2" />
+                Quick Check
+              </Button>
+              <Button onClick={runFullCheck}>
+                <RefreshCw className="h-4 w-4 mr-2" />
+                Full Check
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
