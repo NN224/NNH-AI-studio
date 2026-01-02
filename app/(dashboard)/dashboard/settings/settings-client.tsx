@@ -59,8 +59,9 @@ export function SettingsClient() {
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
-  // Check for disconnect error from URL
+  // Check for errors from URL
   const disconnectError = searchParams.get("error") === "google_disconnected";
+  const tokenExpiredError = searchParams.get("error") === "token_expired";
 
   // Profile state
   const [profile, setProfile] = useState<UserProfile>({
@@ -347,15 +348,18 @@ export function SettingsClient() {
         <h1 className="text-lg font-medium text-white tracking-tight">Settings</h1>
       </header>
 
-      {/* Disconnect Error Alert */}
-      {disconnectError && (
+      {/* Error Alerts */}
+      {(disconnectError || tokenExpiredError) && (
         <div className="px-6 pt-4">
           <Alert variant="destructive" className="border-red-500/50 bg-red-950/20">
             <AlertCircle className="h-4 w-4" />
-            <AlertTitle>Google Business Profile Disconnected</AlertTitle>
+            <AlertTitle>
+              {tokenExpiredError ? "Google Token Expired" : "Google Business Profile Disconnected"}
+            </AlertTitle>
             <AlertDescription>
-              Your Google Business Profile connection has been disconnected or expired.
-              Please reconnect your account below to continue using the dashboard.
+              {tokenExpiredError
+                ? "Your Google authentication has expired. Please reconnect your account below to continue using the dashboard."
+                : "Your Google Business Profile connection has been disconnected. Please reconnect your account below to continue using the dashboard."}
             </AlertDescription>
           </Alert>
         </div>

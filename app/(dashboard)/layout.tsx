@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import { profiles, googleAccounts } from "@/lib/db/schema";
@@ -33,6 +34,11 @@ export default async function DashboardLayout({
     redirect("/login");
   }
 
+  // Get current path to avoid redirect loops
+  const headersList = await headers();
+  const pathname = headersList.get("x-pathname") || headersList.get("x-invoke-path") || "";
+  const isSettingsPage = pathname.includes("/dashboard/settings");
+
   // Fetch Google account including status to verify it's actually connected
   const googleAccount = await db.query.googleAccounts.findFirst({
     where: eq(googleAccounts.profileId, user.id),
@@ -47,14 +53,15 @@ export default async function DashboardLayout({
 
   // STRICT MODE: Require both connected account AND completed onboarding
   // This ensures users go through the sync flow before accessing dashboard
+  // Skip redirects if already on settings page to avoid infinite loop
 
   // Check 1: Token expired - needs to reconnect
-  if (hasExpiredAccount) {
+  if (hasExpiredAccount && !isSettingsPage) {
     redirect("/dashboard/settings?error=token_expired");
   }
 
   // Check 2: No connected account or disconnected
-  if (!hasConnectedAccount) {
+  if (!hasConnectedAccount && !isSettingsPage) {
     if (!profile.onboardingCompleted) {
       redirect("/onboarding");
     } else {
@@ -63,9 +70,9 @@ export default async function DashboardLayout({
     }
   }
 
-  // Check 2: Has connected account but onboarding not completed
+  // Check 3: Has connected account but onboarding not completed
   // Force users to complete the onboarding/sync flow first
-  if (!profile.onboardingCompleted) {
+  if (!profile.onboardingCompleted && !isSettingsPage) {
     redirect("/onboarding?connected=1");
   }
 

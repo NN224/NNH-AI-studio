@@ -245,12 +245,34 @@ export const syncReviews = inngest.createFunction(
                 ? new Date(review.createTime)
                 : new Date();
 
-              // Check if review exists
+              // Check if review exists (include reply and isReplied to preserve local state)
               const existing = await db
-                .select({ id: reviews.id })
+                .select({
+                  id: reviews.id,
+                  reply: reviews.reply,
+                  isReplied: reviews.isReplied,
+                })
                 .from(reviews)
                 .where(eq(reviews.googleReviewId, googleReviewId))
                 .limit(1);
+
+              const isNewReview = existing.length === 0;
+
+              // Get reply from Google
+              const googleReply = review.reviewReply?.comment ?? null;
+
+              // For existing reviews: preserve local reply/isReplied if Google hasn't propagated
+              let finalReply = googleReply;
+              let finalIsReplied = !!googleReply;
+
+              if (!isNewReview) {
+                const localReply = existing[0].reply;
+                const localIsReplied = existing[0].isReplied;
+                // Use Google's reply if exists, otherwise keep local (handles propagation delay)
+                finalReply = googleReply || localReply;
+                // Preserve isReplied if: Google has reply, OR local has reply, OR user manually marked as replied
+                finalIsReplied = !!googleReply || !!localReply || !!localIsReplied;
+              }
 
               const reviewData = {
                 locationId: location.id,
@@ -259,14 +281,12 @@ export const syncReviews = inngest.createFunction(
                 reviewerPhotoUrl: review.reviewer?.profilePhotoUrl ?? null,
                 starRating,
                 comment: review.comment ?? null,
-                reply: review.reviewReply?.comment ?? null,
-                isReplied: !!review.reviewReply?.comment,
+                reply: finalReply,
+                isReplied: finalIsReplied,
                 reviewDate,
               };
 
-              const isNewReview = existing.length === 0;
-
-              if (existing.length > 0) {
+              if (!isNewReview) {
                 // Update existing review
                 await db
                   .update(reviews)

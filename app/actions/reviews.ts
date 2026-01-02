@@ -449,9 +449,12 @@ export const fetchAndSyncReviews = createSafeAction(
               // Get reply from Google, but preserve local reply if Google hasn't propagated it yet
               const googleReply = review.reviewReply?.comment ?? null;
               const localReply = existing[0].reply;
+              const localIsReplied = existing[0].isReplied;
+
               // Use Google's reply if it exists, otherwise keep local reply (handles propagation delay)
               const finalReply = googleReply || localReply;
-              const finalIsReplied = !!finalReply;
+              // Preserve isReplied if: Google has reply, OR we have local reply, OR user manually marked as replied
+              const finalIsReplied = !!googleReply || !!localReply || !!localIsReplied;
 
               await db
                 .update(reviews)

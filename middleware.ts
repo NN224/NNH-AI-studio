@@ -1,9 +1,16 @@
-import { type NextRequest } from 'next/server'
+import { type NextRequest, NextResponse } from 'next/server'
 import { updateSession } from '@/lib/supabase/middleware'
 
 export async function middleware(request: NextRequest) {
-  // تحديث الجلسة وتجديد التوكن إذا لزم الأمر
-  return await updateSession(request)
+  // Get the response from session update
+  const response = await updateSession(request)
+
+  // Add pathname header for layout to detect current page (avoid redirect loops)
+  if (response) {
+    response.headers.set('x-pathname', request.nextUrl.pathname)
+  }
+
+  return response
 }
 
 export const config = {

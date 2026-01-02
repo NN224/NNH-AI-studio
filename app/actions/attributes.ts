@@ -502,15 +502,28 @@ export const updateLocationAttributes = createSafeAction(
     }
 
     // Step 4: Call Google API to update location attributes
-    // Build the attributeMask from the attribute names being updated
-    const attributeMask = input.attributes
-      .map((attr) => {
-        // Extract the attribute ID from the full name (e.g., "attributes/has_wifi" -> "has_wifi")
-        const attrId = attr.name.startsWith("attributes/")
-          ? attr.name.replace("attributes/", "")
-          : attr.name;
-        return attrId;
-      })
+    // Transform attribute names to use Google Location ID and build attributeMask
+    const transformedAttributes = input.attributes.map((attr) => {
+      // Extract just the attribute ID from any format:
+      // - "pay_credit_card_types_accepted"
+      // - "attributes/pay_credit_card_types_accepted"
+      // - "locations/{anyId}/attributes/pay_credit_card_types_accepted"
+      let attrId = attr.name;
+      if (attrId.includes("/attributes/")) {
+        attrId = attrId.split("/attributes/").pop() || attrId;
+      } else if (attrId.startsWith("attributes/")) {
+        attrId = attrId.replace("attributes/", "");
+      }
+
+      // Build correct attribute name with Google Location ID
+      return {
+        ...attr,
+        name: `${location.googleLocationId}/attributes/${attrId}`,
+      };
+    });
+
+    const attributeMask = transformedAttributes
+      .map((attr) => attr.name.split("/attributes/").pop())
       .join(",");
 
     const response = await fetch(
@@ -523,7 +536,7 @@ export const updateLocationAttributes = createSafeAction(
         },
         body: JSON.stringify({
           name: `${location.googleLocationId}/attributes`,
-          attributes: input.attributes,
+          attributes: transformedAttributes,
         }),
       }
     );
