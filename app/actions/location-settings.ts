@@ -177,7 +177,7 @@ export const saveLocationSettings = createSafeAction(
       .where(eq(locations.id, input.locationId));
 
     // Step 4: Revalidate paths
-    revalidatePath("/dashboard/reviews");
+    revalidatePath(`/dashboard/locations/${input.locationId}/reviews`);
     revalidatePath(`/dashboard/locations/${input.locationId}`);
 
     return {

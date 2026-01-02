@@ -10,7 +10,6 @@ import {
   ChevronRight,
   Bot,
   Activity,
-  MessageSquare,
   BarChart3,
   Target,
 } from "lucide-react";
@@ -44,11 +43,6 @@ const navItems: NavItem[] = [
     title: "Locations",
     href: "/dashboard/locations",
     icon: MapPin,
-  },
-  {
-    title: "Reviews",
-    href: "/dashboard/reviews",
-    icon: MessageSquare,
   },
   {
     title: "Analytics",

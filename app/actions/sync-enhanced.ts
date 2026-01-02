@@ -137,7 +137,7 @@ export const triggerLocationSync = createEnhancedAction(
 
     // Revalidate location-specific pages
     revalidatePath(`/dashboard/locations/${input.locationId}`);
-    revalidatePath(`/dashboard/reviews`);
+    revalidatePath(`/dashboard/locations/${input.locationId}/reviews`);
 
     return {
       locationId: input.locationId,
@@ -226,7 +226,6 @@ export const batchSyncLocations = createEnhancedAction(
 
     // Revalidate pages
     revalidatePath("/dashboard/locations");
-    revalidatePath("/dashboard/reviews");
 
     return {
       summary: `Successfully triggered sync for ${results.synced} out of ${results.total} locations`,

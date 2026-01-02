@@ -65,7 +65,6 @@ export default function RootNotFound() {
                 {[
                   { label: 'Dashboard', href: '/dashboard' },
                   { label: 'Locations', href: '/dashboard/locations' },
-                  { label: 'Reviews', href: '/dashboard/reviews' },
                   { label: 'Analytics', href: '/dashboard/analytics' },
                   { label: 'Settings', href: '/dashboard/settings' },
                 ].map((link) => (

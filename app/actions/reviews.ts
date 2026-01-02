@@ -307,7 +307,7 @@ export const postReply = createSafeAction(
         })
         .where(eq(reviews.id, input.reviewId));
 
-      revalidatePath("/dashboard/reviews");
+      revalidatePath(`/dashboard/locations/${review[0].locationId}/reviews`);
 
       const _duration = Date.now() - startTime;
 
@@ -440,12 +440,19 @@ export const fetchAndSyncReviews = createSafeAction(
             const reviewDate = review.createTime ? new Date(review.createTime) : new Date();
 
             const existing = await db
-              .select({ id: reviews.id })
+              .select({ id: reviews.id, reply: reviews.reply, isReplied: reviews.isReplied })
               .from(reviews)
               .where(eq(reviews.googleReviewId, googleReviewId))
               .limit(1);
 
             if (existing.length > 0) {
+              // Get reply from Google, but preserve local reply if Google hasn't propagated it yet
+              const googleReply = review.reviewReply?.comment ?? null;
+              const localReply = existing[0].reply;
+              // Use Google's reply if it exists, otherwise keep local reply (handles propagation delay)
+              const finalReply = googleReply || localReply;
+              const finalIsReplied = !!finalReply;
+
               await db
                 .update(reviews)
                 .set({
@@ -453,8 +460,8 @@ export const fetchAndSyncReviews = createSafeAction(
                   reviewerPhotoUrl: review.reviewer.profilePhotoUrl ?? null,
                   starRating,
                   comment: review.comment ?? null,
-                  reply: review.reviewReply?.comment ?? null,
-                  isReplied: !!review.reviewReply?.comment,
+                  reply: finalReply,
+                  isReplied: finalIsReplied,
                   reviewDate,
                 })
                 .where(eq(reviews.googleReviewId, googleReviewId));
@@ -490,7 +497,7 @@ export const fetchAndSyncReviews = createSafeAction(
         .set({ lastSyncAt: new Date() })
         .where(eq(locations.id, input.locationId));
 
-      revalidatePath("/dashboard/reviews");
+      revalidatePath(`/dashboard/locations/${input.locationId}/reviews`);
 
       const _duration = Date.now() - startTime;
 
@@ -565,7 +572,7 @@ export const saveAutoReplySettings = createSafeAction(
         .set({ settings: settingsObject })
         .where(eq(locations.id, input.locationId));
 
-      revalidatePath("/dashboard/reviews");
+      revalidatePath(`/dashboard/locations/${input.locationId}/reviews`);
 
       const _duration = Date.now() - startTime;
 

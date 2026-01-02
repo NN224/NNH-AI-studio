@@ -342,9 +342,9 @@ export const getAnalyticsAction = createSafeAction(
       .select({
         total: count(),
         avgResponseTime: avg(agentInteractions.responseTime),
-        satisfactionRate: sql<number>`ROUND(AVG(CASE WHEN user_feedback = 'thumbs_up' THEN 100 WHEN user_feedback = 'thumbs_down' THEN 0 ELSE NULL END), 2)`,
-        approvalRate: sql<number>`ROUND(CASE WHEN SUM(approvals_requested) > 0 THEN (SUM(approvals_granted)::float / SUM(approvals_requested) * 100) ELSE 0 END, 2)`,
-        conversionRate: sql<number>`ROUND(CASE WHEN COUNT(*) > 0 THEN (COUNT(CASE WHEN conversion_action IS NOT NULL THEN 1 END)::float / COUNT(*) * 100) ELSE 0 END, 2)`,
+        satisfactionRate: sql<number>`ROUND(AVG(CASE WHEN user_feedback = 'thumbs_up' THEN 100 WHEN user_feedback = 'thumbs_down' THEN 0 ELSE NULL END)::numeric, 2)`,
+        approvalRate: sql<number>`ROUND((CASE WHEN SUM(approvals_requested) > 0 THEN (SUM(approvals_granted)::float / SUM(approvals_requested) * 100) ELSE 0 END)::numeric, 2)`,
+        conversionRate: sql<number>`ROUND((CASE WHEN COUNT(*) > 0 THEN (COUNT(CASE WHEN conversion_action IS NOT NULL THEN 1 END)::float / COUNT(*) * 100) ELSE 0 END)::numeric, 2)`,
       })
       .from(agentInteractions)
       .where(
@@ -396,7 +396,7 @@ export const getAnalyticsAction = createSafeAction(
         date: sql<string>`DATE(created_at)`,
         interactions: count(),
         avgResponseTime: avg(agentInteractions.responseTime),
-        satisfaction: sql<number>`ROUND(AVG(CASE WHEN user_feedback = 'thumbs_up' THEN 100 WHEN user_feedback = 'thumbs_down' THEN 0 ELSE NULL END), 2)`,
+        satisfaction: sql<number>`ROUND(AVG(CASE WHEN user_feedback = 'thumbs_up' THEN 100 WHEN user_feedback = 'thumbs_down' THEN 0 ELSE NULL END)::numeric, 2)`,
       })
       .from(agentInteractions)
       .where(
@@ -485,9 +485,9 @@ export const getOptimizationSuggestionsAction = createSafeAction(
 
     const recentMetrics = await db
       .select({
-        satisfactionRate: sql<number>`ROUND(AVG(CASE WHEN user_feedback = 'thumbs_up' THEN 100 WHEN user_feedback = 'thumbs_down' THEN 0 ELSE NULL END), 2)`,
+        satisfactionRate: sql<number>`ROUND(AVG(CASE WHEN user_feedback = 'thumbs_up' THEN 100 WHEN user_feedback = 'thumbs_down' THEN 0 ELSE NULL END)::numeric, 2)`,
         avgResponseTime: avg(agentInteractions.responseTime),
-        approvalRate: sql<number>`ROUND(CASE WHEN SUM(approvals_requested) > 0 THEN (SUM(approvals_granted)::float / SUM(approvals_requested) * 100) ELSE 0 END, 2)`,
+        approvalRate: sql<number>`ROUND((CASE WHEN SUM(approvals_requested) > 0 THEN (SUM(approvals_granted)::float / SUM(approvals_requested) * 100) ELSE 0 END)::numeric, 2)`,
         totalInteractions: count(),
       })
       .from(agentInteractions)
@@ -644,7 +644,7 @@ async function getKnowledgeBaseMetrics(
   // Calculate effectiveness based on feedback when KB was used
   const effectiveness = await db
     .select({
-      score: sql<number>`ROUND(AVG(CASE WHEN user_feedback = 'thumbs_up' THEN 100 WHEN user_feedback = 'thumbs_down' THEN 0 ELSE NULL END), 2)`,
+      score: sql<number>`ROUND(AVG(CASE WHEN user_feedback = 'thumbs_up' THEN 100 WHEN user_feedback = 'thumbs_down' THEN 0 ELSE NULL END)::numeric, 2)`,
     })
     .from(agentInteractions)
     .where(

@@ -251,7 +251,7 @@ function NotificationsDropdown() {
             {recentReviews.map((review) => (
               <DropdownMenuItem key={review.id} asChild>
                 <Link
-                  href="/dashboard/reviews"
+                  href="/dashboard/locations"
                   className="flex items-start gap-3 p-3 cursor-pointer"
                 >
                   <div className={cn(
@@ -285,8 +285,8 @@ function NotificationsDropdown() {
         
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link href="/dashboard/reviews" className="w-full text-center text-sm text-primary cursor-pointer">
-            View all reviews
+          <Link href="/dashboard/locations" className="w-full text-center text-sm text-primary cursor-pointer">
+            View locations
           </Link>
         </DropdownMenuItem>
       </DropdownMenuContent>
