@@ -12,7 +12,7 @@ import {
   fixDataIntegrityAction,
   type DataIntegrityResult,
   type DataIntegrityIssue,
-} from "@/app/actions/owner/health-check";
+} from "@/app/actions/owner/owner-health";
 import {
   AlertCircle,
   AlertOctagon,

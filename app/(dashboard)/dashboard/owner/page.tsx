@@ -8,10 +8,10 @@ import {
   checkSystemHealthAction,
   checkIntegrationsAction,
   checkDataIntegrityAction,
-  type SystemHealthResult,
+  type SimpleSystemHealthResult,
   type IntegrationsResult,
   type DataIntegrityResult,
-} from "@/app/actions/owner/health-check";
+} from "@/app/actions/owner/owner-health";
 import {
   Activity,
   AlertCircle,
@@ -33,7 +33,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 interface DashboardStats {
-  systemHealth: SystemHealthResult | null;
+  systemHealth: SimpleSystemHealthResult | null;
   integrations: IntegrationsResult | null;
   dataIntegrity: DataIntegrityResult | null;
 }

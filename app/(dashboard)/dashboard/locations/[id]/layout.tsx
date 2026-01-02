@@ -9,8 +9,6 @@ import {
   ArrowLeft,
   Building2,
   MessageSquare,
-  BarChart3,
-  TrendingUp,
   Image as ImageIcon,
   User,
   Clock,
@@ -93,18 +91,6 @@ function getTabsForLocation(locationId: string): TabItem[] {
       icon: Tags,
     },
     {
-      id: "analytics",
-      label: "Analytics",
-      href: `/dashboard/locations/${locationId}/analytics`,
-      icon: BarChart3,
-    },
-    {
-      id: "seo",
-      label: "SEO",
-      href: `/dashboard/locations/${locationId}/rank-tracker`,
-      icon: TrendingUp,
-    },
-    {
       id: "media",
       label: "Media",
       href: `/dashboard/locations/${locationId}/media`,
@@ -131,8 +117,6 @@ function getActiveTab(pathname: string, locationId: string): string {
   if (pathname.includes("/reviews")) return "reviews";
   if (pathname.includes("/brand-dna")) return "brand-dna";
   if (pathname.includes("/attributes")) return "attributes";
-  if (pathname.includes("/analytics")) return "analytics";
-  if (pathname.includes("/rank-tracker")) return "seo";
   if (pathname.includes("/media")) return "media";
   if (pathname.includes("/settings")) return "settings";
 

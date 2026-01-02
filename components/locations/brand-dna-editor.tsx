@@ -124,8 +124,8 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
       if (result.success && result.data) {
         setFaqEntries((result.data as { entries: KnowledgeEntry[] }).entries || []);
       }
-    } catch (error) {
-      console.error("Failed to load FAQ entries:", error);
+    } catch {
+      // Silent fail
     } finally {
       setIsLoadingFaq(false);
     }
@@ -190,7 +190,7 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
       } else {
         toast.error(result.error || "Failed to generate FAQ");
       }
-    } catch (error) {
+    } catch {
       toast.error("Failed to generate FAQ");
     } finally {
       setIsGeneratingFaq(false);
@@ -219,7 +219,7 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
       } else {
         toast.error(result.error || "Failed to add entry");
       }
-    } catch (error) {
+    } catch {
       toast.error("Failed to add entry");
     }
   };
@@ -242,7 +242,7 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
       } else {
         toast.error(result.error || "Failed to update entry");
       }
-    } catch (error) {
+    } catch {
       toast.error("Failed to update entry");
     }
   };
@@ -258,7 +258,7 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
       } else {
         toast.error(result.error || "Failed to delete entry");
       }
-    } catch (error) {
+    } catch {
       toast.error("Failed to delete entry");
     }
   };

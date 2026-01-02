@@ -91,12 +91,6 @@ export async function GET(request: NextRequest) {
     }
 
     const data = result.data as { results?: unknown[]; fromCache?: boolean } | undefined;
-    console.log("Semantic search results:", {
-      resultsCount: data?.results?.length || 0,
-      fromCache: data?.fromCache,
-      type: validatedParams.type,
-      query: validatedParams.query,
-    });
     return NextResponse.json({
       success: true,
       data: data?.results,

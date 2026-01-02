@@ -19,8 +19,9 @@ export function estimateTokens(text: string): number {
 export function logPromptBreakdown(
   sections: { name: string; content: string }[]
 ): void {
+  /* eslint-disable no-console */
   console.log("\n========== PROMPT BREAKDOWN ==========");
-  
+
   let totalChars = 0;
   let totalTokens = 0;
 
@@ -39,6 +40,7 @@ export function logPromptBreakdown(
   console.log(`Total Characters: ${totalChars.toLocaleString()}`);
   console.log(`Est. Total Tokens: ~${totalTokens.toLocaleString()}`);
   console.log("=====================================\n");
+  /* eslint-enable no-console */
 }
 
 /**
@@ -53,9 +55,11 @@ export function logPromptComparison(
   const savings = oldTokens - newTokens;
   const savingsPercent = Math.round((savings / oldTokens) * 100);
 
+  /* eslint-disable no-console */
   console.log("\n========== PROMPT COMPARISON ==========");
   console.log(`Old Prompt: ~${oldTokens.toLocaleString()} tokens`);
   console.log(`New Prompt: ~${newTokens.toLocaleString()} tokens`);
   console.log(`Savings: ~${savings.toLocaleString()} tokens (${savingsPercent}%)`);
   console.log("========================================\n");
+  /* eslint-enable no-console */
 }

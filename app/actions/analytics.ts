@@ -10,7 +10,6 @@ import {
   knowledgeBase,
   learnedPatterns,
   messages,
-  chats
 } from "@/lib/db/schema";
 import {
   eq,
@@ -281,8 +280,6 @@ export const updateInteractionFeedbackAction = createSafeAction(
                   ...(assistantAnswer.length > 100 ? { goodAnswer: assistantAnswer } : {}),
                 })
                 .where(eq(learnedPatterns.id, similarPatterns[0].id));
-
-              console.log(`[Self-Learning] Updated existing pattern: ${similarPatterns[0].id}, success count: ${similarPatterns[0].successCount + 1}`);
             } else {
               // Create new pattern
               await db.insert(learnedPatterns).values({
@@ -296,14 +293,11 @@ export const updateInteractionFeedbackAction = createSafeAction(
                 successCount: 1,
                 lastUsedAt: new Date(),
               });
-
-              console.log(`[Self-Learning] Created new pattern for: "${userQuestion.slice(0, 50)}..."`);
             }
           }
         }
-      } catch (learnError) {
+      } catch {
         // Don't fail the feedback update if learning fails
-        console.error("[Self-Learning] Failed to extract pattern:", learnError);
       }
     }
 

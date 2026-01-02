@@ -221,6 +221,7 @@ function useInfiniteReviews(
     setPage(1);
     setHasMore(true);
     fetchReviews(1, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locationId]); // Only depend on locationId for initial load
 
   // Handle filter/search changes

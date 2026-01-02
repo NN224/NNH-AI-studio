@@ -912,9 +912,6 @@ function checkAPIRoutes(content: string, file: string): CodeIssue[] {
   // Check if file has EXTERNAL API calls (not internal /api/ calls)
   // Internal fetch("/api/...") calls don't need timeouts - they're same-server
   const hasExternalFetch = content.includes("https://") && content.includes("fetch(");
-  const hasOnlyInternalFetch = content.includes("fetch(") &&
-                                !content.includes("https://") &&
-                                (content.includes('"/api/') || content.includes("'/api/"));
 
   if (hasExternalFetch &&
       !content.includes("timeout") &&
@@ -1001,7 +998,6 @@ function checkDatabaseQueries(content: string, file: string): CodeIssue[] {
   // ========================================================================
   // Track actual loop depth, not just presence
   let loopDepth = 0;
-  let loopStartLine = 0;
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -1017,7 +1013,6 @@ function checkDatabaseQueries(content: string, file: string): CodeIssue[] {
       (trimmedLine.includes(".map(") && trimmedLine.includes("await"))
     ) {
       loopDepth++;
-      if (loopDepth === 1) loopStartLine = i;
     }
 
     // Detect loop end

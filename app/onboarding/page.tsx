@@ -52,15 +52,8 @@ export default function OnboardingPage() {
   const syncStartedRef = useRef(false);
 
   // Add log to terminal
-  const addLog = useCallback((text: string, type: TerminalLog['type'] = 'info', id?: string) => {
-    setTerminalLogs(prev => [...prev, { text, type, id }]);
-  }, []);
-
-  // Update existing log line by ID (for live progress)
-  const updateLog = useCallback((id: string, text: string, type?: TerminalLog['type']) => {
-    setTerminalLogs(prev => prev.map(log =>
-      log.id === id ? { ...log, text, type: type || log.type } : log
-    ));
+  const addLog = useCallback((text: string, type: TerminalLog['type'] = 'info', _id?: string) => {
+    setTerminalLogs(prev => [...prev, { text, type }]);
   }, []);
 
   // Sync Process after OAuth return
@@ -398,8 +391,8 @@ export default function OnboardingPage() {
       // Force full page refresh to clear all cached state and re-run server checks
       // This ensures the dashboard layout re-evaluates the connection status
       window.location.href = '/onboarding';
-    } catch (error) {
-      console.error('Failed to disconnect:', error);
+    } catch {
+      // Silent fail
     }
   };
 
@@ -413,8 +406,8 @@ export default function OnboardingPage() {
     try {
       await completeOnboardingAction();
       window.location.href = '/dashboard';
-    } catch (error) {
-      console.error('Failed to complete onboarding:', error);
+    } catch {
+      // Silent fail
     }
   };
 

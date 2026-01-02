@@ -3,10 +3,9 @@
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
 import { googleAccounts, locations, reviews, profiles, businessDna, knowledgeBase } from "@/lib/db/schema";
-import { count, eq, sql, desc, gte, and, lt, isNotNull, isNull } from "drizzle-orm";
+import { count, eq, sql, gte, and, lt, isNotNull, isNull } from "drizzle-orm";
 import { generateText, embed } from "ai";
 import { google, anthropic } from "@/lib/ai/config";
-import { inngest } from "@/lib/inngest/client";
 
 const OWNER_EMAIL = "admin@nnh.ae";
 
@@ -660,7 +659,7 @@ export const runDatabaseDiagnosticsAction = createSafeAction(
 
       try {
         // SET
-        const setResponse = await fetch(`${redisUrl}/set/${testKey}/${testValue}?EX=60`, {
+        await fetch(`${redisUrl}/set/${testKey}/${testValue}?EX=60`, {
           headers: { Authorization: `Bearer ${redisToken}` },
           signal: AbortSignal.timeout(5000),
         });
@@ -760,7 +759,7 @@ const runSyncDiagnosticsSchema = z.object({});
 export const runSyncDiagnosticsAction = createSafeAction(
   runSyncDiagnosticsSchema,
   async (_input, ctx): Promise<DiagnosticSuiteResult> => {
-    const { db, user } = ctx;
+    const { user } = ctx;
 
     if (user.email !== OWNER_EMAIL) {
       throw new Error("Unauthorized: Owner access required");
@@ -1583,7 +1582,7 @@ export const runEnhancedDiagnosticsAction = createSafeAction(
           latency,
           details: data,
         });
-      } catch (error) {
+      } catch {
         tests.push({
           id: "redis-memory",
           name: "Redis Memory Usage",
@@ -1629,7 +1628,7 @@ export const runEnhancedDiagnosticsAction = createSafeAction(
               `  Fix: Review and clean up unused rate limit keys`
             : undefined,
         });
-      } catch (error) {
+      } catch {
         tests.push({
           id: "redis-keys",
           name: "Redis Key Count",
@@ -1865,7 +1864,7 @@ export const runEnhancedDiagnosticsAction = createSafeAction(
             `  Fix: Upgrade plan or clean up old data`
           : undefined,
       });
-    } catch (error) {
+    } catch {
       tests.push({
         id: "database-size",
         name: "Database Size",

@@ -50,9 +50,8 @@ function getMessageText(message: UIMessage): string {
       })
       .filter(Boolean)
       .join("");
-    
+
     if (textParts) {
-      console.log("[getMessageText] Found text:", textParts.slice(0, 50));
       return textParts;
     }
   }
@@ -60,11 +59,9 @@ function getMessageText(message: UIMessage): string {
   // Fallback to content property (for older API or loaded messages)
   const msgWithContent = message as unknown as { content?: string };
   if (msgWithContent.content && typeof msgWithContent.content === "string") {
-    console.log("[getMessageText] Using content fallback:", msgWithContent.content.slice(0, 50));
     return msgWithContent.content;
   }
 
-  console.log("[getMessageText] No text found for message:", message.role, message.parts?.map(p => p.type));
   return "";
 }
 
@@ -121,8 +118,7 @@ export function AgentInterface({
     status,
   } = useChat({
     transport,
-    onError: (error: Error) => {
-      console.error("[Agent Chat] Error:", error);
+    onError: () => {
       toast.error("Failed to send message. Please try again.");
     },
     // NOTE: Interaction tracking is now handled in /api/chat/route.ts
@@ -159,8 +155,7 @@ export function AgentInterface({
           }));
           setMessages(uiMessages);
         }
-      } catch (error) {
-        console.error("Failed to load chat messages:", error);
+      } catch {
         toast.error("Failed to load chat history");
       } finally {
         setInitialMessagesLoaded(true);
@@ -170,13 +165,6 @@ export function AgentInterface({
     loadChatMessages();
   }, [chatId, setMessages]);
 
-  // Debug: Log messages changes
-  useEffect(() => {
-    console.log("[Agent Chat] Messages updated:", messages.length);
-    messages.forEach((m, i) => {
-      console.log(`  Message ${i} (${m.role}):`, JSON.stringify(m.parts?.map(p => ({ type: p.type, keys: Object.keys(p) }))));
-    });
-  }, [messages]);
 
   const isLoading = status === "streaming" || status === "submitted";
 
@@ -188,14 +176,6 @@ export function AgentInterface({
       textareaRef.current.style.height = "auto";
       textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
     }
-  };
-
-  const handleSuggestedPrompt = (prompt: string) => {
-    setInput(prompt);
-    // Focus textarea after setting prompt
-    setTimeout(() => {
-      textareaRef.current?.focus();
-    }, 100);
   };
 
   const handleSubmit = (e?: React.FormEvent) => {
@@ -290,9 +270,8 @@ export function AgentInterface({
         engagementLevel: "high",
       });
 
-    } catch (error) {
+    } catch {
       toast.error("Failed to execute action. Please try again.");
-      console.error("Action execution error:", error);
 
       // Track the rejection
       const { trackInteractionAction } = await import("@/app/actions/analytics");
@@ -332,16 +311,15 @@ export function AgentInterface({
 
         {/* Empty state for new chat - full screen with its own input */}
         {messages.length === 0 && !isLoading && initialMessagesLoaded && (
-          <EmptyChatState 
+          <EmptyChatState
             locationId={locationId}
             onSuggestedPrompt={(prompt) => {
-              console.log("[AgentInterface] Received prompt from EmptyChat:", prompt);
               // Directly send the message instead of filling input
               sendMessage({
                 role: "user",
                 parts: [{ type: "text", text: prompt }],
               });
-            }} 
+            }}
           />
         )}
 

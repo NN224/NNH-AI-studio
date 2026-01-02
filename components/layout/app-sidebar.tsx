@@ -15,6 +15,11 @@ import {
   MessageSquare,
   BarChart3,
   Target,
+  Code2,
+  Bug,
+  Plug,
+  Stethoscope,
+  HardDrive,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -75,6 +80,31 @@ const ownerNavItems: NavItem[] = [
     title: "System Health",
     href: "/dashboard/owner/health",
     icon: Activity,
+  },
+  {
+    title: "Diagnostics",
+    href: "/dashboard/owner/diagnostics/enhanced",
+    icon: Stethoscope,
+  },
+  {
+    title: "Code Audit",
+    href: "/dashboard/owner/code",
+    icon: Code2,
+  },
+  {
+    title: "Data Integrity",
+    href: "/dashboard/owner/data",
+    icon: HardDrive,
+  },
+  {
+    title: "Errors",
+    href: "/dashboard/owner/errors",
+    icon: Bug,
+  },
+  {
+    title: "Integrations",
+    href: "/dashboard/owner/integrations",
+    icon: Plug,
   },
   {
     title: "AI Search",

@@ -5,8 +5,6 @@ import { useParams } from "next/navigation";
 import Image from "next/image";
 import {
   Building2,
-  Phone,
-  Globe,
   FileText,
   Image as ImageIcon,
   Share2,

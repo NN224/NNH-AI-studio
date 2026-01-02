@@ -20,8 +20,11 @@ type Database =
         U,
         {
           public: {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             Tables: Record<string, any>
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             Views: Record<string, any>
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             Functions: Record<string, any>
           }
         },
@@ -29,8 +32,11 @@ type Database =
       >
     : {
         public: {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           Tables: Record<string, any>
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           Views: Record<string, any>
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           Functions: Record<string, any>
         }
       }
@@ -61,7 +67,7 @@ type SupabaseQueryHandler<T extends SupabaseTableName> = (
   query: SupabaseSelectBuilder<T>
 ) => SupabaseSelectBuilder<T>
 
-interface UseInfiniteQueryProps<T extends SupabaseTableName, Query extends string = '*'> {
+interface UseInfiniteQueryProps<T extends SupabaseTableName, _Query extends string = '*'> {
   // The table name to query
   tableName: T
   // The columns to select, defaults to `*`
@@ -161,6 +167,7 @@ function createStore<TData extends SupabaseTableData<T>, T extends SupabaseTable
 }
 
 // Empty initial state to avoid hydration errors.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const initialState: any = {
   data: [],
   count: 0,
@@ -197,6 +204,7 @@ function useInfiniteQuery<
     if (!state.hasInitialFetch && typeof window !== 'undefined') {
       storeRef.current.initialize()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.tableName, props.columns, props.pageSize, state.hasInitialFetch])
 
   return {

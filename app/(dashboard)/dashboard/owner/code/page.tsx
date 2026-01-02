@@ -23,7 +23,6 @@ import {
   Loader2,
   RefreshCw,
   Shield,
-  Wand2,
   Zap,
 } from "lucide-react";
 import { useEffect, useState } from "react";

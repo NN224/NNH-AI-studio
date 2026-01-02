@@ -9,7 +9,7 @@ import {
   checkIntegrationsAction,
   type IntegrationsResult,
   type IntegrationStatus,
-} from "@/app/actions/owner/health-check";
+} from "@/app/actions/owner/owner-health";
 import {
   AlertTriangle,
   CheckCircle,
@@ -111,19 +111,6 @@ export default function IntegrationsPage() {
     const interval = setInterval(runCheck, 60000);
     return () => clearInterval(interval);
   }, []);
-
-  const getStatusIcon = (status: string, size = "h-5 w-5") => {
-    switch (status) {
-      case "online":
-        return <CheckCircle className={`${size} text-green-500`} />;
-      case "degraded":
-        return <AlertTriangle className={`${size} text-yellow-500`} />;
-      case "offline":
-        return <XCircle className={`${size} text-red-500`} />;
-      default:
-        return <Loader2 className={`${size} animate-spin`} />;
-    }
-  };
 
   const getHealthColor = (score: number) => {
     if (score >= 90) return "text-green-500";

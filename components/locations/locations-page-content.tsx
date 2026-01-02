@@ -1,26 +1,18 @@
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
 import {
-  MapPin,
   Star,
-  MessageSquare,
   AlertTriangle,
   Search,
   LayoutGrid,
   List,
   Map,
-  ExternalLink,
   ChevronRight,
   Building2,
-  Clock,
-  Phone,
-  Globe,
-  MoreHorizontal,
-  RefreshCw,
   CheckCircle2,
   XCircle,
   AlertCircle,
@@ -28,12 +20,6 @@ import {
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import type { LocationData } from "./location-card";
 
 // ============================================================================
@@ -457,7 +443,6 @@ interface LocationsPageContentProps {
 
 export function LocationsPageContent({
   locations,
-  hasGoogleAccount,
 }: LocationsPageContentProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<ViewMode>("grid");

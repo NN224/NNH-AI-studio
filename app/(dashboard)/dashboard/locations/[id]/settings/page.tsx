@@ -5,11 +5,8 @@ import { useParams, useRouter } from "next/navigation";
 import {
   Settings,
   RefreshCw,
-  Shield,
   Loader2,
   Trash2,
-  Bell,
-  BellOff,
   Zap,
   AlertTriangle,
   CheckCircle2,
@@ -18,7 +15,6 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
   SectionHeader,
-  Card,
   PageSkeleton,
 } from "@/components/locations/shared";
 import { Switch } from "@/components/ui/switch";

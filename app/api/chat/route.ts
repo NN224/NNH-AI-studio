@@ -327,8 +327,7 @@ async function fetchLearnedPatterns(
       tools: (p.toolsUsed as string[]) || [],
       successCount: p.successCount,
     }));
-  } catch (error) {
-    console.error("[Self-Learning] Failed to fetch learned patterns:", error);
+  } catch {
     return [];
   }
 }
@@ -398,7 +397,6 @@ async function generateResponseWithFallback(
         tools: agentTools,
         stopWhen: stepCountIs(5), // Allow up to 5 steps for tool calls + final response
         onFinish: async ({ text, toolCalls }) => {
-          console.log("[Chat API] onFinish - text:", text?.slice(0, 100), "toolCalls:", toolCalls?.length || 0);
           try {
             await saveMessage(
               chatId,
@@ -472,8 +470,8 @@ async function generateResponseWithFallback(
                 }
               }
             }
-          } catch (error) {
-            console.error("Failed to save message or track interaction:", error);
+          } catch {
+            // Silent fail - saving message is not critical
           }
         },
       });
@@ -494,14 +492,12 @@ async function generateResponseWithFallback(
 
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
-      console.error(`[Chat API] ${provider.name} failed:`, errorMessage);
       failedProviders.push({ name: provider.name, error: errorMessage });
       if (shouldFallback(error)) continue;
       else break;
     }
   }
 
-  console.error("[Chat API] All providers failed:", failedProviders);
   return null;
 }
 
@@ -559,10 +555,9 @@ export async function POST(req: Request) {
             includeToolsGuide: true,
             learnedPatternsContext,
           });
-          console.log(`[Self-Learning] Injected ${learnedPats.length} learned patterns into context`);
         }
-      } catch (error) {
-        console.error("[Self-Learning] Failed to inject patterns:", error);
+      } catch {
+        // Silent fail - learned patterns are not critical
       }
     }
 
@@ -614,8 +609,7 @@ export async function POST(req: Request) {
       headers: { "Content-Type": "text/plain", "X-Chat-Id": chat.id, "X-Fallback": "true" },
     });
 
-  } catch (error) {
-    console.error("[Chat API] Error:", error);
+  } catch {
     return new Response(GRACEFUL_FALLBACK_RESPONSES.chat, {
       headers: { "Content-Type": "text/plain" },
     });
@@ -645,8 +639,7 @@ export async function PATCH(req: NextRequest) {
 
     await db.update(chats).set({ title: title.trim(), updatedAt: new Date() }).where(and(eq(chats.id, chatId), eq(chats.userId, user.id)));
     return NextResponse.json({ success: true, title: title.trim() });
-  } catch (error) {
-    console.error("[Chat API PATCH] Error:", error);
+  } catch {
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
@@ -666,8 +659,7 @@ export async function DELETE(req: NextRequest) {
 
     await db.delete(chats).where(and(eq(chats.id, chatId), eq(chats.userId, user.id)));
     return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error("[Chat API DELETE] Error:", error);
+  } catch {
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
@@ -696,8 +688,7 @@ export async function GET(req: NextRequest) {
 
     const chatMessages = await db.select().from(messages).where(eq(messages.chatId, chatId)).orderBy(messages.createdAt).limit(50);
     return NextResponse.json({ messages: chatMessages, chatTitle: chat[0].title });
-  } catch (error) {
-    console.error("[Chat API GET] Error:", error);
+  } catch {
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

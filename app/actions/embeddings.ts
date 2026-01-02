@@ -72,7 +72,6 @@ export const generateReviewEmbeddingsAction = createSafeAction(
       .map((review, index) => {
         const embedding = embeddings[index];
         if (embedding === null) {
-          console.warn(`Skipping review ${review.id} - embedding generation failed after retries`);
           return null;
         }
         successCount++;
@@ -153,7 +152,6 @@ export const generateKnowledgeBaseEmbeddingsAction = createSafeAction(
       .map((kb, index) => {
         const embedding = embeddings[index];
         if (embedding === null) {
-          console.warn(`Skipping KB entry ${kb.id} - embedding generation failed after retries`);
           return null;
         }
         successCount++;
@@ -228,13 +226,6 @@ export const semanticSearchReviewsAction = createSafeAction(
     // Format embedding as PostgreSQL vector literal using sql.raw to prevent parameterization
     const embeddingVector = sql.raw(`'[${queryEmbedding.join(',')}]'::vector`);
 
-    console.log("Semantic search debug:", {
-      locationId,
-      query,
-      threshold,
-      embeddingLength: queryEmbedding.length,
-    });
-
     // Perform semantic search using PostgreSQL vector similarity
     const searchResults = await db
       .select({
@@ -255,8 +246,6 @@ export const semanticSearchReviewsAction = createSafeAction(
       )
       .orderBy(sql`1 - (${reviews.embedding} <=> ${embeddingVector}) DESC`)
       .limit(limit);
-
-    console.log("Search results count:", searchResults.length);
 
     const results: ReviewSearchResult[] = searchResults.map(row => ({
       id: row.id,
@@ -293,9 +282,8 @@ export const semanticSearchReviewsAction = createSafeAction(
               expiresAt,
             },
           });
-      } catch (cacheError) {
-        // Log but don't fail - caching is not critical
-        console.warn("Failed to cache semantic search results:", cacheError);
+      } catch {
+        // Don't fail - caching is not critical
       }
     }
 
@@ -412,9 +400,8 @@ export const semanticSearchKnowledgeBaseAction = createSafeAction(
               expiresAt,
             },
           });
-      } catch (cacheError) {
-        // Log but don't fail - caching is not critical
-        console.warn("Failed to cache semantic search results:", cacheError);
+      } catch {
+        // Don't fail - caching is not critical
       }
     }
 
