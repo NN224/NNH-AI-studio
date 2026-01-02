@@ -109,13 +109,14 @@ interface GoogleAttributeResponse {
 const getAvailableAttributesSchema = z.object({
   categoryId: z.string().min(1, "Category ID is required"),
   regionCode: z.string().default("AE"),
+  languageCode: z.string().default("en"),
 });
 
 export const getAvailableAttributesAction = createSafeAction(
   getAvailableAttributesSchema,
   async (input, ctx) => {
     const startTime = Date.now();
-    const { categoryId, regionCode } = input;
+    const { categoryId, regionCode, languageCode } = input;
 
     try {
       const googleAccount = await ctx.db
@@ -148,7 +149,7 @@ export const getAvailableAttributesAction = createSafeAction(
       const url = new URL("https://mybusinessbusinessinformation.googleapis.com/v1/attributes");
       url.searchParams.set("categoryName", categoryName);
       url.searchParams.set("regionCode", regionCode);
-      url.searchParams.set("languageCode", "en");
+      url.searchParams.set("languageCode", languageCode);
 
       const response = await fetch(url.toString(), {
         headers: {
@@ -325,6 +326,7 @@ const getGroupedAttributesSchema = z.object({
   locationId: z.string().uuid("Invalid location ID"),
   categoryId: z.string().min(1, "Category ID is required"),
   regionCode: z.string().default("AE"),
+  languageCode: z.string().default("en"),
 });
 
 /**
@@ -346,6 +348,7 @@ export const getGroupedAttributes = createSafeAction(
       getAvailableAttributesAction({
         categoryId: input.categoryId,
         regionCode: input.regionCode,
+        languageCode: input.languageCode,
       }),
       getLocationAttributesAction({ locationId: input.locationId }),
     ]);
@@ -410,6 +413,9 @@ export const getGroupedAttributes = createSafeAction(
  * Update Location Attributes Schema
  *
  * Handles complex attribute value types: BOOL, ENUM, REPEATED_ENUM, URL
+ * 
+ * CRITICAL: The `name` field in attributes array must be formatted as `attributes/{attributeId}`
+ * (e.g., "attributes/has_wifi"), NOT the full location path.
  */
 const updateLocationAttributesSchema = z.object({
   locationId: z.string().uuid("Invalid location ID"),
@@ -417,8 +423,8 @@ const updateLocationAttributesSchema = z.object({
     z.object({
       name: z.string().min(1, "Attribute name is required"),
       valueType: z.enum(["BOOL", "ENUM", "REPEATED_ENUM", "URL"]),
-      // BOOL and ENUM use values array
-      values: z.array(z.string()).optional(),
+      // BOOL and ENUM use values array - accepts native booleans and strings
+      values: z.array(z.union([z.string(), z.boolean()])).optional(),
       // REPEATED_ENUM uses repeatedEnumValue
       repeatedEnumValue: z.object({
         setValues: z.array(z.string()).optional(),
@@ -502,7 +508,9 @@ export const updateLocationAttributes = createSafeAction(
     }
 
     // Step 4: Call Google API to update location attributes
-    // Transform attribute names to use Google Location ID and build attributeMask
+    // CRITICAL: The `name` field inside the attributes array MUST be formatted as
+    // `attributes/{attributeId}` (e.g., "attributes/has_wifi"), NOT the full location path.
+    // The location path is only used in the request URL and top-level `name` field.
     const transformedAttributes = input.attributes.map((attr) => {
       // Extract just the attribute ID from any format:
       // - "pay_credit_card_types_accepted"
@@ -515,16 +523,19 @@ export const updateLocationAttributes = createSafeAction(
         attrId = attrId.replace("attributes/", "");
       }
 
-      // Build correct attribute name with Google Location ID
+      // CRITICAL: Build correct attribute name as metadata ID format: "attributes/{attributeId}"
+      // This is what Google API expects inside the attributes array
       return {
         ...attr,
-        name: `${location.googleLocationId}/attributes/${attrId}`,
+        name: `attributes/${attrId}`,
+        // Ensure values are passed as-is (schema already accepts booleans)
+        values: attr.values,
       };
     });
 
-    const attributeMask = transformedAttributes
-      .map((attr) => attr.name.split("/attributes/").pop())
-      .join(",");
+    // CRITICAL: Google API requires `attributeMask` query parameter
+    // The mask must be a comma-separated list of attribute names in format: "attributes/{id}"
+    const attributeMask = transformedAttributes.map((a) => a.name).join(",");
 
     const response = await fetch(
       `https://mybusinessbusinessinformation.googleapis.com/v1/${location.googleLocationId}/attributes?attributeMask=${encodeURIComponent(attributeMask)}`,

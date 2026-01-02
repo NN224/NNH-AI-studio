@@ -167,12 +167,14 @@ export function AttributesEditor({
       const next = new Map(prev);
       
       const attr: LocationAttribute = {
-        name: `locations/${locationId}/attributes/${attributeId}`,
+        // Use metadata ID format: attributes/{attributeId}
+        name: `attributes/${attributeId}`,
         valueType: valueType as LocationAttribute["valueType"],
       };
 
       if (valueType === "BOOL") {
-        attr.values = value ? ["true"] : ["false"];
+        // Pass native boolean value, not stringified
+        attr.values = [value as boolean];
       } else if (valueType === "ENUM") {
         attr.values = [value as string];
       } else if (valueType === "REPEATED_ENUM") {
@@ -230,12 +232,8 @@ export function AttributesEditor({
   const handleSave = async () => {
     if (modifiedAttributes.size === 0) return;
 
-    const attributes = Array.from(modifiedAttributes.values()).map((attr) => ({
-      ...attr,
-      values: attr.values?.map((val) =>
-        typeof val === "boolean" ? (val ? "true" : "false") : val
-      ),
-    }));
+    // Pass attributes as-is with native boolean values
+    const attributes = Array.from(modifiedAttributes.values());
     const result = await executeUpdate({ locationId, attributes });
 
     if (result?.success) {
