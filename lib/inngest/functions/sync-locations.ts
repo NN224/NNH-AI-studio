@@ -12,6 +12,10 @@ import {
   createInitialKnowledgeBase,
   extractKeywords
 } from "@/lib/business-dna/extractors";
+import {
+  generateBatchEmbeddings,
+  prepareTextForEmbedding
+} from "@/lib/ai/embeddings";
 import type { GoogleLocation } from "@/lib/google/api-client";
 
 // Types for Google My Business API responses
@@ -471,24 +475,28 @@ export const syncLocations = inngest.createFunction(
                     dnaId = existingDna[0].id;
                     logger.info(`Updated Business DNA ${dnaId} for location ${locationId} with keyServices: ${JSON.stringify(dnaDefaults.keyServices)}`);
                   } else {
-                    // Insert new Business DNA
+                    // Insert new Business DNA with all recommended settings auto-filled
                     const [insertedDna] = await db
                       .insert(businessDna)
                       .values({
                         locationId,
+                        // Voice settings
                         voiceTone: dnaDefaults.voiceTone,
                         languageStyle: dnaDefaults.languageStyle,
                         useEmojis: dnaDefaults.useEmojis,
-                        signature: dnaDefaults.signature, // Auto-generated signature
+                        signature: dnaDefaults.signature,
+                        // Business info
                         businessType: dnaDefaults.businessType,
                         keyServices: dnaDefaults.keyServices,
                         contactPhone: dnaDefaults.contactPhone,
                         contactEmail: null,
-                        refundPolicy: null,
-                        bookingPolicy: null,
-                        neverMention: [],
-                        allowDiscountOffers: false,
                         knowledgeBase: dnaDefaults.knowledgeBase,
+                        // Policies (auto-filled from recommended settings)
+                        refundPolicy: dnaDefaults.refundPolicy,
+                        bookingPolicy: dnaDefaults.bookingPolicy,
+                        // Rules (auto-filled from recommended settings)
+                        neverMention: dnaDefaults.neverMention,
+                        allowDiscountOffers: dnaDefaults.allowDiscountOffers,
                         isActive: true,
                         version: 1,
                       })
@@ -501,7 +509,8 @@ export const syncLocations = inngest.createFunction(
                     const kbEntries = createInitialKnowledgeBase(googleLocationData);
 
                     if (kbEntries.length > 0) {
-                      await db.insert(knowledgeBase).values(
+                      // Insert entries and get their IDs
+                      const insertedEntries = await db.insert(knowledgeBase).values(
                         kbEntries.map(entry => ({
                           dnaId: insertedDna.id,
                           question: entry.question,
@@ -510,9 +519,39 @@ export const syncLocations = inngest.createFunction(
                           usageCount: 0,
                           confidenceScore: 1.0,
                         }))
-                      );
+                      ).returning({ id: knowledgeBase.id, question: knowledgeBase.question, answer: knowledgeBase.answer });
 
                       logger.info(`Created ${kbEntries.length} knowledge base entries for DNA ${insertedDna.id}`);
+
+                      // ✅ AUTO-GENERATE EMBEDDINGS for semantic search
+                      try {
+                        const textsToEmbed = insertedEntries.map(e =>
+                          prepareTextForEmbedding(`${e.question} ${e.answer}`)
+                        );
+
+                        const embeddings = await generateBatchEmbeddings(textsToEmbed, 5);
+
+                        // Update entries with embeddings
+                        let embeddingCount = 0;
+                        for (let i = 0; i < insertedEntries.length; i++) {
+                          const embedding = embeddings[i];
+                          if (embedding) {
+                            await db
+                              .update(knowledgeBase)
+                              .set({
+                                embedding: embedding,
+                                embeddingUpdatedAt: new Date()
+                              })
+                              .where(eq(knowledgeBase.id, insertedEntries[i].id));
+                            embeddingCount++;
+                          }
+                        }
+
+                        logger.info(`Generated embeddings for ${embeddingCount}/${insertedEntries.length} FAQ entries`);
+                      } catch (embeddingError) {
+                        // Don't fail sync if embedding generation fails
+                        logger.warn(`Failed to generate embeddings for FAQ entries: ${embeddingError}`);
+                      }
                     }
 
                     // ✅ AUTO-CREATE KEYWORDS for Rank Tracker (only for new DNA)

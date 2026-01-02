@@ -433,6 +433,15 @@ export function createInitialKnowledgeBase(
       answer: hoursAnswer,
       category: "hours",
     });
+
+    // Smart alternative: Weekend/holiday hours
+    entries.push({
+      question: "Are you open on weekends?",
+      answer: hoursAnswer.includes("Saturday") || hoursAnswer.includes("Sunday")
+        ? `Yes! Here are our hours:\n${hoursAnswer}`
+        : "Please check our opening hours or contact us for weekend availability.",
+      category: "hours",
+    });
   }
 
   if (addressAnswer) {
@@ -442,9 +451,10 @@ export function createInitialKnowledgeBase(
       category: "location",
     });
 
+    // Smart alternative: Directions/landmarks
     entries.push({
-      question: "What is your address?",
-      answer: addressAnswer,
+      question: "How do I get to your location?",
+      answer: `We are located at: ${addressAnswer}. You can use Google Maps for directions.`,
       category: "location",
     });
   }
@@ -456,16 +466,25 @@ export function createInitialKnowledgeBase(
       category: "contact",
     });
 
+    // Smart alternative: WhatsApp (common in UAE/Middle East)
     entries.push({
-      question: "How can I contact you?",
-      answer: `You can call us at ${phoneAnswer}`,
+      question: "Do you have WhatsApp?",
+      answer: `You can reach us at ${phoneAnswer}. Please contact us to confirm WhatsApp availability.`,
       category: "contact",
     });
   }
 
+  // Website
   entries.push({
     question: "Do you have a website?",
     answer: websiteAnswer,
+    category: "contact",
+  });
+
+  // Smart addition: Social media
+  entries.push({
+    question: "Do you have social media?",
+    answer: "Yes! Follow us on Instagram and Facebook for updates, offers, and behind-the-scenes content.",
     category: "contact",
   });
 
@@ -587,6 +606,155 @@ function formatAddress(address: PostalAddress | null | undefined): string | null
   return parts.join(", ") || null;
 }
 
+// ============================================================================
+// RECOMMENDED SETTINGS BY BUSINESS TYPE
+// ============================================================================
+interface RecommendedSettings {
+  voiceTone: "formal" | "casual" | "friendly" | "witty" | "empathetic";
+  languageStyle: "modern" | "traditional" | "direct";
+  useEmojis: boolean;
+  neverMention: string[];
+  allowDiscountOffers: boolean;
+  refundPolicy: string;
+  bookingPolicy: string;
+}
+
+const RECOMMENDED_SETTINGS: Record<string, RecommendedSettings> = {
+  nightclub: {
+    voiceTone: "witty",
+    languageStyle: "modern",
+    useEmojis: true,
+    neverMention: ["competitors", "alcohol prices", "negative incidents"],
+    allowDiscountOffers: false,
+    refundPolicy: "Table reservations require 24-hour cancellation notice for refund.",
+    bookingPolicy: "VIP reservations recommended. Walk-ins welcome based on capacity.",
+  },
+  bar: {
+    voiceTone: "witty",
+    languageStyle: "modern",
+    useEmojis: true,
+    neverMention: ["competitors", "alcohol prices"],
+    allowDiscountOffers: false,
+    refundPolicy: "Please contact us regarding reservation cancellations.",
+    bookingPolicy: "Reservations recommended for large groups.",
+  },
+  lounge: {
+    voiceTone: "friendly",
+    languageStyle: "modern",
+    useEmojis: true,
+    neverMention: ["competitors", "pricing details"],
+    allowDiscountOffers: false,
+    refundPolicy: "Please contact us regarding reservation cancellations.",
+    bookingPolicy: "Reservations recommended for VIP seating.",
+  },
+  restaurant: {
+    voiceTone: "friendly",
+    languageStyle: "modern",
+    useEmojis: true,
+    neverMention: ["competitors", "food poisoning", "negative reviews"],
+    allowDiscountOffers: true,
+    refundPolicy: "We strive for your satisfaction. Please contact us with any concerns.",
+    bookingPolicy: "Reservations recommended for weekends. Walk-ins welcome.",
+  },
+  cafe: {
+    voiceTone: "friendly",
+    languageStyle: "modern",
+    useEmojis: true,
+    neverMention: ["competitors"],
+    allowDiscountOffers: true,
+    refundPolicy: "Please contact us with any concerns.",
+    bookingPolicy: "No reservations needed. Walk-ins welcome!",
+  },
+  hotel: {
+    voiceTone: "formal",
+    languageStyle: "traditional",
+    useEmojis: false,
+    neverMention: ["competitors", "room issues", "overbooking"],
+    allowDiscountOffers: true,
+    refundPolicy: "Cancellation policy varies by booking type. See confirmation for details.",
+    bookingPolicy: "Check-in: 3:00 PM | Check-out: 12:00 PM. Early/late requests subject to availability.",
+  },
+  spa: {
+    voiceTone: "empathetic",
+    languageStyle: "modern",
+    useEmojis: true,
+    neverMention: ["competitors", "hygiene issues", "staff problems"],
+    allowDiscountOffers: true,
+    refundPolicy: "24-hour cancellation notice required for full refund.",
+    bookingPolicy: "Advance booking recommended. Arrive 15 minutes early for your appointment.",
+  },
+  beauty_salon: {
+    voiceTone: "friendly",
+    languageStyle: "modern",
+    useEmojis: true,
+    neverMention: ["competitors", "bad results", "hygiene issues"],
+    allowDiscountOffers: true,
+    refundPolicy: "Your satisfaction is our priority. Contact us within 48 hours with concerns.",
+    bookingPolicy: "Appointments recommended. Walk-ins based on availability.",
+  },
+  fitness: {
+    voiceTone: "friendly",
+    languageStyle: "direct",
+    useEmojis: true,
+    neverMention: ["competitors", "injuries", "membership issues"],
+    allowDiscountOffers: true,
+    refundPolicy: "Membership fees are non-refundable. Freeze options available.",
+    bookingPolicy: "Class bookings recommended via app. Gym access 24/7 for members.",
+  },
+  healthcare: {
+    voiceTone: "empathetic",
+    languageStyle: "traditional",
+    useEmojis: false,
+    neverMention: ["competitors", "medical errors", "malpractice"],
+    allowDiscountOffers: false,
+    refundPolicy: "Please contact our billing department for any concerns.",
+    bookingPolicy: "Appointments required. Emergency cases seen immediately.",
+  },
+  retail: {
+    voiceTone: "friendly",
+    languageStyle: "modern",
+    useEmojis: true,
+    neverMention: ["competitors", "pricing complaints"],
+    allowDiscountOffers: true,
+    refundPolicy: "Returns accepted within 14 days with receipt.",
+    bookingPolicy: "No appointment needed. Walk-ins welcome!",
+  },
+  professional_services: {
+    voiceTone: "formal",
+    languageStyle: "traditional",
+    useEmojis: false,
+    neverMention: ["competitors", "case details", "client information"],
+    allowDiscountOffers: false,
+    refundPolicy: "Please contact us regarding billing concerns.",
+    bookingPolicy: "Consultations by appointment only.",
+  },
+  entertainment: {
+    voiceTone: "witty",
+    languageStyle: "modern",
+    useEmojis: true,
+    neverMention: ["competitors"],
+    allowDiscountOffers: true,
+    refundPolicy: "Refunds available up to 24 hours before event.",
+    bookingPolicy: "Advance booking recommended for popular events.",
+  },
+  default: {
+    voiceTone: "friendly",
+    languageStyle: "modern",
+    useEmojis: true,
+    neverMention: ["competitors"],
+    allowDiscountOffers: false,
+    refundPolicy: "Please contact us with any concerns.",
+    bookingPolicy: "Contact us to schedule.",
+  },
+};
+
+/**
+ * Get recommended settings for a business type
+ */
+export function getRecommendedSettings(businessType: string): RecommendedSettings {
+  return RECOMMENDED_SETTINGS[businessType] || RECOMMENDED_SETTINGS.default;
+}
+
 /**
  * Generate a default signature based on business name and type
  */
@@ -641,6 +809,7 @@ export function generateDefaultSignature(
 
 /**
  * Create smart default DNA configuration from Google location data
+ * Now includes all recommended settings auto-filled based on business type
  */
 export function createSmartDefaultDNA(googleData: GoogleLocation) {
   const primaryCategory = googleData.categories?.primaryCategory?.displayName ||
@@ -648,8 +817,9 @@ export function createSmartDefaultDNA(googleData: GoogleLocation) {
                          "business";
 
   const businessType = extractBusinessType(primaryCategory);
-  const voiceTone = inferVoiceTone(businessType, googleData.title);
-  const useEmojis = shouldUseEmojis(businessType);
+
+  // Get recommended settings for this business type
+  const recommended = getRecommendedSettings(businessType);
 
   const keyServices = extractKeyServices(
     googleData.title,
@@ -669,15 +839,27 @@ export function createSmartDefaultDNA(googleData: GoogleLocation) {
     businessType
   );
 
+  // Return ALL settings auto-filled from recommended presets
   return {
-    voiceTone,
-    languageStyle: "modern" as const,
-    useEmojis,
+    // Voice settings from recommended
+    voiceTone: recommended.voiceTone,
+    languageStyle: recommended.languageStyle,
+    useEmojis: recommended.useEmojis,
+    signature,
+
+    // Business info
     businessType,
     keyServices,
     keywords,
     contactPhone: googleData.phoneNumbers?.primaryPhone || null,
     knowledgeBase: googleData.title || null,
-    signature,
+
+    // Policies from recommended
+    refundPolicy: recommended.refundPolicy,
+    bookingPolicy: recommended.bookingPolicy,
+
+    // Rules from recommended
+    neverMention: recommended.neverMention,
+    allowDiscountOffers: recommended.allowDiscountOffers,
   };
 }

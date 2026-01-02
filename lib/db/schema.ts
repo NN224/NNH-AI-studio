@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, boolean, uuid, jsonb, integer, real, pgEnum, index, pgPolicy, customType } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, uuid, jsonb, integer, real, pgEnum, index, uniqueIndex, pgPolicy, customType } from "drizzle-orm/pg-core";
 import { relations, sql } from "drizzle-orm";
 
 // --- Custom Types for pgvector ---
@@ -871,7 +871,7 @@ export const semanticSearchCache = pgTable(
     expiresAt: timestamp("expires_at").notNull(),
   },
   (table) => ({
-    locationIdQueryHashUniqueIndex: index("semantic_search_cache_location_id_query_hash_unique").on(table.locationId, table.queryHash),
+    locationIdQueryHashUnique: uniqueIndex("semantic_search_cache_location_query_unique").on(table.locationId, table.queryHash),
     locationIdIndex: index("semantic_search_cache_location_id_idx").on(table.locationId),
     expiresAtIndex: index("semantic_search_cache_expires_at_idx").on(table.expiresAt),
     queryHashIndex: index("semantic_search_cache_query_hash_idx").on(table.queryHash),

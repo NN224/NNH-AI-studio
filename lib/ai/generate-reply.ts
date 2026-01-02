@@ -56,12 +56,20 @@ async function getSemanticContext(
       useCache: true,
     });
 
-    const similarReviews = reviewsResult.success && (reviewsResult as unknown as { data: ReviewSearchResult[] }).data
-      ? (reviewsResult as unknown as { data: ReviewSearchResult[] }).data.map((r) => r.text).filter(Boolean)
+    // Extract results - data structure is { results: [...], fromCache: boolean }
+    const reviewsData = reviewsResult.success
+      ? (reviewsResult.data as { results?: ReviewSearchResult[] })?.results
+      : null;
+    const knowledgeData = knowledgeResult.success
+      ? (knowledgeResult.data as { results?: KnowledgeBaseSearchResult[] })?.results
+      : null;
+
+    const similarReviews = Array.isArray(reviewsData)
+      ? reviewsData.map((r) => r.text).filter(Boolean)
       : [];
 
-    const relevantKnowledge = knowledgeResult.success && (knowledgeResult as unknown as { data: KnowledgeBaseSearchResult[] }).data
-      ? (knowledgeResult as unknown as { data: KnowledgeBaseSearchResult[] }).data.map((k) => `${k.question}: ${k.answer}`).filter(Boolean)
+    const relevantKnowledge = Array.isArray(knowledgeData)
+      ? knowledgeData.map((k) => `${k.question}: ${k.answer}`).filter(Boolean)
       : [];
 
     return { similarReviews, relevantKnowledge };
@@ -95,8 +103,7 @@ export async function generateReviewReply(
   // Voice settings
   const tone = dna?.voiceTone || "friendly";
   const style = dna?.languageStyle || "modern";
-  const useEmojis = dna?.useEmojis;
-  const signature = dna?.signature ? `\n\n${dna.signature}` : "";
+  const useEmojis = dna?.useEmojis ?? true;
 
   // Knowledge settings
   let knowledgeContext = "";
@@ -149,29 +156,44 @@ export async function generateReviewReply(
     semanticContextStr += `\n- Relevant Knowledge: ${semanticContext.relevantKnowledge.slice(0, 2).join("; ")}`;
   }
 
+  // Build emoji instruction
+  const emojiInstruction = useEmojis
+    ? "Use 1-2 relevant emojis naturally in your response (like 😊, 🙏, ✨)"
+    : "Do NOT use any emojis in your response";
+
+  // Build style instruction
+  const styleInstruction = {
+    modern: "Use contemporary, fresh language",
+    traditional: "Use formal, classic language",
+    direct: "Be concise and straight to the point",
+  }[style] || "Use natural, conversational language";
+
+  // Build signature instruction
+  const signatureInstruction = dna?.signature
+    ? `\n10. End your response with this exact signature:\n"${dna.signature}"`
+    : "";
+
   // Build the system prompt with DNA injection
   const systemPrompt = `You are a representative for "${businessName}".
 
-YOUR BRAND DNA:
-- Tone: ${tone.toUpperCase()}
-- Style: ${style}
-- Emojis: ${useEmojis}
+YOUR BRAND VOICE:
+- Tone: ${tone.toUpperCase()} (${toneGuidance})
+- Style: ${styleInstruction}
+- ${emojiInstruction}
 ${knowledgeContext}
 ${semanticContextStr}
 
 STRICT RULES:
-1. Keep responses concise (under 60 words).
+1. Keep responses concise (under 60 words, not counting signature).
 2. Never include personal opinions unrelated to the business.
 3. Never generate harmful or offensive content.
 4. Always mention the business name naturally for SEO.
 5. Address the reviewer by name ("${review.reviewerName}").
 6. ${review.rating <= 2 ? "Focus on moving the conversation offline." : "Thank them warmly."}
-7. ${toneGuidance}
-8. ${dna?.allowDiscountOffers && isNegativeReview ? "You may offer a discount if appropriate." : "Do not offer discounts unless explicitly authorized."}${negativeConstraints}
+7. ${dna?.allowDiscountOffers && isNegativeReview ? "You may offer a discount if appropriate." : "Do not offer discounts unless explicitly authorized."}${negativeConstraints}${signatureInstruction}
 
 RESPONSE FORMAT:
-- Direct reply to the feedback.
-- Closing.${signature}`;
+Write a warm, personal reply that addresses the review directly.`;
 
   // Build the user prompt
   const reviewContent = review.comment?.trim() || "No specific comment provided";

@@ -267,31 +267,36 @@ export const semanticSearchReviewsAction = createSafeAction(
       reviewDate: row.reviewDate?.toISOString() || "",
     }));
 
-    // Cache the results (if enabled)
+    // Cache the results (if enabled) - wrapped in try-catch to not break search
     if (useCache && results.length > 0) {
-      const expiresAt = new Date();
-      expiresAt.setHours(expiresAt.getHours() + 1); // Cache for 1 hour
+      try {
+        const expiresAt = new Date();
+        expiresAt.setHours(expiresAt.getHours() + 1); // Cache for 1 hour
 
-      await db
-        .insert(semanticSearchCache)
-        .values({
-          locationId,
-          queryHash,
-          queryText: query,
-          results: results,
-          expiresAt,
-        })
-        .onConflictDoUpdate({
-          target: [
-            semanticSearchCache.locationId,
-            semanticSearchCache.queryHash,
-          ],
-          set: {
+        await db
+          .insert(semanticSearchCache)
+          .values({
+            locationId,
+            queryHash,
             queryText: query,
             results: results,
             expiresAt,
-          },
-        });
+          })
+          .onConflictDoUpdate({
+            target: [
+              semanticSearchCache.locationId,
+              semanticSearchCache.queryHash,
+            ],
+            set: {
+              queryText: query,
+              results: results,
+              expiresAt,
+            },
+          });
+      } catch (cacheError) {
+        // Log but don't fail - caching is not critical
+        console.warn("Failed to cache semantic search results:", cacheError);
+      }
     }
 
     return {
@@ -381,31 +386,36 @@ export const semanticSearchKnowledgeBaseAction = createSafeAction(
       usageCount: row.usageCount,
     }));
 
-    // Cache the results (if enabled)
+    // Cache the results (if enabled) - wrapped in try-catch to not break search
     if (useCache && results.length > 0) {
-      const expiresAt = new Date();
-      expiresAt.setHours(expiresAt.getHours() + 1); // Cache for 1 hour
+      try {
+        const expiresAt = new Date();
+        expiresAt.setHours(expiresAt.getHours() + 1); // Cache for 1 hour
 
-      await db
-        .insert(semanticSearchCache)
-        .values({
-          locationId,
-          queryHash,
-          queryText: query,
-          results: results,
-          expiresAt,
-        })
-        .onConflictDoUpdate({
-          target: [
-            semanticSearchCache.locationId,
-            semanticSearchCache.queryHash,
-          ],
-          set: {
+        await db
+          .insert(semanticSearchCache)
+          .values({
+            locationId,
+            queryHash,
             queryText: query,
             results: results,
             expiresAt,
-          },
-        });
+          })
+          .onConflictDoUpdate({
+            target: [
+              semanticSearchCache.locationId,
+              semanticSearchCache.queryHash,
+            ],
+            set: {
+              queryText: query,
+              results: results,
+              expiresAt,
+            },
+          });
+      } catch (cacheError) {
+        // Log but don't fail - caching is not critical
+        console.warn("Failed to cache semantic search results:", cacheError);
+      }
     }
 
     return {
