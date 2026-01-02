@@ -340,6 +340,47 @@ export function delay(ms: number): Promise<void> {
 }
 
 /**
+ * Fetch coordinates (lat/lng) from Google Places API using placeId
+ * Fallback when Google Business Profile API doesn't return latlng
+ */
+export async function fetchCoordinatesFromPlaceId(
+  placeId: string
+): Promise<{ latitude: number; longitude: number } | null> {
+  try {
+    const apiKey = process.env.GOOGLE_PLACES_API_KEY || process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+
+    if (!apiKey) {
+      console.warn("[API Client] No Google Places/Maps API key found for coordinates lookup");
+      return null;
+    }
+
+    const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&fields=geometry&key=${apiKey}`;
+
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      console.warn(`[API Client] Places API error: ${response.status}`);
+      return null;
+    }
+
+    const data = await response.json();
+
+    if (data.status === "OK" && data.result?.geometry?.location) {
+      return {
+        latitude: data.result.geometry.location.lat,
+        longitude: data.result.geometry.location.lng,
+      };
+    }
+
+    console.warn(`[API Client] Places API returned status: ${data.status}`);
+    return null;
+  } catch (error) {
+    console.error("[API Client] Failed to fetch coordinates:", error);
+    return null;
+  }
+}
+
+/**
  * Parse a Google Business resource name to extract account and location IDs
  * Input: "accounts/123456789/locations/987654321" or "locations/987654321"
  * Output: { accountId: "123456789", locationId: "987654321" } or { accountId: null, locationId: "987654321" }

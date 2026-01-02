@@ -502,8 +502,19 @@ export const updateLocationAttributes = createSafeAction(
     }
 
     // Step 4: Call Google API to update location attributes
+    // Build the attributeMask from the attribute names being updated
+    const attributeMask = input.attributes
+      .map((attr) => {
+        // Extract the attribute ID from the full name (e.g., "attributes/has_wifi" -> "has_wifi")
+        const attrId = attr.name.startsWith("attributes/")
+          ? attr.name.replace("attributes/", "")
+          : attr.name;
+        return attrId;
+      })
+      .join(",");
+
     const response = await fetch(
-      `https://mybusinessbusinessinformation.googleapis.com/v1/${location.googleLocationId}/attributes`,
+      `https://mybusinessbusinessinformation.googleapis.com/v1/${location.googleLocationId}/attributes?attributeMask=${encodeURIComponent(attributeMask)}`,
       {
         method: "PATCH",
         headers: {

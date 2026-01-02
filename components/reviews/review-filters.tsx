@@ -16,8 +16,8 @@ interface ReviewFiltersProps {
   onTabChange: (tab: "all" | "pending" | "replied" | "negative") => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
-  autoReplyEnabled: boolean;
-  onAutoReplyToggle: () => void;
+  autoReplyEnabled?: boolean;
+  onAutoReplyToggle?: () => void;
   autoReplyDisabled?: boolean;
   isLoadingSettings?: boolean;
   counts?: {
@@ -26,6 +26,8 @@ interface ReviewFiltersProps {
     replied: number;
     negative: number;
   };
+  /** Hide the auto-reply toggle button */
+  hideAutoReply?: boolean;
 }
 
 export function ReviewFilters({
@@ -33,12 +35,14 @@ export function ReviewFilters({
   onTabChange,
   searchQuery,
   onSearchChange,
-  autoReplyEnabled,
+  autoReplyEnabled = false,
   onAutoReplyToggle,
   autoReplyDisabled = false,
   isLoadingSettings = false,
   counts,
+  hideAutoReply = false,
 }: ReviewFiltersProps) {
+  const showAutoReply = !hideAutoReply && onAutoReplyToggle;
   return (
     <div className="space-y-4">
       {/* Tabs and Auto-Reply Toggle */}
@@ -82,42 +86,44 @@ export function ReviewFilters({
         </Tabs>
 
         {/* Auto-Reply Toggle */}
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <div>
-                <Button
-                  onClick={onAutoReplyToggle}
-                  variant={autoReplyEnabled ? "default" : "outline"}
-                  disabled={autoReplyDisabled || isLoadingSettings}
-                  className={cn(
-                    "gap-2 transition-all",
-                    autoReplyEnabled &&
-                      "bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white shadow-md",
-                    (autoReplyDisabled || isLoadingSettings) && "opacity-50 cursor-not-allowed"
-                  )}
-                >
-                  {isLoadingSettings ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Zap
-                      className={cn(
-                        "h-4 w-4",
-                        autoReplyEnabled && "fill-yellow-300 text-yellow-300"
-                      )}
-                    />
-                  )}
-                  Auto-Reply: {autoReplyEnabled ? "ON" : "OFF"}
-                </Button>
-              </div>
-            </TooltipTrigger>
-            {autoReplyDisabled && (
-              <TooltipContent>
-                <p>Select a specific location to configure auto-reply</p>
-              </TooltipContent>
-            )}
-          </Tooltip>
-        </TooltipProvider>
+        {showAutoReply && (
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div>
+                  <Button
+                    onClick={onAutoReplyToggle}
+                    variant={autoReplyEnabled ? "default" : "outline"}
+                    disabled={autoReplyDisabled || isLoadingSettings}
+                    className={cn(
+                      "gap-2 transition-all",
+                      autoReplyEnabled &&
+                        "bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white shadow-md",
+                      (autoReplyDisabled || isLoadingSettings) && "opacity-50 cursor-not-allowed"
+                    )}
+                  >
+                    {isLoadingSettings ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Zap
+                        className={cn(
+                          "h-4 w-4",
+                          autoReplyEnabled && "fill-yellow-300 text-yellow-300"
+                        )}
+                      />
+                    )}
+                    Auto-Reply: {autoReplyEnabled ? "ON" : "OFF"}
+                  </Button>
+                </div>
+              </TooltipTrigger>
+              {autoReplyDisabled && (
+                <TooltipContent>
+                  <p>Select a specific location to configure auto-reply</p>
+                </TooltipContent>
+              )}
+            </Tooltip>
+          </TooltipProvider>
+        )}
       </div>
 
       {/* Search Bar */}

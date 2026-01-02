@@ -99,6 +99,13 @@
       "when": 1767185046299,
       "tag": "0013_majestic_master_chief",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1767366774975,
+      "tag": "0014_add-media-table",
+      "breakpoints": true
     }
   ]
 }

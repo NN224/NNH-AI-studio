@@ -480,7 +480,65 @@ export const reviews = pgTable("reviews", {
   };
 });
 
-// 9. Chats - المحادثات
+// 9. Media - الصور والملتيميديا
+export const media = pgTable("media", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  locationId: uuid("location_id").references(() => locations.id, { onDelete: "cascade" }).notNull(),
+  googleMediaId: text("google_media_id").unique().notNull(), // Google's resource name
+  googleUrl: text("google_url").notNull(), // Direct URL to the media
+  category: text("category"), // COVER, LOGO, PROFILE, EXTERIOR, INTERIOR, PRODUCT, ADDITIONAL, etc.
+  mediaFormat: text("media_format"), // PHOTO, VIDEO
+  description: text("description"),
+  sourceUrl: text("source_url"), // Original source if customer-uploaded
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    locationIdIdx: index("media_location_id_idx").on(table.locationId),
+    categoryIdx: index("media_category_idx").on(table.category),
+    createdAtIdx: index("media_created_at_idx").on(table.createdAt),
+
+    // RLS Policies
+    selectOwn: pgPolicy("media_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    insertOwn: pgPolicy("media_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    updateOwn: pgPolicy("media_update_own", {
+      for: "update",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    deleteOwn: pgPolicy("media_delete_own", {
+      for: "delete",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+  };
+});
+
+// 10. Chats - المحادثات
 export const chats = pgTable("chats", {
   id: uuid("id").defaultRandom().primaryKey(),
   userId: uuid("user_id").references(() => profiles.id, { onDelete: "cascade" }).notNull(),
@@ -836,9 +894,14 @@ export const locationsRelations = relations(locations, ({ one, many }) => ({
   account: one(googleAccounts, { fields: [locations.accountId], references: [googleAccounts.id] }),
   businessDna: one(businessDna, { fields: [locations.id], references: [businessDna.locationId] }),
   reviews: many(reviews),
+  media: many(media),
   chats: many(chats),
   keywords: many(keywords),
   interactions: many(agentInteractions),
+}));
+
+export const mediaRelations = relations(media, ({ one }) => ({
+  location: one(locations, { fields: [media.locationId], references: [locations.id] }),
 }));
 export const knowledgeBaseRelations = relations(knowledgeBase, ({ one }) => ({
   dna: one(businessDna, {
@@ -946,6 +1009,7 @@ export const schemas = {
   dnaVersions,
   dnaPerformanceMetrics,
   reviews,
+  media,
   chats,
   messages,
   keywords,
@@ -963,6 +1027,7 @@ export type KnowledgeBase = typeof knowledgeBase.$inferSelect;
 export type DnaVersion = typeof dnaVersions.$inferSelect;
 export type DnaPerformanceMetric = typeof dnaPerformanceMetrics.$inferSelect;
 export type Review = typeof reviews.$inferSelect;
+export type Media = typeof media.$inferSelect;
 export type Chat = typeof chats.$inferSelect;
 export type Message = typeof messages.$inferSelect;
 export type Keyword = typeof keywords.$inferSelect;
@@ -979,6 +1044,7 @@ export type NewKnowledgeBase = typeof knowledgeBase.$inferInsert;
 export type NewDnaVersion = typeof dnaVersions.$inferInsert;
 export type NewDnaPerformanceMetric = typeof dnaPerformanceMetrics.$inferInsert;
 export type NewReview = typeof reviews.$inferInsert;
+export type NewMedia = typeof media.$inferInsert;
 export type NewChat = typeof chats.$inferInsert;
 export type NewMessage = typeof messages.$inferInsert;
 export type NewKeyword = typeof keywords.$inferInsert;

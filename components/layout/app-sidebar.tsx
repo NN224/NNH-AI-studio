@@ -12,6 +12,7 @@ import {
   Activity,
   Search,
   Database,
+  MessageSquare,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -44,6 +45,11 @@ const navItems: NavItem[] = [
     title: "Locations",
     href: "/dashboard/locations",
     icon: MapPin,
+  },
+  {
+    title: "Reviews",
+    href: "/dashboard/reviews",
+    icon: MessageSquare,
   },
   {
     title: "Settings",

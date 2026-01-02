@@ -1,7 +1,7 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
-import { MapPin } from "lucide-react";
+
+import { useState, useEffect, useRef, useCallback } from "react";
+import { MapPin, Loader2, MessageSquare } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -12,112 +12,217 @@ import {
 import { ReviewStats } from "@/components/reviews/review-stats";
 import { ReviewFilters } from "@/components/reviews/review-filters";
 import { ReviewCardNew } from "@/components/reviews/review-card-new";
-import { ReviewPagination } from "@/components/reviews/review-pagination";
-import {
-  AutoReplySettings,
-  type AutoReplySettingsFormValues,
-} from "@/components/reviews/auto-reply-settings";
 import { AIReplyDialog } from "@/components/reviews/ai-reply-dialog";
+import { InfiniteList } from "@/components/ui/infinite-list";
 import { toast } from "sonner";
-import type { PaginatedReviewsResult } from "@/app/actions/reviews";
-import {
-  getLocationSettingsAction,
-  saveLocationSettingsAction,
-  toggleAutoReplyAction,
-} from "@/app/actions/location-settings";
-import type { LocationSettings } from "@/lib/db/schema";
 
-interface ReviewsClientProps {
-  initialReviews: PaginatedReviewsResult["reviews"];
-  initialPagination: PaginatedReviewsResult["pagination"];
-  initialStats: {
-    totalReviews: number;
-    averageRating: number;
-    repliedPercentage: number;
-    pendingCount: number;
-    negativeCount: number;
-  };
-  locations: Array<{ id: string; name: string }>;
-  selectedLocationId?: string;
-  initialSettings?: LocationSettings | null;
+// ============================================================================
+// Types
+// ============================================================================
+
+interface Review {
+  id: string;
+  googleReviewId: string;
+  reviewerName: string;
+  reviewerPhotoUrl: string | null;
+  starRating: number;
+  comment: string | null;
+  createTime: string;
+  updateTime: string;
+  reply: {
+    comment: string;
+    updateTime: string;
+  } | null;
+  isReplied: boolean;
+  locationId: string;
+  locationName: string;
 }
 
-// Default settings when no location is selected or no settings exist
-const defaultAutoReplySettings: AutoReplySettingsFormValues = {
-  enabled: false,
-  rules: {
-    fiveStar: {
-      action: "auto" as const,
-      tone: "grateful" as const,
-      delay: "immediate" as const,
-    },
-    fourStar: {
-      action: "auto" as const,
-      tone: "professional" as const,
-      delay: "1h" as const,
-    },
-    threeStar: {
-      action: "manual" as const,
-      notify: true,
-    },
-    negative: {
-      action: "manual" as const,
-      notifyEmail: true,
-    },
-  },
-};
+interface ReviewsResponse {
+  reviews: Review[];
+  totalCount: number;
+  filteredCount: number;
+  averageRating: number;
+  pendingCount: number;
+  repliedCount: number;
+  negativeCount: number;
+  locations: Array<{ id: string; name: string }>;
+  page: number;
+  pageSize: number;
+  hasMore: boolean;
+}
 
-const normalizeAutoReplySettings = (
-  settings?: LocationSettings | null
-): AutoReplySettingsFormValues => {
-  const source = settings?.autoReply;
+interface Stats {
+  totalCount: number;
+  averageRating: number;
+  pendingCount: number;
+  repliedCount: number;
+  negativeCount: number;
+}
+
+interface ReviewsClientProps {
+  initialLocationId?: string;
+}
+
+// ============================================================================
+// Custom Hook for Infinite Reviews
+// ============================================================================
+
+function useInfiniteGlobalReviews(
+  locationId: string,
+  status: "all" | "pending" | "replied" | "negative",
+  searchQuery: string
+) {
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [locations, setLocations] = useState<Array<{ id: string; name: string }>>([]);
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isFetching, setIsFetching] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const [page, setPage] = useState(1);
+  const [error, setError] = useState<string | null>(null);
+
+  // Track filter changes to reset
+  const prevLocationRef = useRef(locationId);
+  const prevStatusRef = useRef(status);
+  const prevSearchRef = useRef(searchQuery);
+
+  const fetchReviews = useCallback(
+    async (pageNum: number, reset = false) => {
+      if (!reset && isFetching) return;
+
+      setIsFetching(true);
+      setError(null);
+
+      try {
+        const params = new URLSearchParams({
+          page: pageNum.toString(),
+          pageSize: "20",
+        });
+
+        if (locationId !== "all") {
+          params.set("locationId", locationId);
+        }
+
+        if (status !== "all") {
+          params.set("status", status);
+        }
+
+        if (searchQuery.trim()) {
+          params.set("search", searchQuery.trim());
+        }
+
+        const response = await fetch(`/api/reviews?${params}`);
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch reviews");
+        }
+
+        const data: ReviewsResponse = await response.json();
+
+        // Update stats and locations on first page or reset
+        if (pageNum === 1 || reset) {
+          setStats({
+            totalCount: data.totalCount,
+            averageRating: data.averageRating,
+            pendingCount: data.pendingCount,
+            repliedCount: data.repliedCount,
+            negativeCount: data.negativeCount,
+          });
+          setLocations(data.locations);
+        }
+
+        // Append or reset reviews
+        setReviews((prev) =>
+          reset ? data.reviews : [...prev, ...data.reviews]
+        );
+        setHasMore(data.hasMore);
+        setPage(pageNum);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Unknown error");
+        if (pageNum === 1) {
+          setStats({
+            totalCount: 0,
+            averageRating: 0,
+            pendingCount: 0,
+            repliedCount: 0,
+            negativeCount: 0,
+          });
+        }
+      } finally {
+        setIsLoading(false);
+        setIsFetching(false);
+      }
+    },
+    [locationId, status, searchQuery, isFetching]
+  );
+
+  // Initial load
+  useEffect(() => {
+    setIsLoading(true);
+    setReviews([]);
+    setPage(1);
+    setHasMore(true);
+    fetchReviews(1, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Handle filter changes
+  useEffect(() => {
+    if (
+      prevLocationRef.current !== locationId ||
+      prevStatusRef.current !== status ||
+      prevSearchRef.current !== searchQuery
+    ) {
+      prevLocationRef.current = locationId;
+      prevStatusRef.current = status;
+      prevSearchRef.current = searchQuery;
+
+      setIsLoading(true);
+      setReviews([]);
+      setPage(1);
+      setHasMore(true);
+      fetchReviews(1, true);
+    }
+  }, [locationId, status, searchQuery, fetchReviews]);
+
+  const fetchNextPage = useCallback(() => {
+    if (!isFetching && hasMore) {
+      fetchReviews(page + 1);
+    }
+  }, [fetchReviews, isFetching, hasMore, page]);
+
+  const refresh = useCallback(() => {
+    setIsLoading(true);
+    setReviews([]);
+    setPage(1);
+    setHasMore(true);
+    fetchReviews(1, true);
+  }, [fetchReviews]);
 
   return {
-    enabled: source?.enabled ?? defaultAutoReplySettings.enabled,
-    rules: {
-      fiveStar: {
-        action: source?.rules.fiveStar.action ?? defaultAutoReplySettings.rules.fiveStar.action,
-        tone: source?.rules.fiveStar.tone ?? defaultAutoReplySettings.rules.fiveStar.tone,
-        delay: source?.rules.fiveStar.delay ?? defaultAutoReplySettings.rules.fiveStar.delay,
-      },
-      fourStar: {
-        action: source?.rules.fourStar.action ?? defaultAutoReplySettings.rules.fourStar.action,
-        tone: source?.rules.fourStar.tone ?? defaultAutoReplySettings.rules.fourStar.tone,
-        delay: source?.rules.fourStar.delay ?? defaultAutoReplySettings.rules.fourStar.delay,
-      },
-      threeStar: {
-        action: source?.rules.threeStar.action ?? defaultAutoReplySettings.rules.threeStar.action,
-        notify: source?.rules.threeStar.notify ?? defaultAutoReplySettings.rules.threeStar.notify,
-      },
-      negative: {
-        action: source?.rules.negative.action ?? defaultAutoReplySettings.rules.negative.action,
-        notifyEmail: source?.rules.negative.notifyEmail ?? defaultAutoReplySettings.rules.negative.notifyEmail,
-      },
-    },
+    reviews,
+    locations,
+    stats,
+    isLoading,
+    isFetching,
+    hasMore,
+    error,
+    fetchNextPage,
+    refresh,
   };
-};
+}
 
-export function ReviewsClient({
-  initialReviews,
-  initialPagination,
-  initialStats,
-  locations,
-  selectedLocationId: initialLocationId,
-  initialSettings,
-}: ReviewsClientProps) {
-  const router = useRouter();
-  
-  // إذا عنده location واحد بس، نختاره تلقائياً
-  const defaultLocationId = initialLocationId || (locations.length === 1 ? locations[0].id : "all");
-  
-  const [selectedLocation, setSelectedLocation] = useState<string>(defaultLocationId);
-  const [activeTab, setActiveTab] = useState<
-    "all" | "pending" | "replied" | "negative"
-  >("all");
+// ============================================================================
+// Main Component
+// ============================================================================
+
+export function ReviewsClient({ initialLocationId }: ReviewsClientProps) {
+  const [selectedLocation, setSelectedLocation] = useState<string>(initialLocationId || "all");
+  const [activeTab, setActiveTab] = useState<"all" | "pending" | "replied" | "negative">("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [aiReplyDialogOpen, setAiReplyDialogOpen] = useState(false);
-  const [isLoadingSettings, setIsLoadingSettings] = useState(false);
   const [selectedReview, setSelectedReview] = useState<{
     id: string;
     locationId: string;
@@ -127,82 +232,26 @@ export function ReviewsClient({
   } | null>(null);
   const [existingReply, setExistingReply] = useState<string | null>(null);
 
-  // Auto-reply settings - initialized from server or default
-  const [autoReplySettings, setAutoReplySettings] = useState<AutoReplySettingsFormValues>(
-    normalizeAutoReplySettings(initialSettings)
-  );
-
-  // Track the location we loaded settings for to avoid re-fetching
-  const loadedLocationRef = useRef<string>(defaultLocationId);
-
-  // Load settings when location changes (only if different from loaded)
+  // Debounce search
   useEffect(() => {
-    // Skip if we already have settings for this location
-    if (selectedLocation === loadedLocationRef.current) {
-      return;
-    }
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
-    // Handle "all" selection
-    if (selectedLocation === "all") {
-      setAutoReplySettings(defaultAutoReplySettings);
-      loadedLocationRef.current = "all";
-      return;
-    }
+  const {
+    reviews,
+    locations,
+    stats,
+    isLoading,
+    isFetching,
+    hasMore,
+    fetchNextPage,
+    refresh,
+  } = useInfiniteGlobalReviews(selectedLocation, activeTab, debouncedSearch);
 
-    async function loadSettings() {
-      setIsLoadingSettings(true);
-      try {
-        const result = await getLocationSettingsAction(selectedLocation);
-        if (result.success && result.settings) {
-          setAutoReplySettings(normalizeAutoReplySettings(result.settings));
-        } else {
-          setAutoReplySettings(defaultAutoReplySettings);
-        }
-        loadedLocationRef.current = selectedLocation;
-      } catch (error) {
-        console.error("Failed to load settings:", error);
-        setAutoReplySettings(defaultAutoReplySettings);
-        loadedLocationRef.current = selectedLocation;
-      } finally {
-        setIsLoadingSettings(false);
-      }
-    }
-
-    loadSettings();
-  }, [selectedLocation]);
-
-  const handleGenerateAIReply = (review: {
-    id: string;
-    locationId: string;
-    reviewerName: string;
-    starRating: number;
-    comment: string | null;
-  }) => {
-    setSelectedReview(review);
-    setExistingReply(null);
-    setAiReplyDialogOpen(true);
-  };
-
-  const handleWriteReply = (review: {
-    id: string;
-    locationId: string;
-    reviewerName: string;
-    starRating: number;
-    comment: string | null;
-  }) => {
-    setSelectedReview(review);
-    setExistingReply(null);
-    setAiReplyDialogOpen(true);
-  };
-
-  const handleEditReply = (review: {
-    id: string;
-    locationId: string;
-    reviewerName: string;
-    starRating: number;
-    comment: string | null;
-    reply: string | null;
-  }) => {
+  const handleGenerateAIReply = (review: Review) => {
     setSelectedReview({
       id: review.id,
       locationId: review.locationId,
@@ -210,100 +259,38 @@ export function ReviewsClient({
       starRating: review.starRating,
       comment: review.comment,
     });
-    setExistingReply(review.reply);
+    setExistingReply(null);
+    setAiReplyDialogOpen(true);
+  };
+
+  const handleWriteReply = (review: Review) => {
+    setSelectedReview({
+      id: review.id,
+      locationId: review.locationId,
+      reviewerName: review.reviewerName,
+      starRating: review.starRating,
+      comment: review.comment,
+    });
+    setExistingReply(null);
+    setAiReplyDialogOpen(true);
+  };
+
+  const handleEditReply = (review: Review) => {
+    setSelectedReview({
+      id: review.id,
+      locationId: review.locationId,
+      reviewerName: review.reviewerName,
+      starRating: review.starRating,
+      comment: review.comment,
+    });
+    setExistingReply(review.reply?.comment ?? null);
     setAiReplyDialogOpen(true);
   };
 
   const handleReplySuccess = () => {
-    router.refresh();
     toast.success("Reply posted successfully!");
+    refresh();
   };
-
-  const handleTabChange = (tab: "all" | "pending" | "replied" | "negative") => {
-    setActiveTab(tab);
-    const params = new URLSearchParams();
-    if (selectedLocation !== "all") params.set("locationId", selectedLocation);
-    if (tab !== "all") params.set("status", tab);
-    if (searchQuery) params.set("search", searchQuery);
-    router.push(`/dashboard/reviews?${params.toString()}`);
-  };
-
-  const handleSearchChange = (query: string) => {
-    setSearchQuery(query);
-    const params = new URLSearchParams();
-    if (selectedLocation !== "all") params.set("locationId", selectedLocation);
-    if (activeTab !== "all") params.set("status", activeTab);
-    if (query) params.set("search", query);
-    router.push(`/dashboard/reviews?${params.toString()}`);
-  };
-
-  const handleLocationChange = (locationId: string) => {
-    setSelectedLocation(locationId);
-    const params = new URLSearchParams();
-    if (locationId !== "all") params.set("locationId", locationId);
-    if (activeTab !== "all") params.set("status", activeTab);
-    if (searchQuery) params.set("search", searchQuery);
-    router.replace(`/dashboard/reviews?${params.toString()}`, { scroll: false });
-  };
-
-  const handlePageChange = (page: number) => {
-    const params = new URLSearchParams();
-    if (selectedLocation !== "all") params.set("locationId", selectedLocation);
-    if (activeTab !== "all") params.set("status", activeTab);
-    if (searchQuery) params.set("search", searchQuery);
-    params.set("page", page.toString());
-    router.push(`/dashboard/reviews?${params.toString()}`);
-  };
-
-  const handleAutoReplyToggle = async () => {
-    // Must select a specific location to configure auto-reply
-    if (selectedLocation === "all") {
-      toast.error("Please select a specific location to configure auto-reply");
-      return;
-    }
-
-    if (autoReplySettings.enabled) {
-      // Turning off - save to database
-      const result = await toggleAutoReplyAction(selectedLocation, false);
-      if (result.success) {
-        setAutoReplySettings((prev) => ({ ...prev, enabled: false }));
-        toast.info("Auto-reply disabled");
-      } else {
-        toast.error(result.error || "Failed to disable auto-reply");
-      }
-    } else {
-      // Turning on - open settings drawer
-      setSettingsOpen(true);
-    }
-  };
-
-  const handleSaveSettings = async (settings: AutoReplySettingsFormValues) => {
-    if (selectedLocation === "all") {
-      toast.error("Please select a specific location to save settings");
-      return;
-    }
-
-    // Save to database
-    const fullSettings: LocationSettings = {
-      autoReply: settings,
-    };
-
-    const result = await saveLocationSettingsAction(selectedLocation, fullSettings);
-
-    if (result.success) {
-      setAutoReplySettings(settings);
-      toast.success(
-        settings.enabled
-          ? "Auto-reply enabled successfully!"
-          : "Settings saved successfully!"
-      );
-    } else {
-      toast.error(result.error || "Failed to save settings");
-    }
-  };
-
-  // Check if auto-reply can be configured (need specific location)
-  const canConfigureAutoReply = selectedLocation !== "all";
 
   return (
     <div className="space-y-6">
@@ -312,12 +299,12 @@ export function ReviewsClient({
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Reviews</h1>
           <p className="text-muted-foreground mt-1">
-            Manage and respond to customer reviews
+            Manage and respond to customer reviews across all locations
           </p>
         </div>
 
         {/* Location Selector */}
-        <Select value={selectedLocation} onValueChange={handleLocationChange}>
+        <Select value={selectedLocation} onValueChange={setSelectedLocation}>
           <SelectTrigger className="w-full sm:w-[200px]">
             <MapPin className="h-4 w-4 mr-2" />
             <SelectValue placeholder="Select location" />
@@ -335,37 +322,28 @@ export function ReviewsClient({
 
       {/* Stats Bar */}
       <ReviewStats
-        totalReviews={initialStats.totalReviews}
-        averageRating={initialStats.averageRating}
-        repliedPercentage={initialStats.repliedPercentage}
-        pendingCount={initialStats.pendingCount}
+        totalReviews={stats?.totalCount ?? 0}
+        averageRating={stats?.averageRating ?? 0}
+        repliedPercentage={
+          stats?.totalCount
+            ? Math.round((stats.repliedCount / stats.totalCount) * 100)
+            : 0
+        }
+        pendingCount={stats?.pendingCount ?? 0}
       />
 
-      {/* Filters */}
+      {/* Filters - without auto-reply toggle */}
       <ReviewFilters
         activeTab={activeTab}
-        onTabChange={handleTabChange}
+        onTabChange={setActiveTab}
         searchQuery={searchQuery}
-        onSearchChange={handleSearchChange}
-        autoReplyEnabled={autoReplySettings.enabled}
-        onAutoReplyToggle={handleAutoReplyToggle}
-        autoReplyDisabled={!canConfigureAutoReply}
-        isLoadingSettings={isLoadingSettings}
+        onSearchChange={setSearchQuery}
         counts={{
-          all: initialStats.totalReviews,
-          pending: initialStats.pendingCount,
-          replied: initialStats.totalReviews - initialStats.pendingCount,
-          negative: initialStats.negativeCount,
+          all: stats?.totalCount ?? 0,
+          pending: stats?.pendingCount ?? 0,
+          replied: stats?.repliedCount ?? 0,
+          negative: stats?.negativeCount ?? 0,
         }}
-      />
-
-      {/* Auto-Reply Settings Drawer */}
-      <AutoReplySettings
-        open={settingsOpen}
-        onOpenChange={setSettingsOpen}
-        initialSettings={autoReplySettings}
-        onSave={handleSaveSettings}
-        locationId={selectedLocation !== "all" ? selectedLocation : undefined}
       />
 
       {/* AI Reply Dialog */}
@@ -376,7 +354,7 @@ export function ReviewsClient({
           review={selectedReview}
           locationName={
             locations.find((loc) => loc.id === selectedReview.locationId)?.name ||
-            initialReviews.find((r) => r.locationId === selectedReview.locationId)?.locationName ||
+            reviews.find((r) => r.locationId === selectedReview.locationId)?.locationName ||
             "Your Business"
           }
           locationId={selectedReview.locationId}
@@ -385,12 +363,31 @@ export function ReviewsClient({
         />
       )}
 
-      {/* Review List */}
+      {/* Review List with Infinite Scroll */}
       <div className="space-y-4">
-        {initialReviews.length > 0 ? (
-          <>
+        {isLoading && reviews.length === 0 ? (
+          <div className="flex items-center justify-center py-12">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          </div>
+        ) : reviews.length > 0 ? (
+          <InfiniteList
+            hasMore={hasMore}
+            isFetching={isFetching}
+            fetchNextPage={fetchNextPage}
+            loadingIndicator={
+              <div className="flex items-center justify-center gap-2 py-4 text-zinc-400">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span className="text-sm">Loading more reviews...</span>
+              </div>
+            }
+            endMessage={
+              reviews.length > 20 ? (
+                <span>You&apos;ve seen all {stats?.totalCount} reviews</span>
+              ) : undefined
+            }
+          >
             <div className="grid gap-4">
-              {initialReviews.map((review) => (
+              {reviews.map((review) => (
                 <ReviewCardNew
                   key={review.id}
                   review={{
@@ -400,56 +397,26 @@ export function ReviewsClient({
                     reviewerPhotoUrl: review.reviewerPhotoUrl,
                     starRating: review.starRating,
                     comment: review.comment,
-                    reply: review.reply,
-                    isReplied: review.isReplied ?? false,
-                    reviewDate: review.reviewDate,
+                    reply: review.reply?.comment ?? null,
+                    isReplied: review.isReplied,
+                    reviewDate: new Date(review.createTime),
                   }}
                   locationName={review.locationName}
-                  onGenerateAIReply={() => handleGenerateAIReply({
-                    id: review.id,
-                    locationId: review.locationId,
-                    reviewerName: review.reviewerName,
-                    starRating: review.starRating,
-                    comment: review.comment,
-                  })}
-                  onWriteReply={() => handleWriteReply({
-                    id: review.id,
-                    locationId: review.locationId,
-                    reviewerName: review.reviewerName,
-                    starRating: review.starRating,
-                    comment: review.comment,
-                  })}
-                  onEditReply={() => handleEditReply({
-                    id: review.id,
-                    locationId: review.locationId,
-                    reviewerName: review.reviewerName,
-                    starRating: review.starRating,
-                    comment: review.comment,
-                    reply: review.reply,
-                  })}
+                  onGenerateAIReply={() => handleGenerateAIReply(review)}
+                  onWriteReply={() => handleWriteReply(review)}
+                  onEditReply={() => handleEditReply(review)}
                 />
               ))}
             </div>
-
-            {/* Pagination */}
-            {initialPagination.totalPages > 1 && (
-              <ReviewPagination
-                currentPage={initialPagination.page}
-                totalPages={initialPagination.totalPages}
-                onPageChange={handlePageChange}
-                totalItems={initialPagination.total}
-                itemsPerPage={initialPagination.limit}
-              />
-            )}
-          </>
+          </InfiniteList>
         ) : (
           <div className="flex flex-col items-center justify-center py-12 text-center">
             <div className="rounded-full bg-muted p-6 mb-4">
-              <MapPin className="h-12 w-12 text-muted-foreground" />
+              <MessageSquare className="h-12 w-12 text-muted-foreground" />
             </div>
             <h3 className="text-lg font-semibold mb-2">No reviews found</h3>
             <p className="text-muted-foreground max-w-sm">
-              {searchQuery
+              {debouncedSearch || activeTab !== "all"
                 ? "Try adjusting your search or filters"
                 : "No reviews match the selected criteria"}
             </p>

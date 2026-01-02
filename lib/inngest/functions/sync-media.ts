@@ -1,9 +1,9 @@
 // lib/inngest/functions/sync-media.ts
-import { eq } from "drizzle-orm";
+import { eq, and, inArray } from "drizzle-orm";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
-import { locations, googleAccounts } from "@/lib/db/schema";
-import { fetchLocationMedia, buildResourceName } from "@/lib/google/api-client";
+import { locations, googleAccounts, media as mediaTable } from "@/lib/db/schema";
+import { fetchLocationMedia, buildResourceName, MediaItem } from "@/lib/google/api-client";
 import { getValidAccessToken } from "../utils/auth";
 
 /**
@@ -112,7 +112,7 @@ export const syncLocationMedia = inngest.createFunction(
     });
 
     // Step 3: Fetch media from Google
-    const media = await step.run("fetch-from-google", async () => {
+    const mediaData = await step.run("fetch-from-google", async () => {
       // Build full resource name: accounts/{accountId}/locations/{locationId}
       const googleAccountId = data.account.googleAccountId;
       const googleLocationId = data.location.googleLocationId;
@@ -128,32 +128,80 @@ export const syncLocationMedia = inngest.createFunction(
       return await fetchLocationMedia(resourceName, accessToken);
     });
 
-    // Step 4: Update database with media URLs
+    // Step 4: Update database with media URLs and items
     const updateResult = await step.run("update-db", async () => {
-      const hasMedia = media.logoUrl || media.coverUrl;
+      const hasLogoOrCover = mediaData.logoUrl || mediaData.coverUrl;
+      const hasMediaItems = mediaData.mediaItems.length > 0;
 
-      if (!hasMedia) {
-        logger.info(`No media found for location ${locationId}`);
-        return { updated: false };
+      // Update logo and cover URLs on the location
+      if (hasLogoOrCover) {
+        await db
+          .update(locations)
+          .set({
+            logoUrl: mediaData.logoUrl,
+            coverUrl: mediaData.coverUrl,
+            updatedAt: new Date(),
+          })
+          .where(eq(locations.id, locationId));
+
+        logger.info(
+          `Updated location ${locationId}: logo=${!!mediaData.logoUrl}, cover=${!!mediaData.coverUrl}`
+        );
       }
 
-      await db
-        .update(locations)
-        .set({
-          logoUrl: media.logoUrl,
-          coverUrl: media.coverUrl,
-          updatedAt: new Date(),
-        })
-        .where(eq(locations.id, locationId));
+      // Store all media items in the media table
+      if (hasMediaItems) {
+        // Get existing media IDs to avoid duplicates
+        const existingMedia = await db
+          .select({ googleMediaId: mediaTable.googleMediaId })
+          .from(mediaTable)
+          .where(eq(mediaTable.locationId, locationId));
 
-      logger.info(
-        `Updated media for location ${locationId}: logo=${!!media.logoUrl}, cover=${!!media.coverUrl}`
-      );
+        const existingIds = new Set(existingMedia.map((m) => m.googleMediaId));
+
+        // Prepare new media items for insertion
+        const newMediaItems = mediaData.mediaItems
+          .filter((item: MediaItem) => item.name && !existingIds.has(item.name))
+          .map((item: MediaItem) => ({
+            locationId,
+            googleMediaId: item.name!,
+            googleUrl: item.googleUrl || item.thumbnailUrl || "",
+            category: item.locationAssociation?.category || null,
+            mediaFormat: item.mediaFormat || "PHOTO",
+            description: null,
+            sourceUrl: null,
+          }));
+
+        if (newMediaItems.length > 0) {
+          await db.insert(mediaTable).values(newMediaItems).onConflictDoNothing();
+          logger.info(`Inserted ${newMediaItems.length} new media items for location ${locationId}`);
+        }
+
+        // Remove media items that no longer exist in Google
+        const currentGoogleIds = mediaData.mediaItems
+          .filter((item: MediaItem) => item.name)
+          .map((item: MediaItem) => item.name!);
+
+        const orphanedIds = [...existingIds].filter((id) => !currentGoogleIds.includes(id));
+
+        if (orphanedIds.length > 0) {
+          await db
+            .delete(mediaTable)
+            .where(
+              and(
+                eq(mediaTable.locationId, locationId),
+                inArray(mediaTable.googleMediaId, orphanedIds)
+              )
+            );
+          logger.info(`Removed ${orphanedIds.length} orphaned media items from location ${locationId}`);
+        }
+      }
 
       return {
-        updated: true,
-        logoUrl: media.logoUrl,
-        coverUrl: media.coverUrl,
+        updated: hasLogoOrCover || hasMediaItems,
+        logoUrl: mediaData.logoUrl,
+        coverUrl: mediaData.coverUrl,
+        mediaItemsCount: mediaData.mediaItems.length,
       };
     });
 
@@ -161,16 +209,16 @@ export const syncLocationMedia = inngest.createFunction(
     await step.sleep("rate-limit-cooldown", "500ms");
 
     logger.info(
-      `✅ Media sync complete for location ${locationId}: ${media.mediaItems.length} items found`
+      `✅ Media sync complete for location ${locationId}: ${mediaData.mediaItems.length} items found`
     );
 
     return {
       success: true,
       locationId,
       locationName: data.location.locationName,
-      mediaFound: media.mediaItems.length,
-      logoUrl: media.logoUrl,
-      coverUrl: media.coverUrl,
+      mediaFound: mediaData.mediaItems.length,
+      logoUrl: mediaData.logoUrl,
+      coverUrl: mediaData.coverUrl,
       updated: updateResult.updated,
     };
   }

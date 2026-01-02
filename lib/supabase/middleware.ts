@@ -43,15 +43,18 @@ export async function updateSession(
     "/api/health",
     "/api/status",
   ];
-  
+
   const shouldBypassAuth = bypassAuthRoutes.some(
     (route) => pathname === route || pathname.startsWith(route + "/")
   );
-  
+
   // Let API routes through without auth check
   if (shouldBypassAuth) {
     return supabaseResponse;
   }
+
+  // Check if this is an API route (should return 401, not redirect)
+  const isApiRoute = pathname.startsWith("/api/");
 
   // Public routes - accessible without authentication
   const publicRoutes = [
@@ -96,6 +99,14 @@ export async function updateSession(
         error.name === "AuthSessionMissingError"
       ) {
         if (!isPublicRoute && !isAuthRoute) {
+          // For API routes, return 401 instead of redirecting
+          if (isApiRoute) {
+            return NextResponse.json(
+              { error: "Unauthorized", message: "Session expired. Please login again." },
+              { status: 401 }
+            );
+          }
+
           const url = request.nextUrl.clone();
           url.pathname = "/login";
 
@@ -115,6 +126,14 @@ export async function updateSession(
 
   // Protect private routes
   if (!user && !isAuthRoute && !isPublicRoute) {
+    // For API routes, return 401 instead of redirecting
+    if (isApiRoute) {
+      return NextResponse.json(
+        { error: "Unauthorized", message: "Authentication required." },
+        { status: 401 }
+      );
+    }
+
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);

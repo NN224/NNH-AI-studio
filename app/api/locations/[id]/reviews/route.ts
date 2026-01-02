@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, sql, count } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { googleAccounts, locations, reviews } from "@/lib/db/schema";
 import { createClient } from "@/lib/supabase/server";
@@ -10,6 +10,16 @@ export async function GET(
 ) {
   try {
     const { id: locationId } = await params;
+    const { searchParams } = new URL(request.url);
+
+    // Pagination params
+    const page = parseInt(searchParams.get("page") || "1", 10);
+    const pageSize = parseInt(searchParams.get("pageSize") || "20", 10);
+    const offset = (page - 1) * pageSize;
+
+    // Filter params
+    const filter = searchParams.get("filter"); // "all" | "pending" | "replied"
+    const search = searchParams.get("search");
 
     // Verify user is authenticated
     const supabase = createClient();
@@ -53,7 +63,41 @@ export async function GET(
       return NextResponse.json({ error: "Location not found" }, { status: 404 });
     }
 
-    // Fetch reviews for this location
+    // Build base query conditions
+    const conditions = [eq(reviews.locationId, locationId)];
+
+    // Add filter conditions
+    if (filter === "pending") {
+      conditions.push(eq(reviews.isReplied, false));
+    } else if (filter === "replied") {
+      conditions.push(eq(reviews.isReplied, true));
+    }
+
+    // Add search condition
+    if (search && search.trim()) {
+      conditions.push(
+        sql`(${reviews.reviewerName} ILIKE ${`%${search}%`} OR ${reviews.comment} ILIKE ${`%${search}%`})`
+      );
+    }
+
+    // Get total count for stats (without pagination)
+    const [{ totalCount }] = await db
+      .select({ totalCount: count() })
+      .from(reviews)
+      .where(eq(reviews.locationId, locationId));
+
+    const [{ repliedCount }] = await db
+      .select({ repliedCount: count() })
+      .from(reviews)
+      .where(and(eq(reviews.locationId, locationId), eq(reviews.isReplied, true)));
+
+    // Get filtered count
+    const [{ filteredCount }] = await db
+      .select({ filteredCount: count() })
+      .from(reviews)
+      .where(and(...conditions));
+
+    // Fetch paginated reviews
     const locationReviews = await db
       .select({
         id: reviews.id,
@@ -68,13 +112,13 @@ export async function GET(
         isReplied: reviews.isReplied,
       })
       .from(reviews)
-      .where(eq(reviews.locationId, locationId))
-      .orderBy(desc(reviews.reviewDate));
+      .where(and(...conditions))
+      .orderBy(desc(reviews.reviewDate))
+      .limit(pageSize)
+      .offset(offset);
 
     // Calculate stats
-    const totalCount = locationReviews.length;
-    const repliedCount = locationReviews.filter((r) => r.isReplied).length;
-    const pendingCount = totalCount - repliedCount;
+    const pendingCount = Number(totalCount) - Number(repliedCount);
     const averageRating = location[0].averageRating
       ? parseFloat(location[0].averageRating)
       : 0;
@@ -98,10 +142,15 @@ export async function GET(
 
     return NextResponse.json({
       reviews: transformedReviews,
-      totalCount,
+      totalCount: Number(totalCount),
+      filteredCount: Number(filteredCount),
       averageRating,
       pendingCount,
-      repliedCount,
+      repliedCount: Number(repliedCount),
+      // Pagination info
+      page,
+      pageSize,
+      hasMore: offset + locationReviews.length < Number(filteredCount),
     });
   } catch (error) {
     console.error("Error fetching reviews:", error);

@@ -1,16 +1,38 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import Image from "next/image";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertCircle, ImageIcon, Trash2 } from "lucide-react";
+import { AlertCircle, ImageIcon, Loader2, Filter } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { InfiniteList } from "@/components/ui/infinite-list";
 import { cn } from "@/lib/utils";
 
+// ============================================================================
+// Types
+// ============================================================================
+
 interface MediaItem {
-  name: string;
+  id: string;
+  googleMediaId: string;
   googleUrl: string;
-  category?: string;
+  category: string | null;
+  mediaFormat: string | null;
+  description: string | null;
+  createdAt: string;
+}
+
+interface MediaResponse {
+  mediaItems: MediaItem[];
+  totalCount: number;
+  filteredCount: number;
+  categories: string[];
+  logoUrl: string | null;
+  coverUrl: string | null;
+  page: number;
+  pageSize: number;
+  hasMore: boolean;
 }
 
 interface MediaClientProps {
@@ -22,29 +44,138 @@ interface MediaClientProps {
   };
 }
 
-export function MediaClient({ location }: MediaClientProps) {
-  const [galleryImages, setGalleryImages] = useState<MediaItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState("");
+// ============================================================================
+// Custom Hook for Infinite Media
+// ============================================================================
 
-  // Fetch Live Gallery from the API Route
-  useEffect(() => {
-    async function fetchGallery() {
+function useInfiniteMedia(locationId: string, category: string) {
+  const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
+  const [categories, setCategories] = useState<string[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isFetching, setIsFetching] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const [page, setPage] = useState(1);
+  const [error, setError] = useState<string | null>(null);
+
+  // Track category changes to reset
+  const prevCategoryRef = useRef(category);
+
+  const fetchMedia = useCallback(
+    async (pageNum: number, reset = false) => {
+      if (!reset && isFetching) return;
+
+      setIsFetching(true);
+      setError(null);
+
       try {
-        const res = await fetch(`/api/google/locations/${location.id}/media`);
-        if (!res.ok) throw new Error("Failed to fetch media");
-        const data = await res.json();
-        setGalleryImages(data.mediaItems || []);
+        const params = new URLSearchParams({
+          page: pageNum.toString(),
+          pageSize: "20",
+        });
+
+        if (category !== "all") {
+          params.set("category", category);
+        }
+
+        const response = await fetch(
+          `/api/locations/${locationId}/media?${params}`
+        );
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch media");
+        }
+
+        const data: MediaResponse = await response.json();
+
+        // Update categories and count on first page
+        if (pageNum === 1 || reset) {
+          setCategories(data.categories);
+          setTotalCount(data.totalCount);
+        }
+
+        // Append or reset media
+        setMediaItems((prev) =>
+          reset ? data.mediaItems : [...prev, ...data.mediaItems]
+        );
+        setHasMore(data.hasMore);
+        setPage(pageNum);
       } catch (err) {
-        console.error("Gallery fetch error:", err);
-        setError("Could not load gallery images.");
+        setError(err instanceof Error ? err.message : "Unknown error");
       } finally {
         setIsLoading(false);
+        setIsFetching(false);
       }
-    }
+    },
+    [locationId, category, isFetching]
+  );
 
-    fetchGallery();
-  }, [location.id]);
+  // Initial load
+  useEffect(() => {
+    setIsLoading(true);
+    setMediaItems([]);
+    setPage(1);
+    setHasMore(true);
+    fetchMedia(1, true);
+  }, [locationId]); // Only depend on locationId for initial load
+
+  // Handle category changes
+  useEffect(() => {
+    if (prevCategoryRef.current !== category) {
+      prevCategoryRef.current = category;
+
+      setIsLoading(true);
+      setMediaItems([]);
+      setPage(1);
+      setHasMore(true);
+      fetchMedia(1, true);
+    }
+  }, [category, fetchMedia]);
+
+  const fetchNextPage = useCallback(() => {
+    if (!isFetching && hasMore) {
+      fetchMedia(page + 1);
+    }
+  }, [fetchMedia, isFetching, hasMore, page]);
+
+  const refresh = useCallback(() => {
+    setIsLoading(true);
+    setMediaItems([]);
+    setPage(1);
+    setHasMore(true);
+    fetchMedia(1, true);
+  }, [fetchMedia]);
+
+  return {
+    mediaItems,
+    categories,
+    totalCount,
+    isLoading,
+    isFetching,
+    hasMore,
+    error,
+    fetchNextPage,
+    refresh,
+  };
+}
+
+// ============================================================================
+// Main Component
+// ============================================================================
+
+export function MediaClient({ location }: MediaClientProps) {
+  const [selectedCategory, setSelectedCategory] = useState("all");
+
+  const {
+    mediaItems,
+    categories,
+    totalCount,
+    isLoading,
+    isFetching,
+    hasMore,
+    error,
+    fetchNextPage,
+  } = useInfiniteMedia(location.id, selectedCategory);
 
   if (error) {
     return (
@@ -56,62 +187,123 @@ export function MediaClient({ location }: MediaClientProps) {
     );
   }
 
-  if (isLoading) {
+  if (isLoading && mediaItems.length === 0) {
     return (
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-        {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-          <Skeleton key={i} className="aspect-square w-full rounded-xl bg-zinc-800" />
-        ))}
-      </div>
-    );
-  }
-
-  if (galleryImages.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center py-16 text-center">
-        <div className="mb-4 rounded-full bg-zinc-800 p-4">
-          <ImageIcon className="h-8 w-8 text-zinc-500" />
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+          {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+            <Skeleton
+              key={i}
+              className="aspect-square w-full rounded-xl bg-zinc-800"
+            />
+          ))}
         </div>
-        <h3 className="text-lg font-semibold text-white mb-2">No Photos Yet</h3>
-        <p className="text-sm text-zinc-400 max-w-md">
-          Upload photos to showcase your business. Photos help customers understand what you offer.
-        </p>
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-      {galleryImages.map((item) => (
-        <div
-          key={item.name}
-          className={cn(
-            "group relative aspect-square overflow-hidden rounded-xl",
-            "bg-zinc-800 border border-white/10",
-            "hover:border-primary/50 transition-all duration-300"
-          )}
-        >
-          <Image
-            src={item.googleUrl}
-            alt="Gallery Image"
-            fill
-            className="object-cover transition-transform duration-300 group-hover:scale-105"
-            sizes="(max-width: 768px) 50vw, 33vw"
-          />
-
-          {/* Category Badge */}
-          {item.category && (
-            <div className="absolute top-2 left-2 px-2 py-1 rounded-md bg-black/60 backdrop-blur-sm">
-              <span className="text-[10px] font-medium text-white uppercase tracking-wider">
-                {item.category.replace(/_/g, ' ')}
-              </span>
-            </div>
-          )}
-
-          {/* Hover Overlay */}
-          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors duration-300" />
+    <div className="space-y-4">
+      {/* Category Filters */}
+      {categories.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Filter className="h-4 w-4 text-zinc-500" />
+          <Button
+            variant={selectedCategory === "all" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setSelectedCategory("all")}
+            className={cn(
+              selectedCategory === "all"
+                ? "bg-primary text-black"
+                : "border-white/10 text-zinc-400 hover:text-white"
+            )}
+          >
+            All ({totalCount})
+          </Button>
+          {categories.map((cat) => (
+            <Button
+              key={cat}
+              variant={selectedCategory === cat ? "default" : "outline"}
+              size="sm"
+              onClick={() => setSelectedCategory(cat)}
+              className={cn(
+                selectedCategory === cat
+                  ? "bg-primary text-black"
+                  : "border-white/10 text-zinc-400 hover:text-white"
+              )}
+            >
+              {cat.replace(/_/g, " ")}
+            </Button>
+          ))}
         </div>
-      ))}
+      )}
+
+      {/* Gallery Grid with Infinite Scroll */}
+      {mediaItems.length > 0 ? (
+        <InfiniteList
+          hasMore={hasMore}
+          isFetching={isFetching}
+          fetchNextPage={fetchNextPage}
+          loadingIndicator={
+            <div className="flex items-center justify-center gap-2 py-4 text-zinc-400">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              <span className="text-sm">Loading more photos...</span>
+            </div>
+          }
+          endMessage={
+            mediaItems.length > 20 ? (
+              <span>You&apos;ve seen all {totalCount} photos</span>
+            ) : undefined
+          }
+        >
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+            {mediaItems.map((item) => (
+              <div
+                key={item.id}
+                className={cn(
+                  "group relative aspect-square overflow-hidden rounded-xl",
+                  "bg-zinc-800 border border-white/10",
+                  "hover:border-primary/50 transition-all duration-300"
+                )}
+              >
+                <Image
+                  src={item.googleUrl}
+                  alt={item.description || "Gallery Image"}
+                  fill
+                  className="object-cover transition-transform duration-300 group-hover:scale-105"
+                  sizes="(max-width: 768px) 50vw, 33vw"
+                />
+
+                {/* Category Badge */}
+                {item.category && (
+                  <div className="absolute top-2 left-2 px-2 py-1 rounded-md bg-black/60 backdrop-blur-sm">
+                    <span className="text-[10px] font-medium text-white uppercase tracking-wider">
+                      {item.category.replace(/_/g, " ")}
+                    </span>
+                  </div>
+                )}
+
+                {/* Hover Overlay */}
+                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors duration-300" />
+              </div>
+            ))}
+          </div>
+        </InfiniteList>
+      ) : (
+        <div className="flex flex-col items-center justify-center py-16 text-center">
+          <div className="mb-4 rounded-full bg-zinc-800 p-4">
+            <ImageIcon className="h-8 w-8 text-zinc-500" />
+          </div>
+          <h3 className="text-lg font-semibold text-white mb-2">
+            No Photos Yet
+          </h3>
+          <p className="text-sm text-zinc-400 max-w-md">
+            {selectedCategory !== "all"
+              ? `No ${selectedCategory.replace(/_/g, " ").toLowerCase()} photos found. Try selecting a different category.`
+              : "Upload photos to showcase your business. Photos help customers understand what you offer."}
+          </p>
+        </div>
+      )}
     </div>
   );
 }

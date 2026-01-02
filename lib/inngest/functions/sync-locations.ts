@@ -6,7 +6,7 @@ import { inngestDb as db } from "@/lib/db/inngest-db";
 import { googleAccounts, locations, businessDna, knowledgeBase, keywords } from "@/lib/db/schema";
 import { getOAuth2Client } from "@/lib/google/auth";
 import { getValidAccessToken } from "../utils/auth";
-import { fetchLocationMedia } from "@/lib/google/api-client";
+import { fetchLocationMedia, fetchCoordinatesFromPlaceId } from "@/lib/google/api-client";
 import {
   createSmartDefaultDNA,
   createInitialKnowledgeBase,
@@ -264,6 +264,24 @@ export const syncLocations = inngest.createFunction(
 
               logger.info(`Processing location: ${googleLocationId} (${loc.title})`);
 
+              // Get coordinates - try latlng first, fallback to Places API
+              let latitude: string | null = loc.latlng?.latitude?.toString() ?? null;
+              let longitude: string | null = loc.latlng?.longitude?.toString() ?? null;
+
+              // If no coordinates from Business Profile API, try Places API using placeId
+              if (!latitude || !longitude) {
+                const placeId = (loc.metadata as { placeId?: string } | null)?.placeId;
+                if (placeId) {
+                  logger.info(`Fetching coordinates from Places API for ${loc.title}`);
+                  const coords = await fetchCoordinatesFromPlaceId(placeId);
+                  if (coords) {
+                    latitude = coords.latitude.toString();
+                    longitude = coords.longitude.toString();
+                    logger.info(`Got coordinates: ${latitude}, ${longitude}`);
+                  }
+                }
+              }
+
               // Check if location exists - include metadata to preserve existing logo/cover
               const existing = await db
                 .select({ id: locations.id, metadata: locations.metadata })
@@ -376,8 +394,8 @@ export const syncLocations = inngest.createFunction(
                 primaryCategoryId,
                 additionalCategories: additionalCats,
                 serviceArea: loc.serviceArea ?? null,
-                latitude: loc.latlng?.latitude?.toString() ?? null,
-                longitude: loc.latlng?.longitude?.toString() ?? null,
+                latitude,
+                longitude,
                 metadata: enhancedMetadata,
                 // Business Info fields
                 phone: loc.phoneNumbers?.primaryPhone ?? null,

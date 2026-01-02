@@ -16,6 +16,7 @@ interface TerminalLog {
   text: string;
   type: 'info' | 'success' | 'error' | 'command' | 'result' | 'header' | 'divider' | 'stats';
   timestamp?: string;
+  id?: string; // For updateable lines
 }
 
 interface SyncProgress {
@@ -51,8 +52,15 @@ export default function OnboardingPage() {
   const syncStartedRef = useRef(false);
 
   // Add log to terminal
-  const addLog = useCallback((text: string, type: TerminalLog['type'] = 'info') => {
-    setTerminalLogs(prev => [...prev, { text, type }]);
+  const addLog = useCallback((text: string, type: TerminalLog['type'] = 'info', id?: string) => {
+    setTerminalLogs(prev => [...prev, { text, type, id }]);
+  }, []);
+
+  // Update existing log line by ID (for live progress)
+  const updateLog = useCallback((id: string, text: string, type?: TerminalLog['type']) => {
+    setTerminalLogs(prev => prev.map(log =>
+      log.id === id ? { ...log, text, type: type || log.type } : log
+    ));
   }, []);
 
   // Sync Process after OAuth return
@@ -163,14 +171,24 @@ export default function OnboardingPage() {
           setSyncProgress(prev => ({ ...prev, step: 'reviews' }));
         }
 
-        if (reviewsCount > lastLoggedReviews && reviewsCount > 0) {
+        if (reviewsCount > 0 && reviewsCount !== lastLoggedReviews) {
           if (lastLoggedReviews === 0) {
             log('', 'info');
             log('  ⭐ Syncing reviews...', 'info');
+            // Add a single progress line with ID for live updates
+            setTerminalLogs(prev => [...prev, {
+              text: `     ⏳ ${reviewsCount} reviews...`,
+              type: 'stats',
+              id: 'reviews-progress'
+            }]);
+          } else {
+            // Update the existing line instead of adding new ones
+            setTerminalLogs(prev => prev.map(l =>
+              l.id === 'reviews-progress'
+                ? { ...l, text: `     ⏳ ${reviewsCount} reviews synced...` }
+                : l
+            ));
           }
-          // Show progress bar style
-          const progressBar = '█'.repeat(Math.min(Math.floor(reviewsCount / 20), 20)) + '░'.repeat(Math.max(20 - Math.floor(reviewsCount / 20), 0));
-          log(`     [${progressBar}] ${reviewsCount} reviews`, 'stats');
           lastLoggedReviews = reviewsCount;
         }
 
@@ -224,6 +242,13 @@ export default function OnboardingPage() {
 
         if (syncComplete || timeoutWithData) {
           setSyncProgress(prev => ({ ...prev, step: 'finalizing', progress: 85 }));
+
+          // Update reviews progress line to show completion
+          setTerminalLogs(prev => prev.map(l =>
+            l.id === 'reviews-progress'
+              ? { ...l, text: `     ✓ ${reviewsCount} reviews synced`, type: 'success' }
+              : l
+          ));
 
           // Show sync complete stats
           log('', 'info');
@@ -437,9 +462,9 @@ export default function OnboardingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-black flex">
+    <div className="h-screen max-h-screen bg-black flex overflow-hidden">
       {/* Left Panel - Instructions */}
-      <div className="w-full lg:w-1/2 flex flex-col justify-center p-8 lg:p-16 relative">
+      <div className="w-full lg:w-1/2 flex flex-col justify-center p-8 lg:p-16 relative overflow-y-auto">
         {/* Background gradient */}
         <div className="absolute inset-0 pointer-events-none">
           <div className="absolute top-1/4 left-1/4 w-[400px] h-[400px] bg-primary/10 rounded-full blur-[120px]" />
@@ -657,7 +682,7 @@ export default function OnboardingPage() {
       </div>
 
       {/* Right Panel - Terminal */}
-      <div className="hidden lg:flex w-1/2 bg-zinc-950 border-l border-zinc-800 flex-col">
+      <div className="hidden lg:flex w-1/2 h-screen max-h-screen bg-zinc-950 border-l border-zinc-800 flex-col overflow-hidden">
         {/* Terminal Header */}
         <div className="flex items-center gap-2 px-4 py-3 bg-zinc-900 border-b border-zinc-800">
           <div className="flex gap-1.5">
@@ -671,7 +696,7 @@ export default function OnboardingPage() {
         {/* Terminal Body */}
         <div
           ref={terminalRef}
-          className="flex-1 p-4 overflow-y-auto font-mono text-sm"
+          className="flex-1 min-h-0 p-4 overflow-y-auto font-mono text-sm scroll-smooth"
         >
           {terminalLogs.map((log, idx) => (
             <div

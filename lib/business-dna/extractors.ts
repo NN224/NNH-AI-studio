@@ -423,7 +423,11 @@ export function createInitialKnowledgeBase(
     ? `Yes, visit us at ${googleData.websiteUri}`
     : "Please contact us for our website information.";
 
-  const categoryName = googleData.categories?.primaryCategory?.displayName || "business";
+  // Normalize category name: replace underscores with spaces and capitalize words
+  const rawCategoryName = googleData.categories?.primaryCategory?.displayName || "business";
+  const categoryName = rawCategoryName
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
   const categoryAnswer = `We are a ${categoryName}.`;
 
   // Basic Info - Always included
