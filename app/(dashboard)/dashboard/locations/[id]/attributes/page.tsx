@@ -387,6 +387,7 @@ export default function AttributesPage() {
       locationId,
       categoryId: location.primaryCategoryId,
       regionCode: location.address?.regionCode || "AE",
+      languageCode: "en",
     });
 
     if (result?.success && result.data?.groups) {

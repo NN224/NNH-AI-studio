@@ -27,7 +27,7 @@ const faqs = [
   {
     question: "What's included in the free trial?",
     answer:
-      "The 14-day free trial includes full access to all features: unlimited locations, AI review responses, competitor tracking, and rank monitoring. No credit card required to start. After the trial, you can choose a plan that fits your needs or downgrade to our limited free tier.",
+      "The 7-day free trial includes full access to all features: unlimited locations, AI review responses, competitor tracking, and rank monitoring. No credit card required to start. After the trial, you can choose a plan that fits your needs or downgrade to our limited free tier.",
   },
   {
     question: "How accurate is the rank tracking?",

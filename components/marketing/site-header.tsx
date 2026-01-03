@@ -9,10 +9,10 @@ import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 
 const navLinks = [
-  { href: "#features", label: "Features" },
-  { href: "#how-it-works", label: "How it Works" },
-  { href: "#testimonials", label: "Testimonials" },
-  { href: "/changelog", label: "Changelog" },
+  { href: "/features", label: "Features" },
+  { href: "/pricing", label: "Pricing" },
+  { href: "/#how-it-works", label: "How it Works" },
+  { href: "/#testimonials", label: "Testimonials" },
 ];
 
 export function SiteHeader() {

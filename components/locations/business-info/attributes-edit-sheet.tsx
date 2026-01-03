@@ -175,7 +175,7 @@ export function AttributesEditSheet({
   const loadAttributes = useCallback(async () => {
     if (!categoryId) return;
     
-    const result = await executeFetch({ locationId, categoryId, regionCode });
+    const result = await executeFetch({ locationId, categoryId, regionCode, languageCode: "en" });
     if (result?.success && result.data?.groups) {
       setGroups(result.data.groups);
       // Expand first group by default
@@ -533,7 +533,7 @@ export function AttributesSummary({
     if (!categoryId) return;
     
     setIsLoading(true);
-    const result = await execute({ locationId, categoryId, regionCode });
+    const result = await execute({ locationId, categoryId, regionCode, languageCode: "en" });
     
     if (result?.success && result.data?.groups) {
       const allGroups = result.data.groups;
