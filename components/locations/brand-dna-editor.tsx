@@ -188,7 +188,7 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
           toast.success("Brand DNA updated and KB regeneration started.");
         } else {
           console.error("Failed to trigger KB regeneration:", regenerateResult.error);
-          toast.success("Brand DNA saved, but KB regeneration failed to start.");
+          toast.error("Brand DNA saved, but KB regeneration failed to start.");
         }
       } else {
         toast.success("Brand DNA saved successfully!");
