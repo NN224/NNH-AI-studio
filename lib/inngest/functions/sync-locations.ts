@@ -3,19 +3,10 @@ import { eq } from "drizzle-orm";
 import { google } from "googleapis";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
-import { googleAccounts, locations, businessDna, knowledgeBase, keywords } from "@/lib/db/schema";
+import { googleAccounts, locations } from "@/lib/db/schema";
 import { getOAuth2Client } from "@/lib/google/auth";
 import { getValidAccessToken } from "../utils/auth";
 import { fetchLocationMedia, fetchCoordinatesFromPlaceId } from "@/lib/google/api-client";
-import {
-  createSmartDefaultDNA,
-  createInitialKnowledgeBase,
-  extractKeywords
-} from "@/lib/business-dna/extractors";
-import {
-  generateBatchEmbeddings,
-  prepareTextForEmbedding
-} from "@/lib/ai/embeddings";
 import type { GoogleLocation } from "@/lib/google/api-client";
 
 // Types for Google My Business API responses
@@ -431,174 +422,8 @@ export const syncLocations = inngest.createFunction(
                 logger.info(`Inserted new location ${googleLocationId} with ID ${locationId}`);
               }
 
-              // ✅ Check & Create/Update Business DNA (For BOTH new and existing locations)
-              // This fixes the issue where existing locations wouldn't get DNA
-              const existingDna = await db
-                .select({
-                  id: businessDna.id,
-                  keyServices: businessDna.keyServices,
-                  businessType: businessDna.businessType,
-                })
-                .from(businessDna)
-                .where(eq(businessDna.locationId, locationId))
-                .limit(1);
-
-              // Create new DNA or update existing one with empty keyServices
-              const needsUpdate = existingDna.length > 0 &&
-                (existingDna[0].keyServices === null ||
-                 (Array.isArray(existingDna[0].keyServices) && existingDna[0].keyServices.length === 0) ||
-                 existingDna[0].businessType === "business");
-
-              if (existingDna.length === 0 || needsUpdate) {
-                try {
-                  const isUpdate = needsUpdate && existingDna.length > 0;
-                  logger.info(`${isUpdate ? "Updating" : "Creating"} Business DNA for location ${locationId}`);
-
-                  // Create smart defaults from Google data
-                  // Use the extracted primaryCat which handles both new and legacy API formats
-                  // IMPORTANT: Use category name (e.g., "gcid:night_club") for matching since displayName might be localized (e.g., Arabic)
-                  const categoryForMatching = primaryCat?.name?.replace("categories/", "").replace("gcid:", "") ?? primaryCat?.displayName ?? null;
-
-                  const googleLocationData: GoogleLocation = {
-                    name: googleLocationId,
-                    title: loc.title ?? null,
-                    storefrontAddress: loc.storefrontAddress ?? null,
-                    categories: primaryCat ? {
-                      primaryCategory: {
-                        // Use the category ID for matching (e.g., "night_club" instead of "ملهى ليلي")
-                        displayName: categoryForMatching,
-                        name: primaryCat.name ?? null,
-                      },
-                    } : null,
-                    phoneNumbers: loc.phoneNumbers ?? null,
-                    websiteUri: loc.websiteUri ?? null,
-                    regularHours: loc.regularHours ?? null,
-                  };
-
-                  const dnaDefaults = createSmartDefaultDNA(googleLocationData);
-
-                  let dnaId: string;
-
-                  if (isUpdate) {
-                    // Update existing DNA with empty keyServices
-                    await db
-                      .update(businessDna)
-                      .set({
-                        businessType: dnaDefaults.businessType,
-                        keyServices: dnaDefaults.keyServices,
-                        updatedAt: new Date(),
-                      })
-                      .where(eq(businessDna.id, existingDna[0].id));
-
-                    dnaId = existingDna[0].id;
-                    logger.info(`Updated Business DNA ${dnaId} for location ${locationId} with keyServices: ${JSON.stringify(dnaDefaults.keyServices)}`);
-                  } else {
-                    // Insert new Business DNA with all recommended settings auto-filled
-                    const [insertedDna] = await db
-                      .insert(businessDna)
-                      .values({
-                        locationId,
-                        // Voice settings
-                        voiceTone: dnaDefaults.voiceTone,
-                        languageStyle: dnaDefaults.languageStyle,
-                        useEmojis: dnaDefaults.useEmojis,
-                        signature: dnaDefaults.signature,
-                        // Business info
-                        businessType: dnaDefaults.businessType,
-                        keyServices: dnaDefaults.keyServices,
-                        contactPhone: dnaDefaults.contactPhone,
-                        contactEmail: null,
-                        knowledgeBase: dnaDefaults.knowledgeBase,
-                        // Policies (auto-filled from recommended settings)
-                        refundPolicy: dnaDefaults.refundPolicy,
-                        bookingPolicy: dnaDefaults.bookingPolicy,
-                        // Rules (auto-filled from recommended settings)
-                        neverMention: dnaDefaults.neverMention,
-                        allowDiscountOffers: dnaDefaults.allowDiscountOffers,
-                        isActive: true,
-                        version: 1,
-                      })
-                      .returning({ id: businessDna.id });
-
-                    dnaId = insertedDna.id;
-                    logger.info(`Created Business DNA ${dnaId} for location ${locationId}`);
-
-                    // ✅ AUTO-CREATE KNOWLEDGE BASE entries (only for new DNA)
-                    const kbEntries = createInitialKnowledgeBase(googleLocationData);
-
-                    if (kbEntries.length > 0) {
-                      // Insert entries and get their IDs
-                      const insertedEntries = await db.insert(knowledgeBase).values(
-                        kbEntries.map(entry => ({
-                          dnaId: insertedDna.id,
-                          question: entry.question,
-                          answer: entry.answer,
-                          category: entry.category,
-                          usageCount: 0,
-                          confidenceScore: 1.0,
-                        }))
-                      ).returning({ id: knowledgeBase.id, question: knowledgeBase.question, answer: knowledgeBase.answer });
-
-                      logger.info(`Created ${kbEntries.length} knowledge base entries for DNA ${insertedDna.id}`);
-
-                      // ✅ AUTO-GENERATE EMBEDDINGS for semantic search
-                      try {
-                        const textsToEmbed = insertedEntries.map(e =>
-                          prepareTextForEmbedding(`${e.question} ${e.answer}`)
-                        );
-
-                        const embeddings = await generateBatchEmbeddings(textsToEmbed, 5);
-
-                        // Update entries with embeddings
-                        let embeddingCount = 0;
-                        for (let i = 0; i < insertedEntries.length; i++) {
-                          const embedding = embeddings[i];
-                          if (embedding) {
-                            await db
-                              .update(knowledgeBase)
-                              .set({
-                                embedding: embedding,
-                                embeddingUpdatedAt: new Date()
-                              })
-                              .where(eq(knowledgeBase.id, insertedEntries[i].id));
-                            embeddingCount++;
-                          }
-                        }
-
-                        logger.info(`Generated embeddings for ${embeddingCount}/${insertedEntries.length} FAQ entries`);
-                      } catch (embeddingError) {
-                        // Don't fail sync if embedding generation fails
-                        logger.warn(`Failed to generate embeddings for FAQ entries: ${embeddingError}`);
-                      }
-                    }
-
-                    // ✅ AUTO-CREATE KEYWORDS for Rank Tracker (only for new DNA)
-                    const keywordTerms = extractKeywords(
-                      googleLocationData.title || "Business",
-                      googleLocationData.title,
-                      primaryCat?.displayName ?? null,
-                      googleLocationData.storefrontAddress
-                    );
-
-                    if (keywordTerms.length > 0) {
-                      await db.insert(keywords).values(
-                        keywordTerms.map(term => ({
-                          locationId,
-                          term,
-                          isActive: true,
-                        }))
-                      );
-
-                      logger.info(`Created ${keywordTerms.length} keywords for location ${locationId}`);
-                    }
-                  }
-                } catch (dnaError) {
-                  logger.error(`Failed to auto-create/update Business DNA for location ${locationId}: ${dnaError}`);
-                  // Don't fail the entire sync if DNA creation/update fails
-                }
-              } else {
-                logger.info(`Business DNA already exists for location ${locationId} with valid data, skipping`);
-              }
+              // DNA and KB sync are now handled by separate Inngest functions
+              // They will be dispatched in the fan-out step below
 
               allLocations.push({
                 id: locationId,
@@ -645,8 +470,8 @@ export const syncLocations = inngest.createFunction(
       };
     }
 
-    // Step 4: Fan-out - Dispatch review AND media syncs in a single batch
-    // This is more efficient than two separate sendEvent calls
+    // Step 4: Fan-out - Dispatch review, media, AND DNA syncs in a single batch
+    // DNA sync will subsequently dispatch KB sync
     const childEvents = syncedLocations.flatMap((location) => [
       {
         name: "app/sync.location_reviews" as const,
@@ -662,20 +487,29 @@ export const syncLocations = inngest.createFunction(
           accountId: accountId,
         },
       },
+      {
+        name: "app/sync.location_dna" as const,
+        data: {
+          locationId: location.id,
+          googleLocationId: location.googleLocationId,
+          accountId: accountId,
+        },
+      },
     ]);
 
     await step.sendEvent("fan-out-child-syncs", childEvents);
 
     logger.info(
-      `Successfully dispatched ${syncedLocations.length} review + ${syncedLocations.length} media sync events for account ${accountId}`
+      `Successfully dispatched ${syncedLocations.length} review + media + DNA sync events for account ${accountId}`
     );
 
     return {
       success: true,
-      message: `Synced ${syncedLocations.length} location(s) and dispatched review + media syncs`,
+      message: `Synced ${syncedLocations.length} location(s) and dispatched review + media + DNA syncs`,
       locationsSynced: syncedLocations.length,
       reviewEventsDispatched: syncedLocations.length,
       mediaEventsDispatched: syncedLocations.length,
+      dnaEventsDispatched: syncedLocations.length,
       account: {
         id: account.id,
         email: account.email,

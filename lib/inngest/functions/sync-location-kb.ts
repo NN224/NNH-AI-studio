@@ -1,0 +1,204 @@
+// lib/inngest/functions/sync-location-kb.ts
+import { eq, sql } from "drizzle-orm";
+import { inngest } from "../client";
+import { inngestDb as db } from "@/lib/db/inngest-db";
+import { locations, knowledgeBase } from "@/lib/db/schema";
+import { createInitialKnowledgeBase } from "@/lib/business-dna/extractors";
+import {
+  generateBatchEmbeddings,
+  prepareTextForEmbedding,
+} from "@/lib/ai/embeddings";
+import type { GoogleLocation } from "@/lib/google/api-client";
+
+/**
+ * Location Knowledge Base Sync Function
+ *
+ * Triggered by: `app/sync.location_kb`
+ * Purpose: Creates FAQ entries for a location's Business DNA
+ *
+ * This is an independent sync that:
+ * - Checks KB entries directly (not DNA state)
+ * - Creates entries if none exist
+ * - Can force regenerate with forceRegenerate flag
+ * - Generates embeddings for semantic search
+ */
+export const syncLocationKb = inngest.createFunction(
+  {
+    id: "sync-location-kb",
+    name: "Sync Knowledge Base for Location",
+    retries: 3,
+    concurrency: [
+      {
+        limit: 5,
+        key: "event.data.accountId",
+      },
+    ],
+  },
+  { event: "app/sync.location_kb" },
+  async ({ event, step, logger }) => {
+    const { locationId, dnaId, googleLocationId, forceRegenerate } = event.data;
+
+    logger.info(`Starting KB sync for location: ${locationId}, DNA: ${dnaId}`);
+
+    // Step 1: Check existing KB entries
+    const existingCount = await step.run("check-existing-kb", async () => {
+      const result = await db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(knowledgeBase)
+        .where(eq(knowledgeBase.dnaId, dnaId));
+
+      return result[0]?.count || 0;
+    });
+
+    if (existingCount > 0 && !forceRegenerate) {
+      logger.info(`KB already has ${existingCount} entries for DNA ${dnaId}, skipping`);
+      return {
+        success: true,
+        action: "skipped",
+        message: `KB already has ${existingCount} entries`,
+        entriesCount: existingCount,
+      };
+    }
+
+    // Step 2: If force regenerate, delete existing entries
+    if (forceRegenerate && existingCount > 0) {
+      await step.run("delete-existing-kb", async () => {
+        await db
+          .delete(knowledgeBase)
+          .where(eq(knowledgeBase.dnaId, dnaId));
+
+        logger.info(`Deleted ${existingCount} existing KB entries for regeneration`);
+      });
+    }
+
+    // Step 3: Fetch location data
+    const locationData = await step.run("fetch-location-data", async () => {
+      const result = await db
+        .select({
+          id: locations.id,
+          locationName: locations.locationName,
+          primaryCategory: locations.primaryCategory,
+          primaryCategoryId: locations.primaryCategoryId,
+          phone: locations.phone,
+          websiteUrl: locations.websiteUrl,
+          address: locations.address,
+          regularHours: locations.regularHours,
+        })
+        .from(locations)
+        .where(eq(locations.id, locationId))
+        .limit(1);
+
+      if (result.length === 0) {
+        throw new Error(`Location not found: ${locationId}`);
+      }
+
+      return result[0];
+    });
+
+    // Step 4: Create KB entries
+    const insertedEntries = await step.run("create-kb-entries", async () => {
+      // Build GoogleLocation data from stored location
+      const categoryForMatching = locationData.primaryCategoryId
+        ?.replace("gcid:", "")
+        || locationData.primaryCategory
+        || null;
+
+      const googleData: GoogleLocation = {
+        name: googleLocationId,
+        title: locationData.locationName,
+        storefrontAddress: locationData.address as GoogleLocation["storefrontAddress"],
+        categories: categoryForMatching ? {
+          primaryCategory: {
+            displayName: categoryForMatching,
+            name: locationData.primaryCategoryId || null,
+          },
+        } : null,
+        phoneNumbers: locationData.phone ? {
+          primaryPhone: locationData.phone,
+        } : null,
+        websiteUri: locationData.websiteUrl,
+        regularHours: locationData.regularHours as GoogleLocation["regularHours"],
+      };
+
+      const kbEntries = createInitialKnowledgeBase(googleData);
+
+      if (kbEntries.length === 0) {
+        logger.warn(`No KB entries generated for location ${locationId}`);
+        return [];
+      }
+
+      // Insert entries
+      const inserted = await db
+        .insert(knowledgeBase)
+        .values(
+          kbEntries.map((entry) => ({
+            dnaId,
+            question: entry.question,
+            answer: entry.answer,
+            category: entry.category,
+            usageCount: 0,
+            confidenceScore: 1.0,
+          }))
+        )
+        .returning({
+          id: knowledgeBase.id,
+          question: knowledgeBase.question,
+          answer: knowledgeBase.answer,
+        });
+
+      logger.info(`Created ${inserted.length} KB entries for DNA ${dnaId}`);
+      return inserted;
+    });
+
+    if (insertedEntries.length === 0) {
+      return {
+        success: true,
+        action: "no_entries",
+        message: "No KB entries to create",
+        entriesCount: 0,
+      };
+    }
+
+    // Step 5: Generate embeddings for semantic search
+    const embeddingResult = await step.run("generate-embeddings", async () => {
+      try {
+        const textsToEmbed = insertedEntries.map((e) =>
+          prepareTextForEmbedding(`${e.question} ${e.answer}`)
+        );
+
+        const embeddings = await generateBatchEmbeddings(textsToEmbed, 5);
+
+        // Update entries with embeddings
+        let embeddingCount = 0;
+        for (let i = 0; i < insertedEntries.length; i++) {
+          const embedding = embeddings[i];
+          if (embedding) {
+            await db
+              .update(knowledgeBase)
+              .set({
+                embedding: embedding,
+                embeddingUpdatedAt: new Date(),
+              })
+              .where(eq(knowledgeBase.id, insertedEntries[i].id));
+            embeddingCount++;
+          }
+        }
+
+        logger.info(`Generated embeddings for ${embeddingCount}/${insertedEntries.length} entries`);
+        return { success: true, count: embeddingCount };
+      } catch (error) {
+        // Don't fail sync if embedding generation fails
+        logger.warn(`Failed to generate embeddings: ${error}`);
+        return { success: false, count: 0, error: String(error) };
+      }
+    });
+
+    return {
+      success: true,
+      action: forceRegenerate ? "regenerated" : "created",
+      message: `KB entries ${forceRegenerate ? "regenerated" : "created"} successfully`,
+      entriesCount: insertedEntries.length,
+      embeddingsGenerated: embeddingResult.count,
+    };
+  }
+);

@@ -58,6 +58,33 @@ const eventSchemas = new EventSchemas().fromRecord<{
       accountId: string;  // Required: For rate limiting grouping
     };
   };
+
+  /**
+   * Location DNA sync - Creates/updates Business DNA settings for a Location
+   * Independent sync that handles voice, policies, and rules configuration
+   */
+  "app/sync.location_dna": {
+    data: {
+      locationId: string;        // Required: Location ID
+      googleLocationId: string;  // Required: Google Location ID for API calls
+      accountId: string;         // Required: For rate limiting
+      forceRegenerate?: boolean; // Optional: Force regenerate even if exists
+    };
+  };
+
+  /**
+   * Location Knowledge Base sync - Creates FAQ entries for a Location
+   * Independent of DNA state - checks KB table directly
+   */
+  "app/sync.location_kb": {
+    data: {
+      locationId: string;        // Required: Location ID
+      dnaId: string;             // Required: Business DNA ID to link entries
+      googleLocationId: string;  // Required: Google Location ID for data extraction
+      accountId: string;         // Required: For rate limiting
+      forceRegenerate?: boolean; // Optional: Force regenerate even if exists
+    };
+  };
 }>();
 
 /**
@@ -99,6 +126,23 @@ export type InngestEvents = {
     data: {
       locationId: string;
       accountId: string;
+    };
+  };
+  "app/sync.location_dna": {
+    data: {
+      locationId: string;
+      googleLocationId: string;
+      accountId: string;
+      forceRegenerate?: boolean;
+    };
+  };
+  "app/sync.location_kb": {
+    data: {
+      locationId: string;
+      dnaId: string;
+      googleLocationId: string;
+      accountId: string;
+      forceRegenerate?: boolean;
     };
   };
 };
