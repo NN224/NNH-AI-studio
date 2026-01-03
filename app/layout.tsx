@@ -5,17 +5,62 @@ import { cn } from "@/lib/utils";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "NNH AI Studio - Google My Business & YouTube Management Platform",
+  title: {
+    default: "NNH AI Studio - AI-Powered Local SEO & GMB Management",
+    template: "%s | NNH AI Studio",
+  },
   description:
-    "Manage your Google My Business locations, YouTube channel, reviews, and content with AI-powered tools",
+    "AI-powered platform for Google Business Profile management, automated review responses, local SEO optimization, and multi-location brand management. Boost your local search rankings.",
   keywords: [
     "Google Business Profile",
     "GMB Management",
     "Review Management",
     "Local SEO",
     "AI Reviews",
+    "Local Search Optimization",
+    "Multi-location SEO",
+    "Google Maps Ranking",
+    "Reputation Management",
+    "AI Review Response",
   ],
   authors: [{ name: "NNH AI Studio" }],
+  creator: "NNH AI Studio",
+  publisher: "NNH AI Studio",
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: "https://nnh.ae",
+    siteName: "NNH AI Studio",
+    title: "NNH AI Studio - AI-Powered Local SEO & GMB Management",
+    description:
+      "AI-powered platform for Google Business Profile management, automated review responses, and local SEO optimization for multi-location brands.",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "NNH AI Studio - Local SEO Platform",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "NNH AI Studio - AI-Powered Local SEO & GMB Management",
+    description:
+      "AI-powered platform for Google Business Profile management, automated review responses, and local SEO optimization.",
+    images: ["/og-image.png"],
+  },
   icons: {
     icon: [
       { url: "/favicon.png", sizes: "any" },
@@ -24,6 +69,10 @@ export const metadata: Metadata = {
     ],
     apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
     shortcut: "/favicon.png",
+  },
+  metadataBase: new URL("https://nnh.ae"),
+  alternates: {
+    canonical: "/",
   },
 };
 

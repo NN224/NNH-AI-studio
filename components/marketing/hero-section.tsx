@@ -189,9 +189,9 @@ export function HeroSection() {
 
               <div className="flex justify-between items-start mb-8">
                 <div>
-                  <h2 className="text-lg font-semibold text-white mb-1">
+                  <div className="text-lg font-semibold text-white mb-1">
                     Performance Overview
-                  </h2>
+                  </div>
                   <p className="text-xs text-zinc-500">
                     Last 30 days vs previous period
                   </p>
