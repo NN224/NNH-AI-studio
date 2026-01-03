@@ -328,6 +328,50 @@ export function shouldUseEmojis(businessType: string): boolean {
 }
 
 /**
+ * Map business types to FAQ template keys
+ * This allows similar businesses to share templates
+ */
+const BUSINESS_TYPE_TO_TEMPLATE: Record<string, string> = {
+  // Nightlife
+  nightclub: "nightclub",
+  bar: "nightclub",
+  lounge: "nightclub",
+  pub: "nightclub",
+
+  // Food & Beverage
+  restaurant: "restaurant",
+  cafe: "restaurant",
+  bakery: "restaurant",
+
+  // Hospitality
+  hotel: "hotel",
+  resort: "hotel",
+  inn: "hotel",
+
+  // Beauty & Wellness
+  beauty_salon: "salon",
+  salon: "salon",
+  spa: "salon",
+
+  // Fitness
+  fitness: "gym",
+  gym: "gym",
+
+  // Healthcare
+  healthcare: "clinic",
+  clinic: "clinic",
+  dentist: "clinic",
+  hospital: "clinic",
+
+  // Entertainment
+  entertainment: "nightclub",
+
+  // Retail & Services
+  retail: "retail",
+  professional_services: "professional",
+};
+
+/**
  * Comprehensive FAQ Templates by Business Category
  */
 const FAQ_TEMPLATES: Record<string, Array<{ question: string; answer: string; category: string }>> = {
@@ -392,10 +436,43 @@ const FAQ_TEMPLATES: Record<string, Array<{ question: string; answer: string; ca
     { question: "Do you have parking?", answer: "Valet parking is available.", category: "facilities" },
     { question: "What payment methods do you accept?", answer: "We accept cash and credit cards.", category: "payment" },
   ],
+  retail: [
+    { question: "What are your store hours?", answer: "Please check our opening hours or contact us.", category: "hours" },
+    { question: "Do you offer online shopping?", answer: "Please visit our website or contact us for online shopping options.", category: "services" },
+    { question: "Do you have a return policy?", answer: "Yes, returns are accepted within 14 days with receipt.", category: "policies" },
+    { question: "Do you offer gift wrapping?", answer: "Please contact us about gift wrapping services.", category: "services" },
+    { question: "Do you have a loyalty program?", answer: "Please ask our staff about our loyalty rewards program.", category: "services" },
+    { question: "Do you offer delivery?", answer: "Please contact us for delivery options.", category: "services" },
+    { question: "Can I place a special order?", answer: "Yes, special orders are available. Please contact us for details.", category: "services" },
+    { question: "Do you have parking?", answer: "Please contact us for parking information.", category: "facilities" },
+    { question: "What payment methods do you accept?", answer: "We accept cash, credit cards, and digital payments.", category: "payment" },
+    { question: "Do you have gift cards?", answer: "Yes, gift cards are available for purchase.", category: "services" },
+  ],
+  professional: [
+    { question: "How do I schedule a consultation?", answer: "You can schedule a consultation by calling us or through our website.", category: "booking" },
+    { question: "What services do you offer?", answer: "Please contact us or visit our website for a full list of our services.", category: "services" },
+    { question: "What are your fees?", answer: "Fees vary based on services required. Please contact us for a consultation.", category: "pricing" },
+    { question: "Do you offer free consultations?", answer: "Please contact us to inquire about consultation options.", category: "booking" },
+    { question: "What are your qualifications?", answer: "Our team is fully qualified and certified. Please visit our website for details.", category: "about" },
+    { question: "Do you handle cases remotely?", answer: "Please contact us to discuss remote service options.", category: "services" },
+    { question: "What documents should I bring?", answer: "Please contact us before your appointment for document requirements.", category: "booking" },
+    { question: "How long does the process take?", answer: "Timelines vary. We'll discuss this during your consultation.", category: "services" },
+    { question: "Do you have parking?", answer: "Please contact us for parking information.", category: "facilities" },
+    { question: "What payment methods do you accept?", answer: "We accept various payment methods. Please contact us for details.", category: "payment" },
+  ],
   default: [
     { question: "Do you have parking?", answer: "Please contact us for parking information.", category: "facilities" },
     { question: "What payment methods do you accept?", answer: "We accept cash and credit cards.", category: "payment" },
     { question: "How do I make a booking?", answer: "You can contact us by phone or through our website.", category: "booking" },
+    { question: "Do you offer any discounts?", answer: "Please contact us or follow our social media for current offers.", category: "pricing" },
+    { question: "Is the location wheelchair accessible?", answer: "Please contact us for accessibility information.", category: "facilities" },
+    { question: "Do you have WiFi?", answer: "Please contact us for WiFi availability.", category: "facilities" },
+    { question: "Can I cancel my booking?", answer: "Please contact us regarding our cancellation policy.", category: "policies" },
+    { question: "Do you offer gift cards?", answer: "Please contact us about gift card availability.", category: "services" },
+    { question: "Do you have a loyalty program?", answer: "Please ask our staff about loyalty rewards.", category: "services" },
+    { question: "Can I leave a review?", answer: "Yes! We'd love to hear your feedback on Google or our social media.", category: "feedback" },
+    { question: "Do you cater for special events?", answer: "Please contact us to discuss special event arrangements.", category: "services" },
+    { question: "What safety measures do you have?", answer: "We follow all required safety and hygiene standards.", category: "policies" },
   ],
 };
 
@@ -501,13 +578,23 @@ export function createInitialKnowledgeBase(
   // Determine business type and add category-specific FAQs
   const businessType = extractBusinessType(categoryName);
 
-  // Find matching template
-  let templateKey = "default";
-  for (const key of Object.keys(FAQ_TEMPLATES)) {
-    if (businessType.includes(key) || key.includes(businessType)) {
-      templateKey = key;
-      break;
+  // Find matching template using the mapping
+  // First check direct mapping, then fallback to partial matching, then default
+  let templateKey = BUSINESS_TYPE_TO_TEMPLATE[businessType];
+
+  if (!templateKey) {
+    // Fallback: try partial matching
+    for (const key of Object.keys(FAQ_TEMPLATES)) {
+      if (businessType.includes(key) || key.includes(businessType)) {
+        templateKey = key;
+        break;
+      }
     }
+  }
+
+  // Final fallback to default
+  if (!templateKey || !FAQ_TEMPLATES[templateKey]) {
+    templateKey = "default";
   }
 
   // Add business-specific FAQ entries
