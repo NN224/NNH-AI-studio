@@ -18,6 +18,7 @@ import {
   Loader2,
   Sparkles,
   Tags,
+  Newspaper,
 } from "lucide-react";
 import { GlobalSyncButton } from "@/components/layout/global-sync-button";
 import { cn } from "@/lib/utils";
@@ -97,6 +98,12 @@ function getTabsForLocation(locationId: string): TabItem[] {
       icon: ImageIcon,
     },
     {
+      id: "posts",
+      label: "Posts",
+      href: `/dashboard/locations/${locationId}/posts`,
+      icon: Newspaper,
+    },
+    {
       id: "settings",
       label: "Settings",
       href: `/dashboard/locations/${locationId}/settings`,
@@ -118,6 +125,7 @@ function getActiveTab(pathname: string, locationId: string): string {
   if (pathname.includes("/brand-dna")) return "brand-dna";
   if (pathname.includes("/attributes")) return "attributes";
   if (pathname.includes("/media")) return "media";
+  if (pathname.includes("/posts")) return "posts";
   if (pathname.includes("/settings")) return "settings";
 
   return "overview";
