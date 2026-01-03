@@ -1,8 +1,8 @@
 // lib/inngest/functions/sync-reviews.ts
-import { eq, isNull, and, isNotNull, sql, gte } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
-import { googleAccounts, locations, reviews, profiles, businessDna, knowledgeBase } from "@/lib/db/schema";
+import { googleAccounts, locations, reviews, profiles } from "@/lib/db/schema";
 import { createMyBusinessClient } from "@/lib/google/api-client";
 import { getValidAccessToken } from "../utils/auth";
 import {
@@ -16,8 +16,6 @@ import {
   sendNegativeReviewNotification,
   sendThreeStarNotification,
 } from "../utils/notifications";
-import { generateEmbedding } from "@/lib/ai/adapter";
-import { GoogleGenerativeAI } from "@google/generative-ai";
 
 // Types for Google My Business API responses
 interface GoogleReview {
@@ -199,7 +197,7 @@ export const syncReviews = inngest.createFunction(
     });
 
     // Step 5: Fetch and upsert reviews
-    let syncResult = { syncedCount: 0, avgRating: null as number | null, totalCount: null as number | null };
+    let syncResult = { syncedCount: 0, avgRating: null as number | null, totalCount: null as number | null, reviewIds: [] as string[] };
     try {
       syncResult = (await step.run("fetch-and-upsert-reviews", async () => {
         // استخدام الدالة المخصصة التي تضمن العمل مع V4
@@ -209,6 +207,7 @@ export const syncReviews = inngest.createFunction(
         let syncedCount = 0;
         let avgRating: number | null = null;
         let totalCount: number | null = null;
+        const processedReviewIds: string[] = []; // Collect IDs for AI processing
 
         // Build valid parent resource name with accounts prefix
         let accountName = account.googleAccountId as string;
@@ -286,17 +285,26 @@ export const syncReviews = inngest.createFunction(
                 reviewDate,
               };
 
+              let reviewId: string;
+              
               if (!isNewReview) {
                 // Update existing review
+                reviewId = existing[0].id;
                 await db
                   .update(reviews)
                   .set(reviewData)
                   .where(eq(reviews.googleReviewId, googleReviewId));
               } else {
-                // Insert new review
-                await db.insert(reviews).values(reviewData);
+                // Insert new review and get ID
+                const [insertedReview] = await db
+                  .insert(reviews)
+                  .values(reviewData)
+                  .returning({ id: reviews.id });
+                reviewId = insertedReview.id;
               }
 
+              // Collect review ID for AI processing
+              processedReviewIds.push(reviewId);
               syncedCount++;
 
               // ========================================
@@ -462,8 +470,9 @@ export const syncReviews = inngest.createFunction(
           syncedCount,
           avgRating,
           totalCount,
+          reviewIds: processedReviewIds,
         };
-      })) as unknown as { syncedCount: number; avgRating: number | null; totalCount: number | null };
+      })) as unknown as { syncedCount: number; avgRating: number | null; totalCount: number | null; reviewIds: string[] };
     } catch (error) {
       // Reset syncing flag on error
       await step.run("reset-syncing-flag-error", async () => {
@@ -476,217 +485,22 @@ export const syncReviews = inngest.createFunction(
       throw error;
     }
 
-    // Step 6: AI Indexing Pipeline - Generate embeddings for new reviews
-    const embeddingResult = await step.run("generate-embeddings", async () => {
-      // Get reviews without embeddings (new or updated reviews)
-      const reviewsWithoutEmbeddings = await db
-        .select({
-          id: reviews.id,
-          comment: reviews.comment,
-          reviewerName: reviews.reviewerName,
-          starRating: reviews.starRating,
-        })
-        .from(reviews)
-        .where(
-          and(
-            eq(reviews.locationId, locationId),
-            isNull(reviews.embedding),
-            isNotNull(reviews.comment)
-          )
-        )
-        .limit(50); // Process max 50 at a time to avoid timeouts
+    // Step 6: Dispatch AI processing event (background processing)
+    if (syncResult.reviewIds.length > 0) {
+      await step.sendEvent("dispatch-ai-processing", [
+        {
+          name: "app/ai.process_reviews",
+          data: {
+            locationId,
+            reviewIds: syncResult.reviewIds,
+          },
+        },
+      ]);
+      
+      logger.info(`Dispatched AI processing event for ${syncResult.reviewIds.length} reviews`);
+    }
 
-      if (reviewsWithoutEmbeddings.length === 0) {
-        return { processed: 0, skipped: 0 };
-      }
-
-      let processed = 0;
-      let skipped = 0;
-
-      for (const review of reviewsWithoutEmbeddings) {
-        try {
-          // Skip if no meaningful content
-          if (!review.comment || review.comment.trim().length < 3) {
-            skipped++;
-            continue;
-          }
-
-          // Create rich text for embedding (includes context)
-          const textToEmbed = `${review.starRating}-star review from ${review.reviewerName}: ${review.comment}`;
-
-          // Generate embedding using Gemini text-embedding-004
-          const embedding = await generateEmbedding(textToEmbed);
-
-          // Store embedding in database
-          await db
-            .update(reviews)
-            .set({
-              embedding: embedding,
-            })
-            .where(eq(reviews.id, review.id));
-
-          processed++;
-
-          // Small delay to avoid rate limiting Gemini API
-          if (processed % 10 === 0) {
-            await new Promise((resolve) => setTimeout(resolve, 200));
-          }
-        } catch (error) {
-          logger.error(`Failed to generate embedding for review ${review.id}: ${error}`);
-          skipped++;
-        }
-      }
-
-      logger.info(`Generated embeddings: ${processed} processed, ${skipped} skipped`);
-
-      return { processed, skipped };
-    });
-
-    // Step 7: Extract FAQs from informative reviews
-    const faqExtractionResult = await step.run("extract-faqs-from-reviews", async () => {
-      // Check if this location has a Business DNA configured
-      const dna = await db
-        .select({ id: businessDna.id })
-        .from(businessDna)
-        .where(eq(businessDna.locationId, locationId))
-        .limit(1);
-
-      if (dna.length === 0) {
-        return { extracted: 0, skipped: "No Business DNA configured" };
-      }
-
-      const dnaId = dna[0].id;
-
-      // Get recent reviews with substantial comments (last 7 days, 4+ star, not processed)
-      // We only extract from positive reviews as they contain reliable info
-      const oneWeekAgo = new Date();
-      oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
-
-      const informativeReviews = await db
-        .select({
-          id: reviews.id,
-          comment: reviews.comment,
-          starRating: reviews.starRating,
-        })
-        .from(reviews)
-        .where(
-          and(
-            eq(reviews.locationId, locationId),
-            gte(reviews.starRating, 4), // Only 4-5 star reviews
-            gte(reviews.reviewDate, oneWeekAgo),
-            isNotNull(reviews.comment),
-            sql`length(${reviews.comment}) > 50` // Substantial comments
-          )
-        )
-        .limit(10); // Process max 10 at a time
-
-      if (informativeReviews.length === 0) {
-        return { extracted: 0, skipped: "No informative reviews to process" };
-      }
-
-      // Batch process reviews for FAQ extraction
-      const reviewTexts = informativeReviews
-        .map(r => r.comment)
-        .filter(c => c && c.length > 50)
-        .slice(0, 5); // Limit to 5 for API efficiency
-
-      if (reviewTexts.length === 0) {
-        return { extracted: 0, skipped: "No suitable comments" };
-      }
-
-      try {
-        const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
-        const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash-exp" });
-
-        const extractionPrompt = `Analyze these customer reviews and extract useful FAQ entries.
-Only extract information that answers common customer questions like:
-- Pricing info ("كم سعر...", "How much...")
-- Service details ("شو يتضمن...", "What includes...")
-- Timing/Hours info ("متى...", "When...")
-- Quality/Experience details ("كيف كان...", "How was...")
-
-Reviews:
-${reviewTexts.map((r, i) => `${i + 1}. ${r}`).join("\n\n")}
-
-Return JSON array (max 3 entries, only if useful info found):
-[
-  {
-    "question": "Question in same language as review",
-    "answer": "Answer based on review info",
-    "category": "pricing|services|hours|quality|general"
-  }
-]
-
-If no useful FAQ-worthy information found, return empty array: []
-Return ONLY valid JSON, no markdown.`;
-
-        const result = await model.generateContent(extractionPrompt);
-        const responseText = result.response.text().trim();
-
-        // Parse JSON response
-        let faqs: { question: string; answer: string; category: string }[] = [];
-        try {
-          // Clean response (remove markdown if present)
-          const cleanJson = responseText.replace(/```json\n?|\n?```/g, "").trim();
-          faqs = JSON.parse(cleanJson);
-        } catch {
-          logger.warn("Failed to parse FAQ extraction response");
-          return { extracted: 0, skipped: "JSON parse error" };
-        }
-
-        if (!Array.isArray(faqs) || faqs.length === 0) {
-          return { extracted: 0, skipped: "No FAQs extracted" };
-        }
-
-        // Insert extracted FAQs into knowledge base
-        let inserted = 0;
-        for (const faq of faqs) {
-          if (!faq.question || !faq.answer) continue;
-
-          // Check for similar existing FAQ to avoid duplicates
-          const existing = await db
-            .select({ id: knowledgeBase.id })
-            .from(knowledgeBase)
-            .where(
-              and(
-                eq(knowledgeBase.dnaId, dnaId),
-                sql`${knowledgeBase.question} ILIKE ${`%${faq.question.slice(0, 30)}%`}`
-              )
-            )
-            .limit(1);
-
-          if (existing.length > 0) continue; // Skip duplicate
-
-          // Generate embedding for the FAQ
-          const textToEmbed = `${faq.question} ${faq.answer}`;
-          const embedding = await generateEmbedding(textToEmbed);
-
-          // Insert new FAQ entry
-          await db.insert(knowledgeBase).values({
-            dnaId,
-            question: faq.question,
-            answer: faq.answer,
-            category: faq.category || "review_extracted",
-            embedding,
-            embeddingUpdatedAt: new Date(),
-            confidenceScore: 0.8, // Slightly lower confidence for auto-extracted
-          });
-
-          inserted++;
-
-          // Rate limit
-          await new Promise(resolve => setTimeout(resolve, 100));
-        }
-
-        logger.info(`Extracted ${inserted} FAQs from reviews for location ${locationId}`);
-        return { extracted: inserted, processed: reviewTexts.length };
-      } catch (error) {
-        logger.error(`FAQ extraction failed: ${error}`);
-        return { extracted: 0, error: String(error) };
-      }
-    });
-
-    // Step 8: Update location stats and reset syncing flag
+    // Step 7: Update location stats and reset syncing flag
     await step.run("update-location-stats", async () => {
       await db
         .update(locations)
@@ -699,24 +513,18 @@ Return ONLY valid JSON, no markdown.`;
         .where(eq(locations.id, locationId));
     });
 
-    // Step 9: Add small delay to avoid hammering the API
+    // Step 8: Add small delay to avoid hammering the API
     await step.sleep("rate-limit-cooldown", "1s");
 
-    const faqsExtracted = typeof faqExtractionResult === 'object' && 'extracted' in faqExtractionResult
-      ? faqExtractionResult.extracted
-      : 0;
-
     logger.info(
-      `Successfully synced ${syncResult.syncedCount} reviews for location ${locationId}, generated ${embeddingResult.processed} embeddings, extracted ${faqsExtracted} FAQs`
+      `Successfully synced ${syncResult.syncedCount} reviews for location ${locationId}, dispatched AI processing for ${syncResult.reviewIds.length} reviews`
     );
 
     return {
       success: true,
-      message: `Synced ${syncResult.syncedCount} review(s), indexed ${embeddingResult.processed} for AI search, extracted ${faqsExtracted} FAQs`,
+      message: `Synced ${syncResult.syncedCount} review(s), AI processing dispatched for ${syncResult.reviewIds.length} review(s)`,
       reviewsSynced: syncResult.syncedCount,
-      embeddingsGenerated: embeddingResult.processed,
-      embeddingsSkipped: embeddingResult.skipped,
-      faqsExtracted,
+      aiProcessingDispatched: syncResult.reviewIds.length,
       location: {
         id: location.id,
         name: location.locationName,

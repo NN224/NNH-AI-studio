@@ -85,6 +85,17 @@ const eventSchemas = new EventSchemas().fromRecord<{
       forceRegenerate?: boolean; // Optional: Force regenerate even if exists
     };
   };
+
+  /**
+   * AI Processing - Generate embeddings and extract FAQs from reviews
+   * Background processing separated from core sync for better reliability
+   */
+  "app/ai.process_reviews": {
+    data: {
+      locationId: string;     // Required: Location ID
+      reviewIds: string[];    // Required: Array of review IDs to process
+    };
+  };
 }>();
 
 /**
@@ -143,6 +154,12 @@ export type InngestEvents = {
       googleLocationId: string;
       accountId: string;
       forceRegenerate?: boolean;
+    };
+  };
+  "app/ai.process_reviews": {
+    data: {
+      locationId: string;
+      reviewIds: string[];
     };
   };
 };
