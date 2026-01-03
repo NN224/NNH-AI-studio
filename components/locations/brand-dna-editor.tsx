@@ -37,7 +37,18 @@ import {
   updateKnowledgeEntry,
   deleteKnowledgeEntry,
   autoGenerateFAQ,
+  regenerateKnowledgeBase,
 } from "@/app/actions/knowledge-base";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 // --- Schema matching business_dna table ---
 const formSchema = z.object({
@@ -92,6 +103,11 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
   const [isAddingEntry, setIsAddingEntry] = useState(false);
   const [newEntry, setNewEntry] = useState({ question: "", answer: "", category: "" });
 
+  // KB Regeneration Dialog State
+  const [showRegenerateDialog, setShowRegenerateDialog] = useState(false);
+  const [pendingFormData, setPendingFormData] = useState<FormValues | null>(null);
+  const initialBusinessType = initialDna?.businessType || "";
+
   // Default Values matching business_dna table
   const defaultValues: FormValues = {
     voiceTone: initialDna?.voiceTone || "friendly",
@@ -137,7 +153,14 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
     }
   }, [initialDna?.id, loadFaqEntries]);
 
-  const onSubmit = async (data: FormValues) => {
+  // Check if businessType has changed
+  const hasBusinessTypeChanged = (currentValue: string): boolean => {
+    if (isNew) return false; // No change detection for new DNA
+    return currentValue.trim() !== initialBusinessType.trim();
+  };
+
+  // Actual save function
+  const performSave = async (data: FormValues, shouldRegenerate: boolean = false) => {
     setIsPending(true);
     try {
       const method = isNew ? "POST" : "PUT";
@@ -152,11 +175,58 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
         throw new Error(error.error || "Failed to save Brand DNA");
       }
 
-      toast.success("Brand DNA saved successfully!");
+      const savedDna = await response.json();
+
+      // If user confirmed KB regeneration, trigger it
+      if (shouldRegenerate && savedDna.id) {
+        const regenerateResult = await regenerateKnowledgeBase({
+          locationId,
+          dnaId: savedDna.id,
+        });
+
+        if (regenerateResult.success) {
+          toast.success("Brand DNA updated and KB regeneration started.");
+        } else {
+          console.error("Failed to trigger KB regeneration:", regenerateResult.error);
+          toast.error("Brand DNA saved, but KB regeneration failed to start.");
+        }
+      } else {
+        toast.success("Brand DNA saved successfully!");
+      }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to save");
     } finally {
       setIsPending(false);
+      setPendingFormData(null);
+      setShowRegenerateDialog(false);
+    }
+  };
+
+  const onSubmit = async (data: FormValues) => {
+    // Check if businessType changed and this is an update (not new)
+    if (!isNew && hasBusinessTypeChanged(data.businessType)) {
+      // Store form data and show confirmation dialog
+      setPendingFormData(data);
+      setShowRegenerateDialog(true);
+      return;
+    }
+
+    // No change or new DNA - save directly
+    await performSave(data, false);
+  };
+
+  // Handle dialog confirmation
+  const handleDialogConfirm = async () => {
+    if (pendingFormData) {
+      await performSave(pendingFormData, true);
+    }
+  };
+
+  // Handle dialog cancel
+  const handleDialogCancel = async () => {
+    if (pendingFormData) {
+      // Save without regeneration
+      await performSave(pendingFormData, false);
     }
   };
 
@@ -824,6 +894,26 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* KB Regeneration Confirmation Dialog */}
+      <AlertDialog open={showRegenerateDialog} onOpenChange={setShowRegenerateDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Update Knowledge Base?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Changing the business type significantly affects your AI personality. We recommend regenerating your FAQs to match the new industry standards. This will replace existing auto-generated entries.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={handleDialogCancel}>
+              No, just save
+            </AlertDialogCancel>
+            <AlertDialogAction onClick={handleDialogConfirm}>
+              Yes, regenerate KB
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </form>
   );
 }
