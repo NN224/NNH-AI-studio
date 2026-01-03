@@ -179,14 +179,15 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
 
       // If user confirmed KB regeneration, trigger it
       if (shouldRegenerate && savedDna.id) {
-        try {
-          await regenerateKnowledgeBase({
-            locationId,
-            dnaId: savedDna.id,
-          });
+        const regenerateResult = await regenerateKnowledgeBase({
+          locationId,
+          dnaId: savedDna.id,
+        });
+
+        if (regenerateResult.success) {
           toast.success("Brand DNA updated and KB regeneration started.");
-        } catch (regenerateError) {
-          console.error("Failed to trigger KB regeneration:", regenerateError);
+        } else {
+          console.error("Failed to trigger KB regeneration:", regenerateResult.error);
           toast.success("Brand DNA saved, but KB regeneration failed to start.");
         }
       } else {
@@ -895,17 +896,7 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
       </Tabs>
 
       {/* KB Regeneration Confirmation Dialog */}
-      <AlertDialog 
-        open={showRegenerateDialog} 
-        onOpenChange={(open) => {
-          // Only allow closing via buttons (handleDialogCancel/handleDialogConfirm)
-          // onOpenChange is called when dialog closes, but we handle it in the button handlers
-          if (!open && pendingFormData) {
-            // Dialog was closed without clicking a button (shouldn't happen with AlertDialog, but handle it)
-            handleDialogCancel();
-          }
-        }}
-      >
+      <AlertDialog open={showRegenerateDialog} onOpenChange={setShowRegenerateDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Update Knowledge Base?</AlertDialogTitle>
