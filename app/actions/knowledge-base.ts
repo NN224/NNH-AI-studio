@@ -6,6 +6,7 @@ import { eq, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { createSafeAction } from "@/lib/safe-action";
 import { knowledgeBase, businessDna, locations, googleAccounts } from "@/lib/db/schema";
+import { inngest } from "@/lib/inngest/client";
 
 // ==================== SCHEMAS ====================
 
@@ -693,5 +694,101 @@ export const autoGenerateFAQ = createSafeAction(
       skipped: templates.length - entriesToAdd.length,
       businessType: templateKey,
     };
+  }
+);
+
+// ==================== REGENERATE KNOWLEDGE BASE ====================
+
+const regenerateKnowledgeBaseSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+  dnaId: z.string().uuid("Invalid DNA ID"),
+});
+
+/**
+ * Regenerate Knowledge Base (Safe Action)
+ *
+ * Triggers KB regeneration for a location's Business DNA
+ * Sends Inngest event with forceRegenerate: true
+ */
+export const regenerateKnowledgeBase = createSafeAction(
+  regenerateKnowledgeBaseSchema,
+  async (input, ctx) => {
+    const { locationId, dnaId } = input;
+    const { user, db } = ctx;
+
+    const startTime = Date.now();
+
+    console.log("\n🔄 [Regenerate Knowledge Base] Starting", {
+      timestamp: new Date().toISOString(),
+      userId: user.id,
+      userEmail: user.email,
+      locationId,
+      dnaId,
+    });
+
+    try {
+      // Verify ownership through chain: user → googleAccounts → locations → businessDna
+      const ownership = await db
+        .select({
+          locationId: locations.id,
+          googleLocationId: locations.googleLocationId,
+          accountId: locations.accountId,
+        })
+        .from(businessDna)
+        .innerJoin(locations, eq(businessDna.locationId, locations.id))
+        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+        .where(
+          and(
+            eq(businessDna.id, dnaId),
+            eq(businessDna.locationId, locationId),
+            eq(googleAccounts.profileId, user.id)
+          )
+        )
+        .limit(1);
+
+      if (ownership.length === 0) {
+        throw new Error("Unauthorized: You don't have access to this DNA");
+      }
+
+      const { googleLocationId, accountId } = ownership[0];
+
+      if (!googleLocationId || !accountId) {
+        throw new Error("Location data incomplete: missing googleLocationId or accountId");
+      }
+
+      // Send Inngest event to trigger KB regeneration
+      await inngest.send({
+        name: "app/sync.location_kb",
+        data: {
+          locationId,
+          dnaId,
+          googleLocationId,
+          accountId,
+          forceRegenerate: true,
+        },
+      });
+
+      const duration = Date.now() - startTime;
+      console.log("✅ [Regenerate Knowledge Base] Success", {
+        userId: user.id,
+        locationId,
+        dnaId,
+        duration: `${duration}ms`,
+      });
+
+      return {
+        success: true,
+        message: "Knowledge Base regeneration started",
+      };
+    } catch (error) {
+      console.error("❌ [Regenerate Knowledge Base] Failed", {
+        userId: user.id,
+        locationId,
+        dnaId,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+      });
+      throw error;
+    }
   }
 );
