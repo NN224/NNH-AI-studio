@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import Link from "next/link";
 import {
   Zap,
   Check,
@@ -9,6 +10,7 @@ import {
   FolderSync,
   ShieldCheck,
   ArrowUpRight,
+  ArrowRight,
 } from "lucide-react";
 
 const fadeInUp = {
@@ -35,15 +37,24 @@ export function FeatureGrid() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
         transition={{ duration: 0.6 }}
-        className="mb-12"
+        className="mb-12 flex flex-col md:flex-row md:items-end md:justify-between gap-4"
       >
-        <h2 className="text-3xl md:text-4xl font-semibold text-white tracking-tight mb-4">
-          Complete <span className="text-zinc-600">Local Dominance</span>
-        </h2>
-        <p className="text-zinc-400 max-w-xl">
-          Everything you need to rank higher on maps, manage reputation, and spy on
-          competitors.
-        </p>
+        <div>
+          <h2 className="text-3xl md:text-4xl font-semibold text-white tracking-tight mb-4">
+            Complete <span className="text-zinc-600">Local Dominance</span>
+          </h2>
+          <p className="text-zinc-400 max-w-xl">
+            Everything you need to rank higher on maps, manage reputation, and spy on
+            competitors.
+          </p>
+        </div>
+        <Link
+          href="/features"
+          className="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-primary transition-colors group"
+        >
+          View all features
+          <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+        </Link>
       </motion.div>
 
       <motion.div

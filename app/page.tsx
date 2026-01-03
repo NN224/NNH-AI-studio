@@ -1,8 +1,12 @@
 import {
   SiteHeader,
   HeroSection,
+  LogoTicker,
+  StatsSection,
   HowItWorks,
   FeatureGrid,
+  Testimonials,
+  Pricing,
   FAQ,
   CTASection,
   SiteFooter,
@@ -25,8 +29,12 @@ export default function HomePage() {
 
       {/* Main Content */}
       <HeroSection />
+      <LogoTicker />
+      <StatsSection />
       <HowItWorks />
       <FeatureGrid />
+      <Testimonials />
+      <Pricing />
       <FAQ />
       <CTASection />
 

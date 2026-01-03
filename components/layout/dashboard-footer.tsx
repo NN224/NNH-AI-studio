@@ -15,14 +15,16 @@ import { ChevronDown } from "lucide-react";
 const footerLinks = [
   { name: "Home", href: "/dashboard" },
   { name: "Locations", href: "/dashboard/locations" },
+  { name: "Features", href: "/features" },
+  { name: "Pricing", href: "/pricing" },
   { name: "Changelog", href: "/changelog" },
-  { name: "Contact", href: "/contact" },
 ];
 
 const legalLinks = [
   { name: "Privacy", href: "/privacy" },
   { name: "Terms", href: "/terms" },
   { name: "About", href: "/about" },
+  { name: "Contact", href: "/contact" },
 ];
 
 type StatusType = "operational" | "degraded" | "down" | "loading";

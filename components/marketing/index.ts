@@ -1,7 +1,11 @@
 export { SiteHeader } from "./site-header";
 export { HeroSection } from "./hero-section";
+export { LogoTicker } from "./logo-ticker";
+export { StatsSection } from "./stats-section";
 export { HowItWorks } from "./how-it-works";
 export { FeatureGrid } from "./feature-grid";
+export { Testimonials } from "./testimonials";
+export { Pricing } from "./pricing";
 export { FAQ } from "./faq";
 export { CTASection } from "./cta-section";
 export { SiteFooter } from "./site-footer";

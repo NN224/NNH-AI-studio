@@ -22,7 +22,7 @@ export function BusinessLinksCard({ locationId, categoryId, regionCode = "AE" }:
   const loadLinks = useCallback(async () => {
     if (!categoryId) return;
     setIsLoading(true);
-    const result = await execute({ locationId, categoryId, regionCode });
+    const result = await execute({ locationId, categoryId, regionCode, languageCode: "en" });
     if (result?.success && result.data?.groups) {
       const urlGroup = result.data.groups.find((g: AttributeGroup) => g.groupName === "Place page URLs");
       if (urlGroup) {

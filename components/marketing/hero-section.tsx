@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   Radar,
@@ -17,6 +18,7 @@ import {
   Trophy,
   AlertCircle,
   CheckCircle,
+  Sparkles,
 } from "lucide-react";
 
 const fadeInUp = {
@@ -57,19 +59,23 @@ export function HeroSection() {
         animate="visible"
         transition={{ duration: 0.6, delay: 0.1 }}
       >
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900/50 border border-zinc-800/80 backdrop-blur-md mb-8 hover:border-zinc-700 transition-colors cursor-default">
+        <Link
+          href="/changelog"
+          className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900/50 border border-zinc-800/80 backdrop-blur-md mb-8 hover:border-primary/50 hover:bg-primary/5 transition-all group"
+        >
           <span className="relative flex h-2 w-2">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-500 opacity-75" />
             <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500" />
           </span>
-          <span className="text-[11px] font-medium text-zinc-300 tracking-wide">
+          <span className="text-[11px] font-medium text-zinc-300 tracking-wide flex items-center gap-1.5">
+            <Sparkles className="w-3 h-3 text-primary" />
             NNH Intelligence v2.1 is live
           </span>
           <div className="h-3 w-[1px] bg-zinc-800 mx-1" />
-          <span className="text-[11px] text-zinc-500 font-medium flex items-center gap-1">
-            Read changelog <ChevronRight className="w-2.5 h-2.5" />
+          <span className="text-[11px] text-zinc-500 font-medium flex items-center gap-1 group-hover:text-primary transition-colors">
+            Read changelog <ChevronRight className="w-2.5 h-2.5 group-hover:translate-x-0.5 transition-transform" />
           </span>
-        </div>
+        </Link>
       </motion.div>
 
       {/* Headline */}
@@ -108,16 +114,19 @@ export function HeroSection() {
         <form onSubmit={handleScan} className="contents">
           <button
             type="submit"
-            className="h-10 px-6 rounded-full bg-primary hover:bg-primary/90 text-white text-sm font-medium transition-all shadow-[0_0_20px_rgba(255,107,0,0.25)] hover:shadow-[0_0_35px_rgba(255,107,0,0.4)] flex items-center gap-2"
+            className="h-11 px-7 rounded-full bg-primary hover:bg-primary/90 text-white text-sm font-medium transition-all shadow-[0_0_20px_rgba(255,107,0,0.25)] hover:shadow-[0_0_35px_rgba(255,107,0,0.4)] flex items-center gap-2"
           >
             <Radar className="w-4 h-4" />
-            Run Free Audit
+            Start Free Trial
           </button>
         </form>
-        <button className="h-10 px-6 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-sm font-medium transition-all flex items-center gap-2">
+        <a
+          href="#how-it-works"
+          className="h-11 px-7 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-sm font-medium transition-all flex items-center gap-2 hover:border-zinc-700"
+        >
           <PlayCircle className="w-4 h-4" />
-          Watch Demo
-        </button>
+          See How It Works
+        </a>
       </motion.div>
 
       {/* 3D Dashboard Mockup */}

@@ -7,11 +7,13 @@ import { Mail } from "lucide-react";
 
 const footerLinks = {
   product: [
-    { label: "Features", href: "#features" },
-    { label: "How it Works", href: "#how-it-works" },
-    { label: "FAQ", href: "#faq" },
+    { label: "Features", href: "/features" },
+    { label: "Pricing", href: "/pricing" },
+    { label: "How it Works", href: "/#how-it-works" },
+    { label: "Testimonials", href: "/#testimonials" },
   ],
   resources: [
+    { label: "FAQ", href: "/#faq" },
     { label: "Changelog", href: "/changelog" },
     { label: "Status", href: "/status" },
     { label: "Support", href: "mailto:support@nnh.ae" },

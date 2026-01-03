@@ -130,7 +130,7 @@ export function AttributesEditor({
         return;
       }
 
-      const result = await executeFetch({ locationId, categoryId, regionCode });
+      const result = await executeFetch({ locationId, categoryId, regionCode, languageCode: "en" });
 
       if (result?.success && result.data?.groups) {
         setGroups(result.data.groups);
@@ -239,7 +239,7 @@ export function AttributesEditor({
     if (result?.success) {
       setModifiedAttributes(new Map());
       // Reload attributes to show updated values
-      const reloadResult = await executeFetch({ locationId, categoryId: categoryId!, regionCode });
+      const reloadResult = await executeFetch({ locationId, categoryId: categoryId!, regionCode, languageCode: "en" });
       if (reloadResult?.success && reloadResult.data?.groups) {
         setGroups(reloadResult.data.groups);
       }
@@ -277,7 +277,7 @@ export function AttributesEditor({
         <p className="text-sm text-red-400 mb-4">{fetchError}</p>
         <Button
           variant="outline"
-          onClick={() => executeFetch({ locationId, categoryId: categoryId!, regionCode })}
+          onClick={() => executeFetch({ locationId, categoryId: categoryId!, regionCode, languageCode: "en" })}
           className="border-white/10"
         >
           <RefreshCw className="h-4 w-4 mr-2" />
