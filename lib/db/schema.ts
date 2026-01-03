@@ -60,6 +60,7 @@ export const subscriptionTierEnum = pgEnum("subscription_tier", ["free", "pro", 
 export const connectionStatusEnum = pgEnum("connection_status", ["connected", "disconnected", "expired"]);
 export const voiceToneEnum = pgEnum("voice_tone", ["formal", "casual", "friendly", "witty", "empathetic"]);
 export const languageStyleEnum = pgEnum("language_style", ["modern", "traditional", "direct"]);
+export const taskStatusEnum = pgEnum("task_status", ["pending", "completed", "failed"]);
 
 // --- TypeScript Interfaces for JSON Fields ---
 
@@ -632,6 +633,8 @@ export const keywords = pgTable("keywords", {
   currentRank: integer("current_rank"), // المرتبة الحالية
   previousRank: integer("previous_rank"), // لمقارنة الصعود والهبوط
   lastCheck: timestamp("last_check"),
+  lastTaskId: text("last_task_id"), // DataForSEO task ID for async processing
+  taskStatus: taskStatusEnum("task_status"), // Status of the async task
 
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
