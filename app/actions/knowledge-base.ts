@@ -140,7 +140,7 @@ export const addKnowledgeEntry = createSafeAction(
 
     if (dnaData.length > 0) {
       revalidatePath(`/dashboard/locations/${dnaData[0].locationId}`);
-      revalidatePath("/dashboard/brand-dna");
+      revalidatePath(`/dashboard/locations/${dnaData[0].locationId}/brand-dna`);
     }
 
     return {
@@ -205,7 +205,7 @@ export const updateKnowledgeEntry = createSafeAction(
 
     if (entryData.length > 0) {
       revalidatePath(`/dashboard/locations/${entryData[0].locationId}`);
-      revalidatePath("/dashboard/brand-dna");
+      revalidatePath(`/dashboard/locations/${entryData[0].locationId}/brand-dna`);
     }
 
     return {
@@ -258,7 +258,7 @@ export const deleteKnowledgeEntry = createSafeAction(
 
     if (entryData.length > 0) {
       revalidatePath(`/dashboard/locations/${entryData[0].locationId}`);
-      revalidatePath("/dashboard/brand-dna");
+      revalidatePath(`/dashboard/locations/${entryData[0].locationId}/brand-dna`);
     }
 
     return {
@@ -685,7 +685,7 @@ export const autoGenerateFAQ = createSafeAction(
     }
 
     revalidatePath(`/dashboard/locations/${locationId}`);
-    revalidatePath("/dashboard/brand-dna");
+    revalidatePath(`/dashboard/locations/${locationId}/brand-dna`);
 
     return {
       message: `Generated ${entriesToAdd.length} FAQ entries`,

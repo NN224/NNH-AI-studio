@@ -7,6 +7,8 @@ import {
   syncReviews,
   syncLocationMedia,
   syncOrchestrator,
+  syncLocationDna,
+  syncLocationKb,
 } from "@/lib/inngest/functions";
 
 /**
@@ -71,5 +73,7 @@ export const { GET, POST, PUT } = serve({
     syncLocations, // Mid-level: Account location sync
     syncReviews, // Leaf-level: Location review sync
     syncLocationMedia, // Leaf-level: Location media sync
+    syncLocationDna, // Leaf-level: Business DNA sync
+    syncLocationKb, // Leaf-level: Knowledge Base sync
   ],
 });
