@@ -194,22 +194,34 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         continue;
       }
 
-      // Extract domain from website URL
-      const targetDomain = locationData[0].websiteUrl
-        .replace(/^(https?:\/\/)?(www\.)?/, "")
-        .split("/")[0]
-        .toLowerCase();
+      // Extract domain from website URL using helper function
+      const targetDomain = extractDomain(locationData[0].websiteUrl);
+      if (!targetDomain) {
+        console.error("❌ [DataForSEO Webhook] Failed to extract domain from website URL", {
+          keywordId: keyword.id,
+          websiteUrl: locationData[0].websiteUrl,
+        });
+        await db
+          .update(keywords)
+          .set({
+            taskStatus: "failed",
+            updatedAt: new Date(),
+          })
+          .where(eq(keywords.id, keyword.id));
+        continue;
+      }
 
       // Search for our domain in the results
       let myRank: number | null = null;
       const items = result.items || [];
+      const targetDomainLower = targetDomain.toLowerCase();
 
       const foundItem = items.find((item: DataForSEOWebhookItem) => {
         if (!item.domain) return false;
         const cleanItemDomain = item.domain.toLowerCase();
         return (
-          cleanItemDomain.includes(targetDomain) ||
-          targetDomain.includes(cleanItemDomain)
+          cleanItemDomain.includes(targetDomainLower) ||
+          targetDomainLower.includes(cleanItemDomain)
         );
       });
 
@@ -273,5 +285,24 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 // Allow GET for health checks / testing
 export async function GET(): Promise<NextResponse> {
   return NextResponse.json({ status: "ok", service: "dataforseo-webhook" });
+}
+
+/**
+ * Helper function to extract domain from website URL
+ * Simple domain extractor that handles various URL formats
+ */
+function extractDomain(url: string | null | undefined): string | null {
+  if (!url) return null;
+  
+  try {
+    const urlObj = new URL(url.startsWith("http") ? url : `https://${url}`);
+    return urlObj.hostname.replace(/^www\./, "").toLowerCase();
+  } catch {
+    // If URL parsing fails, try to clean it manually
+    return url
+      .replace(/^(https?:\/\/)?(www\.)?/, "")
+      .split("/")[0]
+      .toLowerCase();
+  }
 }
 

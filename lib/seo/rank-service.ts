@@ -81,6 +81,7 @@ interface DataForSEOResponse {
 
 interface CheckRankResult {
   success: boolean;
+  status: "queued" | "completed";
   rank?: number | null;
   error?: string;
 }
@@ -159,7 +160,7 @@ export async function checkKeywordRank(
   if (!LOGIN || !PASSWORD) {
     const error = "DataForSEO credentials not configured. Please set DATAFORSEO_LOGIN and DATAFORSEO_PASSWORD in .env";
     console.error("❌ [Rank Check] Configuration Error", { error });
-    return { success: false, error };
+    return { success: false, status: "completed", error };
   }
 
   try {
@@ -171,7 +172,7 @@ export async function checkKeywordRank(
     if (!keywordData) {
       const error = "Keyword not found";
       console.error("❌ [Rank Check] Keyword Not Found", { keywordId });
-      return { success: false, error };
+      return { success: false, status: "completed", error };
     }
 
     // 2. تجهيز الطلب لـ DataForSEO (Standard endpoint)
@@ -184,6 +185,7 @@ export async function checkKeywordRank(
         language_code: "en",
         location_code: locationCode,
         keyword: keywordData.term,
+        priority: 2, // High priority
         depth: 100, // جلب أول 100 نتيجة
         device: "desktop",
         os: "windows",
@@ -212,70 +214,57 @@ export async function checkKeywordRank(
         status: response.status,
         error: errorText,
       });
-      return { success: false, error };
+      return { success: false, status: "completed", error };
     }
 
     const data = (await response.json()) as DataForSEOResponse;
 
-    // Check for API-level errors
-    if (data.status_code !== 20000 || data.tasks_error > 0) {
+    // 3. معالجة الرد (نقبل 20100 كنجاح - هذا هو رمز Task Queued Successfully)
+    // DataForSEO returns 20100 when task is successfully created and queued
+    if (data.status_code === 20100) {
       const task = data.tasks?.[0];
-      const errorMessage = task?.status_message || data.status_message || "Unknown error from DataForSEO";
-      const error = `DataForSEO Error: ${errorMessage} (Code: ${task?.status_code || data.status_code})`;
-      console.error("❌ [Rank Check] API Error", {
-        status_code: data.status_code,
-        tasks_error: data.tasks_error,
-        task_status: task?.status_code,
-        task_message: task?.status_message,
-        data,
-      });
-      return { success: false, error };
+      
+      if (task?.id) {
+        // ✅ نجاح! نحفظ الـ Task ID ونحدث الحالة إلى pending
+        await db
+          .update(keywords)
+          .set({
+            lastTaskId: task.id,
+            taskStatus: "pending",
+            lastCheck: new Date(),
+            updatedAt: new Date(),
+          })
+          .where(eq(keywords.id, keywordId));
+
+        const duration = Date.now() - startTime;
+        console.warn("✅ [Rank Check] Task Queued", {
+          keywordId,
+          keyword: keywordData.term,
+          taskId: task.id,
+          pingbackUrl,
+          duration: `${duration}ms`,
+        });
+
+        return { success: true, status: "queued" };
+      }
     }
 
-    // Check for task-level errors
+    // معالجة الأخطاء
     const task = data.tasks?.[0];
-    if (!task || task.status_code !== 20000) {
-      const errorMessage = task?.status_message || "Task failed";
-      const error = `DataForSEO Task Error: ${errorMessage} (Code: ${task?.status_code || "unknown"})`;
-      console.error("❌ [Rank Check] Task Error", {
-        task_status: task?.status_code,
-        task_message: task?.status_message,
-        task,
-      });
-      return { success: false, error };
-    }
-
-    // 4. Save task_id and set status to 'pending' in database
-    const taskId = task.id;
-    if (!taskId) {
-      const error = "DataForSEO returned task without ID";
-      console.error("❌ [Rank Check] Missing Task ID", { task });
-      return { success: false, error };
-    }
-
-    await db
-      .update(keywords)
-      .set({
-        lastTaskId: taskId,
-        taskStatus: "pending",
-        updatedAt: new Date(),
-      })
-      .where(eq(keywords.id, keywordId));
-
-    const duration = Date.now() - startTime;
-    console.warn("✅ [Rank Check] Task Created (Async)", {
-      keywordId,
-      keyword: keywordData.term,
-      taskId,
-      pingbackUrl,
-      duration: `${duration}ms`,
+    const errorMessage = task?.status_message || data.status_message || "Unknown API error";
+    const error = `DataForSEO Error: ${errorMessage} (Code: ${data.status_code})`;
+    console.error("❌ [Rank Check] API Error", {
+      status_code: data.status_code,
+      tasks_error: data.tasks_error,
+      task_status: task?.status_code,
+      task_message: task?.status_message,
+      data,
     });
 
-    // Return success - actual rank will be updated via webhook
-    return { success: true, rank: null };
+    return { success: false, status: "completed", error };
   } catch (error) {
     const duration = Date.now() - startTime;
-    console.error("❌ [Rank Check] Failed", {
+    console.error("❌ [Rank Check] System Error", {
       keywordId,
       duration: `${duration}ms`,
       error: error instanceof Error ? error.message : String(error),
@@ -283,6 +272,7 @@ export async function checkKeywordRank(
     });
     return {
       success: false,
+      status: "completed",
       error: error instanceof Error ? error.message : "Failed to check rank",
     };
   }

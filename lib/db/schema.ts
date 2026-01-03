@@ -60,7 +60,7 @@ export const subscriptionTierEnum = pgEnum("subscription_tier", ["free", "pro", 
 export const connectionStatusEnum = pgEnum("connection_status", ["connected", "disconnected", "expired"]);
 export const voiceToneEnum = pgEnum("voice_tone", ["formal", "casual", "friendly", "witty", "empathetic"]);
 export const languageStyleEnum = pgEnum("language_style", ["modern", "traditional", "direct"]);
-export const taskStatusEnum = pgEnum("task_status", ["pending", "completed", "failed"]);
+export const keywordTaskStatusEnum = pgEnum("keyword_task_status", ["pending", "completed", "failed"]);
 
 // --- TypeScript Interfaces for JSON Fields ---
 
@@ -634,7 +634,7 @@ export const keywords = pgTable("keywords", {
   previousRank: integer("previous_rank"), // لمقارنة الصعود والهبوط
   lastCheck: timestamp("last_check"),
   lastTaskId: text("last_task_id"), // DataForSEO task ID for async processing
-  taskStatus: taskStatusEnum("task_status"), // Status of the async task
+  taskStatus: keywordTaskStatusEnum("task_status"), // Status of the async task
 
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
@@ -643,6 +643,7 @@ export const keywords = pgTable("keywords", {
   return {
     locationIdIdx: index("keywords_location_id_idx").on(table.locationId),
     termIdx: index("keywords_term_idx").on(table.term),
+    lastTaskIdIdx: index("keywords_last_task_id_idx").on(table.lastTaskId), // Index for webhook lookups
 
     // RLS Policies
     selectOwn: pgPolicy("keywords_select_own", {
