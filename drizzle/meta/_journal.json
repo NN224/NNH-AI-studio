@@ -106,6 +106,13 @@
       "when": 1767366774975,
       "tag": "0014_add-media-table",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1767405799963,
+      "tag": "0015_add_keyword_task_tracking",
+      "breakpoints": true
     }
   ]
 }

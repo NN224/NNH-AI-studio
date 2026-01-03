@@ -42,6 +42,7 @@ export async function updateSession(
     "/api/internal",
     "/api/health",
     "/api/status",
+    "/api/webhooks",
   ];
 
   const shouldBypassAuth = bypassAuthRoutes.some(
