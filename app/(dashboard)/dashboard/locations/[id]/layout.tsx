@@ -19,12 +19,9 @@ import {
   Sparkles,
   Tags,
   Newspaper,
-  Bot,
-  X,
 } from "lucide-react";
 import { GlobalSyncButton } from "@/components/layout/global-sync-button";
 import { AgentInterface } from "@/components/agent/agent-interface";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 // ============================================================================
@@ -141,11 +138,9 @@ function getActiveTab(pathname: string, locationId: string): string {
 
 interface LocationHeaderProps {
   location: LocationBasicInfo | null;
-  onToggleAgent: () => void;
-  isAgentOpen: boolean;
 }
 
-function LocationHeader({ location, onToggleAgent, isAgentOpen }: LocationHeaderProps) {
+function LocationHeader({ location }: LocationHeaderProps) {
   const router = useRouter();
 
   if (!location) {
@@ -155,7 +150,7 @@ function LocationHeader({ location, onToggleAgent, isAgentOpen }: LocationHeader
           onClick={() => router.push("/dashboard/locations")}
           className="flex items-center gap-2 text-zinc-500 hover:text-white transition-colors group"
         >
-          <ArrowLeft className="h-4 w-4 group-hover:text-primary transition-colors" />
+          <ArrowLeft className="h-4 w-4 group-hover:text-white transition-colors" />
           <span className="text-sm font-medium">Locations</span>
         </button>
         <div className="h-6 w-px bg-white/10" />
@@ -190,7 +185,7 @@ function LocationHeader({ location, onToggleAgent, isAgentOpen }: LocationHeader
       {/* Location Info */}
       <div className="flex items-center gap-3">
         {/* Logo */}
-        <div className="w-9 h-9 rounded-lg overflow-hidden border border-white/10 bg-zinc-900 flex items-center justify-center">
+        <div className="w-9 h-9 rounded-lg overflow-hidden bg-zinc-800 flex items-center justify-center">
           {location.metadata?.logoUrl ? (
             <Image
               src={location.metadata.logoUrl}
@@ -200,7 +195,7 @@ function LocationHeader({ location, onToggleAgent, isAgentOpen }: LocationHeader
               className="object-cover w-full h-full"
             />
           ) : (
-            <span className="text-xs font-bold text-primary">{initials}</span>
+            <span className="text-xs font-bold text-white/70">{initials}</span>
           )}
         </div>
 
@@ -229,19 +224,6 @@ function LocationHeader({ location, onToggleAgent, isAgentOpen }: LocationHeader
       {/* Action Buttons */}
       <div className="ml-auto flex items-center gap-2">
         <GlobalSyncButton />
-        <Button
-          variant={isAgentOpen ? "default" : "outline"}
-          size="sm"
-          onClick={onToggleAgent}
-          className="gap-2"
-        >
-          {isAgentOpen ? (
-            <X className="h-4 w-4" />
-          ) : (
-            <Bot className="h-4 w-4" />
-          )}
-          <span className="hidden sm:inline">AI Agent</span>
-        </Button>
       </div>
     </div>
   );
@@ -264,7 +246,7 @@ function TabsNavigation({ tabs, activeTab }: { tabs: TabItem[]; activeTab: strin
             href={tab.href}
             className={cn(
               "relative z-10 flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-all whitespace-nowrap",
-              isActive ? "text-primary" : "text-zinc-500 hover:text-white hover:bg-white/5"
+              isActive ? "text-white" : "text-zinc-500 hover:text-white hover:bg-white/5"
             )}
           >
             <Icon className="h-4 w-4" />
@@ -273,7 +255,7 @@ function TabsNavigation({ tabs, activeTab }: { tabs: TabItem[]; activeTab: strin
             {isActive && (
               <motion.div
                 layoutId="activeTabIndicator"
-                className="absolute inset-0 -z-10 bg-primary/10 border border-primary/20 rounded-lg"
+                className="absolute inset-0 -z-10 bg-white/[0.08] rounded-lg"
                 initial={false}
                 transition={{ type: "spring", bounce: 0.2, duration: 0.4 }}
               />
@@ -300,7 +282,6 @@ export default function LocationDetailLayout({
 
   const [location, setLocation] = useState<LocationBasicInfo | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isAgentOpen, setIsAgentOpen] = useState(false);
 
   const tabs = getTabsForLocation(locationId);
   const activeTab = getActiveTab(pathname, locationId);
@@ -323,30 +304,22 @@ export default function LocationDetailLayout({
   }, [locationId]);
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-[calc(100vh-2rem)]">
       {/* Fixed Header with Tabs */}
       <div className="shrink-0 sticky top-0 z-30 bg-background/95 backdrop-blur-sm">
         {/* Location Header Row */}
-        <div className="relative px-4 sm:px-6 py-3">
-          <LocationHeader
-            location={location}
-            onToggleAgent={() => setIsAgentOpen((prev) => !prev)}
-            isAgentOpen={isAgentOpen}
-          />
-          {/* Full-width bottom border */}
-          <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-screen h-px bg-primary/70" />
+        <div className="px-4 sm:px-6 py-3 border-b border-white/[0.06]">
+          <LocationHeader location={location} />
         </div>
 
         {/* Tabs Row */}
-        <div className="relative px-4 sm:px-6 py-2">
+        <div className="px-4 sm:px-6 py-2 border-b border-white/[0.06]">
           <TabsNavigation tabs={tabs} activeTab={activeTab} />
-          {/* Full-width bottom border */}
-          <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-screen h-px bg-primary/70" />
         </div>
       </div>
 
       {/* Main Content Area with Agent Sidebar */}
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 min-h-0">
         {/* Page Content */}
         <div className="flex-1 overflow-auto">
           {isLoading ? (
@@ -358,12 +331,10 @@ export default function LocationDetailLayout({
           )}
         </div>
 
-        {/* AI Agent Sidebar */}
-        {isAgentOpen && (
-          <aside className="w-[400px] border-l bg-background border-border flex flex-col transition-all duration-300">
-            <AgentInterface locationId={locationId} activeTab={activeTab} />
-          </aside>
-        )}
+        {/* AI Agent Sidebar - Full height border on left, extends to edge */}
+        <aside className="w-[340px] shrink-0 border-l border-white/10 bg-zinc-900/50 flex flex-col overflow-hidden">
+          <AgentInterface locationId={locationId} activeTab={activeTab} className="h-full w-full" />
+        </aside>
       </div>
     </div>
   );

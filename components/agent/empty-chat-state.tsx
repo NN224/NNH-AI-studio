@@ -1,29 +1,18 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
-  Bot,
-  Star,
-  TrendingUp,
-  TrendingDown,
   Loader2,
-  ArrowUp,
-  Sparkles,
-  Target,
-  Trophy,
-  Search,
-  Lightbulb,
-  BarChart3,
-  Clock,
-  AlertTriangle,
-  ArrowRight,
+  Send,
+  ChevronRight,
+  Monitor,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
 interface EmptyChatStateProps {
   locationId?: string;
+  activeTab?: string;
   onSuggestedPrompt?: (prompt: string) => void;
 }
 
@@ -38,63 +27,79 @@ interface LocationStats {
   newReviewsThisWeek: number;
 }
 
-// Quick action buttons (like the second image)
-const quickActions = [
-  { id: "briefing", icon: BarChart3, label: "Daily Briefing", prompt: "Give me my daily briefing - what's new today and what needs attention?" },
-  { id: "priorities", icon: Target, label: "Weekly Priorities", prompt: "What should I focus on this week to improve my business?" },
-  { id: "analysis", icon: Trophy, label: "Business Analysis", prompt: "Analyze my business - show me strengths, weaknesses, and recommendations." },
-  { id: "insights", icon: Search, label: "Deep Insights", prompt: "What patterns do you see in my reviews? What do customers love and complain about?" },
-  { id: "quick-wins", icon: Lightbulb, label: "Quick Wins", prompt: "Give me 3 quick wins I can do right now to improve my business." },
-];
+// Tab display names
+const TAB_NAMES: Record<string, string> = {
+  overview: "Overview",
+  reviews: "Reviews",
+  "brand-dna": "Brand DNA",
+  media: "Media",
+  profile: "Profile",
+  hours: "Hours",
+  settings: "Settings",
+  attributes: "Attributes",
+  posts: "Posts",
+};
 
-// Secondary actions (second row)
-const secondaryActions = [
-  { id: "monthly", label: "Monthly Report", prompt: "Create a monthly performance report with trends and insights." },
-  { id: "quarterly", label: "Quarterly Plan", prompt: "Help me create a quarterly action plan with goals and milestones." },
-  { id: "rating", label: "Reach 5 Stars", prompt: "How can I reach and maintain a 5-star rating? What's hurting my rating?" },
-];
+// Quick Actions with descriptions - matching the HTML design
+const getActions = (activeTab: string, stats: LocationStats | null) => {
+  const contextActions: Record<string, Array<{
+    emoji: string;
+    color: string;
+    label: string;
+    description: string;
+    prompt: string;
+  }>> = {
+    media: [
+      { emoji: "📸", color: "bg-blue-500/15", label: "Analyze Photos", description: "Review your media quality", prompt: "Analyze my photos - what's working and what should I improve?" },
+      { emoji: "💡", color: "bg-amber-500/15", label: "Photo Ideas", description: "Get recommendations", prompt: "What types of photos should I add to attract more customers?" },
+      { emoji: "📊", color: "bg-emerald-500/15", label: "Compare Media", description: "vs competitors", prompt: "How does my media compare to similar businesses?" },
+    ],
+    reviews: [
+      { emoji: "✨", color: "bg-primary/15", label: "Auto-Reply", description: `Reply to ${stats?.pendingReplies || 0} pending reviews`, prompt: "Help me draft replies to pending reviews" },
+      { emoji: "📊", color: "bg-blue-500/15", label: "Sentiment Analysis", description: `Analyze ${stats?.totalReviews || 0} reviews`, prompt: "Analyze the sentiment of my reviews" },
+      { emoji: "📝", color: "bg-emerald-500/15", label: "Weekly Summary", description: "Generate detailed report", prompt: "Generate a weekly summary of my reviews" },
+      { emoji: "💡", color: "bg-amber-500/15", label: "Improvement Tips", description: "Based on customer feedback", prompt: "What are customers complaining about most?" },
+    ],
+    "brand-dna": [
+      { emoji: "✨", color: "bg-primary/15", label: "Brand Voice", description: "Improve your tone", prompt: "How can I improve my brand voice?" },
+      { emoji: "📝", color: "bg-emerald-500/15", label: "Response Templates", description: "Generate on-brand replies", prompt: "Generate on-brand response templates" },
+      { emoji: "🎯", color: "bg-blue-500/15", label: "Brand Consistency", description: "Check all responses", prompt: "Check my brand consistency across responses" },
+    ],
+    profile: [
+      { emoji: "📝", color: "bg-primary/15", label: "Optimize Description", description: "Improve your bio", prompt: "Help me optimize my business description" },
+      { emoji: "🔍", color: "bg-amber-500/15", label: "Missing Info", description: "Find gaps in profile", prompt: "What important info am I missing in my profile?" },
+      { emoji: "📈", color: "bg-emerald-500/15", label: "SEO Tips", description: "Improve visibility", prompt: "How can I improve my profile for better SEO?" },
+    ],
+    hours: [
+      { emoji: "⏰", color: "bg-blue-500/15", label: "Optimize Hours", description: "Best times to open", prompt: "Are my business hours optimal for my customers?" },
+      { emoji: "🎉", color: "bg-primary/15", label: "Special Hours", description: "Set holiday hours", prompt: "Help me set up special hours for holidays" },
+      { emoji: "📊", color: "bg-amber-500/15", label: "Peak Times", description: "Analyze busy periods", prompt: "When are my peak customer times?" },
+    ],
+    settings: [
+      { emoji: "⚙️", color: "bg-zinc-500/15", label: "Review Settings", description: "Check configuration", prompt: "Review my current settings and suggest improvements" },
+      { emoji: "💡", color: "bg-amber-500/15", label: "Best Practices", description: "Industry standards", prompt: "What are the best practices for my business type?" },
+    ],
+    overview: [
+      { emoji: "📊", color: "bg-blue-500/15", label: "Daily Briefing", description: "What's new today", prompt: "Give me my daily briefing - what's new and what needs attention?" },
+      { emoji: "🎯", color: "bg-primary/15", label: "Weekly Priorities", description: "Focus areas this week", prompt: "What should I focus on this week to improve my business?" },
+      { emoji: "⚡", color: "bg-amber-500/15", label: "Quick Wins", description: "3 things to do now", prompt: "Give me 3 quick wins I can do right now" },
+      { emoji: "⭐", color: "bg-emerald-500/15", label: "Improve Rating", description: "Boost your score", prompt: "How can I improve and maintain a better rating?" },
+    ],
+  };
 
-function useAutoResizeTextarea(minHeight: number, maxHeight: number) {
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-
-  const adjustHeight = useCallback(
-    (reset?: boolean) => {
-      const textarea = textareaRef.current;
-      if (!textarea) return;
-
-      if (reset) {
-        textarea.style.height = `${minHeight}px`;
-        return;
-      }
-
-      textarea.style.height = `${minHeight}px`;
-      const newHeight = Math.max(
-        minHeight,
-        Math.min(textarea.scrollHeight, maxHeight)
-      );
-      textarea.style.height = `${newHeight}px`;
-    },
-    [minHeight, maxHeight]
-  );
-
-  useEffect(() => {
-    if (textareaRef.current) {
-      textareaRef.current.style.height = `${minHeight}px`;
-    }
-  }, [minHeight]);
-
-  return { textareaRef, adjustHeight };
-}
+  return contextActions[activeTab] || contextActions.overview;
+};
 
 export function EmptyChatState({
   locationId,
+  activeTab = "overview",
   onSuggestedPrompt,
 }: EmptyChatStateProps) {
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<LocationStats | null>(null);
   const [message, setMessage] = useState("");
-
-  const { textareaRef, adjustHeight } = useAutoResizeTextarea(56, 150);
+  const [isFocused, setIsFocused] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // Fetch location stats
   useEffect(() => {
@@ -124,244 +129,127 @@ export function EmptyChatState({
     if (!message.trim()) return;
     onSuggestedPrompt?.(message);
     setMessage("");
-    adjustHeight(true);
   };
 
   const handlePromptClick = (prompt: string) => {
     onSuggestedPrompt?.(prompt);
   };
 
-  // Generate dynamic alerts based on stats
-  const getDynamicAlerts = () => {
-    if (!stats) return [];
-    
-    const alerts = [];
-    
-    if (stats.negativeUnreplied > 0) {
-      alerts.push({
-        type: "urgent",
-        icon: AlertTriangle,
-        message: `${stats.negativeUnreplied} negative review${stats.negativeUnreplied > 1 ? 's' : ''} need response`,
-        action: "Handle now",
-        prompt: "Show me the negative reviews that need responses and help me handle them professionally",
-      });
-    }
-    
-    if (Number(stats.ratingChange) < -0.1) {
-      alerts.push({
-        type: "warning",
-        icon: TrendingDown,
-        message: `Rating dropped ${Math.abs(Number(stats.ratingChange)).toFixed(1)} this week`,
-        action: "Analyze why",
-        prompt: "Why did my rating drop this week? Give me specific reasons and how to fix them",
-      });
-    }
-    
-    if (stats.pendingReplies > 5) {
-      alerts.push({
-        type: "info",
-        icon: Clock,
-        message: `${stats.pendingReplies} reviews waiting for reply`,
-        action: "Catch up",
-        prompt: "Help me catch up on my pending review replies efficiently",
-      });
-    }
-    
-    return alerts;
-  };
-
-  const alerts = getDynamicAlerts();
+  const actions = getActions(activeTab, stats);
+  const tabName = TAB_NAMES[activeTab] || "Overview";
 
   return (
-    <div className="flex flex-col items-center justify-center h-full w-full px-4">
-      <div className="w-full max-w-3xl mx-auto">
-        
-        {/* Header */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center size-16 bg-primary/10 rounded-2xl border border-primary/20 mb-4">
-            <Bot className="h-8 w-8 text-primary" />
+    <div className="flex flex-col h-full">
+      {/* Header */}
+      <div className="shrink-0 p-4 border-b border-white/10">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 bg-gradient-to-br from-primary to-purple-600 rounded-xl flex items-center justify-center">
+            <Monitor className="w-5 h-5 text-white" />
           </div>
-          <h1 className="text-2xl font-bold">AI Business Advisor</h1>
-          <p className="text-muted-foreground text-sm mt-2">
-            Strategic insights, reports, and recommendations for your business
-          </p>
+          <div className="flex-1">
+            <h3 className="text-white font-semibold text-sm">AI Assistant</h3>
+            <div className="flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 bg-green-500 rounded-full" />
+              <span className="text-green-400 text-xs">Ready to help</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Chat Area */}
+      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        {/* AI Welcome Message */}
+        <div>
+          <div className="bg-gradient-to-r from-primary/10 to-purple-500/10 rounded-2xl p-4 border border-primary/20">
+            <p className="text-zinc-200 text-sm">
+              Hey! 👋 I noticed you&apos;re on the <span className="text-primary font-medium">{tabName}</span> page.
+            </p>
+            {stats && stats.pendingReplies > 0 && activeTab === "reviews" && (
+              <p className="text-zinc-400 text-sm mt-2">
+                You have <span className="text-amber-400 font-semibold">{stats.pendingReplies} reviews</span> waiting for replies. Would you like me to help?
+              </p>
+            )}
+            {stats && activeTab === "overview" && (
+              <p className="text-zinc-400 text-sm mt-2">
+                Your rating is <span className="text-amber-400 font-semibold">{Number(stats.rating).toFixed(1)} ⭐</span> with {stats.totalReviews} reviews.
+              </p>
+            )}
+            {activeTab === "media" && (
+              <p className="text-zinc-400 text-sm mt-2">
+                I can help you analyze and improve your business photos.
+              </p>
+            )}
+            {activeTab === "brand-dna" && (
+              <p className="text-zinc-400 text-sm mt-2">
+                Let me help you define and maintain your brand voice.
+              </p>
+            )}
+          </div>
+          <span className="text-zinc-600 text-xs mt-1.5 block px-1">Just now</span>
         </div>
 
-        {/* Stats Row */}
-        {!loading && stats && (
-          <div className="flex items-center justify-center gap-6 mb-6 p-4 rounded-xl bg-muted/30 border">
-            <div className="text-center">
-              <div className="flex items-center justify-center gap-1">
-                <Star className="h-4 w-4 fill-yellow-500 text-yellow-500" />
-                <span className="text-xl font-bold">
-                  {stats.rating ? Number(stats.rating).toFixed(1) : "—"}
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground">Rating</p>
+        {/* Quick Actions */}
+        <div className="space-y-2">
+          <p className="text-zinc-500 text-xs uppercase tracking-wider px-1 font-medium">Quick Actions</p>
+          
+          {loading ? (
+            <div className="flex items-center justify-center gap-2 py-8">
+              <Loader2 className="h-4 w-4 animate-spin text-zinc-500" />
+              <span className="text-sm text-zinc-500">Loading...</span>
             </div>
-            
-            <div className="h-10 w-px bg-border" />
-            
-            <div className="text-center">
-              <span className="text-xl font-bold">{stats.totalReviews || 0}</span>
-              <p className="text-xs text-muted-foreground">Reviews</p>
-            </div>
-            
-            <div className="h-10 w-px bg-border" />
-            
-            <div className="text-center">
-              <span className={cn(
-                "text-xl font-bold",
-                stats.pendingReplies > 0 ? "text-orange-500" : "text-green-500"
-              )}>
-                {stats.pendingReplies || 0}
-              </span>
-              <p className="text-xs text-muted-foreground">Pending</p>
-            </div>
-            
-            <div className="h-10 w-px bg-border" />
-            
-            <div className="text-center">
-              <div className={cn(
-                "flex items-center justify-center gap-0.5 text-xl font-bold",
-                Number(stats.ratingChange) >= 0 ? "text-green-500" : "text-red-500"
-              )}>
-                {Number(stats.ratingChange) >= 0 ? (
-                  <TrendingUp className="h-4 w-4" />
-                ) : (
-                  <TrendingDown className="h-4 w-4" />
-                )}
-                <span>
-                  {Number(stats.ratingChange) >= 0 ? "+" : ""}
-                  {stats.ratingChange ? Number(stats.ratingChange).toFixed(1) : "0"}
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground">This Week</p>
-            </div>
-          </div>
-        )}
-
-        {/* Loading State */}
-        {loading && locationId && (
-          <div className="flex items-center justify-center gap-2 text-muted-foreground mb-6">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            <span className="text-sm">Loading your data...</span>
-          </div>
-        )}
-
-        {/* Dynamic Alerts */}
-        {alerts.length > 0 && (
-          <div className="space-y-2 mb-6">
-            {alerts.map((alert, index) => (
-              <div
-                key={index}
-                className={cn(
-                  "flex items-center justify-between p-3 rounded-lg border",
-                  alert.type === "urgent" && "bg-red-500/10 border-red-500/20",
-                  alert.type === "warning" && "bg-yellow-500/10 border-yellow-500/20",
-                  alert.type === "info" && "bg-blue-500/10 border-blue-500/20"
-                )}
-              >
-                <div className="flex items-center gap-3">
-                  <alert.icon className={cn(
-                    "h-5 w-5",
-                    alert.type === "urgent" && "text-red-500",
-                    alert.type === "warning" && "text-yellow-500",
-                    alert.type === "info" && "text-blue-500"
-                  )} />
-                  <span className="text-sm font-medium">{alert.message}</span>
-                </div>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="gap-1 text-xs"
-                  onClick={() => handlePromptClick(alert.prompt)}
+          ) : (
+            <div className="space-y-2">
+              {actions.map((action, index) => (
+                <button
+                  key={index}
+                  onClick={() => handlePromptClick(action.prompt)}
+                  className="w-full flex items-center gap-3 p-3 bg-zinc-900/50 rounded-xl border border-white/10 hover:border-primary/30 hover:bg-primary/5 transition-all text-left group"
                 >
-                  {alert.action}
-                  <ArrowRight className="h-3 w-3" />
-                </Button>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Input Box */}
-        <div className="mb-6">
-          <div className="relative rounded-2xl border-2 bg-muted/30 backdrop-blur-sm">
-            <Textarea
-              ref={textareaRef}
-              value={message}
-              onChange={(e) => {
-                setMessage(e.target.value);
-                adjustHeight();
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  handleSubmit();
-                }
-              }}
-              placeholder="Type your request..."
-              className={cn(
-                "w-full px-5 py-4 pr-14 resize-none border-none",
-                "bg-transparent text-base",
-                "focus-visible:ring-0 focus-visible:ring-offset-0",
-                "placeholder:text-muted-foreground min-h-[56px]"
-              )}
-              style={{ overflow: "hidden" }}
-            />
-            
-            <div className="absolute right-3 bottom-3">
-              <Button
-                size="icon"
-                className="h-10 w-10 rounded-xl"
-                onClick={handleSubmit}
-                disabled={!message.trim()}
-              >
-                <ArrowUp className="h-5 w-5" />
-              </Button>
+                  <div className={cn("w-9 h-9 rounded-lg flex items-center justify-center shrink-0", action.color)}>
+                    <span className="text-lg">{action.emoji}</span>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-white text-sm font-medium">{action.label}</p>
+                    <p className="text-zinc-500 text-xs">{action.description}</p>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-zinc-600 group-hover:text-primary shrink-0 transition-colors" />
+                </button>
+              ))}
             </div>
-          </div>
+          )}
         </div>
+      </div>
 
-        {/* Quick Actions - Big Buttons */}
-        <div className="flex flex-wrap items-center justify-center gap-3 mb-4">
-          {quickActions.map((action) => {
-            const Icon = action.icon;
-            return (
-              <Button
-                key={action.id}
-                variant="outline"
-                className="rounded-full h-11 px-5 gap-2.5 text-sm font-medium border-2 hover:bg-muted/50"
-                onClick={() => handlePromptClick(action.prompt)}
-              >
-                <Icon className="h-4 w-4" />
-                {action.label}
-              </Button>
-            );
-          })}
-        </div>
-
-        {/* Secondary Actions */}
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          {secondaryActions.map((action) => (
-            <Button
-              key={action.id}
-              variant="outline"
-              className="rounded-full h-10 px-5 gap-2 text-sm border-2 hover:bg-muted/50"
-              onClick={() => handlePromptClick(action.prompt)}
-            >
-              {action.label}
-            </Button>
-          ))}
-        </div>
-
-        {/* Pro Tip */}
-        <div className="mt-8 text-center">
-          <p className="text-xs text-muted-foreground flex items-center justify-center gap-1.5">
-            <Sparkles className="h-3 w-3" />
-            Strategic advisor for big-picture decisions
-          </p>
+      {/* Input */}
+      <div className="shrink-0 p-4 border-t border-white/10">
+        <div className="flex items-center gap-2">
+          <input
+            ref={inputRef}
+            type="text"
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            onFocus={() => setIsFocused(true)}
+            onBlur={() => setIsFocused(false)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                handleSubmit();
+              }
+            }}
+            placeholder="Ask me anything..."
+            className={cn(
+              "flex-1 bg-zinc-900/50 border rounded-xl px-4 py-2.5 text-white placeholder-zinc-500 outline-none text-sm transition-colors",
+              isFocused ? "border-primary/50" : "border-white/10"
+            )}
+          />
+          <Button
+            size="icon"
+            onClick={handleSubmit}
+            disabled={!message.trim()}
+            className="w-10 h-10 bg-primary hover:bg-primary/90 rounded-xl shrink-0"
+          >
+            <Send className="h-4 w-4" />
+          </Button>
         </div>
       </div>
     </div>
