@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { posts, locations } from "@/lib/db/schema";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, count, and, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { inngest } from "@/lib/inngest/client";
 import { createClient } from "@/lib/supabase/server";
@@ -49,22 +49,59 @@ export async function GET(
 ) {
   try {
     const { id: locationId } = await params;
+    const { searchParams } = new URL(req.url);
+
+    // 1. Parse pagination params (defaults: page 1, 20 items)
+    const page = Math.max(1, parseInt(searchParams.get("page") || "1"));
+    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") || "20")));
+    const offset = (page - 1) * limit;
+
+    // 2. Parse filter params
+    const typeFilter = searchParams.get("type"); // STANDARD, EVENT, OFFER, ALERT
+    const stateFilter = searchParams.get("state"); // LIVE, SCHEDULED, EXPIRED, REJECTED
 
     // Verify auth
     const supabase = await createClient();
     const { data: { user }, error: authError } = await supabase.auth.getUser();
-    
+
     if (authError || !user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Fetch posts
+    // 3. Build filter conditions
+    const conditions: SQL[] = [eq(posts.locationId, locationId)];
+
+    if (typeFilter && ["STANDARD", "EVENT", "OFFER", "ALERT"].includes(typeFilter)) {
+      conditions.push(eq(posts.topicType, typeFilter as "STANDARD" | "EVENT" | "OFFER" | "ALERT"));
+    }
+
+    if (stateFilter && ["LIVE", "SCHEDULED", "EXPIRED", "REJECTED"].includes(stateFilter)) {
+      conditions.push(eq(posts.state, stateFilter as "LIVE" | "SCHEDULED" | "EXPIRED" | "REJECTED"));
+    }
+
+    const whereClause = conditions.length === 1 ? conditions[0] : and(...conditions);
+
+    // 4. Get total count (all posts for this location - for stats)
+    const [{ allPostsCount }] = await db
+      .select({ allPostsCount: count() })
+      .from(posts)
+      .where(eq(posts.locationId, locationId));
+
+    // 5. Get filtered count (for pagination)
+    const [{ filteredCount }] = await db
+      .select({ filteredCount: count() })
+      .from(posts)
+      .where(whereClause);
+
+    // 6. Fetch posts with pagination and filters
     const locationPosts = await db.query.posts.findMany({
-      where: eq(posts.locationId, locationId),
+      where: whereClause,
       orderBy: [desc(posts.createdAt)],
+      limit: limit,
+      offset: offset,
     });
 
-    // Map to UI format
+    // 7. Map to UI format
     const mappedPosts = locationPosts.map(post => ({
       id: post.id,
       googlePostId: post.googlePostId,
@@ -83,15 +120,31 @@ export async function GET(
       clickCount: post.clickCount || 0,
     }));
 
-    // Calculate stats
-    const totalCount = locationPosts.length;
-    const liveCount = locationPosts.filter(p => p.state === "LIVE").length;
-    const scheduledCount = locationPosts.filter(p => p.state === "SCHEDULED").length;
-    const totalViews = locationPosts.reduce((acc, p) => acc + (p.viewCount || 0), 0);
+    // 8. Get stats (from ALL posts, not filtered)
+    const allPosts = await db.query.posts.findMany({
+      where: eq(posts.locationId, locationId),
+      columns: {
+        state: true,
+        viewCount: true,
+      },
+    });
+
+    const liveCount = allPosts.filter(p => p.state === "LIVE").length;
+    const scheduledCount = allPosts.filter(p => p.state === "SCHEDULED").length;
+    const totalViews = allPosts.reduce((acc, p) => acc + (p.viewCount || 0), 0);
+
+    // 9. Determine if there are more pages
+    const hasMore = offset + locationPosts.length < filteredCount;
+    const totalPages = Math.ceil(filteredCount / limit);
 
     return NextResponse.json({
       posts: mappedPosts,
-      totalCount,
+      totalCount: allPostsCount,      // Total posts (unfiltered)
+      filteredCount,                   // Posts matching current filter
+      page,
+      pageSize: limit,
+      totalPages,
+      hasMore,
       stats: {
         live: liveCount,
         scheduled: scheduledCount,
