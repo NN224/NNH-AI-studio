@@ -21,6 +21,7 @@ import {
   Newspaper,
 } from "lucide-react";
 import { GlobalSyncButton } from "@/components/layout/global-sync-button";
+import { AgentInterface } from "@/components/agent/agent-interface";
 import { cn } from "@/lib/utils";
 
 // ============================================================================
@@ -135,7 +136,11 @@ function getActiveTab(pathname: string, locationId: string): string {
 // Location Header Component
 // ============================================================================
 
-function LocationHeader({ location }: { location: LocationBasicInfo | null }) {
+interface LocationHeaderProps {
+  location: LocationBasicInfo | null;
+}
+
+function LocationHeader({ location }: LocationHeaderProps) {
   const router = useRouter();
 
   if (!location) {
@@ -145,7 +150,7 @@ function LocationHeader({ location }: { location: LocationBasicInfo | null }) {
           onClick={() => router.push("/dashboard/locations")}
           className="flex items-center gap-2 text-zinc-500 hover:text-white transition-colors group"
         >
-          <ArrowLeft className="h-4 w-4 group-hover:text-primary transition-colors" />
+          <ArrowLeft className="h-4 w-4 group-hover:text-white transition-colors" />
           <span className="text-sm font-medium">Locations</span>
         </button>
         <div className="h-6 w-px bg-white/10" />
@@ -166,13 +171,13 @@ function LocationHeader({ location }: { location: LocationBasicInfo | null }) {
 
   return (
     <div className="flex items-center gap-4">
-      {/* Back Button */}
+      {/* Back Button - Prominent */}
       <button
         onClick={() => router.push("/dashboard/locations")}
-        className="flex items-center gap-2 text-zinc-500 hover:text-white transition-colors group"
+        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-primary/20 border border-white/10 hover:border-primary/30 text-white transition-all group"
       >
-        <ArrowLeft className="h-4 w-4 group-hover:text-primary transition-colors" />
-        <span className="text-sm font-medium hidden sm:inline">Locations</span>
+        <ArrowLeft className="h-5 w-5 group-hover:-translate-x-1 transition-transform" />
+        <span className="text-sm font-semibold">Back to Locations</span>
       </button>
 
       <div className="h-6 w-px bg-white/10" />
@@ -180,7 +185,7 @@ function LocationHeader({ location }: { location: LocationBasicInfo | null }) {
       {/* Location Info */}
       <div className="flex items-center gap-3">
         {/* Logo */}
-        <div className="w-9 h-9 rounded-lg overflow-hidden border border-white/10 bg-zinc-900 flex items-center justify-center">
+        <div className="w-9 h-9 rounded-lg overflow-hidden bg-zinc-800 flex items-center justify-center">
           {location.metadata?.logoUrl ? (
             <Image
               src={location.metadata.logoUrl}
@@ -190,7 +195,7 @@ function LocationHeader({ location }: { location: LocationBasicInfo | null }) {
               className="object-cover w-full h-full"
             />
           ) : (
-            <span className="text-xs font-bold text-primary">{initials}</span>
+            <span className="text-xs font-bold text-white/70">{initials}</span>
           )}
         </div>
 
@@ -216,8 +221,8 @@ function LocationHeader({ location }: { location: LocationBasicInfo | null }) {
         </div>
       </div>
 
-      {/* Sync Button */}
-      <div className="ml-auto">
+      {/* Action Buttons */}
+      <div className="ml-auto flex items-center gap-2">
         <GlobalSyncButton />
       </div>
     </div>
@@ -241,7 +246,7 @@ function TabsNavigation({ tabs, activeTab }: { tabs: TabItem[]; activeTab: strin
             href={tab.href}
             className={cn(
               "relative z-10 flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-all whitespace-nowrap",
-              isActive ? "text-primary" : "text-zinc-500 hover:text-white hover:bg-white/5"
+              isActive ? "text-white" : "text-zinc-500 hover:text-white hover:bg-white/5"
             )}
           >
             <Icon className="h-4 w-4" />
@@ -250,7 +255,7 @@ function TabsNavigation({ tabs, activeTab }: { tabs: TabItem[]; activeTab: strin
             {isActive && (
               <motion.div
                 layoutId="activeTabIndicator"
-                className="absolute inset-0 -z-10 bg-primary/10 border border-primary/20 rounded-lg"
+                className="absolute inset-0 -z-10 bg-white/[0.08] rounded-lg"
                 initial={false}
                 transition={{ type: "spring", bounce: 0.2, duration: 0.4 }}
               />
@@ -299,33 +304,37 @@ export default function LocationDetailLayout({
   }, [locationId]);
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-[calc(100vh-2rem)]">
       {/* Fixed Header with Tabs */}
       <div className="shrink-0 sticky top-0 z-30 bg-background/95 backdrop-blur-sm">
         {/* Location Header Row */}
-        <div className="relative px-4 sm:px-6 py-3">
+        <div className="px-4 sm:px-6 py-3 border-b border-white/[0.06]">
           <LocationHeader location={location} />
-          {/* Full-width bottom border */}
-          <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-screen h-px bg-primary/70" />
         </div>
 
         {/* Tabs Row */}
-        <div className="relative px-4 sm:px-6 py-2">
+        <div className="px-4 sm:px-6 py-2 border-b border-white/[0.06]">
           <TabsNavigation tabs={tabs} activeTab={activeTab} />
-          {/* Full-width bottom border */}
-          <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-screen h-px bg-primary/70" />
         </div>
       </div>
 
-      {/* Main Content Area */}
-      <div className="flex-1 overflow-auto">
-        {isLoading ? (
-          <div className="flex items-center justify-center h-64">
-            <Loader2 className="h-6 w-6 animate-spin text-zinc-500" />
-          </div>
-        ) : (
-          children
-        )}
+      {/* Main Content Area with Agent Sidebar */}
+      <div className="flex flex-1 min-h-0">
+        {/* Page Content */}
+        <div className="flex-1 overflow-auto">
+          {isLoading ? (
+            <div className="flex items-center justify-center h-64">
+              <Loader2 className="h-6 w-6 animate-spin text-zinc-500" />
+            </div>
+          ) : (
+            children
+          )}
+        </div>
+
+        {/* AI Agent Sidebar */}
+        <aside className="w-[340px] shrink-0 border-l border-white/10 bg-zinc-900/50 flex flex-col overflow-hidden">
+          <AgentInterface locationId={locationId} activeTab={activeTab} className="h-full w-full" />
+        </aside>
       </div>
     </div>
   );

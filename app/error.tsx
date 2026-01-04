@@ -21,8 +21,15 @@ export default function Error({
   reset: () => void;
 }) {
   useEffect(() => {
+    // Always log the full error for debugging (goes to Sentry in production)
     console.error("Application error", error);
   }, [error]);
+
+  // Security: Sanitize error messages in production
+  const isProduction = process.env.NODE_ENV === "production";
+  const displayMessage = isProduction
+    ? "An unexpected system error occurred. Our team has been notified."
+    : error.message;
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-6">
@@ -52,10 +59,10 @@ export default function Error({
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            {error.message && (
+            {displayMessage && (
               <div className="p-4 rounded-lg bg-destructive/10 border border-destructive/30">
                 <p className="text-sm text-destructive font-medium">
-                  {error.message}
+                  {displayMessage}
                 </p>
                 {error.digest && (
                   <p className="text-xs text-muted-foreground mt-1">

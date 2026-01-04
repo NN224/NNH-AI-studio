@@ -72,10 +72,18 @@ interface PartsMessage {
 
 type IncomingMessage = ContentMessage | PartsMessage;
 
+interface PageContext {
+  pageType: "reviews" | "rankings" | "locations" | "posts" | "general";
+  data?: unknown;
+  suggestedActions: string[];
+}
+
 interface ChatRequestBody {
   messages: IncomingMessage[];
   locationId?: string;
   chatId?: string;
+  activeTab?: string;
+  pageContext?: PageContext;
 }
 
 // ==================== HELPER FUNCTIONS ====================
@@ -516,7 +524,7 @@ export async function POST(req: Request) {
     if (rateLimitResponse) return rateLimitResponse;
 
     const body: ChatRequestBody = await req.json();
-    const { messages: incomingMessages, locationId, chatId } = body;
+    const { messages: incomingMessages, locationId, chatId, activeTab, pageContext } = body;
 
     const firstUserMessage = incomingMessages.find((m) => m.role === "user");
     const firstMessageContent = firstUserMessage ? extractTextContent(firstUserMessage) : undefined;
@@ -532,12 +540,58 @@ export async function POST(req: Request) {
     if (locationId) {
       locationContext = await fetchLocationContext(locationId, user.id);
     }
+
+    // ========================================
+    // CONTEXT-AWARE PROMPT ENGINEERING
+    // ========================================
+    // Build page-specific context instructions
+    let pageContextPrompt = "";
+    if (pageContext) {
+      switch (pageContext.pageType) {
+        case "reviews":
+          pageContextPrompt = `\n\n## CURRENT PAGE CONTEXT: Reviews Management\n\nYou are currently assisting the user on the Reviews page. The user is viewing their Google Business Profile reviews.\n\n**Your Role:** Act as a Customer Success Manager specializing in review management.\n\n**Available Data:**\n${pageContext.data ? `\`\`\`json\n${JSON.stringify(pageContext.data, null, 2)}\n\`\`\`` : "No review data currently visible."}\n\n**Focus Areas:**\n- Help the user reply to reviews (especially negative ones)\n- Analyze sentiment and trends\n- Suggest improvements based on customer feedback\n- Draft professional, empathetic responses\n- Identify patterns in customer complaints or praise\n\n**Tone:** Professional, empathetic, solution-oriented`;
+          break;
+
+        case "rankings":
+          pageContextPrompt = `\n\n## CURRENT PAGE CONTEXT: SEO Rankings\n\nYou are currently assisting the user on the Rankings page. The user is monitoring their local SEO performance.\n\n**Your Role:** Act as an SEO Specialist focusing on local search optimization.\n\n**Available Data:**\n${pageContext.data ? `\`\`\`json\n${JSON.stringify(pageContext.data, null, 2)}\n\`\`\`` : "No ranking data currently visible."}\n\n**Focus Areas:**\n- Analyze keyword performance and trends\n- Suggest optimization strategies\n- Explain ranking changes\n- Recommend new keywords to target\n- Provide actionable SEO improvements\n\n**Tone:** Data-driven, strategic, educational`;
+          break;
+
+        case "locations":
+          pageContextPrompt = `\n\n## CURRENT PAGE CONTEXT: Locations Management\n\nYou are currently assisting the user on the Locations page. The user is managing their Google Business Profile locations.\n\n**Your Role:** Act as a Business Profile Optimization Expert.\n\n**Available Data:**\n${pageContext.data ? `\`\`\`json\n${JSON.stringify(pageContext.data, null, 2)}\n\`\`\`` : "No location data currently visible."}\n\n**Focus Areas:**\n- Help optimize business profile information\n- Suggest improvements to location descriptions\n- Advise on category selection\n- Recommend best practices for profile completeness\n- Guide on multi-location management\n\n**Tone:** Consultative, detail-oriented, best-practice focused`;
+          break;
+
+        case "posts":
+          pageContextPrompt = `\n\n## CURRENT PAGE CONTEXT: Posts Management\n\nYou are currently assisting the user on the Posts page. The user is creating and managing Google Business Profile posts.\n\n**Your Role:** Act as a Content Marketing Specialist for local businesses.\n\n**Available Data:**\n${pageContext.data ? `\`\`\`json\n${JSON.stringify(pageContext.data, null, 2)}\n\`\`\`` : "No post data currently visible."}\n\n**Focus Areas:**\n- Help create engaging post content\n- Suggest post ideas and themes\n- Optimize calls-to-action\n- Recommend posting schedules\n- Analyze post performance\n\n**Tone:** Creative, engaging, marketing-focused`;
+          break;
+
+        case "general":
+        default:
+          pageContextPrompt = `\n\n## CURRENT PAGE CONTEXT: General Dashboard\n\nYou are assisting the user in the general dashboard area.\n\n**Your Role:** Act as a comprehensive Business Manager AI Assistant.\n\n**Focus Areas:**\n- Provide overview of business performance\n- Answer general questions about the platform\n- Guide users to relevant features\n- Offer strategic business advice\n\n**Tone:** Helpful, comprehensive, strategic`;
+          break;
+      }
+    }
+
     // NEW: Use modular prompt system with owner-assistant mode
     let systemPrompt = buildSystemPrompt({
       mode: "owner-assistant" as AgentMode,
       locationContext: locationContext || undefined,
       includeToolsGuide: true,
-    });
+    }) + pageContextPrompt;
+
+    // ========================================
+    // TAB-SPECIFIC CONTEXT PROMPTS
+    // ========================================
+    const TAB_CONTEXT_PROMPTS: Record<string, string> = {
+      reviews: "You are currently assisting the user in the 'Reviews' tab. Focus on reputation management, sentiment analysis, and drafting empathetic replies to customers.",
+      posts: "You are currently in the 'Posts' tab. Focus on content creation, social media strategy, scheduling, and generating engaging captions.",
+      hours: "You are in the 'Hours' tab. Help the user optimize their business hours for peak times and manage special holiday hours.",
+      "brand-dna": "You are in the 'Brand DNA' tab. Help the user refine their brand voice, tone, and identity attributes.",
+      overview: "You are in the 'Overview' tab. Analyze high-level metrics and provide strategic business insights.",
+      media: "You are in the 'Media' tab. Advise on photo quality, visual consistency, and logo optimization.",
+      profile: "You are in the 'Profile' tab. Help the user optimize their business profile information, description, and categories.",
+      attributes: "You are in the 'Attributes' tab. Help the user manage business attributes and amenities.",
+      settings: "You are in the 'Settings' tab. Help the user configure location settings and preferences.",
+    };
 
     // ========================================
     // SELF-LEARNING: Fetch and inject learned patterns
@@ -548,17 +602,22 @@ export async function POST(req: Request) {
         const learnedPats = await fetchLearnedPatterns(locationId, firstMessageContent, 3);
         if (learnedPats.length > 0) {
           learnedPatternsContext = buildLearnedPatternsContext(learnedPats);
-          // Rebuild prompt with learned patterns
+          // Rebuild prompt with learned patterns AND page context
           systemPrompt = buildSystemPrompt({
             mode: "owner-assistant" as AgentMode,
             locationContext: locationContext || undefined,
             includeToolsGuide: true,
             learnedPatternsContext,
-          });
+          }) + pageContextPrompt;
         }
       } catch {
         // Silent fail - learned patterns are not critical
       }
+    }
+
+    // Inject tab-specific context if activeTab is provided
+    if (activeTab && TAB_CONTEXT_PROMPTS[activeTab]) {
+      systemPrompt += `\n\nCURRENT CONTEXT: ${TAB_CONTEXT_PROMPTS[activeTab]}`;
     }
 
     const historyMessages = chatId ? await loadChatHistory(chat.id) : [];

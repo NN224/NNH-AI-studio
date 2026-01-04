@@ -11,8 +11,8 @@ export function ChatLoading() {
     <div className="flex w-full justify-start">
       <div className="flex gap-3 items-start">
         <Avatar className="h-8 w-8 shrink-0">
-          <AvatarFallback className="bg-primary/10">
-            <Bot className="h-4 w-4 text-primary" />
+          <AvatarFallback className="bg-zinc-800">
+            <Bot className="h-4 w-4 text-white/70" />
           </AvatarFallback>
         </Avatar>
 

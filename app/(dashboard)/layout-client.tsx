@@ -69,8 +69,10 @@ export function DashboardLayoutClient({
         )}
       </div>
 
-      {/* Floating Sidebar - always visible on desktop */}
-      <FloatingSidebar onOpenSidebar={handleOpenSidebar} userEmail={user.email} />
+      {/* Floating Sidebar - hidden on location detail pages */}
+      {!isLocationDetailPage && (
+        <FloatingSidebar onOpenSidebar={handleOpenSidebar} userEmail={user.email} />
+      )}
 
       {/* Header - HIDDEN on location detail pages */}
       {!isLocationDetailPage && (
@@ -85,7 +87,7 @@ export function DashboardLayoutClient({
       {/* Main Content */}
       <main
         className={cn(
-          "min-h-screen transition-all duration-300",
+          "min-h-screen transition-all duration-300 flex-1",
           // Adjust padding based on whether header is shown
           isLocationDetailPage ? "pt-8" : "pt-24",
           sidebarOpen ? "lg:pl-64" : "lg:pl-0"

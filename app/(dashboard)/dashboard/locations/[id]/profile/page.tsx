@@ -26,7 +26,7 @@ import {
   Map,
 } from "lucide-react";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
+import { cn, sanitizeUrl } from "@/lib/utils";
 import { updateLocation } from "@/app/actions/locations";
 import { useServerAction } from "@/hooks/use-server-action";
 import { MediaUploader } from "@/components/locations/media-uploader";
@@ -45,6 +45,8 @@ import {
 } from "@/components/locations/business-info";
 import { SyncPromptBanner } from "@/components/locations/sync-prompt-banner";
 import type { SocialProfiles } from "@/components/locations/social-profiles-editor";
+import { ContextProvider } from "@/components/agent/context-provider";
+import type { LocationsContextData } from "@/lib/store/agent-store";
 
 // ============================================================================
 // Types
@@ -212,9 +214,35 @@ export default function ProfilePage() {
   const socialCount = Object.values(location.socialProfiles || {}).filter(Boolean).length;
   const formattedAddress = formatAddress(location.address);
   const serviceAreaDesc = getServiceAreaDescription(location.serviceArea);
+  
+  const safeWebsiteUrl = sanitizeUrl(location.websiteUrl);
+  const safeMapsUri = sanitizeUrl(location.metadata?.mapsUri);
+
+  // Prepare context data for AI sidebar
+  const contextData: LocationsContextData = {
+    locations: [
+      {
+        id: location.id,
+        locationName: location.locationName,
+        averageRating: null,
+        totalReviewCount: null,
+      },
+    ],
+    selectedLocationId: location.id,
+  };
 
   return (
-    <>
+    <ContextProvider
+      context={{
+        pageType: "locations",
+        data: contextData,
+        suggestedActions: [
+          "Optimize business description",
+          "Check NAP consistency",
+          "Suggest missing attributes",
+        ],
+      }}
+    >
       {/* Edit Sheets */}
       <ContactEditSheet
         open={contactSheetOpen}
@@ -357,12 +385,12 @@ export default function ProfilePage() {
                 action={!location.phone ? { label: "Add", onClick: () => setContactSheetOpen(true) } : undefined}
               />
               <InfoRow
-                icon={location.websiteUrl ? CheckCircle2 : AlertCircle}
+                icon={safeWebsiteUrl ? CheckCircle2 : AlertCircle}
                 label="Website"
                 value={
-                  location.websiteUrl ? (
+                  safeWebsiteUrl ? (
                     <a
-                      href={location.websiteUrl}
+                      href={safeWebsiteUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-primary hover:underline"
@@ -373,8 +401,8 @@ export default function ProfilePage() {
                     "Not configured"
                   )
                 }
-                status={location.websiteUrl ? "complete" : "missing"}
-                action={!location.websiteUrl ? { label: "Add", onClick: () => setContactSheetOpen(true) } : undefined}
+                status={safeWebsiteUrl ? "complete" : "missing"}
+                action={!safeWebsiteUrl ? { label: "Add", onClick: () => setContactSheetOpen(true) } : undefined}
               />
             </div>
           </Card>
@@ -439,13 +467,13 @@ export default function ProfilePage() {
               )}
 
               {/* Google Maps Link */}
-              {location.metadata?.mapsUri && (
+              {safeMapsUri && (
                 <InfoRow
                   icon={Map}
                   label="Google Maps"
                   value={
                     <a
-                      href={location.metadata.mapsUri}
+                      href={safeMapsUri}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-primary hover:underline flex items-center gap-1"
@@ -489,10 +517,10 @@ export default function ProfilePage() {
           </Card>
 
           {/* Map Preview */}
-          {location.metadata?.mapsUri && (
+          {safeMapsUri && (
             <div className="mt-4">
               <a
-                href={location.metadata.mapsUri}
+                href={safeMapsUri}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="block relative h-48 rounded-xl overflow-hidden border border-white/10 bg-zinc-900 group"
@@ -673,7 +701,8 @@ export default function ProfilePage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 -m-4 p-4">
               {socialPlatforms.map(({ key, name, Icon, color }) => {
                 const url = (location.socialProfiles as Record<string, string | null> | null)?.[key];
-                const hasProfile = !!url;
+                const safeUrl = sanitizeUrl(url);
+                const hasProfile = !!safeUrl;
 
                 return (
                   <div
@@ -692,15 +721,15 @@ export default function ProfilePage() {
                       <p className={cn("text-sm font-medium", hasProfile ? "text-white" : "text-zinc-500")}>
                         {name}
                       </p>
-                      {hasProfile && (
+                      {hasProfile && url && (
                         <p className="text-xs text-zinc-500 truncate">
-                          {url?.replace(/^https?:\/\/(www\.)?/, "")}
+                          {url.replace(/^https?:\/\/(www\.)?/, "")}
                         </p>
                       )}
                     </div>
                     {hasProfile ? (
                       <a
-                        href={url!}
+                        href={safeUrl!}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
@@ -722,6 +751,6 @@ export default function ProfilePage() {
           </Card>
         </section>
       </div>
-    </>
+    </ContextProvider>
   );
 }

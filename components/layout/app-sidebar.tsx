@@ -8,7 +8,6 @@ import {
   Settings,
   ChevronLeft,
   ChevronRight,
-  Bot,
   Activity,
   BarChart3,
   Target,
@@ -34,11 +33,6 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-  {
-    title: "AI Manager",
-    href: "/dashboard/agent",
-    icon: Bot,
-  },
   {
     title: "Locations",
     href: "/dashboard/locations",
@@ -110,7 +104,7 @@ export function AppSidebar({ isCollapsed, onToggle, userEmail }: AppSidebarProps
             )}
           >
             {!isCollapsed && (
-              <Link href="/dashboard/agent" className="flex items-center gap-2">
+              <Link href="/dashboard/locations" className="flex items-center gap-2">
                 <Image
                   src="/nnh-logo.png"
                   alt="NNH AI Studio"

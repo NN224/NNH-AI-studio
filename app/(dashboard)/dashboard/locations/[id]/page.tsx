@@ -20,7 +20,7 @@ import {
   Sparkles,
   ExternalLink,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, sanitizeUrl } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { calculateProfileStrength, getTopRecommendation } from "@/lib/seo/profile-score";
@@ -216,7 +216,6 @@ function QuickActionCard({
 // ============================================================================
 // Main Component
 // ============================================================================
-
 export default function LocationOverviewPage() {
   const params = useParams();
   const router = useRouter();
@@ -250,6 +249,9 @@ export default function LocationOverviewPage() {
   const topRecommendation = getTopRecommendation(profileStrength.missingFields);
   const openStatus = getOpenStatus(location.regularHours);
   const pendingReviews = location.pendingReviewsCount ?? 0;
+  
+  const safeWebsiteUrl = sanitizeUrl(location.websiteUrl);
+  const safeMapsUri = sanitizeUrl(location.metadata?.mapsUri);
 
   return (
     <div className="p-6 space-y-6 max-w-6xl mx-auto">
@@ -411,11 +413,11 @@ export default function LocationOverviewPage() {
                   <span className="text-zinc-400">{location.phone}</span>
                 </div>
               )}
-              {location.websiteUrl && (
+              {safeWebsiteUrl && (
                 <div className="flex items-center gap-3 text-sm">
                   <Globe className="h-4 w-4 text-zinc-500 shrink-0" />
                   <a
-                    href={location.websiteUrl}
+                    href={safeWebsiteUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-primary hover:underline truncate"
@@ -427,9 +429,9 @@ export default function LocationOverviewPage() {
             </div>
 
             {/* View on Google Maps */}
-            {location.metadata?.mapsUri && (
+            {safeMapsUri && (
               <a
-                href={location.metadata.mapsUri}
+                href={safeMapsUri}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="mt-4 flex items-center justify-center gap-2 w-full py-2.5 text-sm font-medium text-zinc-400 hover:text-white border border-white/10 rounded-lg hover:bg-white/5 transition-colors"

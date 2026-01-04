@@ -17,14 +17,15 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { EmptyChatState } from "@/app/(dashboard)/dashboard/agent/components/empty-chat-state";
-import { ChatLoading } from "@/app/(dashboard)/dashboard/agent/components/chat-loading";
+import { EmptyChatState } from "@/components/agent/empty-chat-state";
+import { ChatLoading } from "@/components/agent/chat-loading";
 import { ApprovalDialog } from "./approval-dialog";
 import { executeReplyToReview, executeCreatePost } from "@/lib/agent/actions";
 
 interface AgentInterfaceProps {
   locationId?: string;
   chatId?: string;
+  activeTab?: string;
   className?: string;
 }
 
@@ -79,6 +80,7 @@ function getMessageText(message: UIMessage): string {
 export function AgentInterface({
   locationId,
   chatId,
+  activeTab,
   className,
 }: AgentInterfaceProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -106,6 +108,7 @@ export function AgentInterface({
     body: {
       locationId,
       chatId,
+      activeTab,
     },
   });
 
@@ -294,11 +297,32 @@ export function AgentInterface({
     toast.info("Action cancelled.");
   };
 
+  // Format active tab name for display
+  const formatTabName = (tab: string) => {
+    return tab
+      .split("-")
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(" ");
+  };
+
   return (
-    <div className={cn("flex flex-col h-full bg-background", className)}>
+    <div className={cn("flex flex-col h-full w-full bg-background", className)}>
+      {/* Context Header - Minimal */}
+      {activeTab && (
+        <div className="shrink-0 px-4 py-2.5 border-b flex items-center gap-2">
+          <span className="text-xs text-muted-foreground">Context:</span>
+          <span className="text-xs font-medium">{formatTabName(activeTab)}</span>
+        </div>
+      )}
+
       {/* Messages Area */}
       <div
-        className="flex-1 overflow-y-auto p-4 space-y-4"
+        className={cn(
+          "flex-1 overflow-y-auto",
+          messages.length > 0 || isLoading || !initialMessagesLoaded 
+            ? "p-3 space-y-3"
+            : "" // No extra classes for empty state
+        )}
         ref={scrollRef}
       >
         {/* Loading state for existing chat */}
@@ -313,6 +337,7 @@ export function AgentInterface({
         {messages.length === 0 && !isLoading && initialMessagesLoaded && (
           <EmptyChatState
             locationId={locationId}
+            activeTab={activeTab}
             onSuggestedPrompt={(prompt) => {
               // Directly send the message instead of filling input
               sendMessage({
@@ -348,8 +373,8 @@ export function AgentInterface({
             >
               {!isUser && (
                 <Avatar className="h-8 w-8 shrink-0">
-                  <AvatarFallback className="bg-primary/10">
-                    <Bot className="h-4 w-4 text-primary" />
+                  <AvatarFallback className="bg-zinc-800">
+                    <Bot className="h-4 w-4 text-white/70" />
                   </AvatarFallback>
                 </Avatar>
               )}
@@ -367,7 +392,7 @@ export function AgentInterface({
                     className={cn(
                       "p-3 shadow-sm",
                       isUser
-                        ? "bg-primary text-primary-foreground"
+                        ? "bg-zinc-800 text-white"
                         : "bg-muted"
                     )}
                   >
@@ -566,8 +591,8 @@ export function AgentInterface({
 
               {isUser && (
                 <Avatar className="h-8 w-8 shrink-0">
-                  <AvatarFallback className="bg-primary">
-                    <User className="h-4 w-4 text-primary-foreground" />
+                  <AvatarFallback className="bg-zinc-700">
+                    <User className="h-4 w-4 text-white" />
                   </AvatarFallback>
                 </Avatar>
               )}
@@ -583,7 +608,7 @@ export function AgentInterface({
       <form
         onSubmit={handleSubmit}
         className={cn(
-          "p-4 border-t bg-background",
+          "p-3 border-t bg-background shrink-0",
           messages.length === 0 && !isLoading && initialMessagesLoaded && "hidden"
         )}
       >
@@ -592,9 +617,9 @@ export function AgentInterface({
             ref={textareaRef}
             value={input}
             onChange={handleInputChange}
-            placeholder="Ask your AI manager..."
+            placeholder="Ask anything..."
             disabled={isLoading}
-            className="flex-1 min-h-[44px] max-h-[200px] resize-none"
+            className="flex-1 min-h-[40px] max-h-[120px] resize-none text-sm"
             rows={1}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
@@ -607,6 +632,7 @@ export function AgentInterface({
             onClick={handleSubmit}
             disabled={isLoading || !input.trim()}
             size="icon"
+            className="h-9 w-9"
             type="button"
           >
             {isLoading ? (
@@ -676,7 +702,7 @@ function ReviewReplyApprovalCard({
   };
 
   return (
-    <Card className="border-primary/20 bg-primary/5 mt-2">
+    <Card className="border-white/10 bg-zinc-900/50 mt-2">
       <CardHeader className="pb-3">
         <CardTitle className="text-base">Review Reply Approval</CardTitle>
       </CardHeader>

@@ -46,6 +46,8 @@ import type { KeywordWithLocation } from "@/app/actions/seo-rankings";
 import { AddKeywordDialog } from "./components/add-keyword-dialog";
 import { EmptyState } from "./components/empty-state";
 import { refreshKeywordRank, deleteKeyword } from "@/app/actions/rank-tracker";
+import { ContextProvider } from "@/components/agent/context-provider";
+import type { RankingsContextData } from "@/lib/store/agent-store";
 
 interface SEORankingsClientProps {
   initialKeywords: KeywordWithLocation[];
@@ -196,8 +198,40 @@ export function SEORankingsClient({
     );
   }
 
+  // Prepare context data for AI sidebar
+  const selectedLocationData = locations.find((loc) => loc.id === selectedLocation);
+  const contextData: RankingsContextData = {
+    keywords: filteredKeywords.map((kw) => ({
+      keyword: kw.term,
+      currentRank: kw.currentRank,
+      previousRank: kw.previousRank,
+      trend:
+        !kw.currentRank || kw.currentRank > 100
+          ? "new"
+          : !kw.previousRank || kw.previousRank > 100
+          ? "new"
+          : kw.currentRank < kw.previousRank
+          ? "up"
+          : kw.currentRank > kw.previousRank
+          ? "down"
+          : "stable",
+    })),
+    locationName: selectedLocationData?.name,
+  };
+
   return (
-    <div className="flex flex-col h-[calc(100vh-7rem)]">
+    <ContextProvider
+      context={{
+        pageType: "rankings",
+        data: contextData,
+        suggestedActions: [
+          "Suggest new keywords",
+          "Analyze competitor rankings",
+          "Explain ranking drop",
+        ],
+      }}
+    >
+      <div className="flex flex-col h-[calc(100vh-7rem)]">
       {/* Header */}
       <div className="shrink-0 space-y-4 pb-4">
         <motion.div
@@ -361,7 +395,8 @@ export function SEORankingsClient({
         onOpenChange={setAddDialogOpen}
         locations={locations}
       />
-    </div>
+      </div>
+    </ContextProvider>
   );
 }
 

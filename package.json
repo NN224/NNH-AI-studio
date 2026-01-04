@@ -13,7 +13,7 @@
     "build": "npm run validate:config && next build",
     "build:analyze": "ANALYZE=true npm run build",
     "dev": "next dev -p 5050 -H localhost",
-    "dev:inngest:full": "npx inngest-cli@latest dev -u http://localhost:5050/api/inngest",
+    "dev:inngest:full": "npx inngest-cli@latest dev -u http://localhost:5050/api/inngest -p 9288 --connect-executor-grpc-port 51053 --connect-gateway-port 9289",
     "dev:app:full": "npm run dev",
     "dev:full": "concurrently --clear --kill-others-on-fail --restart-tries 3 --prefix \"[{time}] {name}\" --timestamp-format \"HH:mm:ss\" -n \"INNGEST,APP\" -c \"magenta.bold,cyan.bold\" \"npm run dev:inngest:full\" \"npm run dev:app:full\"",
     "inngest": "npx inngest-cli@latest dev",
@@ -156,7 +156,8 @@
     "use-debounce": "^10.0.6",
     "vaul": "^0.9.9",
     "web-vitals": "^5.1.0",
-    "zod": "^4.2.1"
+    "zod": "^4.2.1",
+    "zustand": "^5.0.9"
   },
   "devDependencies": {
     "@chromatic-com/storybook": "^4.1.3",

@@ -1,5 +1,5 @@
 // lib/inngest/functions/sync-reviews.ts
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
 import { googleAccounts, locations, reviews, profiles } from "@/lib/db/schema";
@@ -197,7 +197,7 @@ export const syncReviews = inngest.createFunction(
     });
 
     // Step 5: Fetch and upsert reviews
-    let syncResult = { syncedCount: 0, avgRating: null as number | null, totalCount: null as number | null, reviewIds: [] as string[] };
+    let syncResult = { syncedCount: 0, avgRating: null as number | null, totalCount: null as number | null, reviewIds: [] as string[], newReviewIds: [] as string[] };
     try {
       syncResult = (await step.run("fetch-and-upsert-reviews", async () => {
         // استخدام الدالة المخصصة التي تضمن العمل مع V4
@@ -208,6 +208,7 @@ export const syncReviews = inngest.createFunction(
         let avgRating: number | null = null;
         let totalCount: number | null = null;
         const processedReviewIds: string[] = []; // Collect IDs for AI processing
+        const newReviewIds: string[] = []; // Track newly created reviews for auto-reply
 
         // Build valid parent resource name with accounts prefix
         let accountName = account.googleAccountId as string;
@@ -234,83 +235,138 @@ export const syncReviews = inngest.createFunction(
               totalCount = data.totalReviewCount ?? null;
             }
 
-            // Upsert each review
-            for (const review of fetchedReviews) {
-              if (!review.reviewId) continue;
+            // ========================================
+            // PERFORMANCE FIX: Batch Processing
+            // ========================================
+            // Step 1: Fetch all existing reviews in ONE query (instead of N queries)
+            
+            const existingReviews = await db
+              .select({
+                id: reviews.id,
+                googleReviewId: reviews.googleReviewId,
+                reply: reviews.reply,
+                isReplied: reviews.isReplied,
+              })
+              .from(reviews)
+              .where(eq(reviews.locationId, location.id));
 
-              const googleReviewId = review.reviewId;
-              const starRating = parseStarRating(review.starRating);
-              const reviewDate = review.createTime
-                ? new Date(review.createTime)
-                : new Date();
+            // Create a map for O(1) lookup
+            const existingReviewsMap = new Map(
+              existingReviews.map(r => [r.googleReviewId, r])
+            );
 
-              // Check if review exists (include reply and isReplied to preserve local state)
-              const existing = await db
+            // Step 2: Prepare batch data for upsert
+            const reviewsToUpsert = fetchedReviews
+              .filter(review => !!review.reviewId)
+              .map(review => {
+                const googleReviewId = review.reviewId!;
+                const starRating = parseStarRating(review.starRating);
+                const reviewDate = review.createTime
+                  ? new Date(review.createTime)
+                  : new Date();
+
+                const existingReview = existingReviewsMap.get(googleReviewId);
+                const googleReply = review.reviewReply?.comment ?? null;
+
+                // For existing reviews: preserve local reply/isReplied if Google hasn't propagated
+                let finalReply = googleReply;
+                let finalIsReplied = !!googleReply;
+
+                if (existingReview) {
+                  const localReply = existingReview.reply;
+                  const localIsReplied = existingReview.isReplied;
+                  // Use Google's reply if exists, otherwise keep local (handles propagation delay)
+                  finalReply = googleReply || localReply;
+                  // Preserve isReplied if: Google has reply, OR local has reply, OR user manually marked as replied
+                  finalIsReplied = !!googleReply || !!localReply || !!localIsReplied;
+                }
+
+                return {
+                  locationId: location.id,
+                  googleReviewId,
+                  reviewerName: review.reviewer?.displayName ?? "Anonymous",
+                  reviewerPhotoUrl: review.reviewer?.profilePhotoUrl ?? null,
+                  starRating,
+                  comment: review.comment ?? null,
+                  reply: finalReply,
+                  isReplied: finalIsReplied,
+                  reviewDate,
+                };
+              });
+
+            // Step 3: Bulk upsert in ONE database roundtrip
+            if (reviewsToUpsert.length > 0) {
+              const upsertedReviews = await db
+                .insert(reviews)
+                .values(reviewsToUpsert)
+                .onConflictDoUpdate({
+                  target: reviews.googleReviewId,
+                  set: {
+                    reviewerName: sql`EXCLUDED.reviewer_name`,
+                    reviewerPhotoUrl: sql`EXCLUDED.reviewer_photo_url`,
+                    starRating: sql`EXCLUDED.star_rating`,
+                    comment: sql`EXCLUDED.comment`,
+                    reply: sql`EXCLUDED.reply`,
+                    isReplied: sql`EXCLUDED.is_replied`,
+                    reviewDate: sql`EXCLUDED.review_date`,
+                  },
+                })
+                .returning({
+                  id: reviews.id,
+                  googleReviewId: reviews.googleReviewId,
+                  createdAt: reviews.createdAt,
+                });
+
+              // Step 4: Identify newly created reviews (for auto-reply)
+              // A review is "new" if createdAt equals updatedAt (just inserted)
+              for (const upserted of upsertedReviews) {
+                processedReviewIds.push(upserted.id);
+
+                // Check if this is a newly inserted review
+                // In PostgreSQL, if the row was just inserted, createdAt will be very close to updatedAt
+                const isNewReview = !existingReviewsMap.has(upserted.googleReviewId);
+
+                if (isNewReview) {
+                  newReviewIds.push(upserted.id);
+                }
+              }
+
+              syncedCount += upsertedReviews.length;
+            }
+
+            // ========================================
+            // AUTO-REPLY LOGIC FOR NEW REVIEWS
+            // ========================================
+            // Process auto-reply for newly created reviews
+            if (newReviewIds.length > 0) {
+              // Fetch full review details for new reviews
+              const newReviewsData = await db
                 .select({
                   id: reviews.id,
-                  reply: reviews.reply,
+                  googleReviewId: reviews.googleReviewId,
+                  reviewerName: reviews.reviewerName,
+                  starRating: reviews.starRating,
+                  comment: reviews.comment,
                   isReplied: reviews.isReplied,
+                  reviewDate: reviews.reviewDate,
                 })
                 .from(reviews)
-                .where(eq(reviews.googleReviewId, googleReviewId))
-                .limit(1);
+                .where(eq(reviews.locationId, location.id));
 
-              const isNewReview = existing.length === 0;
+              // Create a map for quick lookup
+              const newReviewsMap = new Map(
+                newReviewsData
+                  .filter(r => newReviewIds.includes(r.id))
+                  .map(r => [r.id, r])
+              );
 
-              // Get reply from Google
-              const googleReply = review.reviewReply?.comment ?? null;
+              // Process each new review for auto-reply
+              for (const reviewId of newReviewIds) {
+                const reviewData = newReviewsMap.get(reviewId);
+                if (!reviewData || reviewData.isReplied) continue;
 
-              // For existing reviews: preserve local reply/isReplied if Google hasn't propagated
-              let finalReply = googleReply;
-              let finalIsReplied = !!googleReply;
+                const { googleReviewId, reviewerName, starRating, comment, reviewDate } = reviewData;
 
-              if (!isNewReview) {
-                const localReply = existing[0].reply;
-                const localIsReplied = existing[0].isReplied;
-                // Use Google's reply if exists, otherwise keep local (handles propagation delay)
-                finalReply = googleReply || localReply;
-                // Preserve isReplied if: Google has reply, OR local has reply, OR user manually marked as replied
-                finalIsReplied = !!googleReply || !!localReply || !!localIsReplied;
-              }
-
-              const reviewData = {
-                locationId: location.id,
-                googleReviewId,
-                reviewerName: review.reviewer?.displayName ?? "Anonymous",
-                reviewerPhotoUrl: review.reviewer?.profilePhotoUrl ?? null,
-                starRating,
-                comment: review.comment ?? null,
-                reply: finalReply,
-                isReplied: finalIsReplied,
-                reviewDate,
-              };
-
-              let reviewId: string;
-              
-              if (!isNewReview) {
-                // Update existing review
-                reviewId = existing[0].id;
-                await db
-                  .update(reviews)
-                  .set(reviewData)
-                  .where(eq(reviews.googleReviewId, googleReviewId));
-              } else {
-                // Insert new review and get ID
-                const [insertedReview] = await db
-                  .insert(reviews)
-                  .values(reviewData)
-                  .returning({ id: reviews.id });
-                reviewId = insertedReview.id;
-              }
-
-              // Collect review ID for AI processing
-              processedReviewIds.push(reviewId);
-              syncedCount++;
-
-              // ========================================
-              // AUTO-REPLY LOGIC FOR NEW REVIEWS
-              // ========================================
-              if (isNewReview && !reviewData.isReplied) {
                 // Check if auto-reply is enabled and get the rule
                 const autoReplySettings = location.settings?.autoReply;
 
@@ -329,8 +385,8 @@ export const syncReviews = inngest.createFunction(
                         `generate-ai-reply-${googleReviewId}`,
                         async () => {
                           return await generateAutoReply(
-                            reviewData.reviewerName,
-                            reviewData.comment,
+                            reviewerName,
+                            comment,
                             starRating,
                             location.locationName,
                             rule.tone!
@@ -369,21 +425,10 @@ export const syncReviews = inngest.createFunction(
                           await step.run(
                             `mark-review-replied-${googleReviewId}`,
                             async () => {
-                              // Find the newly inserted review ID
-                              const insertedReview = await db
-                                .select({ id: reviews.id })
-                                .from(reviews)
-                                .where(
-                                  eq(reviews.googleReviewId, googleReviewId)
-                                )
-                                .limit(1);
-
-                              if (insertedReview.length > 0) {
-                                await markReviewAsReplied(
-                                  insertedReview[0].id,
-                                  aiReplyResult.reply!
-                                );
-                              }
+                              await markReviewAsReplied(
+                                reviewId,
+                                aiReplyResult.reply!
+                              );
                             }
                           );
 
@@ -408,9 +453,9 @@ export const syncReviews = inngest.createFunction(
                         `notify-3star-${googleReviewId}`,
                         async () => {
                           await sendThreeStarNotification({
-                            reviewerName: reviewData.reviewerName,
+                            reviewerName,
                             starRating,
-                            comment: reviewData.comment,
+                            comment,
                             locationName: location.locationName,
                             reviewDate,
                           });
@@ -424,9 +469,9 @@ export const syncReviews = inngest.createFunction(
                         `notify-negative-${googleReviewId}`,
                         async () => {
                           await sendNegativeReviewNotification({
-                            reviewerName: reviewData.reviewerName,
+                            reviewerName,
                             starRating,
-                            comment: reviewData.comment,
+                            comment,
                             locationName: location.locationName,
                             reviewDate,
                             userEmail,
@@ -471,8 +516,9 @@ export const syncReviews = inngest.createFunction(
           avgRating,
           totalCount,
           reviewIds: processedReviewIds,
+          newReviewIds,
         };
-      })) as unknown as { syncedCount: number; avgRating: number | null; totalCount: number | null; reviewIds: string[] };
+      })) as unknown as { syncedCount: number; avgRating: number | null; totalCount: number | null; reviewIds: string[]; newReviewIds: string[] };
     } catch (error) {
       // Reset syncing flag on error
       await step.run("reset-syncing-flag-error", async () => {
