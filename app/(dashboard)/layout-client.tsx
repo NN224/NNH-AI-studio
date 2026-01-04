@@ -8,6 +8,7 @@ import { AppSidebar, FloatingSidebar } from "@/components/layout/app-sidebar";
 import { Header } from "@/components/layout/header";
 import { BetaBanner } from "@/components/layout/beta-banner";
 import { DashboardFooter } from "@/components/layout/dashboard-footer";
+import { AiRightSidebar } from "@/components/layout/ai-right-sidebar";
 
 interface DashboardLayoutClientProps {
   children: React.ReactNode;
@@ -82,25 +83,33 @@ export function DashboardLayoutClient({
         />
       )}
 
-      {/* Main Content */}
-      <main
-        className={cn(
-          "min-h-screen transition-all duration-300",
-          // Adjust padding based on whether header is shown
-          isLocationDetailPage ? "pt-8" : "pt-24",
-          sidebarOpen ? "lg:pl-64" : "lg:pl-0"
-        )}
-      >
-        <div className={cn(
-          "container mx-auto pb-12",
-          isLocationDetailPage ? "p-0" : "p-6"
-        )}>
-          {children}
-        </div>
+      {/* 3-Column Layout: [Left Sidebar] [Main Content] [AI Right Sidebar] */}
+      <div className="flex">
+        {/* Main Content - Fluid width with right padding for AI sidebar on desktop */}
+        <main
+          className={cn(
+            "min-h-screen transition-all duration-300 flex-1",
+            // Adjust padding based on whether header is shown
+            isLocationDetailPage ? "pt-8" : "pt-24",
+            sidebarOpen ? "lg:pl-64" : "lg:pl-0",
+            // Add right padding to account for fixed AI sidebar (320px = w-80)
+            "lg:pr-80"
+          )}
+        >
+          <div className={cn(
+            "container mx-auto pb-12",
+            isLocationDetailPage ? "p-0" : "p-6"
+          )}>
+            {children}
+          </div>
 
-        {/* Footer */}
-        <DashboardFooter />
-      </main>
+          {/* Footer */}
+          <DashboardFooter />
+        </main>
+
+        {/* AI Co-Pilot Right Sidebar - Fixed position, always visible on desktop */}
+        <AiRightSidebar />
+      </div>
     </div>
   );
 }

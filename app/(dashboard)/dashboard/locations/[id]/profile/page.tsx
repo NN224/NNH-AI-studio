@@ -45,6 +45,8 @@ import {
 } from "@/components/locations/business-info";
 import { SyncPromptBanner } from "@/components/locations/sync-prompt-banner";
 import type { SocialProfiles } from "@/components/locations/social-profiles-editor";
+import { ContextProvider } from "@/components/agent/context-provider";
+import type { LocationsContextData } from "@/lib/store/agent-store";
 
 // ============================================================================
 // Types
@@ -213,8 +215,31 @@ export default function ProfilePage() {
   const formattedAddress = formatAddress(location.address);
   const serviceAreaDesc = getServiceAreaDescription(location.serviceArea);
 
+  // Prepare context data for AI sidebar
+  const contextData: LocationsContextData = {
+    locations: [
+      {
+        id: location.id,
+        locationName: location.locationName,
+        averageRating: null,
+        totalReviewCount: null,
+      },
+    ],
+    selectedLocationId: location.id,
+  };
+
   return (
-    <>
+    <ContextProvider
+      context={{
+        pageType: "locations",
+        data: contextData,
+        suggestedActions: [
+          "Optimize business description",
+          "Check NAP consistency",
+          "Suggest missing attributes",
+        ],
+      }}
+    >
       {/* Edit Sheets */}
       <ContactEditSheet
         open={contactSheetOpen}
@@ -722,6 +747,6 @@ export default function ProfilePage() {
           </Card>
         </section>
       </div>
-    </>
+    </ContextProvider>
   );
 }

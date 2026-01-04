@@ -35,6 +35,8 @@ import {
   toggleAutoReplyAction,
 } from "@/app/actions/location-settings";
 import type { LocationSettings } from "@/lib/db/schema";
+import { ContextProvider } from "@/components/agent/context-provider";
+import type { ReviewsContextData } from "@/lib/store/agent-store";
 
 // ============================================================================
 // Types
@@ -394,8 +396,35 @@ export default function LocationReviewsPage() {
 
   if (isLoading && reviews.length === 0) return <PageSkeleton />;
 
+  // Prepare context data for AI sidebar
+  const contextData: ReviewsContextData = {
+    reviews: reviews.map((review) => ({
+      id: review.id,
+      reviewerName: review.reviewerName,
+      starRating: review.starRating,
+      comment: review.comment,
+      isReplied: !!review.reply,
+      reviewDate: new Date(review.createTime),
+    })),
+    filters:
+      filter !== "all"
+        ? { isReplied: filter === "replied" ? true : false }
+        : undefined,
+  };
+
   return (
-    <div className="p-6 space-y-6 max-w-4xl mx-auto">
+    <ContextProvider
+      context={{
+        pageType: "reviews",
+        data: contextData,
+        suggestedActions: [
+          "Generate reply for negative reviews",
+          "Analyze sentiment trends",
+          "Identify recurring complaints",
+        ],
+      }}
+    >
+      <div className="p-6 space-y-6 max-w-4xl mx-auto">
       {/* ═══════════════════════════════════════════════════════
           STATS ROW
       ═══════════════════════════════════════════════════════ */}
@@ -622,6 +651,7 @@ export default function LocationReviewsPage() {
           />
         )}
       </section>
-    </div>
+      </div>
+    </ContextProvider>
   );
 }

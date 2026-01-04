@@ -32,6 +32,8 @@ import {
 import { CreatePostModal } from "@/components/posts";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { ContextProvider } from "@/components/agent/context-provider";
+import type { PostsContextData } from "@/lib/store/agent-store";
 
 // ============================================================================
 // Types
@@ -427,11 +429,11 @@ export function PostsClient({ location }: PostsClientProps) {
 
     if (currentFilter !== "all") {
       // Check if it's a type filter
-      if (["STANDARD", "EVENT", "OFFER", "ALERT"].includes(currentFilter)) {
+      if (currentFilter === "STANDARD" || currentFilter === "EVENT" || currentFilter === "OFFER" || currentFilter === "ALERT") {
         params.set("type", currentFilter);
       }
       // Check if it's a state filter
-      else if (["LIVE", "SCHEDULED", "EXPIRED", "REJECTED"].includes(currentFilter)) {
+      else if (currentFilter === "LIVE" || currentFilter === "SCHEDULED" || currentFilter === "EXPIRED" || currentFilter === "REJECTED") {
         params.set("state", currentFilter);
       }
     }
@@ -532,8 +534,29 @@ export function PostsClient({ location }: PostsClientProps) {
     );
   }
 
+  // Prepare context data for AI sidebar
+  const contextData: PostsContextData = {
+    posts: posts.map((post) => ({
+      id: post.id,
+      content: post.summary,
+      state: post.state,
+      publishedAt: post.createTime ? new Date(post.createTime) : null,
+    })),
+  };
+
   return (
-    <div className="space-y-6">
+    <ContextProvider
+      context={{
+        pageType: "posts",
+        data: contextData,
+        suggestedActions: [
+          "Generate post ideas for next week",
+          "Write a post about upcoming holiday",
+          "Improve engagement for last post",
+        ],
+      }}
+    >
+      <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -570,9 +593,13 @@ export function PostsClient({ location }: PostsClientProps) {
         {[
           { value: "all", label: "All", count: totalCount },
           { value: "STANDARD", label: "Updates" },
-          { value: "OFFER", label: "Offers" },
           { value: "EVENT", label: "Events" },
+          { value: "OFFER", label: "Offers" },
+          { value: "ALERT", label: "Alerts" },
+          { value: "LIVE", label: "Live", count: stats.live },
           { value: "SCHEDULED", label: "Scheduled", count: stats.scheduled },
+          { value: "EXPIRED", label: "Expired" },
+          { value: "REJECTED", label: "Rejected" },
         ].map((item) => (
           <Button
             key={item.value}
@@ -632,7 +659,7 @@ export function PostsClient({ location }: PostsClientProps) {
                   </>
                 ) : (
                   <>
-                    Load More
+                    Load More Posts
                     <span className="ml-2 text-xs text-zinc-500">
                       ({posts.length} of {filteredCount})
                     </span>
@@ -645,6 +672,7 @@ export function PostsClient({ location }: PostsClientProps) {
       ) : (
         <EmptyState />
       )}
-    </div>
+      </div>
+    </ContextProvider>
   );
 }

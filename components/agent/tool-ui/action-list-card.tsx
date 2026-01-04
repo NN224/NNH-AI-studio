@@ -1,0 +1,143 @@
+"use client";
+
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { AlertCircle, Clock, Star, MessageSquare } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+interface PendingAction {
+  type: "needs_reply" | "low_rating_unreplied";
+  reviewId: string;
+  reviewerName: string;
+  rating: number;
+  comment: string;
+  daysSinceReview: number;
+  priority: "high" | "medium" | "low";
+}
+
+interface ActionListCardProps {
+  actions: PendingAction[];
+  totalPending: number;
+  onActionClick?: (action: PendingAction) => void;
+}
+
+/**
+ * Generative UI component for displaying pending actions
+ * Shows a list of reviews that need replies with priority indicators
+ */
+export function ActionListCard({
+  actions,
+  totalPending,
+  onActionClick,
+}: ActionListCardProps) {
+  const getPriorityColor = (priority: string) => {
+    switch (priority) {
+      case "high":
+        return "text-red-400 border-red-400/40";
+      case "medium":
+        return "text-amber-400 border-amber-400/40";
+      default:
+        return "text-blue-400 border-blue-400/40";
+    }
+  };
+
+  const getPriorityIcon = (priority: string) => {
+    if (priority === "high") return AlertCircle;
+    return MessageSquare;
+  };
+
+  return (
+    <Card className="p-4 border-[#FF8C00]/30 bg-gradient-to-br from-[#0B0B0F] to-zinc-900/50">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <div className="size-8 rounded-lg bg-[#FF8C00]/20 flex items-center justify-center">
+            <MessageSquare className="size-4 text-[#FF8C00]" />
+          </div>
+          <div>
+            <h4 className="text-sm font-semibold text-white">Pending Actions</h4>
+            <p className="text-xs text-gray-400">
+              {totalPending} review{totalPending !== 1 ? "s" : ""} need{totalPending === 1 ? "s" : ""} your attention
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Actions List */}
+      <ScrollArea className="max-h-[300px]">
+        <div className="space-y-2">
+          {actions.slice(0, 5).map((action) => {
+            const PriorityIcon = getPriorityIcon(action.priority);
+            return (
+              <button
+                key={action.reviewId}
+                onClick={() => onActionClick?.(action)}
+                className={cn(
+                  "w-full p-3 rounded-lg border transition-all text-left",
+                  "bg-zinc-900/50 border-white/10",
+                  "hover:bg-zinc-800/50 hover:border-[#FF8C00]/30",
+                  "focus:outline-none focus:ring-2 focus:ring-[#FF8C00]/50"
+                )}
+              >
+                <div className="flex items-start gap-3">
+                  {/* Priority Indicator */}
+                  <div className={cn("mt-0.5", getPriorityColor(action.priority))}>
+                    <PriorityIcon className="size-4" />
+                  </div>
+
+                  {/* Content */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-sm font-medium text-white truncate">
+                        {action.reviewerName}
+                      </span>
+                      <div className="flex items-center gap-0.5">
+                        {Array.from({ length: 5 }).map((_, i) => (
+                          <Star
+                            key={i}
+                            className={cn(
+                              "size-3",
+                              i < action.rating
+                                ? "fill-amber-400 text-amber-400"
+                                : "text-gray-600"
+                            )}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                    <p className="text-xs text-gray-400 line-clamp-2 mb-1">
+                      {action.comment || "No comment"}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <Badge
+                        variant="outline"
+                        className={cn("text-[10px] px-1.5 py-0", getPriorityColor(action.priority))}
+                      >
+                        {action.priority.toUpperCase()}
+                      </Badge>
+                      <span className="text-[10px] text-gray-500 flex items-center gap-1">
+                        <Clock className="size-3" />
+                        {action.daysSinceReview}d ago
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </ScrollArea>
+
+      {/* Footer */}
+      {totalPending > 5 && (
+        <div className="mt-3 pt-3 border-t border-white/5">
+          <p className="text-xs text-gray-400 text-center">
+            +{totalPending - 5} more review{totalPending - 5 !== 1 ? "s" : ""} waiting
+          </p>
+        </div>
+      )}
+    </Card>
+  );
+}
+
