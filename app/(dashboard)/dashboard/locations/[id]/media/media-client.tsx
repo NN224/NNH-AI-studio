@@ -258,7 +258,7 @@ export function MediaClient({ location }: MediaClientProps) {
           }
         >
           <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-            {mediaItems.map((item) => (
+            {mediaItems.map((item, index) => (
               <div
                 key={item.id}
                 className={cn(
@@ -273,6 +273,7 @@ export function MediaClient({ location }: MediaClientProps) {
                   fill
                   className="object-cover transition-transform duration-300 group-hover:scale-105"
                   sizes="(max-width: 768px) 50vw, 33vw"
+                  priority={index < 8}
                 />
 
                 {/* Category Badge */}

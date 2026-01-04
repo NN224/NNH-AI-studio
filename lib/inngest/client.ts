@@ -44,7 +44,7 @@ const eventSchemas = new EventSchemas().fromRecord<{
     data: {
       userId: string; // Required: User/Profile ID to sync all accounts for
       manual: boolean; // Required: Whether this was manually triggered or automated
-      scopeFilter?: "locations" | "reviews" | "media"; // Optional: Limit sync to specific scope
+      scopeFilter?: "locations" | "reviews" | "media" | "posts"; // Optional: Limit sync to specific scope
     };
   };
 
@@ -96,6 +96,51 @@ const eventSchemas = new EventSchemas().fromRecord<{
       reviewIds: string[];    // Required: Array of review IDs to process
     };
   };
+
+  /**
+   * Post Publishing - Publish a post to Google Business Profile
+   * Triggered when a post is created for immediate publishing
+   */
+  "resource/post.publish": {
+    data: {
+      postId: string;      // Required: Internal post ID
+      locationId: string;  // Required: Location ID
+    };
+  };
+
+  /**
+   * Post Scheduled - Handle scheduled post publishing
+   * Triggered when a post is created with a scheduled time
+   */
+  "resource/post.scheduled": {
+    data: {
+      postId: string;       // Required: Internal post ID
+      locationId: string;   // Required: Location ID
+      scheduledAt: string;  // Required: ISO datetime string
+    };
+  };
+
+  /**
+   * Post Deletion - Delete a post from Google Business Profile
+   * Triggered when a published post is deleted
+   */
+  "resource/post.delete": {
+    data: {
+      postId: string;        // Required: Internal post ID
+      locationId: string;    // Required: Location ID
+      googlePostId: string;  // Required: Google's post resource name
+    };
+  };
+
+  /**
+   * Posts Sync - Fetch and sync all posts from Google Business Profile
+   * Triggered to import existing posts from Google
+   */
+  "resource/posts.sync": {
+    data: {
+      locationId: string;  // Required: Location ID to sync posts for
+    };
+  };
 }>();
 
 /**
@@ -130,7 +175,7 @@ export type InngestEvents = {
     data: {
       userId: string;
       manual: boolean;
-      scopeFilter?: "locations" | "reviews" | "media";
+      scopeFilter?: "locations" | "reviews" | "media" | "posts";
     };
   };
   "app/sync.location_media": {
@@ -160,6 +205,31 @@ export type InngestEvents = {
     data: {
       locationId: string;
       reviewIds: string[];
+    };
+  };
+  "resource/post.publish": {
+    data: {
+      postId: string;
+      locationId: string;
+    };
+  };
+  "resource/post.scheduled": {
+    data: {
+      postId: string;
+      locationId: string;
+      scheduledAt: string;
+    };
+  };
+  "resource/post.delete": {
+    data: {
+      postId: string;
+      locationId: string;
+      googlePostId: string;
+    };
+  };
+  "resource/posts.sync": {
+    data: {
+      locationId: string;
     };
   };
 };

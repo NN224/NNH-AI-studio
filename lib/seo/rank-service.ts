@@ -1,6 +1,6 @@
 // lib/seo/rank-service.ts
 import { db } from "@/lib/db";
-import { keywords, rankHistory } from "@/lib/db/schema";
+import { keywords } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 
 // تأكد من وضع هذه في .env

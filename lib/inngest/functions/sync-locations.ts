@@ -470,7 +470,7 @@ export const syncLocations = inngest.createFunction(
       };
     }
 
-    // Step 4: Fan-out - Dispatch review, media, AND DNA syncs in a single batch
+    // Step 4: Fan-out - Dispatch review, media, DNA, AND posts syncs in a single batch
     // DNA sync will subsequently dispatch KB sync
     const childEvents = syncedLocations.flatMap((location) => [
       {
@@ -495,21 +495,28 @@ export const syncLocations = inngest.createFunction(
           accountId: accountId,
         },
       },
+      {
+        name: "resource/posts.sync" as const,
+        data: {
+          locationId: location.id,
+        },
+      },
     ]);
 
     await step.sendEvent("fan-out-child-syncs", childEvents);
 
     logger.info(
-      `Successfully dispatched ${syncedLocations.length} review + media + DNA sync events for account ${accountId}`
+      `Successfully dispatched ${syncedLocations.length} review + media + DNA + posts sync events for account ${accountId}`
     );
 
     return {
       success: true,
-      message: `Synced ${syncedLocations.length} location(s) and dispatched review + media + DNA syncs`,
+      message: `Synced ${syncedLocations.length} location(s) and dispatched review + media + DNA + posts syncs`,
       locationsSynced: syncedLocations.length,
       reviewEventsDispatched: syncedLocations.length,
       mediaEventsDispatched: syncedLocations.length,
       dnaEventsDispatched: syncedLocations.length,
+      postsEventsDispatched: syncedLocations.length,
       account: {
         id: account.id,
         email: account.email,

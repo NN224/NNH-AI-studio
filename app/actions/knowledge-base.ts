@@ -716,16 +716,6 @@ export const regenerateKnowledgeBase = createSafeAction(
     const { locationId, dnaId } = input;
     const { user, db } = ctx;
 
-    const startTime = Date.now();
-
-    console.log("\n🔄 [Regenerate Knowledge Base] Starting", {
-      timestamp: new Date().toISOString(),
-      userId: user.id,
-      userEmail: user.email,
-      locationId,
-      dnaId,
-    });
-
     try {
       // Verify ownership through chain: user → googleAccounts → locations → businessDna
       const ownership = await db
@@ -768,13 +758,6 @@ export const regenerateKnowledgeBase = createSafeAction(
         },
       });
 
-      const duration = Date.now() - startTime;
-      console.log("✅ [Regenerate Knowledge Base] Success", {
-        userId: user.id,
-        locationId,
-        dnaId,
-        duration: `${duration}ms`,
-      });
 
       return {
         success: true,

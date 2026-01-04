@@ -158,7 +158,7 @@ function HealthBadge({ status, score }: { status: HealthStatus; score: number })
 // Location Card - Grid View
 // ============================================================================
 
-function LocationGridCard({ location }: { location: LocationWithHealth }) {
+function LocationGridCard({ location, priority = false }: { location: LocationWithHealth; priority?: boolean }) {
   const logoUrl = location.metadata?.logoUrl;
   const coverUrl = location.metadata?.coverUrl;
 
@@ -175,6 +175,8 @@ function LocationGridCard({ location }: { location: LocationWithHealth }) {
               src={coverUrl}
               alt={location.locationName}
               fill
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+              priority={priority}
               className="object-cover opacity-80 group-hover:opacity-100 transition-opacity"
             />
           ) : (
@@ -589,8 +591,8 @@ export function LocationsPageContent({
               exit={{ opacity: 0 }}
               className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
             >
-              {filteredLocations.map((location) => (
-                <LocationGridCard key={location.id} location={location} />
+              {filteredLocations.map((location, index) => (
+                <LocationGridCard key={location.id} location={location} priority={index < 4} />
               ))}
             </motion.div>
           ) : viewMode === "list" ? (

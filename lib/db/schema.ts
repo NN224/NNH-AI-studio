@@ -61,6 +61,8 @@ export const connectionStatusEnum = pgEnum("connection_status", ["connected", "d
 export const voiceToneEnum = pgEnum("voice_tone", ["formal", "casual", "friendly", "witty", "empathetic"]);
 export const languageStyleEnum = pgEnum("language_style", ["modern", "traditional", "direct"]);
 export const keywordTaskStatusEnum = pgEnum("keyword_task_status", ["pending", "completed", "failed"]);
+export const postTopicTypeEnum = pgEnum("post_topic_type", ["STANDARD", "EVENT", "OFFER", "ALERT"]);
+export const postStateEnum = pgEnum("post_state", ["PROCESSING", "LIVE", "SCHEDULED", "EXPIRED", "REJECTED"]);
 
 // --- TypeScript Interfaces for JSON Fields ---
 
@@ -1003,6 +1005,192 @@ export const learnedPatternsRelations = relations(learnedPatterns, ({ one }) => 
   sourceChat: one(chats, { fields: [learnedPatterns.sourceChatId], references: [chats.id] }),
 }));
 
+// 13. Posts - Google Business Profile Posts
+export const posts = pgTable("posts", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  locationId: uuid("location_id").references(() => locations.id, { onDelete: "cascade" }).notNull(),
+  googlePostId: text("google_post_id").unique(), // Google's resource name after publishing
+  
+  // Content
+  summary: text("summary").notNull(), // Post content (max 1500 chars)
+  topicType: postTopicTypeEnum("topic_type").notNull().default("STANDARD"),
+  
+  // Call to Action
+  callToAction: jsonb("call_to_action").$type<{
+    actionType: string;
+    url?: string;
+  }>(),
+  
+  // Event-specific fields
+  event: jsonb("event").$type<{
+    title: string;
+    schedule: {
+      startDate: string;
+      startTime?: string;
+      endDate?: string;
+      endTime?: string;
+    };
+  }>(),
+  
+  // Offer-specific fields
+  offer: jsonb("offer").$type<{
+    couponCode?: string;
+    redeemOnlineUrl?: string;
+    termsConditions?: string;
+  }>(),
+  
+  // Media
+  mediaItems: jsonb("media_items").$type<{
+    googleUrl: string;
+    mediaFormat: string;
+  }[]>().default(sql`'[]'::jsonb`),
+  
+  // Status
+  state: postStateEnum("state").notNull().default("PROCESSING"),
+  searchUrl: text("search_url"), // URL to view the post on Google Search
+  
+  // Scheduling
+  scheduledAt: timestamp("scheduled_at"),
+  publishedAt: timestamp("published_at"),
+  expiresAt: timestamp("expires_at"),
+  
+  // Analytics (cached from Google)
+  viewCount: integer("view_count").default(0),
+  clickCount: integer("click_count").default(0),
+  
+  // Error handling
+  errorMessage: text("error_message"),
+  
+  // Timestamps
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    locationIdIdx: index("posts_location_id_idx").on(table.locationId),
+    stateIdx: index("posts_state_idx").on(table.state),
+    topicTypeIdx: index("posts_topic_type_idx").on(table.topicType),
+    scheduledAtIdx: index("posts_scheduled_at_idx").on(table.scheduledAt),
+    createdAtIdx: index("posts_created_at_idx").on(table.createdAt),
+
+    // RLS Policies
+    selectOwn: pgPolicy("posts_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    insertOwn: pgPolicy("posts_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    updateOwn: pgPolicy("posts_update_own", {
+      for: "update",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    deleteOwn: pgPolicy("posts_delete_own", {
+      for: "delete",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+  };
+});
+
+// Posts Relations
+export const postsRelations = relations(posts, ({ one }) => ({
+  location: one(locations, { fields: [posts.locationId], references: [locations.id] }),
+}));
+
+// 14. Post Templates - Reusable templates for posts
+export const postTemplates = pgTable("post_templates", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  locationId: uuid("location_id").references(() => locations.id, { onDelete: "cascade" }),
+  profileId: uuid("profile_id").references(() => profiles.id, { onDelete: "cascade" }).notNull(),
+  
+  // Template metadata
+  name: text("name").notNull(),
+  description: text("description"),
+  icon: text("icon").default("📝"), // Emoji or icon identifier
+  
+  // Content
+  topicType: postTopicTypeEnum("topic_type").notNull().default("STANDARD"),
+  summary: text("summary"), // Template content
+  
+  // Call to Action
+  ctaType: text("cta_type"), // BOOK, ORDER, BUY, LEARN_MORE, SIGN_UP, CALL, etc.
+  ctaUrl: text("cta_url"),
+  
+  // Event template fields
+  eventTitle: text("event_title"),
+  eventDuration: integer("event_duration"), // Duration in minutes (for relative scheduling)
+  
+  // Offer template fields
+  offerCouponCode: text("offer_coupon_code"),
+  offerTerms: text("offer_terms"),
+  offerRedeemUrl: text("offer_redeem_url"),
+  
+  // AI Settings for this template
+  aiTone: text("ai_tone"), // professional, friendly, urgent, promotional, casual
+  
+  // Usage stats
+  usageCount: integer("usage_count").default(0),
+  lastUsedAt: timestamp("last_used_at"),
+  
+  // Timestamps
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    profileIdIdx: index("post_templates_profile_id_idx").on(table.profileId),
+    locationIdIdx: index("post_templates_location_id_idx").on(table.locationId),
+    topicTypeIdx: index("post_templates_topic_type_idx").on(table.topicType),
+
+    // RLS Policies
+    selectOwn: pgPolicy("post_templates_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.profileId} = auth.uid()`
+    }),
+    insertOwn: pgPolicy("post_templates_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.profileId} = auth.uid()`
+    }),
+    updateOwn: pgPolicy("post_templates_update_own", {
+      for: "update",
+      to: authenticatedRole,
+      using: sql`${table.profileId} = auth.uid()`
+    }),
+    deleteOwn: pgPolicy("post_templates_delete_own", {
+      for: "delete",
+      to: authenticatedRole,
+      using: sql`${table.profileId} = auth.uid()`
+    }),
+  };
+});
+
+// Post Templates Relations
+export const postTemplatesRelations = relations(postTemplates, ({ one }) => ({
+  location: one(locations, { fields: [postTemplates.locationId], references: [locations.id] }),
+  profile: one(profiles, { fields: [postTemplates.profileId], references: [profiles.id] }),
+}));
+
 // Export all schemas for convenience
 export const schemas = {
   profiles,
@@ -1014,6 +1202,8 @@ export const schemas = {
   dnaPerformanceMetrics,
   reviews,
   media,
+  posts,
+  postTemplates,
   chats,
   messages,
   keywords,
@@ -1038,6 +1228,8 @@ export type Keyword = typeof keywords.$inferSelect;
 export type RankHistory = typeof rankHistory.$inferSelect;
 export type AgentInteraction = typeof agentInteractions.$inferSelect;
 export type LearnedPattern = typeof learnedPatterns.$inferSelect;
+export type Post = typeof posts.$inferSelect;
+export type PostTemplate = typeof postTemplates.$inferSelect;
 
 // Insert types
 export type NewProfile = typeof profiles.$inferInsert;
@@ -1055,3 +1247,5 @@ export type NewKeyword = typeof keywords.$inferInsert;
 export type NewRankHistory = typeof rankHistory.$inferInsert;
 export type NewAgentInteraction = typeof agentInteractions.$inferInsert;
 export type NewLearnedPattern = typeof learnedPatterns.$inferInsert;
+export type NewPost = typeof posts.$inferInsert;
+export type NewPostTemplate = typeof postTemplates.$inferInsert;
