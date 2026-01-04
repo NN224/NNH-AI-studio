@@ -151,19 +151,26 @@ export const syncPosts = inngest.createFunction(
         })).filter(m => m.googleUrl) || [];
 
         // Helper to convert GoogleDate object to string (YYYY-MM-DD)
-        const googleDateToString = (gd: { year: number; month: number; day: number } | undefined): string | undefined => {
-          if (!gd) return undefined;
+        const googleDateToString = (gd: { year?: number; month?: number; day?: number } | undefined | null): string | undefined => {
+          if (!gd || gd.year === undefined || gd.month === undefined || gd.day === undefined) {
+            return undefined;
+          }
           return `${gd.year}-${String(gd.month).padStart(2, '0')}-${String(gd.day).padStart(2, '0')}`;
         };
 
         // Helper to convert GoogleTime object to string (HH:MM)
-        const googleTimeToString = (gt: { hours: number; minutes: number } | undefined): string | undefined => {
-          if (!gt) return undefined;
-          return `${String(gt.hours).padStart(2, '0')}:${String(gt.minutes).padStart(2, '0')}`;
+        const googleTimeToString = (gt: { hours?: number; minutes?: number } | undefined | null): string | undefined => {
+          // hours can be 0 (midnight), so check for undefined explicitly
+          if (!gt || gt.hours === undefined) {
+            return undefined;
+          }
+          const hours = String(gt.hours).padStart(2, '0');
+          const minutes = String(gt.minutes ?? 0).padStart(2, '0');
+          return `${hours}:${minutes}`;
         };
 
-        // Transform event data from Google format to our schema format
-        const transformedEvent = googlePost.event ? {
+        // Transform event data ONLY for EVENT type posts
+        const transformedEvent = (googlePost.topicType === "EVENT" && googlePost.event) ? {
           title: googlePost.event.title,
           schedule: {
             startDate: googleDateToString(googlePost.event.schedule?.startDate) || '',
@@ -171,6 +178,13 @@ export const syncPosts = inngest.createFunction(
             endDate: googleDateToString(googlePost.event.schedule?.endDate),
             endTime: googleTimeToString(googlePost.event.schedule?.endTime),
           },
+        } : null;
+
+        // Transform offer data ONLY for OFFER type posts
+        const transformedOffer = (googlePost.topicType === "OFFER" && googlePost.offer) ? {
+          couponCode: googlePost.offer.couponCode || undefined,
+          redeemOnlineUrl: googlePost.offer.redeemOnlineUrl || undefined,
+          termsConditions: googlePost.offer.termsConditions || undefined,
         } : null;
 
         const postData = {
@@ -182,7 +196,7 @@ export const syncPosts = inngest.createFunction(
           searchUrl: googlePost.searchUrl || null,
           callToAction: googlePost.callToAction || null,
           event: transformedEvent,
-          offer: googlePost.offer || null,
+          offer: transformedOffer,
           mediaItems: mediaItems.length > 0 ? mediaItems : null,
           publishedAt: googlePost.createTime ? new Date(googlePost.createTime) : null,
           updatedAt: new Date(),

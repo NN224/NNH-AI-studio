@@ -18,6 +18,7 @@ import {
   Trash2,
   Edit,
   DollarSign,
+  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -79,10 +80,19 @@ interface LocalPost {
 interface PostsResponse {
   posts: LocalPost[];
   totalCount: number;
+  filteredCount: number;
   page: number;
   pageSize: number;
+  totalPages: number;
   hasMore: boolean;
+  stats: {
+    live: number;
+    scheduled: number;
+    totalViews: number;
+  };
 }
+
+type FilterType = "all" | PostType | PostState;
 
 interface PostsClientProps {
   location: {
@@ -396,36 +406,101 @@ function EmptyState() {
 export function PostsClient({ location }: PostsClientProps) {
   const [posts, setPosts] = useState<LocalPost[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<"all" | PostType | PostState>("all");
+  const [filter, setFilter] = useState<FilterType>("all");
 
-  // Stats
-  const totalPosts = posts.length;
-  const livePosts = posts.filter((p) => p.state === "LIVE").length;
-  const scheduledPosts = posts.filter((p) => p.state === "SCHEDULED").length;
-  const totalViews = posts.reduce((acc, p) => acc + (p.viewCount || 0), 0);
+  // Pagination state
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+  const [totalCount, setTotalCount] = useState(0);
+  const [filteredCount, setFilteredCount] = useState(0);
 
-  const fetchPosts = useCallback(async () => {
+  // Stats from API
+  const [stats, setStats] = useState({ live: 0, scheduled: 0, totalViews: 0 });
+
+  // Build query params based on filter
+  const buildQueryParams = useCallback((pageNum: number, currentFilter: FilterType) => {
+    const params = new URLSearchParams();
+    params.set("page", pageNum.toString());
+    params.set("limit", "20");
+
+    if (currentFilter !== "all") {
+      // Check if it's a type filter
+      if (["STANDARD", "EVENT", "OFFER", "ALERT"].includes(currentFilter)) {
+        params.set("type", currentFilter);
+      }
+      // Check if it's a state filter
+      else if (["LIVE", "SCHEDULED", "EXPIRED", "REJECTED"].includes(currentFilter)) {
+        params.set("state", currentFilter);
+      }
+    }
+
+    return params.toString();
+  }, []);
+
+  const fetchPosts = useCallback(async (pageNum = 1, reset = false, currentFilter: FilterType = filter) => {
     try {
-      setIsLoading(true);
-      const response = await fetch(`/api/locations/${location.id}/posts`);
-      
+      if (pageNum === 1) {
+        setIsLoading(true);
+      } else {
+        setIsLoadingMore(true);
+      }
+
+      const queryParams = buildQueryParams(pageNum, currentFilter);
+      const response = await fetch(
+        `/api/locations/${location.id}/posts?${queryParams}`
+      );
+
       if (!response.ok) {
         throw new Error("Failed to fetch posts");
       }
 
       const data: PostsResponse = await response.json();
-      setPosts(data.posts);
+
+      if (reset || pageNum === 1) {
+        setPosts(data.posts);
+      } else {
+        setPosts((prev) => [...prev, ...data.posts]);
+      }
+
+      setHasMore(data.hasMore);
+      setPage(pageNum);
+      setTotalCount(data.totalCount);
+      setFilteredCount(data.filteredCount);
+      setStats(data.stats);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unknown error");
     } finally {
       setIsLoading(false);
+      setIsLoadingMore(false);
     }
-  }, [location.id]);
+  }, [location.id, filter, buildQueryParams]);
 
+  // Initial load
   useEffect(() => {
-    fetchPosts();
-  }, [fetchPosts]);
+    fetchPosts(1, true, filter);
+  }, [location.id]); // Only on mount and location change
+
+  // Handle filter change - reset and fetch with new filter
+  const handleFilterChange = (newFilter: FilterType) => {
+    if (newFilter === filter) return;
+    setFilter(newFilter);
+    setPosts([]); // Clear current posts
+    fetchPosts(1, true, newFilter);
+  };
+
+  // Load more function
+  const loadMore = () => {
+    if (!isLoadingMore && hasMore) {
+      fetchPosts(page + 1, false, filter);
+    }
+  };
+
+  // Refresh posts (used after creating a new post)
+  const refreshPosts = useCallback(() => {
+    fetchPosts(1, true, filter);
+  }, [fetchPosts, filter]);
 
   const handleDelete = async (postId: string) => {
     try {
@@ -444,13 +519,8 @@ export function PostsClient({ location }: PostsClientProps) {
     }
   };
 
-  // Filter posts
-  const filteredPosts = posts.filter((post) => {
-    if (filter === "all") return true;
-    if (filter in POST_TYPE_CONFIG) return post.topicType === filter;
-    if (filter in POST_STATE_CONFIG) return post.state === filter;
-    return true;
-  });
+  // No more client-side filtering needed - server handles it
+  // Posts are already filtered by the API
 
   if (error) {
     return (
@@ -481,16 +551,16 @@ export function PostsClient({ location }: PostsClientProps) {
         <CreatePostModal
           locationId={location.id}
           locationName={location.locationName}
-          onSuccess={fetchPosts}
+          onSuccess={refreshPosts}
         />
       </div>
 
       {/* Stats */}
       <StatsCards
-        totalPosts={totalPosts}
-        livePosts={livePosts}
-        scheduledPosts={scheduledPosts}
-        totalViews={totalViews}
+        totalPosts={totalCount}
+        livePosts={stats.live}
+        scheduledPosts={stats.scheduled}
+        totalViews={stats.totalViews}
         isLoading={isLoading}
       />
 
@@ -498,17 +568,18 @@ export function PostsClient({ location }: PostsClientProps) {
       <div className="flex flex-wrap items-center gap-2">
         <Filter className="h-4 w-4 text-zinc-500" />
         {[
-          { value: "all", label: "All" },
+          { value: "all", label: "All", count: totalCount },
           { value: "STANDARD", label: "Updates" },
           { value: "OFFER", label: "Offers" },
           { value: "EVENT", label: "Events" },
-          { value: "SCHEDULED", label: "Scheduled" },
+          { value: "SCHEDULED", label: "Scheduled", count: stats.scheduled },
         ].map((item) => (
           <Button
             key={item.value}
             variant={filter === item.value ? "default" : "outline"}
             size="sm"
-            onClick={() => setFilter(item.value as typeof filter)}
+            onClick={() => handleFilterChange(item.value as FilterType)}
+            disabled={isLoading}
             className={cn(
               filter === item.value
                 ? "bg-primary text-black"
@@ -516,6 +587,9 @@ export function PostsClient({ location }: PostsClientProps) {
             )}
           >
             {item.label}
+            {item.count !== undefined && (
+              <span className="ml-1.5 text-xs opacity-70">({item.count})</span>
+            )}
           </Button>
         ))}
       </div>
@@ -534,12 +608,40 @@ export function PostsClient({ location }: PostsClientProps) {
             </div>
           ))}
         </div>
-      ) : filteredPosts.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredPosts.map((post, index) => (
-            <PostCard key={post.id} post={post} onDelete={handleDelete} priority={index < 4} />
-          ))}
-        </div>
+      ) : posts.length > 0 ? (
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {posts.map((post, index) => (
+              <PostCard key={post.id} post={post} onDelete={handleDelete} priority={index < 4} />
+            ))}
+          </div>
+
+          {/* Load More Button - Now works with all filters! */}
+          {hasMore && (
+            <div className="flex justify-center pt-6">
+              <Button
+                variant="outline"
+                onClick={loadMore}
+                disabled={isLoadingMore}
+                className="min-w-[180px] border-white/10 hover:bg-white/5"
+              >
+                {isLoadingMore ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Loading...
+                  </>
+                ) : (
+                  <>
+                    Load More
+                    <span className="ml-2 text-xs text-zinc-500">
+                      ({posts.length} of {filteredCount})
+                    </span>
+                  </>
+                )}
+              </Button>
+            </div>
+          )}
+        </>
       ) : (
         <EmptyState />
       )}
