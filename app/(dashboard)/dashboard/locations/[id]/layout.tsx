@@ -171,13 +171,13 @@ function LocationHeader({ location }: LocationHeaderProps) {
 
   return (
     <div className="flex items-center gap-4">
-      {/* Back Button */}
+      {/* Back Button - More Prominent */}
       <button
         onClick={() => router.push("/dashboard/locations")}
-        className="flex items-center gap-2 text-zinc-500 hover:text-white transition-colors group"
+        className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white transition-all group"
       >
-        <ArrowLeft className="h-4 w-4 group-hover:text-primary transition-colors" />
-        <span className="text-sm font-medium hidden sm:inline">Locations</span>
+        <ArrowLeft className="h-4 w-4 group-hover:-translate-x-0.5 transition-transform" />
+        <span className="text-sm font-medium">Locations</span>
       </button>
 
       <div className="h-6 w-px bg-white/10" />
@@ -331,7 +331,7 @@ export default function LocationDetailLayout({
           )}
         </div>
 
-        {/* AI Agent Sidebar - Full height border on left, extends to edge */}
+        {/* AI Agent Sidebar */}
         <aside className="w-[340px] shrink-0 border-l border-white/10 bg-zinc-900/50 flex flex-col overflow-hidden">
           <AgentInterface locationId={locationId} activeTab={activeTab} className="h-full w-full" />
         </aside>

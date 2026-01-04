@@ -69,8 +69,10 @@ export function DashboardLayoutClient({
         )}
       </div>
 
-      {/* Floating Sidebar - always visible on desktop */}
-      <FloatingSidebar onOpenSidebar={handleOpenSidebar} userEmail={user.email} />
+      {/* Floating Sidebar - hidden on location detail pages */}
+      {!isLocationDetailPage && (
+        <FloatingSidebar onOpenSidebar={handleOpenSidebar} userEmail={user.email} />
+      )}
 
       {/* Header - HIDDEN on location detail pages */}
       {!isLocationDetailPage && (
