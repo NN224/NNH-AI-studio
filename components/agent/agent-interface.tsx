@@ -17,14 +17,15 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { EmptyChatState } from "@/app/(dashboard)/dashboard/agent/components/empty-chat-state";
-import { ChatLoading } from "@/app/(dashboard)/dashboard/agent/components/chat-loading";
+import { EmptyChatState } from "@/components/agent/empty-chat-state";
+import { ChatLoading } from "@/components/agent/chat-loading";
 import { ApprovalDialog } from "./approval-dialog";
 import { executeReplyToReview, executeCreatePost } from "@/lib/agent/actions";
 
 interface AgentInterfaceProps {
   locationId?: string;
   chatId?: string;
+  activeTab?: string;
   className?: string;
 }
 
@@ -79,6 +80,7 @@ function getMessageText(message: UIMessage): string {
 export function AgentInterface({
   locationId,
   chatId,
+  activeTab,
   className,
 }: AgentInterfaceProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -106,6 +108,7 @@ export function AgentInterface({
     body: {
       locationId,
       chatId,
+      activeTab,
     },
   });
 
@@ -294,8 +297,24 @@ export function AgentInterface({
     toast.info("Action cancelled.");
   };
 
+  // Format active tab name for display
+  const formatTabName = (tab: string) => {
+    return tab
+      .split("-")
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(" ");
+  };
+
   return (
     <div className={cn("flex flex-col h-full bg-background", className)}>
+      {/* Context Header - Shows when activeTab is present */}
+      {activeTab && (
+        <div className="shrink-0 px-4 py-2 border-b bg-muted/30 flex items-center gap-2">
+          <span className="text-xs text-muted-foreground">Context:</span>
+          <span className="text-xs font-medium text-primary">{formatTabName(activeTab)}</span>
+        </div>
+      )}
+
       {/* Messages Area */}
       <div
         className="flex-1 overflow-y-auto p-4 space-y-4"

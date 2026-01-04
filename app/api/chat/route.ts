@@ -82,6 +82,7 @@ interface ChatRequestBody {
   messages: IncomingMessage[];
   locationId?: string;
   chatId?: string;
+  activeTab?: string;
   pageContext?: PageContext;
 }
 
@@ -523,7 +524,7 @@ export async function POST(req: Request) {
     if (rateLimitResponse) return rateLimitResponse;
 
     const body: ChatRequestBody = await req.json();
-    const { messages: incomingMessages, locationId, chatId, pageContext } = body;
+    const { messages: incomingMessages, locationId, chatId, activeTab, pageContext } = body;
 
     const firstUserMessage = incomingMessages.find((m) => m.role === "user");
     const firstMessageContent = firstUserMessage ? extractTextContent(firstUserMessage) : undefined;
@@ -578,6 +579,21 @@ export async function POST(req: Request) {
     }) + pageContextPrompt;
 
     // ========================================
+    // TAB-SPECIFIC CONTEXT PROMPTS
+    // ========================================
+    const TAB_CONTEXT_PROMPTS: Record<string, string> = {
+      reviews: "You are currently assisting the user in the 'Reviews' tab. Focus on reputation management, sentiment analysis, and drafting empathetic replies to customers.",
+      posts: "You are currently in the 'Posts' tab. Focus on content creation, social media strategy, scheduling, and generating engaging captions.",
+      hours: "You are in the 'Hours' tab. Help the user optimize their business hours for peak times and manage special holiday hours.",
+      "brand-dna": "You are in the 'Brand DNA' tab. Help the user refine their brand voice, tone, and identity attributes.",
+      overview: "You are in the 'Overview' tab. Analyze high-level metrics and provide strategic business insights.",
+      media: "You are in the 'Media' tab. Advise on photo quality, visual consistency, and logo optimization.",
+      profile: "You are in the 'Profile' tab. Help the user optimize their business profile information, description, and categories.",
+      attributes: "You are in the 'Attributes' tab. Help the user manage business attributes and amenities.",
+      settings: "You are in the 'Settings' tab. Help the user configure location settings and preferences.",
+    };
+
+    // ========================================
     // SELF-LEARNING: Fetch and inject learned patterns
     // ========================================
     let learnedPatternsContext: string | undefined;
@@ -597,6 +613,11 @@ export async function POST(req: Request) {
       } catch {
         // Silent fail - learned patterns are not critical
       }
+    }
+
+    // Inject tab-specific context if activeTab is provided
+    if (activeTab && TAB_CONTEXT_PROMPTS[activeTab]) {
+      systemPrompt += `\n\nCURRENT CONTEXT: ${TAB_CONTEXT_PROMPTS[activeTab]}`;
     }
 
     const historyMessages = chatId ? await loadChatHistory(chat.id) : [];

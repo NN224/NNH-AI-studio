@@ -1,190 +1,80 @@
-# AI Co-Pilot Sidebar - Context-Aware Agent
+# AI Agent - Context-Aware Assistant
 
 ## Overview
 
-The AI Co-Pilot Sidebar is a persistent, context-aware AI assistant that adapts to the current page the user is viewing. It provides intelligent suggestions and assistance based on the page context (Reviews, Rankings, Locations, Posts, etc.).
+The AI Agent is a context-aware AI assistant integrated into the application. It adapts to the current page context and provides intelligent assistance based on the tab the user is viewing.
 
 ## Architecture
 
 ### Components
 
-1. **`ai-sidebar.tsx`** - Main sidebar component with chat interface
-2. **`ai-sidebar-toggle.tsx`** - Floating action button to toggle the sidebar
-3. **`context-provider.tsx`** - Helper component to set page context
-4. **`lib/store/agent-store.ts`** - Zustand store for global state management
+1. **`agent-interface.tsx`** - Main chat interface component with streaming support
+2. **`approval-dialog.tsx`** - Dialog for approving AI-suggested actions
+3. **`chat-loading.tsx`** - Loading indicator for AI responses
+4. **`empty-chat-state.tsx`** - Empty state with quick actions and stats
+5. **`context-provider.tsx`** - Helper component to set page context
+6. **`tool-ui/`** - UI components for tool invocations
 
 ### Backend
 
-- **`app/api/chat/route.ts`** - Updated to handle `pageContext` and provide context-aware prompts
+- **`app/api/chat/route.ts`** - Handles chat requests with tab-specific context injection
 
 ## Usage
 
-### 1. Basic Integration (Already Done)
+### Integration in Location Detail Layout
 
-The sidebar is already integrated into the dashboard layout (`app/(dashboard)/layout-client.tsx`):
+The AI Agent is integrated as a collapsible right sidebar in the location detail layout (`app/(dashboard)/dashboard/locations/[id]/layout.tsx`):
 
 ```tsx
-import { AiSidebar } from "@/components/agent/ai-sidebar";
-import { AiSidebarToggle } from "@/components/agent/ai-sidebar-toggle";
+import { AgentInterface } from "@/components/agent/agent-interface";
 
 // In your layout
-<AiSidebar />
-<AiSidebarToggle />
+{isAgentOpen && (
+  <aside className="w-[400px] border-l bg-background">
+    <AgentInterface locationId={locationId} activeTab={activeTab} />
+  </aside>
+)}
 ```
 
-### 2. Setting Page Context
+### Props
 
-Use the `ContextProvider` component in your page to set the context:
+| Prop | Type | Description |
+|------|------|-------------|
+| `locationId` | `string?` | The current location ID for context |
+| `chatId` | `string?` | Existing chat ID to resume |
+| `activeTab` | `string?` | Current tab name for context injection |
+| `className` | `string?` | Additional CSS classes |
 
-#### Example: Reviews Page
+## Tab-Specific Context
+
+The AI adapts its behavior based on the `activeTab`:
+
+| Tab | AI Focus |
+|-----|----------|
+| `reviews` | Reputation management, sentiment analysis, drafting replies |
+| `posts` | Content creation, social media strategy, captions |
+| `hours` | Business hours optimization, holiday hours |
+| `brand-dna` | Brand voice, tone, identity attributes |
+| `overview` | High-level metrics, strategic insights |
+| `media` | Photo quality, visual consistency |
+| `profile` | Business profile optimization |
+| `attributes` | Business attributes management |
+
+## Context Provider (Legacy)
+
+For pages that need additional context data:
 
 ```tsx
-"use client";
-
 import { ContextProvider } from "@/components/agent/context-provider";
 
-export default function ReviewsPage({ reviews }) {
-  return (
-    <ContextProvider
-      context={{
-        pageType: "reviews",
-        data: {
-          reviews: reviews.map(r => ({
-            id: r.id,
-            reviewerName: r.reviewerName,
-            starRating: r.starRating,
-            comment: r.comment,
-            isReplied: r.isReplied,
-            reviewDate: r.reviewDate,
-          })),
-        },
-        suggestedActions: [
-          "Reply to negative reviews",
-          "Analyze sentiment trends",
-          "Draft professional responses",
-        ],
-      }}
-    >
-      {/* Your page content */}
-      <ReviewsList reviews={reviews} />
-    </ContextProvider>
-  );
-}
-```
-
-#### Example: Rankings Page
-
-```tsx
 <ContextProvider
   context={{
-    pageType: "rankings",
-    data: {
-      keywords: keywords.map(k => ({
-        keyword: k.keyword,
-        currentRank: k.currentRank,
-        previousRank: k.previousRank,
-        trend: k.trend,
-      })),
-      locationName: location.name,
-    },
-    suggestedActions: [
-      "Analyze keyword performance",
-      "Suggest optimization strategies",
-      "Recommend new keywords",
-    ],
+    pageType: "reviews",
+    data: { reviews },
+    suggestedActions: ["Reply to reviews"],
   }}
 >
-  <RankingsTable keywords={keywords} />
+  {children}
 </ContextProvider>
 ```
-
-### 3. Programmatically Opening the Sidebar
-
-```tsx
-import { useAgentStore } from "@/lib/store/agent-store";
-
-function MyComponent() {
-  const { open, setContext } = useAgentStore();
-
-  const handleOpenAI = () => {
-    // Optionally update context before opening
-    setContext({
-      pageType: "reviews",
-      data: { /* ... */ },
-      suggestedActions: ["..."],
-    });
-    
-    // Open the sidebar
-    open();
-  };
-
-  return <button onClick={handleOpenAI}>Ask AI</button>;
-}
-```
-
-## Page Types
-
-The AI adapts its behavior based on the `pageType`:
-
-| Page Type | AI Role | Focus Areas |
-|-----------|---------|-------------|
-| `reviews` | Customer Success Manager | Review replies, sentiment analysis, customer feedback |
-| `rankings` | SEO Specialist | Keyword performance, optimization strategies, SEO improvements |
-| `locations` | Business Profile Expert | Profile optimization, category selection, multi-location management |
-| `posts` | Content Marketing Specialist | Post creation, engagement, content ideas |
-| `general` | Business Manager | Overview, platform guidance, strategic advice |
-
-## Context Data Types
-
-```typescript
-// Reviews Context
-interface ReviewsContextData {
-  reviews: Array<{
-    id: string;
-    reviewerName: string;
-    starRating: number;
-    comment: string | null;
-    isReplied: boolean;
-    reviewDate: Date;
-  }>;
-  filters?: {
-    starRating?: number;
-    isReplied?: boolean;
-  };
-}
-
-// Rankings Context
-interface RankingsContextData {
-  keywords: Array<{
-    keyword: string;
-    currentRank: number | null;
-    previousRank: number | null;
-    trend: "up" | "down" | "stable" | "new";
-  }>;
-  locationName?: string;
-}
-
-// See lib/store/agent-store.ts for all types
-```
-
-## Design System
-
-- **Background**: `#0B0B0F` (Darker than black)
-- **Primary Orange**: `#FF8C00`
-- **Secondary Orange**: `#FF6B00`
-- **Card Background**: `#1A1A1F`
-- **Border**: `#FF8C00/20` (20% opacity)
-
-## Next Steps
-
-To integrate the AI Co-Pilot into your pages:
-
-1. Import `ContextProvider` from `@/components/agent/context-provider`
-2. Wrap your page content with `ContextProvider`
-3. Pass the appropriate `pageType`, `data`, and `suggestedActions`
-4. The AI will automatically adapt to your page context!
-
-## Example Implementation
-
-See `app/(dashboard)/dashboard/reviews/page.tsx` for a complete example (to be implemented).
 

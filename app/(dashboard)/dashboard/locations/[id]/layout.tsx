@@ -19,8 +19,12 @@ import {
   Sparkles,
   Tags,
   Newspaper,
+  Bot,
+  X,
 } from "lucide-react";
 import { GlobalSyncButton } from "@/components/layout/global-sync-button";
+import { AgentInterface } from "@/components/agent/agent-interface";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 // ============================================================================
@@ -135,7 +139,13 @@ function getActiveTab(pathname: string, locationId: string): string {
 // Location Header Component
 // ============================================================================
 
-function LocationHeader({ location }: { location: LocationBasicInfo | null }) {
+interface LocationHeaderProps {
+  location: LocationBasicInfo | null;
+  onToggleAgent: () => void;
+  isAgentOpen: boolean;
+}
+
+function LocationHeader({ location, onToggleAgent, isAgentOpen }: LocationHeaderProps) {
   const router = useRouter();
 
   if (!location) {
@@ -216,9 +226,22 @@ function LocationHeader({ location }: { location: LocationBasicInfo | null }) {
         </div>
       </div>
 
-      {/* Sync Button */}
-      <div className="ml-auto">
+      {/* Action Buttons */}
+      <div className="ml-auto flex items-center gap-2">
         <GlobalSyncButton />
+        <Button
+          variant={isAgentOpen ? "default" : "outline"}
+          size="sm"
+          onClick={onToggleAgent}
+          className="gap-2"
+        >
+          {isAgentOpen ? (
+            <X className="h-4 w-4" />
+          ) : (
+            <Bot className="h-4 w-4" />
+          )}
+          <span className="hidden sm:inline">AI Agent</span>
+        </Button>
       </div>
     </div>
   );
@@ -277,6 +300,7 @@ export default function LocationDetailLayout({
 
   const [location, setLocation] = useState<LocationBasicInfo | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isAgentOpen, setIsAgentOpen] = useState(false);
 
   const tabs = getTabsForLocation(locationId);
   const activeTab = getActiveTab(pathname, locationId);
@@ -304,7 +328,11 @@ export default function LocationDetailLayout({
       <div className="shrink-0 sticky top-0 z-30 bg-background/95 backdrop-blur-sm">
         {/* Location Header Row */}
         <div className="relative px-4 sm:px-6 py-3">
-          <LocationHeader location={location} />
+          <LocationHeader
+            location={location}
+            onToggleAgent={() => setIsAgentOpen((prev) => !prev)}
+            isAgentOpen={isAgentOpen}
+          />
           {/* Full-width bottom border */}
           <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-screen h-px bg-primary/70" />
         </div>
@@ -317,14 +345,24 @@ export default function LocationDetailLayout({
         </div>
       </div>
 
-      {/* Main Content Area */}
-      <div className="flex-1 overflow-auto">
-        {isLoading ? (
-          <div className="flex items-center justify-center h-64">
-            <Loader2 className="h-6 w-6 animate-spin text-zinc-500" />
-          </div>
-        ) : (
-          children
+      {/* Main Content Area with Agent Sidebar */}
+      <div className="flex flex-1 overflow-hidden">
+        {/* Page Content */}
+        <div className="flex-1 overflow-auto">
+          {isLoading ? (
+            <div className="flex items-center justify-center h-64">
+              <Loader2 className="h-6 w-6 animate-spin text-zinc-500" />
+            </div>
+          ) : (
+            children
+          )}
+        </div>
+
+        {/* AI Agent Sidebar */}
+        {isAgentOpen && (
+          <aside className="w-[400px] border-l bg-background border-border flex flex-col transition-all duration-300">
+            <AgentInterface locationId={locationId} activeTab={activeTab} />
+          </aside>
         )}
       </div>
     </div>
