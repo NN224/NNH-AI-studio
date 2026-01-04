@@ -26,7 +26,7 @@ import {
   Map,
 } from "lucide-react";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
+import { cn, sanitizeUrl } from "@/lib/utils";
 import { updateLocation } from "@/app/actions/locations";
 import { useServerAction } from "@/hooks/use-server-action";
 import { MediaUploader } from "@/components/locations/media-uploader";
@@ -153,16 +153,6 @@ function getServiceAreaDescription(serviceArea: ServiceAreaBusiness | null): str
 // Main Component
 // ============================================================================
 
-function isValidUrl(url: string | null | undefined): url is string {
-  if (!url) return false;
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
-  } catch {
-    return false;
-  }
-}
-
 export default function ProfilePage() {
   const params = useParams();
   const locationId = params.id as string;
@@ -224,6 +214,9 @@ export default function ProfilePage() {
   const socialCount = Object.values(location.socialProfiles || {}).filter(Boolean).length;
   const formattedAddress = formatAddress(location.address);
   const serviceAreaDesc = getServiceAreaDescription(location.serviceArea);
+  
+  const safeWebsiteUrl = sanitizeUrl(location.websiteUrl);
+  const safeMapsUri = sanitizeUrl(location.metadata?.mapsUri);
 
   // Prepare context data for AI sidebar
   const contextData: LocationsContextData = {
@@ -392,30 +385,24 @@ export default function ProfilePage() {
                 action={!location.phone ? { label: "Add", onClick: () => setContactSheetOpen(true) } : undefined}
               />
               <InfoRow
-                icon={location.websiteUrl ? CheckCircle2 : AlertCircle}
+                icon={safeWebsiteUrl ? CheckCircle2 : AlertCircle}
                 label="Website"
                 value={
-                  location.websiteUrl ? (
+                  safeWebsiteUrl ? (
                     <a
-                      href={isValidUrl(location.websiteUrl) ? location.websiteUrl : '#'}
+                      href={safeWebsiteUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-primary hover:underline"
-                      onClick={(e) => {
-                        if (!isValidUrl(location.websiteUrl)) {
-                          e.preventDefault();
-                          console.warn('Blocked potentially unsafe URL:', location.websiteUrl);
-                        }
-                      }}
                     >
-                      {location.websiteUrl ? location.websiteUrl.replace(/^https?:\/\//, "").split("/")[0] : 'Invalid URL'}
+                      {location.websiteUrl.replace(/^https?:\/\//, "").split("/")[0]}
                     </a>
                   ) : (
                     "Not configured"
                   )
                 }
-                status={location.websiteUrl ? "complete" : "missing"}
-                action={!location.websiteUrl ? { label: "Add", onClick: () => setContactSheetOpen(true) } : undefined}
+                status={safeWebsiteUrl ? "complete" : "missing"}
+                action={!safeWebsiteUrl ? { label: "Add", onClick: () => setContactSheetOpen(true) } : undefined}
               />
             </div>
           </Card>
@@ -480,22 +467,16 @@ export default function ProfilePage() {
               )}
 
               {/* Google Maps Link */}
-              {location.metadata?.mapsUri && (
+              {safeMapsUri && (
                 <InfoRow
                   icon={Map}
                   label="Google Maps"
                   value={
                     <a
-                      href={isValidUrl(location.metadata?.mapsUri) ? location.metadata.mapsUri! : '#'}
+                      href={safeMapsUri}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-primary hover:underline flex items-center gap-1"
-                      onClick={(e) => {
-                        if (!isValidUrl(location.metadata?.mapsUri)) {
-                          e.preventDefault();
-                          console.warn('Blocked potentially unsafe URL:', location.metadata?.mapsUri);
-                        }
-                      }}
                     >
                       View on Google Maps
                       <ExternalLink className="h-3 w-3" />
@@ -536,19 +517,13 @@ export default function ProfilePage() {
           </Card>
 
           {/* Map Preview */}
-          {location.metadata?.mapsUri && (
+          {safeMapsUri && (
             <div className="mt-4">
               <a
-                href={isValidUrl(location.metadata?.mapsUri) ? location.metadata.mapsUri! : '#'}
+                href={safeMapsUri}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="block relative h-48 rounded-xl overflow-hidden border border-white/10 bg-zinc-900 group"
-                onClick={(e) => {
-                  if (!isValidUrl(location.metadata?.mapsUri)) {
-                    e.preventDefault();
-                    console.warn('Blocked potentially unsafe URL:', location.metadata?.mapsUri);
-                  }
-                }}
               >
                 {/* Placeholder with gradient */}
                 <div className="absolute inset-0 bg-gradient-to-br from-zinc-800 to-zinc-900 flex items-center justify-center">
@@ -726,7 +701,8 @@ export default function ProfilePage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 -m-4 p-4">
               {socialPlatforms.map(({ key, name, Icon, color }) => {
                 const url = (location.socialProfiles as Record<string, string | null> | null)?.[key];
-                const hasProfile = !!url;
+                const safeUrl = sanitizeUrl(url);
+                const hasProfile = !!safeUrl;
 
                 return (
                   <div
@@ -745,24 +721,18 @@ export default function ProfilePage() {
                       <p className={cn("text-sm font-medium", hasProfile ? "text-white" : "text-zinc-500")}>
                         {name}
                       </p>
-                      {hasProfile && (
+                      {hasProfile && url && (
                         <p className="text-xs text-zinc-500 truncate">
-                          {url?.replace(/^https?:\/\/(www\.)?/, "")}
+                          {url.replace(/^https?:\/\/(www\.)?/, "")}
                         </p>
                       )}
                     </div>
                     {hasProfile ? (
                       <a
-                        href={isValidUrl(url) ? url : '#'}
+                        href={safeUrl!}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
-                        onClick={(e) => {
-                          if (!isValidUrl(url)) {
-                            e.preventDefault();
-                            console.warn('Blocked potentially unsafe URL:', url);
-                          }
-                        }}
                       >
                         <ExternalLink className="h-3.5 w-3.5" />
                       </a>

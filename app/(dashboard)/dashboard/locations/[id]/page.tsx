@@ -20,7 +20,7 @@ import {
   Sparkles,
   ExternalLink,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, sanitizeUrl } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { calculateProfileStrength, getTopRecommendation } from "@/lib/seo/profile-score";
@@ -216,17 +216,6 @@ function QuickActionCard({
 // ============================================================================
 // Main Component
 // ============================================================================
-
-function isValidUrl(url: string | null | undefined): url is string {
-  if (!url) return false;
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
-  } catch {
-    return false;
-  }
-}
-
 export default function LocationOverviewPage() {
   const params = useParams();
   const router = useRouter();
@@ -260,6 +249,9 @@ export default function LocationOverviewPage() {
   const topRecommendation = getTopRecommendation(profileStrength.missingFields);
   const openStatus = getOpenStatus(location.regularHours);
   const pendingReviews = location.pendingReviewsCount ?? 0;
+  
+  const safeWebsiteUrl = sanitizeUrl(location.websiteUrl);
+  const safeMapsUri = sanitizeUrl(location.metadata?.mapsUri);
 
   return (
     <div className="p-6 space-y-6 max-w-6xl mx-auto">
@@ -421,40 +413,28 @@ export default function LocationOverviewPage() {
                   <span className="text-zinc-400">{location.phone}</span>
                 </div>
               )}
-              {location.websiteUrl && (
+              {safeWebsiteUrl && (
                 <div className="flex items-center gap-3 text-sm">
                   <Globe className="h-4 w-4 text-zinc-500 shrink-0" />
                   <a
-                    href={isValidUrl(location.websiteUrl) ? location.websiteUrl : '#'}
+                    href={safeWebsiteUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-primary hover:underline truncate"
-                    onClick={(e) => {
-                      if (!isValidUrl(location.websiteUrl)) {
-                        e.preventDefault();
-                        console.warn('Blocked potentially unsafe URL:', location.websiteUrl);
-                      }
-                    }}
                   >
-                    {location.websiteUrl ? location.websiteUrl.replace(/^https?:\/\//, "").split("/")[0] : 'Invalid URL'}
+                    {location.websiteUrl.replace(/^https?:\/\//, "").split("/")[0]}
                   </a>
                 </div>
               )}
             </div>
 
             {/* View on Google Maps */}
-            {location.metadata?.mapsUri && (
+            {safeMapsUri && (
               <a
-                href={isValidUrl(location.metadata?.mapsUri) ? location.metadata.mapsUri! : '#'}
+                href={safeMapsUri}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="mt-4 flex items-center justify-center gap-2 w-full py-2.5 text-sm font-medium text-zinc-400 hover:text-white border border-white/10 rounded-lg hover:bg-white/5 transition-colors"
-                onClick={(e) => {
-                  if (!isValidUrl(location.metadata?.mapsUri)) {
-                    e.preventDefault();
-                    console.warn('Blocked potentially unsafe URL:', location.metadata?.mapsUri);
-                  }
-                }}
               >
                 <ExternalLink className="h-4 w-4" />
                 View on Google Maps
