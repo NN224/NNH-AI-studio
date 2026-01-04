@@ -1,0 +1,994 @@
+// components/posts/create-post-modal.tsx
+"use client";
+
+import { useState, useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "sonner";
+import { format } from "date-fns";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+  DropdownMenuLabel,
+} from "@/components/ui/dropdown-menu";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dropzone,
+  DropzoneContent,
+  DropzoneEmptyState,
+} from "@/components/ui/dropzone";
+import { useSupabaseUpload } from "@/hooks/use-supabase-upload";
+import { useAIPostGenerator } from "@/hooks/use-ai-post-generator";
+import { usePostTemplates, DEFAULT_TEMPLATES, type PostTemplate } from "@/hooks/use-post-templates";
+import {
+  createPostSchema,
+  type CreatePostFormData,
+  type PostTopicType,
+  type CTAType,
+  type AITone,
+  defaultPostFormValues,
+  getTopicTypeLabel,
+  getCTALabel,
+  getAIToneLabel,
+  ctaTypes,
+  aiTones,
+} from "@/lib/validations/post";
+import {
+  validateMediaFile,
+  getAcceptedFileTypes,
+  MEDIA_REQUIREMENTS,
+} from "@/lib/validations/media";
+import { cn } from "@/lib/utils";
+import {
+  Plus,
+  Sparkles,
+  Calendar,
+  Tag,
+  Newspaper,
+  Clock,
+  Loader2,
+  ChevronDown,
+  Globe,
+  Eye,
+  Edit3,
+  FolderOpen,
+  Wand2,
+  RefreshCw,
+  AlertTriangle,
+} from "lucide-react";
+
+interface CreatePostModalProps {
+  locationId: string;
+  locationName?: string;
+  locationTimezone?: string;
+  onSuccess?: () => void;
+  trigger?: React.ReactNode;
+}
+
+export function CreatePostModal({
+  locationId,
+  locationName = "Your Business",
+  locationTimezone = "Asia/Dubai",
+  onSuccess,
+  trigger,
+}: CreatePostModalProps) {
+  const [open, setOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [mobileTab, setMobileTab] = useState<"edit" | "preview">("edit");
+  const [aiTone, setAiTone] = useState<AITone>("professional");
+  const [isPreviewExpanded, setIsPreviewExpanded] = useState(false);
+  const [mediaValidationErrors, setMediaValidationErrors] = useState<string[]>([]);
+  const [isValidatingMedia, setIsValidatingMedia] = useState(false);
+
+  // AI Generator
+  const { generate, improve, isGenerating } = useAIPostGenerator();
+
+  // Templates
+  const { templates, createTemplate, incrementUsage } = usePostTemplates(locationId);
+
+  // Form setup with react-hook-form + zod
+  const form = useForm<CreatePostFormData>({
+    resolver: zodResolver(createPostSchema),
+    defaultValues: defaultPostFormValues,
+  });
+
+  const { watch, setValue, handleSubmit, formState: { errors }, reset } = form;
+
+  // Watch form values for live preview
+  const watchedValues = watch();
+  const topicType = watch("topicType");
+  const summary = watch("summary");
+  const ctaType = watch("ctaType");
+  const scheduleMode = watch("scheduleMode");
+
+  // Media upload with Google Business Profile requirements
+  const uploadProps = useSupabaseUpload({
+    bucketName: "post-media",
+    path: `locations/${locationId}/posts`,
+    allowedMimeTypes: [
+      "image/jpeg",
+      "image/png",
+      "video/mp4",
+      "video/quicktime",
+    ],
+    maxFiles: 10,
+    maxFileSize: MEDIA_REQUIREMENTS.video.maxSizeBytes, // 75MB (largest allowed)
+  });
+
+  // Validate media files when they are added
+  useEffect(() => {
+    const validateFiles = async () => {
+      if (uploadProps.files.length === 0) {
+        setMediaValidationErrors([]);
+        return;
+      }
+
+      setIsValidatingMedia(true);
+      const errors: string[] = [];
+
+      for (const file of uploadProps.files) {
+        const result = await validateMediaFile(file);
+        if (!result.valid) {
+          errors.push(
+            ...result.errors.map((e) => `${file.name}: ${e.message}`)
+          );
+        }
+      }
+
+      setMediaValidationErrors(errors);
+      setIsValidatingMedia(false);
+
+      // Show toast for critical errors
+      if (errors.length > 0) {
+        toast.error("Some files don't meet Google requirements", {
+          description: errors[0],
+        });
+      }
+    };
+
+    validateFiles();
+  }, [uploadProps.files]);
+
+  // Reset form when modal closes
+  useEffect(() => {
+    if (!open) {
+      reset(defaultPostFormValues);
+      uploadProps.setFiles([]);
+      setMobileTab("edit");
+      setIsPreviewExpanded(false);
+      setMediaValidationErrors([]);
+    }
+    // Only run when `open` changes - reset/setFiles are stable setState functions
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  // Handle AI content generation
+  const handleAIGenerate = async () => {
+    try {
+      const content = await generate({
+        locationId,
+        topicType,
+        tone: aiTone,
+        eventTitle: watch("eventTitle"),
+        offerDetails: watch("offer.couponCode"),
+      });
+      setValue("summary", content);
+      toast.success("Content generated!");
+    } catch {
+      toast.error("Failed to generate content");
+    }
+  };
+
+  // Handle AI improve
+  const handleAIImprove = async () => {
+    if (!summary) {
+      toast.error("Write some content first");
+      return;
+    }
+    try {
+      const improved = await improve({
+        locationId,
+        content: summary,
+        tone: aiTone,
+      });
+      setValue("summary", improved);
+      toast.success("Content improved!");
+    } catch {
+      toast.error("Failed to improve content");
+    }
+  };
+
+  // Handle template load
+  const handleLoadTemplate = (template: PostTemplate) => {
+    setValue("topicType", template.topicType);
+    if (template.summary) setValue("summary", template.summary);
+    if (template.ctaType) setValue("ctaType", template.ctaType as CTAType);
+    if (template.ctaUrl) setValue("ctaUrl", template.ctaUrl);
+    if (template.eventTitle) setValue("eventTitle", template.eventTitle);
+    if (template.offerCouponCode) setValue("offer.couponCode", template.offerCouponCode);
+    if (template.offerTerms) setValue("offer.termsConditions", template.offerTerms);
+    if (template.offerRedeemUrl) setValue("offer.redeemOnlineUrl", template.offerRedeemUrl);
+    if (template.aiTone) setAiTone(template.aiTone);
+    
+    // Increment usage for non-default templates
+    if (!template.id.startsWith("default-")) {
+      incrementUsage(template.id);
+    }
+    
+    toast.success(`Template "${template.name}" loaded`);
+  };
+
+  // Handle save as template
+  const handleSaveAsTemplate = async () => {
+    const templateName = watch("templateName");
+    if (!templateName) {
+      toast.error("Enter a template name");
+      return;
+    }
+
+    try {
+      await createTemplate({
+        name: templateName,
+        topicType,
+        summary: summary || undefined,
+        ctaType: ctaType !== "NONE" ? ctaType : undefined,
+        ctaUrl: watch("ctaUrl") || undefined,
+        eventTitle: watch("eventTitle") || undefined,
+        offerCouponCode: watch("offer.couponCode") || undefined,
+        offerTerms: watch("offer.termsConditions") || undefined,
+        offerRedeemUrl: watch("offer.redeemOnlineUrl") || undefined,
+        aiTone,
+      });
+      setValue("saveAsTemplate", false);
+      setValue("templateName", "");
+    } catch {
+      toast.error("Failed to save template");
+    }
+  };
+
+  // Handle form submission
+  const onSubmit = async (data: CreatePostFormData) => {
+    setIsSubmitting(true);
+
+    try {
+      // Upload media if any
+      let mediaUrls: string[] = [];
+      if (uploadProps.files.length > 0) {
+        const uploadedFiles = await uploadProps.onUpload();
+        mediaUrls = uploadedFiles.map(
+          (name) =>
+            `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/post-media/locations/${locationId}/posts/${name}`
+        );
+      }
+
+      // Build scheduled datetime with location timezone
+      let scheduledAt: string | undefined;
+      if (data.scheduleMode === "scheduled" && data.scheduledAt) {
+        scheduledAt = data.scheduledAt;
+      }
+
+      // Prepare API payload
+      const payload = {
+        topicType: data.topicType,
+        summary: data.summary,
+        callToAction:
+          data.ctaType && data.ctaType !== "NONE"
+            ? { actionType: data.ctaType, url: data.ctaUrl }
+            : undefined,
+        event:
+          data.topicType === "EVENT"
+            ? {
+                title: data.eventTitle,
+                schedule: data.eventSchedule,
+              }
+            : undefined,
+        offer:
+          data.topicType === "OFFER"
+            ? {
+                couponCode: data.offer?.couponCode,
+                redeemOnlineUrl: data.offer?.redeemOnlineUrl,
+                termsConditions: data.offer?.termsConditions,
+              }
+            : undefined,
+        scheduledAt,
+        mediaUrls,
+      };
+
+      const response = await fetch(`/api/locations/${locationId}/posts`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || "Failed to create post");
+      }
+
+      // Save as template if requested
+      if (data.saveAsTemplate && data.templateName) {
+        await handleSaveAsTemplate();
+      }
+
+      toast.success(
+        scheduledAt ? "Post scheduled successfully" : "Post published successfully"
+      );
+      setOpen(false);
+      onSuccess?.();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to create post");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        {trigger || (
+          <Button className="gap-2">
+            <Plus className="h-4 w-4" />
+            Create Post
+          </Button>
+        )}
+      </DialogTrigger>
+
+      <DialogContent className="sm:max-w-5xl w-[95vw] h-[85vh] p-0 overflow-hidden flex flex-col bg-zinc-900 border-zinc-800">
+        {/* Header */}
+        <DialogHeader className="px-6 py-4 border-b border-zinc-800 shrink-0">
+          <DialogTitle>Create New Post</DialogTitle>
+          <DialogDescription>
+            Share an update with your customers on Google Business Profile
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit(onSubmit)} className="flex-1 flex flex-col overflow-hidden">
+          {/* Mobile Tabs */}
+          <div className="md:hidden border-b border-zinc-800 shrink-0">
+            <Tabs value={mobileTab} onValueChange={(v) => setMobileTab(v as "edit" | "preview")}>
+              <TabsList className="w-full rounded-none bg-transparent">
+                <TabsTrigger value="edit" className="flex-1 gap-2">
+                  <Edit3 className="w-4 h-4" />
+                  Edit
+                </TabsTrigger>
+                <TabsTrigger value="preview" className="flex-1 gap-2">
+                  <Eye className="w-4 h-4" />
+                  Preview
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </div>
+
+          {/* Body: Split Screen with Grid */}
+          <div className="flex-1 grid grid-cols-1 md:grid-cols-12 overflow-hidden">
+            {/* Left Side: Editor (7 Columns ~ 58%) */}
+            <div
+              className={cn(
+                "md:col-span-7 p-5 pr-4 overflow-y-auto border-r border-zinc-800 space-y-4 scrollbar-thin",
+                mobileTab === "preview" && "hidden md:block"
+              )}
+            >
+              {/* Post Type Selection - Compact Horizontal */}
+              <div>
+                <Label className="mb-2 block text-xs text-zinc-400">Post Type</Label>
+                <div className="flex gap-2">
+                  {(["STANDARD", "EVENT", "OFFER"] as PostTopicType[]).map((type) => (
+                    <button
+                      key={type}
+                      type="button"
+                      onClick={() => setValue("topicType", type)}
+                      className={cn(
+                        "flex items-center gap-2 px-4 py-2 rounded-lg border transition-all text-sm",
+                        topicType === type
+                          ? "border-primary bg-primary/10 text-white"
+                          : "border-zinc-700 bg-zinc-800/50 text-zinc-400 hover:border-zinc-600 hover:text-zinc-300"
+                      )}
+                    >
+                      {type === "STANDARD" && <Newspaper className="w-4 h-4" />}
+                      {type === "EVENT" && <Calendar className="w-4 h-4" />}
+                      {type === "OFFER" && <Tag className="w-4 h-4" />}
+                      <span className="font-medium">{getTopicTypeLabel(type)}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Media Upload - Compact */}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <Label className="text-xs text-zinc-400">Photos/Videos (Optional)</Label>
+                  {isValidatingMedia && (
+                    <span className="flex items-center gap-1 text-xs text-zinc-500">
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      Validating...
+                    </span>
+                  )}
+                </div>
+                <Dropzone
+                  {...uploadProps}
+                  accept={getAcceptedFileTypes()}
+                  className={cn(
+                    "border-dashed transition-colors",
+                    mediaValidationErrors.length > 0
+                      ? "border-red-500/50 bg-red-500/5"
+                      : "border-zinc-700/50 bg-zinc-800/20 hover:border-zinc-600 hover:bg-zinc-800/40"
+                  )}
+                >
+                  <DropzoneEmptyState />
+                  <DropzoneContent />
+                </Dropzone>
+
+                {/* Media Requirements Info */}
+                <div className="mt-2 text-[10px] text-zinc-500 space-y-0.5">
+                  <p>Photos: JPG, PNG (10KB - 5MB)</p>
+                  <p>Videos: MP4, MOV (max 30s, 720p+, 75MB)</p>
+                </div>
+
+                {/* Validation Errors */}
+                {mediaValidationErrors.length > 0 && (
+                  <div className="mt-2 p-2 bg-red-500/10 border border-red-500/20 rounded-lg">
+                    <div className="flex items-start gap-2">
+                      <AlertTriangle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
+                      <div className="space-y-1">
+                        {mediaValidationErrors.map((error, i) => (
+                          <p key={i} className="text-xs text-red-400">{error}</p>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Post Content with AI */}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <Label className="text-xs text-zinc-400">Post Content</Label>
+                  <div className="flex items-center gap-2">
+                    {/* AI Tone Selector */}
+                    <Select value={aiTone} onValueChange={(v) => setAiTone(v as AITone)}>
+                      <SelectTrigger className="w-[130px] h-8 text-xs bg-zinc-800/50">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {aiTones.map((tone) => (
+                          <SelectItem key={tone} value={tone}>
+                            {getAIToneLabel(tone)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+
+                    {/* AI Actions Dropdown */}
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="gap-1.5 text-primary"
+                          disabled={isGenerating}
+                        >
+                          {isGenerating ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <Sparkles className="w-3.5 h-3.5" />
+                          )}
+                          AI
+                          <ChevronDown className="w-3 h-3" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={handleAIGenerate}>
+                          <Wand2 className="w-4 h-4 mr-2" />
+                          Generate from DNA
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={handleAIImprove} disabled={!summary}>
+                          <RefreshCw className="w-4 h-4 mr-2" />
+                          Improve my text
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                </div>
+                <Textarea
+                  {...form.register("summary")}
+                  rows={4}
+                  placeholder="Write something engaging for your customers..."
+                  className="bg-zinc-800/50 border-white/10 resize-none"
+                />
+                <div className="flex justify-between mt-2">
+                  <p className="text-xs text-zinc-500">
+                    {summary?.length || 0} / 1,500 characters
+                  </p>
+                  {errors.summary && (
+                    <p className="text-xs text-red-400">{errors.summary.message}</p>
+                  )}
+                </div>
+              </div>
+
+              {/* Event Fields */}
+              {topicType === "EVENT" && (
+                <div className="space-y-4 p-4 bg-purple-500/5 border border-purple-500/20 rounded-xl">
+                  <h4 className="font-medium text-purple-400 flex items-center gap-2">
+                    <Calendar className="w-4 h-4" />
+                    Event Details
+                  </h4>
+                  <div>
+                    <Label className="mb-2 block">Event Title</Label>
+                    <Input
+                      {...form.register("eventTitle")}
+                      placeholder="e.g., Grand Opening Celebration"
+                      className="bg-zinc-800/50 border-white/10"
+                    />
+                    {errors.eventTitle && (
+                      <p className="text-xs text-red-400 mt-1">{errors.eventTitle.message}</p>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label className="mb-2 block">Start Date</Label>
+                      <Input
+                        type="date"
+                        {...form.register("eventSchedule.startDate")}
+                        className="bg-zinc-800/50 border-white/10"
+                      />
+                    </div>
+                    <div>
+                      <Label className="mb-2 block">Start Time (Optional)</Label>
+                      <Input
+                        type="time"
+                        {...form.register("eventSchedule.startTime")}
+                        className="bg-zinc-800/50 border-white/10"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label className="mb-2 block">End Date (Optional)</Label>
+                      <Input
+                        type="date"
+                        {...form.register("eventSchedule.endDate")}
+                        className="bg-zinc-800/50 border-white/10"
+                      />
+                    </div>
+                    <div>
+                      <Label className="mb-2 block">End Time (Optional)</Label>
+                      <Input
+                        type="time"
+                        {...form.register("eventSchedule.endTime")}
+                        className="bg-zinc-800/50 border-white/10"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Offer Fields */}
+              {topicType === "OFFER" && (
+                <div className="space-y-4 p-4 bg-green-500/5 border border-green-500/20 rounded-xl">
+                  <h4 className="font-medium text-green-400 flex items-center gap-2">
+                    <Tag className="w-4 h-4" />
+                    Offer Details
+                  </h4>
+                  <div>
+                    <Label className="mb-2 block">Coupon Code (Optional)</Label>
+                    <Input
+                      {...form.register("offer.couponCode")}
+                      placeholder="e.g., SAVE20"
+                      className="bg-zinc-800/50 border-white/10"
+                    />
+                  </div>
+                  <div>
+                    <Label className="mb-2 block">Redemption URL (Optional)</Label>
+                    <Input
+                      {...form.register("offer.redeemOnlineUrl")}
+                      placeholder="https://..."
+                      className="bg-zinc-800/50 border-white/10"
+                    />
+                  </div>
+                  <div>
+                    <Label className="mb-2 block">Terms & Conditions (Optional)</Label>
+                    <Textarea
+                      {...form.register("offer.termsConditions")}
+                      rows={2}
+                      placeholder="Any restrictions or terms..."
+                      className="bg-zinc-800/50 border-white/10 resize-none"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Call to Action */}
+              <div>
+                <Label className="mb-3 block">Call to Action (Optional)</Label>
+                <div className="flex gap-3">
+                  <Select
+                    value={ctaType}
+                    onValueChange={(v) => setValue("ctaType", v as CTAType)}
+                  >
+                    <SelectTrigger className="flex-1 bg-zinc-800/50 border-white/10">
+                      <SelectValue placeholder="No button" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ctaTypes.map((type) => (
+                        <SelectItem key={type} value={type}>
+                          {getCTALabel(type)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {ctaType && ctaType !== "NONE" && ctaType !== "CALL" && (
+                    <Input
+                      {...form.register("ctaUrl")}
+                      placeholder="https://..."
+                      className="flex-1 bg-zinc-800/50 border-white/10"
+                    />
+                  )}
+                </div>
+                {errors.ctaUrl && (
+                  <p className="text-xs text-red-400 mt-1">{errors.ctaUrl.message}</p>
+                )}
+              </div>
+
+              {/* Templates */}
+              <div>
+                <Label className="mb-3 block">Templates</Label>
+                <div className="flex gap-2">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button type="button" variant="outline" className="gap-2">
+                        <FolderOpen className="w-4 h-4" />
+                        Load Template
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="w-56">
+                      <DropdownMenuLabel>Default Templates</DropdownMenuLabel>
+                      {DEFAULT_TEMPLATES.map((t) => (
+                        <DropdownMenuItem key={t.id} onClick={() => handleLoadTemplate(t)}>
+                          <span className="mr-2">{t.icon}</span>
+                          {t.name}
+                        </DropdownMenuItem>
+                      ))}
+                      {templates.length > 0 && (
+                        <>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuLabel>Your Templates</DropdownMenuLabel>
+                          {templates.map((t) => (
+                            <DropdownMenuItem key={t.id} onClick={() => handleLoadTemplate(t)}>
+                              <span className="mr-2">{t.icon}</span>
+                              {t.name}
+                            </DropdownMenuItem>
+                          ))}
+                        </>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      id="saveAsTemplate"
+                      checked={watch("saveAsTemplate")}
+                      onCheckedChange={(checked) =>
+                        setValue("saveAsTemplate", checked === true)
+                      }
+                    />
+                    <label
+                      htmlFor="saveAsTemplate"
+                      className="text-sm text-zinc-400 cursor-pointer"
+                    >
+                      Save as template
+                    </label>
+                  </div>
+                </div>
+                {watch("saveAsTemplate") && (
+                  <Input
+                    {...form.register("templateName")}
+                    placeholder="Template name..."
+                    className="mt-3 bg-zinc-800/50 border-white/10"
+                  />
+                )}
+              </div>
+
+              {/* Schedule */}
+              <div className="p-4 bg-zinc-800/30 rounded-xl border border-white/5">
+                <div className="flex items-center gap-4 mb-3">
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="radio"
+                      id="publishNow"
+                      checked={scheduleMode === "now"}
+                      onChange={() => setValue("scheduleMode", "now")}
+                      className="w-4 h-4"
+                    />
+                    <label htmlFor="publishNow" className="text-sm cursor-pointer">
+                      Publish Now
+                    </label>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="radio"
+                      id="scheduleFor"
+                      checked={scheduleMode === "scheduled"}
+                      onChange={() => setValue("scheduleMode", "scheduled")}
+                      className="w-4 h-4"
+                    />
+                    <label htmlFor="scheduleFor" className="text-sm cursor-pointer">
+                      Schedule for later
+                    </label>
+                  </div>
+                </div>
+
+                {scheduleMode === "scheduled" && (
+                  <div className="space-y-3">
+                    <Input
+                      type="datetime-local"
+                      {...form.register("scheduledAt")}
+                      className="bg-zinc-800/50 border-white/10"
+                    />
+                    <div className="flex items-center gap-2 text-xs text-zinc-500">
+                      <Globe className="w-3.5 h-3.5" />
+                      <span>
+                        Time is based on location timezone: <strong>{locationTimezone}</strong>
+                      </span>
+                    </div>
+                    {errors.scheduledAt && (
+                      <p className="text-xs text-red-400">{errors.scheduledAt.message}</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Right Side: Preview (5 Columns ~ 42%) */}
+            <div
+              className={cn(
+                "md:col-span-5 bg-gradient-to-br from-zinc-950 via-zinc-900 to-zinc-950 p-4 overflow-y-auto flex flex-col items-center justify-center scrollbar-thin",
+                mobileTab === "edit" && "hidden md:flex"
+              )}
+            >
+              {/* Preview Header */}
+              <div className="flex items-center gap-2 mb-3 self-start">
+                <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+                <span className="text-xs font-medium text-zinc-400">Live Preview</span>
+              </div>
+
+              {/* Phone Mockup */}
+              <div className="relative mx-auto w-full max-w-[280px]">
+                {/* Phone Frame */}
+                <div className="relative bg-zinc-800 rounded-[2.5rem] p-2 shadow-2xl ring-1 ring-zinc-700">
+                  {/* Phone Inner Bezel */}
+                  <div className="bg-black rounded-[2rem] overflow-hidden">
+                    {/* Status Bar */}
+                    <div className="bg-white px-6 py-2 flex items-center justify-between">
+                      <span className="text-[10px] font-medium text-gray-900">9:41</span>
+                      <div className="absolute left-1/2 -translate-x-1/2 w-20 h-5 bg-black rounded-full" />
+                      <div className="flex items-center gap-1">
+                        <svg className="w-3 h-3 text-gray-900" fill="currentColor" viewBox="0 0 24 24">
+                          <path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9-4.03-9-9-9zm0 16c-3.86 0-7-3.14-7-7s3.14-7 7-7 7 3.14 7 7-3.14 7-7 7z"/>
+                        </svg>
+                        <svg className="w-3 h-3 text-gray-900" fill="currentColor" viewBox="0 0 24 24">
+                          <path d="M2 17h20v2H2v-2zm1.15-4.05L4 11.47l.85 1.48 1.3-.75-.85-1.48H7v-1.5H5.3l.85-1.47L4.85 7 4 8.47 3.15 7l-1.3.75.85 1.47H1v1.5h1.7l-.85 1.48 1.3.75zm6.7-.75l1.3.75.85-1.48.85 1.48 1.3-.75-.85-1.47H15v-1.5h-1.7l.85-1.47-1.3-.75-.85 1.47-.85-1.47-1.3.75.85 1.47H9v1.5h1.7l-.85 1.47zm7 0l1.3.75.85-1.48.85 1.48 1.3-.75-.85-1.47H22v-1.5h-1.7l.85-1.47-1.3-.75-.85 1.47-.85-1.47-1.3.75.85 1.47H16v1.5h1.7l-.85 1.47z"/>
+                        </svg>
+                        <div className="w-5 h-2.5 bg-gray-900 rounded-sm" />
+                      </div>
+                    </div>
+
+                    {/* Google Business App Header */}
+                    <div className="bg-white px-3 py-2 border-b border-gray-100 flex items-center gap-2">
+                      <svg className="w-5 h-5" viewBox="0 0 24 24">
+                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                      </svg>
+                      <span className="text-sm font-medium text-gray-900">Google Business</span>
+                    </div>
+
+                    {/* Post Content - Scrollable */}
+                    <div className="bg-white h-[380px] overflow-y-auto scrollbar-thin">
+                      {/* Business Header - At Top */}
+                      <div className="p-3 pb-2">
+                        <div className="flex items-start gap-2">
+                          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-sm font-semibold flex-shrink-0">
+                            {locationName.charAt(0).toUpperCase()}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-semibold text-gray-900 truncate">{locationName}</p>
+                            <p className="text-[10px] text-gray-500">
+                              {scheduleMode === "scheduled" && watchedValues.scheduledAt
+                                ? format(new Date(watchedValues.scheduledAt), "MMM d 'at' h:mm a")
+                                : "Just now"}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Media Preview */}
+                      {uploadProps.files.length > 0 ? (
+                        <div className="aspect-[4/3] bg-zinc-100 relative">
+                          {uploadProps.files[0].preview && (
+                            <img
+                              src={uploadProps.files[0].preview}
+                              alt="Preview"
+                              className="w-full h-full object-cover"
+                            />
+                          )}
+                          {uploadProps.files.length > 1 && (
+                            <div className="absolute bottom-2 right-2 bg-black/70 text-white text-[10px] px-1.5 py-0.5 rounded-full">
+                              +{uploadProps.files.length - 1}
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="aspect-[4/3] bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center border-y border-gray-100">
+                          <div className="text-center">
+                            <div className="w-10 h-10 mx-auto mb-1.5 rounded-full bg-gray-200/80 flex items-center justify-center">
+                              <svg className="w-5 h-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                              </svg>
+                            </div>
+                            <p className="text-[10px] text-gray-400">Add media</p>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Post Body */}
+                      <div className="p-3">
+                        {/* Post Type Badge */}
+                        {topicType !== "STANDARD" && (
+                          <div className={cn(
+                            "inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium mb-2",
+                            topicType === "EVENT" && "bg-purple-100 text-purple-700",
+                            topicType === "OFFER" && "bg-green-100 text-green-700"
+                          )}>
+                            {topicType === "EVENT" && <Calendar className="w-2.5 h-2.5" />}
+                            {topicType === "OFFER" && <Tag className="w-2.5 h-2.5" />}
+                            {topicType === "EVENT" ? "Event" : "Offer"}
+                          </div>
+                        )}
+
+                        {/* Event Title */}
+                        {topicType === "EVENT" && watchedValues.eventTitle && (
+                          <h4 className="font-semibold text-gray-900 mb-1 text-sm">
+                            {watchedValues.eventTitle}
+                          </h4>
+                        )}
+
+                        {/* Post Content */}
+                        <div
+                          className="text-xs text-gray-700 leading-relaxed cursor-pointer group"
+                          onClick={() => summary && summary.length > 60 && setIsPreviewExpanded(!isPreviewExpanded)}
+                        >
+                          {summary ? (
+                            <>
+                              <p className={cn(
+                                "whitespace-pre-wrap transition-all",
+                                !isPreviewExpanded && "line-clamp-2"
+                              )}>
+                                {summary}
+                              </p>
+                              {!isPreviewExpanded && summary.length > 60 && (
+                                <span className="text-blue-600 text-[10px] font-medium mt-0.5 inline-block group-hover:underline">
+                                  ... More
+                                </span>
+                              )}
+                              {isPreviewExpanded && summary.length > 60 && (
+                                <span className="text-blue-600 text-[10px] font-medium mt-0.5 inline-block group-hover:underline">
+                                  Show less
+                                </span>
+                              )}
+                            </>
+                          ) : (
+                            <p className="text-gray-400 italic">
+                              Start typing to see preview...
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Event Date */}
+                        {topicType === "EVENT" && watchedValues.eventSchedule?.startDate && (
+                          <div className="mt-2 p-1.5 bg-purple-50 rounded flex items-center gap-1.5 text-[10px] text-purple-700">
+                            <Calendar className="w-3 h-3" />
+                            <span>
+                              {format(new Date(watchedValues.eventSchedule.startDate), "EEE, MMM d")}
+                              {watchedValues.eventSchedule.startTime && ` at ${watchedValues.eventSchedule.startTime}`}
+                            </span>
+                          </div>
+                        )}
+
+                        {/* Offer Badge */}
+                        {topicType === "OFFER" && watchedValues.offer?.couponCode && (
+                          <div className="mt-2 p-1.5 bg-green-50 rounded flex items-center justify-between">
+                            <span className="text-[10px] text-green-700 font-medium">Code</span>
+                            <code className="bg-green-100 px-1.5 py-0.5 rounded text-green-800 font-mono text-[10px]">
+                              {watchedValues.offer.couponCode}
+                            </code>
+                          </div>
+                        )}
+
+                        {/* CTA Button */}
+                        {ctaType && ctaType !== "NONE" && (
+                          <button className="mt-3 w-full py-2 bg-blue-600 text-white text-xs font-medium rounded-lg flex items-center justify-center gap-1">
+                            {getCTALabel(ctaType)}
+                            <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                            </svg>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Phone Home Indicator */}
+                    <div className="bg-white py-2 flex justify-center">
+                      <div className="w-24 h-1 bg-gray-300 rounded-full" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Phone Side Buttons */}
+                <div className="absolute -left-0.5 top-24 w-0.5 h-6 bg-zinc-700 rounded-l" />
+                <div className="absolute -left-0.5 top-36 w-0.5 h-10 bg-zinc-700 rounded-l" />
+                <div className="absolute -left-0.5 top-48 w-0.5 h-10 bg-zinc-700 rounded-l" />
+                <div className="absolute -right-0.5 top-32 w-0.5 h-12 bg-zinc-700 rounded-r" />
+              </div>
+
+              {/* Footer */}
+              <p className="text-[10px] text-zinc-600 mt-3 text-center">
+                Preview on Google Search & Maps
+              </p>
+            </div>
+          </div>
+
+          {/* Footer Actions */}
+          <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-zinc-800 bg-zinc-900/50 shrink-0">
+            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              disabled={isSubmitting || !summary || mediaValidationErrors.length > 0 || isValidatingMedia}
+              className="min-w-[120px]"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  {scheduleMode === "scheduled" ? "Scheduling..." : "Publishing..."}
+                </>
+              ) : scheduleMode === "scheduled" ? (
+                <>
+                  <Clock className="w-4 h-4 mr-2" />
+                  Schedule
+                </>
+              ) : (
+                "Publish Now"
+              )}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

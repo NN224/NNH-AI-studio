@@ -188,6 +188,38 @@ export const syncOrchestrator = inngest.createFunction(
         effectiveScope = "media"; // Mark as handled
       }
 
+      // Posts-only sync - dispatch posts sync for all existing locations
+      if (scopeFilter === "posts") {
+        logger.info(`📝 Executing Posts-Only Fan-out...`);
+
+        // 1. Fetch all locations for these accounts directly from DB
+        const allLocationIds = await step.run("fetch-all-locations-for-posts", async () => {
+             const accountIds = userAccounts.map(a => a.id);
+             if (accountIds.length === 0) return [];
+
+             return await db
+               .select({ id: locations.id, accountId: locations.accountId })
+               .from(locations)
+               .where(inArray(locations.accountId, accountIds));
+        });
+
+        // 2. Dispatch Posts Sync Events directly
+        if (allLocationIds.length > 0) {
+            await step.sendEvent(
+              "fan-out-posts-syncs",
+              allLocationIds.map((loc) => ({
+                name: "resource/posts.sync",
+                data: {
+                  locationId: loc.id,
+                },
+              }))
+            );
+             logger.info(`✅ Dispatched ${allLocationIds.length} posts sync events.`);
+        }
+
+        effectiveScope = "posts"; // Mark as handled
+      }
+
       // Default behavior: sync locations (which triggers review sync)
       if (!effectiveScope || effectiveScope === "locations") {
         await step.sendEvent(

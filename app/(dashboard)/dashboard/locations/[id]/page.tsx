@@ -352,6 +352,8 @@ export default function LocationOverviewPage() {
                 src={location.metadata.coverUrl}
                 alt={location.locationName}
                 fill
+                sizes="100vw"
+                priority
                 className="object-cover"
               />
             ) : (

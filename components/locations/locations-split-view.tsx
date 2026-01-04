@@ -128,6 +128,7 @@ function LocationDetailCard({ location }: { location: LocationData }) {
               src={location.metadata.coverUrl}
               alt={location.locationName}
               fill
+              sizes="(max-width: 768px) 100vw, 50vw"
               className="object-cover"
             />
           ) : (

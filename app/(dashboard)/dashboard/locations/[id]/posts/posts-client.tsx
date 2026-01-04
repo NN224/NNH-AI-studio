@@ -10,38 +10,25 @@ import {
   Clock,
   CheckCircle,
   AlertCircle,
-  Plus,
-  Sparkles,
   Calendar,
-  DollarSign,
   FileText,
   ExternalLink,
   MoreHorizontal,
-  Loader2,
   Filter,
   Trash2,
   Edit,
+  DollarSign,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Dropzone, DropzoneContent, DropzoneEmptyState } from "@/components/dropzone";
-import { useSupabaseUpload } from "@/hooks/use-supabase-upload";
+import { CreatePostModal } from "@/components/posts";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -247,7 +234,7 @@ function StatsCards({
 // Post Card Component
 // ============================================================================
 
-function PostCard({ post, onDelete }: { post: LocalPost; onDelete?: (id: string) => void }) {
+function PostCard({ post, onDelete, priority = false }: { post: LocalPost; onDelete?: (id: string) => void; priority?: boolean }) {
   const typeConfig = POST_TYPE_CONFIG[post.topicType] || POST_TYPE_CONFIG.STANDARD;
   const stateConfig = POST_STATE_CONFIG[post.state] || POST_STATE_CONFIG.LIVE;
   const TypeIcon = typeConfig.icon;
@@ -269,6 +256,8 @@ function PostCard({ post, onDelete }: { post: LocalPost; onDelete?: (id: string)
             src={post.mediaItems![0].googleUrl}
             alt={post.summary.slice(0, 50)}
             fill
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            priority={priority}
             className={cn(
               "object-cover transition-transform duration-300",
               !isExpired && "group-hover:scale-105",
@@ -382,247 +371,6 @@ function PostCard({ post, onDelete }: { post: LocalPost; onDelete?: (id: string)
 }
 
 // ============================================================================
-// Create Post Modal Component
-// ============================================================================
-
-function CreatePostModal({
-  locationId,
-  onSuccess,
-}: {
-  locationId: string;
-  onSuccess?: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const [postType, setPostType] = useState<PostType>("STANDARD");
-  const [summary, setSummary] = useState("");
-  const [ctaType, setCtaType] = useState("");
-  const [ctaUrl, setCtaUrl] = useState("");
-  const [isScheduled, setIsScheduled] = useState(false);
-  const [scheduledAt, setScheduledAt] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  // Dropzone for media upload
-  const uploadProps = useSupabaseUpload({
-    bucketName: "post-media",
-    path: `locations/${locationId}/posts`,
-    allowedMimeTypes: ["image/*"],
-    maxFiles: 10,
-    maxFileSize: 1000 * 1000 * 25, // 25MB
-  });
-
-  const handleSubmit = async () => {
-    if (!summary.trim()) {
-      toast.error("Please enter post content");
-      return;
-    }
-
-    setIsSubmitting(true);
-
-    try {
-      // First upload media if any
-      if (uploadProps.files.length > 0 && uploadProps.successes.length === 0) {
-        await uploadProps.onUpload();
-      }
-
-      // Then create the post
-      const response = await fetch(`/api/locations/${locationId}/posts`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          topicType: postType,
-          summary,
-          callToAction: ctaType ? { actionType: ctaType, url: ctaUrl } : undefined,
-          scheduledAt: isScheduled && scheduledAt ? new Date(scheduledAt).toISOString() : undefined,
-          mediaUrls: uploadProps.successes.map((name) => 
-            `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/post-media/locations/${locationId}/posts/${name}`
-          ),
-        }),
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to create post");
-      }
-
-      toast.success(isScheduled ? "Post scheduled successfully" : "Post published successfully");
-      setOpen(false);
-      resetForm();
-      onSuccess?.();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to create post");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const resetForm = () => {
-    setPostType("STANDARD");
-    setSummary("");
-    setCtaType("");
-    setCtaUrl("");
-    setIsScheduled(false);
-    setScheduledAt("");
-    uploadProps.setFiles([]);
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button className="gap-2">
-          <Plus className="h-4 w-4" />
-          Create Post
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="bg-zinc-900 border-white/10 max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Create New Post</DialogTitle>
-          <DialogDescription>
-            Share an update with your customers on Google
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="space-y-6 py-4">
-          {/* Post Type Selection */}
-          <div>
-            <label className="block text-sm font-medium text-zinc-300 mb-3">Post Type</label>
-            <div className="grid grid-cols-3 gap-3">
-              {(["STANDARD", "OFFER", "EVENT"] as PostType[]).map((type) => {
-                const config = POST_TYPE_CONFIG[type];
-                const Icon = config.icon;
-                return (
-                  <button
-                    key={type}
-                    type="button"
-                    onClick={() => setPostType(type)}
-                    className={cn(
-                      "flex flex-col items-center gap-2 p-4 rounded-xl border transition-all",
-                      postType === type
-                        ? "border-primary bg-primary/10"
-                        : "border-white/10 bg-zinc-800/50 hover:border-white/20"
-                    )}
-                  >
-                    <div className={cn("w-10 h-10 rounded-lg flex items-center justify-center", config.bgColor)}>
-                      <Icon className={cn("w-5 h-5", config.color)} />
-                    </div>
-                    <span className="text-sm font-medium text-white">{config.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Media Upload */}
-          <div>
-            <label className="block text-sm font-medium text-zinc-300 mb-3">Photos</label>
-            <Dropzone
-              {...uploadProps}
-              className="border-primary/30 bg-zinc-800/30 hover:border-primary/50"
-            >
-              <DropzoneEmptyState />
-              <DropzoneContent />
-            </Dropzone>
-          </div>
-
-          {/* Post Content */}
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <label className="text-sm font-medium text-zinc-300">Post Content</label>
-              <Button variant="ghost" size="sm" className="gap-1.5 text-primary">
-                <Sparkles className="w-3.5 h-3.5" />
-                Generate with AI
-              </Button>
-            </div>
-            <textarea
-              rows={4}
-              value={summary}
-              onChange={(e) => setSummary(e.target.value)}
-              placeholder="Write something engaging for your customers..."
-              className="w-full px-4 py-3 bg-zinc-800/50 border border-white/10 rounded-xl text-white placeholder-zinc-500 outline-none focus:border-primary/50 resize-none text-sm"
-            />
-            <p className="text-xs text-zinc-500 mt-2">{summary.length} / 1,500 characters</p>
-          </div>
-
-          {/* Call to Action */}
-          <div>
-            <label className="block text-sm font-medium text-zinc-300 mb-3">
-              Call to Action (Optional)
-            </label>
-            <div className="flex gap-3">
-              <select
-                value={ctaType}
-                onChange={(e) => setCtaType(e.target.value)}
-                className="flex-1 px-4 py-2.5 bg-zinc-800/50 border border-white/10 rounded-xl text-white outline-none focus:border-primary/50 text-sm"
-              >
-                <option value="">No button</option>
-                <option value="BOOK">Book</option>
-                <option value="ORDER">Order Online</option>
-                <option value="SHOP">Shop</option>
-                <option value="LEARN_MORE">Learn More</option>
-                <option value="SIGN_UP">Sign Up</option>
-                <option value="CALL">Call Now</option>
-              </select>
-              {ctaType && ctaType !== "CALL" && (
-                <input
-                  type="url"
-                  value={ctaUrl}
-                  onChange={(e) => setCtaUrl(e.target.value)}
-                  placeholder="https://..."
-                  className="flex-1 px-4 py-2.5 bg-zinc-800/50 border border-white/10 rounded-xl text-white placeholder-zinc-500 outline-none focus:border-primary/50 text-sm"
-                />
-              )}
-            </div>
-          </div>
-
-          {/* Schedule */}
-          <div className="flex items-center gap-4 p-4 bg-zinc-800/30 rounded-xl border border-white/5">
-            <div className="flex items-center gap-3">
-              <input
-                type="checkbox"
-                id="schedulePost"
-                checked={isScheduled}
-                onChange={(e) => setIsScheduled(e.target.checked)}
-                className="w-4 h-4 rounded bg-zinc-700 border-white/20 text-primary focus:ring-primary/50"
-              />
-              <label htmlFor="schedulePost" className="text-sm text-zinc-300">
-                Schedule for later
-              </label>
-            </div>
-            <input
-              type="datetime-local"
-              value={scheduledAt}
-              onChange={(e) => setScheduledAt(e.target.value)}
-              disabled={!isScheduled}
-              className="flex-1 px-4 py-2 bg-zinc-800/50 border border-white/10 rounded-lg text-white text-sm disabled:opacity-50"
-            />
-          </div>
-        </div>
-
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => setOpen(false)}>
-            Cancel
-          </Button>
-          <Button variant="outline" disabled={isSubmitting}>
-            Save Draft
-          </Button>
-          <Button onClick={handleSubmit} disabled={isSubmitting || !summary.trim()}>
-            {isSubmitting ? (
-              <>
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                {isScheduled ? "Scheduling..." : "Publishing..."}
-              </>
-            ) : isScheduled ? (
-              "Schedule"
-            ) : (
-              "Publish Now"
-            )}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-// ============================================================================
 // Empty State Component
 // ============================================================================
 
@@ -716,6 +464,27 @@ export function PostsClient({ location }: PostsClientProps) {
 
   return (
     <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-lg bg-primary/10 text-primary">
+            <Newspaper className="h-5 w-5" />
+          </div>
+          <div>
+            <h2 className="text-lg font-semibold text-white">Google Posts</h2>
+            <p className="text-sm text-zinc-500">
+              Share updates, offers & events with customers
+            </p>
+          </div>
+        </div>
+
+        <CreatePostModal
+          locationId={location.id}
+          locationName={location.locationName}
+          onSuccess={fetchPosts}
+        />
+      </div>
+
       {/* Stats */}
       <StatsCards
         totalPosts={totalPosts}
@@ -767,8 +536,8 @@ export function PostsClient({ location }: PostsClientProps) {
         </div>
       ) : filteredPosts.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredPosts.map((post) => (
-            <PostCard key={post.id} post={post} onDelete={handleDelete} />
+          {filteredPosts.map((post, index) => (
+            <PostCard key={post.id} post={post} onDelete={handleDelete} priority={index < 4} />
           ))}
         </div>
       ) : (

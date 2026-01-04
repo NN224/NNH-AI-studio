@@ -9,6 +9,10 @@ import {
   syncOrchestrator,
   syncLocationDna,
   syncLocationKb,
+  publishPost,
+  handleScheduledPost,
+  deletePost,
+  syncPosts,
 } from "@/lib/inngest/functions";
 
 /**
@@ -75,5 +79,9 @@ export const { GET, POST, PUT } = serve({
     syncLocationMedia, // Leaf-level: Location media sync
     syncLocationDna, // Leaf-level: Business DNA sync
     syncLocationKb, // Leaf-level: Knowledge Base sync
+    publishPost, // Post: Publish to Google
+    handleScheduledPost, // Post: Handle scheduled posts
+    deletePost, // Post: Delete from Google
+    syncPosts, // Post: Sync posts from Google
   ],
 });

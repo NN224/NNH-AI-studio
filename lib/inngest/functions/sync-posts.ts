@@ -1,0 +1,216 @@
+/**
+ * Sync Posts Inngest Function
+ * Fetches existing posts from Google Business Profile and syncs to local database
+ */
+
+import { inngest } from "../client";
+import { db } from "@/lib/db";
+import { posts, locations } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
+import { NonRetriableError } from "inngest";
+import { getValidAccessToken } from "@/lib/google/api-client";
+import { 
+  listPosts,
+  buildParentResourceName,
+  type LocalPost as GoogleLocalPost,
+} from "@/lib/google/posts";
+
+// ============================================================================
+// Sync Posts Function
+// ============================================================================
+
+export const syncPosts = inngest.createFunction(
+  {
+    id: "sync-posts",
+    name: "Sync Posts from Google",
+    retries: 2,
+    concurrency: {
+      limit: 3,
+      key: "event.data.locationId",
+    },
+  },
+  { event: "resource/posts.sync" },
+  async ({ event, step }) => {
+    const { locationId } = event.data;
+
+    // Step 1: Get location and account data
+    const locationData = await step.run("fetch-location", async () => {
+      const location = await db.query.locations.findFirst({
+        where: eq(locations.id, locationId),
+        with: {
+          account: true,
+        },
+      });
+
+      if (!location) {
+        throw new NonRetriableError(`Location not found: ${locationId}`);
+      }
+
+      if (!location.googleLocationId) {
+        throw new NonRetriableError("Location is not synced with Google");
+      }
+
+      return location;
+    });
+
+    // Step 2: Get valid access token
+    const accessToken = await step.run("get-access-token", async () => {
+      const account = locationData.account;
+      
+      if (!account.refreshToken) {
+        throw new NonRetriableError("No refresh token available");
+      }
+
+      // Convert tokenExpiresAt to Date if it's a string
+      const tokenExpiresAt = account.tokenExpiresAt 
+        ? (typeof account.tokenExpiresAt === 'string' 
+            ? new Date(account.tokenExpiresAt) 
+            : account.tokenExpiresAt)
+        : null;
+
+      const token = await getValidAccessToken({
+        id: account.id,
+        accessToken: account.accessToken || "",
+        refreshToken: account.refreshToken,
+        tokenExpiresAt,
+      });
+
+      if (!token) {
+        throw new NonRetriableError("Failed to get valid access token");
+      }
+
+      return token;
+    });
+
+    // Step 3: Fetch all posts from Google (with pagination)
+    const googlePosts = await step.run("fetch-google-posts", async () => {
+      const parentResourceName = buildParentResourceName(
+        locationData.googleLocationId!,
+        locationData.account.googleAccountId || undefined
+      );
+
+      const allPosts: GoogleLocalPost[] = [];
+      let pageToken: string | undefined;
+
+      do {
+        const result = await listPosts(parentResourceName, accessToken, {
+          pageSize: 100,
+          pageToken,
+        });
+
+        if (!result.success) {
+          throw new Error(`Failed to fetch posts: ${result.error.message}`);
+        }
+
+        if (result.data.localPosts) {
+          allPosts.push(...result.data.localPosts);
+        }
+
+        pageToken = result.data.nextPageToken;
+      } while (pageToken);
+
+      return allPosts;
+    });
+
+    // Step 4: Upsert posts to database
+    const syncResult = await step.run("upsert-posts", async () => {
+      let created = 0;
+      let updated = 0;
+      const skipped = 0;
+
+      for (const googlePost of googlePosts) {
+        // Check if post already exists
+        const existingPost = await db.query.posts.findFirst({
+          where: eq(posts.googlePostId, googlePost.name),
+        });
+
+        // Map Google state to our state
+        const mapState = (googleState: string): "LIVE" | "SCHEDULED" | "EXPIRED" | "REJECTED" | "PROCESSING" => {
+          switch (googleState) {
+            case "LIVE": return "LIVE";
+            case "REJECTED": return "REJECTED";
+            case "PROCESSING": return "PROCESSING";
+            default: return "LIVE";
+          }
+        };
+
+        // Map topic type
+        const mapTopicType = (type: string): "STANDARD" | "EVENT" | "OFFER" | "ALERT" => {
+          switch (type) {
+            case "EVENT": return "EVENT";
+            case "OFFER": return "OFFER";
+            case "ALERT": return "ALERT";
+            default: return "STANDARD";
+          }
+        };
+
+        // Build media items array - Google response uses 'googleUrl' not 'sourceUrl'
+        const mediaItems = googlePost.media?.map((m: { googleUrl?: string; sourceUrl?: string; mediaFormat?: string }) => ({
+          googleUrl: m.googleUrl || m.sourceUrl || '',
+          mediaFormat: m.mediaFormat || 'PHOTO',
+        })).filter(m => m.googleUrl) || [];
+
+        // Helper to convert GoogleDate object to string (YYYY-MM-DD)
+        const googleDateToString = (gd: { year: number; month: number; day: number } | undefined): string | undefined => {
+          if (!gd) return undefined;
+          return `${gd.year}-${String(gd.month).padStart(2, '0')}-${String(gd.day).padStart(2, '0')}`;
+        };
+
+        // Helper to convert GoogleTime object to string (HH:MM)
+        const googleTimeToString = (gt: { hours: number; minutes: number } | undefined): string | undefined => {
+          if (!gt) return undefined;
+          return `${String(gt.hours).padStart(2, '0')}:${String(gt.minutes).padStart(2, '0')}`;
+        };
+
+        // Transform event data from Google format to our schema format
+        const transformedEvent = googlePost.event ? {
+          title: googlePost.event.title,
+          schedule: {
+            startDate: googleDateToString(googlePost.event.schedule?.startDate) || '',
+            startTime: googleTimeToString(googlePost.event.schedule?.startTime),
+            endDate: googleDateToString(googlePost.event.schedule?.endDate),
+            endTime: googleTimeToString(googlePost.event.schedule?.endTime),
+          },
+        } : null;
+
+        const postData = {
+          locationId,
+          googlePostId: googlePost.name,
+          summary: googlePost.summary || "",
+          topicType: mapTopicType(googlePost.topicType),
+          state: mapState(googlePost.state),
+          searchUrl: googlePost.searchUrl || null,
+          callToAction: googlePost.callToAction || null,
+          event: transformedEvent,
+          offer: googlePost.offer || null,
+          mediaItems: mediaItems.length > 0 ? mediaItems : null,
+          publishedAt: googlePost.createTime ? new Date(googlePost.createTime) : null,
+          updatedAt: new Date(),
+        };
+
+        if (existingPost) {
+          // Update existing post
+          await db.update(posts)
+            .set(postData)
+            .where(eq(posts.id, existingPost.id));
+          updated++;
+        } else {
+          // Create new post
+          await db.insert(posts).values({
+            ...postData,
+            createdAt: googlePost.createTime ? new Date(googlePost.createTime) : new Date(),
+          });
+          created++;
+        }
+      }
+
+      return { created, updated, skipped, total: googlePosts.length };
+    });
+
+    return {
+      success: true,
+      locationId,
+      ...syncResult,
+    };
+  }
+);

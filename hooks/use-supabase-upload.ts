@@ -1,13 +1,9 @@
 import { createClient } from '@/lib/supabase/client'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { type FileError, type FileRejection, useDropzone } from 'react-dropzone'
+import { type FileRejection, useDropzone } from 'react-dropzone'
+import { type FileWithPreview } from '@/components/ui/dropzone'
 
 const supabase = createClient()
-
-interface FileWithPreview extends File {
-  preview?: string
-  errors: readonly FileError[]
-}
 
 type UseSupabaseUploadOptions = {
   /**
@@ -151,28 +147,34 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
     setSuccesses(newSuccesses)
 
     setLoading(false)
-  }, [files, path, bucketName, errors, successes])
+
+    // Return uploaded file names so callers can use them immediately
+    // (State updates are async, so successes won't be available until next render)
+    return newSuccesses
+  }, [files, path, bucketName, errors, successes, cacheControl, upsert])
 
   useEffect(() => {
     if (files.length === 0) {
       setErrors([])
+      return
     }
 
     // If the number of files doesn't exceed the maxFiles parameter, remove the error 'Too many files' from each file
     if (files.length <= maxFiles) {
-      let changed = false
-      const newFiles = files.map((file) => {
-        if (file.errors.some((e) => e.code === 'too-many-files')) {
-          file.errors = file.errors.filter((e) => e.code !== 'too-many-files')
-          changed = true
-        }
-        return file
+      setFiles((prevFiles) => {
+        let changed = false
+        const newFiles = prevFiles.map((file) => {
+          if (file.errors.some((e) => e.code === 'too-many-files')) {
+            changed = true
+            return { ...file, errors: file.errors.filter((e) => e.code !== 'too-many-files') }
+          }
+          return file
+        })
+        // Only return new array if something changed, otherwise React won't re-render
+        return changed ? newFiles : prevFiles
       })
-      if (changed) {
-        setFiles(newFiles)
-      }
     }
-  }, [files.length, setFiles, maxFiles])
+  }, [files.length, maxFiles])
 
   return {
     files,

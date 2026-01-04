@@ -1,5 +1,5 @@
 // lib/inngest/functions/sync-reviews.ts
-import { eq, and } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
 import { googleAccounts, locations, reviews, profiles } from "@/lib/db/schema";
