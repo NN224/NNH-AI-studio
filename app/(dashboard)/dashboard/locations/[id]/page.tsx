@@ -217,6 +217,16 @@ function QuickActionCard({
 // Main Component
 // ============================================================================
 
+function isValidUrl(url: string | null | undefined): url is string {
+  if (!url) return false;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 export default function LocationOverviewPage() {
   const params = useParams();
   const router = useRouter();
@@ -415,12 +425,18 @@ export default function LocationOverviewPage() {
                 <div className="flex items-center gap-3 text-sm">
                   <Globe className="h-4 w-4 text-zinc-500 shrink-0" />
                   <a
-                    href={location.websiteUrl}
+                    href={isValidUrl(location.websiteUrl) ? location.websiteUrl : '#'}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-primary hover:underline truncate"
+                    onClick={(e) => {
+                      if (!isValidUrl(location.websiteUrl)) {
+                        e.preventDefault();
+                        console.warn('Blocked potentially unsafe URL:', location.websiteUrl);
+                      }
+                    }}
                   >
-                    {location.websiteUrl.replace(/^https?:\/\//, "").split("/")[0]}
+                    {location.websiteUrl ? location.websiteUrl.replace(/^https?:\/\//, "").split("/")[0] : 'Invalid URL'}
                   </a>
                 </div>
               )}
@@ -429,10 +445,16 @@ export default function LocationOverviewPage() {
             {/* View on Google Maps */}
             {location.metadata?.mapsUri && (
               <a
-                href={location.metadata.mapsUri}
+                href={isValidUrl(location.metadata?.mapsUri) ? location.metadata.mapsUri! : '#'}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="mt-4 flex items-center justify-center gap-2 w-full py-2.5 text-sm font-medium text-zinc-400 hover:text-white border border-white/10 rounded-lg hover:bg-white/5 transition-colors"
+                onClick={(e) => {
+                  if (!isValidUrl(location.metadata?.mapsUri)) {
+                    e.preventDefault();
+                    console.warn('Blocked potentially unsafe URL:', location.metadata?.mapsUri);
+                  }
+                }}
               >
                 <ExternalLink className="h-4 w-4" />
                 View on Google Maps

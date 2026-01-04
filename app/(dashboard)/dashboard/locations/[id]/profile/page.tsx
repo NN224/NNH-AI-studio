@@ -153,6 +153,16 @@ function getServiceAreaDescription(serviceArea: ServiceAreaBusiness | null): str
 // Main Component
 // ============================================================================
 
+function isValidUrl(url: string | null | undefined): url is string {
+  if (!url) return false;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 export default function ProfilePage() {
   const params = useParams();
   const locationId = params.id as string;
@@ -387,12 +397,18 @@ export default function ProfilePage() {
                 value={
                   location.websiteUrl ? (
                     <a
-                      href={location.websiteUrl}
+                      href={isValidUrl(location.websiteUrl) ? location.websiteUrl : '#'}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-primary hover:underline"
+                      onClick={(e) => {
+                        if (!isValidUrl(location.websiteUrl)) {
+                          e.preventDefault();
+                          console.warn('Blocked potentially unsafe URL:', location.websiteUrl);
+                        }
+                      }}
                     >
-                      {location.websiteUrl.replace(/^https?:\/\//, "").split("/")[0]}
+                      {location.websiteUrl ? location.websiteUrl.replace(/^https?:\/\//, "").split("/")[0] : 'Invalid URL'}
                     </a>
                   ) : (
                     "Not configured"
@@ -470,10 +486,16 @@ export default function ProfilePage() {
                   label="Google Maps"
                   value={
                     <a
-                      href={location.metadata.mapsUri}
+                      href={isValidUrl(location.metadata?.mapsUri) ? location.metadata.mapsUri! : '#'}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-primary hover:underline flex items-center gap-1"
+                      onClick={(e) => {
+                        if (!isValidUrl(location.metadata?.mapsUri)) {
+                          e.preventDefault();
+                          console.warn('Blocked potentially unsafe URL:', location.metadata?.mapsUri);
+                        }
+                      }}
                     >
                       View on Google Maps
                       <ExternalLink className="h-3 w-3" />
@@ -517,10 +539,16 @@ export default function ProfilePage() {
           {location.metadata?.mapsUri && (
             <div className="mt-4">
               <a
-                href={location.metadata.mapsUri}
+                href={isValidUrl(location.metadata?.mapsUri) ? location.metadata.mapsUri! : '#'}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="block relative h-48 rounded-xl overflow-hidden border border-white/10 bg-zinc-900 group"
+                onClick={(e) => {
+                  if (!isValidUrl(location.metadata?.mapsUri)) {
+                    e.preventDefault();
+                    console.warn('Blocked potentially unsafe URL:', location.metadata?.mapsUri);
+                  }
+                }}
               >
                 {/* Placeholder with gradient */}
                 <div className="absolute inset-0 bg-gradient-to-br from-zinc-800 to-zinc-900 flex items-center justify-center">
@@ -725,10 +753,16 @@ export default function ProfilePage() {
                     </div>
                     {hasProfile ? (
                       <a
-                        href={url!}
+                        href={isValidUrl(url) ? url : '#'}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
+                        onClick={(e) => {
+                          if (!isValidUrl(url)) {
+                            e.preventDefault();
+                            console.warn('Blocked potentially unsafe URL:', url);
+                          }
+                        }}
                       >
                         <ExternalLink className="h-3.5 w-3.5" />
                       </a>

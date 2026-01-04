@@ -141,7 +141,7 @@ export function RankingsPageExample({
 // ============================================================================
 
 export function DynamicContextExample() {
-  const { setContext, open } = useAgentStore();
+  const { setContext } = useAgentStore();
 
   const handleFilterChange = (filter: "all" | "negative" | "unanswered") => {
     // Update context when user changes filters

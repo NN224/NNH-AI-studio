@@ -239,10 +239,7 @@ export const syncReviews = inngest.createFunction(
             // PERFORMANCE FIX: Batch Processing
             // ========================================
             // Step 1: Fetch all existing reviews in ONE query (instead of N queries)
-            const googleReviewIds = fetchedReviews
-              .map(r => r.reviewId)
-              .filter((id): id is string => !!id);
-
+            
             const existingReviews = await db
               .select({
                 id: reviews.id,

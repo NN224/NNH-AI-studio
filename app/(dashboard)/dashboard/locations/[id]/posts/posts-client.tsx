@@ -482,7 +482,7 @@ export function PostsClient({ location }: PostsClientProps) {
   // Initial load
   useEffect(() => {
     fetchPosts(1, true, filter);
-  }, [location.id]); // Only on mount and location change
+  }, [location.id, fetchPosts, filter]); // Only on mount and location change
 
   // Handle filter change - reset and fetch with new filter
   const handleFilterChange = (newFilter: FilterType) => {
