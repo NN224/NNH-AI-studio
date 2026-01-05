@@ -4,8 +4,7 @@ import { tool } from "ai";
 import { db } from "@/lib/db";
 import { reviews, locations, knowledgeBase, businessDna } from "@/lib/db/schema";
 import { eq, desc, sql, and, isNotNull, gte } from "drizzle-orm";
-import { generateEmbedding } from "./adapter";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { generateEmbedding, generateAIResponse } from "./adapter";
 
 // ==================== ZOD SCHEMAS ====================
 
@@ -406,11 +405,9 @@ Requirements:
 
 Generate the reply:`;
 
-      // Generate using Gemini
-      const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
-      const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash-exp" });
-      const result = await model.generateContent(prompt);
-      const replyText = result.response.text().trim();
+      // Generate using unified AI adapter
+      const systemPrompt = `You are a professional business reply writer. Generate replies that match the business voice and tone. Be concise and authentic.`;
+      const replyText = await generateAIResponse(systemPrompt, prompt, "smart");
 
       // Track tool execution
       try {
