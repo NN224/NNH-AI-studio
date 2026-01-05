@@ -422,7 +422,7 @@ export default function LocationOverviewPage() {
                     rel="noopener noreferrer"
                     className="text-primary hover:underline truncate"
                   >
-                    {location.websiteUrl.replace(/^https?:\/\//, "").split("/")[0]}
+                    {safeWebsiteUrl.replace(/^https?:\/\//, "").split("/")[0]}
                   </a>
                 </div>
               )}

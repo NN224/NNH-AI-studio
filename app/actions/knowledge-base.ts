@@ -45,13 +45,6 @@ export const getKnowledgeBase = createSafeAction(
   async (input, ctx) => {
     const { dnaId } = input;
     const { user, db } = ctx;
-    const startTime = Date.now();
-
-    console.log("\n✏️ [Get Knowledge Base] Starting", {
-      timestamp: new Date().toISOString(),
-      userId: user.id,
-      dnaId,
-    });
 
     try {
       // Verify ownership through chain: user → googleAccounts → locations → businessDna
@@ -88,25 +81,15 @@ export const getKnowledgeBase = createSafeAction(
         .where(eq(knowledgeBase.dnaId, dnaId))
         .orderBy(knowledgeBase.createdAt);
 
-      const duration = Date.now() - startTime;
-      console.log("✅ [Get Knowledge Base] Success", {
-        userId: user.id,
-        dnaId,
-        entriesCount: entries.length,
-        duration: `${duration}ms`,
-      });
-
       return {
         entries,
         total: entries.length,
       };
     } catch (error) {
-      const duration = Date.now() - startTime;
       console.error("❌ [Get Knowledge Base] Failed", {
         timestamp: new Date().toISOString(),
         userId: user.id,
         dnaId,
-        duration: `${duration}ms`,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
       });
@@ -123,16 +106,6 @@ export const addKnowledgeEntry = createSafeAction(
   async (input, ctx) => {
     const { dnaId, question, answer, category } = input;
     const { user, db } = ctx;
-    const startTime = Date.now();
-
-    console.log("\n✏️ [Add Knowledge Entry] Starting", {
-      timestamp: new Date().toISOString(),
-      userId: user.id,
-      dnaId,
-      questionLength: question.length,
-      answerLength: answer.length,
-      category: category || "none",
-    });
 
     try {
       // Verify ownership
@@ -183,25 +156,15 @@ export const addKnowledgeEntry = createSafeAction(
         revalidatePath(`/dashboard/locations/${dnaData[0].locationId}/brand-dna`);
       }
 
-      const duration = Date.now() - startTime;
-      console.log("✅ [Add Knowledge Entry] Success", {
-        userId: user.id,
-        dnaId,
-        entryId: newEntry.id,
-        duration: `${duration}ms`,
-      });
-
       return {
         entry: newEntry,
         message: "Knowledge entry added successfully",
       };
     } catch (error) {
-      const duration = Date.now() - startTime;
       console.error("❌ [Add Knowledge Entry] Failed", {
         timestamp: new Date().toISOString(),
         userId: user.id,
         dnaId,
-        duration: `${duration}ms`,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
       });
@@ -218,16 +181,6 @@ export const updateKnowledgeEntry = createSafeAction(
   async (input, ctx) => {
     const { entryId, question, answer, category } = input;
     const { user, db } = ctx;
-    const startTime = Date.now();
-
-    console.log("\n✏️ [Update Knowledge Entry] Starting", {
-      timestamp: new Date().toISOString(),
-      userId: user.id,
-      entryId,
-      questionLength: question.length,
-      answerLength: answer.length,
-      category: category || "none",
-    });
 
     try {
       // Verify ownership
@@ -279,24 +232,15 @@ export const updateKnowledgeEntry = createSafeAction(
         revalidatePath(`/dashboard/locations/${entryData[0].locationId}/brand-dna`);
       }
 
-      const duration = Date.now() - startTime;
-      console.log("✅ [Update Knowledge Entry] Success", {
-        userId: user.id,
-        entryId,
-        duration: `${duration}ms`,
-      });
-
       return {
         entry: updatedEntry,
         message: "Knowledge entry updated successfully",
       };
     } catch (error) {
-      const duration = Date.now() - startTime;
       console.error("❌ [Update Knowledge Entry] Failed", {
         timestamp: new Date().toISOString(),
         userId: user.id,
         entryId,
-        duration: `${duration}ms`,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
       });
@@ -313,13 +257,6 @@ export const deleteKnowledgeEntry = createSafeAction(
   async (input, ctx) => {
     const { entryId } = input;
     const { user, db } = ctx;
-    const startTime = Date.now();
-
-    console.log("\n✏️ [Delete Knowledge Entry] Starting", {
-      timestamp: new Date().toISOString(),
-      userId: user.id,
-      entryId,
-    });
 
     try {
       // Verify ownership
@@ -359,23 +296,14 @@ export const deleteKnowledgeEntry = createSafeAction(
         revalidatePath(`/dashboard/locations/${entryData[0].locationId}/brand-dna`);
       }
 
-      const duration = Date.now() - startTime;
-      console.log("✅ [Delete Knowledge Entry] Success", {
-        userId: user.id,
-        entryId,
-        duration: `${duration}ms`,
-      });
-
       return {
         message: "Knowledge entry deleted successfully",
       };
     } catch (error) {
-      const duration = Date.now() - startTime;
       console.error("❌ [Delete Knowledge Entry] Failed", {
         timestamp: new Date().toISOString(),
         userId: user.id,
         entryId,
-        duration: `${duration}ms`,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
       });

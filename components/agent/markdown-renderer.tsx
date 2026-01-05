@@ -1,0 +1,75 @@
+"use client";
+
+import ReactMarkdown from "react-markdown";
+
+interface MarkdownRendererProps {
+  content: string;
+}
+
+export function MarkdownRenderer({ content }: MarkdownRendererProps) {
+  return (
+    <ReactMarkdown
+      components={{
+        p: ({ children }) => (
+          <p className="mb-2 leading-relaxed text-sm last:mb-0">{children}</p>
+        ),
+        strong: ({ children }) => (
+          <strong className="font-semibold text-foreground">{children}</strong>
+        ),
+        ul: ({ children }) => (
+          <ul className="list-disc pl-4 space-y-1 mb-2">{children}</ul>
+        ),
+        ol: ({ children }) => (
+          <ol className="list-decimal pl-4 space-y-1 mb-2">{children}</ol>
+        ),
+        li: ({ children }) => (
+          <li className="text-sm leading-relaxed">{children}</li>
+        ),
+        code: ({ children, className }) => {
+          const isInline = !className;
+          if (isInline) {
+            return (
+              <code className="bg-zinc-950 px-1.5 py-0.5 rounded text-xs font-mono text-amber-200">
+                {children}
+              </code>
+            );
+          }
+          return (
+            <code className="block bg-zinc-950 p-3 rounded-lg text-xs font-mono text-amber-200 overflow-x-auto mb-2">
+              {children}
+            </code>
+          );
+        },
+        pre: ({ children }) => (
+          <pre className="mb-2">{children}</pre>
+        ),
+        a: ({ href, children }) => (
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-primary underline underline-offset-2 hover:text-primary/80"
+          >
+            {children}
+          </a>
+        ),
+        h1: ({ children }) => (
+          <h1 className="text-lg font-semibold mb-2 text-foreground">{children}</h1>
+        ),
+        h2: ({ children }) => (
+          <h2 className="text-base font-semibold mb-2 text-foreground">{children}</h2>
+        ),
+        h3: ({ children }) => (
+          <h3 className="text-sm font-semibold mb-1 text-foreground">{children}</h3>
+        ),
+        blockquote: ({ children }) => (
+          <blockquote className="border-l-2 border-primary/50 pl-3 italic text-muted-foreground mb-2">
+            {children}
+          </blockquote>
+        ),
+      }}
+    >
+      {content}
+    </ReactMarkdown>
+  );
+}

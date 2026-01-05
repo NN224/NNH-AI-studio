@@ -69,7 +69,7 @@ export function HeroSection() {
           </span>
           <span className="text-[11px] font-medium text-zinc-300 tracking-wide flex items-center gap-1.5">
             <Sparkles className="w-3 h-3 text-primary" />
-            NNH Intelligence v2.1 is live
+            🚀 NNH AI Studio Beta v0.9.0
           </span>
           <div className="h-3 w-[1px] bg-zinc-800 mx-1" />
           <span className="text-[11px] text-zinc-500 font-medium flex items-center gap-1 group-hover:text-primary transition-colors">

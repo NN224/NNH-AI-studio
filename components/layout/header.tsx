@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/dialog";
 import { MobileSidebarContent } from "./app-sidebar";
 import { createClient } from "@/lib/supabase/client";
+import { BetaBadge } from "./beta-banner";
 
 // Search Command Dialog
 function SearchCommand({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -330,7 +331,7 @@ export function Header({ user, onSignOut, sidebarCollapsed, onSidebarToggle }: H
     <>
       <header
         className={cn(
-          "fixed right-0 top-8 z-30 flex h-16 items-center justify-between",
+          "fixed right-0 top-0 z-30 flex h-16 items-center justify-between",
           "border-b border-white/10 bg-zinc-950/80 backdrop-blur-xl",
           "shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]",
           "px-4 md:px-6 transition-all duration-300",
@@ -402,7 +403,10 @@ export function Header({ user, onSignOut, sidebarCollapsed, onSidebarToggle }: H
         </div>
 
         {/* Actions & User Navigation */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
+          {/* Beta Badge */}
+          <BetaBadge className="hidden sm:inline-flex" />
+
           {/* Notifications */}
           <NotificationsDropdown />
 

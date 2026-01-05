@@ -22,7 +22,31 @@ import {
 } from "lucide-react";
 import { GlobalSyncButton } from "@/components/layout/global-sync-button";
 import { AgentInterface } from "@/components/agent/agent-interface";
+import { BetaBadge } from "@/components/layout/beta-banner";
 import { cn } from "@/lib/utils";
+
+// Compact Footer for Location Layout
+function CompactFooter() {
+  return (
+    <div className="shrink-0 px-4 py-2 border-t border-white/5 flex items-center justify-between text-[10px] text-zinc-500">
+      <div className="flex items-center gap-3">
+        <Link href="/dashboard" className="hover:text-zinc-300 transition-colors">
+          © NNH AI Studio
+        </Link>
+        <span>•</span>
+        <Link href="/privacy" className="hover:text-zinc-300 transition-colors">Privacy</Link>
+        <Link href="/terms" className="hover:text-zinc-300 transition-colors">Terms</Link>
+      </div>
+      <Link href="/status" className="flex items-center gap-1.5 hover:text-zinc-300 transition-colors">
+        <span className="relative flex h-1.5 w-1.5">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
+          <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
+        </span>
+        All systems normal
+      </Link>
+    </div>
+  );
+}
 
 // ============================================================================
 // Types
@@ -222,7 +246,8 @@ function LocationHeader({ location }: LocationHeaderProps) {
       </div>
 
       {/* Action Buttons */}
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex items-center gap-3">
+        <BetaBadge />
         <GlobalSyncButton />
       </div>
     </div>
@@ -304,35 +329,39 @@ export default function LocationDetailLayout({
   }, [locationId]);
 
   return (
-    <div className="flex flex-col h-[calc(100vh-2rem)]">
+    <div className="h-screen flex flex-col overflow-hidden bg-zinc-950">
       {/* Fixed Header with Tabs */}
-      <div className="shrink-0 sticky top-0 z-30 bg-background/95 backdrop-blur-sm">
+      <div className="shrink-0 z-30 bg-zinc-950">
         {/* Location Header Row */}
-        <div className="px-4 sm:px-6 py-3 border-b border-white/[0.06]">
+        <div className="px-4 sm:px-6 py-3 border-b border-white/5">
           <LocationHeader location={location} />
         </div>
 
         {/* Tabs Row */}
-        <div className="px-4 sm:px-6 py-2 border-b border-white/[0.06]">
+        <div className="px-4 sm:px-6 py-2 border-b border-white/5">
           <TabsNavigation tabs={tabs} activeTab={activeTab} />
         </div>
       </div>
 
       {/* Main Content Area with Agent Sidebar */}
-      <div className="flex flex-1 min-h-0">
+      <div className="flex flex-1 min-h-0 overflow-hidden">
         {/* Page Content */}
-        <div className="flex-1 overflow-auto">
-          {isLoading ? (
-            <div className="flex items-center justify-center h-64">
-              <Loader2 className="h-6 w-6 animate-spin text-zinc-500" />
-            </div>
-          ) : (
-            children
-          )}
+        <div className="flex-1 relative overflow-auto flex flex-col">
+          <div className="flex-1">
+            {isLoading ? (
+              <div className="flex items-center justify-center h-64">
+                <Loader2 className="h-6 w-6 animate-spin text-zinc-500" />
+              </div>
+            ) : (
+              children
+            )}
+          </div>
+          {/* Compact Footer inside content area */}
+          <CompactFooter />
         </div>
 
         {/* AI Agent Sidebar */}
-        <aside className="w-[340px] shrink-0 border-l border-white/10 bg-zinc-900/50 flex flex-col overflow-hidden">
+        <aside className="w-80 shrink-0 h-full border-l border-white/5 bg-zinc-950 flex flex-col overflow-hidden">
           <AgentInterface locationId={locationId} activeTab={activeTab} className="h-full w-full" />
         </aside>
       </div>

@@ -54,7 +54,7 @@ export function DashboardLayoutClient({
   }, []);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-zinc-950">
       {/* Beta Banner */}
       <BetaBanner />
 
@@ -87,21 +87,24 @@ export function DashboardLayoutClient({
       {/* Main Content */}
       <main
         className={cn(
-          "min-h-screen transition-all duration-300 flex-1",
+          "min-h-screen transition-all duration-300",
           // Adjust padding based on whether header is shown
-          isLocationDetailPage ? "pt-8" : "pt-24",
+          isLocationDetailPage ? "" : "pt-16",
           sidebarOpen ? "lg:pl-64" : "lg:pl-0"
         )}
       >
-        <div className={cn(
-          "container mx-auto pb-12",
-          isLocationDetailPage ? "p-0" : "p-6"
-        )}>
-          {children}
-        </div>
+        {isLocationDetailPage ? (
+          // Location detail pages: Full width, no container
+          children
+        ) : (
+          // Other pages: Use container with padding
+          <div className="container mx-auto p-6 pb-12">
+            {children}
+          </div>
+        )}
 
-        {/* Footer */}
-        <DashboardFooter />
+        {/* Footer - Hide on location detail pages */}
+        {!isLocationDetailPage && <DashboardFooter />}
       </main>
     </div>
   );

@@ -10,16 +10,16 @@
    =================================== */
 
 :root {
-  /* Background Colors - Pure Black Theme */
-  --background: 0 0 0; /* #000000 - True Black */
+  /* Background Colors - Zinc 950 Theme */
+  --background: 9 9 11; /* #09090b - Zinc 950 */
   --foreground: 255 255 255; /* #FFFFFF - White Text */
 
   /* Card Colors - Dark Surfaces */
-  --card: 17 17 17; /* #111111 - Card Background */
+  --card: 24 24 27; /* #18181b - Zinc 900 */
   --card-foreground: 255 255 255; /* #FFFFFF - White Text */
 
   /* Popover Colors */
-  --popover: 17 17 17;
+  --popover: 24 24 27;
   --popover-foreground: 255 255 255;
 
   /* Primary Orange - Electric Orange */
@@ -27,12 +27,12 @@
   --primary-foreground: 255 255 255;
 
   /* Secondary - Space Dark */
-  --secondary: 10 10 10; /* #0A0A0A - Space */
+  --secondary: 9 9 11; /* #09090b - Zinc 950 */
   --secondary-foreground: 226 232 240; /* #E2E8F0 */
 
   /* Muted - Subtle Gray */
-  --muted: 13 13 13; /* #0D0D0D - Navy */
-  --muted-foreground: 148 163 184; /* #94A3B8 */
+  --muted: 24 24 27; /* #18181b - Zinc 900 */
+  --muted-foreground: 161 161 170; /* #a1a1aa - Zinc 400 */
 
   /* Accent Orange - Deep Orange */
   --accent: 255 140 0; /* #FF8C00 - Deep Orange */
@@ -55,9 +55,8 @@
   --info-foreground: 255 255 255;
 
   /* Border & Input - Orange Borders */
-  --border: 255 107 0; /* #FF6B00 - Orange Borders */
-  --border-opacity: 0.3;
-  --input: 17 17 17; /* #111111 */
+  --border: 255 107 0; /* #FF6B00 - Electric Orange */
+  --input: 24 24 27; /* #18181b - Zinc 900 */
   --ring: 255 107 0; /* #FF6B00 */
 
   /* Extended Colors - Neon Accents */
@@ -82,19 +81,19 @@
 }
 
 .dark {
-  /* Pure Black Theme - Same as root */
-  --background: 0 0 0;
+  /* Zinc 950 Theme - Same as root */
+  --background: 9 9 11;
   --foreground: 255 255 255;
-  --card: 17 17 17;
+  --card: 24 24 27;
   --card-foreground: 255 255 255;
-  --popover: 17 17 17;
+  --popover: 24 24 27;
   --popover-foreground: 255 255 255;
   --primary: 255 107 0;
   --primary-foreground: 255 255 255;
-  --secondary: 10 10 10;
+  --secondary: 9 9 11;
   --secondary-foreground: 226 232 240;
-  --muted: 13 13 13;
-  --muted-foreground: 148 163 184;
+  --muted: 24 24 27;
+  --muted-foreground: 161 161 170;
   --accent: 255 140 0;
   --accent-foreground: 255 255 255;
   --destructive: 239 68 68;
@@ -106,8 +105,7 @@
   --info: 59 130 246;
   --info-foreground: 255 255 255;
   --border: 255 107 0;
-  --border-opacity: 0.3;
-  --input: 17 17 17;
+  --input: 24 24 27;
   --ring: 255 107 0;
   --chart-1: 255 107 0;
   --chart-2: 59 130 246;
@@ -167,9 +165,14 @@
 body {
   background-color: rgb(var(--background));
   color: rgb(var(--foreground));
+  font-family: var(--font-sans);
+  line-height: 1.5;
   font-feature-settings:
     "rlig" 1,
     "calt" 1;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
 }
 
 /* ===================================
