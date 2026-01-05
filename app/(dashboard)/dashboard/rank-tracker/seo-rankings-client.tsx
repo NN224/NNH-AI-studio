@@ -41,13 +41,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { toast } from "sonner";
 import type { KeywordWithLocation } from "@/app/actions/seo-rankings";
 import { AddKeywordDialog } from "./components/add-keyword-dialog";
 import { EmptyState } from "./components/empty-state";
 import { refreshKeywordRank, deleteKeyword } from "@/app/actions/rank-tracker";
 import { ContextProvider } from "@/components/agent/context-provider";
 import type { RankingsContextData } from "@/lib/store/agent-store";
+import { useServerAction } from "@/hooks/use-server-action";
 
 interface SEORankingsClientProps {
   initialKeywords: KeywordWithLocation[];
@@ -62,6 +62,38 @@ interface SEORankingsClientProps {
   locations: { id: string; name: string }[];
   initialLocationFilter?: string;
 }
+
+// Helper functions for rank display
+const getRankDisplay = (rank: number | null) => {
+  if (!rank || rank > 100) return { text: "100+", color: "text-zinc-500", bg: "bg-zinc-800" };
+  if (rank === 1) return { text: "#1", color: "text-amber-400", bg: "bg-gradient-to-br from-amber-500/20 to-yellow-500/20", icon: Trophy };
+  if (rank <= 3) return { text: `#${rank}`, color: "text-amber-400", bg: "bg-amber-500/10", icon: Medal };
+  if (rank <= 10) return { text: `#${rank}`, color: "text-green-400", bg: "bg-green-500/10", icon: Award };
+  if (rank <= 20) return { text: `#${rank}`, color: "text-blue-400", bg: "bg-blue-500/10" };
+  return { text: `#${rank}`, color: "text-zinc-400", bg: "bg-zinc-800" };
+};
+
+const getChangeDisplay = (current: number | null, previous: number | null) => {
+  if (!current || !previous || current > 100 || previous > 100) return null;
+  const change = previous - current; // positive = improved
+  if (change === 0) return { text: "—", color: "text-zinc-500" };
+  if (change > 0) return { text: `↑${change}`, color: "text-green-400" };
+  return { text: `↓${Math.abs(change)}`, color: "text-red-400" };
+};
+
+const formatTime = (date: Date | null) => {
+  if (!date) return "Never";
+  const now = new Date();
+  const diff = now.getTime() - new Date(date).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d ago`;
+  return new Date(date).toLocaleDateString();
+};
 
 export function SEORankingsClient({
   initialKeywords,
@@ -78,7 +110,6 @@ export function SEORankingsClient({
     initialKeywords[0]?.id || null
   );
   const [addDialogOpen, setAddDialogOpen] = useState(false);
-  const [refreshingId, setRefreshingId] = useState<string | null>(null);
 
   // Filter keywords
   const filteredKeywords = useMemo(() => {
@@ -105,80 +136,12 @@ export function SEORankingsClient({
 
   const selectedKeywordData = filteredKeywords.find((k) => k.id === selectedKeyword);
 
-  // Refresh single keyword
-  const handleRefresh = async (id: string) => {
-    setRefreshingId(id);
-    try {
-      const keyword = keywords.find(k => k.id === id);
-      if (!keyword) return;
-
-      const result = await refreshKeywordRank({ keywordId: id, locationId: keyword.location.id });
-      if (result.success) {
-        toast.success("Rank updated!");
-        window.location.reload();
-      } else {
-        toast.error(result.error || "Failed to refresh");
-      }
-    } catch {
-      toast.error("Error refreshing rank");
-    } finally {
-      setRefreshingId(null);
+  // Handler for keyword deletion (passed to child components)
+  const handleKeywordDeleted = (id: string) => {
+    setKeywords((prev) => prev.filter((k) => k.id !== id));
+    if (selectedKeyword === id) {
+      setSelectedKeyword(filteredKeywords[0]?.id || null);
     }
-  };
-
-  // Delete keyword
-  const handleDelete = async (id: string) => {
-    try {
-      const keyword = keywords.find(k => k.id === id);
-      if (!keyword) return;
-
-      const result = await deleteKeyword({ keywordId: id, locationId: keyword.location.id });
-      if (result.success) {
-        toast.success("Keyword deleted");
-        setKeywords((prev) => prev.filter((k) => k.id !== id));
-        if (selectedKeyword === id) {
-          setSelectedKeyword(filteredKeywords[0]?.id || null);
-        }
-      } else {
-        toast.error(result.error || "Failed to delete");
-      }
-    } catch {
-      toast.error("Error deleting keyword");
-    }
-  };
-
-  // Get rank display
-  const getRankDisplay = (rank: number | null) => {
-    if (!rank || rank > 100) return { text: "100+", color: "text-zinc-500", bg: "bg-zinc-800" };
-    if (rank === 1) return { text: "#1", color: "text-amber-400", bg: "bg-gradient-to-br from-amber-500/20 to-yellow-500/20", icon: Trophy };
-    if (rank <= 3) return { text: `#${rank}`, color: "text-amber-400", bg: "bg-amber-500/10", icon: Medal };
-    if (rank <= 10) return { text: `#${rank}`, color: "text-green-400", bg: "bg-green-500/10", icon: Award };
-    if (rank <= 20) return { text: `#${rank}`, color: "text-blue-400", bg: "bg-blue-500/10" };
-    return { text: `#${rank}`, color: "text-zinc-400", bg: "bg-zinc-800" };
-  };
-
-  // Get change display
-  const getChangeDisplay = (current: number | null, previous: number | null) => {
-    if (!current || !previous || current > 100 || previous > 100) return null;
-    const change = previous - current; // positive = improved
-    if (change === 0) return { text: "—", color: "text-zinc-500" };
-    if (change > 0) return { text: `↑${change}`, color: "text-green-400" };
-    return { text: `↓${Math.abs(change)}`, color: "text-red-400" };
-  };
-
-  // Format relative time
-  const formatTime = (date: Date | null) => {
-    if (!date) return "Never";
-    const now = new Date();
-    const diff = now.getTime() - new Date(date).getTime();
-    const mins = Math.floor(diff / 60000);
-    if (mins < 1) return "Just now";
-    if (mins < 60) return `${mins}m ago`;
-    const hours = Math.floor(mins / 60);
-    if (hours < 24) return `${hours}h ago`;
-    const days = Math.floor(hours / 24);
-    if (days < 7) return `${days}d ago`;
-    return new Date(date).toLocaleDateString();
   };
 
   // Empty state
@@ -352,12 +315,7 @@ export function SEORankingsClient({
           >
             <KeywordDetailCard
               keyword={selectedKeywordData}
-              onRefresh={() => handleRefresh(selectedKeywordData.id)}
-              onDelete={() => handleDelete(selectedKeywordData.id)}
-              isRefreshing={refreshingId === selectedKeywordData.id}
-              getRankDisplay={getRankDisplay}
-              getChangeDisplay={getChangeDisplay}
-              formatTime={formatTime}
+              onKeywordDeleted={handleKeywordDeleted}
             />
           </motion.div>
         )}
@@ -378,11 +336,6 @@ export function SEORankingsClient({
                   index={index}
                   isSelected={selectedKeyword === keyword.id}
                   onClick={() => setSelectedKeyword(keyword.id)}
-                  onRefresh={() => handleRefresh(keyword.id)}
-                  isRefreshing={refreshingId === keyword.id}
-                  getRankDisplay={getRankDisplay}
-                  getChangeDisplay={getChangeDisplay}
-                  formatTime={formatTime}
                 />
               ))}
             </div>
@@ -400,24 +353,44 @@ export function SEORankingsClient({
   );
 }
 
-// Keyword Detail Card (Left Panel)
+// Keyword Detail Card (Left Panel) - with its own useServerAction hooks
 function KeywordDetailCard({
   keyword,
-  onRefresh,
-  onDelete,
-  isRefreshing,
-  getRankDisplay,
-  getChangeDisplay,
-  formatTime,
+  onKeywordDeleted,
 }: {
   keyword: KeywordWithLocation;
-  onRefresh: () => void;
-  onDelete: () => void;
-  isRefreshing: boolean;
-  getRankDisplay: (rank: number | null) => { text: string; color: string; bg: string; icon?: LucideIcon };
-  getChangeDisplay: (current: number | null, previous: number | null) => { text: string; color: string } | null;
-  formatTime: (date: Date | null) => string;
+  onKeywordDeleted: (id: string) => void;
 }) {
+  const { execute: executeRefresh, isPending: isRefreshing } = useServerAction(
+    refreshKeywordRank,
+    {
+      successMessage: "Rank updated!",
+      showErrorToast: true,
+      onSuccess: () => {
+        window.location.reload();
+      },
+    }
+  );
+
+  const { execute: executeDelete, isPending: isDeleting } = useServerAction(
+    deleteKeyword,
+    {
+      successMessage: "Keyword deleted",
+      showErrorToast: true,
+      onSuccess: () => {
+        onKeywordDeleted(keyword.id);
+      },
+    }
+  );
+
+  const handleRefresh = () => {
+    executeRefresh({ keywordId: keyword.id, locationId: keyword.location.id });
+  };
+
+  const handleDelete = () => {
+    executeDelete({ keywordId: keyword.id, locationId: keyword.location.id });
+  };
+
   const rankInfo = getRankDisplay(keyword.currentRank);
   const changeInfo = getChangeDisplay(keyword.currentRank, keyword.previousRank);
   const RankIcon = rankInfo.icon;
@@ -440,7 +413,7 @@ function KeywordDetailCard({
                 <ExternalLink className="h-4 w-4 mr-2" />
                 Search on Google
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={onDelete} className="text-red-400">
+              <DropdownMenuItem onClick={handleDelete} disabled={isDeleting} className="text-red-400">
                 <Trash2 className="h-4 w-4 mr-2" />
                 Delete Keyword
               </DropdownMenuItem>
@@ -520,7 +493,7 @@ function KeywordDetailCard({
       {/* Actions */}
       <div className="p-4 border-t border-zinc-800">
         <Button
-          onClick={onRefresh}
+          onClick={handleRefresh}
           disabled={isRefreshing}
           className="w-full gap-2 bg-orange-500 hover:bg-orange-600"
         >
@@ -536,28 +509,33 @@ function KeywordDetailCard({
   );
 }
 
-// Keyword List Item (Right Panel)
+// Keyword List Item (Right Panel) - with its own useServerAction hook for refresh
 function KeywordListItem({
   keyword,
   index,
   isSelected,
   onClick,
-  onRefresh,
-  isRefreshing,
-  getRankDisplay,
-  getChangeDisplay,
-  formatTime,
 }: {
   keyword: KeywordWithLocation;
   index: number;
   isSelected: boolean;
   onClick: () => void;
-  onRefresh: () => void;
-  isRefreshing: boolean;
-  getRankDisplay: (rank: number | null) => { text: string; color: string; bg: string; icon?: LucideIcon };
-  getChangeDisplay: (current: number | null, previous: number | null) => { text: string; color: string } | null;
-  formatTime: (date: Date | null) => string;
 }) {
+  const { execute: executeRefresh, isPending: isRefreshing } = useServerAction(
+    refreshKeywordRank,
+    {
+      successMessage: "Rank updated!",
+      showErrorToast: true,
+      onSuccess: () => {
+        window.location.reload();
+      },
+    }
+  );
+
+  const handleRefresh = () => {
+    executeRefresh({ keywordId: keyword.id, locationId: keyword.location.id });
+  };
+
   const rankInfo = getRankDisplay(keyword.currentRank);
   const changeInfo = getChangeDisplay(keyword.currentRank, keyword.previousRank);
 
@@ -602,7 +580,7 @@ function KeywordListItem({
         size="icon"
         onClick={(e) => {
           e.stopPropagation();
-          onRefresh();
+          handleRefresh();
         }}
         disabled={isRefreshing}
         className="h-8 w-8 text-zinc-400 hover:text-white"

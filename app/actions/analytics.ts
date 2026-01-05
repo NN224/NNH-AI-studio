@@ -80,63 +80,97 @@ export const trackInteractionAction = createSafeAction(
   trackInteractionSchema,
   async (input, ctx) => {
     const { db, user } = ctx;
+    const startTime = Date.now();
 
-    // Verify ownership
-    const location = await db.query.locations.findFirst({
-      where: eq(locations.id, input.locationId),
-      with: {
-        account: true
-      }
-    });
-
-    if (!location || location.account.profileId !== user.id) {
-      throw new Error("Location not found or access denied");
-    }
-
-    // Track the interaction
-    const sessionId = randomUUID();
-
-    await db.insert(agentInteractions).values({
-      chatId: input.chatId,
+    console.log("\n✏️ [Track Interaction] Starting", {
+      timestamp: new Date().toISOString(),
+      userId: user.id,
       locationId: input.locationId,
-      sessionId,
       interactionType: input.interactionType,
-      responseTime: input.responseTime,
-      toolCallsUsed: input.toolCallsUsed || [],
-      knowledgeBaseEntries: input.knowledgeBaseEntries || [],
-      userFeedback: input.userFeedback || null,
-      feedbackComment: input.feedbackComment || null,
-      approvalsRequested: input.approvalsRequested || 0,
-      approvalsGranted: input.approvalsGranted || 0,
-      approvalsRejected: input.approvalsRejected || 0,
-      satisfactionScore: input.satisfactionScore || null,
-      engagementLevel: input.engagementLevel || null,
-      conversionAction: input.conversionAction || null,
-      conversionValue: input.conversionValue || null,
     });
 
-    // Update DNA performance metrics if satisfaction score provided
-    if (input.satisfactionScore) {
-      const dna = await db.query.businessDna.findFirst({
-        where: eq(businessDna.locationId, input.locationId)
+    try {
+      // Verify ownership with database-level check
+      const location = await db
+        .select({ id: locations.id })
+        .from(locations)
+        .where(
+          and(
+            eq(locations.id, input.locationId),
+            sql`${locations.accountId} IN (
+              SELECT id FROM google_accounts WHERE profile_id = ${user.id}
+            )`
+          )
+        )
+        .limit(1);
+
+      if (location.length === 0) {
+        throw new Error("Location not found or access denied");
+      }
+
+      // Track the interaction
+      const sessionId = randomUUID();
+
+      await db.insert(agentInteractions).values({
+        chatId: input.chatId,
+        locationId: input.locationId,
+        sessionId,
+        interactionType: input.interactionType,
+        responseTime: input.responseTime,
+        toolCallsUsed: input.toolCallsUsed || [],
+        knowledgeBaseEntries: input.knowledgeBaseEntries || [],
+        userFeedback: input.userFeedback || null,
+        feedbackComment: input.feedbackComment || null,
+        approvalsRequested: input.approvalsRequested || 0,
+        approvalsGranted: input.approvalsGranted || 0,
+        approvalsRejected: input.approvalsRejected || 0,
+        satisfactionScore: input.satisfactionScore || null,
+        engagementLevel: input.engagementLevel || null,
+        conversionAction: input.conversionAction || null,
+        conversionValue: input.conversionValue || null,
       });
 
-      if (dna) {
-        await db.insert(dnaPerformanceMetrics).values({
-          dnaId: dna.id,
-          metricType: "satisfaction",
-          metricValue: input.satisfactionScore,
-          period: "daily",
-          recordedAt: new Date(),
+      // Update DNA performance metrics if satisfaction score provided
+      if (input.satisfactionScore) {
+        const dna = await db.query.businessDna.findFirst({
+          where: eq(businessDna.locationId, input.locationId)
         });
-      }
-    }
 
-    return {
-      success: true,
-      sessionId,
-      message: "Interaction tracked successfully"
-    };
+        if (dna) {
+          await db.insert(dnaPerformanceMetrics).values({
+            dnaId: dna.id,
+            metricType: "satisfaction",
+            metricValue: input.satisfactionScore,
+            period: "daily",
+            recordedAt: new Date(),
+          });
+        }
+      }
+
+      const duration = Date.now() - startTime;
+      console.log("✅ [Track Interaction] Success", {
+        userId: user.id,
+        sessionId,
+        duration: `${duration}ms`,
+      });
+
+      return {
+        success: true,
+        sessionId,
+        message: "Interaction tracked successfully"
+      };
+    } catch (error) {
+      const duration = Date.now() - startTime;
+      console.error("❌ [Track Interaction] Failed", {
+        timestamp: new Date().toISOString(),
+        userId: user.id,
+        locationId: input.locationId,
+        duration: `${duration}ms`,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+      });
+      throw error;
+    }
   }
 );
 
@@ -155,156 +189,213 @@ export const updateInteractionFeedbackAction = createSafeAction(
   updateFeedbackSchema,
   async (input, ctx) => {
     const { db, user } = ctx;
+    const startTime = Date.now();
 
-    let interaction;
-
-    if (input.interactionId) {
-      // Direct lookup by interaction ID
-      interaction = await db.query.agentInteractions.findFirst({
-        where: eq(agentInteractions.id, input.interactionId),
-        with: {
-          location: {
-            with: {
-              account: true,
-            },
-          },
-        },
-      });
-    } else if (input.chatId) {
-      // Find the most recent interaction for this chat
-      interaction = await db.query.agentInteractions.findFirst({
-        where: eq(agentInteractions.chatId, input.chatId),
-        orderBy: [desc(agentInteractions.createdAt)],
-        with: {
-          location: {
-            with: {
-              account: true,
-            },
-          },
-        },
-      });
-    }
-
-    if (!interaction || interaction.location.account.profileId !== user.id) {
-      throw new Error("Interaction not found or access denied");
-    }
-
-    // Update feedback
-    const satisfactionScore = input.feedback === "thumbs_up" ? 5 : 1;
-
-    await db
-      .update(agentInteractions)
-      .set({
-        userFeedback: input.feedback,
-        feedbackComment: input.comment || null,
-        satisfactionScore,
-        updatedAt: new Date(),
-      })
-      .where(eq(agentInteractions.id, interaction.id));
-
-    // Update DNA performance metrics
-    const dna = await db.query.businessDna.findFirst({
-      where: eq(businessDna.locationId, interaction.locationId),
+    console.log("\n✏️ [Update Feedback] Starting", {
+      timestamp: new Date().toISOString(),
+      userId: user.id,
+      interactionId: input.interactionId,
+      chatId: input.chatId,
+      feedback: input.feedback,
     });
 
-    if (dna) {
-      await db.insert(dnaPerformanceMetrics).values({
-        dnaId: dna.id,
-        metricType: "satisfaction",
-        metricValue: satisfactionScore,
-        period: "daily",
-        recordedAt: new Date(),
-      });
-    }
+    try {
+      // Build query to find interaction with ownership check via SQL subquery
+      let interaction: {
+        id: string;
+        chatId: string;
+        locationId: string;
+        toolCallsUsed: string[] | null;
+      } | undefined;
 
-    // ========================================
-    // SELF-LEARNING: Extract patterns from thumbs_up feedback
-    // ========================================
-    if (input.feedback === "thumbs_up") {
-      try {
-        // Get the chat messages to extract Q&A pattern
-        const chatMessages = await db
+      if (input.interactionId) {
+        // Direct lookup by interaction ID with ownership check
+        const result = await db
           .select({
-            role: messages.role,
-            content: messages.content,
-            toolCalls: messages.toolCalls,
+            id: agentInteractions.id,
+            chatId: agentInteractions.chatId,
+            locationId: agentInteractions.locationId,
+            toolCallsUsed: agentInteractions.toolCallsUsed,
           })
-          .from(messages)
-          .where(eq(messages.chatId, interaction.chatId))
-          .orderBy(desc(messages.createdAt))
-          .limit(10); // Get last 10 messages
+          .from(agentInteractions)
+          .innerJoin(locations, eq(agentInteractions.locationId, locations.id))
+          .where(
+            and(
+              eq(agentInteractions.id, input.interactionId),
+              sql`${locations.accountId} IN (
+                SELECT id FROM google_accounts WHERE profile_id = ${user.id}
+              )`
+            )
+          )
+          .limit(1);
 
-        // Find the user question and assistant answer pair
-        const userMessages = chatMessages.filter(m => m.role === "user" && m.content);
-        const assistantMessages = chatMessages.filter(m => m.role === "assistant" && m.content);
+        interaction = result[0];
+      } else if (input.chatId) {
+        // Find the most recent interaction for this chat with ownership check
+        const result = await db
+          .select({
+            id: agentInteractions.id,
+            chatId: agentInteractions.chatId,
+            locationId: agentInteractions.locationId,
+            toolCallsUsed: agentInteractions.toolCallsUsed,
+          })
+          .from(agentInteractions)
+          .innerJoin(locations, eq(agentInteractions.locationId, locations.id))
+          .where(
+            and(
+              eq(agentInteractions.chatId, input.chatId),
+              sql`${locations.accountId} IN (
+                SELECT id FROM google_accounts WHERE profile_id = ${user.id}
+              )`
+            )
+          )
+          .orderBy(desc(agentInteractions.createdAt))
+          .limit(1);
 
-        if (userMessages.length > 0 && assistantMessages.length > 0) {
-          const userQuestion = userMessages[0].content;
-          const assistantAnswer = assistantMessages[0].content;
+        interaction = result[0];
+      }
 
-          // Skip if question is too short (greetings, etc.)
-          if (userQuestion && userQuestion.length > 10 && assistantAnswer && assistantAnswer.length > 20) {
-            // Extract tools used from the interaction
-            const toolsUsed = interaction.toolCallsUsed || [];
+      if (!interaction) {
+        throw new Error("Interaction not found or access denied");
+      }
 
-            // Check for similar existing pattern using embedding similarity
-            const questionEmbedding = await generateEmbedding(userQuestion);
+      // Update feedback
+      const satisfactionScore = input.feedback === "thumbs_up" ? 5 : 1;
 
-            const similarPatterns = await db
-              .select({
-                id: learnedPatterns.id,
-                questionPattern: learnedPatterns.questionPattern,
-                successCount: learnedPatterns.successCount,
-                similarity: sql<number>`1 - (${learnedPatterns.questionEmbedding} <=> ${`[${questionEmbedding.join(",")}]`}::vector)`
-              })
-              .from(learnedPatterns)
-              .where(
-                and(
-                  eq(learnedPatterns.locationId, interaction.locationId),
-                  isNotNull(learnedPatterns.questionEmbedding),
-                  sql`1 - (${learnedPatterns.questionEmbedding} <=> ${`[${questionEmbedding.join(",")}]`}::vector) > 0.85`
-                )
-              )
-              .orderBy(sql`${learnedPatterns.questionEmbedding} <=> ${`[${questionEmbedding.join(",")}]`}::vector`)
-              .limit(1);
+      await db
+        .update(agentInteractions)
+        .set({
+          userFeedback: input.feedback,
+          feedbackComment: input.comment || null,
+          satisfactionScore,
+          updatedAt: new Date(),
+        })
+        .where(eq(agentInteractions.id, interaction.id));
 
-            if (similarPatterns.length > 0) {
-              // Update existing pattern - increment success count
-              await db
-                .update(learnedPatterns)
-                .set({
-                  successCount: sql`${learnedPatterns.successCount} + 1`,
-                  lastUsedAt: new Date(),
-                  updatedAt: new Date(),
-                  // Update answer if this one is longer/better
-                  ...(assistantAnswer.length > 100 ? { goodAnswer: assistantAnswer } : {}),
+      // Update DNA performance metrics
+      const dna = await db.query.businessDna.findFirst({
+        where: eq(businessDna.locationId, interaction.locationId),
+      });
+
+      if (dna) {
+        await db.insert(dnaPerformanceMetrics).values({
+          dnaId: dna.id,
+          metricType: "satisfaction",
+          metricValue: satisfactionScore,
+          period: "daily",
+          recordedAt: new Date(),
+        });
+      }
+
+      // ========================================
+      // SELF-LEARNING: Extract patterns from thumbs_up feedback
+      // ========================================
+      if (input.feedback === "thumbs_up") {
+        try {
+          // Get the chat messages to extract Q&A pattern
+          const chatMessages = await db
+            .select({
+              role: messages.role,
+              content: messages.content,
+              toolCalls: messages.toolCalls,
+            })
+            .from(messages)
+            .where(eq(messages.chatId, interaction.chatId))
+            .orderBy(desc(messages.createdAt))
+            .limit(10); // Get last 10 messages
+
+          // Find the user question and assistant answer pair
+          const userMessages = chatMessages.filter(m => m.role === "user" && m.content);
+          const assistantMessages = chatMessages.filter(m => m.role === "assistant" && m.content);
+
+          if (userMessages.length > 0 && assistantMessages.length > 0) {
+            const userQuestion = userMessages[0].content;
+            const assistantAnswer = assistantMessages[0].content;
+
+            // Skip if question is too short (greetings, etc.)
+            if (userQuestion && userQuestion.length > 10 && assistantAnswer && assistantAnswer.length > 20) {
+              // Extract tools used from the interaction
+              const toolsUsed = interaction.toolCallsUsed || [];
+
+              // Check for similar existing pattern using embedding similarity
+              const questionEmbedding = await generateEmbedding(userQuestion);
+
+              const similarPatterns = await db
+                .select({
+                  id: learnedPatterns.id,
+                  questionPattern: learnedPatterns.questionPattern,
+                  successCount: learnedPatterns.successCount,
+                  similarity: sql<number>`1 - (${learnedPatterns.questionEmbedding} <=> ${`[${questionEmbedding.join(",")}]`}::vector)`
                 })
-                .where(eq(learnedPatterns.id, similarPatterns[0].id));
-            } else {
-              // Create new pattern
-              await db.insert(learnedPatterns).values({
-                locationId: interaction.locationId,
-                questionPattern: userQuestion,
-                questionEmbedding,
-                goodAnswer: assistantAnswer,
-                toolsUsed: toolsUsed as string[],
-                sourceType: "thumbs_up",
-                sourceChatId: interaction.chatId,
-                successCount: 1,
-                lastUsedAt: new Date(),
-              });
+                .from(learnedPatterns)
+                .where(
+                  and(
+                    eq(learnedPatterns.locationId, interaction.locationId),
+                    isNotNull(learnedPatterns.questionEmbedding),
+                    sql`1 - (${learnedPatterns.questionEmbedding} <=> ${`[${questionEmbedding.join(",")}]`}::vector) > 0.85`
+                  )
+                )
+                .orderBy(sql`${learnedPatterns.questionEmbedding} <=> ${`[${questionEmbedding.join(",")}]`}::vector`)
+                .limit(1);
+
+              if (similarPatterns.length > 0) {
+                // Update existing pattern - increment success count
+                await db
+                  .update(learnedPatterns)
+                  .set({
+                    successCount: sql`${learnedPatterns.successCount} + 1`,
+                    lastUsedAt: new Date(),
+                    updatedAt: new Date(),
+                    // Update answer if this one is longer/better
+                    ...(assistantAnswer.length > 100 ? { goodAnswer: assistantAnswer } : {}),
+                  })
+                  .where(eq(learnedPatterns.id, similarPatterns[0].id));
+              } else {
+                // Create new pattern
+                await db.insert(learnedPatterns).values({
+                  locationId: interaction.locationId,
+                  questionPattern: userQuestion,
+                  questionEmbedding,
+                  goodAnswer: assistantAnswer,
+                  toolsUsed: toolsUsed as string[],
+                  sourceType: "thumbs_up",
+                  sourceChatId: interaction.chatId,
+                  successCount: 1,
+                  lastUsedAt: new Date(),
+                });
+              }
             }
           }
+        } catch {
+          // Don't fail the feedback update if learning fails
         }
-      } catch {
-        // Don't fail the feedback update if learning fails
       }
-    }
 
-    return {
-      success: true,
-      message: "Feedback updated successfully",
-    };
+      const duration = Date.now() - startTime;
+      console.log("✅ [Update Feedback] Success", {
+        userId: user.id,
+        interactionId: interaction.id,
+        feedback: input.feedback,
+        duration: `${duration}ms`,
+      });
+
+      return {
+        success: true,
+        message: "Feedback updated successfully",
+      };
+    } catch (error) {
+      const duration = Date.now() - startTime;
+      console.error("❌ [Update Feedback] Failed", {
+        timestamp: new Date().toISOString(),
+        userId: user.id,
+        interactionId: input.interactionId,
+        chatId: input.chatId,
+        duration: `${duration}ms`,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+      });
+      throw error;
+    }
   }
 );
 
@@ -318,133 +409,172 @@ export const getAnalyticsAction = createSafeAction(
   getAnalyticsSchema,
   async (input, ctx) => {
     const { db, user } = ctx;
+    const startTime = Date.now();
 
-    // Verify ownership
-    const location = await db.query.locations.findFirst({
-      where: eq(locations.id, input.locationId),
-      with: {
-        account: true,
-        businessDna: true
-      }
+    console.log("\n✏️ [Get Analytics] Starting", {
+      timestamp: new Date().toISOString(),
+      userId: user.id,
+      locationId: input.locationId,
+      period: input.period,
     });
 
-    if (!location || location.account.profileId !== user.id) {
-      throw new Error("Location not found or access denied");
+    try {
+      // Verify ownership with database-level check and get location data
+      const locationResult = await db
+        .select({
+          id: locations.id,
+          locationName: locations.locationName,
+        })
+        .from(locations)
+        .where(
+          and(
+            eq(locations.id, input.locationId),
+            sql`${locations.accountId} IN (
+              SELECT id FROM google_accounts WHERE profile_id = ${user.id}
+            )`
+          )
+        )
+        .limit(1);
+
+      if (locationResult.length === 0) {
+        throw new Error("Location not found or access denied");
+      }
+
+      const location = locationResult[0];
+
+      // Calculate date range
+      const now = new Date();
+      const days = input.period === "7d" ? 7 : input.period === "30d" ? 30 : 90;
+      const startDate = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+
+      // Get interaction metrics
+      const interactions = await db
+        .select({
+          total: count(),
+          avgResponseTime: avg(agentInteractions.responseTime),
+          satisfactionRate: sql<number>`ROUND(AVG(CASE WHEN user_feedback = 'thumbs_up' THEN 100 WHEN user_feedback = 'thumbs_down' THEN 0 ELSE NULL END)::numeric, 2)`,
+          approvalRate: sql<number>`ROUND((CASE WHEN SUM(approvals_requested) > 0 THEN (SUM(approvals_granted)::float / SUM(approvals_requested) * 100) ELSE 0 END)::numeric, 2)`,
+          conversionRate: sql<number>`ROUND((CASE WHEN COUNT(*) > 0 THEN (COUNT(CASE WHEN conversion_action IS NOT NULL THEN 1 END)::float / COUNT(*) * 100) ELSE 0 END)::numeric, 2)`,
+        })
+        .from(agentInteractions)
+        .where(
+          and(
+            eq(agentInteractions.locationId, input.locationId),
+            gte(agentInteractions.createdAt, startDate)
+          )
+        );
+
+      const metrics = interactions[0];
+
+      // Get engagement breakdown
+      const engagement = await db
+        .select({
+          level: agentInteractions.engagementLevel,
+          count: count(),
+        })
+        .from(agentInteractions)
+        .where(
+          and(
+            eq(agentInteractions.locationId, input.locationId),
+            gte(agentInteractions.createdAt, startDate),
+            sql`${agentInteractions.engagementLevel} IS NOT NULL`
+          )
+        )
+        .groupBy(agentInteractions.engagementLevel);
+
+      // Get top tools used
+      const tools = await db
+        .select({
+          tool: sql<string>`UNNEST(tool_calls_used)`,
+          count: count(),
+        })
+        .from(agentInteractions)
+        .where(
+          and(
+            eq(agentInteractions.locationId, input.locationId),
+            gte(agentInteractions.createdAt, startDate),
+            sql`array_length(tool_calls_used, 1) > 0`
+          )
+        )
+        .groupBy(sql`UNNEST(tool_calls_used)`)
+        .orderBy(desc(count()))
+        .limit(5);
+
+      // Get daily trends
+      const dailyTrends = await db
+        .select({
+          date: sql<string>`DATE(created_at)`,
+          interactions: count(),
+          avgResponseTime: avg(agentInteractions.responseTime),
+          satisfaction: sql<number>`ROUND(AVG(CASE WHEN user_feedback = 'thumbs_up' THEN 100 WHEN user_feedback = 'thumbs_down' THEN 0 ELSE NULL END)::numeric, 2)`,
+        })
+        .from(agentInteractions)
+        .where(
+          and(
+            eq(agentInteractions.locationId, input.locationId),
+            gte(agentInteractions.createdAt, startDate)
+          )
+        )
+        .groupBy(sql`DATE(created_at)`)
+        .orderBy(sql`DATE(created_at)`);
+
+      // Get knowledge base metrics
+      const kbMetrics = await getKnowledgeBaseMetrics(db, input.locationId, startDate);
+
+      // Compile results
+      const result: InteractionMetrics & {
+        knowledgeBase: KnowledgeBaseMetrics;
+        trends: PerformanceTrends;
+      } = {
+        totalInteractions: Number(metrics.total) || 0,
+        averageResponseTime: Math.round(Number(metrics.avgResponseTime) || 0),
+        satisfactionRate: Number(metrics.satisfactionRate) || 0,
+        approvalRate: Number(metrics.approvalRate) || 0,
+        engagementLevel: {
+          low: engagement.find(e => e.level === "low")?.count || 0,
+          medium: engagement.find(e => e.level === "medium")?.count || 0,
+          high: engagement.find(e => e.level === "high")?.count || 0,
+        },
+        topToolsUsed: tools.map(t => ({ tool: t.tool, count: Number(t.count) })),
+        conversionRate: Number(metrics.conversionRate) || 0,
+        knowledgeBase: kbMetrics,
+        trends: {
+          daily: dailyTrends.map(d => ({
+            date: d.date,
+            interactions: Number(d.interactions),
+            satisfaction: Number(d.satisfaction) || 0,
+            responseTime: Math.round(Number(d.avgResponseTime) || 0),
+          })),
+          weekly: [], // TODO: Implement weekly aggregation
+        },
+      };
+
+      const duration = Date.now() - startTime;
+      console.log("✅ [Get Analytics] Success", {
+        userId: user.id,
+        locationId: input.locationId,
+        totalInteractions: result.totalInteractions,
+        duration: `${duration}ms`,
+      });
+
+      return {
+        success: true,
+        data: result,
+        period: input.period,
+        locationName: location.locationName,
+      };
+    } catch (error) {
+      const duration = Date.now() - startTime;
+      console.error("❌ [Get Analytics] Failed", {
+        timestamp: new Date().toISOString(),
+        userId: user.id,
+        locationId: input.locationId,
+        duration: `${duration}ms`,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+      });
+      throw error;
     }
-
-    // Calculate date range
-    const now = new Date();
-    const days = input.period === "7d" ? 7 : input.period === "30d" ? 30 : 90;
-    const startDate = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
-
-    // Get interaction metrics
-    const interactions = await db
-      .select({
-        total: count(),
-        avgResponseTime: avg(agentInteractions.responseTime),
-        satisfactionRate: sql<number>`ROUND(AVG(CASE WHEN user_feedback = 'thumbs_up' THEN 100 WHEN user_feedback = 'thumbs_down' THEN 0 ELSE NULL END)::numeric, 2)`,
-        approvalRate: sql<number>`ROUND((CASE WHEN SUM(approvals_requested) > 0 THEN (SUM(approvals_granted)::float / SUM(approvals_requested) * 100) ELSE 0 END)::numeric, 2)`,
-        conversionRate: sql<number>`ROUND((CASE WHEN COUNT(*) > 0 THEN (COUNT(CASE WHEN conversion_action IS NOT NULL THEN 1 END)::float / COUNT(*) * 100) ELSE 0 END)::numeric, 2)`,
-      })
-      .from(agentInteractions)
-      .where(
-        and(
-          eq(agentInteractions.locationId, input.locationId),
-          gte(agentInteractions.createdAt, startDate)
-        )
-      );
-
-    const metrics = interactions[0];
-
-    // Get engagement breakdown
-    const engagement = await db
-      .select({
-        level: agentInteractions.engagementLevel,
-        count: count(),
-      })
-      .from(agentInteractions)
-      .where(
-        and(
-          eq(agentInteractions.locationId, input.locationId),
-          gte(agentInteractions.createdAt, startDate),
-          sql`${agentInteractions.engagementLevel} IS NOT NULL`
-        )
-      )
-      .groupBy(agentInteractions.engagementLevel);
-
-    // Get top tools used
-    const tools = await db
-      .select({
-        tool: sql<string>`UNNEST(tool_calls_used)`,
-        count: count(),
-      })
-      .from(agentInteractions)
-      .where(
-        and(
-          eq(agentInteractions.locationId, input.locationId),
-          gte(agentInteractions.createdAt, startDate),
-          sql`array_length(tool_calls_used, 1) > 0`
-        )
-      )
-      .groupBy(sql`UNNEST(tool_calls_used)`)
-      .orderBy(desc(count()))
-      .limit(5);
-
-    // Get daily trends
-    const dailyTrends = await db
-      .select({
-        date: sql<string>`DATE(created_at)`,
-        interactions: count(),
-        avgResponseTime: avg(agentInteractions.responseTime),
-        satisfaction: sql<number>`ROUND(AVG(CASE WHEN user_feedback = 'thumbs_up' THEN 100 WHEN user_feedback = 'thumbs_down' THEN 0 ELSE NULL END)::numeric, 2)`,
-      })
-      .from(agentInteractions)
-      .where(
-        and(
-          eq(agentInteractions.locationId, input.locationId),
-          gte(agentInteractions.createdAt, startDate)
-        )
-      )
-      .groupBy(sql`DATE(created_at)`)
-      .orderBy(sql`DATE(created_at)`);
-
-    // Get knowledge base metrics
-    const kbMetrics = await getKnowledgeBaseMetrics(db, input.locationId, startDate);
-
-    // Compile results
-    const result: InteractionMetrics & {
-      knowledgeBase: KnowledgeBaseMetrics;
-      trends: PerformanceTrends;
-    } = {
-      totalInteractions: Number(metrics.total) || 0,
-      averageResponseTime: Math.round(Number(metrics.avgResponseTime) || 0),
-      satisfactionRate: Number(metrics.satisfactionRate) || 0,
-      approvalRate: Number(metrics.approvalRate) || 0,
-      engagementLevel: {
-        low: engagement.find(e => e.level === "low")?.count || 0,
-        medium: engagement.find(e => e.level === "medium")?.count || 0,
-        high: engagement.find(e => e.level === "high")?.count || 0,
-      },
-      topToolsUsed: tools.map(t => ({ tool: t.tool, count: Number(t.count) })),
-      conversionRate: Number(metrics.conversionRate) || 0,
-      knowledgeBase: kbMetrics,
-      trends: {
-        daily: dailyTrends.map(d => ({
-          date: d.date,
-          interactions: Number(d.interactions),
-          satisfaction: Number(d.satisfaction) || 0,
-          responseTime: Math.round(Number(d.avgResponseTime) || 0),
-        })),
-        weekly: [], // TODO: Implement weekly aggregation
-      },
-    };
-
-    return {
-      success: true,
-      data: result,
-      period: input.period,
-      locationName: location.locationName,
-    };
   }
 );
 
@@ -457,149 +587,187 @@ export const getOptimizationSuggestionsAction = createSafeAction(
   getOptimizationSuggestionsSchema,
   async (input, ctx) => {
     const { db, user } = ctx;
+    const startTime = Date.now();
 
-    // Verify ownership and get DNA
-    const location = await db.query.locations.findFirst({
-      where: eq(locations.id, input.locationId),
-      with: {
-        account: true,
-        businessDna: true,
-      }
+    console.log("\n✏️ [Get Optimization Suggestions] Starting", {
+      timestamp: new Date().toISOString(),
+      userId: user.id,
+      locationId: input.locationId,
     });
 
-    if (!location || location.account.profileId !== user.id) {
-      throw new Error("Location not found or access denied");
-    }
-
-    const suggestions: Array<{
-      type: "performance" | "engagement" | "conversion" | "knowledge_base";
-      priority: "high" | "medium" | "low";
-      title: string;
-      description: string;
-      action: string;
-      impact: string;
-    }> = [];
-
-    // Analyze recent performance (last 30 days)
-    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-
-    const recentMetrics = await db
-      .select({
-        satisfactionRate: sql<number>`ROUND(AVG(CASE WHEN user_feedback = 'thumbs_up' THEN 100 WHEN user_feedback = 'thumbs_down' THEN 0 ELSE NULL END)::numeric, 2)`,
-        avgResponseTime: avg(agentInteractions.responseTime),
-        approvalRate: sql<number>`ROUND((CASE WHEN SUM(approvals_requested) > 0 THEN (SUM(approvals_granted)::float / SUM(approvals_requested) * 100) ELSE 0 END)::numeric, 2)`,
-        totalInteractions: count(),
-      })
-      .from(agentInteractions)
-      .where(
-        and(
-          eq(agentInteractions.locationId, input.locationId),
-          gte(agentInteractions.createdAt, thirtyDaysAgo)
+    try {
+      // Verify ownership with database-level check
+      const locationResult = await db
+        .select({ id: locations.id })
+        .from(locations)
+        .where(
+          and(
+            eq(locations.id, input.locationId),
+            sql`${locations.accountId} IN (
+              SELECT id FROM google_accounts WHERE profile_id = ${user.id}
+            )`
+          )
         )
-      );
+        .limit(1);
 
-    const metrics = recentMetrics[0];
+      if (locationResult.length === 0) {
+        throw new Error("Location not found or access denied");
+      }
 
-    // Check satisfaction rate
-    if (Number(metrics.satisfactionRate) < 70) {
-      suggestions.push({
-        type: "performance",
-        priority: "high",
-        title: "Low Satisfaction Rate Detected",
-        description: `Your current satisfaction rate is ${Number(metrics.satisfactionRate)}%, below the recommended 70%.`,
-        action: "Review recent negative feedback and adjust your Business DNA voice tone or response templates.",
-        impact: "Improving satisfaction can increase customer loyalty and positive reviews.",
+      // Get business DNA for the location
+      const locationDna = await db.query.businessDna.findFirst({
+        where: eq(businessDna.locationId, input.locationId),
       });
-    }
 
-    // Check response time
-    if (metrics.avgResponseTime && Number(metrics.avgResponseTime) > 3000) {
-      suggestions.push({
-        type: "performance",
-        priority: "medium",
-        title: "Slow Response Times",
-        description: `Average response time is ${Math.round(Number(metrics.avgResponseTime) / 1000)}s, which may impact user experience.`,
-        action: "Consider optimizing your Knowledge Base entries for faster retrieval and reduce tool complexity.",
-        impact: "Faster responses improve user engagement and satisfaction.",
-      });
-    }
+      const suggestions: Array<{
+        type: "performance" | "engagement" | "conversion" | "knowledge_base";
+        priority: "high" | "medium" | "low";
+        title: string;
+        description: string;
+        action: string;
+        impact: string;
+      }> = [];
 
-    // Check approval rate
-    if (Number(metrics.approvalRate) < 80) {
-      suggestions.push({
-        type: "engagement",
-        priority: "high",
-        title: "Low Approval Rate",
-        description: `Only ${Number(metrics.approvalRate)}% of suggested actions are being approved.`,
-        action: "Review rejected suggestions and adjust your Business DNA rules to better match your preferences.",
-        impact: "Higher approval rates mean more efficient workflow management.",
-      });
-    }
+      // Analyze recent performance (last 30 days)
+      const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
 
-    // Check interaction frequency
-    if (Number(metrics.totalInteractions) < 10) {
-      suggestions.push({
-        type: "engagement",
-        priority: "medium",
-        title: "Low Usage Frequency",
-        description: "The AI Agent has been used less than 10 times in the last 30 days.",
-        action: "Try using the Agent for daily review management, post creation, and customer insights.",
-        impact: "Regular usage helps the AI learn your preferences and provide better assistance.",
-      });
-    }
+      const recentMetrics = await db
+        .select({
+          satisfactionRate: sql<number>`ROUND(AVG(CASE WHEN user_feedback = 'thumbs_up' THEN 100 WHEN user_feedback = 'thumbs_down' THEN 0 ELSE NULL END)::numeric, 2)`,
+          avgResponseTime: avg(agentInteractions.responseTime),
+          approvalRate: sql<number>`ROUND((CASE WHEN SUM(approvals_requested) > 0 THEN (SUM(approvals_granted)::float / SUM(approvals_requested) * 100) ELSE 0 END)::numeric, 2)`,
+          totalInteractions: count(),
+        })
+        .from(agentInteractions)
+        .where(
+          and(
+            eq(agentInteractions.locationId, input.locationId),
+            gte(agentInteractions.createdAt, thirtyDaysAgo)
+          )
+        );
 
-    // Check Knowledge Base
-    if (location.businessDna) {
-      const kbCount = await db
-        .select({ count: count() })
-        .from(knowledgeBase)
-        .where(eq(knowledgeBase.dnaId, location.businessDna.id));
+      const metrics = recentMetrics[0];
 
-      if (kbCount[0].count < 5) {
+      // Check satisfaction rate
+      if (Number(metrics.satisfactionRate) < 70) {
         suggestions.push({
-          type: "knowledge_base",
-          priority: "medium",
-          title: "Limited Knowledge Base",
-          description: `You have ${kbCount[0].count} entries in your Knowledge Base.`,
-          action: "Add more Q&A entries about your business services, policies, and frequently asked questions.",
-          impact: "A richer Knowledge Base helps the AI provide more accurate and helpful responses.",
+          type: "performance",
+          priority: "high",
+          title: "Low Satisfaction Rate Detected",
+          description: `Your current satisfaction rate is ${Number(metrics.satisfactionRate)}%, below the recommended 70%.`,
+          action: "Review recent negative feedback and adjust your Business DNA voice tone or response templates.",
+          impact: "Improving satisfaction can increase customer loyalty and positive reviews.",
         });
       }
-    }
 
-    // Check for conversion opportunities
-    const conversions = await db
-      .select({ count: count() })
-      .from(agentInteractions)
-      .where(
-        and(
-          eq(agentInteractions.locationId, input.locationId),
-          gte(agentInteractions.createdAt, thirtyDaysAgo),
-          sql`${agentInteractions.conversionAction} IS NULL`
-        )
-      );
+      // Check response time
+      if (metrics.avgResponseTime && Number(metrics.avgResponseTime) > 3000) {
+        suggestions.push({
+          type: "performance",
+          priority: "medium",
+          title: "Slow Response Times",
+          description: `Average response time is ${Math.round(Number(metrics.avgResponseTime) / 1000)}s, which may impact user experience.`,
+          action: "Consider optimizing your Knowledge Base entries for faster retrieval and reduce tool complexity.",
+          impact: "Faster responses improve user engagement and satisfaction.",
+        });
+      }
 
-    if (Number(conversions[0].count) > Number(metrics.totalInteractions) * 0.8) {
-      suggestions.push({
-        type: "conversion",
-        priority: "low",
-        title: "Missed Conversion Opportunities",
-        description: "Most interactions are not leading to concrete actions.",
-        action: "Try using the Agent to create posts, reply to reviews, or analyze customer feedback more regularly.",
-        impact: "Converting insights into actions drives business growth.",
+      // Check approval rate
+      if (Number(metrics.approvalRate) < 80) {
+        suggestions.push({
+          type: "engagement",
+          priority: "high",
+          title: "Low Approval Rate",
+          description: `Only ${Number(metrics.approvalRate)}% of suggested actions are being approved.`,
+          action: "Review rejected suggestions and adjust your Business DNA rules to better match your preferences.",
+          impact: "Higher approval rates mean more efficient workflow management.",
+        });
+      }
+
+      // Check interaction frequency
+      if (Number(metrics.totalInteractions) < 10) {
+        suggestions.push({
+          type: "engagement",
+          priority: "medium",
+          title: "Low Usage Frequency",
+          description: "The AI Agent has been used less than 10 times in the last 30 days.",
+          action: "Try using the Agent for daily review management, post creation, and customer insights.",
+          impact: "Regular usage helps the AI learn your preferences and provide better assistance.",
+        });
+      }
+
+      // Check Knowledge Base
+      if (locationDna) {
+        const kbCount = await db
+          .select({ count: count() })
+          .from(knowledgeBase)
+          .where(eq(knowledgeBase.dnaId, locationDna.id));
+
+        if (kbCount[0].count < 5) {
+          suggestions.push({
+            type: "knowledge_base",
+            priority: "medium",
+            title: "Limited Knowledge Base",
+            description: `You have ${kbCount[0].count} entries in your Knowledge Base.`,
+            action: "Add more Q&A entries about your business services, policies, and frequently asked questions.",
+            impact: "A richer Knowledge Base helps the AI provide more accurate and helpful responses.",
+          });
+        }
+      }
+
+      // Check for conversion opportunities
+      const conversions = await db
+        .select({ count: count() })
+        .from(agentInteractions)
+        .where(
+          and(
+            eq(agentInteractions.locationId, input.locationId),
+            gte(agentInteractions.createdAt, thirtyDaysAgo),
+            sql`${agentInteractions.conversionAction} IS NULL`
+          )
+        );
+
+      if (Number(conversions[0].count) > Number(metrics.totalInteractions) * 0.8) {
+        suggestions.push({
+          type: "conversion",
+          priority: "low",
+          title: "Missed Conversion Opportunities",
+          description: "Most interactions are not leading to concrete actions.",
+          action: "Try using the Agent to create posts, reply to reviews, or analyze customer feedback more regularly.",
+          impact: "Converting insights into actions drives business growth.",
+        });
+      }
+
+      const duration = Date.now() - startTime;
+      console.log("✅ [Get Optimization Suggestions] Success", {
+        userId: user.id,
+        locationId: input.locationId,
+        suggestionsCount: suggestions.length,
+        duration: `${duration}ms`,
       });
-    }
 
-    return {
-      success: true,
-      suggestions,
-      summary: {
-        totalSuggestions: suggestions.length,
-        highPriority: suggestions.filter(s => s.priority === "high").length,
-        mediumPriority: suggestions.filter(s => s.priority === "medium").length,
-        lowPriority: suggestions.filter(s => s.priority === "low").length,
-      },
-    };
+      return {
+        success: true,
+        suggestions,
+        summary: {
+          totalSuggestions: suggestions.length,
+          highPriority: suggestions.filter(s => s.priority === "high").length,
+          mediumPriority: suggestions.filter(s => s.priority === "medium").length,
+          lowPriority: suggestions.filter(s => s.priority === "low").length,
+        },
+      };
+    } catch (error) {
+      const duration = Date.now() - startTime;
+      console.error("❌ [Get Optimization Suggestions] Failed", {
+        timestamp: new Date().toISOString(),
+        userId: user.id,
+        locationId: input.locationId,
+        duration: `${duration}ms`,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+      });
+      throw error;
+    }
   }
 );
 
