@@ -45,45 +45,73 @@ export const getKnowledgeBase = createSafeAction(
   async (input, ctx) => {
     const { dnaId } = input;
     const { user, db } = ctx;
+    const startTime = Date.now();
 
-    // Verify ownership through chain: user → googleAccounts → locations → businessDna
-    const ownership = await db
-      .select({ id: businessDna.id })
-      .from(businessDna)
-      .innerJoin(locations, eq(businessDna.locationId, locations.id))
-      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-      .where(
-        and(
-          eq(businessDna.id, dnaId),
-          eq(googleAccounts.profileId, user.id)
+    console.log("\n✏️ [Get Knowledge Base] Starting", {
+      timestamp: new Date().toISOString(),
+      userId: user.id,
+      dnaId,
+    });
+
+    try {
+      // Verify ownership through chain: user → googleAccounts → locations → businessDna
+      const ownership = await db
+        .select({ id: businessDna.id })
+        .from(businessDna)
+        .innerJoin(locations, eq(businessDna.locationId, locations.id))
+        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+        .where(
+          and(
+            eq(businessDna.id, dnaId),
+            eq(googleAccounts.profileId, user.id)
+          )
         )
-      )
-      .limit(1);
+        .limit(1);
 
-    if (ownership.length === 0) {
-      throw new Error("Unauthorized: You don't have access to this DNA");
+      if (ownership.length === 0) {
+        throw new Error("Unauthorized: You don't have access to this DNA");
+      }
+
+      // Fetch all entries
+      const entries = await db
+        .select({
+          id: knowledgeBase.id,
+          question: knowledgeBase.question,
+          answer: knowledgeBase.answer,
+          category: knowledgeBase.category,
+          usageCount: knowledgeBase.usageCount,
+          confidenceScore: knowledgeBase.confidenceScore,
+          createdAt: knowledgeBase.createdAt,
+          updatedAt: knowledgeBase.updatedAt,
+        })
+        .from(knowledgeBase)
+        .where(eq(knowledgeBase.dnaId, dnaId))
+        .orderBy(knowledgeBase.createdAt);
+
+      const duration = Date.now() - startTime;
+      console.log("✅ [Get Knowledge Base] Success", {
+        userId: user.id,
+        dnaId,
+        entriesCount: entries.length,
+        duration: `${duration}ms`,
+      });
+
+      return {
+        entries,
+        total: entries.length,
+      };
+    } catch (error) {
+      const duration = Date.now() - startTime;
+      console.error("❌ [Get Knowledge Base] Failed", {
+        timestamp: new Date().toISOString(),
+        userId: user.id,
+        dnaId,
+        duration: `${duration}ms`,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+      });
+      throw error;
     }
-
-    // Fetch all entries
-    const entries = await db
-      .select({
-        id: knowledgeBase.id,
-        question: knowledgeBase.question,
-        answer: knowledgeBase.answer,
-        category: knowledgeBase.category,
-        usageCount: knowledgeBase.usageCount,
-        confidenceScore: knowledgeBase.confidenceScore,
-        createdAt: knowledgeBase.createdAt,
-        updatedAt: knowledgeBase.updatedAt,
-      })
-      .from(knowledgeBase)
-      .where(eq(knowledgeBase.dnaId, dnaId))
-      .orderBy(knowledgeBase.createdAt);
-
-    return {
-      entries,
-      total: entries.length,
-    };
   }
 );
 
@@ -95,59 +123,90 @@ export const addKnowledgeEntry = createSafeAction(
   async (input, ctx) => {
     const { dnaId, question, answer, category } = input;
     const { user, db } = ctx;
+    const startTime = Date.now();
 
-    // Verify ownership
-    const ownership = await db
-      .select({ id: businessDna.id })
-      .from(businessDna)
-      .innerJoin(locations, eq(businessDna.locationId, locations.id))
-      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-      .where(
-        and(
-          eq(businessDna.id, dnaId),
-          eq(googleAccounts.profileId, user.id)
+    console.log("\n✏️ [Add Knowledge Entry] Starting", {
+      timestamp: new Date().toISOString(),
+      userId: user.id,
+      dnaId,
+      questionLength: question.length,
+      answerLength: answer.length,
+      category: category || "none",
+    });
+
+    try {
+      // Verify ownership
+      const ownership = await db
+        .select({ id: businessDna.id })
+        .from(businessDna)
+        .innerJoin(locations, eq(businessDna.locationId, locations.id))
+        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+        .where(
+          and(
+            eq(businessDna.id, dnaId),
+            eq(googleAccounts.profileId, user.id)
+          )
         )
-      )
-      .limit(1);
+        .limit(1);
 
-    if (ownership.length === 0) {
-      throw new Error("Unauthorized: You don't have access to this DNA");
-    }
+      if (ownership.length === 0) {
+        throw new Error("Unauthorized: You don't have access to this DNA");
+      }
 
-    // Insert new entry
-    const [newEntry] = await db
-      .insert(knowledgeBase)
-      .values({
+      // Insert new entry
+      const [newEntry] = await db
+        .insert(knowledgeBase)
+        .values({
+          dnaId,
+          question,
+          answer,
+          category: category || null,
+          usageCount: 0,
+          confidenceScore: 1.0,
+        })
+        .returning({
+          id: knowledgeBase.id,
+          question: knowledgeBase.question,
+          answer: knowledgeBase.answer,
+          category: knowledgeBase.category,
+        });
+
+      // Get location ID for revalidation
+      const dnaData = await db
+        .select({ locationId: businessDna.locationId })
+        .from(businessDna)
+        .where(eq(businessDna.id, dnaId))
+        .limit(1);
+
+      if (dnaData.length > 0) {
+        revalidatePath(`/dashboard/locations/${dnaData[0].locationId}`);
+        revalidatePath(`/dashboard/locations/${dnaData[0].locationId}/brand-dna`);
+      }
+
+      const duration = Date.now() - startTime;
+      console.log("✅ [Add Knowledge Entry] Success", {
+        userId: user.id,
         dnaId,
-        question,
-        answer,
-        category: category || null,
-        usageCount: 0,
-        confidenceScore: 1.0,
-      })
-      .returning({
-        id: knowledgeBase.id,
-        question: knowledgeBase.question,
-        answer: knowledgeBase.answer,
-        category: knowledgeBase.category,
+        entryId: newEntry.id,
+        duration: `${duration}ms`,
       });
 
-    // Get location ID for revalidation
-    const dnaData = await db
-      .select({ locationId: businessDna.locationId })
-      .from(businessDna)
-      .where(eq(businessDna.id, dnaId))
-      .limit(1);
-
-    if (dnaData.length > 0) {
-      revalidatePath(`/dashboard/locations/${dnaData[0].locationId}`);
-      revalidatePath(`/dashboard/locations/${dnaData[0].locationId}/brand-dna`);
+      return {
+        entry: newEntry,
+        message: "Knowledge entry added successfully",
+      };
+    } catch (error) {
+      const duration = Date.now() - startTime;
+      console.error("❌ [Add Knowledge Entry] Failed", {
+        timestamp: new Date().toISOString(),
+        userId: user.id,
+        dnaId,
+        duration: `${duration}ms`,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+      });
+      throw error;
     }
-
-    return {
-      entry: newEntry,
-      message: "Knowledge entry added successfully",
-    };
   }
 );
 
@@ -159,60 +218,90 @@ export const updateKnowledgeEntry = createSafeAction(
   async (input, ctx) => {
     const { entryId, question, answer, category } = input;
     const { user, db } = ctx;
+    const startTime = Date.now();
 
-    // Verify ownership
-    const ownership = await db
-      .select({ id: knowledgeBase.id })
-      .from(knowledgeBase)
-      .innerJoin(businessDna, eq(knowledgeBase.dnaId, businessDna.id))
-      .innerJoin(locations, eq(businessDna.locationId, locations.id))
-      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-      .where(
-        and(
-          eq(knowledgeBase.id, entryId),
-          eq(googleAccounts.profileId, user.id)
+    console.log("\n✏️ [Update Knowledge Entry] Starting", {
+      timestamp: new Date().toISOString(),
+      userId: user.id,
+      entryId,
+      questionLength: question.length,
+      answerLength: answer.length,
+      category: category || "none",
+    });
+
+    try {
+      // Verify ownership
+      const ownership = await db
+        .select({ id: knowledgeBase.id })
+        .from(knowledgeBase)
+        .innerJoin(businessDna, eq(knowledgeBase.dnaId, businessDna.id))
+        .innerJoin(locations, eq(businessDna.locationId, locations.id))
+        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+        .where(
+          and(
+            eq(knowledgeBase.id, entryId),
+            eq(googleAccounts.profileId, user.id)
+          )
         )
-      )
-      .limit(1);
+        .limit(1);
 
-    if (ownership.length === 0) {
-      throw new Error("Unauthorized: You don't have access to this entry");
-    }
+      if (ownership.length === 0) {
+        throw new Error("Unauthorized: You don't have access to this entry");
+      }
 
-    // Update entry
-    const [updatedEntry] = await db
-      .update(knowledgeBase)
-      .set({
-        question,
-        answer,
-        category: category || null,
-        updatedAt: new Date(),
-      })
-      .where(eq(knowledgeBase.id, entryId))
-      .returning({
-        id: knowledgeBase.id,
-        question: knowledgeBase.question,
-        answer: knowledgeBase.answer,
-        category: knowledgeBase.category,
+      // Update entry
+      const [updatedEntry] = await db
+        .update(knowledgeBase)
+        .set({
+          question,
+          answer,
+          category: category || null,
+          updatedAt: new Date(),
+        })
+        .where(eq(knowledgeBase.id, entryId))
+        .returning({
+          id: knowledgeBase.id,
+          question: knowledgeBase.question,
+          answer: knowledgeBase.answer,
+          category: knowledgeBase.category,
+        });
+
+      // Get location ID for revalidation
+      const entryData = await db
+        .select({ locationId: businessDna.locationId })
+        .from(knowledgeBase)
+        .innerJoin(businessDna, eq(knowledgeBase.dnaId, businessDna.id))
+        .where(eq(knowledgeBase.id, entryId))
+        .limit(1);
+
+      if (entryData.length > 0) {
+        revalidatePath(`/dashboard/locations/${entryData[0].locationId}`);
+        revalidatePath(`/dashboard/locations/${entryData[0].locationId}/brand-dna`);
+      }
+
+      const duration = Date.now() - startTime;
+      console.log("✅ [Update Knowledge Entry] Success", {
+        userId: user.id,
+        entryId,
+        duration: `${duration}ms`,
       });
 
-    // Get location ID for revalidation
-    const entryData = await db
-      .select({ locationId: businessDna.locationId })
-      .from(knowledgeBase)
-      .innerJoin(businessDna, eq(knowledgeBase.dnaId, businessDna.id))
-      .where(eq(knowledgeBase.id, entryId))
-      .limit(1);
-
-    if (entryData.length > 0) {
-      revalidatePath(`/dashboard/locations/${entryData[0].locationId}`);
-      revalidatePath(`/dashboard/locations/${entryData[0].locationId}/brand-dna`);
+      return {
+        entry: updatedEntry,
+        message: "Knowledge entry updated successfully",
+      };
+    } catch (error) {
+      const duration = Date.now() - startTime;
+      console.error("❌ [Update Knowledge Entry] Failed", {
+        timestamp: new Date().toISOString(),
+        userId: user.id,
+        entryId,
+        duration: `${duration}ms`,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+      });
+      throw error;
     }
-
-    return {
-      entry: updatedEntry,
-      message: "Knowledge entry updated successfully",
-    };
   }
 );
 
@@ -224,47 +313,74 @@ export const deleteKnowledgeEntry = createSafeAction(
   async (input, ctx) => {
     const { entryId } = input;
     const { user, db } = ctx;
+    const startTime = Date.now();
 
-    // Verify ownership
-    const ownership = await db
-      .select({ id: knowledgeBase.id })
-      .from(knowledgeBase)
-      .innerJoin(businessDna, eq(knowledgeBase.dnaId, businessDna.id))
-      .innerJoin(locations, eq(businessDna.locationId, locations.id))
-      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-      .where(
-        and(
-          eq(knowledgeBase.id, entryId),
-          eq(googleAccounts.profileId, user.id)
+    console.log("\n✏️ [Delete Knowledge Entry] Starting", {
+      timestamp: new Date().toISOString(),
+      userId: user.id,
+      entryId,
+    });
+
+    try {
+      // Verify ownership
+      const ownership = await db
+        .select({ id: knowledgeBase.id })
+        .from(knowledgeBase)
+        .innerJoin(businessDna, eq(knowledgeBase.dnaId, businessDna.id))
+        .innerJoin(locations, eq(businessDna.locationId, locations.id))
+        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+        .where(
+          and(
+            eq(knowledgeBase.id, entryId),
+            eq(googleAccounts.profileId, user.id)
+          )
         )
-      )
-      .limit(1);
+        .limit(1);
 
-    if (ownership.length === 0) {
-      throw new Error("Unauthorized: You don't have access to this entry");
+      if (ownership.length === 0) {
+        throw new Error("Unauthorized: You don't have access to this entry");
+      }
+
+      // Get location ID before deletion for revalidation
+      const entryData = await db
+        .select({ locationId: businessDna.locationId })
+        .from(knowledgeBase)
+        .innerJoin(businessDna, eq(knowledgeBase.dnaId, businessDna.id))
+        .where(eq(knowledgeBase.id, entryId))
+        .limit(1);
+
+      // Delete entry
+      await db
+        .delete(knowledgeBase)
+        .where(eq(knowledgeBase.id, entryId));
+
+      if (entryData.length > 0) {
+        revalidatePath(`/dashboard/locations/${entryData[0].locationId}`);
+        revalidatePath(`/dashboard/locations/${entryData[0].locationId}/brand-dna`);
+      }
+
+      const duration = Date.now() - startTime;
+      console.log("✅ [Delete Knowledge Entry] Success", {
+        userId: user.id,
+        entryId,
+        duration: `${duration}ms`,
+      });
+
+      return {
+        message: "Knowledge entry deleted successfully",
+      };
+    } catch (error) {
+      const duration = Date.now() - startTime;
+      console.error("❌ [Delete Knowledge Entry] Failed", {
+        timestamp: new Date().toISOString(),
+        userId: user.id,
+        entryId,
+        duration: `${duration}ms`,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+      });
+      throw error;
     }
-
-    // Get location ID before deletion for revalidation
-    const entryData = await db
-      .select({ locationId: businessDna.locationId })
-      .from(knowledgeBase)
-      .innerJoin(businessDna, eq(knowledgeBase.dnaId, businessDna.id))
-      .where(eq(knowledgeBase.id, entryId))
-      .limit(1);
-
-    // Delete entry
-    await db
-      .delete(knowledgeBase)
-      .where(eq(knowledgeBase.id, entryId));
-
-    if (entryData.length > 0) {
-      revalidatePath(`/dashboard/locations/${entryData[0].locationId}`);
-      revalidatePath(`/dashboard/locations/${entryData[0].locationId}/brand-dna`);
-    }
-
-    return {
-      message: "Knowledge entry deleted successfully",
-    };
   }
 );
 
