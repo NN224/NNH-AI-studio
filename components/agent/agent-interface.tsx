@@ -21,6 +21,8 @@ import { EmptyChatState } from "@/components/agent/empty-chat-state";
 import { ChatLoading } from "@/components/agent/chat-loading";
 import { ApprovalDialog } from "./approval-dialog";
 import { executeReplyToReview, executeCreatePost } from "@/lib/agent/actions";
+import { ThoughtProcess } from "@/components/agent/thought-process";
+import { MarkdownRenderer } from "@/components/agent/markdown-renderer";
 
 interface AgentInterfaceProps {
   locationId?: string;
@@ -306,19 +308,29 @@ export function AgentInterface({
   };
 
   return (
-    <div className={cn("flex flex-col h-full w-full bg-background", className)}>
-      {/* Context Header - Minimal */}
-      {activeTab && (
-        <div className="shrink-0 px-4 py-2.5 border-b flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">Context:</span>
-          <span className="text-xs font-medium">{formatTabName(activeTab)}</span>
+    <div className={cn("flex flex-col h-full", className)}>
+      {/* Sticky Header */}
+      <div className="shrink-0 px-4 py-3 border-b border-white/5 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <div className="relative flex items-center gap-2">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+            </span>
+            <span className="text-sm font-medium">NNH Co-Pilot</span>
+          </div>
         </div>
-      )}
+        {activeTab && (
+          <span className="text-xs bg-zinc-900 px-2 py-1 rounded-full text-muted-foreground">
+            {formatTabName(activeTab)}
+          </span>
+        )}
+      </div>
 
       {/* Messages Area */}
       <div
         className={cn(
-          "flex-1 overflow-y-auto",
+          "flex-1 overflow-y-auto scrollbar-thin",
           messages.length > 0 || isLoading || !initialMessagesLoaded 
             ? "p-3 space-y-3"
             : "" // No extra classes for empty state
@@ -355,10 +367,54 @@ export function AgentInterface({
           const isUser = message.role === "user";
           const messageText = getMessageText(message);
 
+          // Collect tool invocations for ThoughtProcess
+          const toolInvocations = (message.parts?.filter(
+            (part) => part.type === "tool-invocation"
+          ) || []).map((toolPart) => {
+            const invocation = toolPart as unknown as {
+              type: "tool-invocation";
+              toolCallId: string;
+              toolName: string;
+              args: Record<string, unknown>;
+              state: "partial-call" | "call" | "result";
+              result?: unknown;
+            };
+            return {
+              toolCallId: invocation.toolCallId,
+              toolName: invocation.toolName,
+              state: invocation.state,
+              args: invocation.args,
+              result: invocation.result,
+            };
+          });
+
+          // Check for ReviewReplyApprovalCard results
+          const replyApprovalResults = toolInvocations
+            .filter(
+              (tool) =>
+                tool.state === "result" &&
+                (tool.toolName === "generate_reply_with_dna" || tool.toolName === "draft_reply") &&
+                tool.result
+            )
+            .map((tool) => {
+              const result = tool.result as {
+                reviewId?: string;
+                replyText?: string;
+                draftText?: string;
+                rationale?: string;
+                message?: string;
+              };
+              return {
+                toolCallId: tool.toolCallId,
+                reviewId: result.reviewId || "",
+                draftText: result.replyText || result.draftText || "",
+                rationale: result.rationale || result.message || "",
+              };
+            })
+            .filter((r) => r.draftText);
+
           // Check if message has tool parts (for tool invocations display)
-          const hasToolParts = message.parts?.some(
-            (part) => part.type === "tool-invocation" || part.type.startsWith("tool-") || part.type === "dynamic-tool"
-          );
+          const hasToolParts = toolInvocations.length > 0;
 
           // Skip empty messages unless they have tool parts
           if (!messageText && !hasToolParts) return null;
@@ -367,7 +423,7 @@ export function AgentInterface({
             <div
               key={message.id}
               className={cn(
-                "flex gap-3",
+                "flex gap-3 animate-in slide-in-from-bottom-2 fade-in duration-300",
                 isUser ? "justify-end" : "justify-start"
               )}
             >
@@ -385,75 +441,75 @@ export function AgentInterface({
                   isUser && "items-end"
                 )}
               >
-                {/* Message Content - Only render if there's text */}
+                {/* ThoughtProcess - Show BEFORE AI text response */}
+                {!isUser && hasToolParts && (
+                  <ThoughtProcess tools={toolInvocations} />
+                )}
+
+                {/* Message Content - Chat Bubble Design */}
                 {messageText && (
-                <div className="relative">
-                  <Card
-                    className={cn(
-                      "p-3 shadow-sm",
-                      isUser
-                        ? "bg-zinc-800 text-white"
-                        : "bg-muted"
-                    )}
-                  >
-                    <CardContent className="p-0">
-                      <div className="whitespace-pre-wrap text-sm">
-                        {messageText}
-                      </div>
-                    </CardContent>
-                  </Card>
-
-                  {/* Message Actions - Show on hover (side buttons) */}
-                  <div className={cn(
-                    "absolute top-0 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity",
-                    isUser ? "right-full mr-2" : "left-full ml-2"
-                  )}>
-                    {/* Copy Button */}
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 hover:bg-muted"
-                      onClick={() => {
-                        navigator.clipboard.writeText(getMessageText(message));
-                        toast.success("Copied to clipboard");
-                      }}
-                      title="Copy message"
+                  <div className="relative">
+                    <div
+                      className={cn(
+                        isUser
+                          ? "whitespace-pre-wrap text-sm leading-relaxed bg-primary text-primary-foreground rounded-2xl rounded-tr-sm px-4 py-3"
+                          : "bg-zinc-900 text-foreground rounded-2xl rounded-tl-sm px-4 py-3"
+                      )}
                     >
-                      <Copy className="h-3.5 w-3.5" />
-                    </Button>
+                      {isUser ? messageText : <MarkdownRenderer content={messageText} />}
+                    </div>
 
-                    {/* Regenerate Button for AI */}
-                    {!isUser && (
+                    {/* Message Actions - Show on hover (side buttons) */}
+                    <div className={cn(
+                      "absolute top-0 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity",
+                      isUser ? "right-full mr-2" : "left-full ml-2"
+                    )}>
+                      {/* Copy Button */}
                       <Button
                         variant="ghost"
                         size="icon"
                         className="h-7 w-7 hover:bg-muted"
                         onClick={() => {
-                          toast.info("Regenerating response...");
+                          navigator.clipboard.writeText(getMessageText(message));
+                          toast.success("Copied to clipboard");
                         }}
-                        title="Regenerate response"
+                        title="Copy message"
                       >
-                        <RefreshCw className="h-3.5 w-3.5" />
+                        <Copy className="h-3.5 w-3.5" />
                       </Button>
-                    )}
 
-                    {/* User Message Actions */}
-                    {isUser && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 hover:bg-muted"
-                        onClick={() => {
-                          setInput(getMessageText(message));
-                          toast.info("Message copied to input");
-                        }}
-                        title="Edit message"
-                      >
-                        <Edit2 className="h-3.5 w-3.5" />
-                      </Button>
-                    )}
+                      {/* Regenerate Button for AI */}
+                      {!isUser && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 hover:bg-muted"
+                          onClick={() => {
+                            toast.info("Regenerating response...");
+                          }}
+                          title="Regenerate response"
+                        >
+                          <RefreshCw className="h-3.5 w-3.5" />
+                        </Button>
+                      )}
+
+                      {/* User Message Actions */}
+                      {isUser && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 hover:bg-muted"
+                          onClick={() => {
+                            setInput(getMessageText(message));
+                            toast.info("Message copied to input");
+                          }}
+                          title="Edit message"
+                        >
+                          <Edit2 className="h-3.5 w-3.5" />
+                        </Button>
+                      )}
+                    </div>
                   </div>
-                </div>
                 )}
 
                 {/* Feedback buttons - Always visible under AI messages */}
@@ -510,83 +566,19 @@ export function AgentInterface({
                   </div>
                 )}
 
-                {/* Tool Invocations - Generative UI */}
-                {message.parts?.filter((part) => part.type === "tool-invocation")
-                  .length > 0 && (
-                    <div className="space-y-2 mt-2 w-full">
-                        {message.parts
-                          ?.filter((part) => part.type === "tool-invocation")
-                          .map((toolPart, index) => {
-                            const toolInvocation = toolPart as unknown as {
-                              type: "tool-invocation";
-                              toolCallId: string;
-                              toolName: string;
-                              args: Record<string, unknown>;
-                              state: "partial-call" | "call" | "result";
-                              result?: unknown;
-                            };
-                            const { toolName, toolCallId, state, result } = toolInvocation;
-
-                        // Show loading state for in-progress tools
-                        if (state === "partial-call" || state === "call") {
-                          const loadingMessages: Record<string, string> = {
-                            get_activity_summary: "Getting your business overview...",
-                            get_business_insights: "Analyzing your business...",
-                            analyze_review_patterns: "Finding patterns in reviews...",
-                            get_pending_actions: "Checking pending actions...",
-                            get_urgent_alerts: "Checking for urgent alerts...",
-                            get_recent_reviews: "Fetching recent reviews...",
-                            get_business_stats: "Calculating statistics...",
-                            search_reviews_semantically: "Searching reviews...",
-                            generate_reply_with_dna: "Drafting reply...",
-                          };
-                          
-                          return (
-                            <Card
-                              key={toolCallId || index}
-                              className="p-3 bg-muted/50 border-dashed"
-                            >
-                              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                                <Loader2 className="h-4 w-4 animate-spin" />
-                                <span>{loadingMessages[toolName] || `Running ${toolName}...`}</span>
-                              </div>
-                            </Card>
-                          );
-                        }
-
-                        // Show completed tool (state === "result")
-                        if (state === "result" && result) {
-                          // For draft_reply, show special approval card
-                          if (toolName === "generate_reply_with_dna" || toolName === "draft_reply") {
-                            const replyResult = result as {
-                              reviewId?: string;
-                              replyText?: string;
-                              draftText?: string;
-                              rationale?: string;
-                              message?: string;
-                            };
-                            
-                            if (replyResult.replyText || replyResult.draftText) {
-                              return (
-                                <ReviewReplyApprovalCard
-                                  key={toolCallId || index}
-                                  reviewId={replyResult.reviewId || ""}
-                                  draftText={replyResult.replyText || replyResult.draftText || ""}
-                                  rationale={replyResult.rationale || replyResult.message || ""}
-                                />
-                              );
-                            }
-                          }
-                          
-                          // For other tools, just show a subtle completion indicator
-                          // The actual results will be in the assistant's text response
-                          return null;
-                        }
-
-                        return null;
-                      })}
-                    </div>
-                  )}
+                {/* ReviewReplyApprovalCard - Standalone interactive cards */}
+                {!isUser && replyApprovalResults.length > 0 && (
+                  <div className="space-y-2 mt-2 w-full">
+                    {replyApprovalResults.map((result) => (
+                      <ReviewReplyApprovalCard
+                        key={result.toolCallId}
+                        reviewId={result.reviewId}
+                        draftText={result.draftText}
+                        rationale={result.rationale}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
 
               {isUser && (
@@ -604,22 +596,24 @@ export function AgentInterface({
         {isLoading && messages.length > 0 && <ChatLoading />}
       </div>
 
-      {/* Input Area - Hide when showing empty state (which has its own input) */}
-      <form
-        onSubmit={handleSubmit}
+      {/* Input Area - Solid Bottom Section */}
+      <div
         className={cn(
-          "p-3 border-t bg-background shrink-0",
+          "shrink-0 p-4 border-t border-white/5",
           messages.length === 0 && !isLoading && initialMessagesLoaded && "hidden"
         )}
       >
-        <div className="flex items-end gap-2">
+        <form
+          onSubmit={handleSubmit}
+          className="flex items-end gap-2"
+        >
           <Textarea
             ref={textareaRef}
             value={input}
             onChange={handleInputChange}
             placeholder="Ask anything..."
             disabled={isLoading}
-            className="flex-1 min-h-[40px] max-h-[120px] resize-none text-sm"
+            className="flex-1 min-h-[40px] max-h-[120px] bg-zinc-900/50 border-white/10 rounded-xl resize-none text-sm py-2.5 px-3"
             rows={1}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
@@ -632,7 +626,7 @@ export function AgentInterface({
             onClick={handleSubmit}
             disabled={isLoading || !input.trim()}
             size="icon"
-            className="h-9 w-9"
+            className="h-10 w-10 rounded-xl bg-primary shrink-0"
             type="button"
           >
             {isLoading ? (
@@ -641,8 +635,11 @@ export function AgentInterface({
               <Send className="h-4 w-4" />
             )}
           </Button>
-        </div>
-      </form>
+        </form>
+        <p className="text-[10px] text-muted-foreground text-center mt-2">
+          AI can make mistakes. Please check important info.
+        </p>
+      </div>
 
       {/* Approval Dialog */}
       {pendingApproval && (

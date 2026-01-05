@@ -19,14 +19,6 @@ export const uploadMediaAction = createSafeAction(
   async (input, ctx) => {
     const { user, db } = ctx;
     const { file, locationId, category } = input;
-    const startTime = Date.now();
-
-    console.log("\n✏️ [Upload Media] Starting", {
-      timestamp: new Date().toISOString(),
-      userId: user.id,
-      locationId,
-      category: category || "ADDITIONAL",
-    });
 
     try {
       const supabase = createClient();
@@ -130,21 +122,12 @@ export const uploadMediaAction = createSafeAction(
 
       revalidatePath(`/dashboard/locations/${locationId}/media`);
 
-      const duration = Date.now() - startTime;
-      console.log("✅ [Upload Media] Success", {
-        userId: user.id,
-        locationId,
-        duration: `${duration}ms`,
-      });
-
       return { success: true, publicUrl };
     } catch (error) {
-      const duration = Date.now() - startTime;
       console.error("❌ [Upload Media] Failed", {
         timestamp: new Date().toISOString(),
         userId: user.id,
         locationId,
-        duration: `${duration}ms`,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
       });
