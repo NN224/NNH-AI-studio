@@ -1,9 +1,16 @@
 // lib/inngest/functions/sync-reviews.ts
 import { eq, sql } from "drizzle-orm";
+import { NonRetriableError } from "inngest";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
 import { googleAccounts, locations, reviews, profiles } from "@/lib/db/schema";
-import { createMyBusinessClient } from "@/lib/google/api-client";
+import {
+  createMyBusinessClient,
+  GoogleApiError,
+  isGoogleApiError,
+  type ListReviewsResponse,
+  type GoogleReview,
+} from "@/lib/google/api-client";
 import { getValidAccessToken } from "../utils/auth";
 import {
   generateAutoReply,
@@ -16,31 +23,6 @@ import {
   sendNegativeReviewNotification,
   sendThreeStarNotification,
 } from "../utils/notifications";
-
-// Types for Google My Business API responses
-interface GoogleReview {
-  name?: string | null;
-  reviewId?: string | null;
-  reviewer?: {
-    displayName?: string | null;
-    profilePhotoUrl?: string | null;
-  } | null;
-  starRating?: string | null;
-  comment?: string | null;
-  createTime?: string | null;
-  updateTime?: string | null;
-  reviewReply?: {
-    comment?: string | null;
-    updateTime?: string | null;
-  } | null;
-}
-
-interface ListReviewsResponse {
-  reviews?: GoogleReview[];
-  nextPageToken?: string | null;
-  averageRating?: number | null;
-  totalReviewCount?: number | null;
-}
 
 /**
  * Convert Google star rating string to number
@@ -225,7 +207,7 @@ export const syncReviews = inngest.createFunction(
               pageToken,
             });
 
-            const data = response.data as ListReviewsResponse;
+            const data = response.data;
             const fetchedReviews = data.reviews ?? [];
             pageToken = data.nextPageToken ?? undefined;
 
@@ -489,19 +471,63 @@ export const syncReviews = inngest.createFunction(
               await new Promise((resolve) => setTimeout(resolve, 500));
             }
           } catch (error) {
-            // Handle rate limit errors
-            if (
-              error &&
-              typeof error === "object" &&
-              "code" in error &&
-              (error as { code: number }).code === 429
-            ) {
-              logger.warn(
-                `Rate limit hit for location ${locationId}, will retry`
-              );
-              throw error; // Let Inngest retry
+            // Handle GoogleApiError with intelligent retry logic
+            if (isGoogleApiError(error)) {
+              const apiError = error as GoogleApiError;
+
+              // Log structured error info
+              logger.error(`Google API error for location ${locationId}:`, {
+                status: apiError.status,
+                code: apiError.code,
+                message: apiError.message,
+                isRetryable: apiError.isRetryable,
+                retryAfterMs: apiError.retryAfterMs,
+              });
+
+              // Rate limit / quota errors - retryable
+              if (apiError.code === "RATE_LIMITED" || apiError.code === "QUOTA_EXCEEDED") {
+                logger.warn(
+                  `Rate limit hit for location ${locationId}, will retry after backoff`
+                );
+                // Throw to let Inngest retry with exponential backoff
+                throw apiError;
+              }
+
+              // Auth errors - non-retryable, mark account as expired
+              if (apiError.code === "UNAUTHORIZED" || apiError.code === "FORBIDDEN") {
+                logger.error(
+                  `Auth error for location ${locationId} - marking account as expired`
+                );
+                await db
+                  .update(googleAccounts)
+                  .set({ status: "expired", updatedAt: new Date() })
+                  .where(eq(googleAccounts.id, accountId));
+
+                throw new NonRetriableError(
+                  `Google account authorization failed: ${apiError.toUserMessage()}`
+                );
+              }
+
+              // Server errors (5xx) - retryable
+              if (apiError.code === "SERVER_ERROR" || apiError.code === "NETWORK_ERROR") {
+                logger.warn(
+                  `Server/network error for location ${locationId}, will retry`
+                );
+                throw apiError;
+              }
+
+              // Other errors (400, 404, etc.) - non-retryable
+              if (!apiError.isRetryable) {
+                throw new NonRetriableError(
+                  `Google API error: ${apiError.toUserMessage()}`
+                );
+              }
+
+              // Default: let it retry
+              throw apiError;
             }
 
+            // Non-GoogleApiError - log and rethrow
             logger.error(`Error fetching reviews: ${error}`);
             throw error;
           }

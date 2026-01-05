@@ -1,9 +1,14 @@
 // lib/inngest/functions/sync-media.ts
 import { eq, and, inArray } from "drizzle-orm";
+import { NonRetriableError } from "inngest";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
 import { locations, googleAccounts, media as mediaTable } from "@/lib/db/schema";
-import { fetchLocationMedia, buildResourceName, MediaItem } from "@/lib/google/api-client";
+import {
+  fetchLocationMedia,
+  buildResourceName,
+  type MediaItem,
+} from "@/lib/google/api-client";
 import { getValidAccessToken } from "../utils/auth";
 
 /**
@@ -60,7 +65,7 @@ export const syncLocationMedia = inngest.createFunction(
         .limit(1);
 
       if (location.length === 0) {
-        throw new Error(`Location not found: ${locationId}`);
+        throw new NonRetriableError(`Location not found: ${locationId}`);
       }
 
       const account = await db
@@ -77,11 +82,13 @@ export const syncLocationMedia = inngest.createFunction(
         .limit(1);
 
       if (account.length === 0) {
-        throw new Error(`Account not found: ${accountId}`);
+        throw new NonRetriableError(`Account not found: ${accountId}`);
       }
 
       if (account[0].status !== "connected") {
-        throw new Error(`Account is not connected: ${accountId}`);
+        throw new NonRetriableError(
+          `Account is not connected: ${accountId}. User needs to reconnect their Google account.`
+        );
       }
 
       return { location: location[0], account: account[0] };
@@ -105,7 +112,9 @@ export const syncLocationMedia = inngest.createFunction(
           .set({ status: "expired", updatedAt: new Date() })
           .where(eq(googleAccounts.id, accountId));
 
-        throw new Error(`Failed to get valid token for account: ${accountId}`);
+        throw new NonRetriableError(
+          `Failed to get valid token for account: ${accountId}. User needs to reconnect their Google account.`
+        );
       }
 
       return token;
@@ -118,13 +127,17 @@ export const syncLocationMedia = inngest.createFunction(
       const googleLocationId = data.location.googleLocationId;
 
       if (!googleAccountId || !googleLocationId) {
-        throw new Error("Missing Google Account ID or Location ID");
+        throw new NonRetriableError(
+          "Missing Google Account ID or Location ID. Location may not be fully synced."
+        );
       }
 
       const resourceName = buildResourceName(googleAccountId, googleLocationId);
 
       logger.info(`Fetching media for resource: ${resourceName}`);
 
+      // Note: fetchLocationMedia handles errors gracefully and returns empty results
+      // on failure, since media is optional. Auth errors are logged but not propagated.
       return await fetchLocationMedia(resourceName, accessToken);
     });
 

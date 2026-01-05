@@ -5,11 +5,11 @@
 
 import { inngest } from "../client";
 import { db } from "@/lib/db";
-import { posts, locations } from "@/lib/db/schema";
+import { posts, locations, googleAccounts } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { NonRetriableError } from "inngest";
-import { getValidAccessToken } from "@/lib/google/api-client";
-import { 
+import { getValidAccessToken, GoogleApiError, isGoogleApiError } from "@/lib/google/api-client";
+import {
   listPosts,
   buildParentResourceName,
   type LocalPost as GoogleLocalPost,
@@ -92,24 +92,63 @@ export const syncPosts = inngest.createFunction(
       const allPosts: GoogleLocalPost[] = [];
       let pageToken: string | undefined;
 
-      do {
-        const result = await listPosts(parentResourceName, accessToken, {
-          pageSize: 100,
-          pageToken,
-        });
+      try {
+        do {
+          const result = await listPosts(parentResourceName, accessToken, {
+            pageSize: 100,
+            pageToken,
+          });
 
-        if (!result.success) {
-          throw new Error(`Failed to fetch posts: ${result.error.message}`);
+          if (result.localPosts) {
+            allPosts.push(...result.localPosts);
+          }
+
+          pageToken = result.nextPageToken;
+        } while (pageToken);
+
+        return allPosts;
+      } catch (error) {
+        // Handle GoogleApiError with intelligent retry logic
+        if (isGoogleApiError(error)) {
+          const apiError = error as GoogleApiError;
+
+          // Rate limit / quota errors - retryable
+          if (apiError.code === "RATE_LIMITED" || apiError.code === "QUOTA_EXCEEDED") {
+            // Throw to let Inngest retry with exponential backoff
+            throw apiError;
+          }
+
+          // Auth errors - non-retryable, mark account as expired
+          if (apiError.code === "UNAUTHORIZED" || apiError.code === "FORBIDDEN") {
+            await db
+              .update(googleAccounts)
+              .set({ status: "expired", updatedAt: new Date() })
+              .where(eq(googleAccounts.id, locationData.account.id));
+
+            throw new NonRetriableError(
+              `Google account authorization failed: ${apiError.toUserMessage()}`
+            );
+          }
+
+          // Server errors (5xx) - retryable
+          if (apiError.code === "SERVER_ERROR" || apiError.code === "NETWORK_ERROR") {
+            throw apiError;
+          }
+
+          // Other errors (400, 404, etc.) - non-retryable
+          if (!apiError.isRetryable) {
+            throw new NonRetriableError(
+              `Google API error: ${apiError.toUserMessage()}`
+            );
+          }
+
+          // Default: let it retry
+          throw apiError;
         }
 
-        if (result.data.localPosts) {
-          allPosts.push(...result.data.localPosts);
-        }
-
-        pageToken = result.data.nextPageToken;
-      } while (pageToken);
-
-      return allPosts;
+        // Non-GoogleApiError - rethrow
+        throw error;
+      }
     });
 
     // Step 4: Upsert posts to database

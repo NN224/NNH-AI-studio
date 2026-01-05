@@ -1,15 +1,21 @@
 /**
  * Google Business Profile Posts API Client
- * 
+ *
  * API Documentation: https://developers.google.com/my-business/reference/rest/v4/accounts.locations.localPosts
- * 
+ *
  * Endpoints:
  * List:   GET  /v4/accounts/ACCOUNT_ID/locations/LOCATION_ID/localPosts
  * Create: POST /v4/accounts/ACCOUNT_ID/locations/LOCATION_ID/localPosts
  * Get:    GET  /v4/accounts/ACCOUNT_ID/locations/LOCATION_ID/localPosts/POST_ID
  * Delete: DELETE /v4/accounts/ACCOUNT_ID/locations/LOCATION_ID/localPosts/POST_ID
  * Patch:  PATCH /v4/accounts/ACCOUNT_ID/locations/LOCATION_ID/localPosts/POST_ID
+ *
+ * All API functions throw GoogleApiError on failure for Inngest retry integration.
  */
+
+import { safeGoogleFetch, GoogleApiError, isGoogleApiError } from "./api-client";
+
+export { GoogleApiError, isGoogleApiError };
 
 // ============================================================================
 // Types
@@ -93,13 +99,6 @@ export interface ListPostsResponse {
   nextPageToken?: string;
 }
 
-export interface PostsApiError {
-  code: number;
-  message: string;
-  status: string;
-  details?: unknown[];
-}
-
 // ============================================================================
 // Helper Functions
 // ============================================================================
@@ -164,253 +163,141 @@ export function buildParentResourceName(
 
 /**
  * List all local posts for a location
+ * @throws GoogleApiError on failure
  */
 export async function listPosts(
   parentResourceName: string,
   accessToken: string,
   options?: { pageSize?: number; pageToken?: string }
-): Promise<{ success: true; data: ListPostsResponse } | { success: false; error: PostsApiError }> {
-  try {
-    const url = new URL(`${BASE_URL}/${parentResourceName}/localPosts`);
-    
-    if (options?.pageSize) {
-      url.searchParams.append("pageSize", options.pageSize.toString());
-    }
-    if (options?.pageToken) {
-      url.searchParams.append("pageToken", options.pageToken);
-    }
+): Promise<ListPostsResponse> {
+  const url = new URL(`${BASE_URL}/${parentResourceName}/localPosts`);
 
-    const response = await fetch(url.toString(), {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-      },
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({
-        error: { code: response.status, message: response.statusText, status: "UNKNOWN" }
-      }));
-      return { 
-        success: false, 
-        error: errorData.error || { code: response.status, message: response.statusText, status: "UNKNOWN" }
-      };
-    }
-
-    const data: ListPostsResponse = await response.json();
-    return { success: true, data };
-  } catch (error) {
-    return {
-      success: false,
-      error: {
-        code: 500,
-        message: error instanceof Error ? error.message : "Unknown error",
-        status: "INTERNAL",
-      },
-    };
+  if (options?.pageSize) {
+    url.searchParams.append("pageSize", options.pageSize.toString());
   }
+  if (options?.pageToken) {
+    url.searchParams.append("pageToken", options.pageToken);
+  }
+
+  return safeGoogleFetch<ListPostsResponse>(url.toString(), {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+  });
 }
 
 /**
  * Create a new local post
+ * @throws GoogleApiError on failure
  */
 export async function createPost(
   parentResourceName: string,
   accessToken: string,
   postData: LocalPostRequest
-): Promise<{ success: true; data: LocalPost } | { success: false; error: PostsApiError }> {
-  try {
-    const url = `${BASE_URL}/${parentResourceName}/localPosts`;
+): Promise<LocalPost> {
+  const url = `${BASE_URL}/${parentResourceName}/localPosts`;
 
-    // Build request body
-    const body: LocalPostRequest = {
-      languageCode: postData.languageCode || "en",
-      summary: postData.summary,
-      topicType: postData.topicType || "STANDARD",
-    };
+  // Build request body
+  const body: LocalPostRequest = {
+    languageCode: postData.languageCode || "en",
+    summary: postData.summary,
+    topicType: postData.topicType || "STANDARD",
+  };
 
-    if (postData.callToAction) {
-      body.callToAction = postData.callToAction;
-    }
-
-    if (postData.event && postData.topicType === "EVENT") {
-      body.event = postData.event;
-    }
-
-    if (postData.offer && postData.topicType === "OFFER") {
-      body.offer = postData.offer;
-    }
-
-    if (postData.media && postData.media.length > 0) {
-      body.media = postData.media;
-    }
-
-    const response = await fetch(url, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(body),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({
-        error: { code: response.status, message: response.statusText, status: "UNKNOWN" }
-      }));
-      
-      console.error(`[Posts API] Create failed (${response.status}):`, errorData);
-      
-      return { 
-        success: false, 
-        error: errorData.error || { code: response.status, message: response.statusText, status: "UNKNOWN" }
-      };
-    }
-
-    const data: LocalPost = await response.json();
-
-    return { success: true, data };
-  } catch (error) {
-    console.error(`[Posts API] Create error:`, error);
-    return {
-      success: false,
-      error: {
-        code: 500,
-        message: error instanceof Error ? error.message : "Unknown error",
-        status: "INTERNAL",
-      },
-    };
+  if (postData.callToAction) {
+    body.callToAction = postData.callToAction;
   }
+
+  if (postData.event && postData.topicType === "EVENT") {
+    body.event = postData.event;
+  }
+
+  if (postData.offer && postData.topicType === "OFFER") {
+    body.offer = postData.offer;
+  }
+
+  if (postData.media && postData.media.length > 0) {
+    body.media = postData.media;
+  }
+
+  return safeGoogleFetch<LocalPost>(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
 }
 
 /**
  * Get a specific local post
+ * @throws GoogleApiError on failure
  */
 export async function getPost(
   postResourceName: string,
   accessToken: string
-): Promise<{ success: true; data: LocalPost } | { success: false; error: PostsApiError }> {
-  try {
-    const url = `${BASE_URL}/${postResourceName}`;
+): Promise<LocalPost> {
+  const url = `${BASE_URL}/${postResourceName}`;
 
-    const response = await fetch(url, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-      },
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({
-        error: { code: response.status, message: response.statusText, status: "UNKNOWN" }
-      }));
-      return { 
-        success: false, 
-        error: errorData.error || { code: response.status, message: response.statusText, status: "UNKNOWN" }
-      };
-    }
-
-    const data: LocalPost = await response.json();
-    return { success: true, data };
-  } catch (error) {
-    return {
-      success: false,
-      error: {
-        code: 500,
-        message: error instanceof Error ? error.message : "Unknown error",
-        status: "INTERNAL",
-      },
-    };
-  }
+  return safeGoogleFetch<LocalPost>(url, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+  });
 }
 
 /**
  * Delete a local post
+ * @throws GoogleApiError on failure (except 404 which is treated as success)
  */
 export async function deletePost(
   postResourceName: string,
   accessToken: string
-): Promise<{ success: true } | { success: false; error: PostsApiError }> {
-  try {
-    const url = `${BASE_URL}/${postResourceName}`;
+): Promise<void> {
+  const url = `${BASE_URL}/${postResourceName}`;
 
-    const response = await fetch(url, {
+  try {
+    await safeGoogleFetch<Record<string, never>>(url, {
       method: "DELETE",
       headers: {
         Authorization: `Bearer ${accessToken}`,
       },
     });
-
-    // 404 is acceptable - post might already be deleted
-    if (!response.ok && response.status !== 404) {
-      const errorData = await response.json().catch(() => ({
-        error: { code: response.status, message: response.statusText, status: "UNKNOWN" }
-      }));
-      return { 
-        success: false, 
-        error: errorData.error || { code: response.status, message: response.statusText, status: "UNKNOWN" }
-      };
-    }
-
-    return { success: true };
   } catch (error) {
-    return {
-      success: false,
-      error: {
-        code: 500,
-        message: error instanceof Error ? error.message : "Unknown error",
-        status: "INTERNAL",
-      },
-    };
+    // 404 is acceptable - post might already be deleted
+    if (isGoogleApiError(error) && error.code === "NOT_FOUND") {
+      return;
+    }
+    throw error;
   }
 }
 
 /**
  * Update/patch a local post
+ * @throws GoogleApiError on failure
  */
 export async function updatePost(
   postResourceName: string,
   accessToken: string,
   updates: Partial<LocalPostRequest>,
   updateMask: string[]
-): Promise<{ success: true; data: LocalPost } | { success: false; error: PostsApiError }> {
-  try {
-    const url = new URL(`${BASE_URL}/${postResourceName}`);
-    url.searchParams.append("updateMask", updateMask.join(","));
+): Promise<LocalPost> {
+  const url = new URL(`${BASE_URL}/${postResourceName}`);
+  url.searchParams.append("updateMask", updateMask.join(","));
 
-    const response = await fetch(url.toString(), {
-      method: "PATCH",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(updates),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({
-        error: { code: response.status, message: response.statusText, status: "UNKNOWN" }
-      }));
-      return { 
-        success: false, 
-        error: errorData.error || { code: response.status, message: response.statusText, status: "UNKNOWN" }
-      };
-    }
-
-    const data: LocalPost = await response.json();
-    return { success: true, data };
-  } catch (error) {
-    return {
-      success: false,
-      error: {
-        code: 500,
-        message: error instanceof Error ? error.message : "Unknown error",
-        status: "INTERNAL",
-      },
-    };
-  }
+  return safeGoogleFetch<LocalPost>(url.toString(), {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(updates),
+  });
 }
 
 /**
