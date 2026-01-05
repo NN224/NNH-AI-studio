@@ -90,7 +90,6 @@ export const getKnowledgeBase = createSafeAction(
         timestamp: new Date().toISOString(),
         userId: user.id,
         dnaId,
-        duration: `${duration}ms`,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
       });

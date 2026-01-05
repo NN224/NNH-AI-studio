@@ -229,7 +229,12 @@ export const updateInteractionFeedbackAction = createSafeAction(
           )
           .limit(1);
 
-        interaction = result[0];
+        if (result[0]) {
+          interaction = {
+            ...result[0],
+            toolCallsUsed: result[0].toolCallsUsed as string[] | null,
+          };
+        }
       } else if (input.chatId) {
         // Find the most recent interaction for this chat with ownership check
         const result = await db
@@ -252,7 +257,12 @@ export const updateInteractionFeedbackAction = createSafeAction(
           .orderBy(desc(agentInteractions.createdAt))
           .limit(1);
 
-        interaction = result[0];
+        if (result[0]) {
+          interaction = {
+            ...result[0],
+            toolCallsUsed: result[0].toolCallsUsed as string[] | null,
+          };
+        }
       }
 
       if (!interaction) {

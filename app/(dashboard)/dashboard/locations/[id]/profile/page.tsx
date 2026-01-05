@@ -395,7 +395,7 @@ export default function ProfilePage() {
                       rel="noopener noreferrer"
                       className="text-primary hover:underline"
                     >
-                      {location.websiteUrl.replace(/^https?:\/\//, "").split("/")[0]}
+                      {safeWebsiteUrl.replace(/^https?:\/\//, "").split("/")[0]}
                     </a>
                   ) : (
                     "Not configured"
