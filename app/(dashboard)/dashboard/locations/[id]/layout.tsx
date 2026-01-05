@@ -20,7 +20,7 @@ import {
   Tags,
   Newspaper,
 } from "lucide-react";
-import { GlobalSyncButton } from "@/components/layout/global-sync-button";
+import { LocationSyncButton } from "@/components/layout/location-sync-button";
 import { AgentInterface } from "@/components/agent/agent-interface";
 import { BetaBadge } from "@/components/layout/beta-banner";
 import { cn } from "@/lib/utils";
@@ -248,7 +248,7 @@ function LocationHeader({ location }: LocationHeaderProps) {
       {/* Action Buttons */}
       <div className="ml-auto flex items-center gap-3">
         <BetaBadge />
-        <GlobalSyncButton />
+        <LocationSyncButton locationId={location.id} locationName={location.locationName} />
       </div>
     </div>
   );

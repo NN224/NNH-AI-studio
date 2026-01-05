@@ -5,6 +5,8 @@ export { LocationsSplitView } from "./locations-split-view";
 export { LocationsMap } from "./locations-map";
 export { LocationsSkeleton } from "./locations-skeleton";
 export { EmptyLocationsState } from "./empty-state";
+export { AIInsightsBanner } from "./ai-insights-banner";
+export { CommandCenterCard } from "./command-center-card";
 export { HoursEditor, HoursDisplay } from "./hours-editor";
 export { HoursTemplates } from "./hours-templates";
 export { AIDescriptionGenerator } from "./ai-description-generator";

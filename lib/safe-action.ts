@@ -30,6 +30,12 @@ export type ActionContext = {
     verifyAccountOwnership: (accountId: string) => Promise<boolean>;
     verifyLocationOwnership: (locationId: string) => Promise<boolean>;
     getUserGoogleAccount: () => Promise<{ id: string; email: string } | null>;
+    getFullGoogleAccount: () => Promise<{
+      id: string;
+      accessToken: string;
+      refreshToken: string;
+      tokenExpiresAt: Date | null;
+    } | null>;
     triggerEvent: <T extends keyof import("@/lib/inngest/client").InngestEvents>(
       event: T,
       data: import("@/lib/inngest/client").InngestEvents[T]["data"]
@@ -69,6 +75,20 @@ function createHelpers(user: User): ActionContext["helpers"] {
     async getUserGoogleAccount() {
       const account = await db
         .select({ id: googleAccounts.id, email: googleAccounts.googleEmail })
+        .from(googleAccounts)
+        .where(eq(googleAccounts.profileId, user.id))
+        .limit(1);
+      return account[0] || null;
+    },
+
+    async getFullGoogleAccount() {
+      const account = await db
+        .select({
+          id: googleAccounts.id,
+          accessToken: googleAccounts.accessToken,
+          refreshToken: googleAccounts.refreshToken,
+          tokenExpiresAt: googleAccounts.tokenExpiresAt,
+        })
         .from(googleAccounts)
         .where(eq(googleAccounts.profileId, user.id))
         .limit(1);

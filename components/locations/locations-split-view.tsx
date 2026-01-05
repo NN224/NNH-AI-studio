@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useCallback } from "react";
 import { motion } from "framer-motion";
-import { Search, MapPin, List, Map as MapIcon, Star, MessageSquare, Phone, Globe, Clock, Info, CheckCircle2, AlertCircle, ImageIcon, Brain, TrendingUp, ExternalLink } from "lucide-react";
+import { Search, MapPin, List, Map as MapIcon, Star, MessageSquare, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -10,11 +10,6 @@ import { type LocationData, type ServiceArea } from "./location-card";
 import { LocationsMap } from "./locations-map";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { calculateProfileStrength } from "@/lib/seo/profile-score";
-import {
-  HoverCard,
-  HoverCardContent,
-  HoverCardTrigger,
-} from "@/components/ui/hover-card";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -91,25 +86,23 @@ function formatAddress(address: Address | null | undefined, serviceArea?: Servic
   return parts.length > 0 ? parts.join(", ") : "No address";
 }
 
-// Expanded Location Card for Split View
+// Expanded Location Card for Split View - Pro Card Design
 function LocationDetailCard({ location }: { location: LocationData }) {
   const rating = location.averageRating ? parseFloat(location.averageRating) : 0;
   const profileScore = calculateProfileStrength(location);
   const openStatus = getOpenStatus(location.regularHours);
+  const pendingReviews = location.pendingReviewsCount ?? 0;
 
-  const getScoreColor = (score: number) => {
-    if (score >= 85) return "text-emerald-400 bg-emerald-500/10";
-    if (score >= 70) return "text-green-400 bg-green-500/10";
-    if (score >= 50) return "text-yellow-400 bg-yellow-500/10";
-    return "text-red-400 bg-red-500/10";
+  // Status indicator based on pending reviews and rating
+  const getStatusIndicator = () => {
+    if (pendingReviews > 5) return { color: "bg-red-500", glow: "shadow-red-500/50", label: `${pendingReviews} pending` };
+    if (pendingReviews > 0) return { color: "bg-amber-500", glow: "shadow-amber-500/50", label: `${pendingReviews} pending` };
+    if (rating >= 4.5) return { color: "bg-emerald-500", glow: "shadow-emerald-500/50", label: "All good" };
+    if (rating >= 4.0) return { color: "bg-green-500", glow: "shadow-green-500/50", label: "Good" };
+    return { color: "bg-amber-500", glow: "shadow-amber-500/50", label: "Needs attention" };
   };
 
-  const getScoreLabel = (score: number) => {
-    if (score >= 85) return "Excellent";
-    if (score >= 70) return "Good";
-    if (score >= 50) return "Fair";
-    return "Needs Work";
-  };
+  const status = getStatusIndicator();
 
   const getRatingColor = (r: number) => {
     if (r >= 4.5) return "text-emerald-400";
@@ -118,241 +111,159 @@ function LocationDetailCard({ location }: { location: LocationData }) {
     return "text-red-400";
   };
 
+  const getScoreColor = (score: number) => {
+    if (score >= 85) return "text-emerald-400";
+    if (score >= 70) return "text-green-400";
+    if (score >= 50) return "text-yellow-400";
+    return "text-red-400";
+  };
+
   return (
-    <Link href={`/dashboard/locations/${location.id}`} className="block h-full">
+    <Link href={`/dashboard/locations/${location.id}`} className="block h-full group">
       <div className="h-full rounded-xl border border-white/10 bg-zinc-900/80 overflow-hidden hover:border-primary/50 transition-all duration-300 flex flex-col">
-        {/* Cover Image */}
-        <div className="relative h-32 bg-gradient-to-br from-zinc-800 to-zinc-900 flex-shrink-0">
+        {/* Cover Image with Dark Overlay */}
+        <div className="relative h-36 bg-gradient-to-br from-zinc-800 to-zinc-900 flex-shrink-0 overflow-hidden">
           {location.metadata?.coverUrl ? (
             <Image
               src={location.metadata.coverUrl}
               alt={location.locationName}
               fill
               sizes="(max-width: 768px) 100vw, 50vw"
-              className="object-cover"
+              className="object-cover transition-transform duration-500 group-hover:scale-110"
             />
           ) : (
             <div className="absolute inset-0 bg-gradient-to-br from-primary/20 to-primary/5" />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-zinc-900 via-transparent to-transparent" />
+          {/* Darker gradient overlay */}
+          <div className="absolute inset-0 bg-gradient-to-t from-zinc-900 via-zinc-900/60 to-zinc-900/30" />
           
-          {/* Logo */}
-          <div className="absolute -bottom-8 left-4">
-            <div className="w-16 h-16 rounded-xl border-2 border-zinc-800 bg-zinc-900 overflow-hidden shadow-xl">
+          {/* Status Glowing Dot - Top Right */}
+          <div className="absolute top-3 right-3 flex items-center gap-2">
+            <span className={cn(
+              "h-2.5 w-2.5 rounded-full shadow-lg animate-pulse",
+              status.color,
+              status.glow
+            )} />
+            <span className="text-[10px] font-medium text-white/90 bg-black/40 backdrop-blur-sm px-2 py-0.5 rounded-full">
+              {status.label}
+            </span>
+          </div>
+
+          {/* Hover Quick Actions - Appear on Hover */}
+          <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-all duration-300 flex items-center justify-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-9 px-3 bg-white/10 backdrop-blur-sm text-white hover:bg-primary hover:text-white border border-white/20"
+              onClick={(e) => {
+                e.preventDefault();
+                window.location.href = `/dashboard/locations/${location.id}/reviews`;
+              }}
+            >
+              <MessageSquare className="h-4 w-4 mr-1.5" />
+              Reviews
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-9 px-3 bg-white/10 backdrop-blur-sm text-white hover:bg-primary hover:text-white border border-white/20"
+              onClick={(e) => {
+                e.preventDefault();
+                // Trigger sync for this location
+                window.location.href = `/dashboard/locations/${location.id}`;
+              }}
+            >
+              <TrendingUp className="h-4 w-4 mr-1.5" />
+              Analytics
+            </Button>
+          </div>
+
+          {/* Logo - Bottom Left */}
+          <div className="absolute -bottom-6 left-4 z-10">
+            <div className="w-14 h-14 rounded-xl border-2 border-zinc-800 bg-zinc-900 overflow-hidden shadow-xl">
               {location.metadata?.logoUrl ? (
                 <Image
                   src={location.metadata.logoUrl}
                   alt={location.locationName}
-                  width={64}
-                  height={64}
+                  width={56}
+                  height={56}
                   className="object-cover w-full h-full"
                 />
               ) : (
-                <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/30 to-primary/10 text-2xl font-bold text-primary">
+                <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/30 to-primary/10 text-xl font-bold text-primary">
                   {location.locationName.charAt(0)}
                 </div>
               )}
             </div>
           </div>
-
-          {/* Score Badge */}
-          <div className={cn("absolute top-3 right-3 px-2.5 py-1 rounded-full text-xs font-semibold", getScoreColor(profileScore.score))}>
-            {getScoreLabel(profileScore.score)}
-          </div>
         </div>
 
         {/* Content */}
-        <div className="flex-1 p-4 pt-10 flex flex-col">
+        <div className="flex-1 p-4 pt-8 flex flex-col">
           {/* Title & Category */}
-          <div className="mb-3">
-            <h3 className="font-semibold text-white text-base leading-tight line-clamp-2 mb-1">
+          <div className="mb-2">
+            <h3 className="font-semibold text-white text-sm leading-tight line-clamp-1 mb-0.5">
               {location.locationName}
             </h3>
             {location.primaryCategory && (
-              <span className="text-xs text-zinc-500">{location.primaryCategory}</span>
+              <span className="text-[11px] text-zinc-500">{location.primaryCategory}</span>
             )}
           </div>
 
-          {/* Rating & Reviews */}
-          <div className="flex items-center gap-4 mb-3">
-            <div className="flex items-center gap-1.5">
-              <Star className={cn("h-4 w-4 fill-current", getRatingColor(rating))} />
-              <span className={cn("font-semibold", getRatingColor(rating))}>
+          {/* Rating & Reviews - Compact */}
+          <div className="flex items-center gap-3 mb-2">
+            <div className="flex items-center gap-1">
+              <Star className={cn("h-3.5 w-3.5 fill-current", getRatingColor(rating))} />
+              <span className={cn("text-sm font-semibold", getRatingColor(rating))}>
                 {rating > 0 ? rating.toFixed(1) : "—"}
               </span>
             </div>
-            <div className="flex items-center gap-1.5 text-zinc-400">
-              <MessageSquare className="h-3.5 w-3.5" />
-              <span className="text-sm">{location.totalReviewCount ?? 0} reviews</span>
-            </div>
+            <span className="text-zinc-600">·</span>
+            <span className="text-xs text-zinc-400">{location.totalReviewCount ?? 0} reviews</span>
           </div>
 
-          {/* Address */}
-          <div className="flex items-start gap-2 mb-3 text-zinc-400">
-            <MapPin className="h-4 w-4 flex-shrink-0 mt-0.5" />
-            <span className="text-sm line-clamp-2">{formatAddress(location.address, (location as LocationData & { serviceArea?: ServiceArea }).serviceArea)}</span>
+          {/* Address - Single Line */}
+          <div className="flex items-center gap-1.5 mb-2 text-zinc-400">
+            <MapPin className="h-3 w-3 flex-shrink-0" />
+            <span className="text-xs truncate">{formatAddress(location.address, (location as LocationData & { serviceArea?: ServiceArea }).serviceArea)}</span>
           </div>
 
-          {/* Open Status */}
+          {/* Open Status - Compact */}
           {openStatus && (
-            <div className="flex items-center gap-2 mb-3">
-              <Clock className="h-4 w-4 text-zinc-500" />
-              <div className="flex items-center gap-2">
-                <span className={cn(
-                  "w-2 h-2 rounded-full",
-                  openStatus.isOpen ? "bg-emerald-500 animate-pulse" : "bg-red-500"
-                )} />
-                <span className={cn(
-                  "text-sm font-medium",
-                  openStatus.isOpen ? "text-emerald-400" : "text-red-400"
-                )}>
-                  {openStatus.text}
-                </span>
-              </div>
+            <div className="flex items-center gap-1.5 mb-3">
+              <span className={cn(
+                "h-1.5 w-1.5 rounded-full",
+                openStatus.isOpen ? "bg-emerald-500" : "bg-red-500"
+              )} />
+              <span className={cn(
+                "text-xs",
+                openStatus.isOpen ? "text-emerald-400" : "text-zinc-500"
+              )}>
+                {openStatus.text}
+              </span>
             </div>
           )}
 
-          {/* Contact Info */}
-          <div className="space-y-2 mb-4">
-            {location.phone && (
-              <div className="flex items-center gap-2 text-zinc-400">
-                <Phone className="h-3.5 w-3.5" />
-                <span className="text-sm">{location.phone}</span>
-              </div>
-            )}
-            {location.websiteUrl && (
-              <div className="flex items-center gap-2 text-zinc-400">
-                <Globe className="h-3.5 w-3.5" />
-                <span className="text-sm truncate">{location.websiteUrl.replace(/^https?:\/\//, '').split('/')[0]}</span>
-              </div>
-            )}
-          </div>
-
-          {/* Profile Score */}
+          {/* Profile Score Bar - Minimal */}
           <div className="mt-auto">
-            <HoverCard openDelay={200} closeDelay={100}>
-              <HoverCardTrigger asChild>
-                <div className="cursor-help">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs text-zinc-500 flex items-center gap-1">
-                      Profile Score
-                      <Info className="w-3 h-3 text-zinc-600" />
-                    </span>
-                    <span className={cn("text-xs font-semibold", getScoreColor(profileScore.score).split(' ')[0])}>
-                      {profileScore.score}%
-                    </span>
-                  </div>
-                  <div className="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
-                    <motion.div
-                      initial={{ width: 0 }}
-                      animate={{ width: `${profileScore.score}%` }}
-                      transition={{ duration: 0.8, ease: "easeOut" }}
-                      className={cn(
-                        "h-full rounded-full",
-                        profileScore.score >= 85 ? "bg-emerald-500" :
-                        profileScore.score >= 70 ? "bg-green-500" :
-                        profileScore.score >= 50 ? "bg-yellow-500" : "bg-red-500"
-                      )}
-                    />
-                  </div>
-                </div>
-              </HoverCardTrigger>
-              <HoverCardContent 
-                side="right" 
-                align="start" 
-                className="w-72 p-0 bg-zinc-900 border-zinc-800"
-              >
-                <div className="p-3 border-b border-zinc-800">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium text-white">SEO Profile Score</span>
-                    <span className={cn("text-lg font-bold", getScoreColor(profileScore.score).split(' ')[0])}>{profileScore.score}%</span>
-                  </div>
-                  <p className="text-[11px] text-zinc-500 mt-1">Based on Google Business Profile SEO factors</p>
-                </div>
-                <div className="p-2 max-h-[200px] overflow-y-auto">
-                  {profileScore.breakdown.map((item) => (
-                    <div key={item.field} className="flex items-center gap-2 py-1.5 px-1">
-                      {item.completed ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                      ) : (
-                        <AlertCircle className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
-                      )}
-                      <span className={`text-xs flex-1 ${item.completed ? 'text-zinc-400' : 'text-zinc-500'}`}>
-                        {item.field}
-                      </span>
-                      <span className={`text-[10px] font-mono ${item.completed ? 'text-emerald-500' : 'text-zinc-600'}`}>
-                        {item.earned}/{item.weight}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-                {profileScore.missingFields.length > 0 && (
-                  <div className="p-2 border-t border-zinc-800 bg-zinc-900/50">
-                    <p className="text-[10px] text-zinc-500">💡 Complete missing fields to improve your score</p>
-                  </div>
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-[10px] text-zinc-500">Profile Score</span>
+              <span className={cn("text-[10px] font-semibold", getScoreColor(profileScore.score))}>
+                {profileScore.score}%
+              </span>
+            </div>
+            <div className="h-1 bg-zinc-800 rounded-full overflow-hidden">
+              <motion.div
+                initial={{ width: 0 }}
+                animate={{ width: `${profileScore.score}%` }}
+                transition={{ duration: 0.8, ease: "easeOut" }}
+                className={cn(
+                  "h-full rounded-full",
+                  profileScore.score >= 85 ? "bg-emerald-500" :
+                  profileScore.score >= 70 ? "bg-green-500" :
+                  profileScore.score >= 50 ? "bg-yellow-500" : "bg-red-500"
                 )}
-              </HoverCardContent>
-            </HoverCard>
-          </div>
-
-          {/* Quick Action Buttons */}
-          <div className="mt-4 pt-3 border-t border-white/5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs text-zinc-500">Quick Actions</span>
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 rounded-lg bg-white/5 text-zinc-400 hover:bg-primary/20 hover:text-primary"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    window.location.href = `/dashboard/locations/${location.id}/media`;
-                  }}
-                  title="Media Library"
-                >
-                  <ImageIcon className="h-4 w-4" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 rounded-lg bg-white/5 text-zinc-400 hover:bg-primary/20 hover:text-primary"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    window.location.href = `/dashboard/locations/${location.id}/brand-dna`;
-                  }}
-                  title="Brand DNA"
-                >
-                  <Brain className="h-4 w-4" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 rounded-lg bg-white/5 text-zinc-400 hover:bg-primary/20 hover:text-primary"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    window.location.href = `/dashboard/locations/${location.id}/rank-tracker`;
-                  }}
-                  title="SEO Rank Tracker"
-                >
-                  <TrendingUp className="h-4 w-4" />
-                </Button>
-                {location.metadata?.mapsUri && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 rounded-lg bg-white/5 text-zinc-400 hover:bg-primary/20 hover:text-primary"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      if (location.metadata?.mapsUri) {
-                        window.open(location.metadata.mapsUri, '_blank');
-                      }
-                    }}
-                    title="View on Google Maps"
-                  >
-                    <ExternalLink className="h-4 w-4" />
-                  </Button>
-                )}
-              </div>
+              />
             </div>
           </div>
         </div>
