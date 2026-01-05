@@ -705,3 +705,110 @@ export async function uploadImageToGoogle(
     };
   }
 }
+
+// ============================================================================
+// Performance API Types & Client
+// ============================================================================
+
+export type DailyMetric =
+  | "BUSINESS_IMPRESSIONS_DESKTOP_MAPS"
+  | "BUSINESS_IMPRESSIONS_DESKTOP_SEARCH"
+  | "BUSINESS_IMPRESSIONS_MOBILE_MAPS"
+  | "BUSINESS_IMPRESSIONS_MOBILE_SEARCH"
+  | "CALL_CLICKS"
+  | "WEBSITE_CLICKS"
+  | "BUSINESS_DIRECTION_REQUESTS"
+  | "BUSINESS_BOOKINGS"
+  | "BUSINESS_FOOD_ORDERS"
+  | "BUSINESS_CONVERSATIONS";
+
+export interface DailyMetricTimeSeries {
+  dailyMetric: DailyMetric;
+  timeSeries: {
+    datedValues: Array<{
+      date: { year: number; month: number; day: number };
+      value: string;
+    }>;
+  };
+}
+
+export interface PerformanceMetricsResponse {
+  multiDailyMetricTimeSeries?: DailyMetricTimeSeries[];
+}
+
+/**
+ * Create Business Profile Performance API client
+ * For fetching metrics like views, clicks, calls, etc.
+ */
+export function createPerformanceClient(accessToken: string) {
+  const baseUrl = "https://businessprofileperformance.googleapis.com/v1";
+  const headers = {
+    Authorization: `Bearer ${accessToken}`,
+    "Content-Type": "application/json",
+  };
+
+  return {
+    locations: {
+      /**
+       * Fetch multiple daily metrics for a location
+       */
+      fetchMultiDailyMetricsTimeSeries: async (params: {
+        location: string; // e.g., "locations/123456789"
+        dailyMetrics: DailyMetric[];
+        dailyRange: {
+          startDate: { year: number; month: number; day: number };
+          endDate: { year: number; month: number; day: number };
+        };
+      }): Promise<{ data: PerformanceMetricsResponse }> => {
+        const locationName = params.location.startsWith("locations/")
+          ? params.location
+          : `locations/${params.location}`;
+
+        const url = new URL(
+          `${baseUrl}/${locationName}:fetchMultiDailyMetricsTimeSeries`
+        );
+
+        // Add query parameters
+        params.dailyMetrics.forEach((metric) => {
+          url.searchParams.append("dailyMetrics", metric);
+        });
+        url.searchParams.append(
+          "dailyRange.startDate.year",
+          params.dailyRange.startDate.year.toString()
+        );
+        url.searchParams.append(
+          "dailyRange.startDate.month",
+          params.dailyRange.startDate.month.toString()
+        );
+        url.searchParams.append(
+          "dailyRange.startDate.day",
+          params.dailyRange.startDate.day.toString()
+        );
+        url.searchParams.append(
+          "dailyRange.endDate.year",
+          params.dailyRange.endDate.year.toString()
+        );
+        url.searchParams.append(
+          "dailyRange.endDate.month",
+          params.dailyRange.endDate.month.toString()
+        );
+        url.searchParams.append(
+          "dailyRange.endDate.day",
+          params.dailyRange.endDate.day.toString()
+        );
+
+        const response = await fetch(url.toString(), {
+          method: "GET",
+          headers,
+        });
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(`Performance API error: ${response.status} - ${errorText}`);
+        }
+
+        return { data: await response.json() };
+      },
+    },
+  };
+}

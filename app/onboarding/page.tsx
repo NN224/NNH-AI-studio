@@ -338,9 +338,10 @@ export default function OnboardingPage() {
     }
   }, [terminalLogs]);
 
-  // Guard: redirect if already onboarded
+  // Guard: redirect if already onboarded (unless adding new location)
   useEffect(() => {
     const supabase = createBrowserSupabaseClient();
+    const isAddingLocation = searchParams.get('add') === 'true';
 
     const checkStatus = async () => {
       const { data: { user } } = await supabase.auth.getUser();
@@ -356,7 +357,8 @@ export default function OnboardingPage() {
         .eq('id', user.id)
         .single();
 
-      if (profile?.onboarding_completed) {
+      // Skip redirect if user is adding a new location
+      if (profile?.onboarding_completed && !isAddingLocation) {
         router.replace('/dashboard');
         return;
       }

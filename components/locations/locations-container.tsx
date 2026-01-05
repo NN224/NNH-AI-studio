@@ -4,18 +4,22 @@ import { useState, useMemo, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import {
   AlertCircle,
-  MapPin,
-  Star,
-  MessageSquare,
-  AlertTriangle
+  Search,
+  List,
+  Map as MapIcon,
+  RefreshCw,
+  Plus,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { GlobalSyncButton } from "@/components/layout/global-sync-button";
-import { LocationsSplitView } from "./locations-split-view";
+import { Input } from "@/components/ui/input";
 import { EmptyLocationsState } from "./empty-state";
+import { AIInsightsBanner } from "./ai-insights-banner";
+import { CommandCenterCard } from "./command-center-card";
+import { LocationsMap } from "./locations-map";
 import { disconnectGoogleAction } from "@/app/actions/auth";
+import { triggerGlobalSync } from "@/app/actions/sync-enhanced";
 import type { LocationData } from "./location-card";
 import Link from "next/link";
 
@@ -28,23 +32,18 @@ interface LocationsContainerProps {
 
 // Calculate summary stats
 function calculateStats(locations: LocationData[]) {
-  const total = locations.length;
-  const locationsWithRating = locations.filter(l => l.averageRating);
-  const avgRating = locationsWithRating.length > 0 
-    ? locationsWithRating.reduce((sum, loc) => sum + parseFloat(loc.averageRating!), 0) / locationsWithRating.length
-    : 0;
-  
   const totalPending = locations.reduce((sum, loc) => {
     return sum + (loc.pendingReviewsCount ?? 0);
   }, 0);
-  
-  const needsAttention = locations.filter(loc => {
-    const rating = loc.averageRating ? parseFloat(loc.averageRating) : 5;
-    const pending = loc.pendingReviewsCount ?? 0;
-    return rating < 4.0 || pending > 10;
-  }).length;
 
-  return { total, avgRating, totalPending, needsAttention };
+  // Find location with most pending reviews for insights
+  const locationWithMostPending = locations.reduce((max, loc) => {
+    const pending = loc.pendingReviewsCount ?? 0;
+    const maxPending = max?.pendingReviewsCount ?? 0;
+    return pending > maxPending ? loc : max;
+  }, locations[0]);
+
+  return { totalPending, locationWithMostPending };
 }
 
 export function LocationsContainer({
@@ -54,6 +53,8 @@ export function LocationsContainer({
   errorCode,
 }: LocationsContainerProps) {
   const [searchQuery, setSearchQuery] = useState("");
+  const [viewMode, setViewMode] = useState<"list" | "map">("list");
+  const [isSyncing, setIsSyncing] = useState(false);
 
   // Show error toast on mount if there's an error
   useEffect(() => {
@@ -78,144 +79,264 @@ export function LocationsContainer({
     window.open("mailto:support@nnh.ai?subject=Google Business Profile Issue", "_blank");
   }, []);
 
+  // Handle sync all
+  const handleSyncAll = useCallback(async () => {
+    setIsSyncing(true);
+    try {
+      const result = await triggerGlobalSync({ manual: true });
+      if (result.success) {
+        toast.success(result.data?.message || "Sync started!");
+      } else {
+        toast.error(result.error || "Sync failed");
+      }
+    } catch (err) {
+      console.error("Sync failed:", err);
+      toast.error("Failed to start sync");
+    } finally {
+      setIsSyncing(false);
+    }
+  }, []);
+
   // Calculate stats
   const stats = useMemo(() => calculateStats(initialLocations), [initialLocations]);
 
+  // Filter locations
+  const filteredLocations = useMemo(() => {
+    if (!searchQuery.trim()) return initialLocations;
+    const query = searchQuery.toLowerCase();
+    return initialLocations.filter(
+      (location) =>
+        location.locationName.toLowerCase().includes(query) ||
+        location.storeCode?.toLowerCase().includes(query) ||
+        location.primaryCategory?.toLowerCase().includes(query)
+    );
+  }, [initialLocations, searchQuery]);
+
+  // Check if all synced
+  const allSynced = initialLocations.every((loc) => loc.lastSyncAt && !loc.isSyncing);
+  const lastSyncTime = initialLocations[0]?.lastSyncAt
+    ? new Date(initialLocations[0].lastSyncAt)
+    : null;
+
   return (
-    <div className="flex flex-col h-[calc(100vh-7rem)]">
-      {/* Header Row - Title + Stats */}
-      <div className="shrink-0 space-y-4 pb-4">
-        {/* Title & Sync */}
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-white">
-              Locations
-            </h1>
-            <p className="text-sm text-zinc-400">
-              Manage your Google Business Profile locations
-            </p>
+    <div className="space-y-6">
+      {/* Header with Quick Actions */}
+      <div className="flex items-start justify-between">
+        <div>
+          <div className="flex items-center gap-3 mb-1">
+            <h1 className="text-2xl font-semibold text-white">Locations</h1>
+            {allSynced && (
+              <span className="px-2 py-0.5 bg-emerald-500/20 text-emerald-400 text-xs font-medium rounded-full flex items-center gap-1">
+                <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" />
+                All Synced
+              </span>
+            )}
           </div>
-          {/* Sync Button */}
-          <GlobalSyncButton />
+          <p className="text-zinc-500 text-sm">
+            {lastSyncTime
+              ? `Last updated ${formatTimeAgo(lastSyncTime)}`
+              : "Manage your Google Business Profile locations"}
+          </p>
+        </div>
+
+        {/* Quick Actions */}
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            className="border-white/10 text-zinc-300 hover:bg-white/5"
+            onClick={handleSyncAll}
+            disabled={isSyncing}
+          >
+            <RefreshCw className={cn("w-4 h-4 mr-2", isSyncing && "animate-spin")} />
+            {isSyncing ? "Syncing..." : "Sync All"}
+          </Button>
+          <Button className="bg-primary hover:bg-primary/90 text-white" asChild>
+            <Link href="/onboarding?add=true">
+              <Plus className="w-4 h-4 mr-2" />
+              Add Location
+            </Link>
+          </Button>
+        </div>
+      </div>
+
+      {/* Token Expired Error */}
+      {errorCode === "TOKEN_EXPIRED" ? (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-amber-500/20 bg-amber-500/5 px-8 py-16 text-center"
+        >
+          <div className="relative mb-6">
+            <div className="absolute inset-0 rounded-full bg-amber-500/20 blur-xl" />
+            <div className="relative flex h-20 w-20 items-center justify-center rounded-full border border-amber-500/20 bg-zinc-900/80">
+              <AlertCircle className="h-10 w-10 text-amber-500" />
+            </div>
+          </div>
+          <h3 className="mb-2 text-xl font-semibold text-white">
+            Connection Expired
+          </h3>
+          <p className="mb-6 max-w-md text-sm text-zinc-400">
+            Your Google Business Profile connection has expired. Please reconnect to continue managing your locations.
+          </p>
+          <Button
+            className="gap-2 bg-primary text-white shadow-[0_0_15px_rgba(255,107,0,0.2)] hover:bg-primary/90"
+            asChild
+          >
+            <Link href="/dashboard/settings?tab=integrations">
+              Reconnect Google Account
+            </Link>
+          </Button>
         </motion.div>
-
-        {/* Summary Stats Bar - Compact */}
-        {initialLocations.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.05 }}
-            className="grid grid-cols-4 gap-2"
-          >
-            {/* Total */}
-            <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-zinc-900/50 px-3 py-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-blue-500/10">
-                <MapPin className="h-4 w-4 text-blue-400" />
-              </div>
-              <div>
-                <p className="text-lg font-bold text-white leading-none">{stats.total}</p>
-                <p className="text-[10px] text-zinc-500">Locations</p>
-              </div>
-            </div>
-
-            {/* Rating */}
-            <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-zinc-900/50 px-3 py-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-amber-500/10">
-                <Star className="h-4 w-4 text-amber-400" />
-              </div>
-              <div>
-                <p className="text-lg font-bold text-white leading-none">
-                  {stats.avgRating > 0 ? stats.avgRating.toFixed(1) : "—"}
-                </p>
-                <p className="text-[10px] text-zinc-500">Avg Rating</p>
-              </div>
-            </div>
-
-            {/* Pending */}
-            <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-zinc-900/50 px-3 py-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-orange-500/10">
-                <MessageSquare className="h-4 w-4 text-orange-400" />
-              </div>
-              <div>
-                <p className="text-lg font-bold text-white leading-none">{stats.totalPending}</p>
-                <p className="text-[10px] text-zinc-500">Pending</p>
-              </div>
-            </div>
-
-            {/* Attention */}
-            <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-zinc-900/50 px-3 py-2">
-              <div className={cn(
-                "flex h-8 w-8 items-center justify-center rounded-md",
-                stats.needsAttention > 0 ? "bg-red-500/10" : "bg-green-500/10"
-              )}>
-                <AlertTriangle className={cn(
-                  "h-4 w-4",
-                  stats.needsAttention > 0 ? "text-red-400" : "text-green-400"
-                )} />
-              </div>
-              <div>
-                <p className="text-lg font-bold text-white leading-none">{stats.needsAttention}</p>
-                <p className="text-[10px] text-zinc-500">Attention</p>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </div>
-
-      {/* Main Content - Split View */}
-      <div className="flex-1 min-h-0">
-        {errorCode === "TOKEN_EXPIRED" ? (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="flex flex-col items-center justify-center h-full rounded-2xl border border-dashed border-amber-500/20 bg-amber-500/5 px-8 py-16 text-center"
-          >
-            <div className="relative mb-6">
-              <div className="absolute inset-0 rounded-full bg-amber-500/20 blur-xl" />
-              <div className="relative flex h-20 w-20 items-center justify-center rounded-full border border-amber-500/20 bg-zinc-900/80">
-                <AlertCircle className="h-10 w-10 text-amber-500" />
-              </div>
-            </div>
-            <h3 className="mb-2 text-xl font-semibold text-white">
-              Connection Expired
-            </h3>
-            <p className="mb-6 max-w-md text-sm text-zinc-400">
-              Your Google Business Profile connection has expired. Please reconnect to continue managing your locations.
-            </p>
-            <Button
-              className="gap-2 bg-primary text-white shadow-[0_0_15px_rgba(255,107,0,0.2)] hover:bg-primary/90"
-              asChild
-            >
-              <Link href="/dashboard/settings?tab=integrations">
-                Reconnect Google Account
-              </Link>
-            </Button>
-          </motion.div>
-        ) : initialLocations.length === 0 ? (
-          <EmptyLocationsState
-            hasGoogleAccount={hasGoogleAccount}
-            onDisconnect={handleDisconnect}
-            onContactSupport={handleContactSupport}
-          />
-        ) : (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="h-full"
-          >
-            <LocationsSplitView
-              locations={initialLocations}
-              searchQuery={searchQuery}
-              onSearchChange={setSearchQuery}
+      ) : initialLocations.length === 0 ? (
+        <EmptyLocationsState
+          hasGoogleAccount={hasGoogleAccount}
+          onDisconnect={handleDisconnect}
+          onContactSupport={handleContactSupport}
+        />
+      ) : (
+        <>
+          {/* AI Insights Banner */}
+          {stats.totalPending > 0 && stats.locationWithMostPending && (
+            <AIInsightsBanner
+              locationId={stats.locationWithMostPending.id}
+              pendingReviews={stats.totalPending}
+              lastPostDays={7}
             />
-          </motion.div>
-        )}
-      </div>
+          )}
+
+          {/* Search & Filter */}
+          <div className="flex items-center justify-between">
+            <div className="relative w-72">
+              <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Input
+                type="search"
+                placeholder="Search locations..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full bg-zinc-900 border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-zinc-500 focus-visible:border-primary/50"
+              />
+            </div>
+
+            <div className="flex items-center gap-2">
+              <div className="flex items-center bg-zinc-900 border border-white/10 rounded-lg p-1">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setViewMode("list")}
+                  className={cn(
+                    "h-8 px-3 gap-1.5",
+                    viewMode === "list"
+                      ? "bg-primary/20 text-primary"
+                      : "text-zinc-400 hover:text-white hover:bg-white/5"
+                  )}
+                >
+                  <List className="h-4 w-4" />
+                  List
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setViewMode("map")}
+                  className={cn(
+                    "h-8 px-3 gap-1.5",
+                    viewMode === "map"
+                      ? "bg-primary/20 text-primary"
+                      : "text-zinc-400 hover:text-white hover:bg-white/5"
+                  )}
+                >
+                  <MapIcon className="h-4 w-4" />
+                  Map
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {/* Content */}
+          {viewMode === "list" ? (
+            <div className="space-y-4">
+              {/* Location Cards */}
+              {filteredLocations.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-12 text-center rounded-2xl border border-dashed border-white/10 bg-zinc-900/30">
+                  <Search className="h-12 w-12 text-zinc-600 mb-4" />
+                  <h3 className="text-lg font-semibold text-white mb-2">No Results Found</h3>
+                  <p className="text-sm text-zinc-400 mb-4">
+                    No locations match &quot;{searchQuery}&quot;
+                  </p>
+                  <Button
+                    variant="outline"
+                    onClick={() => setSearchQuery("")}
+                    className="border-white/10 text-zinc-300 hover:bg-white/5"
+                  >
+                    Clear Search
+                  </Button>
+                </div>
+              ) : (
+                filteredLocations.map((location) => (
+                  <CommandCenterCard key={location.id} location={location} />
+                ))
+              )}
+
+              {/* Add Location Card */}
+              <Link href="/onboarding?add=true" className="block">
+                <div className="bg-zinc-900/30 border-2 border-dashed border-white/10 rounded-2xl p-8 flex items-center justify-center hover:border-primary/30 cursor-pointer group transition-all">
+                  <div className="text-center">
+                    <div className="w-14 h-14 bg-zinc-800 group-hover:bg-primary/20 rounded-xl flex items-center justify-center mx-auto mb-3 transition-colors">
+                      <Plus className="w-7 h-7 text-zinc-500 group-hover:text-primary transition-colors" />
+                    </div>
+                    <p className="text-zinc-400 font-medium text-sm mb-1">Add Another Location</p>
+                    <p className="text-zinc-600 text-xs">Connect more Google Business Profiles</p>
+                  </div>
+                </div>
+              </Link>
+            </div>
+          ) : (
+            <div className="h-[500px] rounded-2xl overflow-hidden border border-white/10">
+              <LocationsMap
+                locations={filteredLocations}
+                selectedLocationId={null}
+                onLocationSelect={() => {}}
+                onLocationHover={() => {}}
+              />
+            </div>
+          )}
+
+          {/* Footer */}
+          <div className="flex items-center justify-between text-sm text-zinc-500">
+            <span>
+              Showing {filteredLocations.length} of {initialLocations.length} location
+              {initialLocations.length !== 1 ? "s" : ""}
+            </span>
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 bg-emerald-400 rounded-full" />
+                <span>4.5+</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 bg-amber-400 rounded-full" />
+                <span>3.5-4.4</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 bg-red-400 rounded-full" />
+                <span>&lt;3.5</span>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
+}
+
+// Helper function to format time ago
+function formatTimeAgo(date: Date): string {
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  const diffMins = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMins / 60);
+  const diffDays = Math.floor(diffHours / 24);
+
+  if (diffMins < 1) return "just now";
+  if (diffMins < 60) return `${diffMins} minute${diffMins !== 1 ? "s" : ""} ago`;
+  if (diffHours < 24) return `${diffHours} hour${diffHours !== 1 ? "s" : ""} ago`;
+  return `${diffDays} day${diffDays !== 1 ? "s" : ""} ago`;
 }

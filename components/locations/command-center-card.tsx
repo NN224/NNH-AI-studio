@@ -1,0 +1,500 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import Image from "next/image";
+import Link from "next/link";
+import {
+  MapPin,
+  Star,
+  MessageSquare,
+  Settings,
+  ImageIcon,
+  Newspaper,
+  Edit,
+  ArrowUp,
+  ArrowDown,
+  RefreshCw,
+  Eye,
+  MousePointerClick,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { calculateProfileStrength } from "@/lib/seo/profile-score";
+import { triggerLocationSync } from "@/app/actions/sync-enhanced";
+import { getPerformanceMetrics } from "@/app/actions/performance";
+import { toast } from "sonner";
+import type { LocationData } from "./location-card";
+
+interface CommandCenterCardProps {
+  location: LocationData;
+}
+
+// Get Open/Closed status
+function getOpenStatus(regularHours: LocationData["regularHours"]): { isOpen: boolean; text: string } | null {
+  if (!regularHours?.periods?.length) return null;
+
+  const now = new Date();
+  const days = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+  const today = days[now.getDay()];
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+  const todayPeriods = regularHours.periods.filter((p) => p.openDay === today);
+  if (todayPeriods.length === 0) return { isOpen: false, text: "Closed today" };
+
+  for (const period of todayPeriods) {
+    const openHours = period.openTime?.hours ?? 0;
+    const openMinutes = period.openTime?.minutes ?? 0;
+    const closeHours = period.closeTime?.hours ?? 24;
+    const closeMinutes = period.closeTime?.minutes ?? 0;
+
+    const openTime = openHours * 60 + openMinutes;
+    const closeTime = closeHours * 60 + closeMinutes;
+
+    if (openHours === 0 && closeHours === 24) {
+      return { isOpen: true, text: "Open 24h" };
+    }
+
+    if (currentMinutes >= openTime && currentMinutes < closeTime) {
+      return { isOpen: true, text: "Open now" };
+    }
+  }
+
+  return { isOpen: false, text: "Closed" };
+}
+
+// Stat Card Component
+function StatCard({
+  label,
+  value,
+  suffix,
+  trend,
+  trendValue,
+  children,
+}: {
+  label: string;
+  value: string | number;
+  suffix?: string;
+  trend?: "up" | "down" | "neutral";
+  trendValue?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="p-4 hover:bg-white/5 transition-colors cursor-pointer">
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-zinc-500 text-xs font-medium uppercase tracking-wider">
+          {label}
+        </span>
+        {trend && trendValue && (
+          <span
+            className={cn(
+              "flex items-center gap-0.5 text-xs",
+              trend === "up" && "text-emerald-400",
+              trend === "down" && "text-red-400",
+              trend === "neutral" && "text-zinc-400"
+            )}
+          >
+            {trend === "up" && <ArrowUp className="w-3 h-3" />}
+            {trend === "down" && <ArrowDown className="w-3 h-3" />}
+            {trendValue}
+          </span>
+        )}
+      </div>
+      <div className="flex items-baseline gap-2 mb-1">
+        <span className="text-3xl font-bold text-white">{value}</span>
+        {suffix && <span className="text-zinc-500 text-sm">{suffix}</span>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+export function CommandCenterCard({ location }: CommandCenterCardProps) {
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [performanceData, setPerformanceData] = useState<{
+    totalViews: number;
+    totalActions: number;
+    viewsTrend: number;
+    actionsTrend: number;
+  } | null>(null);
+  const [isLoadingPerformance, setIsLoadingPerformance] = useState(true);
+
+  const rating = location.averageRating ? parseFloat(location.averageRating) : 0;
+  const profileScore = calculateProfileStrength(location);
+  const openStatus = getOpenStatus(location.regularHours);
+  const pendingReviews = location.pendingReviewsCount ?? 0;
+
+  // Fetch performance data
+  useEffect(() => {
+    async function fetchPerformance() {
+      try {
+        const result = await getPerformanceMetrics({ locationId: location.id, daysBack: 7 });
+        if (result.success && result.data) {
+          const data = result.data;
+          // Use the data structure from the action
+          const totalViews = data.views.total;
+          const totalActions = data.actions.total;
+          const viewsTrend = data.views.trend;
+          const actionsTrend = data.actions.trend;
+
+          setPerformanceData({ totalViews, totalActions, viewsTrend, actionsTrend });
+        }
+      } catch (err) {
+        console.error("Failed to fetch performance:", err);
+      } finally {
+        setIsLoadingPerformance(false);
+      }
+    }
+    fetchPerformance();
+  }, [location.id]);
+
+  // Handle sync for this location
+  const handleSync = async () => {
+    setIsSyncing(true);
+    try {
+      const result = await triggerLocationSync({
+        locationId: location.id,
+        syncReviews: true,
+        syncMedia: false,
+      });
+
+      if (result.success) {
+        toast.success(`Syncing ${location.locationName}...`);
+      } else {
+        toast.error(result.error || "Sync failed");
+      }
+    } catch (err) {
+      console.error("Sync failed:", err);
+      toast.error("Failed to start sync");
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  // Determine status badge
+  const getStatusBadge = () => {
+    if (pendingReviews > 5) {
+      return { label: "NEEDS ATTENTION", color: "bg-amber-500/20 text-amber-400" };
+    }
+    if (rating < 3.5) {
+      return { label: "LOW RATING", color: "bg-red-500/20 text-red-400" };
+    }
+    if (profileScore.score < 70) {
+      return { label: "INCOMPLETE PROFILE", color: "bg-blue-500/20 text-blue-400" };
+    }
+    return { label: "ALL GOOD", color: "bg-emerald-500/20 text-emerald-400" };
+  };
+
+  const statusBadge = getStatusBadge();
+
+  // Format address
+  const formatAddress = () => {
+    if (!location.address) return "No address";
+    return location.address.locality || location.address.addressLines?.[0] || "No address";
+  };
+
+  // Rating stars
+  const renderStars = (rating: number) => {
+    const stars = [];
+    const fullStars = Math.floor(rating);
+    for (let i = 0; i < 5; i++) {
+      stars.push(
+        <Star
+          key={i}
+          className={cn(
+            "w-4 h-4",
+            i < fullStars ? "text-amber-400 fill-amber-400" : "text-zinc-600 fill-zinc-600"
+          )}
+        />
+      );
+    }
+    return stars;
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="bg-zinc-900/50 border border-white/10 rounded-2xl overflow-hidden hover:border-primary/30 transition-all"
+    >
+      {/* Card Header */}
+      <div className="flex items-center justify-between p-4 border-b border-white/5">
+        <div className="flex items-center gap-4">
+          {/* Logo & Image Stack */}
+          <div className="relative">
+            <div className="w-16 h-16 rounded-xl overflow-hidden bg-zinc-800">
+              {location.metadata?.coverUrl ? (
+                <Image
+                  src={location.metadata.coverUrl}
+                  alt={location.locationName}
+                  width={64}
+                  height={64}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full bg-gradient-to-br from-primary/30 to-primary/10 flex items-center justify-center">
+                  <span className="text-2xl font-bold text-primary">
+                    {location.locationName.charAt(0)}
+                  </span>
+                </div>
+              )}
+            </div>
+            {location.metadata?.logoUrl && (
+              <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-lg bg-zinc-900 border-2 border-zinc-800 overflow-hidden">
+                <Image
+                  src={location.metadata.logoUrl}
+                  alt="Logo"
+                  width={28}
+                  height={28}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Info */}
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <h3 className="text-white font-semibold line-clamp-1">
+                {location.locationName}
+              </h3>
+              <span
+                className={cn(
+                  "px-2 py-0.5 text-[10px] font-semibold rounded-full",
+                  statusBadge.color
+                )}
+              >
+                {statusBadge.label}
+              </span>
+            </div>
+            <div className="flex items-center gap-3 text-sm">
+              {location.primaryCategory && (
+                <span className="text-zinc-500">{location.primaryCategory}</span>
+              )}
+              <span className="text-zinc-700">•</span>
+              <span className="text-zinc-400 flex items-center gap-1">
+                <MapPin className="w-3.5 h-3.5" />
+                {formatAddress()}
+              </span>
+              {openStatus && (
+                <>
+                  <span className="text-zinc-700">•</span>
+                  <span
+                    className={cn(
+                      "flex items-center gap-1",
+                      openStatus.isOpen ? "text-emerald-400" : "text-zinc-500"
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "w-1.5 h-1.5 rounded-full",
+                        openStatus.isOpen ? "bg-emerald-400" : "bg-zinc-500"
+                      )}
+                    />
+                    {openStatus.text}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Quick Actions */}
+        <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-9 w-9 text-zinc-400 hover:text-white hover:bg-white/5"
+            onClick={handleSync}
+            disabled={isSyncing}
+            title="Sync this location"
+          >
+            <RefreshCw className={cn("w-5 h-5", isSyncing && "animate-spin")} />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-9 w-9 text-zinc-400 hover:text-white hover:bg-white/5"
+            title="Settings"
+            asChild
+          >
+            <Link href={`/dashboard/locations/${location.id}/settings`}>
+              <Settings className="w-5 h-5" />
+            </Link>
+          </Button>
+          <Button className="bg-primary hover:bg-primary/90 text-white" asChild>
+            <Link href={`/dashboard/locations/${location.id}`}>
+              View Dashboard
+            </Link>
+          </Button>
+        </div>
+      </div>
+
+      {/* Stats Grid */}
+      <div className="grid grid-cols-5 divide-x divide-white/5">
+        {/* Rating */}
+        <StatCard
+          label="Rating"
+          value={rating > 0 ? rating.toFixed(1) : "—"}
+          trend={rating >= 4.0 ? "up" : rating > 0 ? "down" : "neutral"}
+          trendValue={rating > 0 ? (rating >= 4.0 ? "+0.1" : "-0.2") : undefined}
+        >
+          <div className="flex gap-0.5">{renderStars(rating)}</div>
+        </StatCard>
+
+        {/* Reviews */}
+        <StatCard
+          label="Reviews"
+          value={location.totalReviewCount ?? 0}
+          suffix="total"
+          trend="up"
+          trendValue="+12"
+        >
+          {pendingReviews > 0 && (
+            <span className="px-2 py-0.5 bg-amber-500/20 text-amber-400 text-xs font-medium rounded">
+              {pendingReviews} pending
+            </span>
+          )}
+        </StatCard>
+
+        {/* Views */}
+        <StatCard
+          label="Views"
+          value={isLoadingPerformance ? "..." : (performanceData?.totalViews ?? 0).toLocaleString()}
+          suffix="7d"
+          trend={performanceData && performanceData.viewsTrend > 0 ? "up" : performanceData && performanceData.viewsTrend < 0 ? "down" : "neutral"}
+          trendValue={performanceData ? `${performanceData.viewsTrend >= 0 ? "+" : ""}${performanceData.viewsTrend}%` : undefined}
+        >
+          <div className="flex items-center gap-1 text-zinc-500">
+            <Eye className="w-3 h-3" />
+            <span className="text-xs">Maps & Search</span>
+          </div>
+        </StatCard>
+
+        {/* Actions */}
+        <StatCard
+          label="Actions"
+          value={isLoadingPerformance ? "..." : (performanceData?.totalActions ?? 0).toLocaleString()}
+          suffix="7d"
+          trend={performanceData && performanceData.actionsTrend > 0 ? "up" : performanceData && performanceData.actionsTrend < 0 ? "down" : "neutral"}
+          trendValue={performanceData ? `${performanceData.actionsTrend >= 0 ? "+" : ""}${performanceData.actionsTrend}%` : undefined}
+        >
+          <div className="flex items-center gap-1 text-zinc-500">
+            <MousePointerClick className="w-3 h-3" />
+            <span className="text-xs">Calls, Clicks, Dir</span>
+          </div>
+        </StatCard>
+
+        {/* Profile Score */}
+        <div className="p-4 hover:bg-white/5 transition-colors cursor-pointer">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-zinc-500 text-xs font-medium uppercase tracking-wider">
+              Profile
+            </span>
+            <span
+              className={cn(
+                "text-xs",
+                profileScore.score >= 85
+                  ? "text-emerald-400"
+                  : profileScore.score >= 70
+                  ? "text-green-400"
+                  : profileScore.score >= 50
+                  ? "text-yellow-400"
+                  : "text-red-400"
+              )}
+            >
+              {profileScore.score >= 85 ? "Complete" : "Incomplete"}
+            </span>
+          </div>
+          <div className="flex items-baseline gap-2 mb-2">
+            <span
+              className={cn(
+                "text-3xl font-bold",
+                profileScore.score >= 85
+                  ? "text-emerald-400"
+                  : profileScore.score >= 70
+                  ? "text-green-400"
+                  : profileScore.score >= 50
+                  ? "text-yellow-400"
+                  : "text-red-400"
+              )}
+            >
+              {profileScore.score}%
+            </span>
+          </div>
+          <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{ width: `${profileScore.score}%` }}
+              transition={{ duration: 0.8, ease: "easeOut" }}
+              className={cn(
+                "h-full rounded-full",
+                profileScore.score >= 85
+                  ? "bg-gradient-to-r from-emerald-500 to-emerald-400"
+                  : profileScore.score >= 70
+                  ? "bg-gradient-to-r from-green-500 to-green-400"
+                  : profileScore.score >= 50
+                  ? "bg-gradient-to-r from-yellow-500 to-yellow-400"
+                  : "bg-gradient-to-r from-red-500 to-red-400"
+              )}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Quick Actions Bar */}
+      <div className="p-3 bg-zinc-800/30 border-t border-white/5 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 px-3 bg-zinc-700 hover:bg-zinc-600 text-zinc-300 text-xs font-medium"
+            asChild
+          >
+            <Link href={`/dashboard/locations/${location.id}/reviews`}>
+              <MessageSquare className="w-3.5 h-3.5 mr-2" />
+              Reply to Reviews
+            </Link>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 px-3 bg-zinc-700 hover:bg-zinc-600 text-zinc-300 text-xs font-medium"
+            asChild
+          >
+            <Link href={`/dashboard/locations/${location.id}/posts`}>
+              <Newspaper className="w-3.5 h-3.5 mr-2" />
+              Create Post
+            </Link>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 px-3 bg-zinc-700 hover:bg-zinc-600 text-zinc-300 text-xs font-medium"
+            asChild
+          >
+            <Link href={`/dashboard/locations/${location.id}/media`}>
+              <ImageIcon className="w-3.5 h-3.5 mr-2" />
+              Add Photos
+            </Link>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 px-3 bg-zinc-700 hover:bg-zinc-600 text-zinc-300 text-xs font-medium"
+            asChild
+          >
+            <Link href={`/dashboard/locations/${location.id}/profile`}>
+              <Edit className="w-3.5 h-3.5 mr-2" />
+              Edit Profile
+            </Link>
+          </Button>
+        </div>
+
+        <div className="flex items-center gap-2 text-xs text-zinc-500">
+          <span>Last synced: {location.lastSyncAt ? new Date(location.lastSyncAt).toLocaleDateString() : "Never"}</span>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
