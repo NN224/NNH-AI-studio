@@ -89,6 +89,14 @@ export const syncLocationMedia = inngest.createFunction(
 
     logger.info(`Starting media sync for location: ${locationId}`);
 
+    // Step 0: Mark sync as in progress
+    await step.run("mark-sync-in-progress", async () => {
+      await db
+        .update(locations)
+        .set({ lastSyncStatus: "in_progress" })
+        .where(eq(locations.id, locationId));
+    });
+
     // Step 1: Fetch location and account details
     const data = await step.run("fetch-credentials", async () => {
       const location = await db

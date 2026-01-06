@@ -212,7 +212,7 @@ export const syncReviews = inngest.createFunction(
     await step.run("mark-location-syncing", async () => {
       await db
         .update(locations)
-        .set({ isSyncing: true })
+        .set({ isSyncing: true, lastSyncStatus: "in_progress" })
         .where(eq(locations.id, locationId));
     });
 

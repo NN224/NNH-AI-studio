@@ -71,6 +71,14 @@ export const syncPosts = inngest.createFunction(
   async ({ event, step }) => {
     const { locationId } = event.data;
 
+    // Step 0: Mark sync as in progress
+    await step.run("mark-sync-in-progress", async () => {
+      await db
+        .update(locations)
+        .set({ lastSyncStatus: "in_progress" })
+        .where(eq(locations.id, locationId));
+    });
+
     // Step 1: Get location and account data
     const locationData = await step.run("fetch-location", async () => {
       const location = await db.query.locations.findFirst({
