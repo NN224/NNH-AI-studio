@@ -112,7 +112,7 @@ export const INTENT_DEFINITIONS: IntentDefinition[] = [
     keywords: [
       "post", "posts", "create", "write", "announcement", "offer", "event",
       "schedule", "publish", "content", "promotion", "update", "news",
-      "بوست", "بوستات", "إعلان", "عرض", "محتوى", "نشر", "خبر"
+      "بوست", "بوستات", "إعلان", "عرض", "محتوى", "نشر", "خبر", "اعملي", "اعمل", "اكتب"
     ],
   },
   {
@@ -140,8 +140,9 @@ export const INTENT_DEFINITIONS: IntentDefinition[] = [
     ],
     keywords: [
       "analytics", "insights", "trend", "trends", "performance", "statistics",
-      "report", "compare", "analysis", "growth", "decline", "improve",
-      "إحصائيات", "تحليل", "توجه", "أداء", "تقرير", "نمو", "تحسن"
+      "report", "compare", "analysis", "growth", "decline", "improve", "doing",
+      "business", "how", "metrics", "data",
+      "إحصائيات", "تحليل", "توجه", "أداء", "تقرير", "نمو", "تحسن", "كيف", "البزنس", "ماشي"
     ],
   },
   {
@@ -224,7 +225,7 @@ export const INTENT_DEFINITIONS: IntentDefinition[] = [
     ],
     keywords: [
       "hello", "hi", "hey", "morning", "evening", "help", "summary", "overview",
-      "what", "new", "urgent", "focus", "today", "dashboard",
+      "new", "urgent", "focus", "today", "dashboard", "what's new", "whats new",
       "مرحبا", "صباح", "مساء", "ساعدني", "ملخص", "جديد", "مستعجل", "اليوم"
     ],
   },
@@ -342,8 +343,8 @@ export async function routeMessage(
 
   // Step 1: Quick keyword check for obvious matches
   const keywordMatch = checkKeywordMatch(message);
-  if (keywordMatch && keywordMatch.confidence > 0.9) {
-    console.log(`[SemanticRouter] Keyword match: ${keywordMatch.agent} (${keywordMatch.confidence})`);
+  if (keywordMatch) {
+    console.log(`[SemanticRouter] Keyword match: ${keywordMatch.agent} (${keywordMatch.confidence.toFixed(2)}) - ${keywordMatch.reasoning}`);
     return keywordMatch;
   }
 
@@ -424,35 +425,50 @@ function checkKeywordMatch(message: string): RouteResult | null {
   };
 
   // Count keyword matches for each intent
+  // Track both match count and matched keywords for debugging
+  const matchDetails: Record<AgentType, { count: number; keywords: string[] }> = {
+    overview: { count: 0, keywords: [] },
+    reviews: { count: 0, keywords: [] },
+    posts: { count: 0, keywords: [] },
+    insights: { count: 0, keywords: [] },
+    profile: { count: 0, keywords: [] },
+    "knowledge-base": { count: 0, keywords: [] },
+  };
+
   for (const intent of INTENT_DEFINITIONS) {
-    let matchCount = 0;
     for (const keyword of intent.keywords) {
       if (lowerMessage.includes(keyword.toLowerCase())) {
-        matchCount++;
+        matchDetails[intent.agent].count++;
+        matchDetails[intent.agent].keywords.push(keyword);
       }
     }
-    // Normalize by keyword count
-    scores[intent.agent] = matchCount / intent.keywords.length;
+    // Use raw match count for comparison (not normalized)
+    // This ensures 1 match always beats 0 matches regardless of keyword list size
+    scores[intent.agent] = matchDetails[intent.agent].count;
   }
 
-  // Find best keyword match
+  // Find best keyword match (highest raw count)
   let bestAgent: AgentType = "overview";
-  let bestScore = 0;
+  let bestCount = 0;
 
   for (const [agent, score] of Object.entries(scores) as [AgentType, number][]) {
-    if (score > bestScore) {
-      bestScore = score;
+    if (score > bestCount) {
+      bestCount = score;
       bestAgent = agent;
     }
   }
 
-  // Only return if we have a strong keyword match (2+ keywords)
-  if (bestScore >= 0.1) { // At least 2-3 keywords matched
+  // Return if we have at least 1 keyword match
+  if (bestCount >= 1) {
+    // Calculate confidence based on match count
+    // 1 match = 0.80, 2 matches = 0.87, 3+ matches = 0.90+
+    const confidence = Math.min(0.95, 0.75 + bestCount * 0.05);
+
     return {
       agent: bestAgent,
-      confidence: Math.min(0.95, 0.7 + bestScore), // Cap at 95%
+      confidence,
       scores,
-      reasoning: `Keyword match for ${bestAgent}`,
+      reasoning: `Keyword match for ${bestAgent}: ${matchDetails[bestAgent].keywords.join(", ")}`,
     };
   }
 
