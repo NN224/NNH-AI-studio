@@ -27,6 +27,21 @@ interface RegularHours {
   periods?: TimePeriod[] | null;
 }
 
+export interface SocialProfiles {
+  facebook?: string | null;
+  instagram?: string | null;
+  linkedin?: string | null;
+  twitter?: string | null;
+  youtube?: string | null;
+  tiktok?: string | null;
+  pinterest?: string | null;
+}
+
+export interface AdditionalCategory {
+  displayName: string;
+  categoryId: string;
+}
+
 export interface LocationData {
   id: string;
   locationName: string;
@@ -43,6 +58,12 @@ export interface LocationData {
   websiteUrl?: string | null;
   regularHours?: RegularHours | null;
   description?: string | null;
+  // Additional fields for profile score calculation
+  additionalCategories?: AdditionalCategory[] | null;
+  latitude?: string | null;
+  longitude?: string | null;
+  serviceArea?: ServiceArea | null;
+  socialProfiles?: SocialProfiles | null;
 }
 
 export interface ServiceArea {

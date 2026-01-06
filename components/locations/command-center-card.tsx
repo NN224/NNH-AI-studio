@@ -124,15 +124,15 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
   const profileScore = calculateProfileScore({
     locationName: location.locationName,
     primaryCategory: location.primaryCategory ?? null,
-    additionalCategories: null,
+    additionalCategories: location.additionalCategories ?? null,
     phone: location.phone ?? null,
     websiteUrl: location.websiteUrl ?? null,
     description: location.description ?? null,
     address: location.address ?? null,
-    latitude: null,
-    longitude: null,
-    serviceArea: null,
-    socialProfiles: null,
+    latitude: location.latitude ?? null,
+    longitude: location.longitude ?? null,
+    serviceArea: location.serviceArea ?? null,
+    socialProfiles: location.socialProfiles ?? null,
     metadata: location.metadata ?? null,
   });
   const scoreColors = getScoreColors(profileScore.percentage);

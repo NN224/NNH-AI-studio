@@ -32,10 +32,10 @@ import type { ProfileScoreResult, ProfileImprovement } from "@/lib/profile/score
 
 export function getScoreColors(percentage: number) {
   if (percentage >= 90) return {
-    text: "text-success",
-    bg: "bg-success",
-    border: "border-success/20",
-    fill: "bg-success/10",
+    text: "text-emerald-400",
+    bg: "bg-emerald-500",
+    border: "border-emerald-500/20",
+    fill: "bg-emerald-500/10",
     hex: "#10B981"
   };
   if (percentage >= 70) return {
@@ -46,17 +46,17 @@ export function getScoreColors(percentage: number) {
     hex: "#FF6B00"
   };
   if (percentage >= 50) return {
-    text: "text-warning",
-    bg: "bg-warning",
-    border: "border-warning/20",
-    fill: "bg-warning/10",
+    text: "text-amber-400",
+    bg: "bg-amber-500",
+    border: "border-amber-500/20",
+    fill: "bg-amber-500/10",
     hex: "#F59E0B"
   };
   return {
-    text: "text-destructive",
-    bg: "bg-destructive",
-    border: "border-destructive/20",
-    fill: "bg-destructive/10",
+    text: "text-red-400",
+    bg: "bg-red-500",
+    border: "border-red-500/20",
+    fill: "bg-red-500/10",
     hex: "#EF4444"
   };
 }
