@@ -212,7 +212,7 @@ function StarRule({ stars, label, rule, onChange, disabled, recommended }: StarR
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="text-[10px] text-zinc-500 uppercase tracking-wider mb-1 block">
-            الإجراء
+            Action
           </label>
           <Select
             value={rule.action}
@@ -223,8 +223,8 @@ function StarRule({ stars, label, rule, onChange, disabled, recommended }: StarR
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="auto">رد تلقائي</SelectItem>
-              <SelectItem value="manual">مراجعة يدوية</SelectItem>
+              <SelectItem value="auto">Auto Reply</SelectItem>
+              <SelectItem value="manual">Manual Review</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -233,7 +233,7 @@ function StarRule({ stars, label, rule, onChange, disabled, recommended }: StarR
           <>
             <div>
               <label className="text-[10px] text-zinc-500 uppercase tracking-wider mb-1 block">
-                الأسلوب
+                Tone
               </label>
               <Select
                 value={rule.tone || "friendly"}
@@ -244,16 +244,16 @@ function StarRule({ stars, label, rule, onChange, disabled, recommended }: StarR
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="friendly">ودّي</SelectItem>
-                  <SelectItem value="professional">احترافي</SelectItem>
-                  <SelectItem value="empathetic">متعاطف</SelectItem>
+                  <SelectItem value="friendly">Friendly</SelectItem>
+                  <SelectItem value="professional">Professional</SelectItem>
+                  <SelectItem value="empathetic">Empathetic</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="col-span-2">
               <label className="text-[10px] text-zinc-500 uppercase tracking-wider mb-1 block">
-                التأخير
+                Delay
               </label>
               <Select
                 value={rule.delay || "immediate"}
@@ -264,10 +264,10 @@ function StarRule({ stars, label, rule, onChange, disabled, recommended }: StarR
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="immediate">فوري</SelectItem>
-                  <SelectItem value="1h">بعد ساعة</SelectItem>
-                  <SelectItem value="2h">بعد ساعتين</SelectItem>
-                  <SelectItem value="4h">بعد 4 ساعات</SelectItem>
+                  <SelectItem value="immediate">Immediate</SelectItem>
+                  <SelectItem value="1h">After 1 hour</SelectItem>
+                  <SelectItem value="2h">After 2 hours</SelectItem>
+                  <SelectItem value="4h">After 4 hours</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -282,7 +282,7 @@ function StarRule({ stars, label, rule, onChange, disabled, recommended }: StarR
                 disabled={disabled}
                 className="rounded border-white/20 bg-zinc-800 text-primary focus:ring-primary"
               />
-              <span className="text-xs text-zinc-400">تنبيه بالداشبورد</span>
+              <span className="text-xs text-zinc-400">Dashboard notification</span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
@@ -292,7 +292,7 @@ function StarRule({ stars, label, rule, onChange, disabled, recommended }: StarR
                 disabled={disabled}
                 className="rounded border-white/20 bg-zinc-800 text-primary focus:ring-primary"
               />
-              <span className="text-xs text-zinc-400">تنبيه بالإيميل</span>
+              <span className="text-xs text-zinc-400">Email notification</span>
             </label>
           </div>
         )}
@@ -402,7 +402,7 @@ export default function SettingsPage() {
           // Notification preferences may not exist yet
         }
       } catch {
-        toast.error("فشل تحميل البيانات");
+        toast.error("Failed to load data");
       } finally {
         setIsLoading(false);
       }
@@ -426,9 +426,9 @@ export default function SettingsPage() {
       });
 
       if (!response.ok) throw new Error("Failed to save");
-      toast.success("تم حفظ إعدادات الرد التلقائي");
+      toast.success("Auto-reply settings saved!");
     } catch {
-      toast.error("فشل حفظ الإعدادات");
+      toast.error("Failed to save settings");
     } finally {
       setIsSaving(false);
     }
@@ -449,9 +449,9 @@ export default function SettingsPage() {
       });
 
       if (!response.ok) throw new Error("Failed to save");
-      toast.success("تم حفظ إعدادات الوكيل الذكي");
+      toast.success("AI Agent settings saved!");
     } catch {
-      toast.error("فشل حفظ الإعدادات");
+      toast.error("Failed to save settings");
     } finally {
       setIsSaving(false);
     }
@@ -471,9 +471,9 @@ export default function SettingsPage() {
       });
 
       if (!response.ok) throw new Error("Failed to save");
-      toast.success("تم حفظ إعدادات التنبيهات");
+      toast.success("Notification settings saved!");
     } catch {
-      toast.error("فشل حفظ الإعدادات");
+      toast.error("Failed to save settings");
     } finally {
       setIsSaving(false);
     }
@@ -487,14 +487,14 @@ export default function SettingsPage() {
         method: "POST",
       });
       if (!response.ok) throw new Error("Sync failed");
-      toast.success("تم المزامنة بنجاح!");
+      toast.success("Sync completed successfully!");
       const refreshResponse = await fetch(`/api/locations/${locationId}`);
       if (refreshResponse.ok) {
         const data = await refreshResponse.json();
         setLocation(data);
       }
     } catch {
-      toast.error("فشلت المزامنة");
+      toast.error("Sync failed");
     } finally {
       setIsSyncing(false);
     }
@@ -508,10 +508,10 @@ export default function SettingsPage() {
         method: "DELETE",
       });
       if (!response.ok) throw new Error("Failed to remove");
-      toast.success("تم إزالة الموقع");
+      toast.success("Location removed successfully");
       router.push("/dashboard/locations");
     } catch {
-      toast.error("فشل إزالة الموقع");
+      toast.error("Failed to remove location");
     } finally {
       setIsDeleting(false);
     }
@@ -525,7 +525,7 @@ export default function SettingsPage() {
       {/* Header */}
       <SectionHeader
         icon={Settings}
-        title="إعدادات الموقع"
+        title="Location Settings"
         description={location.locationName}
       />
 
@@ -534,9 +534,9 @@ export default function SettingsPage() {
       ═══════════════════════════════════════════════════════ */}
       <SettingsSection
         icon={Zap}
-        title="الرد التلقائي على الريفيوهات"
-        description="AI يرد تلقائيًا حسب تقييم النجوم"
-        badge={autoReplyEnabled ? "مفعّل" : "موقف"}
+        title="Auto-Reply to Reviews"
+        description="AI automatically responds based on star rating"
+        badge={autoReplyEnabled ? "Active" : "Inactive"}
         badgeVariant={autoReplyEnabled ? "success" : "default"}
         collapsible
         defaultOpen={true}
@@ -544,8 +544,8 @@ export default function SettingsPage() {
         {/* Main Toggle */}
         <div className="flex items-center justify-between p-3 rounded-lg bg-zinc-800/30 border border-white/5">
           <div>
-            <p className="text-sm text-white">تفعيل الرد التلقائي</p>
-            <p className="text-xs text-zinc-500">AI سيرد على الريفيوهات حسب القواعد أدناه</p>
+            <p className="text-sm text-white">Enable Auto-Reply</p>
+            <p className="text-xs text-zinc-500">AI will respond to reviews based on rules below</p>
           </div>
           <Switch
             checked={autoReplyEnabled}
@@ -557,7 +557,7 @@ export default function SettingsPage() {
         <div className={cn("space-y-3", !autoReplyEnabled && "opacity-50 pointer-events-none")}>
           <StarRule
             stars={5}
-            label="5 نجوم"
+            label="5 Stars"
             rule={autoReplyRules?.rules?.fiveStar || { action: "auto", tone: "friendly", delay: "immediate" }}
             onChange={(rule) => setAutoReplyRules({
               ...autoReplyRules,
@@ -568,7 +568,7 @@ export default function SettingsPage() {
 
           <StarRule
             stars={4}
-            label="4 نجوم"
+            label="4 Stars"
             rule={autoReplyRules?.rules?.fourStar || { action: "auto", tone: "professional", delay: "1h" }}
             onChange={(rule) => setAutoReplyRules({
               ...autoReplyRules,
@@ -579,26 +579,26 @@ export default function SettingsPage() {
 
           <StarRule
             stars={3}
-            label="3 نجوم"
+            label="3 Stars"
             rule={autoReplyRules?.rules?.threeStar || { action: "manual", notify: true }}
             onChange={(rule) => setAutoReplyRules({
               ...autoReplyRules,
               rules: { ...autoReplyRules?.rules, threeStar: rule },
             })}
             disabled={!autoReplyEnabled}
-            recommended="موصى: مراجعة يدوية"
+            recommended="Recommended: Manual review"
           />
 
           <StarRule
             stars={1}
-            label="1-2 نجوم (سلبي)"
+            label="1-2 Stars (Negative)"
             rule={autoReplyRules?.rules?.negative || { action: "manual", notify: true, notifyEmail: true }}
             onChange={(rule) => setAutoReplyRules({
               ...autoReplyRules,
               rules: { ...autoReplyRules?.rules, negative: rule },
             })}
             disabled={!autoReplyEnabled}
-            recommended="⚠️ موصى: مراجعة يدوية"
+            recommended="⚠️ Recommended: Manual review"
           />
         </div>
 
@@ -611,7 +611,7 @@ export default function SettingsPage() {
             className="bg-primary hover:bg-primary/90"
           >
             {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-            حفظ إعدادات الرد التلقائي
+            Save Auto-Reply Settings
           </Button>
         </div>
       </SettingsSection>
@@ -621,9 +621,9 @@ export default function SettingsPage() {
       ═══════════════════════════════════════════════════════ */}
       <SettingsSection
         icon={Bot}
-        title="الوكيل الذكي (24/7)"
-        description="AI يراقب البزنس ويقترح إجراءات تلقائيًا"
-        badge={autonomousEnabled ? "نشط" : "موقف"}
+        title="AI Agent (24/7)"
+        description="AI monitors your business and suggests actions automatically"
+        badge={autonomousEnabled ? "Active" : "Inactive"}
         badgeVariant={autonomousEnabled ? "success" : "default"}
         collapsible
         defaultOpen={false}
@@ -631,8 +631,8 @@ export default function SettingsPage() {
         {/* Main Toggle */}
         <div className="flex items-center justify-between p-3 rounded-lg bg-zinc-800/30 border border-white/5">
           <div>
-            <p className="text-sm text-white">تفعيل الوكيل الذكي</p>
-            <p className="text-xs text-zinc-500">يراقب، يحلل، يتنبأ، ويقترح إجراءات</p>
+            <p className="text-sm text-white">Enable AI Agent</p>
+            <p className="text-xs text-zinc-500">Monitors, analyzes, predicts, and suggests actions</p>
           </div>
           <Switch
             checked={autonomousEnabled}
@@ -645,8 +645,8 @@ export default function SettingsPage() {
           <div className="p-3 rounded-lg bg-zinc-800/50 border border-white/5 space-y-3">
             <label className="flex items-center justify-between cursor-pointer">
               <div>
-                <p className="text-sm text-white">مراقبة الريتنج</p>
-                <p className="text-xs text-zinc-500">تنبيه عند انخفاض التقييم</p>
+                <p className="text-sm text-white">Rating Monitoring</p>
+                <p className="text-xs text-zinc-500">Alert when rating drops</p>
               </div>
               <Switch
                 checked={autonomousSettings.monitorRatings}
@@ -657,8 +657,8 @@ export default function SettingsPage() {
 
             <label className="flex items-center justify-between cursor-pointer">
               <div>
-                <p className="text-sm text-white">إنشاء تذاكر</p>
-                <p className="text-xs text-zinc-500">تذكرة تلقائية للمشاكل المتكررة</p>
+                <p className="text-sm text-white">Create Tickets</p>
+                <p className="text-xs text-zinc-500">Auto-create tickets for recurring issues</p>
               </div>
               <Switch
                 checked={autonomousSettings.createTickets}
@@ -669,8 +669,8 @@ export default function SettingsPage() {
 
             <label className="flex items-center justify-between cursor-pointer">
               <div>
-                <p className="text-sm text-white">تنبيه الشذوذ</p>
-                <p className="text-xs text-zinc-500">إشعار عند اكتشاف أنماط غير طبيعية</p>
+                <p className="text-sm text-white">Anomaly Alerts</p>
+                <p className="text-xs text-zinc-500">Notify when unusual patterns detected</p>
               </div>
               <Switch
                 checked={autonomousSettings.notifyOnAnomaly}
@@ -680,7 +680,7 @@ export default function SettingsPage() {
             </label>
 
             <div>
-              <label className="text-xs text-zinc-500 mb-1 block">حد الإجراءات اليومي</label>
+              <label className="text-xs text-zinc-500 mb-1 block">Daily Action Limit</label>
               <Select
                 value={String(autonomousSettings.maxActionsPerDay)}
                 onValueChange={(v) => setAutonomousSettings({ ...autonomousSettings, maxActionsPerDay: Number(v) })}
@@ -690,10 +690,10 @@ export default function SettingsPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="5">5 إجراءات</SelectItem>
-                  <SelectItem value="10">10 إجراءات</SelectItem>
-                  <SelectItem value="20">20 إجراء</SelectItem>
-                  <SelectItem value="50">50 إجراء</SelectItem>
+                  <SelectItem value="5">5 actions</SelectItem>
+                  <SelectItem value="10">10 actions</SelectItem>
+                  <SelectItem value="20">20 actions</SelectItem>
+                  <SelectItem value="50">50 actions</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -709,7 +709,7 @@ export default function SettingsPage() {
             className="bg-primary hover:bg-primary/90"
           >
             {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-            حفظ إعدادات الوكيل
+            Save Agent Settings
           </Button>
         </div>
       </SettingsSection>
@@ -719,19 +719,19 @@ export default function SettingsPage() {
       ═══════════════════════════════════════════════════════ */}
       <SettingsSection
         icon={Bell}
-        title="التنبيهات"
-        description="تحكّم بكيفية وصول التنبيهات"
+        title="Notifications"
+        description="Control how you receive alerts"
         collapsible
         defaultOpen={false}
       >
         {/* Channels */}
         <div className="p-3 rounded-lg bg-zinc-800/50 border border-white/5 space-y-3">
-          <p className="text-xs text-zinc-500 uppercase tracking-wider">القنوات</p>
+          <p className="text-xs text-zinc-500 uppercase tracking-wider">Channels</p>
 
           <label className="flex items-center justify-between cursor-pointer">
             <div className="flex items-center gap-2">
               <Bell className="h-4 w-4 text-zinc-400" />
-              <span className="text-sm text-white">تنبيهات الداشبورد</span>
+              <span className="text-sm text-white">Dashboard Notifications</span>
             </div>
             <Switch
               checked={notificationPrefs.inAppEnabled}
@@ -742,7 +742,7 @@ export default function SettingsPage() {
           <label className="flex items-center justify-between cursor-pointer">
             <div className="flex items-center gap-2">
               <Mail className="h-4 w-4 text-zinc-400" />
-              <span className="text-sm text-white">الإيميل</span>
+              <span className="text-sm text-white">Email</span>
             </div>
             <Switch
               checked={notificationPrefs.emailEnabled}
@@ -753,13 +753,13 @@ export default function SettingsPage() {
 
         {/* Priorities */}
         <div className="p-3 rounded-lg bg-zinc-800/50 border border-white/5 space-y-3">
-          <p className="text-xs text-zinc-500 uppercase tracking-wider">الأولويات</p>
+          <p className="text-xs text-zinc-500 uppercase tracking-wider">Priorities</p>
 
           <label className="flex items-center justify-between cursor-pointer">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-red-500" />
-              <span className="text-sm text-white">عاجل</span>
-              <span className="text-xs text-zinc-500">(ريفيو سلبي، انخفاض حاد)</span>
+              <span className="text-sm text-white">Urgent</span>
+              <span className="text-xs text-zinc-500">(negative review, sharp drop)</span>
             </div>
             <Switch
               checked={notificationPrefs.urgentEnabled}
@@ -770,8 +770,8 @@ export default function SettingsPage() {
           <label className="flex items-center justify-between cursor-pointer">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-amber-500" />
-              <span className="text-sm text-white">مهم</span>
-              <span className="text-xs text-zinc-500">(تغييرات، تحذيرات)</span>
+              <span className="text-sm text-white">Important</span>
+              <span className="text-xs text-zinc-500">(changes, warnings)</span>
             </div>
             <Switch
               checked={notificationPrefs.importantEnabled}
@@ -782,8 +782,8 @@ export default function SettingsPage() {
           <label className="flex items-center justify-between cursor-pointer">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              <span className="text-sm text-white">فرص</span>
-              <span className="text-xs text-zinc-500">(ريفيو إيجابي، فرصة تنافسية)</span>
+              <span className="text-sm text-white">Opportunities</span>
+              <span className="text-xs text-zinc-500">(positive review, competitive edge)</span>
             </div>
             <Switch
               checked={notificationPrefs.opportunityEnabled}
@@ -794,7 +794,7 @@ export default function SettingsPage() {
           <label className="flex items-center justify-between cursor-pointer">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-zinc-500" />
-              <span className="text-sm text-white">معلومات عامة</span>
+              <span className="text-sm text-white">General Info</span>
             </div>
             <Switch
               checked={notificationPrefs.infoEnabled}
@@ -809,8 +809,8 @@ export default function SettingsPage() {
             <div className="flex items-center gap-2">
               <Clock className="h-4 w-4 text-zinc-400" />
               <div>
-                <p className="text-sm text-white">وقت الهدوء</p>
-                <p className="text-xs text-zinc-500">إيقاف الإيميلات في أوقات محددة</p>
+                <p className="text-sm text-white">Quiet Hours</p>
+                <p className="text-xs text-zinc-500">Pause emails during specific times</p>
               </div>
             </div>
             <Switch
@@ -820,15 +820,15 @@ export default function SettingsPage() {
           </label>
 
           {notificationPrefs.quietHoursEnabled && (
-            <div className="flex items-center gap-2 mr-6">
-              <span className="text-xs text-zinc-500">من</span>
+            <div className="flex items-center gap-2 ml-6">
+              <span className="text-xs text-zinc-500">From</span>
               <input
                 type="time"
                 value={notificationPrefs.quietHoursStart}
                 onChange={(e) => setNotificationPrefs({ ...notificationPrefs, quietHoursStart: e.target.value })}
                 className="bg-zinc-900 border border-white/10 rounded px-2 py-1 text-xs text-white"
               />
-              <span className="text-xs text-zinc-500">إلى</span>
+              <span className="text-xs text-zinc-500">to</span>
               <input
                 type="time"
                 value={notificationPrefs.quietHoursEnd}
@@ -845,8 +845,8 @@ export default function SettingsPage() {
             <div className="flex items-center gap-2">
               <Mail className="h-4 w-4 text-zinc-400" />
               <div>
-                <p className="text-sm text-white">الملخص اليومي</p>
-                <p className="text-xs text-zinc-500">إيميل ملخص كل صباح الساعة 9</p>
+                <p className="text-sm text-white">Daily Digest</p>
+                <p className="text-xs text-zinc-500">Summary email every morning at 9 AM</p>
               </div>
             </div>
             <Switch
@@ -865,7 +865,7 @@ export default function SettingsPage() {
             className="bg-primary hover:bg-primary/90"
           >
             {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-            حفظ إعدادات التنبيهات
+            Save Notification Settings
           </Button>
         </div>
       </SettingsSection>
@@ -875,17 +875,17 @@ export default function SettingsPage() {
       ═══════════════════════════════════════════════════════ */}
       <SettingsSection
         icon={RefreshCw}
-        title="المزامنة"
+        title="Sync"
         description={
           location.lastSyncAt
-            ? `آخر مزامنة: ${new Date(location.lastSyncAt).toLocaleDateString("ar-SA", {
+            ? `Last sync: ${new Date(location.lastSyncAt).toLocaleDateString("en-US", {
                 month: "short",
                 day: "numeric",
                 year: "numeric",
                 hour: "2-digit",
                 minute: "2-digit",
               })}`
-            : "لم تتم المزامنة بعد"
+            : "Not synced yet"
         }
         collapsible
         defaultOpen={false}
@@ -899,12 +899,12 @@ export default function SettingsPage() {
           {isSyncing ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin mr-2" />
-              جاري المزامنة...
+              Syncing...
             </>
           ) : (
             <>
               <RefreshCw className="h-4 w-4 mr-2" />
-              مزامنة الآن
+              Sync Now
             </>
           )}
         </Button>
@@ -919,8 +919,8 @@ export default function SettingsPage() {
             <Trash2 className="h-5 w-5 text-red-400" />
           </div>
           <div>
-            <h3 className="text-sm font-medium text-red-400">منطقة الخطر</h3>
-            <p className="text-xs text-zinc-500">إزالة الموقع من NNH AI Studio</p>
+            <h3 className="text-sm font-medium text-red-400">Danger Zone</h3>
+            <p className="text-xs text-zinc-500">Remove this location from NNH AI Studio</p>
           </div>
         </div>
 
@@ -930,31 +930,31 @@ export default function SettingsPage() {
               variant="outline"
               className="w-full border-red-500/30 text-red-400 hover:bg-red-500/10"
             >
-              إزالة الموقع
+              Remove Location
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent className="bg-zinc-900 border-zinc-800">
             <AlertDialogHeader>
               <AlertDialogTitle className="flex items-center gap-2 text-white">
                 <AlertTriangle className="h-5 w-5 text-red-400" />
-                إزالة الموقع
+                Remove Location
               </AlertDialogTitle>
               <AlertDialogDescription className="text-zinc-400">
-                هل أنت متأكد من إزالة <strong className="text-white">{location.locationName}</strong>؟
+                Are you sure you want to remove <strong className="text-white">{location.locationName}</strong>?
                 <br /><br />
-                سيتم حذف:
-                <ul className="list-disc list-inside mt-2 space-y-1 text-right">
-                  <li>جميع إعدادات AI و Brand DNA</li>
-                  <li>الريفيوهات والتحليلات المحفوظة</li>
-                  <li>إيقاف الرد التلقائي</li>
+                This will delete:
+                <ul className="list-disc list-inside mt-2 space-y-1">
+                  <li>All AI settings and Brand DNA</li>
+                  <li>Saved reviews and analytics</li>
+                  <li>Auto-reply configuration</li>
                 </ul>
                 <br />
-                حسابك في Google Business لن يتأثر.
+                Your Google Business account will not be affected.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700">
-                إلغاء
+                Cancel
               </AlertDialogCancel>
               <AlertDialogAction
                 onClick={handleRemoveLocation}
@@ -964,10 +964,10 @@ export default function SettingsPage() {
                 {isDeleting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                    جاري الإزالة...
+                    Removing...
                   </>
                 ) : (
-                  "نعم، إزالة الموقع"
+                  "Yes, Remove Location"
                 )}
               </AlertDialogAction>
             </AlertDialogFooter>
