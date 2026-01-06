@@ -66,13 +66,13 @@ export function RecoveryActions({ actions, onActionClick }: RecoveryActionsProps
   }
 
   return (
-    <div className="mb-6">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-white font-semibold">Recovery Actions</h3>
+    <div className="mb-5">
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="text-white font-semibold text-sm">Recovery Actions</h3>
         <span className="text-zinc-500 text-xs">Complete these to improve your rating</span>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
         {actions.map((action) => {
           const config = actionConfig[action.type];
           const Icon = config.icon;
@@ -81,7 +81,7 @@ export function RecoveryActions({ actions, onActionClick }: RecoveryActionsProps
             <div
               key={action.id}
               className={cn(
-                "bg-gradient-to-br rounded-2xl p-5 relative overflow-hidden group cursor-pointer transition-all",
+                "bg-gradient-to-br rounded-xl p-4 relative overflow-hidden group cursor-pointer transition-all",
                 config.gradient,
                 config.border,
                 "border"
@@ -100,13 +100,13 @@ export function RecoveryActions({ actions, onActionClick }: RecoveryActionsProps
               </div>
 
               {/* Icon */}
-              <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center mb-4", config.iconBg)}>
-                <Icon className={cn("w-6 h-6", config.iconColor)} />
+              <div className={cn("w-10 h-10 rounded-lg flex items-center justify-center mb-3", config.iconBg)}>
+                <Icon className={cn("w-5 h-5", config.iconColor)} />
               </div>
 
               {/* Content */}
-              <h4 className="text-white font-semibold mb-1 pr-16">{action.title}</h4>
-              <p className="text-zinc-400 text-xs mb-4">{action.description}</p>
+              <h4 className="text-white font-medium text-sm mb-1 pr-16">{action.title}</h4>
+              <p className="text-zinc-400 text-[11px] mb-3">{action.description}</p>
 
               {/* Footer */}
               <div className="flex items-center justify-between">

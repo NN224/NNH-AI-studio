@@ -61,7 +61,7 @@ export function RatingRecoveryHero({
 
   return (
     <div className={cn(
-      "relative overflow-hidden rounded-3xl p-6 mb-6",
+      "relative overflow-hidden rounded-2xl p-5 mb-5",
       "bg-gradient-to-br border",
       isAboveAverage
         ? "from-emerald-500/20 via-teal-500/10 to-zinc-900 border-emerald-500/30"
@@ -79,7 +79,7 @@ export function RatingRecoveryHero({
 
       <div className="relative">
         {/* Top Row: Rating Journey */}
-        <div className="flex items-center justify-between mb-8 flex-wrap gap-6">
+        <div className="flex items-center justify-between mb-6 flex-wrap gap-4">
 
           {/* Current Rating Circle */}
           <div className="flex items-center gap-6">
@@ -215,16 +215,16 @@ export function RatingRecoveryHero({
 
         {/* Recovery Progress Bar */}
         {!isAboveAverage && (
-          <div className="bg-zinc-900/50 rounded-2xl p-4">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="text-white font-semibold text-sm">Recovery Progress</h3>
+          <div className="bg-zinc-900/50 rounded-xl p-3">
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="text-white font-medium text-sm">Recovery Progress</h3>
               <span className="text-emerald-400 text-xs font-medium">
                 {pendingCount > 0 ? `${pendingCount} action${pendingCount > 1 ? 's' : ''} available` : "All caught up!"}
               </span>
             </div>
 
             {/* Progress Track */}
-            <div className="relative h-3 bg-zinc-800 rounded-full mb-4 overflow-hidden">
+            <div className="relative h-2.5 bg-zinc-800 rounded-full mb-3 overflow-hidden">
               <div
                 className="absolute inset-y-0 left-0 bg-gradient-to-r from-amber-500 to-amber-400 rounded-full transition-all duration-1000"
                 style={{ width: `${((currentRating - 1) / (goalRating - 1)) * 100}%` }}
@@ -245,7 +245,7 @@ export function RatingRecoveryHero({
             </div>
 
             {/* Milestones Labels */}
-            <div className="flex justify-between text-[10px]">
+            <div className="flex justify-between text-[9px]">
               <span className="text-amber-400">{currentRating.toFixed(1)} ✓</span>
               <span className="text-zinc-500">{Math.min(currentRating + 0.2, goalRating).toFixed(1)}</span>
               <span className="text-zinc-500">{Math.min(currentRating + 0.4, goalRating).toFixed(1)}</span>

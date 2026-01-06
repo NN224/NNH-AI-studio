@@ -46,7 +46,7 @@ export function ReviewInsightsSidebar({
   return (
     <div className="w-64 space-y-4 flex-shrink-0">
       {/* Rating Distribution */}
-      <div className="bg-zinc-900/30 border border-white/10 rounded-2xl p-4">
+      <div className="bg-zinc-900/30 border border-white/10 rounded-xl p-4">
         <h4 className="text-white text-sm font-semibold mb-3">Rating Distribution</h4>
 
         <div className="space-y-2">
@@ -72,7 +72,7 @@ export function ReviewInsightsSidebar({
 
       {/* What's Hurting You */}
       {hurtingTopics.length > 0 && (
-        <div className="bg-gradient-to-br from-red-500/5 to-zinc-900 border border-red-500/20 rounded-2xl p-4">
+        <div className="bg-gradient-to-br from-red-500/5 to-zinc-900 border border-red-500/20 rounded-xl p-4">
           <h4 className="text-white text-sm font-semibold mb-3 flex items-center gap-2">
             <TrendingDown className="w-4 h-4 text-red-400" />
             What&apos;s Hurting You
@@ -99,7 +99,7 @@ export function ReviewInsightsSidebar({
 
       {/* What's Helping You */}
       {helpingTopics.length > 0 && (
-        <div className="bg-gradient-to-br from-emerald-500/5 to-zinc-900 border border-emerald-500/20 rounded-2xl p-4">
+        <div className="bg-gradient-to-br from-emerald-500/5 to-zinc-900 border border-emerald-500/20 rounded-xl p-4">
           <h4 className="text-white text-sm font-semibold mb-3 flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-emerald-400" />
             What&apos;s Helping You
@@ -122,7 +122,7 @@ export function ReviewInsightsSidebar({
       )}
 
       {/* AI Auto-Reply */}
-      <div className="bg-zinc-900/30 border border-white/10 rounded-2xl p-4">
+      <div className="bg-zinc-900/30 border border-white/10 rounded-xl p-4">
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
             <Zap className={cn("w-4 h-4", autoReplyEnabled ? "text-purple-400" : "text-zinc-500")} />

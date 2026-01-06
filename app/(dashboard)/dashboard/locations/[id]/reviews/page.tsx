@@ -37,6 +37,9 @@ import { RatingRecoveryHero } from "@/components/reviews/rating-recovery-hero";
 import { RecoveryActions, generateRecoveryActions } from "@/components/reviews/recovery-actions";
 import { ReviewInsightsSidebar, type ReviewTopic } from "@/components/reviews/review-insights-sidebar";
 import { SelectedReviewsBar } from "@/components/reviews/selected-reviews-bar";
+import { GetReviewLinkDialog } from "@/components/reviews/get-review-link-dialog";
+import { ViewPlanDialog } from "@/components/reviews/view-plan-dialog";
+import { getLocationAction } from "@/app/actions/locations";
 
 // ============================================================================
 // Types
@@ -284,6 +287,23 @@ export default function LocationReviewsPage() {
   } | null>(null);
   const [existingReply, setExistingReply] = useState<string | null>(null);
 
+  // Get Review Link Dialog
+  const [reviewLinkDialogOpen, setReviewLinkDialogOpen] = useState(false);
+  const [locationData, setLocationData] = useState<{
+    name: string;
+    placeId?: string | null;
+    mapsUri?: string | null;
+    logoUrl?: string | null;
+  } | null>(null);
+
+  // View Plan Dialog
+  const [viewPlanDialogOpen, setViewPlanDialogOpen] = useState(false);
+  const [selectedIssue, setSelectedIssue] = useState<{
+    topic: string;
+    count: number;
+    impact: number;
+  } | null>(null);
+
   // Auto-reply settings
   const [autoReplySettings, setAutoReplySettings] = useState<AutoReplySettingsFormValues>(
     defaultAutoReplySettings
@@ -322,6 +342,32 @@ export default function LocationReviewsPage() {
       }
     }
     loadSettings();
+  }, [locationId]);
+
+  // Load location data for review link/poster
+  useEffect(() => {
+    async function loadLocationData() {
+      try {
+        const result = await getLocationAction({ locationId });
+        if (result?.data?.location) {
+          const loc = result.data.location;
+          const metadata = loc.metadata as {
+            placeId?: string | null;
+            mapsUri?: string | null;
+            logoUrl?: string | null;
+          } | null;
+          setLocationData({
+            name: loc.locationName,
+            placeId: metadata?.placeId,
+            mapsUri: metadata?.mapsUri,
+            logoUrl: metadata?.logoUrl,
+          });
+        }
+      } catch (error) {
+        console.error("Failed to load location data:", error);
+      }
+    }
+    loadLocationData();
   }, [locationId]);
 
   // Clear selection when leaving selection mode
@@ -459,6 +505,42 @@ export default function LocationReviewsPage() {
     return reviews.filter(r => r.starRating <= 2 && !r.reply).length;
   }, [reviews]);
 
+  // Calculate rating change this month vs last month
+  const ratingChangeThisMonth = useMemo(() => {
+    const now = new Date();
+    const startOfThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0);
+
+    // Reviews from this month
+    const thisMonthReviews = reviews.filter(r => {
+      const date = new Date(r.createTime);
+      return date >= startOfThisMonth;
+    });
+
+    // Reviews from last month
+    const lastMonthReviews = reviews.filter(r => {
+      const date = new Date(r.createTime);
+      return date >= startOfLastMonth && date <= endOfLastMonth;
+    });
+
+    // Calculate averages
+    const thisMonthAvg = thisMonthReviews.length > 0
+      ? thisMonthReviews.reduce((sum, r) => sum + r.starRating, 0) / thisMonthReviews.length
+      : null;
+
+    const lastMonthAvg = lastMonthReviews.length > 0
+      ? lastMonthReviews.reduce((sum, r) => sum + r.starRating, 0) / lastMonthReviews.length
+      : null;
+
+    // Return difference (positive = improvement, negative = decline)
+    if (thisMonthAvg !== null && lastMonthAvg !== null) {
+      return Number((thisMonthAvg - lastMonthAvg).toFixed(1));
+    }
+
+    return 0; // Not enough data
+  }, [reviews]);
+
   // Generate recovery actions (memoized)
   const recoveryActions = useMemo(() => {
     return generateRecoveryActions({
@@ -516,7 +598,7 @@ export default function LocationReviewsPage() {
           totalReviews={stats?.totalCount ?? 0}
           replyRate={replyRate}
           pendingCount={stats?.pendingCount ?? 0}
-          ratingChange={-0.2} // TODO: Calculate from actual data
+          ratingChange={ratingChangeThisMonth}
           ratingDistribution={ratingDistribution}
         />
 
@@ -529,10 +611,15 @@ export default function LocationReviewsPage() {
             onActionClick={(action) => {
               if (action.id === "reply-negative") {
                 setFilter("pending");
-              } else if (action.id === "fix-issue") {
-                toast.info("Improvement plan coming soon!");
+              } else if (action.id === "fix-issue" && action.topic) {
+                setSelectedIssue({
+                  topic: action.topic,
+                  count: action.count || 1,
+                  impact: action.impact,
+                });
+                setViewPlanDialogOpen(true);
               } else if (action.id === "get-reviews") {
-                toast.info("Review request link copied!");
+                setReviewLinkDialogOpen(true);
               }
             }}
           />
@@ -541,12 +628,12 @@ export default function LocationReviewsPage() {
         {/* ═══════════════════════════════════════════════════════
             MAIN CONTENT: Reviews List + Insights Sidebar
         ═══════════════════════════════════════════════════════ */}
-        <div className="flex gap-6">
+        <div className="flex gap-5">
           {/* Reviews List Section */}
           <div className="flex-1 min-w-0">
-            <div className="bg-zinc-900/30 border border-white/10 rounded-2xl overflow-hidden">
+            <div className="bg-zinc-900/30 border border-white/10 rounded-xl overflow-hidden">
               {/* Header with filters */}
-              <div className="px-5 py-4 border-b border-white/5 flex items-center justify-between flex-wrap gap-3">
+              <div className="px-4 py-3 border-b border-white/5 flex items-center justify-between flex-wrap gap-3">
                 <div className="flex items-center gap-3">
                   <h3 className="text-white font-semibold">All Reviews</h3>
 
@@ -652,8 +739,16 @@ export default function LocationReviewsPage() {
                       ) : undefined
                     }
                   >
-                    {reviews.map((review) => (
-                      <div key={review.id} className="p-4">
+                    {reviews.map((review) => {
+                      const isUrgentReview = review.starRating <= 2 && !review.reply;
+                      return (
+                      <div 
+                        key={review.id} 
+                        className={cn(
+                          "p-4",
+                          isUrgentReview && "bg-red-500/5 border-l-2 border-red-500"
+                        )}
+                      >
                         <ReviewCardNew
                           review={{
                             id: review.id,
@@ -666,6 +761,7 @@ export default function LocationReviewsPage() {
                             isReplied: !!review.reply,
                             reviewDate: new Date(review.createTime),
                           }}
+                          compact={true}
                           selectable={selectionMode}
                           isSelected={selectedReviews.some((r) => r.id === review.id)}
                           onSelectionChange={(selected) =>
@@ -676,7 +772,8 @@ export default function LocationReviewsPage() {
                           onEditReply={() => handleEditReply(review)}
                         />
                       </div>
-                    ))}
+                    );
+                    })}
                   </InfiniteList>
                 ) : isLoading ? (
                   <div className="flex items-center justify-center py-12">
@@ -734,6 +831,30 @@ export default function LocationReviewsPage() {
             locationId={locationId}
             existingReply={existingReply}
             onSuccess={handleReplySuccess}
+          />
+        )}
+
+        {/* ═══════════════════════════════════════════════════════
+            GET REVIEW LINK / POSTER DIALOG
+        ═══════════════════════════════════════════════════════ */}
+        <GetReviewLinkDialog
+          open={reviewLinkDialogOpen}
+          onOpenChange={setReviewLinkDialogOpen}
+          locationName={locationData?.name || "Your Business"}
+          placeId={locationData?.placeId}
+          mapsUri={locationData?.mapsUri}
+          logoUrl={locationData?.logoUrl}
+        />
+
+        {/* ═══════════════════════════════════════════════════════
+            VIEW IMPROVEMENT PLAN DIALOG
+        ═══════════════════════════════════════════════════════ */}
+        {selectedIssue && (
+          <ViewPlanDialog
+            open={viewPlanDialogOpen}
+            onOpenChange={setViewPlanDialogOpen}
+            issue={selectedIssue}
+            onFilterNegative={() => setFilter("negative")}
           />
         )}
       </div>

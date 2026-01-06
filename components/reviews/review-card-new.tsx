@@ -1,6 +1,7 @@
 "use client";
 
-import { Star, Sparkles, PenLine, Edit3, Check } from "lucide-react";
+import { Star, Sparkles, PenLine, Edit3, Check, ChevronDown, ChevronUp } from "lucide-react";
+import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +24,7 @@ interface ReviewCardNewProps {
   locationName?: string;
   selectable?: boolean;
   isSelected?: boolean;
+  compact?: boolean; // Compact mode for list view
   onSelectionChange?: (selected: boolean) => void;
   onGenerateAIReply?: (review: ReviewCardNewProps["review"]) => void;
   onWriteReply?: (review: ReviewCardNewProps["review"]) => void;
@@ -53,11 +55,14 @@ export function ReviewCardNew({
   locationName,
   selectable = false,
   isSelected = false,
+  compact = false,
   onSelectionChange,
   onGenerateAIReply,
   onWriteReply,
   onEditReply,
 }: ReviewCardNewProps) {
+  const [showReply, setShowReply] = useState(false);
+  
   const initials = review.reviewerName
     .split(" ")
     .map((n) => n[0])
@@ -74,6 +79,148 @@ export function ReviewCardNew({
     }
   };
 
+  // ═══════════════════════════════════════════════════════
+  // COMPACT MODE - Minimal design for list views
+  // ═══════════════════════════════════════════════════════
+  if (compact) {
+    return (
+      <div
+        className={cn(
+          "flex items-start gap-3 transition-all",
+          selectable && "cursor-pointer",
+          isSelected && "bg-primary/5"
+        )}
+        onClick={selectable ? handleCardClick : undefined}
+      >
+        {/* Selection Checkbox */}
+        {selectable && (
+          <div onClick={(e) => e.stopPropagation()} className="pt-0.5">
+            <Checkbox
+              checked={isSelected}
+              onCheckedChange={(checked) => onSelectionChange?.(checked as boolean)}
+              className={cn(
+                "h-4 w-4 border-2",
+                isSelected
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-zinc-600 bg-zinc-900"
+              )}
+            />
+          </div>
+        )}
+
+        {/* Avatar */}
+        <Avatar className="h-9 w-9 flex-shrink-0">
+          <AvatarImage
+            src={review.reviewerPhotoUrl ?? undefined}
+            alt={review.reviewerName}
+            onError={(e) => {
+              e.currentTarget.style.display = 'none';
+            }}
+          />
+          <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white text-xs font-semibold">
+            {initials}
+          </AvatarFallback>
+        </Avatar>
+
+        {/* Content */}
+        <div className="flex-1 min-w-0">
+          {/* Header Row */}
+          <div className="flex items-center justify-between mb-1">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-white font-medium text-sm truncate">
+                {review.reviewerName}
+              </span>
+              <div className="flex gap-0.5 flex-shrink-0">
+                {Array.from({ length: 5 }, (_, i) => (
+                  <Star
+                    key={i}
+                    className={cn(
+                      "w-3 h-3",
+                      i < review.starRating
+                        ? "fill-amber-400 text-amber-400"
+                        : "fill-zinc-700 text-zinc-700"
+                    )}
+                  />
+                ))}
+              </div>
+              <span className="text-zinc-500 text-[10px] flex-shrink-0">
+                {formatRelativeTime(review.reviewDate)}
+              </span>
+            </div>
+
+            {/* Status Badge */}
+            {!review.isReplied ? (
+              <span className="px-1.5 py-0.5 bg-red-500/20 text-red-400 text-[9px] font-medium rounded flex-shrink-0">
+                Needs Reply
+              </span>
+            ) : (
+              <span className="flex items-center gap-0.5 text-emerald-400 text-[9px] flex-shrink-0">
+                <Check className="w-2.5 h-2.5" />
+                Replied
+              </span>
+            )}
+          </div>
+
+          {/* Comment (truncated) */}
+          <p className="text-zinc-300 text-xs line-clamp-2 mb-2">
+            {review.comment || "No comment provided"}
+          </p>
+
+          {/* Collapsible Reply */}
+          {review.reply && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowReply(!showReply);
+              }}
+              className="flex items-center gap-1 text-zinc-500 text-[10px] hover:text-zinc-300 transition-colors mb-2"
+            >
+              {showReply ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+              {showReply ? "Hide your reply" : "View your reply"}
+            </button>
+          )}
+
+          {showReply && review.reply && (
+            <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-2 mb-2">
+              <p className="text-zinc-300 text-xs">{review.reply}</p>
+            </div>
+          )}
+
+          {/* Action Buttons (compact) */}
+          {!review.isReplied && (
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onGenerateAIReply?.(review);
+                }}
+                className="h-7 px-2.5 text-[10px] bg-primary hover:bg-primary/80 text-white"
+              >
+                <Sparkles className="w-3 h-3 mr-1" />
+                AI Reply
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onWriteReply?.(review);
+                }}
+                className="h-7 px-2.5 text-[10px] border-white/10 text-zinc-300"
+              >
+                Manual
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ═══════════════════════════════════════════════════════
+  // FULL MODE - Card design with all details
+  // ═══════════════════════════════════════════════════════
   return (
     <Card
       className={cn(
