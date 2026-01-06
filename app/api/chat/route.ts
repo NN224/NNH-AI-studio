@@ -698,7 +698,40 @@ Only ask for clarification if you truly cannot determine what the user needs.`;
     if (pageContext) {
       switch (pageContext.pageType) {
         case "reviews":
-          pageContextPrompt = `\n\n## CURRENT PAGE CONTEXT: Reviews Management\n\nYou are currently assisting the user on the Reviews page. The user is viewing their Google Business Profile reviews.\n\n**Your Role:** Act as a Customer Success Manager specializing in review management.\n\n**Available Data:**\n${pageContext.data ? `\`\`\`json\n${JSON.stringify(pageContext.data, null, 2)}\n\`\`\`` : "No review data currently visible."}\n\n**Focus Areas:**\n- Help the user reply to reviews (especially negative ones)\n- Analyze sentiment and trends\n- Suggest improvements based on customer feedback\n- Draft professional, empathetic responses\n- Identify patterns in customer complaints or praise\n\n**Tone:** Professional, empathetic, solution-oriented`;
+          // Build a more structured review context for better AI understanding
+          const reviewsData = pageContext.data as { reviews?: Array<{ id: string; reviewerName: string; starRating: number; comment: string | null; isReplied: boolean }> } | null;
+          const visibleReviews = reviewsData?.reviews || [];
+          const unrepliedReviews = visibleReviews.filter(r => !r.isReplied);
+          const firstUnreplied = unrepliedReviews[0];
+          const mostRecentReview = visibleReviews[0]; // Already sorted by date desc
+
+          let reviewListText = "";
+          if (visibleReviews.length > 0) {
+            reviewListText = visibleReviews.slice(0, 10).map((r, i) =>
+              `${i + 1}. [${r.isReplied ? "REPLIED" : "NEEDS REPLY"}] ${r.starRating}⭐ by ${r.reviewerName} (ID: ${r.id})\n   "${(r.comment || "No comment").slice(0, 100)}${(r.comment?.length || 0) > 100 ? "..." : ""}"`
+            ).join("\n");
+          }
+
+          pageContextPrompt = `\n\n## CURRENT PAGE CONTEXT: Reviews Management
+
+You are currently assisting the user on the Reviews page.
+
+**VISIBLE REVIEWS (${visibleReviews.length} total, ${unrepliedReviews.length} need replies):**
+${reviewListText || "No reviews currently visible."}
+
+**SMART REPLY BEHAVIOR:**
+When the user asks to "reply to this review", "write a reply", or similar WITHOUT specifying which review:
+${firstUnreplied ? `- Use review ID: ${firstUnreplied.id} (first unreplied review by ${firstUnreplied.reviewerName}, ${firstUnreplied.starRating}⭐)` : mostRecentReview ? `- Use review ID: ${mostRecentReview.id} (most recent review by ${mostRecentReview.reviewerName})` : "- Ask which review they want to reply to"}
+
+**IMPORTANT:** You have the review IDs above. Use the \`get_review_context\` tool with the appropriate reviewId, then generate the reply yourself using the returned context. Do NOT ask the user for the review ID!
+
+**Focus Areas:**
+- Help reply to reviews (prioritize negative/unreplied ones)
+- Analyze sentiment and feedback patterns
+- Draft professional, empathetic responses using Business DNA
+- Identify recurring complaints or praise
+
+**Tone:** Professional, empathetic, solution-oriented`;
           break;
 
         case "rankings":

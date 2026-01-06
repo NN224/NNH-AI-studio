@@ -4,7 +4,7 @@ import { tool } from "ai";
 import { db } from "@/lib/db";
 import { reviews, locations, knowledgeBase, businessDna } from "@/lib/db/schema";
 import { eq, desc, sql, and, isNotNull, gte } from "drizzle-orm";
-import { generateEmbedding, generateAIResponse } from "./adapter";
+import { generateEmbedding } from "./adapter";
 import {
   getAllMemories,
   getRelevantMemories,
@@ -353,21 +353,21 @@ export const agentTools = {
   }),
 
   /**
-   * Tool 2: Generate Reply with DNA
-   * Generates a professional reply using Business DNA settings
+   * Tool 2: Get Review Context for Reply
+   * Fetches review details and Business DNA settings for generating a reply.
+   * The main LLM should use this context to generate the reply directly (no nested LLM call).
    */
-  generate_reply_with_dna: tool({
-    description: `Generate a professional reply to a review using Business DNA.
-This tool creates replies that match the business's voice, tone, and rules.
-Use this when the user wants to reply to a review.`,
+  get_review_context: tool({
+    description: `Get review details and Business DNA settings to generate a reply.
+Use this tool to fetch the context needed to write a review reply.
+After calling this tool, YOU should generate the reply directly using the returned context - do NOT call another tool.`,
     inputSchema: z.object({
-      reviewId: z.string().uuid().describe("The review ID to reply to"),
-      includeDiscount: z.boolean().optional().describe("Whether to offer a discount"),
+      reviewId: z.string().uuid().describe("The review ID to get context for"),
+      includeDiscount: z.boolean().optional().describe("Whether to offer a discount in the reply"),
       customTone: z.enum(["friendly", "formal", "witty", "casual", "empathetic"]).optional().describe("Override the default DNA tone")
     }),
     execute: async (input) => {
       const { reviewId, includeDiscount, customTone } = input;
-      const startTime = Date.now();
 
       // Get review with location and DNA
       const review = await db.query.reviews.findFirst({
@@ -392,71 +392,51 @@ Use this when the user wants to reply to a review.`,
       if (!dna) {
         return {
           success: false,
-          error: "Business DNA not configured"
+          error: "Business DNA not configured. Please set up your Brand DNA first."
         };
       }
 
-      // Build prompt using DNA
+      // Build context for the main LLM to generate the reply
       const tone = customTone || dna.voiceTone;
       const useEmojis = dna.useEmojis;
       const businessType = dna.businessType;
       const keyServices = (dna.keyServices as string[]) || [];
       const neverMention = (dna.neverMention as string[]) || [];
       const allowDiscount = includeDiscount && dna.allowDiscountOffers;
-
-      const prompt = `Generate a professional reply to this Google review.
-
-Business Context:
-- Type: ${businessType}
-- Key Services: ${keyServices.join(", ")}
-- Voice Tone: ${tone}
-- Use Emojis: ${useEmojis}
-- Never Mention: ${neverMention.join(", ")}
-
-Review (${review.starRating} stars):
-"${review.comment}"
-
-Requirements:
-1. Use ${tone} tone
-2. ${useEmojis ? "Include appropriate emojis" : "No emojis"}
-3. Address customer's concerns
-4. Mention relevant services naturally
-5. ${allowDiscount ? "Include a 10-15% discount offer" : "No discount offer"}
-6. Keep it under 200 words
-7. Never mention: ${neverMention.join(", ")}
-
-Generate the reply:`;
-
-      // Generate using unified AI adapter
-      const systemPrompt = `You are a professional business reply writer. Generate replies that match the business voice and tone. Be concise and authentic.`;
-      const replyText = await generateAIResponse(systemPrompt, prompt, "smart");
-
-      // Track tool execution
-      try {
-        const { trackInteractionAction } = await import("@/app/actions/analytics");
-        await trackInteractionAction({
-          chatId: "", // Will be set by the agent interface
-          locationId: review.locationId,
-          interactionType: "tool_execution",
-          responseTime: Date.now() - startTime,
-          toolCallsUsed: ["generate_reply_with_dna"],
-          knowledgeBaseEntries: [], // TODO: Track which KB entries were used
-        });
-      } catch (error) {
-        console.error("Failed to track tool execution:", error);
-      }
+      const signature = dna.signature;
 
       return {
         success: true,
         reviewId,
-        replyText,
-        usedDNA: {
-          tone,
-          emojis: useEmojis,
-          discount: allowDiscount
+        review: {
+          reviewerName: review.reviewerName,
+          starRating: review.starRating,
+          comment: review.comment || "(No comment provided)",
+          reviewDate: review.reviewDate,
         },
+        dnaSettings: {
+          businessType,
+          tone,
+          useEmojis,
+          keyServices,
+          neverMention,
+          allowDiscount,
+          signature,
+        },
+        instructions: `
+Generate a reply following these rules:
+1. Use ${tone} tone
+2. ${useEmojis ? "Include 1-2 appropriate emojis" : "Do NOT use emojis"}
+3. Address the customer's specific points
+4. ${keyServices.length > 0 ? `Naturally mention: ${keyServices.slice(0, 2).join(", ")}` : ""}
+5. ${allowDiscount ? "Include a 10-15% discount offer as goodwill" : "Do NOT offer discounts"}
+6. ${neverMention.length > 0 ? `NEVER mention: ${neverMention.join(", ")}` : ""}
+7. Keep it under 150 words
+8. ${signature ? `End with: ${signature}` : "End professionally"}
+9. Be authentic and empathetic, not generic
+
+Now generate the reply directly in your response.`,
         requiresApproval: true,
-        message: "Reply generated successfully. Review and approve to post."
       };
     }
   }),
@@ -1007,7 +987,7 @@ Returns reviews sorted by priority:
    */
   reply_to_review: tool({
     description: `Post a reply to a Google review. This action requires user approval.
-Use this after generating a reply with generate_reply_with_dna.`,
+Use this after using get_review_context and generating a reply.`,
     inputSchema: z.object({
       reviewId: z.string().uuid().describe("The review ID"),
       replyText: z.string().describe("The reply text to post")

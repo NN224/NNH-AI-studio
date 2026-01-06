@@ -130,18 +130,15 @@ Returns: prioritized list (negative first, then by age).`,
     }),
   },
 
-  generate_reply_with_dna: {
-    name: "generate_reply_with_dna",
-    description: `Generate a reply respecting Business DNA.
+  get_review_context: {
+    name: "get_review_context",
+    description: `Get review details and Business DNA settings.
 Use when user wants to reply to a specific review.
-Respects: tone, emoji usage, never-mention items, discount policy.
-Returns: generated reply for approval.`,
+Returns: review data + DNA settings for you to generate the reply.`,
     category: "action",
-    requiresApproval: false, // Generation doesn't need approval, posting does
+    requiresApproval: false,
     parameters: z.object({
       reviewId: z.string().uuid(),
-      customTone: z.enum(["friendly", "formal", "empathetic", "professional"]).optional(),
-      includeDiscount: z.boolean().default(false),
       explanation: z.string().optional(),
     }),
   },

@@ -250,13 +250,81 @@ const embeddingsCache: EmbeddingsCache = {
 };
 
 /**
- * Initialize embeddings cache by computing embeddings for all intent examples.
- * This should be called once at startup or when intents are updated.
+ * Try to load pre-computed embeddings from JSON file.
+ * This eliminates the ~10 second cold start on first request.
+ */
+async function loadPrecomputedEmbeddings(): Promise<boolean> {
+  try {
+    // Dynamic import for server-side file reading
+    const fs = await import("fs");
+    const path = await import("path");
+
+    const filePath = path.join(process.cwd(), "lib", "ai", "data", "intent-embeddings.json");
+
+    if (!fs.existsSync(filePath)) {
+      console.log("[SemanticRouter] No pre-computed embeddings file found, will generate on-the-fly");
+      return false;
+    }
+
+    const fileContent = fs.readFileSync(filePath, "utf-8");
+    const data = JSON.parse(fileContent) as {
+      version: string;
+      intents: Record<AgentType, {
+        examples: Array<{ text: string; embedding: number[] }>;
+        averageEmbedding: number[];
+      }>;
+    };
+
+    // Populate the cache from pre-computed data
+    for (const [agentType, intentData] of Object.entries(data.intents)) {
+      const agent = agentType as AgentType;
+
+      // Store embeddings
+      const embeddings = intentData.examples.map(e => e.embedding);
+      embeddingsCache.intents.set(agent, embeddings);
+
+      // Store average embedding
+      embeddingsCache.averages.set(agent, intentData.averageEmbedding);
+
+      // Update INTENT_DEFINITIONS with embeddings
+      const intentDef = INTENT_DEFINITIONS.find(i => i.agent === agent);
+      if (intentDef) {
+        intentDef.averageEmbedding = intentData.averageEmbedding;
+        for (let i = 0; i < intentDef.examples.length && i < intentData.examples.length; i++) {
+          intentDef.examples[i].embedding = intentData.examples[i].embedding;
+        }
+      }
+    }
+
+    console.log(`[SemanticRouter] Loaded pre-computed embeddings (v${data.version})`);
+    return true;
+  } catch (error) {
+    console.error("[SemanticRouter] Failed to load pre-computed embeddings:", error);
+    return false;
+  }
+}
+
+/**
+ * Initialize embeddings cache by loading pre-computed embeddings or generating on-the-fly.
+ * Pre-computed embeddings eliminate the ~10 second cold start on first request.
+ *
+ * To regenerate embeddings: npx tsx scripts/generate-intent-embeddings.ts
  */
 export async function initializeIntentEmbeddings(): Promise<void> {
   if (embeddingsCache.initialized) {
     return;
   }
+
+  // Try to load pre-computed embeddings first (instant!)
+  const loaded = await loadPrecomputedEmbeddings();
+  if (loaded) {
+    embeddingsCache.initialized = true;
+    embeddingsCache.lastUpdated = new Date();
+    return;
+  }
+
+  // Fallback: Generate embeddings on-the-fly (slow, ~10-15 seconds)
+  console.log("[SemanticRouter] Generating embeddings on-the-fly (this may take ~10-15 seconds)...");
 
   for (const intent of INTENT_DEFINITIONS) {
     const embeddings: number[][] = [];
