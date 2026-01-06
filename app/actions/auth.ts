@@ -5,7 +5,6 @@ import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { googleAccounts, profiles } from "@/lib/db/schema";
-import { createClient } from "@/lib/supabase/server";
 import { createSafeAction, createPublicAction } from "@/lib/safe-action";
 import {
   exchangeCodeForTokens,
@@ -31,10 +30,8 @@ const loginSchema = z.object({
  */
 export const loginAction = createPublicAction(
   loginSchema,
-  async (input) => {
-    const supabase = createClient();
-
-    const { error } = await supabase.auth.signInWithPassword({
+  async (input, ctx) => {
+    const { error } = await ctx.supabase.auth.signInWithPassword({
       email: input.email,
       password: input.password,
     });
@@ -68,10 +65,8 @@ const forgotPasswordSchema = z.object({
  */
 export const forgotPasswordAction = createPublicAction(
   forgotPasswordSchema,
-  async (input) => {
-    const supabase = createClient();
-
-    const { error } = await supabase.auth.resetPasswordForEmail(input.email, {
+  async (input, ctx) => {
+    const { error } = await ctx.supabase.auth.resetPasswordForEmail(input.email, {
       redirectTo: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/reset-password`,
     });
 
@@ -108,10 +103,8 @@ const updatePasswordSchema = z.object({
  */
 export const updatePasswordAction = createPublicAction(
   updatePasswordSchema,
-  async (input) => {
-    const supabase = createClient();
-
-    const { error } = await supabase.auth.updateUser({
+  async (input, ctx) => {
+    const { error } = await ctx.supabase.auth.updateUser({
       password: input.password,
     });
 
@@ -148,10 +141,8 @@ const signupSchema = z.object({
  */
 export const signupAction = createPublicAction(
   signupSchema,
-  async (input) => {
-    const supabase = createClient();
-
-    const { error } = await supabase.auth.signUp({
+  async (input, ctx) => {
+    const { error } = await ctx.supabase.auth.signUp({
       email: input.email,
       password: input.password,
       options: {
@@ -366,28 +357,24 @@ export const completeOnboardingAction = createSafeAction(
 );
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// Legacy OAuth Initiation (Keep as-is - Requires redirect)
+// Google OAuth Initiation
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 /**
  * Initiate Google OAuth Flow
  *
- * This cannot use Safe Action because it MUST redirect to Google.
- * Keep this as a traditional server action.
+ * Returns the Google OAuth URL for the client to redirect to.
+ * Uses Safe Action pattern with auth verification.
  */
-export async function signInWithGoogleAction(): Promise<string> {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+const initiateGoogleOAuthSchema = z.void();
 
-  if (!user) {
-    throw new Error("Please log in first before connecting Google");
+export const signInWithGoogleAction = createSafeAction(
+  initiateGoogleOAuthSchema,
+  async (_input, _ctx) => {
+    // Import getAuthUrl here to avoid circular dependencies
+    const { getAuthUrl } = await import("@/lib/google/auth");
+    const authUrl = getAuthUrl();
+
+    return { authUrl };
   }
-
-  // Import getAuthUrl here to avoid circular dependencies
-  const { getAuthUrl } = await import("@/lib/google/auth");
-  const authUrl = getAuthUrl();
-
-  return authUrl;
-}
+);

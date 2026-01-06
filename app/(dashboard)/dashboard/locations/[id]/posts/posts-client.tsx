@@ -34,13 +34,14 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { ContextProvider } from "@/components/agent/context-provider";
 import type { PostsContextData } from "@/lib/store/agent-store";
+import { getPostsAction, deletePostAction } from "@/app/actions/posts";
 
 // ============================================================================
 // Types
 // ============================================================================
 
 type PostType = "STANDARD" | "EVENT" | "OFFER" | "ALERT";
-type PostState = "LIVE" | "SCHEDULED" | "EXPIRED" | "REJECTED";
+type PostState = "LIVE" | "SCHEDULED" | "EXPIRED" | "REJECTED" | "PROCESSING";
 
 interface LocalPost {
   id: string;
@@ -68,7 +69,7 @@ interface LocalPost {
   mediaItems?: {
     googleUrl: string;
     mediaFormat: string;
-  }[];
+  }[] | null;
   state: PostState;
   searchUrl?: string | null;
   createTime: string;
@@ -162,6 +163,11 @@ const POST_STATE_CONFIG: Record<
     label: "Rejected",
     color: "text-red-400",
     bgColor: "bg-red-500/20",
+  },
+  PROCESSING: {
+    label: "Processing",
+    color: "text-blue-400",
+    bgColor: "bg-blue-500/20",
   },
 };
 
@@ -421,26 +427,6 @@ export function PostsClient({ location }: PostsClientProps) {
   // Stats from API
   const [stats, setStats] = useState({ live: 0, scheduled: 0, totalViews: 0 });
 
-  // Build query params based on filter
-  const buildQueryParams = useCallback((pageNum: number, currentFilter: FilterType) => {
-    const params = new URLSearchParams();
-    params.set("page", pageNum.toString());
-    params.set("limit", "20");
-
-    if (currentFilter !== "all") {
-      // Check if it's a type filter
-      if (currentFilter === "STANDARD" || currentFilter === "EVENT" || currentFilter === "OFFER" || currentFilter === "ALERT") {
-        params.set("type", currentFilter);
-      }
-      // Check if it's a state filter
-      else if (currentFilter === "LIVE" || currentFilter === "SCHEDULED" || currentFilter === "EXPIRED" || currentFilter === "REJECTED") {
-        params.set("state", currentFilter);
-      }
-    }
-
-    return params.toString();
-  }, []);
-
   const fetchPosts = useCallback(async (pageNum = 1, reset = false, currentFilter: FilterType = filter) => {
     try {
       if (pageNum === 1) {
@@ -449,16 +435,34 @@ export function PostsClient({ location }: PostsClientProps) {
         setIsLoadingMore(true);
       }
 
-      const queryParams = buildQueryParams(pageNum, currentFilter);
-      const response = await fetch(
-        `/api/locations/${location.id}/posts?${queryParams}`
-      );
+      // Build action params
+      const params: {
+        locationId: string;
+        page: number;
+        limit: number;
+        type?: "STANDARD" | "EVENT" | "OFFER" | "ALERT";
+        state?: "LIVE" | "SCHEDULED" | "EXPIRED" | "REJECTED" | "PROCESSING";
+      } = {
+        locationId: location.id,
+        page: pageNum,
+        limit: 20,
+      };
 
-      if (!response.ok) {
-        throw new Error("Failed to fetch posts");
+      if (currentFilter !== "all") {
+        if (currentFilter === "STANDARD" || currentFilter === "EVENT" || currentFilter === "OFFER" || currentFilter === "ALERT") {
+          params.type = currentFilter;
+        } else if (currentFilter === "LIVE" || currentFilter === "SCHEDULED" || currentFilter === "EXPIRED" || currentFilter === "REJECTED") {
+          params.state = currentFilter;
+        }
       }
 
-      const data: PostsResponse = await response.json();
+      const result = await getPostsAction(params);
+
+      if (!result.success || !result.data) {
+        throw new Error(result.error || "Failed to fetch posts");
+      }
+
+      const data = result.data;
 
       if (reset || pageNum === 1) {
         setPosts(data.posts);
@@ -477,7 +481,7 @@ export function PostsClient({ location }: PostsClientProps) {
       setIsLoading(false);
       setIsLoadingMore(false);
     }
-  }, [location.id, filter, buildQueryParams]);
+  }, [location.id, filter]);
 
   // Initial load
   useEffect(() => {
@@ -506,12 +510,13 @@ export function PostsClient({ location }: PostsClientProps) {
 
   const handleDelete = async (postId: string) => {
     try {
-      const response = await fetch(`/api/locations/${location.id}/posts/${postId}`, {
-        method: "DELETE",
+      const result = await deletePostAction({
+        locationId: location.id,
+        postId,
       });
 
-      if (!response.ok) {
-        throw new Error("Failed to delete post");
+      if (!result.success) {
+        throw new Error(result.error || "Failed to delete post");
       }
 
       toast.success("Post deleted");

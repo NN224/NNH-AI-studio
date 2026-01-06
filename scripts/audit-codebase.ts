@@ -82,8 +82,16 @@ function checkClientComponents() {
     // Rule: Avoid fetch('/api/...') for internal logic
     // We allow external fetches or strictly necessary ones
     if (content.includes('fetch("/api/') || content.includes("fetch('/api/")) {
-      // Allow specific whitelisted paths if needed (e.g. chat streaming)
-      if (content.includes('/api/chat') || content.includes('/api/agent')) return;
+      // Allow specific whitelisted paths:
+      // - /api/chat, /api/agent: AI streaming endpoints
+      // - /api/status: Public status endpoint with external API + caching
+      // - /api/semantic-search: Streaming search endpoint
+      if (
+        content.includes('/api/chat') ||
+        content.includes('/api/agent') ||
+        content.includes('/api/status') ||
+        content.includes('/api/semantic-search')
+      ) return;
 
       console.warn(`${colors.yellow}⚠️ Warning in ${path.basename(file)}${colors.reset}`);
       console.warn(`   Found 'fetch(/api/...)'. Consider using a Server Action with 'useServerAction' hook instead.`);

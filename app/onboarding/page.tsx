@@ -419,13 +419,18 @@ export default function OnboardingPage() {
     addLog('', 'info');
     addLog('$ nnh connect --provider google', 'command');
     addLog('  Initializing OAuth 2.0...', 'info');
-    
+
     try {
-      const url = await signInWithGoogleAction();
-      addLog('  ✓ Redirecting to Google...', 'success');
-      setTimeout(() => {
-        window.location.href = url;
-      }, 500);
+      const result = await signInWithGoogleAction();
+      if (result.success && result.data?.authUrl) {
+        addLog('  ✓ Redirecting to Google...', 'success');
+        setTimeout(() => {
+          window.location.href = result.data!.authUrl;
+        }, 500);
+      } else {
+        addLog(`  ✗ ${result.error || 'Failed to initialize OAuth'}`, 'error');
+        setIsConnecting(false);
+      }
     } catch {
       addLog('  ✗ Failed to initialize OAuth', 'error');
       setIsConnecting(false);

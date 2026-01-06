@@ -1,7 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
 import { createSafeAction } from "@/lib/safe-action";
 import { locations, googleAccounts } from "@/lib/db/schema";
 import { eq, and, sql } from "drizzle-orm";
@@ -17,11 +16,10 @@ const uploadMediaSchema = z.object({
 export const uploadMediaAction = createSafeAction(
   uploadMediaSchema,
   async (input, ctx) => {
-    const { user, db } = ctx;
+    const { user, db, supabase } = ctx;
     const { file, locationId, category } = input;
 
     try {
-      const supabase = createClient();
 
       // 1. Verify location ownership and get location data
       const locationResult = await db

@@ -1,0 +1,607 @@
+"use server";
+
+import { z } from "zod";
+import { createSafeAction } from "@/lib/safe-action";
+import { posts, locations, googleAccounts, businessDna, knowledgeBase } from "@/lib/db/schema";
+import { eq, desc, count, and, type SQL } from "drizzle-orm";
+import { inngest } from "@/lib/inngest/client";
+import { generateAIResponse } from "@/lib/ai/adapter";
+import {
+  buildPostGeneratorSystemPrompt,
+  buildPostGeneratorUserPrompt,
+  buildImproveContentPrompt,
+  type PostGenerationContext,
+} from "@/lib/ai/prompts/post-generator";
+import type { EnhancedBusinessDNA } from "@/lib/ai/prompts/context-builder";
+import { postTopicTypes, aiTones } from "@/lib/validations/post";
+
+// ============================================================================
+// Shared Types
+// ============================================================================
+
+const postStates = ["LIVE", "SCHEDULED", "EXPIRED", "REJECTED", "PROCESSING"] as const;
+const topicTypes = ["STANDARD", "EVENT", "OFFER", "ALERT"] as const;
+// Match Google Business Profile CTA types + form validation types
+const ctaActionTypes = ["NONE", "BOOK", "ORDER", "BUY", "LEARN_MORE", "SIGN_UP", "CALL", "GET_OFFER", "SHOP"] as const;
+
+// ============================================================================
+// GET POSTS (List with pagination and filters)
+// ============================================================================
+
+const getPostsSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+  page: z.number().min(1).default(1),
+  limit: z.number().min(1).max(100).default(20),
+  type: z.enum(topicTypes).optional(),
+  state: z.enum(postStates).optional(),
+});
+
+export const getPostsAction = createSafeAction(
+  getPostsSchema,
+  async (input, ctx) => {
+    const { db, helpers } = ctx;
+    const { locationId, page, limit, type, state } = input;
+
+    // Verify ownership
+    if (!(await helpers.verifyLocationOwnership(locationId))) {
+      throw new Error("Location not found or unauthorized");
+    }
+
+    const offset = (page - 1) * limit;
+
+    // Build filter conditions
+    const conditions: SQL[] = [eq(posts.locationId, locationId)];
+
+    if (type) {
+      conditions.push(eq(posts.topicType, type));
+    }
+
+    if (state) {
+      conditions.push(eq(posts.state, state));
+    }
+
+    const whereClause = conditions.length === 1 ? conditions[0] : and(...conditions);
+
+    // Get total count (all posts for this location - for stats)
+    const [{ allPostsCount }] = await db
+      .select({ allPostsCount: count() })
+      .from(posts)
+      .where(eq(posts.locationId, locationId));
+
+    // Get filtered count (for pagination)
+    const [{ filteredCount }] = await db
+      .select({ filteredCount: count() })
+      .from(posts)
+      .where(whereClause);
+
+    // Fetch posts with pagination and filters
+    const locationPosts = await db.query.posts.findMany({
+      where: whereClause,
+      orderBy: [desc(posts.createdAt)],
+      limit: limit,
+      offset: offset,
+    });
+
+    // Map to UI format
+    const mappedPosts = locationPosts.map((post) => ({
+      id: post.id,
+      googlePostId: post.googlePostId,
+      topicType: post.topicType,
+      summary: post.summary,
+      callToAction: post.callToAction,
+      event: post.event,
+      offer: post.offer,
+      mediaItems: post.mediaItems,
+      state: post.state,
+      searchUrl: post.searchUrl,
+      createTime: post.createdAt?.toISOString() || new Date().toISOString(),
+      updateTime: post.updatedAt?.toISOString() || new Date().toISOString(),
+      scheduledAt: post.scheduledAt?.toISOString() || null,
+      viewCount: post.viewCount || 0,
+      clickCount: post.clickCount || 0,
+    }));
+
+    // Get stats (from ALL posts, not filtered)
+    const allPosts = await db.query.posts.findMany({
+      where: eq(posts.locationId, locationId),
+      columns: {
+        state: true,
+        viewCount: true,
+      },
+    });
+
+    const liveCount = allPosts.filter((p) => p.state === "LIVE").length;
+    const scheduledCount = allPosts.filter((p) => p.state === "SCHEDULED").length;
+    const totalViews = allPosts.reduce((acc, p) => acc + (p.viewCount || 0), 0);
+
+    // Determine if there are more pages
+    const hasMore = offset + locationPosts.length < filteredCount;
+    const totalPages = Math.ceil(filteredCount / limit);
+
+    return {
+      posts: mappedPosts,
+      totalCount: allPostsCount,
+      filteredCount,
+      page,
+      pageSize: limit,
+      totalPages,
+      hasMore,
+      stats: {
+        live: liveCount,
+        scheduled: scheduledCount,
+        totalViews,
+      },
+    };
+  }
+);
+
+// ============================================================================
+// GET SINGLE POST
+// ============================================================================
+
+const getPostSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+  postId: z.string().uuid("Invalid post ID"),
+});
+
+export const getPostAction = createSafeAction(
+  getPostSchema,
+  async (input, ctx) => {
+    const { db, helpers } = ctx;
+    const { locationId, postId } = input;
+
+    // Verify ownership
+    if (!(await helpers.verifyLocationOwnership(locationId))) {
+      throw new Error("Location not found or unauthorized");
+    }
+
+    const post = await db.query.posts.findFirst({
+      where: and(eq(posts.id, postId), eq(posts.locationId, locationId)),
+    });
+
+    if (!post) {
+      throw new Error("Post not found");
+    }
+
+    return {
+      post: {
+        ...post,
+        createdAt: post.createdAt?.toISOString() || null,
+        updatedAt: post.updatedAt?.toISOString() || null,
+        scheduledAt: post.scheduledAt?.toISOString() || null,
+      },
+    };
+  }
+);
+
+// ============================================================================
+// CREATE POST
+// ============================================================================
+
+const createPostSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+  summary: z.string().min(1, "Post content is required").max(1500, "Post content too long"),
+  topicType: z.enum(topicTypes),
+  callToAction: z
+    .object({
+      actionType: z.enum(ctaActionTypes),
+      url: z.string().url().optional(),
+    })
+    .optional(),
+  event: z
+    .object({
+      title: z.string(),
+      schedule: z.object({
+        startDate: z.string(),
+        startTime: z.string().optional(),
+        endDate: z.string().optional(),
+        endTime: z.string().optional(),
+      }),
+    })
+    .optional(),
+  offer: z
+    .object({
+      couponCode: z.string().optional(),
+      redeemOnlineUrl: z.string().url().optional(),
+      termsConditions: z.string().optional(),
+    })
+    .optional(),
+  mediaUrls: z.array(z.string().url()).optional(),
+  scheduledAt: z.string().datetime().optional(),
+});
+
+export const createPostAction = createSafeAction(
+  createPostSchema,
+  async (input, ctx) => {
+    const { db, helpers } = ctx;
+    const { locationId, summary, topicType, callToAction, event, offer, mediaUrls, scheduledAt } =
+      input;
+
+    // Verify ownership
+    if (!(await helpers.verifyLocationOwnership(locationId))) {
+      throw new Error("Location not found or unauthorized");
+    }
+
+    // Determine initial state
+    const initialState = scheduledAt ? "SCHEDULED" : "PROCESSING";
+
+    // Create the post
+    const [newPost] = await db
+      .insert(posts)
+      .values({
+        locationId,
+        summary,
+        topicType,
+        callToAction: callToAction || null,
+        event: event || null,
+        offer: offer || null,
+        mediaItems:
+          mediaUrls?.map((url) => ({
+            googleUrl: url,
+            mediaFormat: "PHOTO",
+          })) || [],
+        state: initialState,
+        scheduledAt: scheduledAt ? new Date(scheduledAt) : null,
+      })
+      .returning();
+
+    // Trigger Inngest for immediate publishing
+    if (initialState === "PROCESSING") {
+      await inngest.send({
+        name: "resource/post.publish",
+        data: {
+          postId: newPost.id,
+          locationId: locationId,
+        },
+      });
+    }
+
+    // For scheduled posts, trigger a delayed event
+    if (initialState === "SCHEDULED" && scheduledAt) {
+      await inngest.send({
+        name: "resource/post.scheduled",
+        data: {
+          postId: newPost.id,
+          locationId: locationId,
+          scheduledAt: scheduledAt,
+        },
+      });
+    }
+
+    return {
+      post: {
+        ...newPost,
+        createdAt: newPost.createdAt?.toISOString() || null,
+        updatedAt: newPost.updatedAt?.toISOString() || null,
+        scheduledAt: newPost.scheduledAt?.toISOString() || null,
+      },
+    };
+  }
+);
+
+// ============================================================================
+// UPDATE POST
+// ============================================================================
+
+const updatePostSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+  postId: z.string().uuid("Invalid post ID"),
+  data: z.object({
+    summary: z.string().max(1500).optional(),
+    topicType: z.enum(topicTypes).optional(),
+    callToAction: z
+      .object({
+        actionType: z.enum(ctaActionTypes),
+        url: z.string().url().optional(),
+      })
+      .nullable()
+      .optional(),
+    event: z
+      .object({
+        title: z.string(),
+        schedule: z.object({
+          startDate: z.string(),
+          startTime: z.string().optional(),
+          endDate: z.string().optional(),
+          endTime: z.string().optional(),
+        }),
+      })
+      .nullable()
+      .optional(),
+    offer: z
+      .object({
+        couponCode: z.string().optional(),
+        redeemOnlineUrl: z.string().url().optional(),
+        termsConditions: z.string().optional(),
+      })
+      .nullable()
+      .optional(),
+    state: z.enum(postStates).optional(),
+  }),
+});
+
+export const updatePostAction = createSafeAction(
+  updatePostSchema,
+  async (input, ctx) => {
+    const { db, helpers } = ctx;
+    const { locationId, postId, data } = input;
+
+    // Verify ownership
+    if (!(await helpers.verifyLocationOwnership(locationId))) {
+      throw new Error("Location not found or unauthorized");
+    }
+
+    // Find existing post
+    const existingPost = await db.query.posts.findFirst({
+      where: and(eq(posts.id, postId), eq(posts.locationId, locationId)),
+    });
+
+    if (!existingPost) {
+      throw new Error("Post not found");
+    }
+
+    // Update the post
+    const [updatedPost] = await db
+      .update(posts)
+      .set({
+        ...data,
+        updatedAt: new Date(),
+      })
+      .where(eq(posts.id, postId))
+      .returning();
+
+    return {
+      post: {
+        ...updatedPost,
+        createdAt: updatedPost.createdAt?.toISOString() || null,
+        updatedAt: updatedPost.updatedAt?.toISOString() || null,
+        scheduledAt: updatedPost.scheduledAt?.toISOString() || null,
+      },
+    };
+  }
+);
+
+// ============================================================================
+// DELETE POST
+// ============================================================================
+
+const deletePostSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+  postId: z.string().uuid("Invalid post ID"),
+});
+
+export const deletePostAction = createSafeAction(
+  deletePostSchema,
+  async (input, ctx) => {
+    const { db, helpers } = ctx;
+    const { locationId, postId } = input;
+
+    // Verify ownership
+    if (!(await helpers.verifyLocationOwnership(locationId))) {
+      throw new Error("Location not found or unauthorized");
+    }
+
+    // Find the post first
+    const post = await db.query.posts.findFirst({
+      where: and(eq(posts.id, postId), eq(posts.locationId, locationId)),
+    });
+
+    if (!post) {
+      throw new Error("Post not found");
+    }
+
+    // If post is published on Google, trigger deletion there too
+    if (post.googlePostId && post.state === "LIVE") {
+      await inngest.send({
+        name: "resource/post.delete",
+        data: {
+          postId: post.id,
+          locationId: locationId,
+          googlePostId: post.googlePostId,
+        },
+      });
+    }
+
+    // Delete from our database
+    await db.delete(posts).where(eq(posts.id, postId));
+
+    return { success: true, message: "Post deleted" };
+  }
+);
+
+// ============================================================================
+// GENERATE POST CONTENT (AI)
+// ============================================================================
+
+const generatePostContentSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+  mode: z.enum(["generate", "improve"]),
+  topicType: z.enum(postTopicTypes),
+  tone: z.enum(aiTones),
+  existingContent: z.string().optional(),
+  eventTitle: z.string().optional(),
+  offerDetails: z.string().optional(),
+});
+
+export const generatePostContentAction = createSafeAction(
+  generatePostContentSchema,
+  async (input, ctx) => {
+    const { db, user, helpers } = ctx;
+    const { locationId, mode, topicType, tone, existingContent, eventTitle, offerDetails } = input;
+
+    // Verify ownership
+    if (!(await helpers.verifyLocationOwnership(locationId))) {
+      throw new Error("Location not found or unauthorized");
+    }
+
+    // Get user's Google account
+    const googleAccount = await db
+      .select({ id: googleAccounts.id })
+      .from(googleAccounts)
+      .where(eq(googleAccounts.profileId, user.id))
+      .limit(1);
+
+    if (googleAccount.length === 0) {
+      throw new Error("No Google account connected");
+    }
+
+    // Get location data
+    const locationData = await db
+      .select({
+        id: locations.id,
+        locationName: locations.locationName,
+        primaryCategory: locations.primaryCategory,
+        description: locations.description,
+      })
+      .from(locations)
+      .where(and(eq(locations.id, locationId), eq(locations.accountId, googleAccount[0].id)))
+      .limit(1);
+
+    if (locationData.length === 0) {
+      throw new Error("Location not found");
+    }
+
+    const location = locationData[0];
+
+    // Get Business DNA (optional but recommended)
+    const dnaData = await db
+      .select()
+      .from(businessDna)
+      .where(eq(businessDna.locationId, locationId))
+      .limit(1);
+
+    let enhancedDna: EnhancedBusinessDNA | null = null;
+
+    if (dnaData.length > 0) {
+      const dna = dnaData[0];
+
+      // Get FAQ entries from knowledge base
+      const faqEntries = await db
+        .select({
+          question: knowledgeBase.question,
+          answer: knowledgeBase.answer,
+          category: knowledgeBase.category,
+        })
+        .from(knowledgeBase)
+        .where(eq(knowledgeBase.dnaId, dna.id))
+        .limit(10);
+
+      enhancedDna = {
+        voiceTone: dna.voiceTone || "professional",
+        languageStyle: dna.languageStyle || "clear and concise",
+        useEmojis: dna.useEmojis ?? false,
+        signature: dna.signature,
+        businessType: dna.businessType || "business",
+        keyServices: (dna.keyServices as string[]) || [],
+        keywords: [],
+        contactPhone: dna.contactPhone,
+        contactEmail: dna.contactEmail,
+        refundPolicy: dna.refundPolicy,
+        bookingPolicy: dna.bookingPolicy,
+        neverMention: (dna.neverMention as string[]) || [],
+        allowDiscountOffers: dna.allowDiscountOffers ?? true,
+        knowledgeBase: dna.knowledgeBase,
+        faq: faqEntries,
+      };
+    }
+
+    // Build context and generate content
+    let generatedContent: string;
+
+    if (mode === "improve" && existingContent) {
+      // Improve existing content
+      const { system, user: userPrompt } = buildImproveContentPrompt(
+        existingContent,
+        tone,
+        enhancedDna
+      );
+
+      generatedContent = await generateAIResponse(system, userPrompt, "smart");
+    } else {
+      // Generate new content
+      const context: PostGenerationContext = {
+        businessName: location.locationName,
+        category: location.primaryCategory,
+        description: location.description,
+        dna: enhancedDna,
+        topicType,
+        tone,
+        eventTitle,
+        offerDetails,
+      };
+
+      const systemPrompt = buildPostGeneratorSystemPrompt(context);
+      const userPrompt = buildPostGeneratorUserPrompt(context);
+
+      generatedContent = await generateAIResponse(systemPrompt, userPrompt, "smart");
+    }
+
+    // Clean up the response
+    const cleanedContent = generatedContent
+      .trim()
+      .replace(/^["']|["']$/g, "")
+      .replace(/^Post:\s*/i, "")
+      .trim();
+
+    return {
+      content: cleanedContent,
+      metadata: {
+        mode,
+        topicType,
+        tone,
+        hasDna: !!enhancedDna,
+        model: "gemini-2.0-flash",
+      },
+    };
+  }
+);
+
+// ============================================================================
+// SYNC POSTS (Trigger sync from Google)
+// ============================================================================
+
+const syncPostsSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+});
+
+export const syncPostsAction = createSafeAction(
+  syncPostsSchema,
+  async (input, ctx) => {
+    const { db, helpers } = ctx;
+    const { locationId } = input;
+
+    // Verify ownership
+    if (!(await helpers.verifyLocationOwnership(locationId))) {
+      throw new Error("Location not found or unauthorized");
+    }
+
+    // Get location to verify Google sync status
+    const location = await db.query.locations.findFirst({
+      where: eq(locations.id, locationId),
+      with: {
+        account: true,
+      },
+    });
+
+    if (!location) {
+      throw new Error("Location not found");
+    }
+
+    if (!location.googleLocationId) {
+      throw new Error("Location is not synced with Google");
+    }
+
+    // Trigger the sync event
+    await inngest.send({
+      name: "resource/posts.sync",
+      data: {
+        locationId,
+      },
+    });
+
+    return {
+      success: true,
+      message: "Sync started. Posts will be imported shortly.",
+    };
+  }
+);

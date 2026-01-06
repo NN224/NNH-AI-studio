@@ -140,14 +140,13 @@ export function GoogleConnectionCard() {
   const handleConnect = async () => {
     setIsConnecting(true);
     try {
-      // ✅ CRITICAL FIX: Capture the auth URL and redirect manually
-      const authUrl = await signInWithGoogleAction();
+      const result = await signInWithGoogleAction();
 
-      if (authUrl && typeof authUrl === "string") {
+      if (result.success && result.data?.authUrl) {
         // Force navigation to Google OAuth page
-        window.location.href = authUrl;
+        window.location.href = result.data.authUrl;
       } else {
-        console.error("❌ Invalid auth URL received:", authUrl);
+        console.error("❌ Failed to get auth URL:", result.error);
         setIsConnecting(false);
       }
     } catch (error) {
@@ -164,14 +163,13 @@ export function GoogleConnectionCard() {
   const handleReconnect = async () => {
     setIsConnecting(true);
     try {
-      // ✅ CRITICAL FIX: Capture the auth URL and redirect manually
-      const authUrl = await signInWithGoogleAction();
+      const result = await signInWithGoogleAction();
 
-      if (authUrl && typeof authUrl === "string") {
+      if (result.success && result.data?.authUrl) {
         // Force navigation to Google OAuth page
-        window.location.href = authUrl;
+        window.location.href = result.data.authUrl;
       } else {
-        console.error("❌ Invalid auth URL received:", authUrl);
+        console.error("❌ Failed to get auth URL:", result.error);
         setIsConnecting(false);
       }
     } catch (error) {
