@@ -1,0 +1,334 @@
+<!--
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                     NNH AI STUDIO - SUPABASE EMAIL TEMPLATES                  ║
+║                                                                                ║
+║  How to use:                                                                   ║
+║  1. Go to Supabase Dashboard → Authentication → Email Templates               ║
+║  2. Copy the relevant template below                                           ║
+║  3. Paste into the "Source" tab (HTML mode)                                    ║
+║  4. Save                                                                       ║
+║                                                                                ║
+║  Available variables:                                                          ║
+║  - {{ .ConfirmationURL }} - The confirmation/reset link                        ║
+║  - {{ .Token }} - The OTP token (if using OTP)                                 ║
+║  - {{ .SiteURL }} - Your site URL                                              ║
+║  - {{ .Email }} - User's email address                                         ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+-->
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     TEMPLATE 1: CONFIRM SIGNUP
+     Subject: Confirm your email - NNH AI Studio
+═══════════════════════════════════════════════════════════════════════════ -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; background-color: #0A0A0A;">
+  <div style="max-width: 600px; margin: 0 auto; padding: 24px;">
+
+    <!-- Main Card -->
+    <div style="background-color: #18181B; border-radius: 16px; border: 1px solid #27272A; overflow: hidden;">
+
+      <!-- Header with Logo -->
+      <div style="text-align: center; padding: 32px 0 24px 0; border-bottom: 1px solid #27272A;">
+        <img src="{{ .SiteURL }}/nnh-logo.png" alt="NNH AI Studio" style="height: 40px; width: auto;" />
+      </div>
+
+      <div style="padding: 32px;">
+        <!-- Icon -->
+        <div style="text-align: center; margin-bottom: 24px;">
+          <div style="display: inline-block; background: linear-gradient(135deg, #14532D, #166534); border: 2px solid #22C55E; border-radius: 50%; width: 64px; height: 64px; line-height: 64px; font-size: 28px;">
+            ✉️
+          </div>
+        </div>
+
+        <!-- Title -->
+        <h1 style="margin: 0 0 12px 0; font-size: 24px; font-weight: 700; color: #FAFAFA; text-align: center;">
+          Verify your email
+        </h1>
+
+        <!-- Subtitle -->
+        <p style="margin: 0 0 32px 0; font-size: 15px; color: #A1A1AA; text-align: center; line-height: 1.6;">
+          Thanks for signing up! Please confirm your email address to get started with NNH AI Studio.
+        </p>
+
+        <!-- CTA Button -->
+        <div style="text-align: center; margin-bottom: 32px;">
+          <a href="{{ .ConfirmationURL }}" style="display: inline-block; background: linear-gradient(135deg, #FF6B00, #FF8533); color: white; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 14px; box-shadow: 0 4px 14px rgba(255, 107, 0, 0.4);">
+            Confirm Email Address
+          </a>
+        </div>
+
+        <!-- Security Note -->
+        <div style="background-color: #0A0A0A; border: 1px solid #27272A; border-radius: 10px; padding: 16px; margin-bottom: 24px;">
+          <p style="margin: 0; font-size: 13px; color: #A1A1AA; line-height: 1.5;">
+            <strong style="color: #FAFAFA;">Didn't sign up?</strong><br>
+            If you didn't create an account, you can safely ignore this email.
+          </p>
+        </div>
+
+        <!-- Footer -->
+        <div style="text-align: center; padding-top: 24px; border-top: 1px solid #27272A;">
+          <p style="margin: 0 0 8px 0; color: #A1A1AA; font-size: 12px;">
+            This email is from NNH AI Studio
+          </p>
+          <p style="margin: 0; font-size: 12px;">
+            <a href="{{ .SiteURL }}" style="color: #FF6B00; text-decoration: none;">Visit Website</a>
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Powered by -->
+    <div style="text-align: center; margin-top: 20px;">
+      <p style="margin: 0; font-size: 11px; color: #52525B;">
+        Powered by <span style="color: #FF6B00; font-weight: 600;">NNH AI Studio</span>
+      </p>
+    </div>
+  </div>
+</body>
+</html>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     TEMPLATE 2: RESET PASSWORD
+     Subject: Reset your password - NNH AI Studio
+═══════════════════════════════════════════════════════════════════════════ -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; background-color: #0A0A0A;">
+  <div style="max-width: 600px; margin: 0 auto; padding: 24px;">
+
+    <!-- Main Card -->
+    <div style="background-color: #18181B; border-radius: 16px; border: 1px solid #27272A; overflow: hidden;">
+
+      <!-- Header with Logo -->
+      <div style="text-align: center; padding: 32px 0 24px 0; border-bottom: 1px solid #27272A;">
+        <img src="{{ .SiteURL }}/nnh-logo.png" alt="NNH AI Studio" style="height: 40px; width: auto;" />
+      </div>
+
+      <div style="padding: 32px;">
+        <!-- Icon -->
+        <div style="text-align: center; margin-bottom: 24px;">
+          <div style="display: inline-block; background: linear-gradient(135deg, #78350F, #92400E); border: 2px solid #F59E0B; border-radius: 50%; width: 64px; height: 64px; line-height: 64px; font-size: 28px;">
+            🔐
+          </div>
+        </div>
+
+        <!-- Title -->
+        <h1 style="margin: 0 0 12px 0; font-size: 24px; font-weight: 700; color: #FAFAFA; text-align: center;">
+          Reset your password
+        </h1>
+
+        <!-- Subtitle -->
+        <p style="margin: 0 0 32px 0; font-size: 15px; color: #A1A1AA; text-align: center; line-height: 1.6;">
+          We received a request to reset your password. Click the button below to create a new one.
+        </p>
+
+        <!-- CTA Button -->
+        <div style="text-align: center; margin-bottom: 32px;">
+          <a href="{{ .ConfirmationURL }}" style="display: inline-block; background: linear-gradient(135deg, #FF6B00, #FF8533); color: white; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 14px; box-shadow: 0 4px 14px rgba(255, 107, 0, 0.4);">
+            Reset Password
+          </a>
+        </div>
+
+        <!-- Expiry Note -->
+        <div style="background-color: #0A0A0A; border: 1px solid #27272A; border-radius: 10px; padding: 16px; margin-bottom: 24px;">
+          <p style="margin: 0; font-size: 13px; color: #A1A1AA; line-height: 1.5;">
+            <strong style="color: #FAFAFA;">Link expires in 24 hours</strong><br>
+            If you didn't request a password reset, you can safely ignore this email. Your password will remain unchanged.
+          </p>
+        </div>
+
+        <!-- Footer -->
+        <div style="text-align: center; padding-top: 24px; border-top: 1px solid #27272A;">
+          <p style="margin: 0 0 8px 0; color: #A1A1AA; font-size: 12px;">
+            This email is from NNH AI Studio
+          </p>
+          <p style="margin: 0; font-size: 12px;">
+            <a href="{{ .SiteURL }}" style="color: #FF6B00; text-decoration: none;">Visit Website</a>
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Powered by -->
+    <div style="text-align: center; margin-top: 20px;">
+      <p style="margin: 0; font-size: 11px; color: #52525B;">
+        Powered by <span style="color: #FF6B00; font-weight: 600;">NNH AI Studio</span>
+      </p>
+    </div>
+  </div>
+</body>
+</html>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     TEMPLATE 3: MAGIC LINK
+     Subject: Your login link - NNH AI Studio
+═══════════════════════════════════════════════════════════════════════════ -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; background-color: #0A0A0A;">
+  <div style="max-width: 600px; margin: 0 auto; padding: 24px;">
+
+    <!-- Main Card -->
+    <div style="background-color: #18181B; border-radius: 16px; border: 1px solid #27272A; overflow: hidden;">
+
+      <!-- Header with Logo -->
+      <div style="text-align: center; padding: 32px 0 24px 0; border-bottom: 1px solid #27272A;">
+        <img src="{{ .SiteURL }}/nnh-logo.png" alt="NNH AI Studio" style="height: 40px; width: auto;" />
+      </div>
+
+      <div style="padding: 32px;">
+        <!-- Icon -->
+        <div style="text-align: center; margin-bottom: 24px;">
+          <div style="display: inline-block; background: linear-gradient(135deg, #1E3A5F, #2563EB); border: 2px solid #3B82F6; border-radius: 50%; width: 64px; height: 64px; line-height: 64px; font-size: 28px;">
+            🔗
+          </div>
+        </div>
+
+        <!-- Title -->
+        <h1 style="margin: 0 0 12px 0; font-size: 24px; font-weight: 700; color: #FAFAFA; text-align: center;">
+          Your login link
+        </h1>
+
+        <!-- Subtitle -->
+        <p style="margin: 0 0 32px 0; font-size: 15px; color: #A1A1AA; text-align: center; line-height: 1.6;">
+          Click the button below to securely sign in to your NNH AI Studio account.
+        </p>
+
+        <!-- CTA Button -->
+        <div style="text-align: center; margin-bottom: 32px;">
+          <a href="{{ .ConfirmationURL }}" style="display: inline-block; background: linear-gradient(135deg, #FF6B00, #FF8533); color: white; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 14px; box-shadow: 0 4px 14px rgba(255, 107, 0, 0.4);">
+            Sign In to Dashboard
+          </a>
+        </div>
+
+        <!-- Security Note -->
+        <div style="background-color: #0A0A0A; border: 1px solid #27272A; border-radius: 10px; padding: 16px; margin-bottom: 24px;">
+          <p style="margin: 0; font-size: 13px; color: #A1A1AA; line-height: 1.5;">
+            <strong style="color: #FAFAFA;">This link expires in 1 hour</strong><br>
+            If you didn't request this link, you can safely ignore this email.
+          </p>
+        </div>
+
+        <!-- Footer -->
+        <div style="text-align: center; padding-top: 24px; border-top: 1px solid #27272A;">
+          <p style="margin: 0 0 8px 0; color: #A1A1AA; font-size: 12px;">
+            This email is from NNH AI Studio
+          </p>
+          <p style="margin: 0; font-size: 12px;">
+            <a href="{{ .SiteURL }}" style="color: #FF6B00; text-decoration: none;">Visit Website</a>
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Powered by -->
+    <div style="text-align: center; margin-top: 20px;">
+      <p style="margin: 0; font-size: 11px; color: #52525B;">
+        Powered by <span style="color: #FF6B00; font-weight: 600;">NNH AI Studio</span>
+      </p>
+    </div>
+  </div>
+</body>
+</html>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     TEMPLATE 4: INVITE USER
+     Subject: You've been invited to NNH AI Studio
+═══════════════════════════════════════════════════════════════════════════ -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; background-color: #0A0A0A;">
+  <div style="max-width: 600px; margin: 0 auto; padding: 24px;">
+
+    <!-- Main Card -->
+    <div style="background-color: #18181B; border-radius: 16px; border: 1px solid #27272A; overflow: hidden;">
+
+      <!-- Header with Logo -->
+      <div style="text-align: center; padding: 32px 0 24px 0; border-bottom: 1px solid #27272A;">
+        <img src="{{ .SiteURL }}/nnh-logo.png" alt="NNH AI Studio" style="height: 40px; width: auto;" />
+      </div>
+
+      <div style="padding: 32px;">
+        <!-- Icon -->
+        <div style="text-align: center; margin-bottom: 24px;">
+          <div style="display: inline-block; background: linear-gradient(135deg, #14532D, #166534); border: 2px solid #22C55E; border-radius: 50%; width: 64px; height: 64px; line-height: 64px; font-size: 28px;">
+            🎉
+          </div>
+        </div>
+
+        <!-- Title -->
+        <h1 style="margin: 0 0 12px 0; font-size: 24px; font-weight: 700; color: #FAFAFA; text-align: center;">
+          You're invited!
+        </h1>
+
+        <!-- Subtitle -->
+        <p style="margin: 0 0 32px 0; font-size: 15px; color: #A1A1AA; text-align: center; line-height: 1.6;">
+          You've been invited to join NNH AI Studio. Accept the invitation to get started with AI-powered local SEO management.
+        </p>
+
+        <!-- CTA Button -->
+        <div style="text-align: center; margin-bottom: 32px;">
+          <a href="{{ .ConfirmationURL }}" style="display: inline-block; background: linear-gradient(135deg, #FF6B00, #FF8533); color: white; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 14px; box-shadow: 0 4px 14px rgba(255, 107, 0, 0.4);">
+            Accept Invitation
+          </a>
+        </div>
+
+        <!-- Features -->
+        <div style="background-color: #0A0A0A; border: 1px solid #27272A; border-radius: 10px; padding: 16px; margin-bottom: 24px;">
+          <p style="margin: 0 0 12px 0; font-size: 13px; color: #FAFAFA; font-weight: 600;">
+            What you'll get:
+          </p>
+          <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: #A1A1AA; line-height: 1.8;">
+            <li>AI-powered review management</li>
+            <li>Automated response suggestions</li>
+            <li>Real-time analytics dashboard</li>
+            <li>Competitive intelligence</li>
+          </ul>
+        </div>
+
+        <!-- Footer -->
+        <div style="text-align: center; padding-top: 24px; border-top: 1px solid #27272A;">
+          <p style="margin: 0 0 8px 0; color: #A1A1AA; font-size: 12px;">
+            This email is from NNH AI Studio
+          </p>
+          <p style="margin: 0; font-size: 12px;">
+            <a href="{{ .SiteURL }}" style="color: #FF6B00; text-decoration: none;">Visit Website</a>
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Powered by -->
+    <div style="text-align: center; margin-top: 20px;">
+      <p style="margin: 0; font-size: 11px; color: #52525B;">
+        Powered by <span style="color: #FF6B00; font-weight: 600;">NNH AI Studio</span>
+      </p>
+    </div>
+  </div>
+</body>
+</html>
