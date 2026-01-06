@@ -162,6 +162,20 @@
       "when": 1767667495079,
       "tag": "0022_tired_blindfold",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1767668200849,
+      "tag": "0023_modern_scourge",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1767668886331,
+      "tag": "0024_gigantic_sharon_ventura",
+      "breakpoints": true
     }
   ]
 }

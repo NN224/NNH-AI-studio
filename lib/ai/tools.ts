@@ -2365,6 +2365,690 @@ Returns the current autonomous settings.`,
       }
     },
   }),
+
+  // ===========================================
+  // PHASE 4: PREDICTIVE INTELLIGENCE TOOLS
+  // ===========================================
+
+  /**
+   * Tool 28: Get Predictions
+   * Retrieve AI-generated predictions for a location
+   */
+  get_predictions: tool({
+    description: `Get AI-generated predictions for a location's future performance.
+Includes predictions for rating changes, review volume trends, and sentiment shifts.
+Each prediction includes probability, contributing factors, and suggested preventive actions.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid().describe("The location to get predictions for"),
+      activeOnly: z.boolean().default(true).optional().describe("Only return active predictions"),
+    }),
+    execute: async (input) => {
+      const { locationId, activeOnly = true } = input;
+
+      try {
+        const { getActivePredictions, getRiskAssessment } = await import("./predictions");
+
+        const predictions = await getActivePredictions(locationId);
+        const riskAssessment = await getRiskAssessment(locationId);
+
+        if (predictions.length === 0) {
+          return {
+            success: true,
+            predictions: [],
+            riskAssessment,
+            message: "No active predictions. Your business metrics look stable!",
+          };
+        }
+
+        return {
+          success: true,
+          predictions: predictions.map((p) => ({
+            id: p.id,
+            type: p.predictionType,
+            probability: `${Math.round(p.probability * 100)}%`,
+            currentValue: p.currentValue,
+            predictedValue: p.predictedValue,
+            timeframe: p.timeframe,
+            targetDate: p.targetDate,
+            factors: p.factors,
+            suggestedActions: p.suggestedActions,
+          })),
+          riskAssessment,
+          message: `Found ${predictions.length} prediction(s). Overall risk level: ${riskAssessment.overallRisk}`,
+        };
+      } catch (error) {
+        console.error("[get_predictions] Error:", error);
+        return {
+          success: false,
+          predictions: [],
+          message: `Failed to get predictions: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  /**
+   * Tool 29: Get Risk Assessment
+   * Get overall risk assessment for a location
+   */
+  get_risk_assessment: tool({
+    description: `Get a comprehensive risk assessment for a location.
+Analyzes predictions and current metrics to determine overall business health.
+Returns risk level, specific risk factors, and actionable recommendations.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid().describe("The location to assess"),
+    }),
+    execute: async (input) => {
+      const { locationId } = input;
+
+      try {
+        const { getRiskAssessment } = await import("./predictions");
+
+        const assessment = await getRiskAssessment(locationId);
+
+        const riskEmoji = {
+          low: "🟢",
+          medium: "🟡",
+          high: "🔴",
+        };
+
+        return {
+          success: true,
+          assessment: {
+            overallRisk: `${riskEmoji[assessment.overallRisk]} ${assessment.overallRisk.toUpperCase()}`,
+            riskFactors: assessment.riskFactors,
+            recommendations: assessment.recommendations,
+          },
+          message: `Risk Level: ${assessment.overallRisk.toUpperCase()}. ${assessment.riskFactors.length} risk factor(s) identified.`,
+        };
+      } catch (error) {
+        console.error("[get_risk_assessment] Error:", error);
+        return {
+          success: false,
+          message: `Failed to get risk assessment: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  /**
+   * Tool 30: Dismiss Prediction
+   * Dismiss a prediction that's no longer relevant
+   */
+  dismiss_prediction: tool({
+    description: `Dismiss a prediction that you've reviewed or consider no longer relevant.
+Use this when you've addressed the predicted issue or want to clear the prediction.`,
+    inputSchema: z.object({
+      predictionId: z.string().uuid().describe("The prediction ID to dismiss"),
+    }),
+    execute: async (input) => {
+      const { predictionId } = input;
+
+      try {
+        const { dismissPrediction } = await import("./predictions");
+
+        await dismissPrediction(predictionId, "user");
+
+        return {
+          success: true,
+          message: "Prediction dismissed successfully.",
+        };
+      } catch (error) {
+        console.error("[dismiss_prediction] Error:", error);
+        return {
+          success: false,
+          message: `Failed to dismiss prediction: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  // ===========================================
+  // PHASE 5: COMPETITIVE INTELLIGENCE TOOLS
+  // ===========================================
+
+  /**
+   * Tool 31: Search Competitors
+   * Search for potential competitors near a location
+   */
+  search_competitors: tool({
+    description: `Search for competitor businesses near your location.
+Uses Google Places to find similar businesses in the area.
+Returns name, rating, review count, and address for each competitor found.`,
+    inputSchema: z.object({
+      query: z.string().describe("Search query (e.g., 'restaurants', 'dental clinics')"),
+      address: z.string().describe("Address to search near"),
+      maxResults: z.number().default(10).optional().describe("Maximum number of results"),
+    }),
+    execute: async (input) => {
+      const { query, address, maxResults = 10 } = input;
+
+      try {
+        const { searchPlacesByText, isGooglePlacesConfigured } = await import("./competitive/google-places");
+
+        if (!isGooglePlacesConfigured()) {
+          return {
+            success: false,
+            competitors: [],
+            message: "Google Places API is not configured. Please add GOOGLE_PLACES_API_KEY to enable competitor search.",
+          };
+        }
+
+        const results = await searchPlacesByText(`${query} near ${address}`);
+        const limitedResults = results.slice(0, maxResults);
+
+        return {
+          success: true,
+          competitors: limitedResults.map((r) => ({
+            name: r.name,
+            placeId: r.placeId,
+            address: r.address,
+            rating: r.rating ?? "N/A",
+            reviewCount: r.userRatingsTotal ?? 0,
+          })),
+          count: limitedResults.length,
+          message: `Found ${limitedResults.length} potential competitor(s).`,
+        };
+      } catch (error) {
+        console.error("[search_competitors] Error:", error);
+        return {
+          success: false,
+          competitors: [],
+          message: `Failed to search competitors: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  /**
+   * Tool 32: Add Competitor
+   * Add a business to track as a competitor
+   */
+  add_competitor: tool({
+    description: `Add a competitor to track for a location.
+Once added, the system will monitor their ratings, reviews, and changes.
+You'll receive alerts about opportunities and threats.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid().describe("Your location ID"),
+      name: z.string().describe("Competitor's business name"),
+      googlePlaceId: z.string().optional().describe("Google Place ID for automatic syncing"),
+      address: z.string().optional().describe("Competitor's address"),
+    }),
+    execute: async (input) => {
+      const { locationId, name, googlePlaceId, address } = input;
+
+      try {
+        const { addCompetitor } = await import("./competitive");
+
+        const competitor = await addCompetitor(locationId, {
+          name,
+          googlePlaceId,
+          address,
+        });
+
+        return {
+          success: true,
+          competitor: {
+            id: competitor.id,
+            name: competitor.name,
+            address: competitor.address,
+          },
+          message: `Now tracking "${name}" as a competitor. ${googlePlaceId ? "Will sync data automatically." : "Add Google Place ID for automatic updates."}`,
+        };
+      } catch (error) {
+        console.error("[add_competitor] Error:", error);
+        return {
+          success: false,
+          message: `Failed to add competitor: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  /**
+   * Tool 33: Get Competitor Analysis
+   * Get comprehensive competitive analysis for a location
+   */
+  get_competitor_analysis: tool({
+    description: `Get comprehensive competitive analysis for a location.
+Includes competitive position, comparison metrics, and strategic insights.
+Shows how you compare to competitors and identifies opportunities.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid().describe("The location to analyze"),
+    }),
+    execute: async (input) => {
+      const { locationId } = input;
+
+      try {
+        const { getCompetitors, getCompetitivePosition, getActiveInsights, getOpportunities, getThreats } = await import("./competitive");
+
+        const competitorList = await getCompetitors(locationId);
+        const position = await getCompetitivePosition(locationId);
+        const insights = await getActiveInsights(locationId);
+        const opportunities = await getOpportunities(locationId);
+        const threats = await getThreats(locationId);
+
+        if (competitorList.length === 0) {
+          return {
+            success: true,
+            message: "No competitors tracked yet. Use search_competitors and add_competitor to start tracking.",
+            competitorCount: 0,
+          };
+        }
+
+        const positionEmoji = {
+          leader: "👑",
+          challenger: "⚔️",
+          follower: "👥",
+          nicher: "🎯",
+        };
+
+        return {
+          success: true,
+          analysis: {
+            competitorCount: competitorList.length,
+            position: `${positionEmoji[position.position]} ${position.position.toUpperCase()}`,
+            yourRating: position.yourRating ?? "N/A",
+            avgCompetitorRating: position.avgCompetitorRating.toFixed(2),
+            ratingAdvantage: position.ratingAdvantage > 0
+              ? `+${position.ratingAdvantage.toFixed(2)} (ahead)`
+              : `${position.ratingAdvantage.toFixed(2)} (behind)`,
+            strengths: position.strengths,
+            weaknesses: position.weaknesses,
+          },
+          competitors: competitorList.map((c) => ({
+            name: c.name,
+            rating: c.currentRating ?? "N/A",
+            reviews: c.currentReviewCount ?? 0,
+            lastSync: c.lastSyncAt,
+          })),
+          insights: insights.slice(0, 3).map((i) => ({
+            type: i.insightType,
+            title: i.title,
+            actions: i.suggestedActions,
+          })),
+          opportunityCount: opportunities.length,
+          threatCount: threats.length,
+          message: `Competitive position: ${position.position.toUpperCase()}. ${opportunities.length} opportunity(ies), ${threats.length} threat(s).`,
+        };
+      } catch (error) {
+        console.error("[get_competitor_analysis] Error:", error);
+        return {
+          success: false,
+          message: `Failed to get competitor analysis: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  /**
+   * Tool 34: Get Competitive Insights
+   * Get AI-generated strategic insights about competitors
+   */
+  get_competitive_insights: tool({
+    description: `Get AI-generated strategic insights about your competitive landscape.
+Analyzes competitor data to identify patterns, gaps, and opportunities.
+Returns actionable insights with suggested responses.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid().describe("The location to get insights for"),
+    }),
+    execute: async (input) => {
+      const { locationId } = input;
+
+      try {
+        const { getActiveInsights, getOpportunities, getThreats } = await import("./competitive");
+
+        const insights = await getActiveInsights(locationId);
+        const opportunities = await getOpportunities(locationId);
+        const threats = await getThreats(locationId);
+
+        return {
+          success: true,
+          insights: insights.map((i) => ({
+            type: i.insightType,
+            title: i.title,
+            description: i.description,
+            confidence: `${Math.round((i.confidence ?? 0.7) * 100)}%`,
+            suggestedActions: i.suggestedActions,
+          })),
+          opportunities: opportunities.map((o) => ({
+            type: o.changeType,
+            description: o.suggestedResponse,
+            detectedAt: o.detectedAt,
+          })),
+          threats: threats.map((t) => ({
+            type: t.changeType,
+            description: t.suggestedResponse,
+            detectedAt: t.detectedAt,
+          })),
+          message: `${insights.length} insight(s), ${opportunities.length} opportunity(ies), ${threats.length} threat(s) found.`,
+        };
+      } catch (error) {
+        console.error("[get_competitive_insights] Error:", error);
+        return {
+          success: false,
+          message: `Failed to get insights: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  // ===========================================
+  // PHASE 6: NOTIFICATION TOOLS
+  // ===========================================
+
+  /**
+   * Tool 35: Get Notifications
+   * Retrieve notifications for the current user
+   */
+  get_notifications: tool({
+    description: `Get notifications for a location.
+Returns recent notifications including alerts, opportunities, and important updates.
+Use this to show the user what's happening with their business.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid().describe("The location to get notifications for"),
+      unreadOnly: z.boolean().default(false).optional().describe("Only return unread notifications"),
+      limit: z.number().default(20).optional().describe("Maximum number of notifications to return"),
+    }),
+    execute: async (input) => {
+      const { locationId, unreadOnly = false, limit = 20 } = input;
+
+      try {
+        const { getNotifications, getUnreadCount } = await import("@/lib/notifications");
+        const { locations, googleAccounts } = await import("@/lib/db/schema");
+        const { db } = await import("@/lib/db");
+        const { eq } = await import("drizzle-orm");
+
+        // Get profile ID for the location
+        const [result] = await db
+          .select({ profileId: googleAccounts.profileId })
+          .from(locations)
+          .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+          .where(eq(locations.id, locationId))
+          .limit(1);
+
+        if (!result?.profileId) {
+          return {
+            success: false,
+            notifications: [],
+            message: "Location not found or not associated with a profile.",
+          };
+        }
+
+        const { notifications: notificationList, unreadCount } = await getNotifications(
+          result.profileId,
+          { unreadOnly, locationId, limit }
+        );
+
+        if (notificationList.length === 0) {
+          return {
+            success: true,
+            notifications: [],
+            unreadCount: 0,
+            message: unreadOnly
+              ? "No unread notifications."
+              : "No notifications yet.",
+          };
+        }
+
+        const formatted = notificationList.map((n) => ({
+          id: n.id,
+          title: n.title,
+          body: n.body,
+          priority: n.priority,
+          category: n.category,
+          isRead: n.isRead,
+          actionUrl: n.actionUrl,
+          createdAt: n.createdAt,
+        }));
+
+        return {
+          success: true,
+          notifications: formatted,
+          totalCount: notificationList.length,
+          unreadCount,
+          message: unreadCount > 0
+            ? `${unreadCount} unread notification(s)`
+            : "All notifications read",
+        };
+      } catch (error) {
+        console.error("[get_notifications] Error:", error);
+        return {
+          success: false,
+          notifications: [],
+          message: `Failed to get notifications: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  /**
+   * Tool 36: Mark Notification Read
+   * Mark a notification as read
+   */
+  mark_notification_read: tool({
+    description: `Mark a notification as read.
+Use this after the user has seen or acknowledged a notification.`,
+    inputSchema: z.object({
+      notificationId: z.string().uuid().describe("The notification ID to mark as read"),
+    }),
+    execute: async (input) => {
+      const { notificationId } = input;
+
+      try {
+        const { markAsRead } = await import("@/lib/notifications");
+
+        await markAsRead(notificationId);
+
+        return {
+          success: true,
+          message: "Notification marked as read.",
+        };
+      } catch (error) {
+        console.error("[mark_notification_read] Error:", error);
+        return {
+          success: false,
+          message: `Failed to mark notification: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  /**
+   * Tool 37: Mark All Notifications Read
+   * Mark all notifications as read for a location
+   */
+  mark_all_notifications_read: tool({
+    description: `Mark all notifications as read for a location.
+Use this when the user wants to clear all unread notifications.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid().describe("The location to mark notifications read for"),
+    }),
+    execute: async (input) => {
+      const { locationId } = input;
+
+      try {
+        const { markAllAsRead } = await import("@/lib/notifications");
+        const { locations, googleAccounts } = await import("@/lib/db/schema");
+        const { db } = await import("@/lib/db");
+        const { eq } = await import("drizzle-orm");
+
+        // Get profile ID for the location
+        const [result] = await db
+          .select({ profileId: googleAccounts.profileId })
+          .from(locations)
+          .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+          .where(eq(locations.id, locationId))
+          .limit(1);
+
+        if (!result?.profileId) {
+          return {
+            success: false,
+            message: "Location not found.",
+          };
+        }
+
+        await markAllAsRead(result.profileId, locationId);
+
+        return {
+          success: true,
+          message: "All notifications marked as read.",
+        };
+      } catch (error) {
+        console.error("[mark_all_notifications_read] Error:", error);
+        return {
+          success: false,
+          message: `Failed to mark notifications: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  /**
+   * Tool 38: Get Notification Preferences
+   * Get notification preferences for a location
+   */
+  get_notification_preferences: tool({
+    description: `Get notification preferences for a location.
+Shows current settings for in-app and email notifications, quiet hours, and priorities.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid().describe("The location to get preferences for"),
+    }),
+    execute: async (input) => {
+      const { locationId } = input;
+
+      try {
+        const { getOrCreatePreferences } = await import("@/lib/notifications");
+        const { locations, googleAccounts } = await import("@/lib/db/schema");
+        const { db } = await import("@/lib/db");
+        const { eq } = await import("drizzle-orm");
+
+        // Get profile ID for the location
+        const [result] = await db
+          .select({ profileId: googleAccounts.profileId })
+          .from(locations)
+          .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+          .where(eq(locations.id, locationId))
+          .limit(1);
+
+        if (!result?.profileId) {
+          return {
+            success: false,
+            message: "Location not found.",
+          };
+        }
+
+        const prefs = await getOrCreatePreferences(result.profileId, locationId);
+
+        return {
+          success: true,
+          preferences: {
+            channels: {
+              inApp: prefs.inAppEnabled,
+              email: prefs.emailEnabled,
+            },
+            priorities: {
+              urgent: prefs.urgentEnabled,
+              important: prefs.importantEnabled,
+              opportunity: prefs.opportunityEnabled,
+              info: prefs.infoEnabled,
+            },
+            quietHours: {
+              enabled: prefs.quietHoursEnabled,
+              start: prefs.quietHoursStart,
+              end: prefs.quietHoursEnd,
+            },
+            dailyDigest: {
+              enabled: prefs.dailyDigestEnabled,
+              time: prefs.dailyDigestTime,
+            },
+          },
+          message: "Notification preferences retrieved.",
+        };
+      } catch (error) {
+        console.error("[get_notification_preferences] Error:", error);
+        return {
+          success: false,
+          message: `Failed to get preferences: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  /**
+   * Tool 39: Update Notification Preferences
+   * Update notification preferences for a location
+   */
+  update_notification_preferences: tool({
+    description: `Update notification preferences for a location.
+Configure which notifications to receive and how (in-app, email).
+Set quiet hours to avoid notifications during specific times.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid().describe("The location to update preferences for"),
+      inAppEnabled: z.boolean().optional().describe("Enable in-app notifications"),
+      emailEnabled: z.boolean().optional().describe("Enable email notifications"),
+      urgentEnabled: z.boolean().optional().describe("Receive urgent priority notifications"),
+      importantEnabled: z.boolean().optional().describe("Receive important priority notifications"),
+      opportunityEnabled: z.boolean().optional().describe("Receive opportunity notifications"),
+      infoEnabled: z.boolean().optional().describe("Receive info notifications"),
+      quietHoursEnabled: z.boolean().optional().describe("Enable quiet hours"),
+      quietHoursStart: z.string().optional().describe("Quiet hours start time (HH:MM format, e.g., '22:00')"),
+      quietHoursEnd: z.string().optional().describe("Quiet hours end time (HH:MM format, e.g., '08:00')"),
+      dailyDigestEnabled: z.boolean().optional().describe("Enable daily digest email"),
+    }),
+    execute: async (input) => {
+      const { locationId, ...updates } = input;
+
+      try {
+        const { updatePreferences } = await import("@/lib/notifications");
+        const { locations, googleAccounts } = await import("@/lib/db/schema");
+        const { db } = await import("@/lib/db");
+        const { eq } = await import("drizzle-orm");
+
+        // Get profile ID for the location
+        const [result] = await db
+          .select({ profileId: googleAccounts.profileId })
+          .from(locations)
+          .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+          .where(eq(locations.id, locationId))
+          .limit(1);
+
+        if (!result?.profileId) {
+          return {
+            success: false,
+            message: "Location not found.",
+          };
+        }
+
+        const updated = await updatePreferences(result.profileId, updates, locationId);
+
+        const changes: string[] = [];
+        if (updates.inAppEnabled !== undefined) changes.push(`In-App: ${updates.inAppEnabled ? "ON" : "OFF"}`);
+        if (updates.emailEnabled !== undefined) changes.push(`Email: ${updates.emailEnabled ? "ON" : "OFF"}`);
+        if (updates.quietHoursEnabled !== undefined) changes.push(`Quiet Hours: ${updates.quietHoursEnabled ? "ON" : "OFF"}`);
+        if (updates.dailyDigestEnabled !== undefined) changes.push(`Daily Digest: ${updates.dailyDigestEnabled ? "ON" : "OFF"}`);
+
+        return {
+          success: true,
+          preferences: {
+            inApp: updated.inAppEnabled,
+            email: updated.emailEnabled,
+            quietHours: updated.quietHoursEnabled,
+            dailyDigest: updated.dailyDigestEnabled,
+          },
+          message: changes.length > 0
+            ? `Preferences updated: ${changes.join(", ")}`
+            : "Preferences updated.",
+        };
+      } catch (error) {
+        console.error("[update_notification_preferences] Error:", error);
+        return {
+          success: false,
+          message: `Failed to update preferences: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
 };
 
 // Helper functions for analyze_review_patterns

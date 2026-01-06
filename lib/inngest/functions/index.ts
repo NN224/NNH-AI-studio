@@ -18,3 +18,30 @@ export {
   autonomousActionExecutor,
   triggerAutonomousCheck,
 } from "./autonomous-agent";
+
+// Phase 4: Predictive Intelligence
+export {
+  recordHistoricalMetricsJob,
+  recordLocationMetrics,
+  generateDailyPredictionsJob,
+  generateLocationPredictions,
+  evaluatePredictionsJob,
+  triggerPredictionGeneration,
+} from "./predictions";
+
+// Phase 5: Competitive Intelligence
+export {
+  competitorSyncScheduler,
+  syncCompetitor,
+  generateInsights,
+  triggerCompetitorSync,
+  weeklyInsightsGeneration,
+} from "./competitive";
+
+// Phase 6: Notifications
+export {
+  processNotification,
+  dailyDigestScheduler,
+  sendDailyDigest,
+  cleanupOldNotifications,
+} from "./notifications";
