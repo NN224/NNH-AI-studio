@@ -31,6 +31,7 @@ export interface ReviewsContextData {
     isReplied: boolean;
     reviewDate: Date;
   }>;
+  selectedReviews?: SelectedReview[];
   filters?: {
     starRating?: number;
     isReplied?: boolean;

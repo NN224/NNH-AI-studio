@@ -699,11 +699,29 @@ Only ask for clarification if you truly cannot determine what the user needs.`;
       switch (pageContext.pageType) {
         case "reviews":
           // Build a more structured review context for better AI understanding
-          const reviewsData = pageContext.data as { reviews?: Array<{ id: string; reviewerName: string; starRating: number; comment: string | null; isReplied: boolean }> } | null;
+          const reviewsData = pageContext.data as {
+            reviews?: Array<{ id: string; reviewerName: string; starRating: number; comment: string | null; isReplied: boolean }>;
+            selectedReviews?: Array<{ id: string; reviewerName: string; starRating: number; comment: string | null; isReplied: boolean }>;
+          } | null;
           const visibleReviews = reviewsData?.reviews || [];
+          const selectedReviews = reviewsData?.selectedReviews || [];
           const unrepliedReviews = visibleReviews.filter(r => !r.isReplied);
           const firstUnreplied = unrepliedReviews[0];
           const mostRecentReview = visibleReviews[0]; // Already sorted by date desc
+
+          // Build selected reviews section (PRIORITY)
+          let selectedReviewsText = "";
+          if (selectedReviews.length > 0) {
+            selectedReviewsText = `
+**🎯 USER-SELECTED REVIEWS (${selectedReviews.length} selected - USE THESE FIRST!):**
+${selectedReviews.map((r, i) =>
+  `${i + 1}. ${r.starRating}⭐ by ${r.reviewerName} (ID: ${r.id}) ${r.isReplied ? "[REPLIED]" : "[NEEDS REPLY]"}
+   "${(r.comment || "No comment").slice(0, 150)}${(r.comment?.length || 0) > 150 ? "..." : ""}"`
+).join("\n")}
+
+**IMPORTANT:** The user has explicitly selected these reviews. When they say "reply to these", "help with these reviews", or similar, use ONLY the selected reviews above!
+`;
+          }
 
           let reviewListText = "";
           if (visibleReviews.length > 0) {
@@ -712,21 +730,26 @@ Only ask for clarification if you truly cannot determine what the user needs.`;
             ).join("\n");
           }
 
+          // Determine which review to use for smart reply
+          const targetReview = selectedReviews.length > 0
+            ? selectedReviews[0]
+            : (firstUnreplied || mostRecentReview);
+
           pageContextPrompt = `\n\n## CURRENT PAGE CONTEXT: Reviews Management
 
 You are currently assisting the user on the Reviews page.
-
+${selectedReviewsText}
 **VISIBLE REVIEWS (${visibleReviews.length} total, ${unrepliedReviews.length} need replies):**
 ${reviewListText || "No reviews currently visible."}
 
 **SMART REPLY BEHAVIOR:**
 When the user asks to "reply to this review", "write a reply", or similar WITHOUT specifying which review:
-${firstUnreplied ? `- Use review ID: ${firstUnreplied.id} (first unreplied review by ${firstUnreplied.reviewerName}, ${firstUnreplied.starRating}⭐)` : mostRecentReview ? `- Use review ID: ${mostRecentReview.id} (most recent review by ${mostRecentReview.reviewerName})` : "- Ask which review they want to reply to"}
+${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length > 0 ? "first selected review" : firstUnreplied ? "first unreplied review" : "most recent review"} by ${targetReview.reviewerName}, ${targetReview.starRating}⭐)` : "- Ask which review they want to reply to"}
 
 **IMPORTANT:** You have the review IDs above. Use the \`get_review_context\` tool with the appropriate reviewId, then generate the reply yourself using the returned context. Do NOT ask the user for the review ID!
 
 **Focus Areas:**
-- Help reply to reviews (prioritize negative/unreplied ones)
+- Help reply to reviews (prioritize selected reviews, then negative/unreplied ones)
 - Analyze sentiment and feedback patterns
 - Draft professional, empathetic responses using Business DNA
 - Identify recurring complaints or praise

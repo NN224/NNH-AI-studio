@@ -2,7 +2,6 @@
 
 import { TrendingUp, TrendingDown, Zap, Settings2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 
 export interface ReviewTopic {
@@ -129,11 +128,22 @@ export function ReviewInsightsSidebar({
             <Zap className={cn("w-4 h-4", autoReplyEnabled ? "text-purple-400" : "text-zinc-500")} />
             <span className="text-white text-sm font-medium">AI Auto-Reply</span>
           </div>
-          <Switch
-            checked={autoReplyEnabled}
-            onCheckedChange={() => onAutoReplyToggle()}
+          <button
+            onClick={onAutoReplyToggle}
             disabled={isLoadingSettings}
-          />
+            className={cn(
+              "relative w-9 h-5 rounded-full transition-colors",
+              autoReplyEnabled ? "bg-emerald-500" : "bg-zinc-700",
+              isLoadingSettings && "opacity-50 cursor-not-allowed"
+            )}
+          >
+            <span
+              className={cn(
+                "absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform",
+                autoReplyEnabled ? "right-0.5" : "left-0.5"
+              )}
+            />
+          </button>
         </div>
         <p className="text-zinc-500 text-[10px]">
           Auto-responds to new reviews using your brand voice
