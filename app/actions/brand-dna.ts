@@ -5,6 +5,7 @@ import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { businessDna } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
+import { recordDnaVersion, type DnaChanges } from "./dna-versions";
 
 // ============================================================================
 // Zod Schemas
@@ -187,11 +188,14 @@ export const updateBrandDnaAction = createSafeAction(
 /**
  * Upsert Brand DNA - Create or Update in a single action
  * This is the recommended action for the editor component
+ *
+ * IMPORTANT: When updating, this action records version history
+ * to allow rollback to previous configurations.
  */
 export const saveBrandDnaAction = createSafeAction(
   createBrandDnaSchema,
   async (input, ctx) => {
-    const { db, helpers } = ctx;
+    const { db, helpers, user } = ctx;
 
     // Verify location ownership
     const isOwner = await helpers.verifyLocationOwnership(input.locationId);
@@ -199,16 +203,42 @@ export const saveBrandDnaAction = createSafeAction(
       throw new Error("Location not found or you don't have permission to access it");
     }
 
-    // Check if DNA already exists
+    // Check if DNA already exists - fetch full data for version snapshot
     const [existingDna] = await db
-      .select({ id: businessDna.id })
+      .select()
       .from(businessDna)
       .where(eq(businessDna.locationId, input.locationId))
       .limit(1);
 
     let dna;
+    let versionNumber: number | undefined;
 
     if (existingDna) {
+      // Snapshot current state before updating (for version history)
+      const currentSnapshot: DnaChanges = {
+        voiceTone: existingDna.voiceTone ?? undefined,
+        languageStyle: existingDna.languageStyle ?? undefined,
+        useEmojis: existingDna.useEmojis ?? undefined,
+        signature: existingDna.signature,
+        businessType: existingDna.businessType ?? undefined,
+        keyServices: existingDna.keyServices ?? undefined,
+        contactPhone: existingDna.contactPhone,
+        contactEmail: existingDna.contactEmail,
+        refundPolicy: existingDna.refundPolicy,
+        bookingPolicy: existingDna.bookingPolicy,
+        neverMention: existingDna.neverMention ?? undefined,
+        allowDiscountOffers: existingDna.allowDiscountOffers ?? undefined,
+        knowledgeBase: existingDna.knowledgeBase,
+      };
+
+      // Record version history
+      versionNumber = await recordDnaVersion(
+        db,
+        existingDna.id,
+        user.id,
+        currentSnapshot
+      );
+
       // Update existing
       [dna] = await db
         .update(businessDna)
@@ -231,7 +261,7 @@ export const saveBrandDnaAction = createSafeAction(
         .where(eq(businessDna.locationId, input.locationId))
         .returning();
     } else {
-      // Create new
+      // Create new (no version history needed for first creation)
       [dna] = await db
         .insert(businessDna)
         .values({
@@ -253,6 +283,6 @@ export const saveBrandDnaAction = createSafeAction(
         .returning();
     }
 
-    return { dna, isNew: !existingDna };
+    return { dna, isNew: !existingDna, versionNumber };
   }
 );
