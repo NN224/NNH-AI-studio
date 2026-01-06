@@ -41,6 +41,8 @@ export interface BuildPromptOptions {
   locationContext?: LocationContext;
   includeToolsGuide?: boolean;
   learnedPatternsContext?: string;
+  /** Memory context string (preferences, patterns, insights) */
+  memoryContext?: string;
 }
 
 /**
@@ -61,6 +63,7 @@ export function buildSystemPrompt(options: BuildPromptOptions): string {
     locationContext,
     includeToolsGuide = true,
     learnedPatternsContext,
+    memoryContext,
   } = options;
 
   const sections: string[] = [];
@@ -101,7 +104,12 @@ export function buildSystemPrompt(options: BuildPromptOptions): string {
     }
   }
 
-  // 5. Learned Patterns (self-learning injection)
+  // 5. Memory Context (AI memory about this business)
+  if (memoryContext) {
+    sections.push(memoryContext);
+  }
+
+  // 6. Learned Patterns (self-learning injection - legacy, being replaced by memory)
   if (learnedPatternsContext) {
     sections.push(learnedPatternsContext);
   }

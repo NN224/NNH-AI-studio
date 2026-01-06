@@ -11,6 +11,8 @@ import { GRACEFUL_FALLBACK_RESPONSES, generateEmbedding } from "@/lib/ai/adapter
 // NEW: Modular prompts system
 import { buildSystemPrompt, type LocationContext } from "@/lib/ai/prompts/index";
 import type { AgentMode } from "@/lib/ai/prompts/index";
+// NEW: Memory context builder for AI personalization
+import { buildMemoryContextSection } from "@/lib/ai/prompts/context-builder";
 // NEW: Semantic Router for intent-based agent routing
 import {
   smartRoute,
@@ -695,6 +697,22 @@ Only ask for clarification if you truly cannot determine what the user needs.`;
     };
 
     // ========================================
+    // MEMORY CONTEXT: Load AI memories for personalization
+    // ========================================
+    let memoryContext: string | undefined;
+    if (locationId) {
+      try {
+        memoryContext = await buildMemoryContextSection(locationId, {
+          userMessage: firstMessageContent,
+          maxPerSection: 5,
+          language: "en", // TODO: Detect from user preferences or DNA
+        });
+      } catch {
+        // Silent fail - memory is not critical
+      }
+    }
+
+    // ========================================
     // SELF-LEARNING: Fetch and inject learned patterns
     // ========================================
     let learnedPatternsContext: string | undefined;
@@ -703,17 +721,24 @@ Only ask for clarification if you truly cannot determine what the user needs.`;
         const learnedPats = await fetchLearnedPatterns(locationId, firstMessageContent, 3);
         if (learnedPats.length > 0) {
           learnedPatternsContext = buildLearnedPatternsContext(learnedPats);
-          // Rebuild prompt with learned patterns + agent context + clarification + page context
-          systemPrompt = buildSystemPrompt({
-            mode: "owner-assistant" as AgentMode,
-            locationContext: locationContext || undefined,
-            includeToolsGuide: true,
-            learnedPatternsContext,
-          }) + agentContextPrompt + clarificationPrefix + pageContextPrompt;
         }
       } catch {
         // Silent fail - learned patterns are not critical
       }
+    }
+
+    // ========================================
+    // BUILD FINAL SYSTEM PROMPT with all context
+    // ========================================
+    // Rebuild prompt with memory + learned patterns + agent context + clarification + page context
+    if (memoryContext || learnedPatternsContext) {
+      systemPrompt = buildSystemPrompt({
+        mode: "owner-assistant" as AgentMode,
+        locationContext: locationContext || undefined,
+        includeToolsGuide: true,
+        learnedPatternsContext,
+        memoryContext,
+      }) + agentContextPrompt + clarificationPrefix + pageContextPrompt;
     }
 
     // Inject tab-specific context if activeTab is provided

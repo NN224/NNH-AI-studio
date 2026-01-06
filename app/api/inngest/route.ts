@@ -13,6 +13,14 @@ import {
   handleScheduledPost,
   deletePost,
   syncPosts,
+  processMemoryLearning,
+  analyzeReviewJob,
+  batchAnalyzeReviews,
+  // Phase 3: Autonomous Agent
+  autonomousAgentScheduler,
+  autonomousLocationCheck,
+  autonomousActionExecutor,
+  triggerAutonomousCheck,
 } from "@/lib/inngest/functions";
 
 /**
@@ -83,5 +91,13 @@ export const { GET, POST, PUT } = serve({
     handleScheduledPost, // Post: Handle scheduled posts
     deletePost, // Post: Delete from Google
     syncPosts, // Post: Sync posts from Google
+    processMemoryLearning, // Memory: Learn from user feedback
+    analyzeReviewJob, // Review: Analyze sentiment & patterns
+    batchAnalyzeReviews, // Review: Batch analysis
+    // Phase 3: Autonomous Agent
+    autonomousAgentScheduler, // Autonomous: Scheduler (15 min cron)
+    autonomousLocationCheck, // Autonomous: Per-location check
+    autonomousActionExecutor, // Autonomous: Execute approved actions
+    triggerAutonomousCheck, // Autonomous: Manual trigger
   ],
 });

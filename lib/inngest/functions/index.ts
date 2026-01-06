@@ -9,3 +9,12 @@ export { syncLocationKb } from "./sync-location-kb";
 export { processReviewsAI } from "./ai-processor";
 export { publishPost, handleScheduledPost, deletePost } from "./post-publisher";
 export { syncPosts } from "./sync-posts";
+export { processMemoryLearning } from "./memory-processor";
+export { analyzeReviewJob, batchAnalyzeReviews } from "./review-analyzer";
+// Phase 3: Autonomous Agent
+export {
+  autonomousAgentScheduler,
+  autonomousLocationCheck,
+  autonomousActionExecutor,
+  triggerAutonomousCheck,
+} from "./autonomous-agent";

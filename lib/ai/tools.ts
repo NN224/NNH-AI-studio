@@ -5,6 +5,35 @@ import { db } from "@/lib/db";
 import { reviews, locations, knowledgeBase, businessDna } from "@/lib/db/schema";
 import { eq, desc, sql, and, isNotNull, gte } from "drizzle-orm";
 import { generateEmbedding, generateAIResponse } from "./adapter";
+import {
+  recordMemory,
+  getMemory,
+  getAllMemories,
+  getRelevantMemories,
+  setPreference,
+  getPreference,
+  PREFERENCE_KEYS,
+  type MemoryType,
+  type MemoryValue,
+} from "./memory";
+// Phase 2: Smart Review Analysis
+import {
+  analyzeReview,
+  analyzeAndSaveReview,
+  type ReviewAnalysisResult,
+} from "./review-analysis";
+import {
+  getTopUnaddressedComplaints,
+  getPatternSummary,
+  markPatternAddressed,
+} from "./review-analysis/pattern-detector";
+import {
+  generateStrategyResponse,
+  generateMultipleResponses,
+  selectBestStrategy,
+  type ResponseStrategy,
+} from "./review-analysis/response-strategies";
+import { internalTickets, reviewPatterns, type NewInternalTicket } from "@/lib/db/schema";
 
 // ==================== ZOD SCHEMAS ====================
 
@@ -1441,6 +1470,900 @@ Use this to announce updates, promotions, or events.`,
         message: "Post ready for approval. Click 'Approve' to publish."
       };
     }
+  }),
+
+  // ===========================================
+  // MEMORY TOOLS - Phase 1: Business Memory
+  // ===========================================
+
+  /**
+   * Tool 14: Remember Preference
+   * Store user preferences for future interactions
+   */
+  remember_preference: tool({
+    description: `Store a user preference to remember for future interactions.
+Use this when the user explicitly tells you their preference (e.g., "always use formal tone", "don't include emojis").
+This helps personalize responses for this business.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid().describe("The location this preference applies to"),
+      preferenceKey: z.enum([
+        "response_style",
+        "preferred_language",
+        "emoji_preference",
+        "response_length",
+        "signature_style",
+        "custom"
+      ]).describe("Type of preference"),
+      preferenceValue: z.string().describe("The preference value (e.g., 'formal', 'ar', 'never', 'short')"),
+      customKey: z.string().optional().describe("Custom key name if preferenceKey is 'custom'")
+    }),
+    execute: async (input) => {
+      const { locationId, preferenceKey, preferenceValue, customKey } = input;
+
+      try {
+        const key = preferenceKey === "custom" && customKey
+          ? customKey
+          : preferenceKey;
+
+        const memory = await setPreference(
+          locationId,
+          key,
+          { value: preferenceValue },
+          "explicit"
+        );
+
+        return {
+          success: true,
+          message: `Preference saved: ${key} = ${preferenceValue}`,
+          memoryId: memory.id,
+          locationId
+        };
+      } catch (error) {
+        console.error("[remember_preference] Error:", error);
+        return {
+          success: false,
+          message: `Failed to save preference: ${error instanceof Error ? error.message : "Unknown error"}`
+        };
+      }
+    }
+  }),
+
+  /**
+   * Tool 15: Recall Context
+   * Retrieve relevant memories and preferences for the current conversation
+   */
+  recall_context: tool({
+    description: `Recall relevant memories, preferences, and patterns for this business.
+Use this at the start of complex tasks to get context about user preferences.
+Returns stored preferences, successful patterns, and relevant past interactions.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid().describe("The location to recall context for"),
+      query: z.string().optional().describe("Optional query to find semantically relevant memories"),
+      includePatterns: z.boolean().default(false).optional().describe("Include observed patterns")
+    }),
+    execute: async (input) => {
+      const { locationId, query, includePatterns } = input;
+
+      try {
+        // Get all preferences
+        const memories = await getAllMemories(locationId);
+
+        const preferences = memories
+          .filter(m => m.memoryType === "preference")
+          .map(m => ({
+            key: m.key,
+            value: m.value,
+            confidence: m.confidence,
+            usageCount: m.usageCount
+          }));
+
+        const patterns = includePatterns
+          ? memories
+              .filter(m => m.memoryType === "pattern")
+              .slice(0, 5)
+              .map(m => ({
+                key: m.key,
+                value: m.value,
+                usageCount: m.usageCount
+              }))
+          : [];
+
+        // Get semantically relevant if query provided
+        let relevant: Array<{ key: string; value: unknown; score: number }> = [];
+        if (query) {
+          const relevantMemories = await getRelevantMemories(locationId, query, {
+            limit: 3,
+            minSimilarity: 0.5
+          });
+          relevant = relevantMemories.map(m => ({
+            key: m.key,
+            value: m.value,
+            score: m.relevanceScore || 0
+          }));
+        }
+
+        return {
+          success: true,
+          locationId,
+          preferences,
+          patterns,
+          relevant,
+          totalMemories: memories.length,
+          message: preferences.length > 0
+            ? `Found ${preferences.length} preferences and ${patterns.length} patterns`
+            : "No stored preferences yet. Preferences will be learned over time."
+        };
+      } catch (error) {
+        console.error("[recall_context] Error:", error);
+        return {
+          success: false,
+          message: `Failed to recall context: ${error instanceof Error ? error.message : "Unknown error"}`,
+          preferences: [],
+          patterns: [],
+          relevant: []
+        };
+      }
+    }
+  }),
+
+  /**
+   * Tool 16: Get Preference
+   * Get a specific preference value
+   */
+  get_preference: tool({
+    description: `Get a specific stored preference for this business.
+Use this to check if a particular preference has been set before taking action.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid().describe("The location to get preference for"),
+      preferenceKey: z.string().describe("The preference key to look up (e.g., 'response_style', 'emoji_preference')")
+    }),
+    execute: async (input) => {
+      const { locationId, preferenceKey } = input;
+
+      try {
+        const value = await getPreference(locationId, preferenceKey);
+
+        if (value) {
+          return {
+            success: true,
+            found: true,
+            key: preferenceKey,
+            value,
+            message: `Preference found: ${preferenceKey}`
+          };
+        }
+
+        return {
+          success: true,
+          found: false,
+          key: preferenceKey,
+          value: null,
+          message: `No preference set for ${preferenceKey}`
+        };
+      } catch (error) {
+        console.error("[get_preference] Error:", error);
+        return {
+          success: false,
+          found: false,
+          key: preferenceKey,
+          value: null,
+          message: `Failed to get preference: ${error instanceof Error ? error.message : "Unknown error"}`
+        };
+      }
+    }
+  }),
+
+  // ==========================================================================
+  // PHASE 2: Smart Review Analysis Tools
+  // ==========================================================================
+
+  /**
+   * Tool 17: Analyze Review Sentiment
+   * Deep analysis of a review's sentiment, emotions, and issues
+   */
+  analyze_review_sentiment: tool({
+    description: `Perform deep sentiment analysis on a review.
+Returns sentiment score, emotions, issue categories, priority, and suggested response type.
+Use this before generating a reply to understand the review better.`,
+    inputSchema: z.object({
+      reviewId: z.string().uuid().describe("The UUID of the review to analyze"),
+    }),
+    execute: async (input) => {
+      const { reviewId } = input;
+
+      try {
+        const result = await analyzeAndSaveReview(reviewId);
+
+        if (!result) {
+          return {
+            success: false,
+            message: "Review not found",
+            analysis: null,
+          };
+        }
+
+        return {
+          success: true,
+          message: "Review analyzed successfully",
+          analysis: {
+            sentiment: {
+              score: result.sentiment.score,
+              label: result.sentiment.label,
+              emotions: result.sentiment.emotions,
+            },
+            issues: result.issues.map(i => ({
+              category: i.category,
+              severity: i.severity,
+            })),
+            priority: result.priority,
+            suggestedResponseType: result.suggestedResponseType,
+            keyInsights: result.keyInsights,
+          },
+        };
+      } catch (error) {
+        console.error("[analyze_review_sentiment] Error:", error);
+        return {
+          success: false,
+          message: `Analysis failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+          analysis: null,
+        };
+      }
+    },
+  }),
+
+  /**
+   * Tool 18: Get Review Patterns
+   * Get recurring complaints and praises for a location
+   */
+  detect_review_patterns: tool({
+    description: `Get recurring patterns (complaints and praises) detected across reviews.
+Helps identify systemic issues and strengths. Returns unaddressed complaints and top patterns.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid().describe("The location to get patterns for"),
+    }),
+    execute: async (input) => {
+      const { locationId } = input;
+
+      try {
+        const [topComplaints, summary] = await Promise.all([
+          getTopUnaddressedComplaints(locationId, 5),
+          getPatternSummary(locationId),
+        ]);
+
+        return {
+          success: true,
+          summary: {
+            totalPatterns: summary.totalPatterns,
+            unaddressedComplaints: summary.unaddressedComplaints,
+            topComplaintTopics: summary.topComplaints,
+            topPraiseTopics: summary.topPraises,
+          },
+          urgentComplaints: topComplaints.map(c => ({
+            id: c.id,
+            topic: c.topic,
+            occurrences: c.occurrenceCount,
+            severity: c.severity,
+            examples: c.sampleQuotes.slice(0, 2),
+          })),
+          message: `Found ${summary.unaddressedComplaints} unaddressed complaints`,
+        };
+      } catch (error) {
+        console.error("[detect_review_patterns] Error:", error);
+        return {
+          success: false,
+          summary: null,
+          urgentComplaints: [],
+          message: `Failed to detect patterns: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  /**
+   * Tool 19: Generate Multi-Strategy Reply
+   * Generate review replies using multiple response strategies
+   */
+  generate_multi_strategy_reply: tool({
+    description: `Generate multiple response options for a review using different strategies.
+Strategies: professional, personal, compensation, empathetic.
+Use this to offer the user different reply options to choose from.`,
+    inputSchema: z.object({
+      reviewId: z.string().uuid().describe("The review to generate replies for"),
+      strategies: z
+        .array(z.enum(["professional", "personal", "compensation", "empathetic"]))
+        .optional()
+        .describe("Strategies to use (defaults to all)"),
+    }),
+    execute: async (input) => {
+      const { reviewId, strategies } = input;
+
+      try {
+        // Fetch the review
+        const [review] = await db
+          .select()
+          .from(reviews)
+          .where(eq(reviews.id, reviewId))
+          .limit(1);
+
+        if (!review) {
+          return {
+            success: false,
+            message: "Review not found",
+            responses: [],
+          };
+        }
+
+        // Get location and business DNA
+        const [location] = await db
+          .select()
+          .from(locations)
+          .where(eq(locations.id, review.locationId))
+          .limit(1);
+
+        const [dna] = await db
+          .select()
+          .from(businessDna)
+          .where(eq(businessDna.locationId, review.locationId))
+          .limit(1);
+
+        // Analyze the review first
+        const analysis = await analyzeReview({
+          comment: review.comment,
+          starRating: review.starRating,
+          isReplied: review.isReplied ?? false,
+        });
+
+        // Build context
+        const context = {
+          reviewerName: review.reviewerName,
+          starRating: review.starRating,
+          reviewText: review.comment || "",
+          sentiment: analysis.sentiment,
+          issues: analysis.issues,
+          businessName: location?.locationName || "Our Business",
+          voiceTone: dna?.voiceTone as "formal" | "casual" | "friendly" | "witty" | "empathetic",
+          signature: dna?.signature || undefined,
+          useEmojis: dna?.useEmojis || false,
+        };
+
+        // Select strategies
+        const strategiesToUse = strategies || ["professional", "personal", "empathetic"];
+
+        // Generate responses
+        const responses = await generateMultipleResponses(
+          context,
+          strategiesToUse as ResponseStrategy[]
+        );
+
+        // Also include the AI-recommended strategy
+        const recommendedStrategy = selectBestStrategy(
+          review.starRating,
+          analysis.sentiment,
+          analysis.issues
+        );
+
+        return {
+          success: true,
+          reviewSummary: {
+            reviewer: review.reviewerName,
+            rating: review.starRating,
+            sentiment: analysis.sentiment.label,
+            priority: analysis.priority,
+          },
+          recommendedStrategy,
+          responses: responses.map(r => ({
+            strategy: r.strategy,
+            response: r.response,
+            keyPoints: r.keyPoints,
+            isRecommended: r.strategy === recommendedStrategy,
+          })),
+          message: `Generated ${responses.length} response options`,
+        };
+      } catch (error) {
+        console.error("[generate_multi_strategy_reply] Error:", error);
+        return {
+          success: false,
+          message: `Failed to generate replies: ${error instanceof Error ? error.message : "Unknown error"}`,
+          responses: [],
+        };
+      }
+    },
+  }),
+
+  /**
+   * Tool 20: Create Internal Ticket
+   * Create an action item from a review issue
+   */
+  create_internal_ticket: tool({
+    description: `Create an internal ticket/action item from a review issue.
+Use this when a review mentions a problem that needs internal follow-up.
+Returns the created ticket for tracking.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid().describe("The location this ticket is for"),
+      reviewId: z.string().uuid().optional().describe("The review that triggered this ticket"),
+      title: z.string().describe("Brief title for the ticket"),
+      description: z.string().optional().describe("Detailed description of the issue"),
+      category: z
+        .enum(["service", "product", "staff", "facility", "pricing", "other"])
+        .optional()
+        .describe("Issue category"),
+      priority: z
+        .enum(["urgent", "high", "medium", "low"])
+        .default("medium")
+        .describe("Priority level"),
+      suggestedAction: z.string().optional().describe("AI-suggested resolution"),
+    }),
+    execute: async (input) => {
+      const { locationId, reviewId, title, description, category, priority, suggestedAction } = input;
+
+      try {
+        const newTicket: NewInternalTicket = {
+          locationId,
+          reviewId: reviewId || null,
+          title,
+          description: description || null,
+          category: category || null,
+          priority,
+          status: "open",
+          suggestedAction: suggestedAction || null,
+        };
+
+        const [ticket] = await db
+          .insert(internalTickets)
+          .values(newTicket)
+          .returning();
+
+        return {
+          success: true,
+          ticket: {
+            id: ticket.id,
+            title: ticket.title,
+            priority: ticket.priority,
+            status: ticket.status,
+            category: ticket.category,
+          },
+          message: `Ticket created: ${title}`,
+        };
+      } catch (error) {
+        console.error("[create_internal_ticket] Error:", error);
+        return {
+          success: false,
+          ticket: null,
+          message: `Failed to create ticket: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  /**
+   * Tool 21: Mark Pattern Addressed
+   * Mark a recurring complaint pattern as resolved
+   */
+  mark_pattern_addressed: tool({
+    description: `Mark a recurring complaint pattern as addressed/resolved.
+Use this after the business has taken action to fix a recurring issue.`,
+    inputSchema: z.object({
+      patternId: z.string().uuid().describe("The pattern ID to mark as addressed"),
+      resolutionNotes: z.string().optional().describe("Notes about how the issue was resolved"),
+    }),
+    execute: async (input) => {
+      const { patternId, resolutionNotes } = input;
+
+      try {
+        await markPatternAddressed(patternId, resolutionNotes);
+
+        return {
+          success: true,
+          message: "Pattern marked as addressed",
+          patternId,
+        };
+      } catch (error) {
+        console.error("[mark_pattern_addressed] Error:", error);
+        return {
+          success: false,
+          message: `Failed to update pattern: ${error instanceof Error ? error.message : "Unknown error"}`,
+          patternId,
+        };
+      }
+    },
+  }),
+
+  // ===========================================
+  // AUTONOMOUS AGENT TOOLS - Phase 3
+  // ===========================================
+
+  /**
+   * Tool 22: Get Pending Agent Actions
+   * Retrieve actions suggested by the autonomous agent that need approval
+   */
+  get_pending_agent_actions: tool({
+    description: `Get actions suggested by the autonomous AI agent that are pending approval.
+Use this to show the user what the agent wants to do and let them approve or reject.
+Returns suggested actions like auto-replies, tickets, and alerts.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid().describe("The location to get pending actions for"),
+    }),
+    execute: async (input) => {
+      const { locationId } = input;
+
+      try {
+        const { getPendingActions } = await import("./autonomous");
+        const pendingActions = await getPendingActions(locationId);
+
+        if (pendingActions.length === 0) {
+          return {
+            success: true,
+            actions: [],
+            message: "No pending actions from the AI agent.",
+          };
+        }
+
+        const formattedActions = pendingActions.map((action) => ({
+          id: action.id,
+          type: action.actionType,
+          reasoning: action.reasoning,
+          confidence: (action.confidenceScore * 100).toFixed(0) + "%",
+          data: action.actionData,
+          createdAt: action.createdAt,
+        }));
+
+        return {
+          success: true,
+          actions: formattedActions,
+          totalPending: pendingActions.length,
+          message: `${pendingActions.length} action${pendingActions.length > 1 ? "s" : ""} pending approval`,
+        };
+      } catch (error) {
+        console.error("[get_pending_agent_actions] Error:", error);
+        return {
+          success: false,
+          actions: [],
+          message: `Failed to get pending actions: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  /**
+   * Tool 23: Approve Agent Action
+   * Approve a suggested action from the autonomous agent
+   */
+  approve_agent_action: tool({
+    description: `Approve an action suggested by the autonomous AI agent.
+Once approved, the action will be executed (e.g., reply posted, ticket created).
+Use this after reviewing and confirming the suggested action is appropriate.`,
+    inputSchema: z.object({
+      actionId: z.string().uuid().describe("The action ID to approve"),
+      modifications: z
+        .record(z.string(), z.unknown())
+        .optional()
+        .describe("Optional modifications to the action data before executing"),
+    }),
+    execute: async (input) => {
+      const { actionId, modifications } = input;
+
+      try {
+        const { approveAction } = await import("./autonomous");
+        const approved = await approveAction(actionId, "user", modifications);
+
+        return {
+          success: true,
+          action: {
+            id: approved.id,
+            type: approved.actionType,
+            status: approved.status,
+          },
+          message: `Action approved. It will be executed shortly.`,
+          requiresApproval: false,
+        };
+      } catch (error) {
+        console.error("[approve_agent_action] Error:", error);
+        return {
+          success: false,
+          message: `Failed to approve action: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  /**
+   * Tool 24: Reject Agent Action
+   * Reject a suggested action from the autonomous agent
+   */
+  reject_agent_action: tool({
+    description: `Reject an action suggested by the autonomous AI agent.
+Use this if the suggested action is not appropriate or wanted.
+The agent will learn from rejections to improve future suggestions.`,
+    inputSchema: z.object({
+      actionId: z.string().uuid().describe("The action ID to reject"),
+      reason: z.string().optional().describe("Reason for rejection (helps the agent learn)"),
+    }),
+    execute: async (input) => {
+      const { actionId, reason } = input;
+
+      try {
+        const { rejectAction } = await import("./autonomous");
+        const rejected = await rejectAction(actionId, "user", reason);
+
+        return {
+          success: true,
+          action: {
+            id: rejected.id,
+            type: rejected.actionType,
+            status: rejected.status,
+          },
+          message: "Action rejected.",
+        };
+      } catch (error) {
+        console.error("[reject_agent_action] Error:", error);
+        return {
+          success: false,
+          message: `Failed to reject action: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  /**
+   * Tool 25: Configure Autonomous Guardrails
+   * Set rules for what the autonomous agent can do automatically
+   */
+  configure_guardrails: tool({
+    description: `Configure guardrails for the autonomous AI agent.
+Set rules for when actions require approval vs auto-execute.
+For example: auto-reply to 5-star reviews, but require approval for negative reviews.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid().describe("The location to configure"),
+      actionType: z
+        .enum(["reply_to_review", "create_post", "update_hours", "create_ticket", "send_alert", "analyze_reviews"])
+        .describe("The action type to configure"),
+      ruleType: z
+        .enum(["auto_execute", "require_approval", "block"])
+        .describe("How to handle this action type"),
+      conditions: z
+        .object({
+          confidenceThreshold: z.number().min(0).max(1).optional().describe("Minimum confidence score (0-1)"),
+          starRating: z.object({
+            min: z.number().min(1).max(5).optional(),
+            max: z.number().min(1).max(5).optional(),
+          }).optional().describe("Star rating range"),
+          maxPerDay: z.number().optional().describe("Maximum actions per day"),
+        })
+        .optional()
+        .describe("Conditions for applying this rule"),
+    }),
+    execute: async (input) => {
+      const { locationId, actionType, ruleType, conditions } = input;
+
+      try {
+        const { agentGuardrails } = await import("@/lib/db/schema");
+        const { db } = await import("@/lib/db");
+        const { eq, and } = await import("drizzle-orm");
+
+        // Convert conditions to match schema format
+        const schemaConditions = conditions ? {
+          starRating: conditions.starRating,
+          confidenceThreshold: conditions.confidenceThreshold,
+          maxPerDay: conditions.maxPerDay,
+        } : {};
+
+        // Check for existing guardrail
+        const existing = await db
+          .select()
+          .from(agentGuardrails)
+          .where(
+            and(
+              eq(agentGuardrails.locationId, locationId),
+              eq(agentGuardrails.actionType, actionType)
+            )
+          )
+          .limit(1);
+
+        if (existing.length > 0) {
+          // Update existing
+          await db
+            .update(agentGuardrails)
+            .set({
+              ruleType,
+              conditions: schemaConditions,
+              updatedAt: new Date(),
+            })
+            .where(eq(agentGuardrails.id, existing[0].id));
+        } else {
+          // Create new
+          await db.insert(agentGuardrails).values({
+            locationId,
+            actionType,
+            ruleType,
+            conditions: schemaConditions,
+            isActive: true,
+          });
+        }
+
+        const ruleDescription =
+          ruleType === "auto_execute"
+            ? "will be executed automatically"
+            : ruleType === "block"
+            ? "will be blocked"
+            : "will require your approval";
+
+        return {
+          success: true,
+          message: `Guardrail configured: ${actionType} ${ruleDescription}`,
+          guardrail: {
+            actionType,
+            ruleType,
+            conditions,
+          },
+        };
+      } catch (error) {
+        console.error("[configure_guardrails] Error:", error);
+        return {
+          success: false,
+          message: `Failed to configure guardrail: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  /**
+   * Tool 26: Get Detected Anomalies
+   * Retrieve anomalies detected by the autonomous agent
+   */
+  get_detected_anomalies: tool({
+    description: `Get anomalies detected by the autonomous AI agent.
+Returns unusual patterns like rating drops, review surges, or negative trends.
+Helps identify issues before they become serious.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid().describe("The location to check for anomalies"),
+      days: z.number().default(7).optional().describe("Number of days to check"),
+    }),
+    execute: async (input) => {
+      const { locationId, days = 7 } = input;
+
+      try {
+        const { anomalyDetections } = await import("@/lib/db/schema");
+        const { db } = await import("@/lib/db");
+        const { eq, gte, desc } = await import("drizzle-orm");
+
+        const cutoff = new Date();
+        cutoff.setDate(cutoff.getDate() - days);
+
+        const anomalies = await db
+          .select()
+          .from(anomalyDetections)
+          .where(
+            eq(anomalyDetections.locationId, locationId)
+          )
+          .orderBy(desc(anomalyDetections.detectedAt))
+          .limit(20);
+
+        const recentAnomalies = anomalies.filter(
+          (a) => a.detectedAt && a.detectedAt >= cutoff
+        );
+
+        if (recentAnomalies.length === 0) {
+          return {
+            success: true,
+            anomalies: [],
+            message: `No anomalies detected in the past ${days} days. Your metrics look healthy!`,
+          };
+        }
+
+        const formatted = recentAnomalies.map((a) => ({
+          type: a.anomalyType,
+          severity: a.severity,
+          description: a.description,
+          detected: a.detectedAt,
+          values: {
+            detected: a.detectedValue,
+            expected: a.expectedValue,
+          },
+        }));
+
+        const highSeverity = recentAnomalies.filter(
+          (a) => a.severity === "critical" || a.severity === "warning"
+        ).length;
+
+        return {
+          success: true,
+          anomalies: formatted,
+          totalDetected: recentAnomalies.length,
+          highSeverityCount: highSeverity,
+          message:
+            highSeverity > 0
+              ? `Detected ${highSeverity} high-priority anomalies that need attention`
+              : `Found ${recentAnomalies.length} anomalies, no critical issues`,
+        };
+      } catch (error) {
+        console.error("[get_detected_anomalies] Error:", error);
+        return {
+          success: false,
+          anomalies: [],
+          message: `Failed to get anomalies: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  /**
+   * Tool 27: Toggle Autonomous Mode
+   * Enable or disable the autonomous AI agent for a location
+   */
+  toggle_autonomous_mode: tool({
+    description: `Enable or disable the autonomous AI agent for a location.
+When enabled, the agent will monitor reviews, detect anomalies, and suggest actions 24/7.
+Returns the current autonomous settings.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid().describe("The location to configure"),
+      enabled: z.boolean().describe("Whether to enable (true) or disable (false) autonomous mode"),
+      settings: z
+        .object({
+          autoReplyPositive: z.boolean().optional().describe("Auto-reply to 4-5 star reviews"),
+          autoReplyNegative: z.boolean().optional().describe("Auto-reply to 1-2 star reviews"),
+          monitorRatings: z.boolean().optional().describe("Monitor rating trends"),
+          createTickets: z.boolean().optional().describe("Auto-create tickets for issues"),
+          notifyOnAnomaly: z.boolean().optional().describe("Send alerts for anomalies"),
+          maxActionsPerDay: z.number().optional().describe("Maximum daily actions"),
+        })
+        .optional()
+        .describe("Optional: Configure autonomous settings"),
+    }),
+    execute: async (input) => {
+      const { locationId, enabled, settings } = input;
+
+      try {
+        const { locations } = await import("@/lib/db/schema");
+        const { db } = await import("@/lib/db");
+        const { eq } = await import("drizzle-orm");
+        const { DEFAULT_AUTONOMOUS_SETTINGS } = await import("./autonomous");
+
+        // Get current location
+        const [location] = await db
+          .select()
+          .from(locations)
+          .where(eq(locations.id, locationId))
+          .limit(1);
+
+        if (!location) {
+          return {
+            success: false,
+            message: "Location not found",
+          };
+        }
+
+        // Merge settings
+        const currentSettings = (location.autonomousSettings as typeof DEFAULT_AUTONOMOUS_SETTINGS) || DEFAULT_AUTONOMOUS_SETTINGS;
+        const newSettings = settings
+          ? { ...currentSettings, ...settings }
+          : currentSettings;
+
+        // Update location
+        await db
+          .update(locations)
+          .set({
+            autonomousEnabled: enabled,
+            autonomousSettings: newSettings,
+            updatedAt: new Date(),
+          })
+          .where(eq(locations.id, locationId));
+
+        return {
+          success: true,
+          enabled,
+          settings: newSettings,
+          message: enabled
+            ? "Autonomous AI agent is now active! It will monitor your business 24/7."
+            : "Autonomous AI agent has been disabled.",
+        };
+      } catch (error) {
+        console.error("[toggle_autonomous_mode] Error:", error);
+        return {
+          success: false,
+          message: `Failed to toggle autonomous mode: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
   }),
 };
 

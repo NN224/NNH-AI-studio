@@ -157,3 +157,59 @@ Business Name: ${locationData.name}
 IMPORTANT: Always use this Location ID for tool calls.
 </location_context>`;
 }
+
+// =============================================================================
+// MEMORY CONTEXT
+// =============================================================================
+
+import { loadMemoryContext, buildMemorySection, type MemoryInjectionOptions } from "../memory/memory-injector";
+
+/**
+ * Build memory context section for the system prompt
+ *
+ * This injects AI memories (preferences, patterns, insights) into the prompt
+ * to enable personalized, context-aware responses.
+ */
+export async function buildMemoryContextSection(
+  locationId: string,
+  options?: MemoryInjectionOptions
+): Promise<string> {
+  const context = await loadMemoryContext(locationId, {
+    includePreferences: true,
+    includePatterns: true,
+    includeInsights: true,
+    includeDecisions: false, // Usually not needed in prompts
+    includeRelevant: !!options?.userMessage,
+    userMessage: options?.userMessage,
+    maxPerSection: options?.maxPerSection ?? 5,
+    language: options?.language ?? "en",
+  });
+
+  return buildMemorySection(context, {
+    language: options?.language ?? "en",
+    includeHeader: true,
+  });
+}
+
+/**
+ * Combined context builder that includes both location and memory context
+ */
+export async function buildFullContext(
+  locationData: LocationContext,
+  memoryOptions?: MemoryInjectionOptions
+): Promise<string> {
+  const sections: string[] = [];
+
+  // Add location context
+  sections.push(buildLocationContext(locationData));
+
+  // Add memory context if location has an ID
+  if (locationData.id) {
+    const memorySection = await buildMemoryContextSection(locationData.id, memoryOptions);
+    if (memorySection) {
+      sections.push(memorySection);
+    }
+  }
+
+  return sections.join("\n\n");
+}
