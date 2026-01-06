@@ -298,6 +298,18 @@ export const syncPosts = inngest.createFunction(
       return { created, updated, skipped, total: googlePosts.length };
     });
 
+    // Step 5: Update location sync status to success
+    await step.run("update-sync-status", async () => {
+      await db
+        .update(locations)
+        .set({
+          lastSyncStatus: "success",
+          lastSyncError: null,
+          updatedAt: new Date(),
+        })
+        .where(eq(locations.id, locationId));
+    });
+
     return {
       success: true,
       locationId,

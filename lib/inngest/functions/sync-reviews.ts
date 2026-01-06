@@ -619,6 +619,8 @@ export const syncReviews = inngest.createFunction(
           totalReviewCount: syncResult.totalCount ?? syncResult.syncedCount,
           lastSyncAt: new Date(),
           isSyncing: false,
+          lastSyncStatus: "success",
+          lastSyncError: null,
         })
         .where(eq(locations.id, locationId));
     });

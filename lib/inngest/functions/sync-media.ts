@@ -184,17 +184,21 @@ export const syncLocationMedia = inngest.createFunction(
       const hasLogoOrCover = mediaData.logoUrl || mediaData.coverUrl;
       const hasMediaItems = mediaData.mediaItems.length > 0;
 
-      // Update logo and cover URLs on the location
-      if (hasLogoOrCover) {
-        await db
-          .update(locations)
-          .set({
+      // Update logo and cover URLs on the location (and always mark sync as success)
+      await db
+        .update(locations)
+        .set({
+          ...(hasLogoOrCover && {
             logoUrl: mediaData.logoUrl,
             coverUrl: mediaData.coverUrl,
-            updatedAt: new Date(),
-          })
-          .where(eq(locations.id, locationId));
+          }),
+          updatedAt: new Date(),
+          lastSyncStatus: "success",
+          lastSyncError: null,
+        })
+        .where(eq(locations.id, locationId));
 
+      if (hasLogoOrCover) {
         logger.info(
           `Updated location ${locationId}: logo=${!!mediaData.logoUrl}, cover=${!!mediaData.coverUrl}`
         );
