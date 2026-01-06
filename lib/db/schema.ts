@@ -442,6 +442,9 @@ export const reviews = pgTable("reviews", {
     locationIdIdx: index("reviews_location_id_idx").on(table.locationId),
     starRatingIdx: index("reviews_star_rating_idx").on(table.starRating),
     isRepliedIdx: index("reviews_is_replied_idx").on(table.isReplied),
+    // Composite index for "Pending Reviews" dashboard widget
+    // Optimizes: SELECT * FROM reviews WHERE location_id = ? AND is_replied = false
+    locationIsRepliedIdx: index("reviews_location_is_replied_idx").on(table.locationId, table.isReplied),
 
     // السياسات
     selectOwn: pgPolicy("reviews_select_own", {
@@ -500,6 +503,9 @@ export const media = pgTable("media", {
     locationIdIdx: index("media_location_id_idx").on(table.locationId),
     categoryIdx: index("media_category_idx").on(table.category),
     createdAtIdx: index("media_created_at_idx").on(table.createdAt),
+    // Composite index for media gallery filtering by category
+    // Optimizes: SELECT * FROM media WHERE location_id = ? AND category = ?
+    locationCategoryIdx: index("media_location_category_idx").on(table.locationId, table.category),
 
     // RLS Policies
     selectOwn: pgPolicy("media_select_own", {
@@ -1071,6 +1077,9 @@ export const posts = pgTable("posts", {
     topicTypeIdx: index("posts_topic_type_idx").on(table.topicType),
     scheduledAtIdx: index("posts_scheduled_at_idx").on(table.scheduledAt),
     createdAtIdx: index("posts_created_at_idx").on(table.createdAt),
+    // Composite index for filtering posts by state (SCHEDULED, LIVE, etc.)
+    // Optimizes: SELECT * FROM posts WHERE location_id = ? AND state = ?
+    locationStateIdx: index("posts_location_state_idx").on(table.locationId, table.state),
 
     // RLS Policies
     selectOwn: pgPolicy("posts_select_own", {

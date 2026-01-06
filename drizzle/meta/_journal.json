@@ -127,6 +127,13 @@
       "when": 1767472911608,
       "tag": "0017_even_mockingbird",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1767657645144,
+      "tag": "0018_add_composite_indexes",
+      "breakpoints": true
     }
   ]
 }
