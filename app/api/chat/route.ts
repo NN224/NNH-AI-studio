@@ -12,7 +12,9 @@ import { GRACEFUL_FALLBACK_RESPONSES, generateEmbedding } from "@/lib/ai/adapter
 import { buildSystemPrompt, type LocationContext } from "@/lib/ai/prompts/index";
 import type { AgentMode } from "@/lib/ai/prompts/index";
 // NEW: Memory context builder for AI personalization
-import { buildMemoryContextSection } from "@/lib/ai/prompts/context-builder";
+import { buildMemoryContextSection, type ProfileScoreContext } from "@/lib/ai/prompts/context-builder";
+// NEW: Profile score calculator for AI awareness
+import { calculateProfileScore } from "@/lib/profile/score-calculator";
 // NEW: Semantic Router for intent-based agent routing
 import {
   smartRoute,
@@ -209,9 +211,25 @@ async function loadChatHistory(
 interface LocationWithRelations {
   locationName: string;
   primaryCategory: string | null;
+  additionalCategories: Array<{ displayName: string; categoryId: string }> | null;
   description: string | null;
   phone: string | null;
   websiteUrl: string | null;
+  address: {
+    addressLines?: string[] | null;
+    locality?: string | null;
+    administrativeArea?: string | null;
+    regionCode?: string | null;
+  } | null;
+  latitude: string | null;
+  longitude: string | null;
+  serviceArea: unknown | null;
+  socialProfiles: Record<string, string | null> | null;
+  metadata: {
+    logoUrl?: string | null;
+    coverUrl?: string | null;
+    mapsUri?: string | null;
+  } | null;
   account?: { profileId: string } | null;
   businessDna?: {
     voiceTone: "formal" | "casual" | "friendly" | "witty" | "empathetic";
@@ -250,6 +268,35 @@ async function fetchLocationContext(
 
   if (!locationData || locationData?.account?.profileId !== userId) return null;
 
+  // Calculate profile score for AI awareness
+  const profileScoreResult = calculateProfileScore({
+    locationName: locationData.locationName,
+    primaryCategory: locationData.primaryCategory,
+    additionalCategories: locationData.additionalCategories,
+    phone: locationData.phone,
+    websiteUrl: locationData.websiteUrl,
+    description: locationData.description,
+    address: locationData.address,
+    latitude: locationData.latitude,
+    longitude: locationData.longitude,
+    serviceArea: locationData.serviceArea,
+    socialProfiles: locationData.socialProfiles as Record<string, string | null> | null,
+    metadata: locationData.metadata,
+  });
+
+  const profileScore: ProfileScoreContext = {
+    percentage: profileScoreResult.percentage,
+    status: profileScoreResult.status,
+    improvements: profileScoreResult.improvements.map((imp) => ({
+      title: imp.title,
+      description: imp.description,
+      points: imp.points,
+      priority: imp.priority,
+      field: imp.field,
+    })),
+    stats: profileScoreResult.stats,
+  };
+
   if (!locationData.businessDna) {
     return {
       id: locationId, // CRITICAL: Include location ID for tool calls
@@ -259,6 +306,7 @@ async function fetchLocationContext(
       phone: locationData.phone || null,
       websiteUrl: locationData.websiteUrl || null,
       dna: null,
+      profileScore,
     };
   }
 
@@ -291,6 +339,7 @@ async function fetchLocationContext(
         category: kb.category || null,
       })) || [],
     },
+    profileScore,
   };
 }
 

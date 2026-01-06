@@ -37,6 +37,27 @@ export interface EnhancedBusinessDNA {
 }
 
 /**
+ * Profile score context for AI awareness
+ */
+export interface ProfileScoreContext {
+  percentage: number;
+  status: "excellent" | "good" | "needs_work" | "poor";
+  improvements: Array<{
+    title: string;
+    description: string;
+    points: number;
+    priority: "high" | "medium" | "low";
+    field: string;
+  }>;
+  stats: {
+    completedFields: number;
+    totalFields: number;
+    socialConnected: number;
+    socialTotal: number;
+  };
+}
+
+/**
  * Location context structure for system prompt injection
  */
 export interface LocationContext {
@@ -47,6 +68,7 @@ export interface LocationContext {
   phone: string | null;
   websiteUrl: string | null;
   dna: EnhancedBusinessDNA | null;
+  profileScore?: ProfileScoreContext | null;
 }
 
 /**
@@ -142,6 +164,39 @@ ${faqText}
 ${dna.knowledgeBase}
 </extended_knowledge>`);
     }
+  }
+
+  // Profile Score & Improvements (for AI awareness)
+  if (locationData.profileScore) {
+    const score = locationData.profileScore;
+    const statusLabels = {
+      excellent: "Excellent ✓",
+      good: "Good",
+      needs_work: "Needs Work ⚠",
+      poor: "Poor ⚠",
+    };
+
+    let profileSection = `
+<profile_health>
+Profile Score: ${score.percentage}% (${statusLabels[score.status]})
+Completed Sections: ${score.stats.completedFields}/${score.stats.totalFields}
+Social Profiles Connected: ${score.stats.socialConnected}/${score.stats.socialTotal}`;
+
+    if (score.improvements.length > 0) {
+      profileSection += `
+
+Priority Improvements (proactively suggest these when relevant):`;
+      score.improvements.slice(0, 5).forEach((imp, i) => {
+        profileSection += `
+${i + 1}. [${imp.priority.toUpperCase()}] ${imp.title} (+${imp.points} points)
+   → ${imp.description}
+   → Field: ${imp.field}`;
+      });
+    }
+
+    profileSection += `
+</profile_health>`;
+    sections.push(profileSection);
   }
 
   return sections.join("\n");

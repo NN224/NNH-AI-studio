@@ -15,15 +15,16 @@
 import { getCorePrompt } from "./core";
 import { getOwnerModePrompt } from "./owner-mode";
 import { getToolsGuidePrompt } from "./tools-guide";
-import { 
-  buildLocationContext, 
+import {
+  buildLocationContext,
   buildMinimalLocationContext,
   type LocationContext,
-  type EnhancedBusinessDNA 
+  type EnhancedBusinessDNA,
+  type ProfileScoreContext,
 } from "./context-builder";
 
 // Re-export types for external use
-export type { LocationContext, EnhancedBusinessDNA };
+export type { LocationContext, EnhancedBusinessDNA, ProfileScoreContext };
 
 /**
  * Agent modes determine which prompt layers to load
