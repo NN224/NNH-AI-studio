@@ -5,6 +5,257 @@ import { db } from "@/lib/db";
 import { googleAccounts } from "@/lib/db/schema";
 import { getOAuth2Client } from "./auth";
 
+// ============================================================================
+// Google API Error Handling
+// ============================================================================
+
+/**
+ * Google API Error Codes
+ */
+export type GoogleApiErrorCode =
+  | "RATE_LIMITED"
+  | "QUOTA_EXCEEDED"
+  | "UNAUTHORIZED"
+  | "FORBIDDEN"
+  | "NOT_FOUND"
+  | "BAD_REQUEST"
+  | "SERVER_ERROR"
+  | "NETWORK_ERROR"
+  | "PARSE_ERROR"
+  | "UNKNOWN";
+
+/**
+ * Structured error class for Google API responses.
+ * Enables Inngest to make intelligent retry decisions based on error type.
+ *
+ * - 429 (Rate Limit): Retryable with backoff
+ * - 401/403 (Auth): Non-retryable, requires user action
+ * - 5xx (Server): Retryable
+ * - 4xx (Client): Non-retryable
+ */
+export class GoogleApiError extends Error {
+  /** HTTP status code from the response */
+  public readonly status: number;
+
+  /** Semantic error code for programmatic handling */
+  public readonly code: GoogleApiErrorCode;
+
+  /** Whether this error should be retried by Inngest */
+  public readonly isRetryable: boolean;
+
+  /** Recommended retry delay in ms (from Retry-After header or calculated) */
+  public readonly retryAfterMs?: number;
+
+  /** Raw response body for debugging */
+  public readonly responseBody?: string;
+
+  constructor(
+    message: string,
+    status: number,
+    options?: {
+      code?: GoogleApiErrorCode;
+      isRetryable?: boolean;
+      retryAfterMs?: number;
+      responseBody?: string;
+    }
+  ) {
+    super(message);
+    this.name = "GoogleApiError";
+    this.status = status;
+    this.code = options?.code ?? GoogleApiError.inferCode(status);
+    this.isRetryable = options?.isRetryable ?? GoogleApiError.inferRetryable(status);
+    this.retryAfterMs = options?.retryAfterMs;
+    this.responseBody = options?.responseBody;
+
+    // Maintain proper prototype chain for instanceof checks
+    Object.setPrototypeOf(this, GoogleApiError.prototype);
+  }
+
+  /**
+   * Infer the semantic error code from HTTP status
+   */
+  private static inferCode(status: number): GoogleApiErrorCode {
+    switch (status) {
+      case 429:
+        return "RATE_LIMITED";
+      case 401:
+        return "UNAUTHORIZED";
+      case 403:
+        return "FORBIDDEN";
+      case 404:
+        return "NOT_FOUND";
+      case 400:
+        return "BAD_REQUEST";
+      default:
+        if (status >= 500) return "SERVER_ERROR";
+        return "UNKNOWN";
+    }
+  }
+
+  /**
+   * Determine if an error should be retried based on HTTP status
+   *
+   * Retryable: 429 (rate limit), 5xx (server errors), network errors
+   * Non-retryable: 401, 403 (auth), 400 (bad request), 404 (not found)
+   */
+  private static inferRetryable(status: number): boolean {
+    // Rate limit - always retry with backoff
+    if (status === 429) return true;
+
+    // Server errors - retry
+    if (status >= 500) return true;
+
+    // Auth errors - don't retry, requires user action
+    if (status === 401 || status === 403) return false;
+
+    // Client errors - don't retry
+    if (status >= 400 && status < 500) return false;
+
+    return false;
+  }
+
+  /**
+   * Create a user-friendly error message
+   */
+  toUserMessage(): string {
+    switch (this.code) {
+      case "RATE_LIMITED":
+        return "Google API rate limit reached. Please wait a moment and try again.";
+      case "QUOTA_EXCEEDED":
+        return "Google API quota exceeded. Please try again later.";
+      case "UNAUTHORIZED":
+        return "Your Google account authorization has expired. Please reconnect your account.";
+      case "FORBIDDEN":
+        return "You don't have permission to access this resource. Check your Google account permissions.";
+      case "NOT_FOUND":
+        return "The requested resource was not found on Google.";
+      case "BAD_REQUEST":
+        return "Invalid request to Google API. Please check your input.";
+      case "SERVER_ERROR":
+        return "Google API is temporarily unavailable. Please try again later.";
+      default:
+        return this.message;
+    }
+  }
+}
+
+/**
+ * Parse error response body from Google API
+ */
+interface GoogleErrorResponse {
+  error?: {
+    code?: number;
+    message?: string;
+    status?: string;
+    details?: Array<{
+      "@type"?: string;
+      reason?: string;
+      domain?: string;
+      metadata?: Record<string, string>;
+    }>;
+  };
+}
+
+/**
+ * Safe wrapper for Google API fetch calls.
+ * Provides consistent error handling, retry signals, and JSON parsing.
+ *
+ * @param url - The API endpoint URL
+ * @param options - Fetch options (method, headers, body)
+ * @returns Parsed JSON response
+ * @throws GoogleApiError with detailed status and retry information
+ */
+export async function safeGoogleFetch<T = unknown>(
+  url: string,
+  options: RequestInit
+): Promise<T> {
+  let response: Response;
+
+  try {
+    response = await fetch(url, options);
+  } catch (networkError) {
+    // Network-level failure (DNS, connection refused, timeout)
+    throw new GoogleApiError(
+      `Network error calling Google API: ${networkError instanceof Error ? networkError.message : "Unknown error"}`,
+      0,
+      {
+        code: "NETWORK_ERROR",
+        isRetryable: true,
+      }
+    );
+  }
+
+  // Successful response - parse JSON
+  if (response.ok) {
+    try {
+      // Handle empty responses (204 No Content, etc.)
+      const text = await response.text();
+      if (!text) return {} as T;
+      return JSON.parse(text) as T;
+    } catch (parseError) {
+      throw new GoogleApiError(
+        `Failed to parse Google API response: ${parseError instanceof Error ? parseError.message : "Unknown error"}`,
+        response.status,
+        {
+          code: "PARSE_ERROR",
+          isRetryable: false,
+        }
+      );
+    }
+  }
+
+  // Error response - extract details
+  let responseBody: string | undefined;
+  let errorMessage = `Google API error: ${response.status} ${response.statusText}`;
+
+  try {
+    responseBody = await response.text();
+    const errorData: GoogleErrorResponse = JSON.parse(responseBody);
+
+    if (errorData.error?.message) {
+      errorMessage = errorData.error.message;
+
+      // Check for quota exceeded in the error details
+      const isQuotaError = errorData.error.details?.some(
+        (d) => d.reason === "RATE_LIMIT_EXCEEDED" || d.reason === "QUOTA_EXCEEDED"
+      );
+      if (isQuotaError) {
+        throw new GoogleApiError(errorMessage, response.status, {
+          code: "QUOTA_EXCEEDED",
+          isRetryable: true,
+          responseBody,
+        });
+      }
+    }
+  } catch (e) {
+    // If it's already a GoogleApiError, rethrow
+    if (e instanceof GoogleApiError) throw e;
+    // Otherwise, responseBody remains as is
+  }
+
+  // Parse Retry-After header if present (for 429 responses)
+  let retryAfterMs: number | undefined;
+  const retryAfter = response.headers.get("Retry-After");
+  if (retryAfter) {
+    const seconds = parseInt(retryAfter, 10);
+    if (!isNaN(seconds)) {
+      retryAfterMs = seconds * 1000;
+    }
+  }
+
+  throw new GoogleApiError(errorMessage, response.status, {
+    retryAfterMs,
+    responseBody,
+  });
+}
+
+/**
+ * Type guard to check if an error is a GoogleApiError
+ */
+export function isGoogleApiError(error: unknown): error is GoogleApiError {
+  return error instanceof GoogleApiError;
+}
+
 // Type definitions for Google Business Profile API responses
 export interface GoogleLocation {
   name?: string | null;
@@ -174,15 +425,39 @@ export function createAccountManagementClient(accessToken: string) {
   });
 }
 
+// ============================================================================
+// My Business API Types (Reviews & Posts)
+// ============================================================================
+
 /**
- * CUSTOM IMPLEMENTATION FOR REVIEWS AND POSTS
- * Mimics the library structure but uses direct fetch calls.
+ * Response from listing reviews for a location
+ */
+export interface ListReviewsResponse {
+  reviews?: GoogleReview[];
+  nextPageToken?: string | null;
+  averageRating?: number | null;
+  totalReviewCount?: number | null;
+}
+
+/**
+ * Response from updating a review reply
+ */
+export interface ReviewReplyResponse {
+  comment?: string | null;
+  updateTime?: string | null;
+}
+
+/**
+ * Call to action for local posts
  */
 export interface LocalPostCallToAction {
   actionType: string;
   url?: string;
 }
 
+/**
+ * Request body for creating a local post
+ */
 export interface LocalPostRequestBody {
   languageCode: string;
   summary: string;
@@ -190,9 +465,41 @@ export interface LocalPostRequestBody {
   callToAction?: LocalPostCallToAction;
 }
 
+/**
+ * Response from creating a local post
+ */
+export interface LocalPostResponse {
+  name?: string | null;
+  languageCode?: string | null;
+  summary?: string | null;
+  callToAction?: LocalPostCallToAction | null;
+  createTime?: string | null;
+  updateTime?: string | null;
+  state?: string | null;
+  searchUrl?: string | null;
+  topicType?: string | null;
+}
+
+/**
+ * Response from listing local posts
+ */
+export interface ListLocalPostsResponse {
+  localPosts?: LocalPostResponse[];
+  nextPageToken?: string | null;
+}
+
+/**
+ * CUSTOM IMPLEMENTATION FOR REVIEWS AND POSTS
+ * Uses safeGoogleFetch for standardized error handling.
+ *
+ * All methods throw GoogleApiError with:
+ * - status: HTTP status code
+ * - code: Semantic error code (RATE_LIMITED, UNAUTHORIZED, etc.)
+ * - isRetryable: Whether Inngest should retry this error
+ */
 export function createMyBusinessClient(accessToken: string) {
   const baseUrl = "https://mybusiness.googleapis.com/v4";
-  const headers = {
+  const headers: HeadersInit = {
     Authorization: `Bearer ${accessToken}`,
     "Content-Type": "application/json",
   };
@@ -201,51 +508,122 @@ export function createMyBusinessClient(accessToken: string) {
     accounts: {
       locations: {
         reviews: {
+          /**
+           * List reviews for a location
+           * @throws GoogleApiError on failure
+           */
           list: async (params: {
             parent: string;
             pageSize?: number;
             pageToken?: string;
-          }) => {
+          }): Promise<{ data: ListReviewsResponse }> => {
             const url = new URL(`${baseUrl}/${params.parent}/reviews`);
-            if (params.pageSize)
+            if (params.pageSize) {
               url.searchParams.append("pageSize", params.pageSize.toString());
-            if (params.pageToken)
+            }
+            if (params.pageToken) {
               url.searchParams.append("pageToken", params.pageToken);
+            }
 
-            const response = await fetch(url.toString(), {
-              method: "GET",
-              headers,
-            });
-            if (!response.ok) throw new Error(await response.text());
-            return { data: await response.json() };
+            const data = await safeGoogleFetch<ListReviewsResponse>(
+              url.toString(),
+              { method: "GET", headers }
+            );
+            return { data };
           },
+
+          /**
+           * Update (create/replace) a reply to a review
+           * @throws GoogleApiError on failure
+           */
           updateReply: async (params: {
             name: string;
             requestBody: { comment: string };
-          }) => {
+          }): Promise<{ data: ReviewReplyResponse }> => {
             const url = `${baseUrl}/${params.name}/reply`;
-            const response = await fetch(url, {
+
+            const data = await safeGoogleFetch<ReviewReplyResponse>(url, {
               method: "PUT",
               headers,
               body: JSON.stringify(params.requestBody),
             });
-            if (!response.ok) throw new Error(await response.text());
-            return { data: await response.json() };
+            return { data };
+          },
+
+          /**
+           * Delete a reply from a review
+           * @throws GoogleApiError on failure
+           */
+          deleteReply: async (params: {
+            name: string;
+          }): Promise<{ data: Record<string, never> }> => {
+            const url = `${baseUrl}/${params.name}/reply`;
+
+            const data = await safeGoogleFetch<Record<string, never>>(url, {
+              method: "DELETE",
+              headers,
+            });
+            return { data };
           },
         },
+
         localPosts: {
+          /**
+           * Create a new local post for a location
+           * @throws GoogleApiError on failure
+           */
           create: async (params: {
             parent: string;
             requestBody: LocalPostRequestBody;
-          }) => {
+          }): Promise<{ data: LocalPostResponse }> => {
             const url = `${baseUrl}/${params.parent}/localPosts`;
-            const response = await fetch(url, {
+
+            const data = await safeGoogleFetch<LocalPostResponse>(url, {
               method: "POST",
               headers,
               body: JSON.stringify(params.requestBody),
             });
-            if (!response.ok) throw new Error(await response.text());
-            return { data: await response.json() };
+            return { data };
+          },
+
+          /**
+           * List local posts for a location
+           * @throws GoogleApiError on failure
+           */
+          list: async (params: {
+            parent: string;
+            pageSize?: number;
+            pageToken?: string;
+          }): Promise<{ data: ListLocalPostsResponse }> => {
+            const url = new URL(`${baseUrl}/${params.parent}/localPosts`);
+            if (params.pageSize) {
+              url.searchParams.append("pageSize", params.pageSize.toString());
+            }
+            if (params.pageToken) {
+              url.searchParams.append("pageToken", params.pageToken);
+            }
+
+            const data = await safeGoogleFetch<ListLocalPostsResponse>(
+              url.toString(),
+              { method: "GET", headers }
+            );
+            return { data };
+          },
+
+          /**
+           * Delete a local post
+           * @throws GoogleApiError on failure
+           */
+          delete: async (params: {
+            name: string;
+          }): Promise<{ data: Record<string, never> }> => {
+            const url = `${baseUrl}/${params.name}`;
+
+            const data = await safeGoogleFetch<Record<string, never>>(url, {
+              method: "DELETE",
+              headers,
+            });
+            return { data };
           },
         },
       },
@@ -298,28 +676,47 @@ export function formatAddress(
 
 /**
  * Check if an error is a rate limit error
+ * Works with both GoogleApiError and legacy error formats
  */
 export function isRateLimitError(error: unknown): boolean {
+  // Check GoogleApiError first
+  if (isGoogleApiError(error)) {
+    return error.code === "RATE_LIMITED" || error.code === "QUOTA_EXCEEDED";
+  }
+
+  // Legacy: check for numeric code property
   if (error && typeof error === "object" && "code" in error) {
     return (error as { code: number }).code === 429;
   }
+
+  // Legacy: check error message
   if (error instanceof Error) {
     return (
       error.message.toLowerCase().includes("rate limit") ||
       error.message.toLowerCase().includes("quota")
     );
   }
+
   return false;
 }
 
 /**
  * Check if an error is an authentication error
+ * Works with both GoogleApiError and legacy error formats
  */
 export function isAuthError(error: unknown): boolean {
+  // Check GoogleApiError first
+  if (isGoogleApiError(error)) {
+    return error.code === "UNAUTHORIZED" || error.code === "FORBIDDEN";
+  }
+
+  // Legacy: check for numeric code property
   if (error && typeof error === "object" && "code" in error) {
     const code = (error as { code: number }).code;
     return code === 401 || code === 403;
   }
+
+  // Legacy: check error message
   if (error instanceof Error) {
     const msg = error.message.toLowerCase();
     return (
@@ -329,6 +726,7 @@ export function isAuthError(error: unknown): boolean {
       msg.includes("forbidden")
     );
   }
+
   return false;
 }
 
@@ -440,27 +838,35 @@ export interface MediaItem {
 }
 
 /**
+ * Response from listing media for a location
+ */
+interface ListMediaResponse {
+  mediaItems?: MediaItem[];
+}
+
+/**
  * Fetch media (photos) for a location
  * Uses: GET https://mybusiness.googleapis.com/v4/{parent}/media
+ *
+ * Note: This function handles errors gracefully and returns empty results
+ * rather than throwing, since media is often optional.
+ * For strict error handling, use the raw safeGoogleFetch.
  */
 export async function fetchLocationMedia(
   locationResourceName: string,
   accessToken: string
 ): Promise<{ logoUrl: string | null; coverUrl: string | null; mediaItems: MediaItem[] }> {
+  // Ensure we have the full resource name
+  if (!locationResourceName.startsWith("accounts/")) {
+    console.error(`❌ [API Client] Invalid resource name format: ${locationResourceName}`);
+    console.error(`   Expected: "accounts/{accountId}/locations/{locationId}"`);
+    return { logoUrl: null, coverUrl: null, mediaItems: [] };
+  }
+
+  const mediaUrl = `https://mybusiness.googleapis.com/v4/${locationResourceName}/media`;
+
   try {
-    // Ensure we have the full resource name
-    // If it doesn't start with "accounts/", it's incomplete
-    if (!locationResourceName.startsWith("accounts/")) {
-      console.error(`❌ [API Client] Invalid resource name format: ${locationResourceName}`);
-      console.error(`   Expected: "accounts/{accountId}/locations/{locationId}"`);
-      console.error(`   Received: "${locationResourceName}"`);
-      return { logoUrl: null, coverUrl: null, mediaItems: [] };
-    }
-
-    // Build the media endpoint URL
-    const mediaUrl = `https://mybusiness.googleapis.com/v4/${locationResourceName}/media`;
-
-    const response = await fetch(mediaUrl, {
+    const data = await safeGoogleFetch<ListMediaResponse>(mediaUrl, {
       method: "GET",
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -468,28 +874,6 @@ export async function fetchLocationMedia(
       },
     });
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.warn(`⚠️ [API Client] Media fetch failed (${response.status}):`, {
-        status: response.status,
-        statusText: response.statusText,
-        error: errorText.substring(0, 300),
-        url: mediaUrl,
-      });
-
-      // Common error cases
-      if (response.status === 404) {
-        console.warn(`   → Location not found or media API not available for this location`);
-      } else if (response.status === 403) {
-        console.warn(`   → Permission denied. Check API scopes and account access`);
-      } else if (response.status === 401) {
-        console.warn(`   → Unauthorized. Token may be expired`);
-      }
-
-      return { logoUrl: null, coverUrl: null, mediaItems: [] };
-    }
-
-    const data = await response.json();
     const mediaItems: MediaItem[] = data.mediaItems || [];
 
     // Extract logo and cover URLs
@@ -542,12 +926,39 @@ export async function fetchLocationMedia(
 
     return { logoUrl, coverUrl, mediaItems };
   } catch (error) {
-    console.error(`❌ [API Client] Media fetch error:`, {
-      error: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? error.stack : undefined,
-    });
+    // Log with context but return empty results
+    if (isGoogleApiError(error)) {
+      console.warn(`⚠️ [API Client] Media fetch failed (${error.status} ${error.code}):`, {
+        message: error.message,
+        isRetryable: error.isRetryable,
+        url: mediaUrl,
+      });
+
+      // Provide helpful context for common errors
+      if (error.code === "NOT_FOUND") {
+        console.warn(`   → Location not found or media API not available`);
+      } else if (error.code === "FORBIDDEN") {
+        console.warn(`   → Permission denied. Check API scopes and account access`);
+      } else if (error.code === "UNAUTHORIZED") {
+        console.warn(`   → Token may be expired`);
+      }
+    } else {
+      console.error(`❌ [API Client] Media fetch error:`, {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+
     return { logoUrl: null, coverUrl: null, mediaItems: [] };
   }
+}
+
+/**
+ * Response from uploading media
+ */
+interface UploadMediaResponse {
+  name?: string | null;
+  googleUrl?: string | null;
+  thumbnailUrl?: string | null;
 }
 
 /**
@@ -559,18 +970,18 @@ export async function uploadLocationMedia(
   category: "COVER" | "PROFILE" | "LOGO" | "EXTERIOR" | "INTERIOR" | "PRODUCT" | "ADDITIONAL",
   base64Data: string,
   accessToken: string
-): Promise<{ success: boolean; url?: string; error?: string }> {
+): Promise<{ success: boolean; url?: string; error?: string; isRetryable?: boolean }> {
+  // Ensure we have the full resource name
+  if (!locationResourceName.startsWith("accounts/")) {
+    const error = `Invalid resource name format: ${locationResourceName}. Expected: "accounts/{accountId}/locations/{locationId}"`;
+    console.error(`❌ [API Client] ${error}`);
+    return { success: false, error, isRetryable: false };
+  }
+
+  const mediaUrl = `https://mybusiness.googleapis.com/v4/${locationResourceName}/media`;
+
   try {
-    // Ensure we have the full resource name
-    if (!locationResourceName.startsWith("accounts/")) {
-      const error = `Invalid resource name format: ${locationResourceName}. Expected: "accounts/{accountId}/locations/{locationId}"`;
-      console.error(`❌ [API Client] ${error}`);
-      return { success: false, error };
-    }
-
-    const mediaUrl = `https://mybusiness.googleapis.com/v4/${locationResourceName}/media`;
-
-    const response = await fetch(mediaUrl, {
+    const data = await safeGoogleFetch<UploadMediaResponse>(mediaUrl, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -585,19 +996,6 @@ export async function uploadLocationMedia(
       }),
     });
 
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({ error: { message: response.statusText } }));
-      const errorMessage = errorData.error?.message || `Upload failed with status ${response.status}`;
-
-      console.error(`❌ [API Client] Upload failed (${response.status}):`, {
-        status: response.status,
-        error: errorMessage,
-      });
-
-      return { success: false, error: errorMessage };
-    }
-
-    const data = await response.json();
     const uploadedUrl = data.googleUrl || data.thumbnailUrl;
 
     // Fix the URL with proper size parameters
@@ -612,15 +1010,27 @@ export async function uploadLocationMedia(
       }
     }
 
-    return { success: true, url: finalUrl };
+    return { success: true, url: finalUrl ?? undefined };
   } catch (error) {
+    if (isGoogleApiError(error)) {
+      console.error(`❌ [API Client] Upload failed (${error.status} ${error.code}):`, {
+        message: error.message,
+        isRetryable: error.isRetryable,
+      });
+      return {
+        success: false,
+        error: error.toUserMessage(),
+        isRetryable: error.isRetryable,
+      };
+    }
+
     console.error(`❌ [API Client] Upload error:`, {
       error: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? error.stack : undefined,
     });
     return {
       success: false,
       error: error instanceof Error ? error.message : "Upload failed",
+      isRetryable: false,
     };
   }
 }
@@ -645,19 +1055,20 @@ export async function uploadImageToGoogle(
   accessToken: string,
   publicImageUrl: string,
   category: "PROFILE" | "COVER" | "LOGO" | "ADDITIONAL" = "ADDITIONAL"
-): Promise<{ success: boolean; googleUrl?: string; error?: string }> {
+): Promise<{ success: boolean; googleUrl?: string; error?: string; isRetryable?: boolean }> {
+  // Validate resource name format
+  if (!locationResourceName.startsWith("accounts/")) {
+    return {
+      success: false,
+      error: `Invalid resource name format: ${locationResourceName}`,
+      isRetryable: false,
+    };
+  }
+
+  const mediaUrl = `https://mybusiness.googleapis.com/v4/${locationResourceName}/media`;
+
   try {
-    // Validate resource name format
-    if (!locationResourceName.startsWith("accounts/")) {
-      return {
-        success: false,
-        error: `Invalid resource name format: ${locationResourceName}`,
-      };
-    }
-
-    const mediaUrl = `https://mybusiness.googleapis.com/v4/${locationResourceName}/media`;
-
-    const response = await fetch(mediaUrl, {
+    const data = await safeGoogleFetch<UploadMediaResponse>(mediaUrl, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -672,19 +1083,6 @@ export async function uploadImageToGoogle(
       }),
     });
 
-    if (!response.ok) {
-      const errorData = await response
-        .json()
-        .catch(() => ({ error: { message: response.statusText } }));
-      const errorMessage =
-        errorData.error?.message || `Upload failed with status ${response.status}`;
-
-      console.error(`[uploadImageToGoogle] Failed (${response.status}):`, errorMessage);
-
-      return { success: false, error: errorMessage };
-    }
-
-    const data = await response.json();
     let googleUrl = data.googleUrl || data.thumbnailUrl;
 
     // Apply size parameters based on category
@@ -696,12 +1094,25 @@ export async function uploadImageToGoogle(
       }
     }
 
-    return { success: true, googleUrl };
+    return { success: true, googleUrl: googleUrl ?? undefined };
   } catch (error) {
+    if (isGoogleApiError(error)) {
+      console.error(`[uploadImageToGoogle] Failed (${error.status} ${error.code}):`, {
+        message: error.message,
+        isRetryable: error.isRetryable,
+      });
+      return {
+        success: false,
+        error: error.toUserMessage(),
+        isRetryable: error.isRetryable,
+      };
+    }
+
     console.error("[uploadImageToGoogle] Error:", error);
     return {
       success: false,
       error: error instanceof Error ? error.message : "Upload failed",
+      isRetryable: false,
     };
   }
 }
@@ -739,10 +1150,12 @@ export interface PerformanceMetricsResponse {
 /**
  * Create Business Profile Performance API client
  * For fetching metrics like views, clicks, calls, etc.
+ *
+ * All methods throw GoogleApiError with proper retry information.
  */
 export function createPerformanceClient(accessToken: string) {
   const baseUrl = "https://businessprofileperformance.googleapis.com/v1";
-  const headers = {
+  const headers: HeadersInit = {
     Authorization: `Bearer ${accessToken}`,
     "Content-Type": "application/json",
   };
@@ -751,6 +1164,7 @@ export function createPerformanceClient(accessToken: string) {
     locations: {
       /**
        * Fetch multiple daily metrics for a location
+       * @throws GoogleApiError on failure
        */
       fetchMultiDailyMetricsTimeSeries: async (params: {
         location: string; // e.g., "locations/123456789"
@@ -797,17 +1211,11 @@ export function createPerformanceClient(accessToken: string) {
           params.dailyRange.endDate.day.toString()
         );
 
-        const response = await fetch(url.toString(), {
-          method: "GET",
-          headers,
-        });
-
-        if (!response.ok) {
-          const errorText = await response.text();
-          throw new Error(`Performance API error: ${response.status} - ${errorText}`);
-        }
-
-        return { data: await response.json() };
+        const data = await safeGoogleFetch<PerformanceMetricsResponse>(
+          url.toString(),
+          { method: "GET", headers }
+        );
+        return { data };
       },
     },
   };

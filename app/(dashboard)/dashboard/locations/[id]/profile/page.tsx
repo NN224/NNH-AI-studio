@@ -1,13 +1,10 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { useParams } from "next/navigation";
 import Image from "next/image";
 import {
-  Building2,
-  FileText,
   Image as ImageIcon,
-  Share2,
   CheckCircle2,
   AlertCircle,
   Camera,
@@ -17,25 +14,18 @@ import {
   Twitter,
   Youtube,
   ExternalLink,
-  Pencil,
   Pin as PinIcon,
   Music2,
   MessageCircle,
   MapPin,
-  Navigation,
-  Map,
+  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn, sanitizeUrl } from "@/lib/utils";
 import { updateLocation } from "@/app/actions/locations";
 import { useServerAction } from "@/hooks/use-server-action";
 import { MediaUploader } from "@/components/locations/media-uploader";
-import {
-  SectionHeader,
-  Card,
-  InfoRow,
-  PageSkeleton,
-} from "@/components/locations/shared";
+import { PageSkeleton } from "@/components/locations/shared";
 import {
   ContactEditSheet,
   DescriptionEditSheet,
@@ -47,6 +37,13 @@ import { SyncPromptBanner } from "@/components/locations/sync-prompt-banner";
 import type { SocialProfiles } from "@/components/locations/social-profiles-editor";
 import { ContextProvider } from "@/components/agent/context-provider";
 import type { LocationsContextData } from "@/lib/store/agent-store";
+import {
+  ProfileScoreHero,
+  ProfileImprovements,
+  ProfileAccordion,
+  AccordionSectionHeader,
+} from "@/components/locations/profile-audit";
+import { calculateProfileScore, type ProfileImprovement } from "@/lib/profile/score-calculator";
 
 // ============================================================================
 // Types
@@ -193,13 +190,18 @@ export default function ProfilePage() {
     fetchLocation();
   }, [locationId]);
 
+  // Calculate profile score
+  const profileScore = useMemo(() => {
+    if (!location) return null;
+    return calculateProfileScore(location);
+  }, [location]);
+
   // Handle update - shows sync prompt after successful save
   const handleUpdate = useCallback(
     async (updates: Record<string, unknown>) => {
       const result = await executeUpdate({ locationId, data: updates });
       if (result?.success) {
         setLocation((prev) => (prev ? { ...prev, ...updates } as LocationData : null));
-        // Show sync prompt dialog after successful save
         setSyncPromptOpen(true);
       }
       return result?.success;
@@ -207,14 +209,40 @@ export default function ProfilePage() {
     [executeUpdate, locationId]
   );
 
+  // Handle improvement action
+  const handleImprovementAction = useCallback((improvement: ProfileImprovement) => {
+    switch (improvement.field) {
+      case "description":
+        setDescriptionSheetOpen(true);
+        break;
+      case "socialProfiles":
+        setSocialSheetOpen(true);
+        break;
+      case "logo":
+      case "cover":
+        // Scroll to branding section or open media uploader
+        break;
+      case "primaryCategory":
+      case "additionalCategories":
+      case "phone":
+      case "websiteUrl":
+        setContactSheetOpen(true);
+        break;
+      case "serviceArea":
+      case "address":
+        setServiceAreaSheetOpen(true);
+        break;
+    }
+  }, []);
+
   if (isLoading) return <PageSkeleton />;
-  if (!location) return null;
+  if (!location || !profileScore) return null;
 
   const initials = location.locationName.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   const socialCount = Object.values(location.socialProfiles || {}).filter(Boolean).length;
   const formattedAddress = formatAddress(location.address);
   const serviceAreaDesc = getServiceAreaDescription(location.serviceArea);
-  
+
   const safeWebsiteUrl = sanitizeUrl(location.websiteUrl);
   const safeMapsUri = sanitizeUrl(location.metadata?.mapsUri);
 
@@ -230,6 +258,9 @@ export default function ProfilePage() {
     ],
     selectedLocationId: location.id,
   };
+
+  // Get section by ID
+  const getSection = (id: string) => profileScore.sections.find(s => s.id === id);
 
   return (
     <ContextProvider
@@ -315,7 +346,7 @@ export default function ProfilePage() {
         isSaving={isSavingServiceArea}
       />
 
-      {/* Sync Prompt Banner - Shows after saving changes */}
+      {/* Sync Prompt Banner */}
       <SyncPromptBanner
         show={syncPromptOpen}
         onClose={() => setSyncPromptOpen(false)}
@@ -323,434 +354,512 @@ export default function ProfilePage() {
       />
 
       {/* Page Content */}
-      <div className="p-6 space-y-8 max-w-4xl mx-auto">
+      <div className="p-6 max-w-5xl mx-auto">
         {/* ═══════════════════════════════════════════════════════
-            BASIC INFO SECTION
+            HERO: Profile Audit Summary
         ═══════════════════════════════════════════════════════ */}
-        <section>
-          <SectionHeader
-            icon={Building2}
-            title="Basic Information"
-            description="Business name, category, and contact details"
-            action={{ label: "Edit", onClick: () => setContactSheetOpen(true) }}
-          />
-
-          <Card>
-            <div className="divide-y divide-white/5 -m-4">
-              <InfoRow
-                icon={CheckCircle2}
-                label="Business Name"
-                value={location.locationName}
-                status="complete"
-              />
-              <InfoRow
-                icon={location.primaryCategory ? CheckCircle2 : AlertCircle}
-                label="Category"
-                value={location.primaryCategory || "Not set"}
-                status={location.primaryCategory ? "complete" : "missing"}
-                action={!location.primaryCategory ? { label: "Add", onClick: () => setContactSheetOpen(true) } : undefined}
-              />
-              {location.additionalCategories && location.additionalCategories.length > 0 ? (
-                <InfoRow
-                  icon={CheckCircle2}
-                  label="Additional Categories"
-                  value={
-                    <div className="flex flex-wrap gap-2">
-                      {location.additionalCategories.map((cat, idx) => (
-                        <span
-                          key={idx}
-                          className="px-2 py-1 text-xs bg-white/5 border border-white/10 rounded-md text-zinc-300"
-                        >
-                          {cat.displayName}
-                        </span>
-                      ))}
-                    </div>
-                  }
-                  status="complete"
-                />
-              ) : (
-                <InfoRow
-                  icon={AlertCircle}
-                  label="Additional Categories"
-                  value="Not configured"
-                  status="missing"
-                  action={{ label: "Add", onClick: () => setContactSheetOpen(true) }}
-                />
-              )}
-              <InfoRow
-                icon={location.phone ? CheckCircle2 : AlertCircle}
-                label="Phone"
-                value={location.phone || "Not configured"}
-                status={location.phone ? "complete" : "missing"}
-                action={!location.phone ? { label: "Add", onClick: () => setContactSheetOpen(true) } : undefined}
-              />
-              <InfoRow
-                icon={safeWebsiteUrl ? CheckCircle2 : AlertCircle}
-                label="Website"
-                value={
-                  safeWebsiteUrl ? (
-                    <a
-                      href={safeWebsiteUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-primary hover:underline"
-                    >
-                      {safeWebsiteUrl.replace(/^https?:\/\//, "").split("/")[0]}
-                    </a>
-                  ) : (
-                    "Not configured"
-                  )
-                }
-                status={safeWebsiteUrl ? "complete" : "missing"}
-                action={!safeWebsiteUrl ? { label: "Add", onClick: () => setContactSheetOpen(true) } : undefined}
-              />
-            </div>
-          </Card>
-        </section>
+        <ProfileScoreHero score={profileScore} locationName={location.locationName} />
 
         {/* ═══════════════════════════════════════════════════════
-            LOCATION & SERVICE AREA SECTION
+            SUGGESTED IMPROVEMENTS
         ═══════════════════════════════════════════════════════ */}
-        <section>
-          <SectionHeader
-            icon={MapPin}
-            title="Location & Service Area"
-            description="Your business address and service coverage"
-            action={{ label: "Edit", onClick: () => setServiceAreaSheetOpen(true) }}
-          />
-
-          <Card>
-            <div className="divide-y divide-white/5 -m-4">
-              {/* Address */}
-              <InfoRow
-                icon={formattedAddress ? CheckCircle2 : AlertCircle}
-                label="Address"
-                value={formattedAddress || "No address configured"}
-                status={formattedAddress ? "complete" : "missing"}
-              />
-
-              {/* Region */}
-              {location.address?.regionCode && (
-                <InfoRow
-                  icon={CheckCircle2}
-                  label="Region"
-                  value={
-                    <span className="flex items-center gap-2">
-                      <span className="text-lg">
-                        {location.address.regionCode === "AE" ? "🇦🇪" :
-                         location.address.regionCode === "SA" ? "🇸🇦" :
-                         location.address.regionCode === "US" ? "🇺🇸" :
-                         location.address.regionCode === "GB" ? "🇬🇧" : "🌍"}
-                      </span>
-                      {location.address.regionCode}
-                    </span>
-                  }
-                  status="complete"
-                />
-              )}
-
-              {/* Coordinates */}
-              {location.latitude && location.longitude ? (
-                <InfoRow
-                  icon={Navigation}
-                  label="Coordinates"
-                  value={`${parseFloat(location.latitude).toFixed(6)}, ${parseFloat(location.longitude).toFixed(6)}`}
-                  status="complete"
-                />
-              ) : (
-                <InfoRow
-                  icon={Navigation}
-                  label="Coordinates"
-                  value="Not available"
-                  status="missing"
-                />
-              )}
-
-              {/* Google Maps Link */}
-              {safeMapsUri && (
-                <InfoRow
-                  icon={Map}
-                  label="Google Maps"
-                  value={
-                    <a
-                      href={safeMapsUri}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-primary hover:underline flex items-center gap-1"
-                    >
-                      View on Google Maps
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                  }
-                  status="complete"
-                />
-              )}
-
-              {/* Service Area */}
-              {location.serviceArea ? (
-                <InfoRow
-                  icon={CheckCircle2}
-                  label="Service Area"
-                  value={
-                    <div>
-                      <p className="text-sm text-white">
-                        {location.serviceArea.businessType === "CUSTOMER_LOCATION_ONLY"
-                          ? "Service area business"
-                          : "Hybrid business"}
-                      </p>
-                      {serviceAreaDesc && (
-                        <p className="text-xs text-zinc-500 mt-1">{serviceAreaDesc}</p>
-                      )}
-                    </div>
-                  }
-                  status="complete"
-                />
-              ) : (
-                <InfoRow
-                  icon={AlertCircle}
-                  label="Service Area"
-                  value="Not configured"
-                  status="missing"
-                />
-              )}
-            </div>
-          </Card>
-
-          {/* Map Preview */}
-          {safeMapsUri && (
-            <div className="mt-4">
-              <a
-                href={safeMapsUri}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block relative h-48 rounded-xl overflow-hidden border border-white/10 bg-zinc-900 group"
-              >
-                {/* Placeholder with gradient */}
-                <div className="absolute inset-0 bg-gradient-to-br from-zinc-800 to-zinc-900 flex items-center justify-center">
-                  <div className="text-center">
-                    <MapPin className="h-10 w-10 text-primary mx-auto mb-2" />
-                    <p className="text-sm text-white font-medium">{location.locationName}</p>
-                    <p className="text-xs text-zinc-500 mt-1">{formattedAddress}</p>
-                  </div>
-                </div>
-                {/* Hover overlay */}
-                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                  <span className="flex items-center gap-2 text-white text-sm font-medium">
-                    <ExternalLink className="h-4 w-4" />
-                    Open in Google Maps
-                  </span>
-                </div>
-              </a>
-            </div>
-          )}
-        </section>
+        <ProfileImprovements
+          improvements={profileScore.improvements}
+          onAction={handleImprovementAction}
+        />
 
         {/* ═══════════════════════════════════════════════════════
-            DESCRIPTION SECTION
+            ACCORDION SECTIONS
         ═══════════════════════════════════════════════════════ */}
-        <section>
-          <SectionHeader
-            icon={FileText}
-            title="Business Description"
-            description="Tell customers what makes your business unique"
-            action={{ label: location.description ? "Edit" : "Add", onClick: () => setDescriptionSheetOpen(true) }}
-          />
+        <ProfileAccordion sections={profileScore.sections}>
+          {(sectionId, isOpen, toggle) => {
+            const section = getSection(sectionId);
+            if (!section) return null;
 
-          <Card className={cn(!location.description && "border-amber-500/20 bg-amber-500/5")}>
-            {location.description ? (
-              <p className="text-sm text-zinc-300 leading-relaxed whitespace-pre-wrap">{location.description}</p>
-            ) : (
-              <div className="flex items-center gap-4 py-2">
-                <AlertCircle className="h-5 w-5 text-amber-500 shrink-0" />
-                <div className="flex-1">
-                  <p className="text-sm text-white font-medium">No description added</p>
-                  <p className="text-xs text-zinc-500">
-                    Add a description to improve your local SEO and help customers find you
-                  </p>
-                </div>
-                <button
-                  onClick={() => setDescriptionSheetOpen(true)}
-                  className="text-xs font-medium text-primary bg-primary/10 px-3 py-1.5 rounded-lg hover:bg-primary/20 transition-colors"
-                >
-                  Add Description
-                </button>
-              </div>
-            )}
-          </Card>
-        </section>
-
-        {/* ═══════════════════════════════════════════════════════
-            GALLERY SECTION
-        ═══════════════════════════════════════════════════════ */}
-        <section>
-          <SectionHeader
-            icon={ImageIcon}
-            title="Gallery & Branding"
-            description="Logo and cover photo for your business"
-          />
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Logo Card */}
-            <Card className={cn(!location.metadata?.logoUrl && "border-amber-500/20 bg-amber-500/5")}>
-              <div className="flex items-center gap-4">
-                <div className="w-16 h-16 rounded-xl overflow-hidden border border-white/10 bg-zinc-800 flex items-center justify-center shrink-0">
-                  {location.metadata?.logoUrl ? (
-                    <Image
-                      src={location.metadata.logoUrl}
-                      alt="Logo"
-                      width={64}
-                      height={64}
-                      className="object-cover w-full h-full"
+            return (
+              <div key={sectionId}>
+                {/* Basic Information */}
+                {sectionId === "basic-info" && (
+                  <>
+                    <AccordionSectionHeader
+                      section={section}
+                      isOpen={isOpen}
+                      onToggle={toggle}
+                      subtitle={`Name, category, contact • ${location.primaryCategory ? "5/5" : "4/5"} fields`}
                     />
-                  ) : (
-                    <span className="text-xl font-bold text-primary">{initials}</span>
-                  )}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    {location.metadata?.logoUrl ? (
-                      <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                    ) : (
-                      <AlertCircle className="h-4 w-4 text-amber-500" />
+                    {isOpen && (
+                      <div className="mt-3 bg-card/50 border border-white/10 rounded-xl p-4">
+                        <div className="flex items-center justify-between mb-4">
+                          <span className="text-xs text-muted-foreground">Business details</span>
+                          <button
+                            onClick={() => setContactSheetOpen(true)}
+                            className="text-xs text-primary hover:text-primary/80 font-medium"
+                          >
+                            Edit →
+                          </button>
+                        </div>
+                        <div className="space-y-3">
+                          <InfoItem
+                            label="Business Name"
+                            value={location.locationName}
+                            complete
+                          />
+                          <InfoItem
+                            label="Category"
+                            value={location.primaryCategory || "Not set"}
+                            complete={!!location.primaryCategory}
+                          />
+                          {location.additionalCategories && location.additionalCategories.length > 0 && (
+                            <InfoItem
+                              label="Additional Categories"
+                              value={location.additionalCategories.map(c => c.displayName).join(", ")}
+                              complete
+                            />
+                          )}
+                          <InfoItem
+                            label="Phone"
+                            value={location.phone || "Not configured"}
+                            complete={!!location.phone}
+                          />
+                          <InfoItem
+                            label="Website"
+                            value={
+                              safeWebsiteUrl ? (
+                                <a href={safeWebsiteUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                                  {safeWebsiteUrl.replace(/^https?:\/\//, "").split("/")[0]}
+                                </a>
+                              ) : (
+                                "Not configured"
+                              )
+                            }
+                            complete={!!safeWebsiteUrl}
+                          />
+                        </div>
+                      </div>
                     )}
-                    <span className="text-sm font-medium text-white">
-                      {location.metadata?.logoUrl ? "Logo Uploaded" : "Logo Missing"}
-                    </span>
-                  </div>
-                  <p className="text-xs text-zinc-500">Square image, min 250x250px</p>
-                </div>
-                <MediaUploader
-                  locationId={locationId}
-                  category="LOGO"
-                  currentImageUrl={location.metadata?.logoUrl}
-                  title="Upload Logo"
-                  description="Upload your business logo"
-                  aspectRatio="square"
-                  minWidth={250}
-                  minHeight={250}
-                  trigger={
-                    <button className="p-2 rounded-lg bg-white/5 text-zinc-400 hover:text-white hover:bg-white/10 transition-colors">
-                      <Camera className="h-4 w-4" />
-                    </button>
-                  }
-                />
-              </div>
-            </Card>
+                  </>
+                )}
 
-            {/* Cover Card */}
-            <Card className={cn(!location.metadata?.coverUrl && "border-amber-500/20 bg-amber-500/5")}>
-              <div className="flex items-center gap-4">
-                <div className="w-24 h-16 rounded-lg overflow-hidden border border-white/10 bg-zinc-800 flex items-center justify-center shrink-0">
-                  {location.metadata?.coverUrl ? (
-                    <Image
-                      src={location.metadata.coverUrl}
-                      alt="Cover"
-                      width={96}
-                      height={64}
-                      className="object-cover w-full h-full"
+                {/* Location & Service Area */}
+                {sectionId === "location" && (
+                  <>
+                    <AccordionSectionHeader
+                      section={section}
+                      isOpen={isOpen}
+                      onToggle={toggle}
+                      subtitle={formattedAddress || "Address and coverage"}
                     />
-                  ) : (
-                    <ImageIcon className="h-6 w-6 text-zinc-600" />
-                  )}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    {location.metadata?.coverUrl ? (
-                      <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                    ) : (
-                      <AlertCircle className="h-4 w-4 text-amber-500" />
+                    {isOpen && (
+                      <div className="mt-3 bg-card/50 border border-white/10 rounded-xl p-4">
+                        <div className="flex items-center justify-between mb-4">
+                          <span className="text-xs text-muted-foreground">Location details</span>
+                          <button
+                            onClick={() => setServiceAreaSheetOpen(true)}
+                            className="text-xs text-primary hover:text-primary/80 font-medium"
+                          >
+                            Edit →
+                          </button>
+                        </div>
+
+                        {/* Mini Map Placeholder */}
+                        {safeMapsUri && (
+                          <a
+                            href={safeMapsUri}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block relative h-32 rounded-xl overflow-hidden border border-white/10 bg-muted mb-4 group"
+                          >
+                            <div className="absolute inset-0 flex items-center justify-center">
+                              <div className="text-center">
+                                <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center mx-auto mb-1 shadow-lg shadow-primary/30">
+                                  <MapPin className="w-5 h-5 text-white" />
+                                </div>
+                                <p className="text-foreground text-xs font-medium">{location.address?.locality || "View Location"}</p>
+                              </div>
+                            </div>
+                            <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                              <span className="flex items-center gap-2 text-white text-xs font-medium">
+                                <ExternalLink className="h-3 w-3" />
+                                Open in Google Maps
+                              </span>
+                            </div>
+                          </a>
+                        )}
+
+                        <div className="space-y-3">
+                          <InfoItem
+                            label="Address"
+                            value={formattedAddress || "No address configured"}
+                            complete={!!formattedAddress}
+                          />
+                          {location.address?.regionCode && (
+                            <InfoItem
+                              label="Region"
+                              value={
+                                <span className="flex items-center gap-2">
+                                  <span className="text-lg">
+                                    {location.address.regionCode === "AE" ? "🇦🇪" :
+                                     location.address.regionCode === "SA" ? "🇸🇦" : "🌍"}
+                                  </span>
+                                  {location.address.regionCode}
+                                </span>
+                              }
+                              complete
+                            />
+                          )}
+                          {location.latitude && location.longitude && (
+                            <InfoItem
+                              label="Coordinates"
+                              value={`${parseFloat(location.latitude).toFixed(6)}, ${parseFloat(location.longitude).toFixed(6)}`}
+                              complete
+                            />
+                          )}
+                          <InfoItem
+                            label="Service Area"
+                            value={serviceAreaDesc || "Not configured"}
+                            complete={!!location.serviceArea}
+                          />
+                        </div>
+                      </div>
                     )}
-                    <span className="text-sm font-medium text-white">
-                      {location.metadata?.coverUrl ? "Cover Photo Set" : "Cover Missing"}
-                    </span>
-                  </div>
-                  <p className="text-xs text-zinc-500">16:9 ratio, min 1080x608px</p>
-                </div>
-                <MediaUploader
-                  locationId={locationId}
-                  category="COVER"
-                  currentImageUrl={location.metadata?.coverUrl}
-                  title="Upload Cover Photo"
-                  description="Upload a cover photo for your business"
-                  aspectRatio="video"
-                  minWidth={1080}
-                  minHeight={608}
-                  trigger={
-                    <button className="p-2 rounded-lg bg-white/5 text-zinc-400 hover:text-white hover:bg-white/10 transition-colors">
-                      <Camera className="h-4 w-4" />
-                    </button>
-                  }
-                />
+                  </>
+                )}
+
+                {/* Business Description */}
+                {sectionId === "description" && (
+                  <>
+                    <AccordionSectionHeader
+                      section={section}
+                      isOpen={isOpen}
+                      onToggle={toggle}
+                      subtitle={location.description ? `${location.description.length} characters` : "Not set"}
+                    />
+                    {isOpen && (
+                      <div className="mt-3 bg-card/50 border border-white/10 rounded-xl p-4">
+                        <div className="flex items-center justify-between mb-4">
+                          <span className="text-xs text-muted-foreground">Tell customers what makes you unique</span>
+                          <button
+                            onClick={() => setDescriptionSheetOpen(true)}
+                            className="text-xs text-primary hover:text-primary/80 font-medium"
+                          >
+                            {location.description ? "Edit →" : "Add →"}
+                          </button>
+                        </div>
+
+                        {location.description ? (
+                          <>
+                            <div className="bg-muted/50 rounded-xl p-4 text-right" dir="auto">
+                              <p className="text-foreground/80 text-sm leading-relaxed whitespace-pre-wrap">
+                                {location.description}
+                              </p>
+                            </div>
+
+                            {/* AI Suggestion if description is short */}
+                            {location.description.length < 400 && (
+                              <div className="mt-3 p-3 bg-purple-500/10 border border-purple-500/20 rounded-xl">
+                                <div className="flex items-start gap-3">
+                                  <div className="w-8 h-8 bg-purple-500/20 rounded-lg flex items-center justify-center flex-shrink-0">
+                                    <Sparkles className="w-4 h-4 text-purple-400" />
+                                  </div>
+                                  <div className="flex-1">
+                                    <p className="text-foreground text-xs font-medium mb-1">AI Suggestion</p>
+                                    <p className="text-muted-foreground text-xs">
+                                      Add keywords like &ldquo;VIP&rdquo;, &ldquo;best&rdquo;, &ldquo;service&rdquo; to improve your search ranking. Would you like me to rewrite it?
+                                    </p>
+                                  </div>
+                                  <button
+                                    onClick={() => setDescriptionSheetOpen(true)}
+                                    className="px-3 py-1.5 bg-purple-500 hover:bg-purple-600 text-white text-xs font-medium rounded-lg flex items-center gap-1"
+                                  >
+                                    <Sparkles className="w-3.5 h-3.5" />
+                                    Improve with AI
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+
+                            <div className="flex items-center justify-between mt-3 pt-3 border-t border-white/5">
+                              <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                                <span>📝 {location.description.length}/400 characters</span>
+                              </div>
+                            </div>
+                          </>
+                        ) : (
+                          <div className="flex items-center gap-4 py-4">
+                            <AlertCircle className="h-5 w-5 text-warning shrink-0" />
+                            <div className="flex-1">
+                              <p className="text-sm text-foreground font-medium">No description added</p>
+                              <p className="text-xs text-muted-foreground">
+                                Add a description to improve your local SEO and help customers find you
+                              </p>
+                            </div>
+                            <button
+                              onClick={() => setDescriptionSheetOpen(true)}
+                              className="text-xs font-medium text-primary bg-primary/10 px-3 py-1.5 rounded-lg hover:bg-primary/20 transition-colors"
+                            >
+                              Add Description
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {/* Gallery & Branding */}
+                {sectionId === "branding" && (
+                  <>
+                    <AccordionSectionHeader
+                      section={section}
+                      isOpen={isOpen}
+                      onToggle={toggle}
+                      subtitle="Logo and cover photo"
+                      preview={
+                        <div className="flex -space-x-2">
+                          {location.metadata?.logoUrl && (
+                            <Image
+                              src={location.metadata.logoUrl}
+                              alt="Logo"
+                              width={24}
+                              height={24}
+                              className="w-6 h-6 rounded border-2 border-card object-cover"
+                            />
+                          )}
+                          {location.metadata?.coverUrl && (
+                            <Image
+                              src={location.metadata.coverUrl}
+                              alt="Cover"
+                              width={24}
+                              height={24}
+                              className="w-6 h-6 rounded border-2 border-card object-cover"
+                            />
+                          )}
+                        </div>
+                      }
+                    />
+                    {isOpen && (
+                      <div className="mt-3 bg-card/50 border border-white/10 rounded-xl p-4">
+                        <div className="grid grid-cols-2 gap-4">
+                          {/* Logo Card */}
+                          <div className={cn(
+                            "bg-muted/30 rounded-xl p-4 flex items-center gap-4 group hover:bg-muted/50 transition-colors",
+                            !location.metadata?.logoUrl && "border border-dashed border-warning/30"
+                          )}>
+                            <div className="w-16 h-16 rounded-xl overflow-hidden border border-white/10 bg-muted flex items-center justify-center shrink-0">
+                              {location.metadata?.logoUrl ? (
+                                <Image
+                                  src={location.metadata.logoUrl}
+                                  alt="Logo"
+                                  width={64}
+                                  height={64}
+                                  className="object-cover w-full h-full"
+                                />
+                              ) : (
+                                <span className="text-xl font-bold text-primary">{initials}</span>
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 mb-1">
+                                {location.metadata?.logoUrl ? (
+                                  <CheckCircle2 className="h-4 w-4 text-success" />
+                                ) : (
+                                  <AlertCircle className="h-4 w-4 text-warning" />
+                                )}
+                                <span className="text-sm font-medium text-foreground">
+                                  {location.metadata?.logoUrl ? "Logo Uploaded" : "Logo Missing"}
+                                </span>
+                              </div>
+                              <p className="text-xs text-muted-foreground">Square image, min 250×250px</p>
+                            </div>
+                            <MediaUploader
+                              locationId={locationId}
+                              category="LOGO"
+                              currentImageUrl={location.metadata?.logoUrl}
+                              title="Upload Logo"
+                              description="Upload your business logo"
+                              aspectRatio="square"
+                              minWidth={250}
+                              minHeight={250}
+                              trigger={
+                                <button className="p-2 rounded-lg bg-white/5 text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors">
+                                  <Camera className="h-4 w-4" />
+                                </button>
+                              }
+                            />
+                          </div>
+
+                          {/* Cover Card */}
+                          <div className={cn(
+                            "bg-muted/30 rounded-xl p-4 flex items-center gap-4 group hover:bg-muted/50 transition-colors",
+                            !location.metadata?.coverUrl && "border border-dashed border-warning/30"
+                          )}>
+                            <div className="w-24 h-16 rounded-lg overflow-hidden border border-white/10 bg-muted flex items-center justify-center shrink-0">
+                              {location.metadata?.coverUrl ? (
+                                <Image
+                                  src={location.metadata.coverUrl}
+                                  alt="Cover"
+                                  width={96}
+                                  height={64}
+                                  className="object-cover w-full h-full"
+                                />
+                              ) : (
+                                <ImageIcon className="h-6 w-6 text-muted-foreground" />
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 mb-1">
+                                {location.metadata?.coverUrl ? (
+                                  <CheckCircle2 className="h-4 w-4 text-success" />
+                                ) : (
+                                  <AlertCircle className="h-4 w-4 text-warning" />
+                                )}
+                                <span className="text-sm font-medium text-foreground">
+                                  {location.metadata?.coverUrl ? "Cover Photo Set" : "Cover Missing"}
+                                </span>
+                              </div>
+                              <p className="text-xs text-muted-foreground">16:9 ratio, min 1080×608px</p>
+                            </div>
+                            <MediaUploader
+                              locationId={locationId}
+                              category="COVER"
+                              currentImageUrl={location.metadata?.coverUrl}
+                              title="Upload Cover Photo"
+                              description="Upload a cover photo for your business"
+                              aspectRatio="video"
+                              minWidth={1080}
+                              minHeight={608}
+                              trigger={
+                                <button className="p-2 rounded-lg bg-white/5 text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors">
+                                  <Camera className="h-4 w-4" />
+                                </button>
+                              }
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {/* Social Profiles */}
+                {sectionId === "social" && (
+                  <>
+                    <AccordionSectionHeader
+                      section={section}
+                      isOpen={isOpen}
+                      onToggle={toggle}
+                      subtitle={`${socialCount} connected • ${8 - socialCount} missing`}
+                      preview={
+                        <div className="flex -space-x-1">
+                          {socialPlatforms.slice(0, 4).map(({ key, Icon, color }) => {
+                            const hasProfile = !!(location.socialProfiles as Record<string, string | null> | null)?.[key];
+                            if (!hasProfile) return null;
+                            return (
+                              <div key={key} className={cn("w-5 h-5 rounded flex items-center justify-center", color)}>
+                                <Icon className="w-3 h-3 text-white" />
+                              </div>
+                            );
+                          })}
+                          {socialCount > 4 && (
+                            <div className="w-5 h-5 bg-muted rounded flex items-center justify-center text-muted-foreground text-[10px] font-medium">
+                              +{socialCount - 4}
+                            </div>
+                          )}
+                        </div>
+                      }
+                    />
+                    {isOpen && (
+                      <div className="mt-3 bg-card/50 border border-white/10 rounded-xl p-4">
+                        <div className="flex items-center justify-between mb-4">
+                          <span className="text-xs text-muted-foreground">Connect your social accounts</span>
+                          <button
+                            onClick={() => setSocialSheetOpen(true)}
+                            className="text-xs text-primary hover:text-primary/80 font-medium"
+                          >
+                            Manage →
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-4 gap-2">
+                          {socialPlatforms.map(({ key, name, Icon, color }) => {
+                            const url = (location.socialProfiles as Record<string, string | null> | null)?.[key];
+                            const safeUrl = sanitizeUrl(url);
+                            const hasProfile = !!safeUrl;
+
+                            return (
+                              <div
+                                key={key}
+                                className={cn(
+                                  "p-2 rounded-lg flex items-center gap-2 transition-colors",
+                                  hasProfile
+                                    ? "bg-muted/30"
+                                    : "bg-muted/10 border border-dashed border-muted-foreground/20"
+                                )}
+                              >
+                                <div className={cn(
+                                  "w-7 h-7 rounded flex items-center justify-center flex-shrink-0",
+                                  color,
+                                  !hasProfile && "opacity-40"
+                                )}>
+                                  <Icon className="w-4 h-4 text-white" />
+                                </div>
+                                <div className="min-w-0">
+                                  <p className={cn(
+                                    "text-[10px] font-medium truncate",
+                                    hasProfile ? "text-foreground" : "text-muted-foreground"
+                                  )}>
+                                    {name}
+                                  </p>
+                                  <p className={cn(
+                                    "text-[9px]",
+                                    hasProfile ? "text-success" : "text-muted-foreground"
+                                  )}>
+                                    {hasProfile ? "Connected" : "Not set"}
+                                  </p>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
-            </Card>
-          </div>
-        </section>
-
-        {/* ═══════════════════════════════════════════════════════
-            SOCIAL LINKS SECTION
-        ═══════════════════════════════════════════════════════ */}
-        <section>
-          <SectionHeader
-            icon={Share2}
-            title="Social Profiles"
-            description={`${socialCount} of ${socialPlatforms.length} connected`}
-            action={{ label: "Manage", onClick: () => setSocialSheetOpen(true) }}
-          />
-
-          <Card>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 -m-4 p-4">
-              {socialPlatforms.map(({ key, name, Icon, color }) => {
-                const url = (location.socialProfiles as Record<string, string | null> | null)?.[key];
-                const safeUrl = sanitizeUrl(url);
-                const hasProfile = !!safeUrl;
-
-                return (
-                  <div
-                    key={key}
-                    className={cn(
-                      "flex items-center gap-3 p-3 rounded-lg border transition-colors",
-                      hasProfile
-                        ? "border-white/10 bg-white/5"
-                        : "border-dashed border-zinc-700 opacity-50"
-                    )}
-                  >
-                    <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center text-white shrink-0", color)}>
-                      <Icon className="h-4 w-4" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className={cn("text-sm font-medium", hasProfile ? "text-white" : "text-zinc-500")}>
-                        {name}
-                      </p>
-                      {hasProfile && url && (
-                        <p className="text-xs text-zinc-500 truncate">
-                          {url.replace(/^https?:\/\/(www\.)?/, "")}
-                        </p>
-                      )}
-                    </div>
-                    {hasProfile ? (
-                      <a
-                        href={safeUrl!}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </a>
-                    ) : (
-                      <button
-                        onClick={() => setSocialSheetOpen(true)}
-                        className="p-1.5 rounded-md text-zinc-500 hover:text-primary hover:bg-primary/10 transition-colors"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </Card>
-        </section>
+            );
+          }}
+        </ProfileAccordion>
       </div>
     </ContextProvider>
+  );
+}
+
+// ============================================================================
+// Info Item Component
+// ============================================================================
+
+function InfoItem({
+  label,
+  value,
+  complete,
+}: {
+  label: string;
+  value: React.ReactNode;
+  complete: boolean;
+}) {
+  return (
+    <div className="flex items-center justify-between py-2 border-b border-white/5 last:border-0">
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <div className="flex items-center gap-2">
+        <span className={cn("text-sm", complete ? "text-foreground" : "text-muted-foreground")}>
+          {value}
+        </span>
+        {complete ? (
+          <CheckCircle2 className="w-4 h-4 text-success" />
+        ) : (
+          <AlertCircle className="w-4 h-4 text-warning" />
+        )}
+      </div>
+    </div>
   );
 }

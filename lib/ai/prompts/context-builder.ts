@@ -37,6 +37,27 @@ export interface EnhancedBusinessDNA {
 }
 
 /**
+ * Profile score context for AI awareness
+ */
+export interface ProfileScoreContext {
+  percentage: number;
+  status: "excellent" | "good" | "needs_work" | "poor";
+  improvements: Array<{
+    title: string;
+    description: string;
+    points: number;
+    priority: "high" | "medium" | "low";
+    field: string;
+  }>;
+  stats: {
+    completedFields: number;
+    totalFields: number;
+    socialConnected: number;
+    socialTotal: number;
+  };
+}
+
+/**
  * Location context structure for system prompt injection
  */
 export interface LocationContext {
@@ -47,6 +68,7 @@ export interface LocationContext {
   phone: string | null;
   websiteUrl: string | null;
   dna: EnhancedBusinessDNA | null;
+  profileScore?: ProfileScoreContext | null;
 }
 
 /**
@@ -144,6 +166,39 @@ ${dna.knowledgeBase}
     }
   }
 
+  // Profile Score & Improvements (for AI awareness)
+  if (locationData.profileScore) {
+    const score = locationData.profileScore;
+    const statusLabels = {
+      excellent: "Excellent ✓",
+      good: "Good",
+      needs_work: "Needs Work ⚠",
+      poor: "Poor ⚠",
+    };
+
+    let profileSection = `
+<profile_health>
+Profile Score: ${score.percentage}% (${statusLabels[score.status]})
+Completed Sections: ${score.stats.completedFields}/${score.stats.totalFields}
+Social Profiles Connected: ${score.stats.socialConnected}/${score.stats.socialTotal}`;
+
+    if (score.improvements.length > 0) {
+      profileSection += `
+
+Priority Improvements (proactively suggest these when relevant):`;
+      score.improvements.slice(0, 5).forEach((imp, i) => {
+        profileSection += `
+${i + 1}. [${imp.priority.toUpperCase()}] ${imp.title} (+${imp.points} points)
+   → ${imp.description}
+   → Field: ${imp.field}`;
+      });
+    }
+
+    profileSection += `
+</profile_health>`;
+    sections.push(profileSection);
+  }
+
   return sections.join("\n");
 }
 
@@ -156,4 +211,60 @@ Location ID: ${locationData.id}
 Business Name: ${locationData.name}
 IMPORTANT: Always use this Location ID for tool calls.
 </location_context>`;
+}
+
+// =============================================================================
+// MEMORY CONTEXT
+// =============================================================================
+
+import { loadMemoryContext, buildMemorySection, type MemoryInjectionOptions } from "../memory/memory-injector";
+
+/**
+ * Build memory context section for the system prompt
+ *
+ * This injects AI memories (preferences, patterns, insights) into the prompt
+ * to enable personalized, context-aware responses.
+ */
+export async function buildMemoryContextSection(
+  locationId: string,
+  options?: MemoryInjectionOptions
+): Promise<string> {
+  const context = await loadMemoryContext(locationId, {
+    includePreferences: true,
+    includePatterns: true,
+    includeInsights: true,
+    includeDecisions: false, // Usually not needed in prompts
+    includeRelevant: !!options?.userMessage,
+    userMessage: options?.userMessage,
+    maxPerSection: options?.maxPerSection ?? 5,
+    language: options?.language ?? "en",
+  });
+
+  return buildMemorySection(context, {
+    language: options?.language ?? "en",
+    includeHeader: true,
+  });
+}
+
+/**
+ * Combined context builder that includes both location and memory context
+ */
+export async function buildFullContext(
+  locationData: LocationContext,
+  memoryOptions?: MemoryInjectionOptions
+): Promise<string> {
+  const sections: string[] = [];
+
+  // Add location context
+  sections.push(buildLocationContext(locationData));
+
+  // Add memory context if location has an ID
+  if (locationData.id) {
+    const memorySection = await buildMemoryContextSection(locationData.id, memoryOptions);
+    if (memorySection) {
+      sections.push(memorySection);
+    }
+  }
+
+  return sections.join("\n\n");
 }

@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { type LocationData, type ServiceArea } from "./location-card";
 import { LocationsMap } from "./locations-map";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { calculateProfileStrength } from "@/lib/seo/profile-score";
+import { calculateProfileScore } from "@/lib/profile/score-calculator";
+import { getScoreColors } from "@/components/shared/profile-score";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -89,7 +90,21 @@ function formatAddress(address: Address | null | undefined, serviceArea?: Servic
 // Expanded Location Card for Split View - Pro Card Design
 function LocationDetailCard({ location }: { location: LocationData }) {
   const rating = location.averageRating ? parseFloat(location.averageRating) : 0;
-  const profileScore = calculateProfileStrength(location);
+  const profileScore = calculateProfileScore({
+    locationName: location.locationName,
+    primaryCategory: location.primaryCategory ?? null,
+    additionalCategories: null,
+    phone: location.phone ?? null,
+    websiteUrl: location.websiteUrl ?? null,
+    description: location.description ?? null,
+    address: location.address ?? null,
+    latitude: null,
+    longitude: null,
+    serviceArea: null,
+    socialProfiles: null,
+    metadata: location.metadata ?? null,
+  });
+  const scoreColors = getScoreColors(profileScore.percentage);
   const openStatus = getOpenStatus(location.regularHours);
   const pendingReviews = location.pendingReviewsCount ?? 0;
 
@@ -108,13 +123,6 @@ function LocationDetailCard({ location }: { location: LocationData }) {
     if (r >= 4.5) return "text-emerald-400";
     if (r >= 4.0) return "text-green-400";
     if (r >= 3.5) return "text-yellow-400";
-    return "text-red-400";
-  };
-
-  const getScoreColor = (score: number) => {
-    if (score >= 85) return "text-emerald-400";
-    if (score >= 70) return "text-green-400";
-    if (score >= 50) return "text-yellow-400";
     return "text-red-400";
   };
 
@@ -248,21 +256,16 @@ function LocationDetailCard({ location }: { location: LocationData }) {
           <div className="mt-auto">
             <div className="flex items-center justify-between mb-1">
               <span className="text-[10px] text-zinc-500">Profile Score</span>
-              <span className={cn("text-[10px] font-semibold", getScoreColor(profileScore.score))}>
-                {profileScore.score}%
+              <span className={cn("text-[10px] font-semibold", scoreColors.text)}>
+                {profileScore.percentage}%
               </span>
             </div>
             <div className="h-1 bg-zinc-800 rounded-full overflow-hidden">
               <motion.div
                 initial={{ width: 0 }}
-                animate={{ width: `${profileScore.score}%` }}
+                animate={{ width: `${profileScore.percentage}%` }}
                 transition={{ duration: 0.8, ease: "easeOut" }}
-                className={cn(
-                  "h-full rounded-full",
-                  profileScore.score >= 85 ? "bg-emerald-500" :
-                  profileScore.score >= 70 ? "bg-green-500" :
-                  profileScore.score >= 50 ? "bg-yellow-500" : "bg-red-500"
-                )}
+                className={cn("h-full rounded-full", scoreColors.bg)}
               />
             </div>
           </div>

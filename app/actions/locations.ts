@@ -185,6 +185,12 @@ export const getOrSyncLocationsAction = createSafeAction(
         websiteUrl: string | null;
         regularHours: unknown;
         description: string | null;
+        // Fields for profile score calculation
+        additionalCategories: unknown;
+        latitude: string | null;
+        longitude: string | null;
+        serviceArea: unknown;
+        socialProfiles: unknown;
       }>;
 
       for (const acc of activeAccounts) {
@@ -204,6 +210,12 @@ export const getOrSyncLocationsAction = createSafeAction(
             websiteUrl: locations.websiteUrl,
             regularHours: locations.regularHours,
             description: locations.description,
+            // Fields for profile score calculation
+            additionalCategories: locations.additionalCategories,
+            latitude: locations.latitude,
+            longitude: locations.longitude,
+            serviceArea: locations.serviceArea,
+            socialProfiles: locations.socialProfiles,
           })
           .from(locations)
           .where(eq(locations.accountId, acc.id))
@@ -314,6 +326,25 @@ export const getOrSyncLocationsAction = createSafeAction(
             openTime?: { hours?: number; minutes?: number };
             closeTime?: { hours?: number; minutes?: number };
           }> | null;
+        } | null,
+        additionalCategories: loc.additionalCategories as Array<{
+          displayName: string;
+          categoryId: string;
+        }> | null,
+        serviceArea: loc.serviceArea as {
+          businessType?: string;
+          places?: {
+            placeInfos?: Array<{ placeName: string }>;
+          };
+        } | null,
+        socialProfiles: loc.socialProfiles as {
+          facebook?: string | null;
+          instagram?: string | null;
+          linkedin?: string | null;
+          twitter?: string | null;
+          youtube?: string | null;
+          tiktok?: string | null;
+          pinterest?: string | null;
         } | null,
         pendingReviewsCount: pendingMap.get(loc.id) ?? 0,
       }));

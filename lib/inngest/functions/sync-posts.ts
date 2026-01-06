@@ -5,15 +5,48 @@
 
 import { inngest } from "../client";
 import { db } from "@/lib/db";
-import { posts, locations } from "@/lib/db/schema";
+import { posts, locations, googleAccounts } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { NonRetriableError } from "inngest";
-import { getValidAccessToken } from "@/lib/google/api-client";
-import { 
+import { getValidAccessToken, GoogleApiError, isGoogleApiError } from "@/lib/google/api-client";
+import {
   listPosts,
   buildParentResourceName,
   type LocalPost as GoogleLocalPost,
 } from "@/lib/google/posts";
+
+// ============================================================================
+// Dead Letter Handler for Posts Sync
+// ============================================================================
+
+/**
+ * Handles permanent posts sync failures for a specific location.
+ */
+async function handlePostsSyncFailure(
+  locationId: string,
+  error: Error,
+  logger: { error: (msg: string, data?: unknown) => void; info: (msg: string) => void }
+) {
+  logger.error(`🚨 [Dead Letter] Posts sync failed permanently for location: ${locationId}`, {
+    error: error.message,
+  });
+
+  try {
+    await db
+      .update(locations)
+      .set({
+        isSyncing: false,
+        lastSyncStatus: "failed",
+        lastSyncError: `Posts sync: ${error.message}`.substring(0, 500),
+        updatedAt: new Date(),
+      })
+      .where(eq(locations.id, locationId));
+
+    logger.info(`[Dead Letter] Reset sync state for location ${locationId}`);
+  } catch (dbError) {
+    logger.error(`[Dead Letter] Failed to reset posts sync state: ${dbError}`);
+  }
+}
 
 // ============================================================================
 // Sync Posts Function
@@ -28,10 +61,23 @@ export const syncPosts = inngest.createFunction(
       limit: 3,
       key: "event.data.locationId",
     },
+    onFailure: async ({ event, error, logger }) => {
+      // Dead Letter Handler - called after all retries are exhausted
+      const locationId = event.data.event.data.locationId;
+      await handlePostsSyncFailure(locationId, error, logger);
+    },
   },
   { event: "resource/posts.sync" },
   async ({ event, step }) => {
     const { locationId } = event.data;
+
+    // Step 0: Mark sync as in progress
+    await step.run("mark-sync-in-progress", async () => {
+      await db
+        .update(locations)
+        .set({ lastSyncStatus: "in_progress" })
+        .where(eq(locations.id, locationId));
+    });
 
     // Step 1: Get location and account data
     const locationData = await step.run("fetch-location", async () => {
@@ -92,24 +138,63 @@ export const syncPosts = inngest.createFunction(
       const allPosts: GoogleLocalPost[] = [];
       let pageToken: string | undefined;
 
-      do {
-        const result = await listPosts(parentResourceName, accessToken, {
-          pageSize: 100,
-          pageToken,
-        });
+      try {
+        do {
+          const result = await listPosts(parentResourceName, accessToken, {
+            pageSize: 100,
+            pageToken,
+          });
 
-        if (!result.success) {
-          throw new Error(`Failed to fetch posts: ${result.error.message}`);
+          if (result.localPosts) {
+            allPosts.push(...result.localPosts);
+          }
+
+          pageToken = result.nextPageToken;
+        } while (pageToken);
+
+        return allPosts;
+      } catch (error) {
+        // Handle GoogleApiError with intelligent retry logic
+        if (isGoogleApiError(error)) {
+          const apiError = error as GoogleApiError;
+
+          // Rate limit / quota errors - retryable
+          if (apiError.code === "RATE_LIMITED" || apiError.code === "QUOTA_EXCEEDED") {
+            // Throw to let Inngest retry with exponential backoff
+            throw apiError;
+          }
+
+          // Auth errors - non-retryable, mark account as expired
+          if (apiError.code === "UNAUTHORIZED" || apiError.code === "FORBIDDEN") {
+            await db
+              .update(googleAccounts)
+              .set({ status: "expired", updatedAt: new Date() })
+              .where(eq(googleAccounts.id, locationData.account.id));
+
+            throw new NonRetriableError(
+              `Google account authorization failed: ${apiError.toUserMessage()}`
+            );
+          }
+
+          // Server errors (5xx) - retryable
+          if (apiError.code === "SERVER_ERROR" || apiError.code === "NETWORK_ERROR") {
+            throw apiError;
+          }
+
+          // Other errors (400, 404, etc.) - non-retryable
+          if (!apiError.isRetryable) {
+            throw new NonRetriableError(
+              `Google API error: ${apiError.toUserMessage()}`
+            );
+          }
+
+          // Default: let it retry
+          throw apiError;
         }
 
-        if (result.data.localPosts) {
-          allPosts.push(...result.data.localPosts);
-        }
-
-        pageToken = result.data.nextPageToken;
-      } while (pageToken);
-
-      return allPosts;
+        // Non-GoogleApiError - rethrow
+        throw error;
+      }
     });
 
     // Step 4: Upsert posts to database
@@ -219,6 +304,18 @@ export const syncPosts = inngest.createFunction(
       }
 
       return { created, updated, skipped, total: googlePosts.length };
+    });
+
+    // Step 5: Update location sync status to success
+    await step.run("update-sync-status", async () => {
+      await db
+        .update(locations)
+        .set({
+          lastSyncStatus: "success",
+          lastSyncError: null,
+          updatedAt: new Date(),
+        })
+        .where(eq(locations.id, locationId));
     });
 
     return {

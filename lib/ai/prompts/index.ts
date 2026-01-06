@@ -15,15 +15,16 @@
 import { getCorePrompt } from "./core";
 import { getOwnerModePrompt } from "./owner-mode";
 import { getToolsGuidePrompt } from "./tools-guide";
-import { 
-  buildLocationContext, 
+import {
+  buildLocationContext,
   buildMinimalLocationContext,
   type LocationContext,
-  type EnhancedBusinessDNA 
+  type EnhancedBusinessDNA,
+  type ProfileScoreContext,
 } from "./context-builder";
 
 // Re-export types for external use
-export type { LocationContext, EnhancedBusinessDNA };
+export type { LocationContext, EnhancedBusinessDNA, ProfileScoreContext };
 
 /**
  * Agent modes determine which prompt layers to load
@@ -41,6 +42,8 @@ export interface BuildPromptOptions {
   locationContext?: LocationContext;
   includeToolsGuide?: boolean;
   learnedPatternsContext?: string;
+  /** Memory context string (preferences, patterns, insights) */
+  memoryContext?: string;
 }
 
 /**
@@ -61,6 +64,7 @@ export function buildSystemPrompt(options: BuildPromptOptions): string {
     locationContext,
     includeToolsGuide = true,
     learnedPatternsContext,
+    memoryContext,
   } = options;
 
   const sections: string[] = [];
@@ -101,7 +105,12 @@ export function buildSystemPrompt(options: BuildPromptOptions): string {
     }
   }
 
-  // 5. Learned Patterns (self-learning injection)
+  // 5. Memory Context (AI memory about this business)
+  if (memoryContext) {
+    sections.push(memoryContext);
+  }
+
+  // 6. Learned Patterns (self-learning injection - legacy, being replaced by memory)
   if (learnedPatternsContext) {
     sections.push(learnedPatternsContext);
   }

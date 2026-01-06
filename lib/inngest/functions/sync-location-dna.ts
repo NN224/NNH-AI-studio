@@ -1,5 +1,6 @@
 // lib/inngest/functions/sync-location-dna.ts
 import { eq, sql } from "drizzle-orm";
+import { NonRetriableError } from "inngest";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
 import { locations, businessDna, keywords } from "@/lib/db/schema";
@@ -55,7 +56,7 @@ export const syncLocationDna = inngest.createFunction(
         .limit(1);
 
       if (result.length === 0) {
-        throw new Error(`Location not found: ${locationId}`);
+        throw new NonRetriableError(`Location not found: ${locationId}`);
       }
 
       return result[0];

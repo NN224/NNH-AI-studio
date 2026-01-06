@@ -24,7 +24,7 @@ export function BetaBadge({ className }: BetaBannerProps) {
 }
 
 // Keep BetaBanner for backward compatibility but make it invisible
-export function BetaBanner({ className }: BetaBannerProps) {
+export function BetaBanner({ className: _className }: BetaBannerProps) {
   return null;
 }
 

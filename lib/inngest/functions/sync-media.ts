@@ -1,10 +1,48 @@
 // lib/inngest/functions/sync-media.ts
 import { eq, and, inArray } from "drizzle-orm";
+import { NonRetriableError } from "inngest";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
 import { locations, googleAccounts, media as mediaTable } from "@/lib/db/schema";
-import { fetchLocationMedia, buildResourceName, MediaItem } from "@/lib/google/api-client";
+import {
+  fetchLocationMedia,
+  buildResourceName,
+  type MediaItem,
+} from "@/lib/google/api-client";
 import { getValidAccessToken } from "../utils/auth";
+
+// ============================================================================
+// Dead Letter Handler for Media Sync
+// ============================================================================
+
+/**
+ * Handles permanent media sync failures for a specific location.
+ */
+async function handleMediaSyncFailure(
+  locationId: string,
+  error: Error,
+  logger: { error: (msg: string, data?: unknown) => void; info: (msg: string) => void }
+) {
+  logger.error(`🚨 [Dead Letter] Media sync failed permanently for location: ${locationId}`, {
+    error: error.message,
+  });
+
+  try {
+    await db
+      .update(locations)
+      .set({
+        isSyncing: false,
+        lastSyncStatus: "failed",
+        lastSyncError: `Media sync: ${error.message}`.substring(0, 500),
+        updatedAt: new Date(),
+      })
+      .where(eq(locations.id, locationId));
+
+    logger.info(`[Dead Letter] Reset sync state for location ${locationId}`);
+  } catch (dbError) {
+    logger.error(`[Dead Letter] Failed to reset media sync state: ${dbError}`);
+  }
+}
 
 /**
  * Location Media Sync Function
@@ -39,12 +77,25 @@ export const syncLocationMedia = inngest.createFunction(
       period: "1m",
       key: "event.data.accountId",
     },
+    onFailure: async ({ event, error, logger }) => {
+      // Dead Letter Handler - called after all retries are exhausted
+      const locationId = event.data.event.data.locationId;
+      await handleMediaSyncFailure(locationId, error, logger);
+    },
   },
   { event: "app/sync.location_media" },
   async ({ event, step, logger }) => {
     const { locationId, accountId } = event.data;
 
     logger.info(`Starting media sync for location: ${locationId}`);
+
+    // Step 0: Mark sync as in progress
+    await step.run("mark-sync-in-progress", async () => {
+      await db
+        .update(locations)
+        .set({ lastSyncStatus: "in_progress" })
+        .where(eq(locations.id, locationId));
+    });
 
     // Step 1: Fetch location and account details
     const data = await step.run("fetch-credentials", async () => {
@@ -60,7 +111,7 @@ export const syncLocationMedia = inngest.createFunction(
         .limit(1);
 
       if (location.length === 0) {
-        throw new Error(`Location not found: ${locationId}`);
+        throw new NonRetriableError(`Location not found: ${locationId}`);
       }
 
       const account = await db
@@ -77,11 +128,13 @@ export const syncLocationMedia = inngest.createFunction(
         .limit(1);
 
       if (account.length === 0) {
-        throw new Error(`Account not found: ${accountId}`);
+        throw new NonRetriableError(`Account not found: ${accountId}`);
       }
 
       if (account[0].status !== "connected") {
-        throw new Error(`Account is not connected: ${accountId}`);
+        throw new NonRetriableError(
+          `Account is not connected: ${accountId}. User needs to reconnect their Google account.`
+        );
       }
 
       return { location: location[0], account: account[0] };
@@ -105,7 +158,9 @@ export const syncLocationMedia = inngest.createFunction(
           .set({ status: "expired", updatedAt: new Date() })
           .where(eq(googleAccounts.id, accountId));
 
-        throw new Error(`Failed to get valid token for account: ${accountId}`);
+        throw new NonRetriableError(
+          `Failed to get valid token for account: ${accountId}. User needs to reconnect their Google account.`
+        );
       }
 
       return token;
@@ -118,13 +173,17 @@ export const syncLocationMedia = inngest.createFunction(
       const googleLocationId = data.location.googleLocationId;
 
       if (!googleAccountId || !googleLocationId) {
-        throw new Error("Missing Google Account ID or Location ID");
+        throw new NonRetriableError(
+          "Missing Google Account ID or Location ID. Location may not be fully synced."
+        );
       }
 
       const resourceName = buildResourceName(googleAccountId, googleLocationId);
 
       logger.info(`Fetching media for resource: ${resourceName}`);
 
+      // Note: fetchLocationMedia handles errors gracefully and returns empty results
+      // on failure, since media is optional. Auth errors are logged but not propagated.
       return await fetchLocationMedia(resourceName, accessToken);
     });
 
@@ -133,17 +192,21 @@ export const syncLocationMedia = inngest.createFunction(
       const hasLogoOrCover = mediaData.logoUrl || mediaData.coverUrl;
       const hasMediaItems = mediaData.mediaItems.length > 0;
 
-      // Update logo and cover URLs on the location
-      if (hasLogoOrCover) {
-        await db
-          .update(locations)
-          .set({
+      // Update logo and cover URLs on the location (and always mark sync as success)
+      await db
+        .update(locations)
+        .set({
+          ...(hasLogoOrCover && {
             logoUrl: mediaData.logoUrl,
             coverUrl: mediaData.coverUrl,
-            updatedAt: new Date(),
-          })
-          .where(eq(locations.id, locationId));
+          }),
+          updatedAt: new Date(),
+          lastSyncStatus: "success",
+          lastSyncError: null,
+        })
+        .where(eq(locations.id, locationId));
 
+      if (hasLogoOrCover) {
         logger.info(
           `Updated location ${locationId}: logo=${!!mediaData.logoUrl}, cover=${!!mediaData.coverUrl}`
         );

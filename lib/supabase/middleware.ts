@@ -72,6 +72,7 @@ export async function updateSession(
     "/auth/callback",
     "/auth/supabase",
     "/forgot-password",
+    "/reset-password",
   ];
 
   // Check if path matches a public route

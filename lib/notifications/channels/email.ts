@@ -1,0 +1,328 @@
+/**
+ * NNH AI Studio - Email Notification Channel
+ *
+ * Sends notification emails via Resend
+ */
+
+import { Resend } from "resend";
+
+// Lazy-loaded Resend client to avoid build-time initialization
+let resend: Resend | null = null;
+
+function getResendClient(): Resend | null {
+  if (!process.env.RESEND_API_KEY) {
+    return null;
+  }
+  if (!resend) {
+    resend = new Resend(process.env.RESEND_API_KEY);
+  }
+  return resend;
+}
+
+const FROM_EMAIL = process.env.NOTIFICATION_FROM_EMAIL || "notifications@nnh.ai";
+const APP_NAME = "NNH AI Studio";
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://nnh.ae";
+const LOGO_URL = `${APP_URL}/nnh-logo.png`;
+
+// Brand colors
+const COLORS = {
+  primary: "#FF6B00",
+  primaryLight: "#FF8533",
+  background: "#0A0A0A",
+  card: "#18181B",
+  cardBorder: "#27272A",
+  text: "#FAFAFA",
+  textMuted: "#A1A1AA",
+  urgent: "#EF4444",
+  important: "#F59E0B",
+  opportunity: "#22C55E",
+  info: "#6B7280",
+};
+
+interface NotificationEmailInput {
+  to: string;
+  notification: {
+    title: string;
+    body: string;
+    priority: "urgent" | "important" | "opportunity" | "info";
+    category: string;
+    actionUrl?: string;
+  };
+}
+
+interface DigestEmailInput {
+  to: string;
+  userName?: string;
+  locationName: string;
+  summary: {
+    urgentCount: number;
+    importantCount: number;
+    opportunityCount: number;
+    highlights: Array<{
+      title: string;
+      body: string;
+      actionUrl?: string;
+    }>;
+  };
+}
+
+/**
+ * Get priority badge HTML
+ */
+function getPriorityBadge(priority: string): string {
+  const badges: Record<string, { bg: string; border: string; text: string; label: string; icon: string }> = {
+    urgent: { bg: "#7F1D1D", border: "#EF4444", text: "#FCA5A5", label: "URGENT", icon: "🔴" },
+    important: { bg: "#78350F", border: "#F59E0B", text: "#FCD34D", label: "IMPORTANT", icon: "🟡" },
+    opportunity: { bg: "#14532D", border: "#22C55E", text: "#86EFAC", label: "OPPORTUNITY", icon: "🟢" },
+    info: { bg: "#27272A", border: "#52525B", text: "#A1A1AA", label: "INFO", icon: "⚪" },
+  };
+
+  const style = badges[priority] || badges.info;
+
+  return `<span style="display: inline-block; background-color: ${style.bg}; border: 1px solid ${style.border}; color: ${style.text}; padding: 6px 14px; border-radius: 20px; font-size: 11px; font-weight: 600; letter-spacing: 0.5px;">${style.icon} ${style.label}</span>`;
+}
+
+/**
+ * Get email header with logo
+ */
+function getEmailHeader(): string {
+  return `
+    <div style="text-align: center; padding: 32px 0 24px 0; border-bottom: 1px solid ${COLORS.cardBorder}; margin-bottom: 24px;">
+      <img src="${LOGO_URL}" alt="${APP_NAME}" style="height: 40px; width: auto;" />
+    </div>
+  `;
+}
+
+/**
+ * Get email footer
+ */
+function getEmailFooter(): string {
+  return `
+    <div style="text-align: center; padding-top: 24px; border-top: 1px solid ${COLORS.cardBorder}; margin-top: 32px;">
+      <p style="margin: 0 0 8px 0; color: ${COLORS.textMuted}; font-size: 12px;">
+        This email is from ${APP_NAME}
+      </p>
+      <p style="margin: 0; font-size: 12px;">
+        <a href="${APP_URL}/dashboard/settings" style="color: ${COLORS.primary}; text-decoration: none;">Manage notification settings</a>
+        <span style="color: ${COLORS.textMuted};"> · </span>
+        <a href="${APP_URL}/dashboard" style="color: ${COLORS.primary}; text-decoration: none;">Open Dashboard</a>
+      </p>
+    </div>
+  `;
+}
+
+/**
+ * Send a single notification email
+ */
+export async function sendNotificationEmail(input: NotificationEmailInput): Promise<boolean> {
+  const { to, notification } = input;
+
+  const client = getResendClient();
+  if (!client) {
+    console.warn("[Email] Resend API key not configured, skipping email");
+    return false;
+  }
+
+  const actionButton = notification.actionUrl
+    ? `<a href="${APP_URL}${notification.actionUrl}" style="display: inline-block; background: linear-gradient(135deg, ${COLORS.primary}, ${COLORS.primaryLight}); color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 14px; box-shadow: 0 4px 14px rgba(255, 107, 0, 0.4);">View Details →</a>`
+    : "";
+
+  const html = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; background-color: ${COLORS.background};">
+  <div style="max-width: 600px; margin: 0 auto; padding: 24px;">
+
+    <!-- Main Card -->
+    <div style="background-color: ${COLORS.card}; border-radius: 16px; border: 1px solid ${COLORS.cardBorder}; overflow: hidden;">
+
+      ${getEmailHeader()}
+
+      <div style="padding: 0 32px 32px 32px;">
+        <!-- Priority Badge -->
+        <div style="margin-bottom: 20px;">
+          ${getPriorityBadge(notification.priority)}
+        </div>
+
+        <!-- Title -->
+        <h2 style="margin: 0 0 16px 0; font-size: 22px; font-weight: 600; color: ${COLORS.text}; line-height: 1.3;">
+          ${notification.title}
+        </h2>
+
+        <!-- Body -->
+        <p style="margin: 0 0 24px 0; font-size: 15px; color: ${COLORS.textMuted}; line-height: 1.7;">
+          ${notification.body}
+        </p>
+
+        <!-- Action Button -->
+        <div style="margin-top: 8px;">
+          ${actionButton}
+        </div>
+
+        ${getEmailFooter()}
+      </div>
+    </div>
+
+    <!-- Powered by -->
+    <div style="text-align: center; margin-top: 20px;">
+      <p style="margin: 0; font-size: 11px; color: #52525B;">
+        Powered by <span style="color: ${COLORS.primary}; font-weight: 600;">${APP_NAME}</span>
+      </p>
+    </div>
+  </div>
+</body>
+</html>
+`;
+
+  try {
+    await client.emails.send({
+      from: FROM_EMAIL,
+      to,
+      subject: `${notification.title} - ${APP_NAME}`,
+      html,
+    });
+
+    return true;
+  } catch (error) {
+    console.error("[Email] Failed to send notification email:", error);
+    return false;
+  }
+}
+
+/**
+ * Send daily digest email
+ */
+export async function sendDigestEmail(input: DigestEmailInput): Promise<boolean> {
+  const { to, locationName, summary } = input;
+
+  const client = getResendClient();
+  if (!client) {
+    console.warn("[Email] Resend API key not configured, skipping email");
+    return false;
+  }
+
+  const totalCount = summary.urgentCount + summary.importantCount + summary.opportunityCount;
+
+  if (totalCount === 0) {
+    return false; // No notifications to send
+  }
+
+  const highlightsHtml = summary.highlights
+    .map(
+      (h) => `
+      <div style="padding: 16px; background-color: ${COLORS.background}; border: 1px solid ${COLORS.cardBorder}; border-radius: 10px; margin-bottom: 12px;">
+        <h3 style="margin: 0 0 8px 0; font-size: 15px; font-weight: 600; color: ${COLORS.text};">${h.title}</h3>
+        <p style="margin: 0 0 8px 0; font-size: 13px; color: ${COLORS.textMuted}; line-height: 1.5;">${h.body}</p>
+        ${h.actionUrl ? `<a href="${APP_URL}${h.actionUrl}" style="color: ${COLORS.primary}; font-size: 13px; text-decoration: none; font-weight: 500;">View Details →</a>` : ""}
+      </div>
+    `
+    )
+    .join("");
+
+  const html = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; background-color: ${COLORS.background};">
+  <div style="max-width: 600px; margin: 0 auto; padding: 24px;">
+
+    <!-- Main Card -->
+    <div style="background-color: ${COLORS.card}; border-radius: 16px; border: 1px solid ${COLORS.cardBorder}; overflow: hidden;">
+
+      ${getEmailHeader()}
+
+      <div style="padding: 0 32px 32px 32px;">
+        <!-- Title -->
+        <div style="text-align: center; margin-bottom: 24px;">
+          <h1 style="margin: 0 0 8px 0; font-size: 24px; font-weight: 700; color: ${COLORS.text};">
+            📊 Daily Summary
+          </h1>
+          <p style="margin: 0; color: ${COLORS.textMuted}; font-size: 14px;">${locationName}</p>
+        </div>
+
+        <!-- Stats Cards -->
+        <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom: 28px;">
+          <tr>
+            ${summary.urgentCount > 0 ? `
+            <td style="padding: 4px;">
+              <div style="background: linear-gradient(135deg, #7F1D1D, #991B1B); border: 1px solid ${COLORS.urgent}; border-radius: 12px; padding: 16px; text-align: center;">
+                <div style="font-size: 28px; font-weight: 700; color: #FCA5A5;">${summary.urgentCount}</div>
+                <div style="font-size: 11px; font-weight: 600; color: #FECACA; text-transform: uppercase; letter-spacing: 0.5px;">Urgent</div>
+              </div>
+            </td>
+            ` : ""}
+            ${summary.importantCount > 0 ? `
+            <td style="padding: 4px;">
+              <div style="background: linear-gradient(135deg, #78350F, #92400E); border: 1px solid ${COLORS.important}; border-radius: 12px; padding: 16px; text-align: center;">
+                <div style="font-size: 28px; font-weight: 700; color: #FCD34D;">${summary.importantCount}</div>
+                <div style="font-size: 11px; font-weight: 600; color: #FDE68A; text-transform: uppercase; letter-spacing: 0.5px;">Important</div>
+              </div>
+            </td>
+            ` : ""}
+            ${summary.opportunityCount > 0 ? `
+            <td style="padding: 4px;">
+              <div style="background: linear-gradient(135deg, #14532D, #166534); border: 1px solid ${COLORS.opportunity}; border-radius: 12px; padding: 16px; text-align: center;">
+                <div style="font-size: 28px; font-weight: 700; color: #86EFAC;">${summary.opportunityCount}</div>
+                <div style="font-size: 11px; font-weight: 600; color: #BBF7D0; text-transform: uppercase; letter-spacing: 0.5px;">Opportunities</div>
+              </div>
+            </td>
+            ` : ""}
+          </tr>
+        </table>
+
+        <!-- Highlights Section -->
+        <div style="margin-bottom: 24px;">
+          <h3 style="margin: 0 0 16px 0; font-size: 16px; font-weight: 600; color: ${COLORS.text}; display: flex; align-items: center;">
+            <span style="color: ${COLORS.primary};">✦</span>&nbsp;&nbsp;Highlights
+          </h3>
+          ${highlightsHtml}
+        </div>
+
+        <!-- CTA Button -->
+        <div style="text-align: center; margin-top: 8px;">
+          <a href="${APP_URL}/dashboard" style="display: inline-block; background: linear-gradient(135deg, ${COLORS.primary}, ${COLORS.primaryLight}); color: white; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 14px; box-shadow: 0 4px 14px rgba(255, 107, 0, 0.4);">Open Dashboard →</a>
+        </div>
+
+        ${getEmailFooter()}
+      </div>
+    </div>
+
+    <!-- Powered by -->
+    <div style="text-align: center; margin-top: 20px;">
+      <p style="margin: 0; font-size: 11px; color: #52525B;">
+        Powered by <span style="color: ${COLORS.primary}; font-weight: 600;">${APP_NAME}</span>
+      </p>
+    </div>
+  </div>
+</body>
+</html>
+`;
+
+  try {
+    await client.emails.send({
+      from: FROM_EMAIL,
+      to,
+      subject: `Daily Summary: ${totalCount} new alert${totalCount > 1 ? 's' : ''} - ${locationName}`,
+      html,
+    });
+
+    return true;
+  } catch (error) {
+    console.error("[Email] Failed to send digest email:", error);
+    return false;
+  }
+}
+
+/**
+ * Check if email sending is configured
+ */
+export function isEmailConfigured(): boolean {
+  return !!process.env.RESEND_API_KEY;
+}

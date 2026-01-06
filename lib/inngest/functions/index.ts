@@ -9,3 +9,39 @@ export { syncLocationKb } from "./sync-location-kb";
 export { processReviewsAI } from "./ai-processor";
 export { publishPost, handleScheduledPost, deletePost } from "./post-publisher";
 export { syncPosts } from "./sync-posts";
+export { processMemoryLearning } from "./memory-processor";
+export { analyzeReviewJob, batchAnalyzeReviews } from "./review-analyzer";
+// Phase 3: Autonomous Agent
+export {
+  autonomousAgentScheduler,
+  autonomousLocationCheck,
+  autonomousActionExecutor,
+  triggerAutonomousCheck,
+} from "./autonomous-agent";
+
+// Phase 4: Predictive Intelligence
+export {
+  recordHistoricalMetricsJob,
+  recordLocationMetrics,
+  generateDailyPredictionsJob,
+  generateLocationPredictions,
+  evaluatePredictionsJob,
+  triggerPredictionGeneration,
+} from "./predictions";
+
+// Phase 5: Competitive Intelligence
+export {
+  competitorSyncScheduler,
+  syncCompetitor,
+  generateInsights,
+  triggerCompetitorSync,
+  weeklyInsightsGeneration,
+} from "./competitive";
+
+// Phase 6: Notifications
+export {
+  processNotification,
+  dailyDigestScheduler,
+  sendDailyDigest,
+  cleanupOldNotifications,
+} from "./notifications";

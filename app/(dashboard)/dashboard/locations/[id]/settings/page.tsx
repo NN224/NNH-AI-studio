@@ -9,7 +9,13 @@ import {
   Trash2,
   Zap,
   AlertTriangle,
-  CheckCircle2,
+  Bot,
+  Bell,
+  Mail,
+  Clock,
+  Star,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -19,6 +25,13 @@ import {
 } from "@/components/locations/shared";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -35,62 +48,253 @@ import {
 // Types
 // ============================================================================
 
+interface AutoReplyRule {
+  action: "auto" | "manual";
+  tone?: "friendly" | "professional" | "empathetic";
+  delay?: "immediate" | "1h" | "2h" | "4h";
+  notify?: boolean;
+  notifyEmail?: boolean;
+}
+
+interface LocationSettings {
+  autoReply?: {
+    enabled?: boolean;
+    rules?: {
+      fiveStar?: AutoReplyRule;
+      fourStar?: AutoReplyRule;
+      threeStar?: AutoReplyRule;
+      negative?: AutoReplyRule;
+    };
+  };
+}
+
 interface LocationData {
   id: string;
   locationName: string;
   lastSyncAt?: string | null;
-  settings?: {
-    autoReply?: {
-      enabled?: boolean;
-    };
+  settings?: LocationSettings | null;
+  autonomousEnabled?: boolean;
+  autonomousSettings?: {
+    autoReplyPositive?: boolean;
+    autoReplyNegative?: boolean;
+    monitorRatings?: boolean;
+    createTickets?: boolean;
+    notifyOnAnomaly?: boolean;
+    maxActionsPerDay?: number;
   } | null;
 }
 
+interface NotificationPreferences {
+  inAppEnabled: boolean;
+  emailEnabled: boolean;
+  urgentEnabled: boolean;
+  importantEnabled: boolean;
+  opportunityEnabled: boolean;
+  infoEnabled: boolean;
+  quietHoursEnabled: boolean;
+  quietHoursStart: string;
+  quietHoursEnd: string;
+  dailyDigestEnabled: boolean;
+}
+
 // ============================================================================
-// Settings Row Component
+// Settings Section Component
 // ============================================================================
 
-interface SettingsRowProps {
+interface SettingsSectionProps {
   icon: React.ComponentType<{ className?: string }>;
   title: string;
   description: string;
-  action?: React.ReactNode;
-  variant?: "default" | "danger";
+  badge?: string;
+  badgeVariant?: "default" | "success" | "warning";
+  children: React.ReactNode;
+  collapsible?: boolean;
+  defaultOpen?: boolean;
 }
 
-function SettingsRow({
+function SettingsSection({
   icon: Icon,
   title,
   description,
-  action,
-  variant = "default",
-}: SettingsRowProps) {
+  badge,
+  badgeVariant = "default",
+  children,
+  collapsible = false,
+  defaultOpen = true,
+}: SettingsSectionProps) {
+  const [isOpen, setIsOpen] = useState(defaultOpen);
+
   return (
-    <div
-      className={cn(
-        "flex items-center justify-between p-4 rounded-xl border transition-all",
-        variant === "danger"
-          ? "border-red-500/20 bg-red-500/5"
-          : "border-white/10 bg-zinc-900/50"
-      )}
-    >
-      <div className="flex items-center gap-4">
-        <div
-          className={cn(
-            "p-2.5 rounded-lg",
-            variant === "danger"
-              ? "bg-red-500/10 text-red-400"
-              : "bg-white/5 text-zinc-400"
-          )}
-        >
-          <Icon className="h-5 w-5" />
+    <div className="rounded-xl border border-white/10 bg-zinc-900/30 overflow-hidden">
+      <div
+        className={cn(
+          "flex items-center justify-between p-4",
+          collapsible && "cursor-pointer hover:bg-white/5"
+        )}
+        onClick={() => collapsible && setIsOpen(!isOpen)}
+      >
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-lg bg-white/5">
+            <Icon className="h-5 w-5 text-primary" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-medium text-white">{title}</h3>
+              {badge && (
+                <span
+                  className={cn(
+                    "px-2 py-0.5 text-[10px] font-medium rounded-full",
+                    badgeVariant === "success" && "bg-emerald-500/10 text-emerald-400",
+                    badgeVariant === "warning" && "bg-amber-500/10 text-amber-400",
+                    badgeVariant === "default" && "bg-zinc-500/10 text-zinc-400"
+                  )}
+                >
+                  {badge}
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-zinc-500">{description}</p>
+          </div>
         </div>
-        <div className="text-left">
-          <h4 className="text-sm font-medium text-white">{title}</h4>
-          <p className="text-xs text-zinc-500">{description}</p>
-        </div>
+        {collapsible && (
+          isOpen ? (
+            <ChevronUp className="h-4 w-4 text-zinc-500" />
+          ) : (
+            <ChevronDown className="h-4 w-4 text-zinc-500" />
+          )
+        )}
       </div>
-      {action}
+      {(!collapsible || isOpen) && (
+        <div className="px-4 pb-4 space-y-4">{children}</div>
+      )}
+    </div>
+  );
+}
+
+// ============================================================================
+// Star Rating Rule Component
+// ============================================================================
+
+interface StarRuleProps {
+  stars: number;
+  label: string;
+  rule: AutoReplyRule;
+  onChange: (rule: AutoReplyRule) => void;
+  disabled?: boolean;
+  recommended?: string;
+}
+
+function StarRule({ stars, label, rule, onChange, disabled, recommended }: StarRuleProps) {
+  return (
+    <div className="p-3 rounded-lg bg-zinc-800/50 border border-white/5">
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <div className="flex">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Star
+                key={i}
+                className={cn(
+                  "h-3.5 w-3.5",
+                  i < stars ? "text-amber-400 fill-amber-400" : "text-zinc-600"
+                )}
+              />
+            ))}
+          </div>
+          <span className="text-sm text-white">{label}</span>
+        </div>
+        {recommended && (
+          <span className="text-[10px] text-zinc-500">{recommended}</span>
+        )}
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="text-[10px] text-zinc-500 uppercase tracking-wider mb-1 block">
+            Action
+          </label>
+          <Select
+            value={rule.action}
+            onValueChange={(v) => onChange({ ...rule, action: v as "auto" | "manual" })}
+            disabled={disabled}
+          >
+            <SelectTrigger className="h-8 text-xs bg-zinc-900 border-white/10">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="auto">Auto Reply</SelectItem>
+              <SelectItem value="manual">Manual Review</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {rule.action === "auto" ? (
+          <>
+            <div>
+              <label className="text-[10px] text-zinc-500 uppercase tracking-wider mb-1 block">
+                Tone
+              </label>
+              <Select
+                value={rule.tone || "friendly"}
+                onValueChange={(v) => onChange({ ...rule, tone: v as AutoReplyRule["tone"] })}
+                disabled={disabled}
+              >
+                <SelectTrigger className="h-8 text-xs bg-zinc-900 border-white/10">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="friendly">Friendly</SelectItem>
+                  <SelectItem value="professional">Professional</SelectItem>
+                  <SelectItem value="empathetic">Empathetic</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="col-span-2">
+              <label className="text-[10px] text-zinc-500 uppercase tracking-wider mb-1 block">
+                Delay
+              </label>
+              <Select
+                value={rule.delay || "immediate"}
+                onValueChange={(v) => onChange({ ...rule, delay: v as AutoReplyRule["delay"] })}
+                disabled={disabled}
+              >
+                <SelectTrigger className="h-8 text-xs bg-zinc-900 border-white/10">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="immediate">Immediate</SelectItem>
+                  <SelectItem value="1h">After 1 hour</SelectItem>
+                  <SelectItem value="2h">After 2 hours</SelectItem>
+                  <SelectItem value="4h">After 4 hours</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </>
+        ) : (
+          <div className="col-span-2 space-y-2">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={rule.notify ?? false}
+                onChange={(e) => onChange({ ...rule, notify: e.target.checked })}
+                disabled={disabled}
+                className="rounded border-white/20 bg-zinc-800 text-primary focus:ring-primary"
+              />
+              <span className="text-xs text-zinc-400">Dashboard notification</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={rule.notifyEmail ?? false}
+                onChange={(e) => onChange({ ...rule, notifyEmail: e.target.checked })}
+                disabled={disabled}
+                className="rounded border-white/20 bg-zinc-800 text-primary focus:ring-primary"
+              />
+              <span className="text-xs text-zinc-400">Email notification</span>
+            </label>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -108,70 +312,168 @@ export default function SettingsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [isSavingSettings, setIsSavingSettings] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
-  // Settings state
+  // Auto-Reply state
   const [autoReplyEnabled, setAutoReplyEnabled] = useState(false);
+  const [autoReplyRules, setAutoReplyRules] = useState<LocationSettings["autoReply"]>({
+    enabled: false,
+    rules: {
+      fiveStar: { action: "auto", tone: "friendly", delay: "immediate" },
+      fourStar: { action: "auto", tone: "professional", delay: "1h" },
+      threeStar: { action: "manual", notify: true },
+      negative: { action: "manual", notify: true, notifyEmail: true },
+    },
+  });
 
-  // Fetch data
+  // Autonomous Agent state
+  const [autonomousEnabled, setAutonomousEnabled] = useState(false);
+  const [autonomousSettings, setAutonomousSettings] = useState({
+    monitorRatings: true,
+    createTickets: true,
+    notifyOnAnomaly: true,
+    maxActionsPerDay: 10,
+  });
+
+  // Notification preferences state
+  const [notificationPrefs, setNotificationPrefs] = useState<NotificationPreferences>({
+    inAppEnabled: true,
+    emailEnabled: true,
+    urgentEnabled: true,
+    importantEnabled: true,
+    opportunityEnabled: true,
+    infoEnabled: false,
+    quietHoursEnabled: false,
+    quietHoursStart: "22:00",
+    quietHoursEnd: "08:00",
+    dailyDigestEnabled: true,
+  });
+
+  // Fetch location data
   useEffect(() => {
-    async function fetchLocation() {
+    async function fetchData() {
       try {
-        const response = await fetch(`/api/locations/${locationId}`);
-        if (!response.ok) throw new Error("Location not found");
-        const data = await response.json();
-        setLocation(data);
-        // Set initial settings from location data
-        setAutoReplyEnabled(data.settings?.autoReply?.enabled ?? false);
+        // Fetch location
+        const locResponse = await fetch(`/api/locations/${locationId}`);
+        if (!locResponse.ok) throw new Error("Location not found");
+        const locData = await locResponse.json();
+        setLocation(locData);
+
+        // Set auto-reply settings
+        if (locData.settings?.autoReply) {
+          setAutoReplyEnabled(locData.settings.autoReply.enabled ?? false);
+          setAutoReplyRules(locData.settings.autoReply);
+        }
+
+        // Set autonomous settings
+        setAutonomousEnabled(locData.autonomousEnabled ?? false);
+        if (locData.autonomousSettings) {
+          setAutonomousSettings({
+            monitorRatings: locData.autonomousSettings.monitorRatings ?? true,
+            createTickets: locData.autonomousSettings.createTickets ?? true,
+            notifyOnAnomaly: locData.autonomousSettings.notifyOnAnomaly ?? true,
+            maxActionsPerDay: locData.autonomousSettings.maxActionsPerDay ?? 10,
+          });
+        }
+
+        // Fetch notification preferences
+        try {
+          const notifResponse = await fetch(`/api/notifications/preferences?locationId=${locationId}`);
+          if (notifResponse.ok) {
+            const notifData = await notifResponse.json();
+            if (notifData.preferences) {
+              setNotificationPrefs({
+                inAppEnabled: notifData.preferences.channels?.inApp ?? true,
+                emailEnabled: notifData.preferences.channels?.email ?? true,
+                urgentEnabled: notifData.preferences.priorities?.urgent ?? true,
+                importantEnabled: notifData.preferences.priorities?.important ?? true,
+                opportunityEnabled: notifData.preferences.priorities?.opportunity ?? true,
+                infoEnabled: notifData.preferences.priorities?.info ?? false,
+                quietHoursEnabled: notifData.preferences.quietHours?.enabled ?? false,
+                quietHoursStart: notifData.preferences.quietHours?.start ?? "22:00",
+                quietHoursEnd: notifData.preferences.quietHours?.end ?? "08:00",
+                dailyDigestEnabled: notifData.preferences.dailyDigest?.enabled ?? true,
+              });
+            }
+          }
+        } catch {
+          // Notification preferences may not exist yet
+        }
       } catch {
-        toast.error("Failed to load location data");
+        toast.error("Failed to load data");
       } finally {
         setIsLoading(false);
       }
     }
-    fetchLocation();
+    fetchData();
   }, [locationId]);
 
-  // Handle auto-reply toggle
-  const handleAutoReplyToggle = async (enabled: boolean) => {
-    setAutoReplyEnabled(enabled);
-    setIsSavingSettings(true);
-
+  // Save auto-reply settings
+  const handleSaveAutoReply = async () => {
+    setIsSaving(true);
     try {
       const response = await fetch(`/api/locations/${locationId}/settings`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           autoReply: {
-            enabled,
-            rules: {
-              fiveStar: { action: "auto", tone: "friendly", delay: "immediate" },
-              fourStar: { action: "auto", tone: "professional", delay: "1h" },
-              threeStar: { action: "manual", notify: true },
-              negative: { action: "manual", notifyEmail: true, notify: true },
-            },
+            enabled: autoReplyEnabled,
+            rules: autoReplyRules?.rules,
           },
         }),
       });
 
-      if (!response.ok) throw new Error("Failed to save settings");
-
-      toast.success(enabled ? "Auto-reply enabled" : "Auto-reply disabled");
-
-      if (enabled) {
-        toast.info("Configure response rules in Brand DNA tab", {
-          action: {
-            label: "Go to Brand DNA",
-            onClick: () => router.push(`/dashboard/locations/${locationId}/brand-dna`),
-          },
-        });
-      }
+      if (!response.ok) throw new Error("Failed to save");
+      toast.success("Auto-reply settings saved!");
     } catch {
-      // Revert on error
-      setAutoReplyEnabled(!enabled);
       toast.error("Failed to save settings");
     } finally {
-      setIsSavingSettings(false);
+      setIsSaving(false);
+    }
+  };
+
+  // Save autonomous settings
+  const handleSaveAutonomous = async () => {
+    setIsSaving(true);
+    try {
+      const response = await fetch(`/api/autonomous/settings`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          locationId,
+          enabled: autonomousEnabled,
+          settings: autonomousSettings,
+        }),
+      });
+
+      if (!response.ok) throw new Error("Failed to save");
+      toast.success("AI Agent settings saved!");
+    } catch {
+      toast.error("Failed to save settings");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // Save notification preferences
+  const handleSaveNotifications = async () => {
+    setIsSaving(true);
+    try {
+      const response = await fetch(`/api/notifications/preferences`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          locationId,
+          ...notificationPrefs,
+        }),
+      });
+
+      if (!response.ok) throw new Error("Failed to save");
+      toast.success("Notification settings saved!");
+    } catch {
+      toast.error("Failed to save settings");
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -183,15 +485,14 @@ export default function SettingsPage() {
         method: "POST",
       });
       if (!response.ok) throw new Error("Sync failed");
-      toast.success("Location synced successfully!");
-      // Refresh data
+      toast.success("Sync completed successfully!");
       const refreshResponse = await fetch(`/api/locations/${locationId}`);
       if (refreshResponse.ok) {
         const data = await refreshResponse.json();
         setLocation(data);
       }
     } catch {
-      toast.error("Failed to sync location");
+      toast.error("Sync failed");
     } finally {
       setIsSyncing(false);
     }
@@ -204,9 +505,7 @@ export default function SettingsPage() {
       const response = await fetch(`/api/locations/${locationId}`, {
         method: "DELETE",
       });
-
-      if (!response.ok) throw new Error("Failed to remove location");
-
+      if (!response.ok) throw new Error("Failed to remove");
       toast.success("Location removed successfully");
       router.push("/dashboard/locations");
     } catch {
@@ -220,169 +519,459 @@ export default function SettingsPage() {
   if (!location) return null;
 
   return (
-    <div className="p-6 space-y-8 max-w-3xl mx-auto">
+    <div className="p-6 space-y-6 max-w-3xl mx-auto">
       {/* Header */}
       <SectionHeader
         icon={Settings}
         title="Location Settings"
-        description={`Manage settings for ${location.locationName}`}
+        description={location.locationName}
       />
 
       {/* ═══════════════════════════════════════════════════════
-          AI & AUTOMATION
+          AUTO-REPLY SECTION
       ═══════════════════════════════════════════════════════ */}
-      <section className="space-y-3">
-        <h3 className="text-xs font-medium text-zinc-500 uppercase tracking-wider">
-          AI & Automation
-        </h3>
+      <SettingsSection
+        icon={Zap}
+        title="Auto-Reply to Reviews"
+        description="AI automatically responds based on star rating"
+        badge={autoReplyEnabled ? "Active" : "Inactive"}
+        badgeVariant={autoReplyEnabled ? "success" : "default"}
+        collapsible
+        defaultOpen={true}
+      >
+        {/* Main Toggle */}
+        <div className="flex items-center justify-between p-3 rounded-lg bg-zinc-800/30 border border-white/5">
+          <div>
+            <p className="text-sm text-white">Enable Auto-Reply</p>
+            <p className="text-xs text-zinc-500">AI will respond to reviews based on rules below</p>
+          </div>
+          <Switch
+            checked={autoReplyEnabled}
+            onCheckedChange={setAutoReplyEnabled}
+          />
+        </div>
 
-        <SettingsRow
-          icon={Zap}
-          title="Auto-Reply to Reviews"
-          description="Automatically respond to reviews using AI based on your Brand DNA settings"
-          action={
-            <div className="flex items-center gap-3">
-              {isSavingSettings && (
-                <Loader2 className="h-4 w-4 animate-spin text-zinc-500" />
-              )}
-              <Switch
-                checked={autoReplyEnabled}
-                onCheckedChange={handleAutoReplyToggle}
-                disabled={isSavingSettings}
-              />
-            </div>
-          }
-        />
+        {/* Rules */}
+        <div className={cn("space-y-3", !autoReplyEnabled && "opacity-50 pointer-events-none")}>
+          <StarRule
+            stars={5}
+            label="5 Stars"
+            rule={autoReplyRules?.rules?.fiveStar || { action: "auto", tone: "friendly", delay: "immediate" }}
+            onChange={(rule) => setAutoReplyRules({
+              ...autoReplyRules,
+              rules: { ...autoReplyRules?.rules, fiveStar: rule },
+            })}
+            disabled={!autoReplyEnabled}
+          />
 
-        {autoReplyEnabled && (
-          <div className="ml-4 p-3 rounded-lg border border-emerald-500/20 bg-emerald-500/5">
-            <div className="flex items-start gap-2">
-              <CheckCircle2 className="h-4 w-4 text-emerald-400 mt-0.5" />
+          <StarRule
+            stars={4}
+            label="4 Stars"
+            rule={autoReplyRules?.rules?.fourStar || { action: "auto", tone: "professional", delay: "1h" }}
+            onChange={(rule) => setAutoReplyRules({
+              ...autoReplyRules,
+              rules: { ...autoReplyRules?.rules, fourStar: rule },
+            })}
+            disabled={!autoReplyEnabled}
+          />
+
+          <StarRule
+            stars={3}
+            label="3 Stars"
+            rule={autoReplyRules?.rules?.threeStar || { action: "manual", notify: true }}
+            onChange={(rule) => setAutoReplyRules({
+              ...autoReplyRules,
+              rules: { ...autoReplyRules?.rules, threeStar: rule },
+            })}
+            disabled={!autoReplyEnabled}
+            recommended="Recommended: Manual review"
+          />
+
+          <StarRule
+            stars={1}
+            label="1-2 Stars (Negative)"
+            rule={autoReplyRules?.rules?.negative || { action: "manual", notify: true, notifyEmail: true }}
+            onChange={(rule) => setAutoReplyRules({
+              ...autoReplyRules,
+              rules: { ...autoReplyRules?.rules, negative: rule },
+            })}
+            disabled={!autoReplyEnabled}
+            recommended="⚠️ Recommended: Manual review"
+          />
+        </div>
+
+        {/* Save Button */}
+        <div className="flex justify-end pt-2">
+          <Button
+            onClick={handleSaveAutoReply}
+            disabled={isSaving}
+            size="sm"
+            className="bg-primary hover:bg-primary/90"
+          >
+            {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+            Save Auto-Reply Settings
+          </Button>
+        </div>
+      </SettingsSection>
+
+      {/* ═══════════════════════════════════════════════════════
+          AUTONOMOUS AGENT SECTION
+      ═══════════════════════════════════════════════════════ */}
+      <SettingsSection
+        icon={Bot}
+        title="AI Agent (24/7)"
+        description="AI monitors your business and suggests actions automatically"
+        badge={autonomousEnabled ? "Active" : "Inactive"}
+        badgeVariant={autonomousEnabled ? "success" : "default"}
+        collapsible
+        defaultOpen={false}
+      >
+        {/* Main Toggle */}
+        <div className="flex items-center justify-between p-3 rounded-lg bg-zinc-800/30 border border-white/5">
+          <div>
+            <p className="text-sm text-white">Enable AI Agent</p>
+            <p className="text-xs text-zinc-500">Monitors, analyzes, predicts, and suggests actions</p>
+          </div>
+          <Switch
+            checked={autonomousEnabled}
+            onCheckedChange={setAutonomousEnabled}
+          />
+        </div>
+
+        {/* Settings */}
+        <div className={cn("space-y-3", !autonomousEnabled && "opacity-50 pointer-events-none")}>
+          <div className="p-3 rounded-lg bg-zinc-800/50 border border-white/5 space-y-3">
+            <label className="flex items-center justify-between cursor-pointer">
               <div>
-                <p className="text-xs text-emerald-300 font-medium">Auto-reply is active</p>
-                <p className="text-xs text-zinc-500 mt-1">
-                  AI will respond to 5-star and 4-star reviews automatically.
-                  3-star and negative reviews will be flagged for manual review.
-                </p>
+                <p className="text-sm text-white">Rating Monitoring</p>
+                <p className="text-xs text-zinc-500">Alert when rating drops</p>
               </div>
+              <Switch
+                checked={autonomousSettings.monitorRatings}
+                onCheckedChange={(v) => setAutonomousSettings({ ...autonomousSettings, monitorRatings: v })}
+                disabled={!autonomousEnabled}
+              />
+            </label>
+
+            <label className="flex items-center justify-between cursor-pointer">
+              <div>
+                <p className="text-sm text-white">Create Tickets</p>
+                <p className="text-xs text-zinc-500">Auto-create tickets for recurring issues</p>
+              </div>
+              <Switch
+                checked={autonomousSettings.createTickets}
+                onCheckedChange={(v) => setAutonomousSettings({ ...autonomousSettings, createTickets: v })}
+                disabled={!autonomousEnabled}
+              />
+            </label>
+
+            <label className="flex items-center justify-between cursor-pointer">
+              <div>
+                <p className="text-sm text-white">Anomaly Alerts</p>
+                <p className="text-xs text-zinc-500">Notify when unusual patterns detected</p>
+              </div>
+              <Switch
+                checked={autonomousSettings.notifyOnAnomaly}
+                onCheckedChange={(v) => setAutonomousSettings({ ...autonomousSettings, notifyOnAnomaly: v })}
+                disabled={!autonomousEnabled}
+              />
+            </label>
+
+            <div>
+              <label className="text-xs text-zinc-500 mb-1 block">Daily Action Limit</label>
+              <Select
+                value={String(autonomousSettings.maxActionsPerDay)}
+                onValueChange={(v) => setAutonomousSettings({ ...autonomousSettings, maxActionsPerDay: Number(v) })}
+                disabled={!autonomousEnabled}
+              >
+                <SelectTrigger className="h-8 text-xs bg-zinc-900 border-white/10">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="5">5 actions</SelectItem>
+                  <SelectItem value="10">10 actions</SelectItem>
+                  <SelectItem value="20">20 actions</SelectItem>
+                  <SelectItem value="50">50 actions</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
-        )}
-      </section>
+        </div>
+
+        {/* Save Button */}
+        <div className="flex justify-end pt-2">
+          <Button
+            onClick={handleSaveAutonomous}
+            disabled={isSaving}
+            size="sm"
+            className="bg-primary hover:bg-primary/90"
+          >
+            {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+            Save Agent Settings
+          </Button>
+        </div>
+      </SettingsSection>
+
+      {/* ═══════════════════════════════════════════════════════
+          NOTIFICATIONS SECTION
+      ═══════════════════════════════════════════════════════ */}
+      <SettingsSection
+        icon={Bell}
+        title="Notifications"
+        description="Control how you receive alerts"
+        collapsible
+        defaultOpen={false}
+      >
+        {/* Channels */}
+        <div className="p-3 rounded-lg bg-zinc-800/50 border border-white/5 space-y-3">
+          <p className="text-xs text-zinc-500 uppercase tracking-wider">Channels</p>
+
+          <label className="flex items-center justify-between cursor-pointer">
+            <div className="flex items-center gap-2">
+              <Bell className="h-4 w-4 text-zinc-400" />
+              <span className="text-sm text-white">Dashboard Notifications</span>
+            </div>
+            <Switch
+              checked={notificationPrefs.inAppEnabled}
+              onCheckedChange={(v) => setNotificationPrefs({ ...notificationPrefs, inAppEnabled: v })}
+            />
+          </label>
+
+          <label className="flex items-center justify-between cursor-pointer">
+            <div className="flex items-center gap-2">
+              <Mail className="h-4 w-4 text-zinc-400" />
+              <span className="text-sm text-white">Email</span>
+            </div>
+            <Switch
+              checked={notificationPrefs.emailEnabled}
+              onCheckedChange={(v) => setNotificationPrefs({ ...notificationPrefs, emailEnabled: v })}
+            />
+          </label>
+        </div>
+
+        {/* Priorities */}
+        <div className="p-3 rounded-lg bg-zinc-800/50 border border-white/5 space-y-3">
+          <p className="text-xs text-zinc-500 uppercase tracking-wider">Priorities</p>
+
+          <label className="flex items-center justify-between cursor-pointer">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-red-500" />
+              <span className="text-sm text-white">Urgent</span>
+              <span className="text-xs text-zinc-500">(negative review, sharp drop)</span>
+            </div>
+            <Switch
+              checked={notificationPrefs.urgentEnabled}
+              onCheckedChange={(v) => setNotificationPrefs({ ...notificationPrefs, urgentEnabled: v })}
+            />
+          </label>
+
+          <label className="flex items-center justify-between cursor-pointer">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-amber-500" />
+              <span className="text-sm text-white">Important</span>
+              <span className="text-xs text-zinc-500">(changes, warnings)</span>
+            </div>
+            <Switch
+              checked={notificationPrefs.importantEnabled}
+              onCheckedChange={(v) => setNotificationPrefs({ ...notificationPrefs, importantEnabled: v })}
+            />
+          </label>
+
+          <label className="flex items-center justify-between cursor-pointer">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-500" />
+              <span className="text-sm text-white">Opportunities</span>
+              <span className="text-xs text-zinc-500">(positive review, competitive edge)</span>
+            </div>
+            <Switch
+              checked={notificationPrefs.opportunityEnabled}
+              onCheckedChange={(v) => setNotificationPrefs({ ...notificationPrefs, opportunityEnabled: v })}
+            />
+          </label>
+
+          <label className="flex items-center justify-between cursor-pointer">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-zinc-500" />
+              <span className="text-sm text-white">General Info</span>
+            </div>
+            <Switch
+              checked={notificationPrefs.infoEnabled}
+              onCheckedChange={(v) => setNotificationPrefs({ ...notificationPrefs, infoEnabled: v })}
+            />
+          </label>
+        </div>
+
+        {/* Quiet Hours */}
+        <div className="p-3 rounded-lg bg-zinc-800/50 border border-white/5 space-y-3">
+          <label className="flex items-center justify-between cursor-pointer">
+            <div className="flex items-center gap-2">
+              <Clock className="h-4 w-4 text-zinc-400" />
+              <div>
+                <p className="text-sm text-white">Quiet Hours</p>
+                <p className="text-xs text-zinc-500">Pause emails during specific times</p>
+              </div>
+            </div>
+            <Switch
+              checked={notificationPrefs.quietHoursEnabled}
+              onCheckedChange={(v) => setNotificationPrefs({ ...notificationPrefs, quietHoursEnabled: v })}
+            />
+          </label>
+
+          {notificationPrefs.quietHoursEnabled && (
+            <div className="flex items-center gap-2 ml-6">
+              <span className="text-xs text-zinc-500">From</span>
+              <input
+                type="time"
+                value={notificationPrefs.quietHoursStart}
+                onChange={(e) => setNotificationPrefs({ ...notificationPrefs, quietHoursStart: e.target.value })}
+                className="bg-zinc-900 border border-white/10 rounded px-2 py-1 text-xs text-white"
+              />
+              <span className="text-xs text-zinc-500">to</span>
+              <input
+                type="time"
+                value={notificationPrefs.quietHoursEnd}
+                onChange={(e) => setNotificationPrefs({ ...notificationPrefs, quietHoursEnd: e.target.value })}
+                className="bg-zinc-900 border border-white/10 rounded px-2 py-1 text-xs text-white"
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Daily Digest */}
+        <div className="p-3 rounded-lg bg-zinc-800/50 border border-white/5">
+          <label className="flex items-center justify-between cursor-pointer">
+            <div className="flex items-center gap-2">
+              <Mail className="h-4 w-4 text-zinc-400" />
+              <div>
+                <p className="text-sm text-white">Daily Digest</p>
+                <p className="text-xs text-zinc-500">Summary email every morning at 9 AM</p>
+              </div>
+            </div>
+            <Switch
+              checked={notificationPrefs.dailyDigestEnabled}
+              onCheckedChange={(v) => setNotificationPrefs({ ...notificationPrefs, dailyDigestEnabled: v })}
+            />
+          </label>
+        </div>
+
+        {/* Save Button */}
+        <div className="flex justify-end pt-2">
+          <Button
+            onClick={handleSaveNotifications}
+            disabled={isSaving}
+            size="sm"
+            className="bg-primary hover:bg-primary/90"
+          >
+            {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+            Save Notification Settings
+          </Button>
+        </div>
+      </SettingsSection>
 
       {/* ═══════════════════════════════════════════════════════
           SYNC & DATA
       ═══════════════════════════════════════════════════════ */}
-      <section className="space-y-3">
-        <h3 className="text-xs font-medium text-zinc-500 uppercase tracking-wider">
-          Sync & Data
-        </h3>
-
-        <SettingsRow
-          icon={RefreshCw}
-          title="Sync with Google"
-          description={
-            location.lastSyncAt
-              ? `Last synced: ${new Date(location.lastSyncAt).toLocaleDateString("en-US", {
-                  month: "short",
-                  day: "numeric",
-                  year: "numeric",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}`
-              : "Never synced"
-          }
-          action={
-            <Button
-              onClick={handleSync}
-              disabled={isSyncing}
-              variant="outline"
-              size="sm"
-              className="border-primary/30 text-primary hover:bg-primary/10"
-            >
-              {isSyncing ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  Syncing...
-                </>
-              ) : (
-                <>
-                  <RefreshCw className="h-4 w-4 mr-2" />
-                  Sync Now
-                </>
-              )}
-            </Button>
-          }
-        />
-      </section>
+      <SettingsSection
+        icon={RefreshCw}
+        title="Sync"
+        description={
+          location.lastSyncAt
+            ? `Last sync: ${new Date(location.lastSyncAt).toLocaleDateString("en-US", {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+              })}`
+            : "Not synced yet"
+        }
+        collapsible
+        defaultOpen={false}
+      >
+        <Button
+          onClick={handleSync}
+          disabled={isSyncing}
+          variant="outline"
+          className="w-full border-primary/30 text-primary hover:bg-primary/10"
+        >
+          {isSyncing ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              Syncing...
+            </>
+          ) : (
+            <>
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Sync Now
+            </>
+          )}
+        </Button>
+      </SettingsSection>
 
       {/* ═══════════════════════════════════════════════════════
           DANGER ZONE
       ═══════════════════════════════════════════════════════ */}
-      <section className="space-y-3">
-        <h3 className="text-xs font-medium text-red-400/80 uppercase tracking-wider">
-          Danger Zone
-        </h3>
+      <div className="rounded-xl border border-red-500/20 bg-red-500/5 p-4 space-y-4">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-lg bg-red-500/10">
+            <Trash2 className="h-5 w-5 text-red-400" />
+          </div>
+          <div>
+            <h3 className="text-sm font-medium text-red-400">Danger Zone</h3>
+            <p className="text-xs text-zinc-500">Remove this location from NNH AI Studio</p>
+          </div>
+        </div>
 
-        <SettingsRow
-          icon={Trash2}
-          title="Remove Location"
-          description="Disconnect this location from NNH AI Studio. This won't affect your Google Business Profile."
-          variant="danger"
-          action={
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="border-red-500/30 text-red-400 hover:bg-red-500/10"
-                >
-                  Remove
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent className="bg-zinc-900 border-zinc-800">
-                <AlertDialogHeader>
-                  <AlertDialogTitle className="flex items-center gap-2 text-white">
-                    <AlertTriangle className="h-5 w-5 text-red-400" />
-                    Remove Location
-                  </AlertDialogTitle>
-                  <AlertDialogDescription className="text-zinc-400">
-                    Are you sure you want to remove <strong className="text-white">{location.locationName}</strong> from NNH AI Studio?
-                    <br /><br />
-                    This will:
-                    <ul className="list-disc list-inside mt-2 space-y-1">
-                      <li>Remove all AI settings and Brand DNA</li>
-                      <li>Delete saved reviews and analytics data</li>
-                      <li>Stop auto-reply functionality</li>
-                    </ul>
-                    <br />
-                    Your Google Business Profile will not be affected.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700">
-                    Cancel
-                  </AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={handleRemoveLocation}
-                    disabled={isDeleting}
-                    className="bg-red-500 text-white hover:bg-red-600"
-                  >
-                    {isDeleting ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                        Removing...
-                      </>
-                    ) : (
-                      "Yes, Remove Location"
-                    )}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          }
-        />
-      </section>
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button
+              variant="outline"
+              className="w-full border-red-500/30 text-red-400 hover:bg-red-500/10"
+            >
+              Remove Location
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent className="bg-zinc-900 border-zinc-800">
+            <AlertDialogHeader>
+              <AlertDialogTitle className="flex items-center gap-2 text-white">
+                <AlertTriangle className="h-5 w-5 text-red-400" />
+                Remove Location
+              </AlertDialogTitle>
+              <AlertDialogDescription className="text-zinc-400">
+                Are you sure you want to remove <strong className="text-white">{location.locationName}</strong>?
+                <br /><br />
+                This will delete:
+                <ul className="list-disc list-inside mt-2 space-y-1">
+                  <li>All AI settings and Brand DNA</li>
+                  <li>Saved reviews and analytics</li>
+                  <li>Auto-reply configuration</li>
+                </ul>
+                <br />
+                Your Google Business account will not be affected.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700">
+                Cancel
+              </AlertDialogCancel>
+              <AlertDialogAction
+                onClick={handleRemoveLocation}
+                disabled={isDeleting}
+                className="bg-red-500 text-white hover:bg-red-600"
+              >
+                {isDeleting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    Removing...
+                  </>
+                ) : (
+                  "Yes, Remove Location"
+                )}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
     </div>
   );
 }

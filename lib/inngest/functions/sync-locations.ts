@@ -1,13 +1,53 @@
 // lib/inngest/functions/sync-locations.ts
 import { eq } from "drizzle-orm";
 import { google } from "googleapis";
+import type { GaxiosError } from "gaxios";
+import { NonRetriableError } from "inngest";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
 import { googleAccounts, locations } from "@/lib/db/schema";
 import { getOAuth2Client } from "@/lib/google/auth";
 import { getValidAccessToken } from "../utils/auth";
-import { fetchLocationMedia, fetchCoordinatesFromPlaceId } from "@/lib/google/api-client";
-import type { GoogleLocation } from "@/lib/google/api-client";
+import {
+  fetchLocationMedia,
+  fetchCoordinatesFromPlaceId,
+  type GoogleLocation,
+} from "@/lib/google/api-client";
+
+// ============================================================================
+// Dead Letter Handler for Location Sync
+// ============================================================================
+
+/**
+ * Handles permanent location sync failures.
+ * Resets isSyncing flag and records error for all locations in the account.
+ */
+async function handleLocationSyncFailure(
+  accountId: string,
+  error: Error,
+  logger: { error: (msg: string, data?: unknown) => void; info: (msg: string) => void }
+) {
+  logger.error(`🚨 [Dead Letter] Location sync failed permanently for account: ${accountId}`, {
+    error: error.message,
+  });
+
+  try {
+    // Reset all locations for this account
+    await db
+      .update(locations)
+      .set({
+        isSyncing: false,
+        lastSyncStatus: "failed",
+        lastSyncError: error.message.substring(0, 500),
+        updatedAt: new Date(),
+      })
+      .where(eq(locations.accountId, accountId));
+
+    logger.info(`[Dead Letter] Reset sync state for all locations in account ${accountId}`);
+  } catch (dbError) {
+    logger.error(`[Dead Letter] Failed to reset location sync state: ${dbError}`);
+  }
+}
 
 // Types for Google My Business API responses
 interface GoogleCategory {
@@ -119,6 +159,11 @@ export const syncLocations = inngest.createFunction(
         key: "event.data.accountId",
       },
     ],
+    onFailure: async ({ event, error, logger }) => {
+      // Dead Letter Handler - reset sync state after all retries exhausted
+      const accountId = event.data.event.data.accountId;
+      await handleLocationSyncFailure(accountId, error, logger);
+    },
   },
   { event: "app/sync.account_locations" },
   async ({ event, step, logger }) => {
@@ -143,11 +188,13 @@ export const syncLocations = inngest.createFunction(
         .limit(1);
 
       if (result.length === 0) {
-        throw new Error(`Account not found: ${accountId}`);
+        throw new NonRetriableError(`Account not found: ${accountId}`);
       }
 
       if (result[0].status !== "connected") {
-        throw new Error(`Account is not connected: ${accountId}`);
+        throw new NonRetriableError(
+          `Account is not connected: ${accountId}. User needs to reconnect their Google account.`
+        );
       }
 
       const [record] = result;
@@ -174,7 +221,9 @@ export const syncLocations = inngest.createFunction(
           .set({ status: "expired", updatedAt: new Date() })
           .where(eq(googleAccounts.id, accountId));
 
-        throw new Error(`Failed to get valid token for account: ${accountId}`);
+        throw new NonRetriableError(
+          `Failed to get valid token for account: ${accountId}. User needs to reconnect their Google account.`
+        );
       }
 
       return token;
@@ -215,10 +264,36 @@ export const syncLocations = inngest.createFunction(
           accountName = accounts[0].name ?? "";
           logger.info(`Using business account: ${accountName}`);
         } catch (error) {
+          const gaxiosError = error as GaxiosError;
+          const status = gaxiosError.response?.status;
+
           logger.error(
-            `Failed to list business accounts for ${accountId}: ${error}`
+            `Failed to list business accounts for ${accountId}: ${error}`,
+            { status, code: gaxiosError.code }
           );
-          throw new Error("Failed to retrieve Google Business account");
+
+          // Auth errors - mark account as expired, don't retry
+          if (status === 401 || status === 403) {
+            await db
+              .update(googleAccounts)
+              .set({ status: "expired", updatedAt: new Date() })
+              .where(eq(googleAccounts.id, accountId));
+
+            throw new NonRetriableError(
+              `Google account authorization failed. User needs to reconnect their Google account.`
+            );
+          }
+
+          // Rate limit - let Inngest retry
+          if (status === 429) {
+            logger.warn("Rate limit hit while fetching accounts, will retry");
+            throw error;
+          }
+
+          // Other errors - non-retryable (likely permission or account issues)
+          throw new NonRetriableError(
+            `Failed to retrieve Google Business account: ${gaxiosError.message || "Unknown error"}`
+          );
         }
 
         // Fetch all locations with pagination
@@ -436,19 +511,44 @@ export const syncLocations = inngest.createFunction(
               await new Promise((resolve) => setTimeout(resolve, 500));
             }
           } catch (error) {
-            // Handle rate limit errors gracefully
-            if (
-              error &&
-              typeof error === "object" &&
-              "code" in error &&
-              (error as { code: number }).code === 429
-            ) {
-              logger.warn("Rate limit hit, will retry");
-              throw error; // Let Inngest retry
+            const gaxiosError = error as GaxiosError;
+            const status = gaxiosError.response?.status;
+
+            // Log structured error info
+            logger.error(`Error fetching locations for ${accountId}:`, {
+              status,
+              code: gaxiosError.code,
+              message: gaxiosError.message,
+            });
+
+            // Rate limit - let Inngest retry with backoff
+            if (status === 429) {
+              logger.warn("Rate limit hit while fetching locations, will retry");
+              throw error;
             }
 
-            logger.error(`Error fetching locations: ${error}`);
-            throw error;
+            // Auth errors - mark account as expired, don't retry
+            if (status === 401 || status === 403) {
+              await db
+                .update(googleAccounts)
+                .set({ status: "expired", updatedAt: new Date() })
+                .where(eq(googleAccounts.id, accountId));
+
+              throw new NonRetriableError(
+                `Google account authorization failed. User needs to reconnect their Google account.`
+              );
+            }
+
+            // Server errors (5xx) - retryable
+            if (status && status >= 500) {
+              logger.warn(`Server error (${status}) while fetching locations, will retry`);
+              throw error;
+            }
+
+            // Other errors - don't retry
+            throw new NonRetriableError(
+              `Failed to fetch locations: ${gaxiosError.message || "Unknown error"}`
+            );
           }
         } while (pageToken);
 

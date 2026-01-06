@@ -37,6 +37,8 @@
     "supabase",
     "storybook-static",
     "**/*.stories.ts",
-    "**/*.stories.tsx"
+    "**/*.stories.tsx",
+    "**/*.example.ts",
+    "lib/ai/examples/**"
   ]
 }

@@ -63,6 +63,11 @@ export const languageStyleEnum = pgEnum("language_style", ["modern", "traditiona
 export const keywordTaskStatusEnum = pgEnum("keyword_task_status", ["pending", "completed", "failed"]);
 export const postTopicTypeEnum = pgEnum("post_topic_type", ["STANDARD", "EVENT", "OFFER", "ALERT"]);
 export const postStateEnum = pgEnum("post_state", ["PROCESSING", "LIVE", "SCHEDULED", "EXPIRED", "REJECTED"]);
+export const syncStatusEnum = pgEnum("sync_status", ["success", "failed", "partial", "in_progress"]);
+
+// Memory types for Business Memory system
+export const memoryTypeEnum = pgEnum("memory_type", ["preference", "decision", "pattern", "insight"]);
+export const memorySourceEnum = pgEnum("memory_source", ["explicit", "inferred", "observed"]);
 
 // --- TypeScript Interfaces for JSON Fields ---
 
@@ -390,12 +395,30 @@ export const locations = pgTable("locations", {
   settings: jsonb("settings").$type<LocationSettings>(),
   isSyncing: boolean("is_syncing").default(false),
   lastSyncAt: timestamp("last_sync_at"),
+  // Sync status tracking for Dead Letter handling
+  lastSyncStatus: syncStatusEnum("last_sync_status"),
+  lastSyncError: text("last_sync_error"),
+  // Phase 3: Autonomous Agent Settings
+  autonomousEnabled: boolean("autonomous_enabled").default(false).notNull(),
+  autonomousSettings: jsonb("autonomous_settings").$type<{
+    autoReplyPositive: boolean;      // Auto-reply to 4-5 star reviews
+    autoReplyNegative: boolean;      // Auto-reply to 1-3 star reviews (requires approval)
+    monitorRatings: boolean;         // Monitor for rating drops
+    createTickets: boolean;          // Auto-create tickets for critical issues
+    notifyOnAnomaly: boolean;        // Send notifications on anomalies
+    maxActionsPerDay: number;        // Rate limit for autonomous actions
+    requireApprovalFor: string[];    // Actions that always need approval
+  }>(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (table) => {
   return {
     accountIdIdx: index("locations_account_id_idx").on(table.accountId),
     googleLocIdIdx: index("locations_google_id_idx").on(table.googleLocationId),
+    // Index for filtering locations by sync status (for monitoring/debugging)
+    lastSyncStatusIdx: index("locations_last_sync_status_idx").on(table.lastSyncStatus),
+    // Index for autonomous agent queries
+    autonomousEnabledIdx: index("locations_autonomous_enabled_idx").on(table.autonomousEnabled),
 
     // السياسات
     selectOwn: pgPolicy("locations_select_own", {
@@ -421,6 +444,9 @@ export const locations = pgTable("locations", {
   };
 });
 
+// Review priority enum
+export const reviewPriorityEnum = pgEnum("review_priority", ["urgent", "high", "normal", "low"]);
+
 // 5. Reviews
 export const reviews = pgTable("reviews", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -437,11 +463,21 @@ export const reviews = pgTable("reviews", {
   // Vector embedding for semantic search (768 dimensions for Gemini text-embedding-004)
   embedding: vector("embedding", { dimensions: 768 }),
   embeddingUpdatedAt: timestamp("embedding_updated_at"),
+  // Phase 2: Smart Review Analysis
+  sentimentAnalysis: jsonb("sentiment_analysis"), // { score: -1 to 1, label: 'positive'|'negative'|'neutral', emotions: [...] }
+  issueCategories: text("issue_categories").array(), // ['waiting_time', 'food_quality', 'staff_behavior']
+  priority: reviewPriorityEnum("priority").default("normal"), // urgent | high | normal | low
+  analyzedAt: timestamp("analyzed_at"), // When AI analysis was performed
 }, (table) => {
   return {
     locationIdIdx: index("reviews_location_id_idx").on(table.locationId),
     starRatingIdx: index("reviews_star_rating_idx").on(table.starRating),
     isRepliedIdx: index("reviews_is_replied_idx").on(table.isReplied),
+    // Composite index for "Pending Reviews" dashboard widget
+    // Optimizes: SELECT * FROM reviews WHERE location_id = ? AND is_replied = false
+    locationIsRepliedIdx: index("reviews_location_is_replied_idx").on(table.locationId, table.isReplied),
+    // Index for priority-based filtering (urgent reviews first)
+    priorityIdx: index("reviews_priority_idx").on(table.priority),
 
     // السياسات
     selectOwn: pgPolicy("reviews_select_own", {
@@ -500,6 +536,9 @@ export const media = pgTable("media", {
     locationIdIdx: index("media_location_id_idx").on(table.locationId),
     categoryIdx: index("media_category_idx").on(table.category),
     createdAtIdx: index("media_created_at_idx").on(table.createdAt),
+    // Composite index for media gallery filtering by category
+    // Optimizes: SELECT * FROM media WHERE location_id = ? AND category = ?
+    locationCategoryIdx: index("media_location_category_idx").on(table.locationId, table.category),
 
     // RLS Policies
     selectOwn: pgPolicy("media_select_own", {
@@ -904,6 +943,10 @@ export const locationsRelations = relations(locations, ({ one, many }) => ({
   chats: many(chats),
   keywords: many(keywords),
   interactions: many(agentInteractions),
+  memories: many(businessMemory),
+  learnedPatterns: many(learnedPatterns),
+  reviewPatterns: many(reviewPatterns),
+  internalTickets: many(internalTickets),
 }));
 
 export const mediaRelations = relations(media, ({ one }) => ({
@@ -964,8 +1007,9 @@ export const dnaPerformanceMetricsRelations = relations(dnaPerformanceMetrics, (
   dna: one(businessDna, { fields: [dnaPerformanceMetrics.dnaId], references: [businessDna.id] }),
 }));
 
-export const reviewsRelations = relations(reviews, ({ one }) => ({
+export const reviewsRelations = relations(reviews, ({ one, many }) => ({
   location: one(locations, { fields: [reviews.locationId], references: [locations.id] }),
+  tickets: many(internalTickets),
 }));
 
 export const chatsRelations = relations(chats, ({ one, many }) => ({
@@ -1005,7 +1049,86 @@ export const learnedPatternsRelations = relations(learnedPatterns, ({ one }) => 
   sourceChat: one(chats, { fields: [learnedPatterns.sourceChatId], references: [chats.id] }),
 }));
 
-// 13. Posts - Google Business Profile Posts
+// 13. Business Memory - Context-aware memory for AI personalization
+export const businessMemory = pgTable("business_memory", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  locationId: uuid("location_id").references(() => locations.id, { onDelete: "cascade" }).notNull(),
+
+  // Memory Type & Classification
+  memoryType: memoryTypeEnum("memory_type").notNull(),
+  key: text("key").notNull(), // e.g., "response_style", "auto_approve_5star", "preferred_language"
+  value: jsonb("value").notNull(), // Flexible storage for any value type
+
+  // Confidence & Learning
+  confidence: real("confidence").default(0.8).notNull(), // How confident we are in this memory (0-1)
+  sourceType: memorySourceEnum("source_type").default("observed").notNull(),
+  sourceInteractionId: uuid("source_interaction_id").references(() => agentInteractions.id, { onDelete: "set null" }),
+
+  // Usage Tracking
+  usageCount: integer("usage_count").default(0).notNull(),
+  lastUsedAt: timestamp("last_used_at"),
+
+  // Embedding for semantic retrieval of relevant memories
+  embedding: vector("embedding", { dimensions: 768 }),
+
+  // Metadata
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    // Unique constraint: one memory per key per location
+    locationKeyUnique: uniqueIndex("business_memory_location_key_unique").on(table.locationId, table.key),
+    locationTypeIdx: index("business_memory_location_type_idx").on(table.locationId, table.memoryType),
+    usageCountIdx: index("business_memory_usage_count_idx").on(table.usageCount),
+    lastUsedAtIdx: index("business_memory_last_used_at_idx").on(table.lastUsedAt),
+
+    // RLS Policies
+    selectOwn: pgPolicy("business_memory_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    insertOwn: pgPolicy("business_memory_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    updateOwn: pgPolicy("business_memory_update_own", {
+      for: "update",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    deleteOwn: pgPolicy("business_memory_delete_own", {
+      for: "delete",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+  };
+});
+
+// Business Memory Relations
+export const businessMemoryRelations = relations(businessMemory, ({ one }) => ({
+  location: one(locations, { fields: [businessMemory.locationId], references: [locations.id] }),
+  sourceInteraction: one(agentInteractions, { fields: [businessMemory.sourceInteractionId], references: [agentInteractions.id] }),
+}));
+
+// 14. Posts - Google Business Profile Posts
 export const posts = pgTable("posts", {
   id: uuid("id").defaultRandom().primaryKey(),
   locationId: uuid("location_id").references(() => locations.id, { onDelete: "cascade" }).notNull(),
@@ -1071,6 +1194,9 @@ export const posts = pgTable("posts", {
     topicTypeIdx: index("posts_topic_type_idx").on(table.topicType),
     scheduledAtIdx: index("posts_scheduled_at_idx").on(table.scheduledAt),
     createdAtIdx: index("posts_created_at_idx").on(table.createdAt),
+    // Composite index for filtering posts by state (SCHEDULED, LIVE, etc.)
+    // Optimizes: SELECT * FROM posts WHERE location_id = ? AND state = ?
+    locationStateIdx: index("posts_location_state_idx").on(table.locationId, table.state),
 
     // RLS Policies
     selectOwn: pgPolicy("posts_select_own", {
@@ -1191,6 +1317,1106 @@ export const postTemplatesRelations = relations(postTemplates, ({ one }) => ({
   profile: one(profiles, { fields: [postTemplates.profileId], references: [profiles.id] }),
 }));
 
+// =============================================================================
+// PHASE 2: Smart Review Response System
+// =============================================================================
+
+// Review Pattern Type Enum
+export const reviewPatternTypeEnum = pgEnum("review_pattern_type", ["complaint", "praise", "question", "suggestion"]);
+
+// 15. Review Patterns - Recurring issues/praises detected in reviews
+export const reviewPatterns = pgTable("review_patterns", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  locationId: uuid("location_id").references(() => locations.id, { onDelete: "cascade" }).notNull(),
+
+  // Pattern Classification
+  patternType: reviewPatternTypeEnum("pattern_type").notNull(), // complaint | praise | question | suggestion
+  topic: text("topic").notNull(), // e.g., 'waiting_time', 'food_quality', 'staff_behavior', 'cleanliness'
+
+  // Pattern Data
+  occurrenceCount: integer("occurrence_count").default(1).notNull(),
+  reviewIds: jsonb("review_ids").default(sql`'[]'::jsonb`).notNull(), // Array of review IDs that match this pattern
+  sampleQuotes: jsonb("sample_quotes").default(sql`'[]'::jsonb`), // Example quotes from reviews
+
+  // AI Analysis
+  embedding: vector("embedding", { dimensions: 768 }), // For semantic similarity matching
+  severity: text("severity"), // 'critical' | 'major' | 'minor' (for complaints)
+
+  // Resolution Status
+  isAddressed: boolean("is_addressed").default(false).notNull(),
+  addressedAt: timestamp("addressed_at"),
+  resolutionNotes: text("resolution_notes"),
+
+  // Metadata
+  firstSeenAt: timestamp("first_seen_at").defaultNow().notNull(),
+  lastSeenAt: timestamp("last_seen_at").defaultNow().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    locationIdIdx: index("review_patterns_location_id_idx").on(table.locationId),
+    patternTypeIdx: index("review_patterns_pattern_type_idx").on(table.patternType),
+    topicIdx: index("review_patterns_topic_idx").on(table.topic),
+    isAddressedIdx: index("review_patterns_is_addressed_idx").on(table.isAddressed),
+    // Composite for finding unaddressed complaints
+    locationTypeAddressedIdx: index("review_patterns_location_type_addressed_idx")
+      .on(table.locationId, table.patternType, table.isAddressed),
+
+    // RLS Policies
+    selectOwn: pgPolicy("review_patterns_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    insertOwn: pgPolicy("review_patterns_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    updateOwn: pgPolicy("review_patterns_update_own", {
+      for: "update",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    deleteOwn: pgPolicy("review_patterns_delete_own", {
+      for: "delete",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+  };
+});
+
+// Ticket Priority & Status Enums
+export const ticketPriorityEnum = pgEnum("ticket_priority", ["urgent", "high", "medium", "low"]);
+export const ticketStatusEnum = pgEnum("ticket_status", ["open", "in_progress", "resolved", "closed"]);
+export const ticketCategoryEnum = pgEnum("ticket_category", ["service", "product", "staff", "facility", "pricing", "other"]);
+
+// 16. Internal Tickets - Action items generated from reviews
+export const internalTickets = pgTable("internal_tickets", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  locationId: uuid("location_id").references(() => locations.id, { onDelete: "cascade" }).notNull(),
+  reviewId: uuid("review_id").references(() => reviews.id, { onDelete: "set null" }),
+  patternId: uuid("pattern_id").references(() => reviewPatterns.id, { onDelete: "set null" }),
+
+  // Ticket Content
+  title: text("title").notNull(),
+  description: text("description"),
+  category: ticketCategoryEnum("category"),
+
+  // Priority & Status
+  priority: ticketPriorityEnum("priority").default("medium").notNull(),
+  status: ticketStatusEnum("status").default("open").notNull(),
+
+  // AI Analysis
+  suggestedAction: text("suggested_action"), // AI-suggested resolution
+  rootCause: text("root_cause"), // AI-detected root cause
+
+  // Resolution
+  assignedTo: text("assigned_to"), // Staff member name/role
+  resolvedAt: timestamp("resolved_at"),
+  resolutionNotes: text("resolution_notes"),
+
+  // Metadata
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    locationIdIdx: index("internal_tickets_location_id_idx").on(table.locationId),
+    reviewIdIdx: index("internal_tickets_review_id_idx").on(table.reviewId),
+    priorityIdx: index("internal_tickets_priority_idx").on(table.priority),
+    statusIdx: index("internal_tickets_status_idx").on(table.status),
+    // Composite for finding open tickets by priority
+    locationStatusPriorityIdx: index("internal_tickets_location_status_priority_idx")
+      .on(table.locationId, table.status, table.priority),
+
+    // RLS Policies
+    selectOwn: pgPolicy("internal_tickets_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    insertOwn: pgPolicy("internal_tickets_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    updateOwn: pgPolicy("internal_tickets_update_own", {
+      for: "update",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    deleteOwn: pgPolicy("internal_tickets_delete_own", {
+      for: "delete",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+  };
+});
+
+// Review Patterns Relations
+export const reviewPatternsRelations = relations(reviewPatterns, ({ one, many }) => ({
+  location: one(locations, { fields: [reviewPatterns.locationId], references: [locations.id] }),
+  tickets: many(internalTickets),
+}));
+
+// Internal Tickets Relations
+export const internalTicketsRelations = relations(internalTickets, ({ one }) => ({
+  location: one(locations, { fields: [internalTickets.locationId], references: [locations.id] }),
+  review: one(reviews, { fields: [internalTickets.reviewId], references: [reviews.id] }),
+  pattern: one(reviewPatterns, { fields: [internalTickets.patternId], references: [reviewPatterns.id] }),
+}));
+
+// =============================================================================
+// PHASE 3: Autonomous AI Agent
+// =============================================================================
+
+// Agent Action Type & Status Enums
+export const agentActionTypeEnum = pgEnum("agent_action_type", [
+  "reply_to_review",
+  "create_post",
+  "update_hours",
+  "create_ticket",
+  "send_alert",
+  "analyze_reviews",
+]);
+export const agentActionStatusEnum = pgEnum("agent_action_status", [
+  "pending_approval",
+  "approved",
+  "rejected",
+  "executed",
+  "failed",
+  "expired",
+]);
+
+// 17. Agent Actions - Autonomous suggestions and executed actions
+export const agentActions = pgTable("agent_actions", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  locationId: uuid("location_id").references(() => locations.id, { onDelete: "cascade" }).notNull(),
+
+  // Action Details
+  actionType: agentActionTypeEnum("action_type").notNull(),
+  actionData: jsonb("action_data").notNull(), // Type-specific payload
+  reasoning: text("reasoning").notNull(), // AI explanation for the action
+
+  // Confidence & Priority
+  confidenceScore: real("confidence_score").notNull(), // 0-1
+  priority: ticketPriorityEnum("priority").default("medium").notNull(),
+
+  // Approval Flow
+  status: agentActionStatusEnum("status").default("pending_approval").notNull(),
+  requiresApproval: boolean("requires_approval").default(true).notNull(),
+  userDecision: text("user_decision"), // approve | reject | modify
+  userFeedback: text("user_feedback"), // Optional feedback on decision
+  decidedAt: timestamp("decided_at"),
+  decidedBy: uuid("decided_by").references(() => profiles.id, { onDelete: "set null" }),
+
+  // Execution
+  executedAt: timestamp("executed_at"),
+  executionResult: jsonb("execution_result"), // Success/failure details
+  outcomeSuccess: boolean("outcome_success"),
+
+  // Expiration (actions expire if not acted upon)
+  expiresAt: timestamp("expires_at"),
+
+  // Metadata
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    locationIdIdx: index("agent_actions_location_id_idx").on(table.locationId),
+    statusIdx: index("agent_actions_status_idx").on(table.status),
+    actionTypeIdx: index("agent_actions_action_type_idx").on(table.actionType),
+    createdAtIdx: index("agent_actions_created_at_idx").on(table.createdAt),
+    // Composite for finding pending actions
+    locationStatusIdx: index("agent_actions_location_status_idx")
+      .on(table.locationId, table.status),
+
+    // RLS Policies
+    selectOwn: pgPolicy("agent_actions_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    insertOwn: pgPolicy("agent_actions_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    updateOwn: pgPolicy("agent_actions_update_own", {
+      for: "update",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    deleteOwn: pgPolicy("agent_actions_delete_own", {
+      for: "delete",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+  };
+});
+
+// Guardrail Rule Type Enum
+export const guardrailRuleTypeEnum = pgEnum("guardrail_rule_type", [
+  "auto_execute",      // Execute without approval
+  "require_approval",  // Always require approval
+  "block",            // Never allow this action
+]);
+
+// 18. Agent Guardrails - User-defined rules for autonomous behavior
+export const agentGuardrails = pgTable("agent_guardrails", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  locationId: uuid("location_id").references(() => locations.id, { onDelete: "cascade" }).notNull(),
+
+  // Rule Definition
+  ruleType: guardrailRuleTypeEnum("rule_type").notNull(),
+  actionType: agentActionTypeEnum("action_type").notNull(),
+
+  // Conditions (when this rule applies)
+  conditions: jsonb("conditions").notNull().$type<{
+    starRating?: { min?: number; max?: number };      // For review replies
+    confidenceThreshold?: number;                      // Minimum confidence to apply
+    timeOfDay?: { start?: string; end?: string };     // Time restrictions
+    maxPerDay?: number;                               // Daily limit
+    keywords?: string[];                              // Trigger words
+  }>(),
+
+  // Status
+  isActive: boolean("is_active").default(true).notNull(),
+
+  // Metadata
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    locationIdIdx: index("agent_guardrails_location_id_idx").on(table.locationId),
+    actionTypeIdx: index("agent_guardrails_action_type_idx").on(table.actionType),
+    isActiveIdx: index("agent_guardrails_is_active_idx").on(table.isActive),
+
+    // RLS Policies
+    selectOwn: pgPolicy("agent_guardrails_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    insertOwn: pgPolicy("agent_guardrails_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    updateOwn: pgPolicy("agent_guardrails_update_own", {
+      for: "update",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    deleteOwn: pgPolicy("agent_guardrails_delete_own", {
+      for: "delete",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+  };
+});
+
+// Anomaly Type & Severity Enums
+export const anomalyTypeEnum = pgEnum("anomaly_type", [
+  "rating_drop",       // Sudden rating decrease
+  "review_surge",      // Unusual volume of reviews
+  "negative_trend",    // Increasing negative sentiment
+  "competitor_change", // Competitor activity detected
+  "response_delay",    // Reviews not being responded to
+]);
+export const anomalySeverityEnum = pgEnum("anomaly_severity", ["critical", "warning", "info"]);
+
+// 19. Anomaly Detections - AI-detected unusual patterns
+export const anomalyDetections = pgTable("anomaly_detections", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  locationId: uuid("location_id").references(() => locations.id, { onDelete: "cascade" }).notNull(),
+
+  // Anomaly Details
+  anomalyType: anomalyTypeEnum("anomaly_type").notNull(),
+  severity: anomalySeverityEnum("severity").notNull(),
+  description: text("description").notNull(),
+
+  // Metrics
+  detectedValue: real("detected_value"), // The anomalous value
+  expectedValue: real("expected_value"), // What was expected
+  deviationPercent: real("deviation_percent"), // How far off
+
+  // Context
+  relatedReviewIds: jsonb("related_review_ids").default(sql`'[]'::jsonb`),
+  suggestedActions: jsonb("suggested_actions").default(sql`'[]'::jsonb`),
+
+  // Resolution
+  isResolved: boolean("is_resolved").default(false).notNull(),
+  resolvedAt: timestamp("resolved_at"),
+  resolutionNotes: text("resolution_notes"),
+
+  // Linked Action (if one was created)
+  actionId: uuid("action_id").references(() => agentActions.id, { onDelete: "set null" }),
+
+  // Metadata
+  detectedAt: timestamp("detected_at").defaultNow().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    locationIdIdx: index("anomaly_detections_location_id_idx").on(table.locationId),
+    anomalyTypeIdx: index("anomaly_detections_anomaly_type_idx").on(table.anomalyType),
+    severityIdx: index("anomaly_detections_severity_idx").on(table.severity),
+    isResolvedIdx: index("anomaly_detections_is_resolved_idx").on(table.isResolved),
+    detectedAtIdx: index("anomaly_detections_detected_at_idx").on(table.detectedAt),
+
+    // RLS Policies
+    selectOwn: pgPolicy("anomaly_detections_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    insertOwn: pgPolicy("anomaly_detections_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    updateOwn: pgPolicy("anomaly_detections_update_own", {
+      for: "update",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    deleteOwn: pgPolicy("anomaly_detections_delete_own", {
+      for: "delete",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+  };
+});
+
+// Agent Actions Relations
+export const agentActionsRelations = relations(agentActions, ({ one }) => ({
+  location: one(locations, { fields: [agentActions.locationId], references: [locations.id] }),
+  decidedByUser: one(profiles, { fields: [agentActions.decidedBy], references: [profiles.id] }),
+}));
+
+// Agent Guardrails Relations
+export const agentGuardrailsRelations = relations(agentGuardrails, ({ one }) => ({
+  location: one(locations, { fields: [agentGuardrails.locationId], references: [locations.id] }),
+}));
+
+// Anomaly Detections Relations
+export const anomalyDetectionsRelations = relations(anomalyDetections, ({ one }) => ({
+  location: one(locations, { fields: [anomalyDetections.locationId], references: [locations.id] }),
+  action: one(agentActions, { fields: [anomalyDetections.actionId], references: [agentActions.id] }),
+}));
+
+// ==========================================
+// Phase 4: Predictive Intelligence
+// ==========================================
+
+// Prediction Type Enum
+export const predictionTypeEnum = pgEnum("prediction_type", [
+  "rating_drop",
+  "rating_rise",
+  "review_surge",
+  "review_decline",
+  "negative_trend",
+  "positive_trend",
+  "seasonal_pattern",
+]);
+
+// Metric Type Enum
+export const metricTypeEnum = pgEnum("metric_type", [
+  "daily_rating",
+  "daily_reviews",
+  "sentiment_score",
+  "response_rate",
+  "response_time",
+]);
+
+// Timeframe Enum
+export const predictionTimeframeEnum = pgEnum("prediction_timeframe", [
+  "7d",
+  "14d",
+  "30d",
+  "60d",
+  "90d",
+]);
+
+// 22. Predictions - AI-generated predictions
+export const predictions = pgTable("predictions", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  locationId: uuid("location_id").references(() => locations.id, { onDelete: "cascade" }).notNull(),
+
+  // Prediction details
+  predictionType: predictionTypeEnum("prediction_type").notNull(),
+  predictedValue: real("predicted_value"),
+  currentValue: real("current_value"),
+  probability: real("probability").notNull(), // 0-1 confidence
+  timeframe: predictionTimeframeEnum("timeframe").notNull(),
+  targetDate: timestamp("target_date").notNull(), // When prediction should materialize
+
+  // Contributing factors
+  factors: jsonb("factors").$type<{
+    factor: string;
+    impact: number; // -1 to 1
+    description: string;
+  }[]>().default(sql`'[]'::jsonb`),
+
+  // Suggested actions
+  suggestedActions: jsonb("suggested_actions").$type<{
+    action: string;
+    priority: "high" | "medium" | "low";
+    expectedImpact: string;
+  }[]>().default(sql`'[]'::jsonb`),
+
+  // Outcome tracking
+  actualValue: real("actual_value"), // For accuracy tracking
+  wasAccurate: boolean("was_accurate"), // Did prediction come true?
+  accuracyScore: real("accuracy_score"), // How close was the prediction?
+  evaluatedAt: timestamp("evaluated_at"),
+
+  // Status
+  isActive: boolean("is_active").default(true).notNull(),
+  dismissedAt: timestamp("dismissed_at"),
+  dismissedBy: uuid("dismissed_by").references(() => profiles.id, { onDelete: "set null" }),
+
+  // Metadata
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    locationIdIdx: index("predictions_location_id_idx").on(table.locationId),
+    predictionTypeIdx: index("predictions_prediction_type_idx").on(table.predictionType),
+    targetDateIdx: index("predictions_target_date_idx").on(table.targetDate),
+    isActiveIdx: index("predictions_is_active_idx").on(table.isActive),
+    locationActiveIdx: index("predictions_location_active_idx").on(table.locationId, table.isActive),
+
+    // RLS Policies
+    selectOwn: pgPolicy("predictions_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    insertOwn: pgPolicy("predictions_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    updateOwn: pgPolicy("predictions_update_own", {
+      for: "update",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    deleteOwn: pgPolicy("predictions_delete_own", {
+      for: "delete",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+  };
+});
+
+// 23. Historical Metrics - Time series data for predictions
+export const historicalMetrics = pgTable("historical_metrics", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  locationId: uuid("location_id").references(() => locations.id, { onDelete: "cascade" }).notNull(),
+
+  // Metric data
+  metricType: metricTypeEnum("metric_type").notNull(),
+  metricValue: real("metric_value").notNull(),
+  recordedDate: timestamp("recorded_date").notNull(),
+
+  // Optional breakdown
+  breakdown: jsonb("breakdown").$type<Record<string, number>>(), // e.g., { "5star": 10, "4star": 5 }
+
+  // Metadata
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    locationIdIdx: index("historical_metrics_location_id_idx").on(table.locationId),
+    metricTypeIdx: index("historical_metrics_metric_type_idx").on(table.metricType),
+    recordedDateIdx: index("historical_metrics_recorded_date_idx").on(table.recordedDate),
+    locationDateIdx: index("historical_metrics_location_date_idx").on(table.locationId, table.recordedDate),
+
+    // RLS Policies
+    selectOwn: pgPolicy("historical_metrics_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    insertOwn: pgPolicy("historical_metrics_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    deleteOwn: pgPolicy("historical_metrics_delete_own", {
+      for: "delete",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+  };
+});
+
+// Predictions Relations
+export const predictionsRelations = relations(predictions, ({ one }) => ({
+  location: one(locations, { fields: [predictions.locationId], references: [locations.id] }),
+  dismissedByUser: one(profiles, { fields: [predictions.dismissedBy], references: [profiles.id] }),
+}));
+
+// Historical Metrics Relations
+export const historicalMetricsRelations = relations(historicalMetrics, ({ one }) => ({
+  location: one(locations, { fields: [historicalMetrics.locationId], references: [locations.id] }),
+}));
+
+// ==========================================
+// Phase 5: Competitive Intelligence
+// ==========================================
+
+// Competitor Change Type Enum
+export const competitorChangeTypeEnum = pgEnum("competitor_change_type", [
+  "rating_change",
+  "review_count_change",
+  "new_photos",
+  "hours_change",
+  "new_offer",
+  "price_change",
+  "new_service",
+  "closed_temporarily",
+  "closed_permanently",
+]);
+
+// Insight Type Enum
+export const competitorInsightTypeEnum = pgEnum("competitor_insight_type", [
+  "response_pattern",
+  "pricing_trend",
+  "service_gap",
+  "strength",
+  "weakness",
+  "opportunity",
+  "threat",
+]);
+
+// 24. Competitors - Tracked competitor businesses
+export const competitors = pgTable("competitors", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  locationId: uuid("location_id").references(() => locations.id, { onDelete: "cascade" }).notNull(),
+
+  // Competitor identity
+  name: text("name").notNull(),
+  googlePlaceId: text("google_place_id"),
+  address: text("address"),
+  phone: text("phone"),
+  website: text("website"),
+
+  // Current snapshot
+  currentRating: real("current_rating"),
+  currentReviewCount: integer("current_review_count"),
+  priceLevel: integer("price_level"), // 1-4
+  businessStatus: text("business_status"), // OPERATIONAL, CLOSED_TEMPORARILY, etc.
+
+  // Last snapshot data (for comparison)
+  lastSnapshot: jsonb("last_snapshot").$type<{
+    rating: number;
+    reviewCount: number;
+    photos: number;
+    hours: Record<string, string>;
+    fetchedAt: string;
+  }>(),
+
+  // Tracking settings
+  isActive: boolean("is_active").default(true).notNull(),
+  trackingPriority: text("tracking_priority").default("normal"), // high, normal, low
+  lastSyncAt: timestamp("last_sync_at"),
+  syncError: text("sync_error"),
+
+  // Metadata
+  addedBy: uuid("added_by").references(() => profiles.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    locationIdIdx: index("competitors_location_id_idx").on(table.locationId),
+    googlePlaceIdIdx: index("competitors_google_place_id_idx").on(table.googlePlaceId),
+    isActiveIdx: index("competitors_is_active_idx").on(table.isActive),
+    locationActiveIdx: index("competitors_location_active_idx").on(table.locationId, table.isActive),
+
+    // RLS Policies
+    selectOwn: pgPolicy("competitors_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    insertOwn: pgPolicy("competitors_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    updateOwn: pgPolicy("competitors_update_own", {
+      for: "update",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    deleteOwn: pgPolicy("competitors_delete_own", {
+      for: "delete",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+  };
+});
+
+// 25. Competitor Changes - Detected changes in competitors
+export const competitorChanges = pgTable("competitor_changes", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  competitorId: uuid("competitor_id").references(() => competitors.id, { onDelete: "cascade" }).notNull(),
+  locationId: uuid("location_id").references(() => locations.id, { onDelete: "cascade" }).notNull(),
+
+  // Change details
+  changeType: competitorChangeTypeEnum("change_type").notNull(),
+  previousValue: jsonb("previous_value"),
+  newValue: jsonb("new_value"),
+  changeMagnitude: real("change_magnitude"), // For numeric changes
+
+  // Analysis
+  isOpportunity: boolean("is_opportunity").default(false),
+  isThreat: boolean("is_threat").default(false),
+  suggestedResponse: text("suggested_response"),
+
+  // Status
+  isReviewed: boolean("is_reviewed").default(false).notNull(),
+  reviewedAt: timestamp("reviewed_at"),
+  reviewedBy: uuid("reviewed_by").references(() => profiles.id, { onDelete: "set null" }),
+
+  // Metadata
+  detectedAt: timestamp("detected_at").defaultNow().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    competitorIdIdx: index("competitor_changes_competitor_id_idx").on(table.competitorId),
+    locationIdIdx: index("competitor_changes_location_id_idx").on(table.locationId),
+    changeTypeIdx: index("competitor_changes_change_type_idx").on(table.changeType),
+    detectedAtIdx: index("competitor_changes_detected_at_idx").on(table.detectedAt),
+    isReviewedIdx: index("competitor_changes_is_reviewed_idx").on(table.isReviewed),
+
+    // RLS Policies
+    selectOwn: pgPolicy("competitor_changes_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    insertOwn: pgPolicy("competitor_changes_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    updateOwn: pgPolicy("competitor_changes_update_own", {
+      for: "update",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    deleteOwn: pgPolicy("competitor_changes_delete_own", {
+      for: "delete",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+  };
+});
+
+// 26. Competitor Insights - Aggregated competitive intelligence
+export const competitorInsights = pgTable("competitor_insights", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  locationId: uuid("location_id").references(() => locations.id, { onDelete: "cascade" }).notNull(),
+  competitorId: uuid("competitor_id").references(() => competitors.id, { onDelete: "cascade" }),
+
+  // Insight details
+  insightType: competitorInsightTypeEnum("insight_type").notNull(),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+
+  // Suggested actions
+  suggestedActions: jsonb("suggested_actions").$type<{
+    action: string;
+    priority: "high" | "medium" | "low";
+    expectedImpact: string;
+  }[]>().default(sql`'[]'::jsonb`),
+
+  // Supporting data
+  supportingData: jsonb("supporting_data").$type<Record<string, unknown>>(),
+  confidence: real("confidence").default(0.8), // 0-1
+
+  // Status
+  isActive: boolean("is_active").default(true).notNull(),
+  isActedUpon: boolean("is_acted_upon").default(false),
+  actedUponAt: timestamp("acted_upon_at"),
+
+  // Metadata
+  generatedAt: timestamp("generated_at").defaultNow().notNull(),
+  expiresAt: timestamp("expires_at"), // Some insights become stale
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    locationIdIdx: index("competitor_insights_location_id_idx").on(table.locationId),
+    competitorIdIdx: index("competitor_insights_competitor_id_idx").on(table.competitorId),
+    insightTypeIdx: index("competitor_insights_insight_type_idx").on(table.insightType),
+    isActiveIdx: index("competitor_insights_is_active_idx").on(table.isActive),
+
+    // RLS Policies
+    selectOwn: pgPolicy("competitor_insights_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    insertOwn: pgPolicy("competitor_insights_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    updateOwn: pgPolicy("competitor_insights_update_own", {
+      for: "update",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    deleteOwn: pgPolicy("competitor_insights_delete_own", {
+      for: "delete",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+  };
+});
+
+// Competitors Relations
+export const competitorsRelations = relations(competitors, ({ one, many }) => ({
+  location: one(locations, { fields: [competitors.locationId], references: [locations.id] }),
+  addedByUser: one(profiles, { fields: [competitors.addedBy], references: [profiles.id] }),
+  changes: many(competitorChanges),
+  insights: many(competitorInsights),
+}));
+
+// Competitor Changes Relations
+export const competitorChangesRelations = relations(competitorChanges, ({ one }) => ({
+  competitor: one(competitors, { fields: [competitorChanges.competitorId], references: [competitors.id] }),
+  location: one(locations, { fields: [competitorChanges.locationId], references: [locations.id] }),
+  reviewedByUser: one(profiles, { fields: [competitorChanges.reviewedBy], references: [profiles.id] }),
+}));
+
+// Competitor Insights Relations
+export const competitorInsightsRelations = relations(competitorInsights, ({ one }) => ({
+  location: one(locations, { fields: [competitorInsights.locationId], references: [locations.id] }),
+  competitor: one(competitors, { fields: [competitorInsights.competitorId], references: [competitors.id] }),
+}));
+
+// ==========================================
+// Phase 6: Proactive Notifications
+// ==========================================
+
+// Notification Priority Enum
+export const notificationPriorityEnum = pgEnum("notification_priority", [
+  "urgent",
+  "important",
+  "opportunity",
+  "info",
+]);
+
+// Notification Category Enum
+export const notificationCategoryEnum = pgEnum("notification_category", [
+  "negative_review",
+  "positive_review",
+  "rating_change",
+  "review_surge",
+  "competitor_action",
+  "prediction_alert",
+  "anomaly_detected",
+  "action_required",
+  "system",
+]);
+
+// 27. Notification Preferences - User notification settings
+export const notificationPreferences = pgTable("notification_preferences", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  profileId: uuid("profile_id").references(() => profiles.id, { onDelete: "cascade" }).notNull(),
+  locationId: uuid("location_id").references(() => locations.id, { onDelete: "cascade" }),
+
+  // Channel settings (Dashboard + Email only)
+  inAppEnabled: boolean("in_app_enabled").default(true).notNull(),
+  emailEnabled: boolean("email_enabled").default(true).notNull(),
+
+  // Priority settings
+  urgentEnabled: boolean("urgent_enabled").default(true).notNull(),
+  importantEnabled: boolean("important_enabled").default(true).notNull(),
+  opportunityEnabled: boolean("opportunity_enabled").default(true).notNull(),
+  infoEnabled: boolean("info_enabled").default(false).notNull(),
+
+  // Quiet hours (no email during these hours)
+  quietHoursEnabled: boolean("quiet_hours_enabled").default(false).notNull(),
+  quietHoursStart: text("quiet_hours_start").default("22:00"), // HH:mm format
+  quietHoursEnd: text("quiet_hours_end").default("08:00"),
+
+  // Daily digest
+  dailyDigestEnabled: boolean("daily_digest_enabled").default(true).notNull(),
+  dailyDigestTime: text("daily_digest_time").default("09:00"), // HH:mm format
+
+  // Metadata
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    profileLocationIdx: index("notification_preferences_profile_location_idx").on(table.profileId, table.locationId),
+    profileIdIdx: index("notification_preferences_profile_id_idx").on(table.profileId),
+
+    // RLS Policies
+    selectOwn: pgPolicy("notification_preferences_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.profileId} = auth.uid()`
+    }),
+    insertOwn: pgPolicy("notification_preferences_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.profileId} = auth.uid()`
+    }),
+    updateOwn: pgPolicy("notification_preferences_update_own", {
+      for: "update",
+      to: authenticatedRole,
+      using: sql`${table.profileId} = auth.uid()`
+    }),
+    deleteOwn: pgPolicy("notification_preferences_delete_own", {
+      for: "delete",
+      to: authenticatedRole,
+      using: sql`${table.profileId} = auth.uid()`
+    }),
+  };
+});
+
+// 28. Notifications - Notification records
+export const notifications = pgTable("notifications", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  profileId: uuid("profile_id").references(() => profiles.id, { onDelete: "cascade" }).notNull(),
+  locationId: uuid("location_id").references(() => locations.id, { onDelete: "cascade" }),
+
+  // Notification content
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+  priority: notificationPriorityEnum("priority").notNull(),
+  category: notificationCategoryEnum("category").notNull(),
+
+  // Action URL (where to go when clicked)
+  actionUrl: text("action_url"),
+
+  // Related entities
+  relatedReviewId: uuid("related_review_id").references(() => reviews.id, { onDelete: "set null" }),
+  relatedActionId: uuid("related_action_id").references(() => agentActions.id, { onDelete: "set null" }),
+
+  // Delivery status
+  sentViaInApp: boolean("sent_via_in_app").default(false).notNull(),
+  sentViaEmail: boolean("sent_via_email").default(false).notNull(),
+  emailSentAt: timestamp("email_sent_at"),
+
+  // Read status
+  isRead: boolean("is_read").default(false).notNull(),
+  readAt: timestamp("read_at"),
+
+  // Additional data
+  metadata: jsonb("metadata").$type<Record<string, unknown>>(),
+
+  // Metadata
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    profileIdIdx: index("notifications_profile_id_idx").on(table.profileId),
+    locationIdIdx: index("notifications_location_id_idx").on(table.locationId),
+    isReadIdx: index("notifications_is_read_idx").on(table.isRead),
+    priorityIdx: index("notifications_priority_idx").on(table.priority),
+    createdAtIdx: index("notifications_created_at_idx").on(table.createdAt),
+    profileUnreadIdx: index("notifications_profile_unread_idx").on(table.profileId, table.isRead),
+
+    // RLS Policies
+    selectOwn: pgPolicy("notifications_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.profileId} = auth.uid()`
+    }),
+    insertOwn: pgPolicy("notifications_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.profileId} = auth.uid()`
+    }),
+    updateOwn: pgPolicy("notifications_update_own", {
+      for: "update",
+      to: authenticatedRole,
+      using: sql`${table.profileId} = auth.uid()`
+    }),
+    deleteOwn: pgPolicy("notifications_delete_own", {
+      for: "delete",
+      to: authenticatedRole,
+      using: sql`${table.profileId} = auth.uid()`
+    }),
+  };
+});
+
+// Notification Preferences Relations
+export const notificationPreferencesRelations = relations(notificationPreferences, ({ one }) => ({
+  profile: one(profiles, { fields: [notificationPreferences.profileId], references: [profiles.id] }),
+  location: one(locations, { fields: [notificationPreferences.locationId], references: [locations.id] }),
+}));
+
+// Notifications Relations
+export const notificationsRelations = relations(notifications, ({ one }) => ({
+  profile: one(profiles, { fields: [notifications.profileId], references: [profiles.id] }),
+  location: one(locations, { fields: [notifications.locationId], references: [locations.id] }),
+  relatedReview: one(reviews, { fields: [notifications.relatedReviewId], references: [reviews.id] }),
+  relatedAction: one(agentActions, { fields: [notifications.relatedActionId], references: [agentActions.id] }),
+}));
+
 // Export all schemas for convenience
 export const schemas = {
   profiles,
@@ -1210,6 +2436,22 @@ export const schemas = {
   rankHistory,
   agentInteractions,
   learnedPatterns,
+  businessMemory,
+  reviewPatterns,
+  internalTickets,
+  agentActions,
+  agentGuardrails,
+  anomalyDetections,
+  // Phase 4
+  predictions,
+  historicalMetrics,
+  // Phase 5
+  competitors,
+  competitorChanges,
+  competitorInsights,
+  // Phase 6
+  notificationPreferences,
+  notifications,
 };
 
 // Export types for convenience
@@ -1228,6 +2470,7 @@ export type Keyword = typeof keywords.$inferSelect;
 export type RankHistory = typeof rankHistory.$inferSelect;
 export type AgentInteraction = typeof agentInteractions.$inferSelect;
 export type LearnedPattern = typeof learnedPatterns.$inferSelect;
+export type BusinessMemory = typeof businessMemory.$inferSelect;
 export type Post = typeof posts.$inferSelect;
 export type PostTemplate = typeof postTemplates.$inferSelect;
 
@@ -1247,5 +2490,38 @@ export type NewKeyword = typeof keywords.$inferInsert;
 export type NewRankHistory = typeof rankHistory.$inferInsert;
 export type NewAgentInteraction = typeof agentInteractions.$inferInsert;
 export type NewLearnedPattern = typeof learnedPatterns.$inferInsert;
+export type NewBusinessMemory = typeof businessMemory.$inferInsert;
 export type NewPost = typeof posts.$inferInsert;
 export type NewPostTemplate = typeof postTemplates.$inferInsert;
+export type ReviewPattern = typeof reviewPatterns.$inferSelect;
+export type NewReviewPattern = typeof reviewPatterns.$inferInsert;
+export type InternalTicket = typeof internalTickets.$inferSelect;
+export type NewInternalTicket = typeof internalTickets.$inferInsert;
+
+// Phase 3: Autonomous Agent types
+export type AgentAction = typeof agentActions.$inferSelect;
+export type NewAgentAction = typeof agentActions.$inferInsert;
+export type AgentGuardrail = typeof agentGuardrails.$inferSelect;
+export type NewAgentGuardrail = typeof agentGuardrails.$inferInsert;
+export type AnomalyDetection = typeof anomalyDetections.$inferSelect;
+export type NewAnomalyDetection = typeof anomalyDetections.$inferInsert;
+
+// Phase 4: Predictive Intelligence types
+export type Prediction = typeof predictions.$inferSelect;
+export type NewPrediction = typeof predictions.$inferInsert;
+export type HistoricalMetric = typeof historicalMetrics.$inferSelect;
+export type NewHistoricalMetric = typeof historicalMetrics.$inferInsert;
+
+// Phase 5: Competitive Intelligence types
+export type Competitor = typeof competitors.$inferSelect;
+export type NewCompetitor = typeof competitors.$inferInsert;
+export type CompetitorChange = typeof competitorChanges.$inferSelect;
+export type NewCompetitorChange = typeof competitorChanges.$inferInsert;
+export type CompetitorInsight = typeof competitorInsights.$inferSelect;
+export type NewCompetitorInsight = typeof competitorInsights.$inferInsert;
+
+// Phase 6: Notification types
+export type NotificationPreference = typeof notificationPreferences.$inferSelect;
+export type NewNotificationPreference = typeof notificationPreferences.$inferInsert;
+export type Notification = typeof notifications.$inferSelect;
+export type NewNotification = typeof notifications.$inferInsert;

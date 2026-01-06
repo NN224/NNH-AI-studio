@@ -5,12 +5,12 @@
 
 import { inngest } from "../client";
 import { db } from "@/lib/db";
-import { posts, locations } from "@/lib/db/schema";
+import { posts, locations, googleAccounts } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { NonRetriableError } from "inngest";
-import { getValidAccessToken } from "@/lib/google/api-client";
-import { 
-  createPost as googleCreatePost, 
+import { getValidAccessToken, GoogleApiError, isGoogleApiError } from "@/lib/google/api-client";
+import {
+  createPost as googleCreatePost,
   deletePost as googleDeletePost,
   convertToGooglePostRequest,
   buildParentResourceName,
@@ -94,7 +94,7 @@ export const publishPost = inngest.createFunction(
     // Step 3: Create post on Google
     const googlePost = await step.run("create-google-post", async () => {
       const { post, location } = postData;
-      
+
       // Build the parent resource name
       // googleLocationId should be in format: accounts/{accountId}/locations/{locationId}
       const parentResourceName = buildParentResourceName(
@@ -112,34 +112,50 @@ export const publishPost = inngest.createFunction(
         mediaItems: post.mediaItems as { googleUrl: string; mediaFormat: string }[] | null,
       });
 
-      // Call Google API
-      const result = await googleCreatePost(parentResourceName, accessToken, googlePostRequest);
+      try {
+        // Call Google API - throws GoogleApiError on failure
+        return await googleCreatePost(parentResourceName, accessToken, googlePostRequest);
+      } catch (error) {
+        if (isGoogleApiError(error)) {
+          const apiError = error as GoogleApiError;
 
-      if (!result.success) {
-        const error = result.error;
-        
-        // 400 errors - bad request data, don't retry
-        if (error.code === 400) {
-          await db.update(posts)
-            .set({
-              state: "REJECTED",
-              errorMessage: error.message,
-              updatedAt: new Date(),
-            })
-            .where(eq(posts.id, postId));
-          
-          throw new NonRetriableError(`Google API validation error: ${error.message}`);
+          // 400 errors - bad request data, don't retry
+          if (apiError.code === "BAD_REQUEST") {
+            await db.update(posts)
+              .set({
+                state: "REJECTED",
+                errorMessage: apiError.message,
+                updatedAt: new Date(),
+              })
+              .where(eq(posts.id, postId));
+
+            throw new NonRetriableError(`Google API validation error: ${apiError.toUserMessage()}`);
+          }
+
+          // Auth errors - mark account as expired, don't retry
+          if (apiError.code === "UNAUTHORIZED" || apiError.code === "FORBIDDEN") {
+            await db
+              .update(googleAccounts)
+              .set({ status: "expired", updatedAt: new Date() })
+              .where(eq(googleAccounts.id, location.account.id));
+
+            throw new NonRetriableError(
+              `Google account authorization failed: ${apiError.toUserMessage()}`
+            );
+          }
+
+          // Rate limit / server errors - retryable
+          if (apiError.isRetryable) {
+            throw apiError;
+          }
+
+          // Other non-retryable errors
+          throw new NonRetriableError(`Google API error: ${apiError.toUserMessage()}`);
         }
-        
-        // 401/403 - auth issues, might work on retry with fresh token
-        if (error.code === 401 || error.code === 403) {
-          throw new Error(`Google API auth error: ${error.message} - will retry`);
-        }
-        
-        throw new Error(`Google API error (${error.code}): ${error.message}`);
+
+        // Non-GoogleApiError - rethrow
+        throw error;
       }
-
-      return result.data;
     });
 
     // Step 4: Update post in database with Google response
@@ -273,13 +289,31 @@ export const deletePost = inngest.createFunction(
 
     // Step 2: Delete from Google
     await step.run("delete-from-google", async () => {
-      const result = await googleDeletePost(googlePostId, accessToken);
-      
-      if (!result.success) {
-        // Don't throw on 404 - post might already be deleted
-        if (result.error.code !== 404) {
-          throw new Error(`Google API error: ${result.error.message}`);
+      try {
+        // googleDeletePost handles 404 internally (returns successfully)
+        await googleDeletePost(googlePostId, accessToken);
+      } catch (error) {
+        if (isGoogleApiError(error)) {
+          const apiError = error as GoogleApiError;
+
+          // Auth errors - non-retryable
+          if (apiError.code === "UNAUTHORIZED" || apiError.code === "FORBIDDEN") {
+            throw new NonRetriableError(
+              `Google account authorization failed: ${apiError.toUserMessage()}`
+            );
+          }
+
+          // Rate limit / server errors - retryable
+          if (apiError.isRetryable) {
+            throw apiError;
+          }
+
+          // Other non-retryable errors
+          throw new NonRetriableError(`Google API error: ${apiError.toUserMessage()}`);
         }
+
+        // Non-GoogleApiError - rethrow
+        throw error;
       }
     });
 

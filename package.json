@@ -148,6 +148,7 @@
     "react-resizable-panels": "^2.1.9",
     "react-use": "^17.6.0",
     "recharts": "^3.6.0",
+    "resend": "^6.6.0",
     "sharp": "^0.34.5",
     "sonner": "^1.7.4",
     "styled-components": "^6.1.19",

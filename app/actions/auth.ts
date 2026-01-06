@@ -55,6 +55,78 @@ export const loginAction = createPublicAction(
 );
 
 /**
+ * Forgot Password Schema
+ */
+const forgotPasswordSchema = z.object({
+  email: z.string().email("Invalid email address"),
+});
+
+/**
+ * Forgot Password Action (Public - No Auth Required)
+ *
+ * Sends password reset email via Supabase
+ */
+export const forgotPasswordAction = createPublicAction(
+  forgotPasswordSchema,
+  async (input) => {
+    const supabase = createClient();
+
+    const { error } = await supabase.auth.resetPasswordForEmail(input.email, {
+      redirectTo: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/reset-password`,
+    });
+
+    if (error) {
+      // Don't reveal if email exists or not for security
+      console.error("[Auth] Reset password error:", error.message);
+    }
+
+    // Always return success to prevent email enumeration
+    return {
+      success: true,
+      message: "If an account exists with this email, you will receive a password reset link.",
+    };
+  }
+);
+
+/**
+ * Update Password Schema
+ */
+const updatePasswordSchema = z.object({
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters")
+    .regex(
+      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
+      "Password must contain uppercase, lowercase, and number"
+    ),
+});
+
+/**
+ * Update Password Action (Public - Uses session from reset link)
+ *
+ * Updates user password after clicking reset link
+ */
+export const updatePasswordAction = createPublicAction(
+  updatePasswordSchema,
+  async (input) => {
+    const supabase = createClient();
+
+    const { error } = await supabase.auth.updateUser({
+      password: input.password,
+    });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return {
+      success: true,
+      message: "Password updated successfully!",
+    };
+  }
+);
+
+/**
  * Signup Schema
  */
 const signupSchema = z.object({

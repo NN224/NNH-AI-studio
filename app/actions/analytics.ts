@@ -82,13 +82,6 @@ export const trackInteractionAction = createSafeAction(
     const { db, user } = ctx;
     const startTime = Date.now();
 
-    console.log("\n✏️ [Track Interaction] Starting", {
-      timestamp: new Date().toISOString(),
-      userId: user.id,
-      locationId: input.locationId,
-      interactionType: input.interactionType,
-    });
-
     try {
       // Verify ownership with database-level check
       const location = await db
@@ -147,13 +140,6 @@ export const trackInteractionAction = createSafeAction(
         }
       }
 
-      const duration = Date.now() - startTime;
-      console.log("✅ [Track Interaction] Success", {
-        userId: user.id,
-        sessionId,
-        duration: `${duration}ms`,
-      });
-
       return {
         success: true,
         sessionId,
@@ -190,14 +176,6 @@ export const updateInteractionFeedbackAction = createSafeAction(
   async (input, ctx) => {
     const { db, user } = ctx;
     const startTime = Date.now();
-
-    console.log("\n✏️ [Update Feedback] Starting", {
-      timestamp: new Date().toISOString(),
-      userId: user.id,
-      interactionId: input.interactionId,
-      chatId: input.chatId,
-      feedback: input.feedback,
-    });
 
     try {
       // Build query to find interaction with ownership check via SQL subquery
@@ -381,14 +359,6 @@ export const updateInteractionFeedbackAction = createSafeAction(
         }
       }
 
-      const duration = Date.now() - startTime;
-      console.log("✅ [Update Feedback] Success", {
-        userId: user.id,
-        interactionId: interaction.id,
-        feedback: input.feedback,
-        duration: `${duration}ms`,
-      });
-
       return {
         success: true,
         message: "Feedback updated successfully",
@@ -420,13 +390,6 @@ export const getAnalyticsAction = createSafeAction(
   async (input, ctx) => {
     const { db, user } = ctx;
     const startTime = Date.now();
-
-    console.log("\n✏️ [Get Analytics] Starting", {
-      timestamp: new Date().toISOString(),
-      userId: user.id,
-      locationId: input.locationId,
-      period: input.period,
-    });
 
     try {
       // Verify ownership with database-level check and get location data
@@ -559,14 +522,6 @@ export const getAnalyticsAction = createSafeAction(
         },
       };
 
-      const duration = Date.now() - startTime;
-      console.log("✅ [Get Analytics] Success", {
-        userId: user.id,
-        locationId: input.locationId,
-        totalInteractions: result.totalInteractions,
-        duration: `${duration}ms`,
-      });
-
       return {
         success: true,
         data: result,
@@ -598,12 +553,6 @@ export const getOptimizationSuggestionsAction = createSafeAction(
   async (input, ctx) => {
     const { db, user } = ctx;
     const startTime = Date.now();
-
-    console.log("\n✏️ [Get Optimization Suggestions] Starting", {
-      timestamp: new Date().toISOString(),
-      userId: user.id,
-      locationId: input.locationId,
-    });
 
     try {
       // Verify ownership with database-level check
@@ -747,14 +696,6 @@ export const getOptimizationSuggestionsAction = createSafeAction(
           impact: "Converting insights into actions drives business growth.",
         });
       }
-
-      const duration = Date.now() - startTime;
-      console.log("✅ [Get Optimization Suggestions] Success", {
-        userId: user.id,
-        locationId: input.locationId,
-        suggestionsCount: suggestions.length,
-        duration: `${duration}ms`,
-      });
 
       return {
         success: true,

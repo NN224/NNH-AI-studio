@@ -4,6 +4,58 @@ import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
 import { googleAccounts, locations } from "@/lib/db/schema";
 
+// ============================================================================
+// Dead Letter Handler - Reset sync state on permanent failures
+// ============================================================================
+
+/**
+ * Handles permanent sync failures by resetting location sync state.
+ * Called by Inngest's onFailure lifecycle hook after all retries are exhausted.
+ */
+async function handleSyncFailure(
+  userId: string,
+  error: Error,
+  logger: { error: (msg: string, data?: unknown) => void; info: (msg: string) => void }
+) {
+  logger.error(`🚨 [Dead Letter] Sync orchestrator failed permanently for user: ${userId}`, {
+    error: error.message,
+    stack: error.stack,
+  });
+
+  try {
+    // Find all accounts for this user
+    const userAccountIds = await db
+      .select({ id: googleAccounts.id })
+      .from(googleAccounts)
+      .where(eq(googleAccounts.profileId, userId));
+
+    if (userAccountIds.length === 0) {
+      logger.info(`[Dead Letter] No accounts found for user ${userId}`);
+      return;
+    }
+
+    const accountIds = userAccountIds.map((a) => a.id);
+
+    // Reset all locations that might be stuck in syncing state
+    await db
+      .update(locations)
+      .set({
+        isSyncing: false,
+        lastSyncStatus: "failed",
+        lastSyncError: error.message.substring(0, 500), // Truncate to avoid DB issues
+        updatedAt: new Date(),
+      })
+      .where(inArray(locations.accountId, accountIds));
+
+    logger.info(
+      `[Dead Letter] Reset sync state for locations belonging to ${accountIds.length} account(s)`
+    );
+  } catch (dbError) {
+    // Log but don't throw - we don't want to fail the failure handler
+    logger.error(`[Dead Letter] Failed to reset sync state: ${dbError}`);
+  }
+}
+
 /**
  * Sync Orchestrator - Global User-Level Sync
  *
@@ -54,6 +106,11 @@ export const syncOrchestrator = inngest.createFunction(
     id: "sync-orchestrator",
     name: "Sync Orchestrator: Global User Sync",
     retries: 2,
+    onFailure: async ({ event, error, logger }) => {
+      // Dead Letter Handler - called after all retries are exhausted
+      const userId = event.data.event.data.userId;
+      await handleSyncFailure(userId, error, logger);
+    },
   },
   { event: "app/sync.all" },
   async ({ event, step, logger }) => {

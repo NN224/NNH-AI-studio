@@ -20,7 +20,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { calculateProfileStrength } from "@/lib/seo/profile-score";
+import { calculateProfileScore } from "@/lib/profile/score-calculator";
+import { getScoreColors } from "@/components/shared/profile-score";
 import { triggerLocationSync } from "@/app/actions/sync-enhanced";
 import { getPerformanceMetrics } from "@/app/actions/performance";
 import { toast } from "sonner";
@@ -120,7 +121,21 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
   const [isLoadingPerformance, setIsLoadingPerformance] = useState(true);
 
   const rating = location.averageRating ? parseFloat(location.averageRating) : 0;
-  const profileScore = calculateProfileStrength(location);
+  const profileScore = calculateProfileScore({
+    locationName: location.locationName,
+    primaryCategory: location.primaryCategory ?? null,
+    additionalCategories: location.additionalCategories ?? null,
+    phone: location.phone ?? null,
+    websiteUrl: location.websiteUrl ?? null,
+    description: location.description ?? null,
+    address: location.address ?? null,
+    latitude: location.latitude ?? null,
+    longitude: location.longitude ?? null,
+    serviceArea: location.serviceArea ?? null,
+    socialProfiles: location.socialProfiles ?? null,
+    metadata: location.metadata ?? null,
+  });
+  const scoreColors = getScoreColors(profileScore.percentage);
   const openStatus = getOpenStatus(location.regularHours);
   const pendingReviews = location.pendingReviewsCount ?? 0;
 
@@ -179,7 +194,7 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
     if (rating < 3.5) {
       return { label: "LOW RATING", color: "bg-red-500/20 text-red-400" };
     }
-    if (profileScore.score < 70) {
+    if (profileScore.percentage < 70) {
       return { label: "INCOMPLETE PROFILE", color: "bg-blue-500/20 text-blue-400" };
     }
     return { label: "ALL GOOD", color: "bg-emerald-500/20 text-emerald-400" };
@@ -391,52 +406,21 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
             <span className="text-zinc-500 text-xs font-medium uppercase tracking-wider">
               Profile
             </span>
-            <span
-              className={cn(
-                "text-xs",
-                profileScore.score >= 85
-                  ? "text-emerald-400"
-                  : profileScore.score >= 70
-                  ? "text-green-400"
-                  : profileScore.score >= 50
-                  ? "text-yellow-400"
-                  : "text-red-400"
-              )}
-            >
-              {profileScore.score >= 85 ? "Complete" : "Incomplete"}
+            <span className={cn("text-xs", scoreColors.text)}>
+              {profileScore.percentage >= 85 ? "Complete" : "Incomplete"}
             </span>
           </div>
           <div className="flex items-baseline gap-2 mb-2">
-            <span
-              className={cn(
-                "text-3xl font-bold",
-                profileScore.score >= 85
-                  ? "text-emerald-400"
-                  : profileScore.score >= 70
-                  ? "text-green-400"
-                  : profileScore.score >= 50
-                  ? "text-yellow-400"
-                  : "text-red-400"
-              )}
-            >
-              {profileScore.score}%
+            <span className={cn("text-3xl font-bold", scoreColors.text)}>
+              {profileScore.percentage}%
             </span>
           </div>
           <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
             <motion.div
               initial={{ width: 0 }}
-              animate={{ width: `${profileScore.score}%` }}
+              animate={{ width: `${profileScore.percentage}%` }}
               transition={{ duration: 0.8, ease: "easeOut" }}
-              className={cn(
-                "h-full rounded-full",
-                profileScore.score >= 85
-                  ? "bg-gradient-to-r from-emerald-500 to-emerald-400"
-                  : profileScore.score >= 70
-                  ? "bg-gradient-to-r from-green-500 to-green-400"
-                  : profileScore.score >= 50
-                  ? "bg-gradient-to-r from-yellow-500 to-yellow-400"
-                  : "bg-gradient-to-r from-red-500 to-red-400"
-              )}
+              className={cn("h-full rounded-full", scoreColors.bg)}
             />
           </div>
         </div>

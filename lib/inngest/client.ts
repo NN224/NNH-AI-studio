@@ -141,6 +141,200 @@ const eventSchemas = new EventSchemas().fromRecord<{
       locationId: string;  // Required: Location ID to sync posts for
     };
   };
+
+  /**
+   * Memory Learning - Extract and store memories from positive interactions
+   * Triggered when a user gives thumbs-up feedback on an AI response
+   */
+  "app/memory.learn_from_feedback": {
+    data: {
+      locationId: string;         // Required: Location ID
+      interactionId: string;      // Required: Chat interaction ID
+      feedbackType: "positive" | "negative";  // Required: Type of feedback
+      userMessage: string;        // Required: User's original message
+      assistantResponse: string;  // Required: AI's response that received feedback
+      toolsUsed?: string[];       // Optional: Tools used in the response
+    };
+  };
+
+  /**
+   * Review Analysis - Analyze a new review for sentiment, issues, and patterns
+   * Triggered when a new review is synced from Google
+   */
+  "app/review.analyze": {
+    data: {
+      reviewId: string;     // Required: Review ID to analyze
+      locationId: string;   // Required: Location ID for pattern matching
+    };
+  };
+
+  /**
+   * Review Batch Analysis - Analyze multiple reviews in batch
+   * Triggered for initial analysis of existing reviews
+   */
+  "app/review.batch_analyze": {
+    data: {
+      locationId: string;   // Required: Location ID
+      reviewIds: string[];  // Required: Array of review IDs to analyze
+    };
+  };
+
+  // ===========================================
+  // AUTONOMOUS AGENT EVENTS - Phase 3
+  // ===========================================
+
+  /**
+   * Autonomous Check Location - Run monitors and anomaly detection for a location
+   * Fanned out from the scheduler or triggered manually
+   */
+  "app/autonomous.check_location": {
+    data: {
+      locationId: string;   // Required: Location ID to check
+      locationName?: string; // Optional: Location name for logging
+    };
+  };
+
+  /**
+   * Autonomous Execute Action - Execute an approved agent action
+   * Triggered when an action is approved for execution
+   */
+  "app/autonomous.execute_action": {
+    data: {
+      actionId: string;    // Required: Action ID to execute
+      actionType: string;  // Required: Type of action (reply_to_review, create_ticket, etc.)
+      locationId: string;  // Required: Location ID for grouping
+    };
+  };
+
+  /**
+   * Autonomous Manual Trigger - Manually trigger an autonomous check
+   * Can be called from dashboard or API
+   */
+  "app/autonomous.trigger": {
+    data: {
+      locationId: string;  // Required: Location ID to check
+      userId: string;      // Required: User who triggered the check
+    };
+  };
+
+  /**
+   * Notification Send - Send a notification through configured channels
+   * Triggered by autonomous agent or other systems
+   */
+  "app/notification.send": {
+    data: {
+      locationId: string;    // Required: Location ID
+      title: string;         // Required: Notification title
+      body: string;          // Required: Notification body
+      priority: string;      // Required: urgent | important | opportunity
+      category: string;      // Required: Notification category
+      actionUrl?: string;    // Optional: URL to navigate to
+      metadata?: Record<string, unknown>;  // Optional: Additional data
+    };
+  };
+
+  /**
+   * Post Create - Create a new post (from autonomous agent)
+   * Similar to resource/post.publish but for agent-initiated posts
+   */
+  "app/post.create": {
+    data: {
+      locationId: string;     // Required: Location ID
+      summary: string;        // Required: Post content
+      topicType: string;      // Required: STANDARD, EVENT, OFFER, ALERT
+      callToAction?: {        // Optional: Call to action button
+        actionType: string;
+        url?: string;
+      };
+      source: string;         // Required: Source of the post (autonomous_agent, user, etc.)
+    };
+  };
+
+  // ===========================================
+  // PREDICTIVE INTELLIGENCE EVENTS - Phase 4
+  // ===========================================
+
+  /**
+   * Record Metrics - Record daily metrics for a location
+   * Fanned out from the scheduler
+   */
+  "app/predictions.record_metrics": {
+    data: {
+      locationId: string;    // Required: Location ID
+      locationName?: string; // Optional: Location name for logging
+    };
+  };
+
+  /**
+   * Generate Predictions - Generate predictions for a location
+   * Fanned out from the scheduler or triggered manually
+   */
+  "app/predictions.generate": {
+    data: {
+      locationId: string;    // Required: Location ID
+      locationName?: string; // Optional: Location name for logging
+    };
+  };
+
+  /**
+   * Manual Prediction Trigger - Manually trigger prediction generation
+   */
+  "app/predictions.trigger": {
+    data: {
+      locationId: string;  // Required: Location ID
+    };
+  };
+
+  // ===========================================
+  // COMPETITIVE INTELLIGENCE EVENTS - Phase 5
+  // ===========================================
+
+  /**
+   * Sync Competitor - Fetch and update competitor data
+   * Fanned out from the scheduler
+   */
+  "app/competitive.sync_competitor": {
+    data: {
+      competitorId: string;     // Required: Competitor ID
+      competitorName: string;   // Required: Competitor name
+      locationId: string;       // Required: Location ID for grouping
+      googlePlaceId?: string;   // Optional: Google Place ID for API calls
+    };
+  };
+
+  /**
+   * Generate Insights - Generate competitive insights for a location
+   */
+  "app/competitive.generate_insights": {
+    data: {
+      locationId: string;  // Required: Location ID
+      trigger: string;     // Required: What triggered the insight generation
+      competitorId?: string; // Optional: Specific competitor that triggered
+    };
+  };
+
+  /**
+   * Trigger Competitor Sync - Manually trigger competitor sync for a location
+   */
+  "app/competitive.trigger_sync": {
+    data: {
+      locationId: string;  // Required: Location ID
+    };
+  };
+
+  // ===========================================
+  // NOTIFICATIONS EVENTS - Phase 6
+  // ===========================================
+
+  /**
+   * Send Daily Digest - Send digest email to a user
+   */
+  "app/notification.send_digest": {
+    data: {
+      profileId: string;     // Required: User profile ID
+      locationId?: string;   // Optional: Specific location
+    };
+  };
 }>();
 
 /**
@@ -228,6 +422,110 @@ export type InngestEvents = {
     };
   };
   "resource/posts.sync": {
+    data: {
+      locationId: string;
+    };
+  };
+  "app/memory.learn_from_feedback": {
+    data: {
+      locationId: string;
+      interactionId: string;
+      feedbackType: "positive" | "negative";
+      userMessage: string;
+      assistantResponse: string;
+      toolsUsed?: string[];
+    };
+  };
+  "app/review.analyze": {
+    data: {
+      reviewId: string;
+      locationId: string;
+    };
+  };
+  "app/review.batch_analyze": {
+    data: {
+      locationId: string;
+      reviewIds: string[];
+    };
+  };
+  // Autonomous Agent Events
+  "app/autonomous.check_location": {
+    data: {
+      locationId: string;
+      locationName?: string;
+    };
+  };
+  "app/autonomous.execute_action": {
+    data: {
+      actionId: string;
+      actionType: string;
+      locationId: string;
+    };
+  };
+  "app/autonomous.trigger": {
+    data: {
+      locationId: string;
+      userId: string;
+    };
+  };
+  "app/notification.send": {
+    data: {
+      locationId: string;
+      title: string;
+      body: string;
+      priority: string;
+      category: string;
+      actionUrl?: string;
+      metadata?: Record<string, unknown>;
+    };
+  };
+  "app/post.create": {
+    data: {
+      locationId: string;
+      summary: string;
+      topicType: string;
+      callToAction?: {
+        actionType: string;
+        url?: string;
+      };
+      source: string;
+    };
+  };
+  // Phase 4: Predictions Events
+  "app/predictions.record_metrics": {
+    data: {
+      locationId: string;
+      locationName?: string;
+    };
+  };
+  "app/predictions.generate": {
+    data: {
+      locationId: string;
+      locationName?: string;
+    };
+  };
+  "app/predictions.trigger": {
+    data: {
+      locationId: string;
+    };
+  };
+  // Phase 5: Competitive Events
+  "app/competitive.sync_competitor": {
+    data: {
+      competitorId: string;
+      competitorName: string;
+      locationId: string;
+      googlePlaceId?: string;
+    };
+  };
+  "app/competitive.generate_insights": {
+    data: {
+      locationId: string;
+      trigger: string;
+      competitorId?: string;
+    };
+  };
+  "app/competitive.trigger_sync": {
     data: {
       locationId: string;
     };

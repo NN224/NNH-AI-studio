@@ -21,7 +21,6 @@ import {
   Calendar,
   MapPin,
   BarChart3,
-  type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";

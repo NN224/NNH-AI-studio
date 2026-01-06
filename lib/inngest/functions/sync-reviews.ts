@@ -1,9 +1,14 @@
 // lib/inngest/functions/sync-reviews.ts
 import { eq, sql } from "drizzle-orm";
+import { NonRetriableError } from "inngest";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
 import { googleAccounts, locations, reviews, profiles } from "@/lib/db/schema";
-import { createMyBusinessClient } from "@/lib/google/api-client";
+import {
+  createMyBusinessClient,
+  GoogleApiError,
+  isGoogleApiError,
+} from "@/lib/google/api-client";
 import { getValidAccessToken } from "../utils/auth";
 import {
   generateAutoReply,
@@ -17,29 +22,37 @@ import {
   sendThreeStarNotification,
 } from "../utils/notifications";
 
-// Types for Google My Business API responses
-interface GoogleReview {
-  name?: string | null;
-  reviewId?: string | null;
-  reviewer?: {
-    displayName?: string | null;
-    profilePhotoUrl?: string | null;
-  } | null;
-  starRating?: string | null;
-  comment?: string | null;
-  createTime?: string | null;
-  updateTime?: string | null;
-  reviewReply?: {
-    comment?: string | null;
-    updateTime?: string | null;
-  } | null;
-}
+// ============================================================================
+// Dead Letter Handler for Review Sync
+// ============================================================================
 
-interface ListReviewsResponse {
-  reviews?: GoogleReview[];
-  nextPageToken?: string | null;
-  averageRating?: number | null;
-  totalReviewCount?: number | null;
+/**
+ * Handles permanent review sync failures for a specific location.
+ */
+async function handleReviewSyncFailure(
+  locationId: string,
+  error: Error,
+  logger: { error: (msg: string, data?: unknown) => void; info: (msg: string) => void }
+) {
+  logger.error(`🚨 [Dead Letter] Review sync failed permanently for location: ${locationId}`, {
+    error: error.message,
+  });
+
+  try {
+    await db
+      .update(locations)
+      .set({
+        isSyncing: false,
+        lastSyncStatus: "failed",
+        lastSyncError: `Review sync: ${error.message}`.substring(0, 500),
+        updatedAt: new Date(),
+      })
+      .where(eq(locations.id, locationId));
+
+    logger.info(`[Dead Letter] Reset sync state for location ${locationId}`);
+  } catch (dbError) {
+    logger.error(`[Dead Letter] Failed to reset review sync state: ${dbError}`);
+  }
 }
 
 /**
@@ -96,6 +109,11 @@ export const syncReviews = inngest.createFunction(
       limit: 10,
       period: "1m",
       key: "event.data.accountId", // Rate limit per account
+    },
+    onFailure: async ({ event, error, logger }) => {
+      // Dead Letter Handler - called after all retries are exhausted
+      const locationId = event.data.event.data.locationId;
+      await handleReviewSyncFailure(locationId, error, logger);
     },
   },
   { event: "app/sync.location_reviews" },
@@ -192,7 +210,7 @@ export const syncReviews = inngest.createFunction(
     await step.run("mark-location-syncing", async () => {
       await db
         .update(locations)
-        .set({ isSyncing: true })
+        .set({ isSyncing: true, lastSyncStatus: "in_progress" })
         .where(eq(locations.id, locationId));
     });
 
@@ -225,7 +243,7 @@ export const syncReviews = inngest.createFunction(
               pageToken,
             });
 
-            const data = response.data as ListReviewsResponse;
+            const data = response.data;
             const fetchedReviews = data.reviews ?? [];
             pageToken = data.nextPageToken ?? undefined;
 
@@ -489,19 +507,63 @@ export const syncReviews = inngest.createFunction(
               await new Promise((resolve) => setTimeout(resolve, 500));
             }
           } catch (error) {
-            // Handle rate limit errors
-            if (
-              error &&
-              typeof error === "object" &&
-              "code" in error &&
-              (error as { code: number }).code === 429
-            ) {
-              logger.warn(
-                `Rate limit hit for location ${locationId}, will retry`
-              );
-              throw error; // Let Inngest retry
+            // Handle GoogleApiError with intelligent retry logic
+            if (isGoogleApiError(error)) {
+              const apiError = error as GoogleApiError;
+
+              // Log structured error info
+              logger.error(`Google API error for location ${locationId}:`, {
+                status: apiError.status,
+                code: apiError.code,
+                message: apiError.message,
+                isRetryable: apiError.isRetryable,
+                retryAfterMs: apiError.retryAfterMs,
+              });
+
+              // Rate limit / quota errors - retryable
+              if (apiError.code === "RATE_LIMITED" || apiError.code === "QUOTA_EXCEEDED") {
+                logger.warn(
+                  `Rate limit hit for location ${locationId}, will retry after backoff`
+                );
+                // Throw to let Inngest retry with exponential backoff
+                throw apiError;
+              }
+
+              // Auth errors - non-retryable, mark account as expired
+              if (apiError.code === "UNAUTHORIZED" || apiError.code === "FORBIDDEN") {
+                logger.error(
+                  `Auth error for location ${locationId} - marking account as expired`
+                );
+                await db
+                  .update(googleAccounts)
+                  .set({ status: "expired", updatedAt: new Date() })
+                  .where(eq(googleAccounts.id, accountId));
+
+                throw new NonRetriableError(
+                  `Google account authorization failed: ${apiError.toUserMessage()}`
+                );
+              }
+
+              // Server errors (5xx) - retryable
+              if (apiError.code === "SERVER_ERROR" || apiError.code === "NETWORK_ERROR") {
+                logger.warn(
+                  `Server/network error for location ${locationId}, will retry`
+                );
+                throw apiError;
+              }
+
+              // Other errors (400, 404, etc.) - non-retryable
+              if (!apiError.isRetryable) {
+                throw new NonRetriableError(
+                  `Google API error: ${apiError.toUserMessage()}`
+                );
+              }
+
+              // Default: let it retry
+              throw apiError;
             }
 
+            // Non-GoogleApiError - log and rethrow
             logger.error(`Error fetching reviews: ${error}`);
             throw error;
           }
@@ -555,6 +617,8 @@ export const syncReviews = inngest.createFunction(
           totalReviewCount: syncResult.totalCount ?? syncResult.syncedCount,
           lastSyncAt: new Date(),
           isSyncing: false,
+          lastSyncStatus: "success",
+          lastSyncError: null,
         })
         .where(eq(locations.id, locationId));
     });
