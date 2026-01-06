@@ -10,7 +10,7 @@
  * - Hybrid language support (English default, Arabic optional)
  */
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+ 
 /* eslint-disable @typescript-eslint/no-unused-vars */
 
 import { z } from "zod";
@@ -141,7 +141,7 @@ export const reviewsAgentTools = {
       filter: z.enum(["all", "unreplied", "negative", "positive"]).default("all"),
     }),
     execute: async ({ locationId, limit, filter }) => {
-      let query = db
+      const query = db
         .select({
           id: reviews.id,
           reviewerName: reviews.reviewerName,

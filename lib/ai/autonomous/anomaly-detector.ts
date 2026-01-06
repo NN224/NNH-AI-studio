@@ -10,7 +10,7 @@
 
 import { db } from "@/lib/db";
 import { reviews, reviewPatterns } from "@/lib/db/schema";
-import { eq, and, gte, desc, count, avg } from "drizzle-orm";
+import { eq, and, gte, count, avg } from "drizzle-orm";
 
 // Must match anomalyTypeEnum and anomalySeverityEnum in schema
 export interface AnomalyResult {
@@ -28,9 +28,9 @@ interface TimeSeriesPoint {
 }
 
 /**
- * Calculate standard deviation
+ * Calculate standard deviation (reserved for future use)
  */
-function calculateStdDev(values: number[]): number {
+function _calculateStdDev(values: number[]): number {
   if (values.length < 2) return 0;
   const mean = values.reduce((a, b) => a + b, 0) / values.length;
   const squaredDiffs = values.map(v => Math.pow(v - mean, 2));
@@ -38,9 +38,9 @@ function calculateStdDev(values: number[]): number {
 }
 
 /**
- * Calculate z-score for anomaly detection
+ * Calculate z-score for anomaly detection (reserved for future use)
  */
-function calculateZScore(value: number, mean: number, stdDev: number): number {
+function _calculateZScore(value: number, mean: number, stdDev: number): number {
   if (stdDev === 0) return 0;
   return (value - mean) / stdDev;
 }

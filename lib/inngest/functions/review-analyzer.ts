@@ -15,7 +15,6 @@ import { reviews, internalTickets, type NewInternalTicket } from "@/lib/db/schem
 import { eq } from "drizzle-orm";
 import {
   analyzeReview,
-  type ReviewAnalysisResult,
 } from "@/lib/ai/review-analysis";
 import {
   upsertPattern,

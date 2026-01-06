@@ -128,7 +128,6 @@ export const getPerformanceMetrics = createEnhancedAction(
     }
 
     const loc = location[0];
-    console.log("[Performance] Location googleLocationId:", loc.googleLocationId);
 
     // Get Google account with tokens
     const account = await ctx.helpers.getFullGoogleAccount();
@@ -151,7 +150,6 @@ export const getPerformanceMetrics = createEnhancedAction(
     // Create performance client
     const performanceClient = createPerformanceClient(accessToken);
     const dateRanges = getDateRange(input.daysBack);
-    console.log("[Performance] Date ranges:", JSON.stringify(dateRanges));
 
     // Metrics to fetch
     const metricsToFetch: DailyMetric[] = [
@@ -173,7 +171,6 @@ export const getPerformanceMetrics = createEnhancedAction(
           dailyMetrics: metricsToFetch,
           dailyRange: dateRanges.current,
         });
-      console.log("[Performance] Current response:", JSON.stringify(currentResponse.data));
 
       // Fetch previous period for comparison
       const previousResponse =

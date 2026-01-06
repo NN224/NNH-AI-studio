@@ -373,8 +373,8 @@ export function SettingsClient() {
     }
   };
 
-  // Save notification settings (legacy)
-  const handleNotificationChange = async (key: keyof NotificationSettings, value: boolean) => {
+  // Save notification settings (legacy) - keeping for future use
+  const _handleNotificationChange = async (key: keyof NotificationSettings, value: boolean) => {
     const newSettings = { ...notifications, [key]: value };
     setNotifications(newSettings);
 

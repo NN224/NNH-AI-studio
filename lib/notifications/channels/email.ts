@@ -197,7 +197,7 @@ export async function sendNotificationEmail(input: NotificationEmailInput): Prom
  * Send daily digest email
  */
 export async function sendDigestEmail(input: DigestEmailInput): Promise<boolean> {
-  const { to, userName, locationName, summary } = input;
+  const { to, locationName, summary } = input;
 
   const client = getResendClient();
   if (!client) {

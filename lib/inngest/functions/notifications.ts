@@ -8,11 +8,10 @@
 
 import { inngest } from "../client";
 import { db } from "@/lib/db";
-import { notifications, notificationPreferences, profiles, locations, googleAccounts } from "@/lib/db/schema";
+import { notifications, notificationPreferences, profiles, locations } from "@/lib/db/schema";
 import { eq, and, gte, desc, sql } from "drizzle-orm";
 import {
   sendNotification,
-  getOrCreatePreferences,
   type NotificationPriority,
   type NotificationCategory,
 } from "@/lib/notifications";
@@ -227,7 +226,7 @@ export const cleanupOldNotifications = inngest.createFunction(
   },
   { cron: "0 3 * * 0" }, // Sundays at 3 AM
   async ({ step }) => {
-    const result = await step.run("cleanup", async () => {
+    await step.run("cleanup", async () => {
       const cutoff = new Date();
       cutoff.setDate(cutoff.getDate() - 30);
 

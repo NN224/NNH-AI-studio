@@ -6,21 +6,15 @@ import { reviews, locations, knowledgeBase, businessDna } from "@/lib/db/schema"
 import { eq, desc, sql, and, isNotNull, gte } from "drizzle-orm";
 import { generateEmbedding, generateAIResponse } from "./adapter";
 import {
-  recordMemory,
-  getMemory,
   getAllMemories,
   getRelevantMemories,
   setPreference,
   getPreference,
-  PREFERENCE_KEYS,
-  type MemoryType,
-  type MemoryValue,
 } from "./memory";
 // Phase 2: Smart Review Analysis
 import {
   analyzeReview,
   analyzeAndSaveReview,
-  type ReviewAnalysisResult,
 } from "./review-analysis";
 import {
   getTopUnaddressedComplaints,
@@ -28,12 +22,11 @@ import {
   markPatternAddressed,
 } from "./review-analysis/pattern-detector";
 import {
-  generateStrategyResponse,
   generateMultipleResponses,
   selectBestStrategy,
   type ResponseStrategy,
 } from "./review-analysis/response-strategies";
-import { internalTickets, reviewPatterns, type NewInternalTicket } from "@/lib/db/schema";
+import { internalTickets, type NewInternalTicket } from "@/lib/db/schema";
 
 // ==================== ZOD SCHEMAS ====================
 
@@ -2224,7 +2217,7 @@ Helps identify issues before they become serious.`,
       try {
         const { anomalyDetections } = await import("@/lib/db/schema");
         const { db } = await import("@/lib/db");
-        const { eq, gte, desc } = await import("drizzle-orm");
+        const { eq, desc } = await import("drizzle-orm");
 
         const cutoff = new Date();
         cutoff.setDate(cutoff.getDate() - days);
@@ -2383,7 +2376,7 @@ Each prediction includes probability, contributing factors, and suggested preven
       activeOnly: z.boolean().default(true).optional().describe("Only return active predictions"),
     }),
     execute: async (input) => {
-      const { locationId, activeOnly = true } = input;
+      const { locationId } = input;
 
       try {
         const { getActivePredictions, getRiskAssessment } = await import("./predictions");
@@ -2754,7 +2747,7 @@ Use this to show the user what's happening with their business.`,
       const { locationId, unreadOnly = false, limit = 20 } = input;
 
       try {
-        const { getNotifications, getUnreadCount } = await import("@/lib/notifications");
+        const { getNotifications } = await import("@/lib/notifications");
         const { locations, googleAccounts } = await import("@/lib/db/schema");
         const { db } = await import("@/lib/db");
         const { eq } = await import("drizzle-orm");

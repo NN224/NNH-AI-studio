@@ -20,7 +20,7 @@ export interface ToolDefinition {
   description: string;
   category: "data" | "action" | "navigation";
   requiresApproval: boolean;
-  parameters: z.ZodObject<any>;
+  parameters: z.ZodObject<z.ZodRawShape>;
 }
 
 // =============================================================================

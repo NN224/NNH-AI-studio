@@ -634,8 +634,6 @@ export async function POST(req: Request) {
       }
     );
 
-    console.log(`[SemanticRouter] Routed to ${routeResult.agent} (${(routeResult.confidence * 100).toFixed(1)}%)`);
-
     // Build agent-specific context prompt
     let agentContextPrompt = "";
     const AGENT_CONTEXT_PROMPTS: Record<AgentType, string> = {

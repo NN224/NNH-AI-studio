@@ -24,7 +24,7 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
-import type { ProfileScoreResult, ProfileSection, ProfileImprovement } from "@/lib/profile/score-calculator";
+import type { ProfileScoreResult, ProfileImprovement } from "@/lib/profile/score-calculator";
 
 // ============================================================================
 // Score Colors & Helpers

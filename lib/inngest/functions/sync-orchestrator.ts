@@ -37,7 +37,7 @@ async function handleSyncFailure(
     const accountIds = userAccountIds.map((a) => a.id);
 
     // Reset all locations that might be stuck in syncing state
-    const result = await db
+    await db
       .update(locations)
       .set({
         isSyncing: false,

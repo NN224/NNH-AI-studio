@@ -13,15 +13,11 @@ import {
   predictions,
   historicalMetrics,
   reviews,
-  locations,
-  type NewPrediction,
   type NewHistoricalMetric,
   type Prediction,
   type HistoricalMetric,
 } from "@/lib/db/schema";
 import { eq, and, gte, lte, desc, sql, avg, count } from "drizzle-orm";
-import { generateText } from "ai";
-import { AI_CONFIG } from "@/lib/ai/config";
 
 // Types
 export type PredictionType =
@@ -544,7 +540,7 @@ export async function dismissPrediction(
   predictionId: string,
   userId: string
 ): Promise<boolean> {
-  const result = await db
+  await db
     .update(predictions)
     .set({
       isActive: false,

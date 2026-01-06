@@ -8,7 +8,7 @@
  */
 
 import { db } from "@/lib/db";
-import { reviews, locations, type Location } from "@/lib/db/schema";
+import { reviews, type Location } from "@/lib/db/schema";
 import { eq, and, gte, lte, avg, count } from "drizzle-orm";
 import type { SuggestedAction } from "../index";
 

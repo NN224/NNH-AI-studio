@@ -1,26 +1,21 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
 import Link from "next/link";
 import Image from "next/image";
 import {
   Star,
   MessageSquare,
-  TrendingUp,
-  Clock,
   Phone,
   Globe,
   MapPin,
   ArrowRight,
   CheckCircle2,
   AlertCircle,
-  Sparkles,
   ExternalLink,
   Eye,
   Map,
-  MousePointerClick,
   Calendar,
   ImageIcon,
   Edit,
@@ -30,7 +25,6 @@ import { cn, sanitizeUrl } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { calculateProfileScore } from "@/lib/profile/score-calculator";
-import { getScoreColors, getScoreLabel } from "@/components/shared/profile-score";
 import { getPerformanceMetrics, type PerformanceMetrics } from "@/app/actions/performance";
 
 // ============================================================================
@@ -116,13 +110,13 @@ function formatNumber(num: number): string {
   return num.toString();
 }
 
-function getHealthStatus(score: number): { label: string; color: string; bgColor: string; message: string } {
-  if (score >= 90) {
+function getScoreStatus(score: number): { label: string; color: string; bgColor: string; message: string } {
+  if (score >= 85) {
     return {
       label: "Excellent",
       color: "text-emerald-400",
       bgColor: "bg-emerald-500/20 border-emerald-500/30",
-      message: "Your business is thriving! Keep up the great work.",
+      message: "Your profile is optimized! Keep engaging with customers.",
     };
   }
   if (score >= 70) {
@@ -130,22 +124,22 @@ function getHealthStatus(score: number): { label: string; color: string; bgColor
       label: "Good",
       color: "text-blue-400",
       bgColor: "bg-blue-500/20 border-blue-500/30",
-      message: "Your business is doing well, with room for improvement.",
+      message: "Your profile is solid, with a few areas to improve.",
     };
   }
   if (score >= 50) {
     return {
-      label: "Needs Attention",
+      label: "Needs Work",
       color: "text-amber-400",
       bgColor: "bg-amber-500/20 border-amber-500/30",
-      message: "Your business is doing okay, but could be better.",
+      message: "Complete your profile to attract more customers.",
     };
   }
   return {
-    label: "Critical",
+    label: "Incomplete",
     color: "text-red-400",
     bgColor: "bg-red-500/20 border-red-500/30",
-    message: "Your business needs immediate attention.",
+    message: "Your profile needs immediate attention.",
   };
 }
 
@@ -173,27 +167,25 @@ function OverviewSkeleton() {
 }
 
 // ============================================================================
-// Health Score Hero Component
+// Business Score Hero Component (Unified Score)
 // ============================================================================
 
-function HealthScoreHero({
-  healthScore,
+function BusinessScoreHero({
+  profileScore,
   rating,
-  ratingTrend,
   views,
   viewsTrend,
   actions,
   actionsTrend,
 }: {
-  healthScore: number;
+  profileScore: number;
   rating: number;
-  ratingTrend: number;
   views: number;
   viewsTrend: number;
   actions: number;
   actionsTrend: number;
 }) {
-  const status = getHealthStatus(healthScore);
+  const status = getScoreStatus(profileScore);
 
   return (
     <div className={cn(
@@ -205,20 +197,20 @@ function HealthScoreHero({
 
       <div className="relative flex items-start justify-between">
         <div className="flex-1">
-          {/* Health Badge */}
+          {/* Status Badge */}
           <div className={cn(
             "inline-flex items-center gap-2 px-3 py-1.5 border rounded-full mb-3",
             status.bgColor
           )}>
             <span className={cn("w-2 h-2 rounded-full animate-pulse", status.color.replace("text-", "bg-"))} />
-            <span className={cn("text-xs font-medium", status.color)}>{status.label}</span>
+            <span className={cn("text-xs font-medium", status.color)}>Profile {status.label}</span>
           </div>
 
           <h2 className="text-xl font-bold text-white mb-2">{status.message}</h2>
           <p className="text-zinc-400 text-sm mb-4 max-w-md">
-            {viewsTrend >= 0 
-              ? `Your visibility is growing (+${viewsTrend}% views)${ratingTrend < 0 ? `, but your rating dropped to ${rating.toFixed(1)}. Focus on improving customer experience.` : "."}`
-              : `Your visibility dropped (${viewsTrend}% views). Consider posting more content and engaging with reviews.`
+            {profileScore >= 85
+              ? `Great job! Your ${rating > 0 ? rating.toFixed(1) + " rating" : "profile"} is helping you get discovered.`
+              : `Complete your profile to improve visibility and attract more customers.`
             }
           </p>
 
@@ -230,12 +222,7 @@ function HealthScoreHero({
               </div>
               <div>
                 <p className="text-xl font-bold text-white">{rating > 0 ? rating.toFixed(1) : "—"}</p>
-                <p className="text-[10px] text-zinc-500">
-                  Rating{" "}
-                  <span className={ratingTrend >= 0 ? "text-emerald-400" : "text-red-400"}>
-                    {ratingTrend >= 0 ? "↑" : "↓"}{Math.abs(ratingTrend).toFixed(1)}
-                  </span>
-                </p>
+                <p className="text-[10px] text-zinc-500">Rating</p>
               </div>
             </div>
 
@@ -249,9 +236,11 @@ function HealthScoreHero({
                 <p className="text-xl font-bold text-white">{formatNumber(views)}</p>
                 <p className="text-[10px] text-zinc-500">
                   Views{" "}
-                  <span className={viewsTrend >= 0 ? "text-emerald-400" : "text-red-400"}>
-                    {viewsTrend >= 0 ? "↑" : "↓"}{Math.abs(viewsTrend)}%
-                  </span>
+                  {viewsTrend !== 0 && (
+                    <span className={viewsTrend >= 0 ? "text-emerald-400" : "text-red-400"}>
+                      {viewsTrend >= 0 ? "↑" : "↓"}{Math.abs(viewsTrend)}%
+                    </span>
+                  )}
                 </p>
               </div>
             </div>
@@ -266,16 +255,18 @@ function HealthScoreHero({
                 <p className="text-xl font-bold text-white">{formatNumber(actions)}</p>
                 <p className="text-[10px] text-zinc-500">
                   Actions{" "}
-                  <span className={actionsTrend >= 0 ? "text-emerald-400" : "text-red-400"}>
-                    {actionsTrend >= 0 ? "↑" : "↓"}{Math.abs(actionsTrend)}%
-                  </span>
+                  {actionsTrend !== 0 && (
+                    <span className={actionsTrend >= 0 ? "text-emerald-400" : "text-red-400"}>
+                      {actionsTrend >= 0 ? "↑" : "↓"}{Math.abs(actionsTrend)}%
+                    </span>
+                  )}
                 </p>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Health Score Circle */}
+        {/* Profile Score Circle */}
         <div className="relative flex-shrink-0">
           <div className="w-28 h-28 relative">
             <svg className="w-28 h-28 transform -rotate-90">
@@ -284,23 +275,23 @@ function HealthScoreHero({
                 cx="56"
                 cy="56"
                 r="48"
-                stroke="url(#healthGradient)"
+                stroke="url(#scoreGradient)"
                 strokeWidth="8"
                 fill="none"
                 strokeDasharray="302"
-                strokeDashoffset={302 - (302 * healthScore) / 100}
+                strokeDashoffset={302 - (302 * profileScore) / 100}
                 strokeLinecap="round"
               />
               <defs>
-                <linearGradient id="healthGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                <linearGradient id="scoreGradient" x1="0%" y1="0%" x2="100%" y2="0%">
                   <stop offset="0%" style={{ stopColor: "#f59e0b" }} />
                   <stop offset="100%" style={{ stopColor: "#f97316" }} />
                 </linearGradient>
               </defs>
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-3xl font-extrabold text-white">{healthScore}</span>
-              <span className="text-[10px] text-zinc-500">Health</span>
+              <span className="text-3xl font-extrabold text-white">{profileScore}%</span>
+              <span className="text-[10px] text-zinc-500">Profile</span>
             </div>
           </div>
         </div>
@@ -310,50 +301,62 @@ function HealthScoreHero({
 }
 
 // ============================================================================
-// Profile Completeness Component
+// Reviews Summary Card (replaces ProfileCompletenessCard)
 // ============================================================================
 
-function ProfileCompletenessCard({ score, status }: { score: number; status: string }) {
-  const isComplete = score === 100;
-  const color = isComplete ? "emerald" : score >= 80 ? "blue" : score >= 60 ? "amber" : "red";
-
+function ReviewsSummaryCard({
+  totalReviews,
+  rating,
+  pendingReviews,
+  locationId
+}: {
+  totalReviews: number;
+  rating: number;
+  pendingReviews: number;
+  locationId: string;
+}) {
   return (
-    <div className={cn(
-      "bg-gradient-to-br border rounded-2xl p-5 flex flex-col items-center justify-center text-center",
-      isComplete 
-        ? "from-emerald-500/20 to-emerald-500/5 border-emerald-500/30"
-        : "from-zinc-900/50 to-zinc-900/30 border-white/10"
-    )}>
-      <div className="w-20 h-20 relative mb-3">
-        <svg className="w-20 h-20 transform -rotate-90">
-          <circle cx="40" cy="40" r="34" stroke="#27272a" strokeWidth="6" fill="none" />
-          <circle
-            cx="40"
-            cy="40"
-            r="34"
-            stroke={isComplete ? "#10b981" : "#f97316"}
-            strokeWidth="6"
-            fill="none"
-            strokeDasharray="214"
-            strokeDashoffset={214 - (214 * score) / 100}
-            strokeLinecap="round"
-          />
-        </svg>
-        <div className="absolute inset-0 flex items-center justify-center">
-          <span className={cn("text-2xl font-bold", `text-${color}-400`)}>{score}%</span>
-        </div>
+    <Link
+      href={`/dashboard/locations/${locationId}/reviews`}
+      className={cn(
+        "bg-gradient-to-br border rounded-2xl p-5 flex flex-col transition-all hover:border-primary/50",
+        pendingReviews > 0
+          ? "from-amber-500/10 to-zinc-900/30 border-amber-500/30"
+          : "from-zinc-900/50 to-zinc-900/30 border-white/10"
+      )}
+    >
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="text-white font-semibold text-sm">Reviews</h3>
+        {pendingReviews > 0 && (
+          <span className="px-2 py-0.5 bg-amber-500/20 text-amber-400 text-[10px] font-medium rounded-full">
+            {pendingReviews} pending
+          </span>
+        )}
       </div>
-      <p className="text-white font-semibold text-sm">
-        {isComplete ? "Profile Complete!" : "Profile Strength"}
-      </p>
-      <p className="text-zinc-500 text-xs">{status}</p>
-      <span className={cn(
-        "mt-2 px-2 py-0.5 text-[10px] font-medium rounded-full",
-        `bg-${color}-500/20 text-${color}-400`
-      )}>
-        {isComplete ? "Excellent" : status}
-      </span>
-    </div>
+
+      <div className="flex items-center gap-3 mb-3">
+        <div className="flex items-center gap-1">
+          {[1, 2, 3, 4, 5].map((star) => (
+            <Star
+              key={star}
+              className={cn(
+                "w-4 h-4",
+                star <= Math.floor(rating) ? "text-amber-400 fill-amber-400" : "text-zinc-600"
+              )}
+            />
+          ))}
+        </div>
+        <span className="text-xl font-bold text-white">{rating > 0 ? rating.toFixed(1) : "—"}</span>
+      </div>
+
+      <p className="text-zinc-400 text-sm mb-2">{totalReviews} total reviews</p>
+
+      <div className="mt-auto flex items-center gap-2 text-primary text-xs font-medium">
+        <MessageSquare className="w-3.5 h-3.5" />
+        {pendingReviews > 0 ? "Reply to reviews" : "View all reviews"}
+        <ArrowRight className="w-3 h-3" />
+      </div>
+    </Link>
   );
 }
 
@@ -364,12 +367,10 @@ function ProfileCompletenessCard({ score, status }: { score: number; status: str
 function PriorityActionsCard({
   pendingReviews,
   lastPhotoDate,
-  profileScore,
   locationId,
 }: {
   pendingReviews: number;
   lastPhotoDate?: Date | null;
-  profileScore: number;
   locationId: string;
 }) {
   const daysSincePhoto = lastPhotoDate 
@@ -734,7 +735,6 @@ function LocationInfoCard({ location }: { location: LocationData }) {
 
 export default function LocationOverviewPage() {
   const params = useParams();
-  const router = useRouter();
   const locationId = params?.id as string;
 
   const [location, setLocation] = useState<LocationData | null>(null);
@@ -807,29 +807,23 @@ export default function LocationOverviewPage() {
   });
   const pendingReviews = location.pendingReviewsCount ?? 0;
 
-  // Calculate health score (combination of profile + rating + activity)
-  const healthScore = Math.min(100, Math.round(
-    (profileScore.percentage * 0.4) +
-    (rating > 0 ? (rating / 5) * 100 * 0.4 : 50 * 0.4) +
-    (metrics ? Math.min(100, metrics.views.trend + 50) * 0.2 : 50 * 0.2)
-  ));
-
   return (
     <div className="p-6 space-y-5">
-      {/* TOP SECTION: Health Status Hero + Profile Completeness */}
+      {/* TOP SECTION: Business Score Hero + Reviews Summary */}
       <div className="grid grid-cols-3 gap-5">
-        <HealthScoreHero
-          healthScore={healthScore}
+        <BusinessScoreHero
+          profileScore={profileScore.percentage}
           rating={rating}
-          ratingTrend={0} // TODO: Calculate from historical data
           views={metrics?.views.total ?? 0}
           viewsTrend={metrics?.views.trend ?? 0}
           actions={metrics?.actions.total ?? 0}
           actionsTrend={metrics?.actions.trend ?? 0}
         />
-        <ProfileCompletenessCard
-          score={profileScore.percentage}
-          status={getScoreLabel(profileScore.percentage)}
+        <ReviewsSummaryCard
+          totalReviews={location.totalReviewCount ?? 0}
+          rating={rating}
+          pendingReviews={pendingReviews}
+          locationId={locationId}
         />
       </div>
 
@@ -837,7 +831,6 @@ export default function LocationOverviewPage() {
       <div className="grid grid-cols-3 gap-5">
         <PriorityActionsCard
           pendingReviews={pendingReviews}
-          profileScore={profileScore.percentage}
           locationId={locationId}
         />
         <WeekComparisonCard metrics={metrics} />

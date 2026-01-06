@@ -9,9 +9,8 @@ import { generateObject } from "ai";
 import { google } from "@ai-sdk/google";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { reviews, reviewPatterns, type Review } from "@/lib/db/schema";
+import { reviews, type Review } from "@/lib/db/schema";
 import { eq, and, sql } from "drizzle-orm";
-import { generateEmbedding, cosineSimilarity } from "../embeddings";
 
 // =============================================================================
 // TYPES

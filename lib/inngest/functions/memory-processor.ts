@@ -11,7 +11,6 @@
 import { inngest } from "../client";
 import {
   learnFromPositiveFeedback,
-  learnFromCorrection,
   recordInsight,
   setPreference,
   PREFERENCE_KEYS,

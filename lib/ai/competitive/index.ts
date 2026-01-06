@@ -14,13 +14,10 @@ import {
   competitorInsights,
   locations,
   type Competitor,
-  type NewCompetitor,
   type CompetitorChange,
-  type NewCompetitorChange,
   type CompetitorInsight,
-  type NewCompetitorInsight,
 } from "@/lib/db/schema";
-import { eq, and, desc, sql, isNull } from "drizzle-orm";
+import { eq, and, desc, sql } from "drizzle-orm";
 import { generateText } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
 

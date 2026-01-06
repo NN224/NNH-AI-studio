@@ -9,8 +9,8 @@
 
 import { inngest } from "../client";
 import { db } from "@/lib/db";
-import { competitors, locations } from "@/lib/db/schema";
-import { eq, and, sql } from "drizzle-orm";
+import { competitors } from "@/lib/db/schema";
+import { eq, and } from "drizzle-orm";
 import {
   getCompetitorsNeedingSync,
   updateCompetitorFromPlaces,

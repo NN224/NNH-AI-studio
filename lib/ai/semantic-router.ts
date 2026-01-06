@@ -255,12 +255,8 @@ const embeddingsCache: EmbeddingsCache = {
  */
 export async function initializeIntentEmbeddings(): Promise<void> {
   if (embeddingsCache.initialized) {
-    console.log("[SemanticRouter] Cache already initialized, skipping...");
     return;
   }
-
-  console.log("[SemanticRouter] Initializing intent embeddings...");
-  const startTime = Date.now();
 
   for (const intent of INTENT_DEFINITIONS) {
     const embeddings: number[][] = [];
@@ -292,9 +288,6 @@ export async function initializeIntentEmbeddings(): Promise<void> {
 
   embeddingsCache.initialized = true;
   embeddingsCache.lastUpdated = new Date();
-
-  const duration = Date.now() - startTime;
-  console.log(`[SemanticRouter] Initialized ${INTENT_DEFINITIONS.length} intents in ${duration}ms`);
 }
 
 /**
@@ -339,12 +332,9 @@ export async function routeMessage(
     await initializeIntentEmbeddings();
   }
 
-  const startTime = Date.now();
-
   // Step 1: Quick keyword check for obvious matches
   const keywordMatch = checkKeywordMatch(message);
   if (keywordMatch) {
-    console.log(`[SemanticRouter] Keyword match: ${keywordMatch.agent} (${keywordMatch.confidence.toFixed(2)}) - ${keywordMatch.reasoning}`);
     return keywordMatch;
   }
 
@@ -397,9 +387,6 @@ export async function routeMessage(
     bestAgent = "overview";
     bestScore = scores.overview;
   }
-
-  const duration = Date.now() - startTime;
-  console.log(`[SemanticRouter] Routed to ${bestAgent} (${(bestScore * 100).toFixed(1)}%) in ${duration}ms`);
 
   return {
     agent: bestAgent,

@@ -14,8 +14,6 @@ import { eq, and, isNull } from "drizzle-orm";
 import {
   getEnabledLocations,
   runAutonomousCheck,
-  type AutonomousSettings,
-  DEFAULT_AUTONOMOUS_SETTINGS,
 } from "@/lib/ai/autonomous";
 import { executeAction } from "@/lib/ai/autonomous/action-executor";
 
@@ -245,7 +243,7 @@ export const triggerAutonomousCheck = inngest.createFunction(
   },
   { event: "app/autonomous.trigger" },
   async ({ event, step }) => {
-    const { locationId, userId } = event.data;
+    const { locationId } = event.data;
 
     // Verify location exists and has autonomous enabled
     const location = await step.run("verify-location", async () => {

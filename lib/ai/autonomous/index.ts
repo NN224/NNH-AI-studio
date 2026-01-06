@@ -30,14 +30,12 @@ import {
   agentActions,
   agentGuardrails,
   anomalyDetections,
-  reviews,
   type Location,
   type AgentAction,
   type NewAgentAction,
-  type AgentGuardrail,
   type NewAnomalyDetection,
 } from "@/lib/db/schema";
-import { eq, and, desc, gte, isNull, sql, count as drizzleCount } from "drizzle-orm";
+import { eq, and, desc, gte, isNull, count as drizzleCount } from "drizzle-orm";
 import { checkForAnomalies, type AnomalyResult } from "./anomaly-detector";
 import { runReviewMonitor } from "./monitors/review-monitor";
 import { runRatingMonitor } from "./monitors/rating-monitor";
@@ -214,7 +212,6 @@ export async function runAutonomousCheck(
   // Check daily limit
   const actionsToday = await getActionsCountToday(location.id);
   if (actionsToday >= settings.maxActionsPerDay) {
-    console.log(`[Autonomous] Location ${location.id} reached daily limit (${actionsToday}/${settings.maxActionsPerDay})`);
     return results;
   }
 
@@ -334,8 +331,8 @@ export async function approveAction(
  */
 export async function rejectAction(
   actionId: string,
-  userId: string,
-  reason?: string
+  _userId: string,
+  _reason?: string
 ): Promise<AgentAction> {
   const [updated] = await db
     .update(agentActions)

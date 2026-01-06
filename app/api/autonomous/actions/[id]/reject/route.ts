@@ -22,7 +22,7 @@ export async function POST(
 
     const { id: actionId } = await params;
     const body = await request.json().catch(() => ({}));
-    const { reason } = body;
+    const { reason: _reason } = body;
 
     // Get the action
     const [action] = await db

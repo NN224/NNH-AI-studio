@@ -6,7 +6,7 @@
  */
 
 import type { BusinessMemory } from "@/lib/db/schema";
-import type { MemoryType, RelevantMemory } from "./index";
+import type { RelevantMemory } from "./index";
 import {
   getAllMemories,
   getMemoriesByType,

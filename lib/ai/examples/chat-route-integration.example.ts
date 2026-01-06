@@ -1,3 +1,4 @@
+/* eslint-disable no-console */
 /**
  * NNH AI Studio - Chat Route Integration Example
  *

@@ -25,7 +25,7 @@ export function ForgotPasswordForm() {
   const [submittedEmail, setSubmittedEmail] = useState("");
 
   const { execute, isPending, error: actionError } = useServerAction(forgotPasswordAction, {
-    onSuccess: (result) => {
+    onSuccess: () => {
       setEmailSent(true);
     },
     showSuccessToast: false,

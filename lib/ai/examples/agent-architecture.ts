@@ -186,11 +186,11 @@ export const TAB_AGENT_MAP: Record<TabContext, AgentType> = {
  * 5. Iterate until complete
  * 6. Deliver result
  */
-export function createAgentLoop(config: AgentConfig) {
+export function createAgentLoop(_config: AgentConfig) {
   return {
     maxIterations: 5,
 
-    async execute(userMessage: string, context: Record<string, unknown>) {
+    async execute(_userMessage: string, _context: Record<string, unknown>) {
       const state: AgentLoopState = {
         iteration: 0,
         maxIterations: 5,

@@ -1,5 +1,5 @@
 // lib/inngest/functions/sync-locations.ts
-import { eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { google } from "googleapis";
 import type { GaxiosError } from "gaxios";
 import { NonRetriableError } from "inngest";

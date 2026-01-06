@@ -8,8 +8,6 @@ import {
   createMyBusinessClient,
   GoogleApiError,
   isGoogleApiError,
-  type ListReviewsResponse,
-  type GoogleReview,
 } from "@/lib/google/api-client";
 import { getValidAccessToken } from "../utils/auth";
 import {

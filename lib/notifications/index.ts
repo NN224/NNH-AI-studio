@@ -13,7 +13,6 @@ import {
   locations,
   googleAccounts,
   type Notification,
-  type NewNotification,
   type NotificationPreference,
 } from "@/lib/db/schema";
 import { eq, and, desc, sql, isNull } from "drizzle-orm";
@@ -383,7 +382,7 @@ export async function markAllAsRead(
     conditions.push(eq(notifications.locationId, locationId));
   }
 
-  const result = await db
+  await db
     .update(notifications)
     .set({
       isRead: true,

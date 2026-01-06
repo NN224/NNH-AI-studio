@@ -6,8 +6,8 @@
  */
 
 import { db } from "@/lib/db";
-import { reviews, reviewPatterns, type Review, type NewReviewPattern } from "@/lib/db/schema";
-import { eq, and, desc, sql, gte } from "drizzle-orm";
+import { reviewPatterns, type NewReviewPattern } from "@/lib/db/schema";
+import { eq, and, desc, gte } from "drizzle-orm";
 import { generateEmbedding, cosineSimilarity } from "../embeddings";
 import type { IssueCategory, SentimentAnalysis } from "./index";
 
