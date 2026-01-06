@@ -11,12 +11,10 @@ import {
   MessageSquare,
   Image as ImageIcon,
   User,
-  Clock,
   Settings,
   Star,
   MapPin,
   Loader2,
-  Sparkles,
   Tags,
   Newspaper,
 } from "lucide-react";
@@ -93,22 +91,10 @@ function getTabsForLocation(locationId: string): TabItem[] {
       icon: User,
     },
     {
-      id: "hours",
-      label: "Hours",
-      href: `/dashboard/locations/${locationId}/hours`,
-      icon: Clock,
-    },
-    {
       id: "reviews",
       label: "Reviews",
       href: `/dashboard/locations/${locationId}/reviews`,
       icon: MessageSquare,
-    },
-    {
-      id: "brand-dna",
-      label: "Brand DNA",
-      href: `/dashboard/locations/${locationId}/brand-dna`,
-      icon: Sparkles,
     },
     {
       id: "attributes",
@@ -145,9 +131,7 @@ function getActiveTab(pathname: string, locationId: string): string {
 
   // Check other tabs
   if (pathname.includes("/profile")) return "profile";
-  if (pathname.includes("/hours")) return "hours";
   if (pathname.includes("/reviews")) return "reviews";
-  if (pathname.includes("/brand-dna")) return "brand-dna";
   if (pathname.includes("/attributes")) return "attributes";
   if (pathname.includes("/media")) return "media";
   if (pathname.includes("/posts")) return "posts";

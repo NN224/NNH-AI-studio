@@ -1,0 +1,277 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { FileText, Sparkles, AlertCircle, Loader2, Wand2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { SectionWrapper } from "./section-wrapper";
+import { generateDescription } from "@/app/actions/ai-description";
+import type { ProfileData } from "../hooks/use-profile-data";
+import { toast } from "sonner";
+
+// ============================================================================
+// Constants
+// ============================================================================
+
+const MAX_DESCRIPTION_LENGTH = 750;
+const RECOMMENDED_MIN_LENGTH = 250;
+
+const TONE_OPTIONS = [
+  {
+    value: "professional" as const,
+    label: "Professional",
+    description: "Formal & trustworthy",
+    icon: "💼"
+  },
+  {
+    value: "friendly" as const,
+    label: "Friendly",
+    description: "Warm & welcoming",
+    icon: "😊"
+  },
+  {
+    value: "luxury" as const,
+    label: "Luxury",
+    description: "Elegant & premium",
+    icon: "✨"
+  },
+];
+
+// ============================================================================
+// Component
+// ============================================================================
+
+interface DescriptionSectionProps {
+  data: ProfileData;
+  locationId: string;
+  onUpdate: (updates: Partial<ProfileData>) => Promise<boolean>;
+  isUpdating: boolean;
+}
+
+export function DescriptionSection({ data, locationId, onUpdate, isUpdating }: DescriptionSectionProps) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [description, setDescription] = useState(data.description || "");
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  // Reset form when data changes
+  useEffect(() => {
+    setDescription(data.description || "");
+  }, [data.description]);
+
+  // Calculate completion
+  const hasDescription = !!data.description;
+  const isLongEnough = (data.description?.length || 0) >= RECOMMENDED_MIN_LENGTH;
+  const isComplete = hasDescription && isLongEnough;
+  const percentage = !hasDescription ? 0 : isLongEnough ? 100 : 50;
+
+  // Handle AI generation
+  const handleGenerate = async (tone: "professional" | "friendly" | "luxury") => {
+    setIsGenerating(true);
+    try {
+      const result = await generateDescription({ locationId, tone });
+      if (result.success && result.data?.description) {
+        setDescription(result.data.description);
+        toast.success(`Generated ${tone} description`);
+      } else {
+        toast.error(result.error || "Failed to generate description");
+      }
+    } catch (error) {
+      console.error("Generate description error:", error);
+      toast.error("Failed to generate description");
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  // Handle save
+  const handleSave = async () => {
+    const success = await onUpdate({ description: description || null });
+    if (success) {
+      setIsEditing(false);
+    }
+  };
+
+  // Handle cancel
+  const handleCancel = () => {
+    setDescription(data.description || "");
+    setIsEditing(false);
+  };
+
+  const charCount = description.length;
+  const isOverLimit = charCount > MAX_DESCRIPTION_LENGTH;
+
+  return (
+    <SectionWrapper
+      title="Business Description"
+      subtitle={hasDescription ? `${data.description!.length} characters` : "Not set"}
+      icon={FileText}
+      isComplete={isComplete}
+      percentage={percentage}
+      isEditing={isEditing}
+      onEdit={() => setIsEditing(true)}
+      onCancel={handleCancel}
+      onSave={handleSave}
+      isSaving={isUpdating}
+      editContent={
+        <div className="space-y-3">
+          {/* AI Generate Button */}
+          <div className="flex items-center justify-between">
+            <Label className="text-xs text-muted-foreground">Description</Label>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={isGenerating}
+                  className="h-7 text-xs bg-purple-500/10 border-purple-500/30 text-purple-400 hover:bg-purple-500/20 hover:text-purple-300"
+                >
+                  {isGenerating ? (
+                    <>
+                      <Loader2 className="w-3 h-3 mr-1.5 animate-spin" />
+                      Generating...
+                    </>
+                  ) : (
+                    <>
+                      <Wand2 className="w-3 h-3 mr-1.5" />
+                      Generate with AI
+                    </>
+                  )}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48 bg-zinc-900 border-zinc-700">
+                {TONE_OPTIONS.map((tone) => (
+                  <DropdownMenuItem
+                    key={tone.value}
+                    onClick={() => handleGenerate(tone.value)}
+                    className="cursor-pointer text-zinc-300 hover:text-white focus:text-white"
+                  >
+                    <span className="mr-2">{tone.icon}</span>
+                    <div className="flex-1">
+                      <p className="text-sm font-medium">{tone.label}</p>
+                      <p className="text-[10px] text-zinc-500">{tone.description}</p>
+                    </div>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+
+          {/* Textarea */}
+          <Textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Tell customers what makes your business unique..."
+            rows={6}
+            className={cn(
+              "bg-zinc-900 border-white/10 resize-none",
+              isOverLimit && "border-destructive"
+            )}
+            dir="auto"
+            disabled={isGenerating}
+          />
+
+          {/* Character Count & Hints */}
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] text-muted-foreground">
+              {charCount < RECOMMENDED_MIN_LENGTH && charCount > 0 && (
+                <span className="text-warning">
+                  Add {RECOMMENDED_MIN_LENGTH - charCount} more characters for best results
+                </span>
+              )}
+            </span>
+            <span
+              className={cn(
+                "text-[10px]",
+                isOverLimit ? "text-destructive" : "text-muted-foreground"
+              )}
+            >
+              {charCount}/{MAX_DESCRIPTION_LENGTH}
+            </span>
+          </div>
+
+          {/* AI Tips */}
+          <div className="p-3 bg-purple-500/10 border border-purple-500/20 rounded-lg">
+            <div className="flex items-start gap-3">
+              <div className="w-7 h-7 bg-purple-500/20 rounded-lg flex items-center justify-center flex-shrink-0">
+                <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+              </div>
+              <div className="flex-1">
+                <p className="text-foreground text-xs font-medium mb-0.5">SEO Tips</p>
+                <p className="text-muted-foreground text-[10px]">
+                  Include your services, location, and what makes you unique. AI uses your reviews to optimize for local search.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+    >
+      {/* View Mode Content */}
+      {hasDescription ? (
+        <div className="space-y-3">
+          {/* Description Text */}
+          <div className="bg-muted/50 rounded-xl p-4" dir="auto">
+            <p className="text-foreground/80 text-sm leading-relaxed whitespace-pre-wrap">
+              {data.description}
+            </p>
+          </div>
+
+          {/* Character Count */}
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <span>📝 {data.description!.length}/{MAX_DESCRIPTION_LENGTH} characters</span>
+            {!isLongEnough && (
+              <span className="text-warning flex items-center gap-1">
+                <AlertCircle className="w-3 h-3" />
+                Add more details for better SEO
+              </span>
+            )}
+          </div>
+
+          {/* AI Improvement Suggestion */}
+          {data.description!.length < 400 && (
+            <div className="p-3 bg-purple-500/10 border border-purple-500/20 rounded-xl">
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 bg-purple-500/20 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <Sparkles className="w-4 h-4 text-purple-400" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-foreground text-xs font-medium mb-1">AI Suggestion</p>
+                  <p className="text-muted-foreground text-[10px]">
+                    Your description could be more detailed. Use AI to generate an optimized version.
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  onClick={() => setIsEditing(true)}
+                  className="bg-purple-500 hover:bg-purple-600 text-white text-xs"
+                >
+                  <Wand2 className="w-3.5 h-3.5 mr-1" />
+                  Improve
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
+        /* Empty State */
+        <div className="flex items-center gap-4 py-4">
+          <AlertCircle className="h-5 w-5 text-warning shrink-0" />
+          <div className="flex-1">
+            <p className="text-sm text-foreground font-medium">No description added</p>
+            <p className="text-xs text-muted-foreground">
+              Add a description to improve your local SEO and help customers find you
+            </p>
+          </div>
+        </div>
+      )}
+    </SectionWrapper>
+  );
+}

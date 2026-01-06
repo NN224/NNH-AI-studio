@@ -16,7 +16,10 @@ import {
   Star,
   ChevronDown,
   ChevronUp,
+  Sparkles,
 } from "lucide-react";
+import { BrandDNAEditor } from "@/components/locations/brand-dna-editor";
+import type { BusinessDNA } from "@/lib/db/schema";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
@@ -314,6 +317,10 @@ export default function SettingsPage() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
+  // Brand DNA state
+  const [brandDNA, setBrandDNA] = useState<BusinessDNA | null>(null);
+  const [isBrandDNALoading, setIsBrandDNALoading] = useState(true);
+
   // Auto-Reply state
   const [autoReplyEnabled, setAutoReplyEnabled] = useState(false);
   const [autoReplyRules, setAutoReplyRules] = useState<LocationSettings["autoReply"]>({
@@ -374,6 +381,19 @@ export default function SettingsPage() {
             notifyOnAnomaly: locData.autonomousSettings.notifyOnAnomaly ?? true,
             maxActionsPerDay: locData.autonomousSettings.maxActionsPerDay ?? 10,
           });
+        }
+
+        // Fetch Brand DNA
+        try {
+          const dnaResponse = await fetch(`/api/locations/${locationId}/brand-dna`);
+          if (dnaResponse.ok) {
+            const dnaData = await dnaResponse.json();
+            setBrandDNA(dnaData);
+          }
+        } catch {
+          // Brand DNA may not exist yet
+        } finally {
+          setIsBrandDNALoading(false);
         }
 
         // Fetch notification preferences
@@ -526,6 +546,30 @@ export default function SettingsPage() {
         title="Location Settings"
         description={location.locationName}
       />
+
+      {/* ═══════════════════════════════════════════════════════
+          BRAND DNA SECTION
+      ═══════════════════════════════════════════════════════ */}
+      <SettingsSection
+        icon={Sparkles}
+        title="Brand Voice & Tone"
+        description="Configure how AI responds on behalf of your business"
+        badge={brandDNA ? "Configured" : "Not Set"}
+        badgeVariant={brandDNA ? "success" : "warning"}
+        collapsible
+        defaultOpen={true}
+      >
+        {isBrandDNALoading ? (
+          <div className="flex items-center justify-center py-8">
+            <Loader2 className="h-6 w-6 animate-spin text-zinc-500" />
+          </div>
+        ) : (
+          <BrandDNAEditor
+            locationId={locationId}
+            initialDna={brandDNA}
+          />
+        )}
+      </SettingsSection>
 
       {/* ═══════════════════════════════════════════════════════
           AUTO-REPLY SECTION
