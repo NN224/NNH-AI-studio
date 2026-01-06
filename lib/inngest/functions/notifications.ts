@@ -142,7 +142,7 @@ export const sendDailyDigest = inngest.createFunction(
     }
 
     // Get location name
-    let locationName = "جميع المواقع";
+    let locationName = "All Locations";
     if (locationId) {
       const location = await step.run("get-location", async () => {
         const [l] = await db
