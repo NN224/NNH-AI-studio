@@ -21,7 +21,7 @@ function getResendClient(): Resend | null {
 
 const FROM_EMAIL = process.env.NOTIFICATION_FROM_EMAIL || "notifications@nnh.ai";
 const APP_NAME = "NNH AI Studio";
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://app.nnh.ai";
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://nnh.ae";
 const LOGO_URL = `${APP_URL}/nnh-logo.png`;
 
 // Brand colors
