@@ -29,7 +29,8 @@ import {
 import { cn, sanitizeUrl } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { calculateProfileStrength, getTopRecommendation } from "@/lib/seo/profile-score";
+import { calculateProfileScore } from "@/lib/profile/score-calculator";
+import { getScoreColors, getScoreLabel } from "@/components/shared/profile-score";
 import { getPerformanceMetrics, type PerformanceMetrics } from "@/app/actions/performance";
 
 // ============================================================================
@@ -40,11 +41,16 @@ interface LocationData {
   id: string;
   locationName: string;
   primaryCategory: string | null;
+  additionalCategories?: Array<{ displayName: string; categoryId: string }> | null;
   address: {
     addressLines?: string[] | null;
     locality?: string | null;
     administrativeArea?: string | null;
+    regionCode?: string | null;
   } | null;
+  latitude?: string | null;
+  longitude?: string | null;
+  serviceArea?: unknown | null;
   phone: string | null;
   websiteUrl: string | null;
   regularHours: {
@@ -63,6 +69,7 @@ interface LocationData {
     coverUrl?: string | null;
     mapsUri?: string | null;
   } | null;
+  socialProfiles?: Record<string, string | null> | null;
   pendingReviewsCount?: number;
 }
 
@@ -784,12 +791,25 @@ export default function LocationOverviewPage() {
   }
 
   const rating = location.averageRating ? parseFloat(location.averageRating) : 0;
-  const profileStrength = calculateProfileStrength(location);
+  const profileScore = calculateProfileScore({
+    locationName: location.locationName,
+    primaryCategory: location.primaryCategory,
+    additionalCategories: location.additionalCategories ?? null,
+    phone: location.phone,
+    websiteUrl: location.websiteUrl,
+    description: location.description,
+    address: location.address,
+    latitude: location.latitude ?? null,
+    longitude: location.longitude ?? null,
+    serviceArea: location.serviceArea ?? null,
+    socialProfiles: location.socialProfiles ?? null,
+    metadata: location.metadata,
+  });
   const pendingReviews = location.pendingReviewsCount ?? 0;
 
   // Calculate health score (combination of profile + rating + activity)
   const healthScore = Math.min(100, Math.round(
-    (profileStrength.score * 0.4) + 
+    (profileScore.percentage * 0.4) +
     (rating > 0 ? (rating / 5) * 100 * 0.4 : 50 * 0.4) +
     (metrics ? Math.min(100, metrics.views.trend + 50) * 0.2 : 50 * 0.2)
   ));
@@ -808,8 +828,8 @@ export default function LocationOverviewPage() {
           actionsTrend={metrics?.actions.trend ?? 0}
         />
         <ProfileCompletenessCard
-          score={profileStrength.score}
-          status={profileStrength.status.label}
+          score={profileScore.percentage}
+          status={getScoreLabel(profileScore.percentage)}
         />
       </div>
 
@@ -817,7 +837,7 @@ export default function LocationOverviewPage() {
       <div className="grid grid-cols-3 gap-5">
         <PriorityActionsCard
           pendingReviews={pendingReviews}
-          profileScore={profileStrength.score}
+          profileScore={profileScore.percentage}
           locationId={locationId}
         />
         <WeekComparisonCard metrics={metrics} />
