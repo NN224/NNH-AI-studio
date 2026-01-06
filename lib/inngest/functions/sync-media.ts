@@ -11,6 +11,39 @@ import {
 } from "@/lib/google/api-client";
 import { getValidAccessToken } from "../utils/auth";
 
+// ============================================================================
+// Dead Letter Handler for Media Sync
+// ============================================================================
+
+/**
+ * Handles permanent media sync failures for a specific location.
+ */
+async function handleMediaSyncFailure(
+  locationId: string,
+  error: Error,
+  logger: { error: (msg: string, data?: unknown) => void; info: (msg: string) => void }
+) {
+  logger.error(`🚨 [Dead Letter] Media sync failed permanently for location: ${locationId}`, {
+    error: error.message,
+  });
+
+  try {
+    await db
+      .update(locations)
+      .set({
+        isSyncing: false,
+        lastSyncStatus: "failed",
+        lastSyncError: `Media sync: ${error.message}`.substring(0, 500),
+        updatedAt: new Date(),
+      })
+      .where(eq(locations.id, locationId));
+
+    logger.info(`[Dead Letter] Reset sync state for location ${locationId}`);
+  } catch (dbError) {
+    logger.error(`[Dead Letter] Failed to reset media sync state: ${dbError}`);
+  }
+}
+
 /**
  * Location Media Sync Function
  *
@@ -43,6 +76,11 @@ export const syncLocationMedia = inngest.createFunction(
       limit: 5,
       period: "1m",
       key: "event.data.accountId",
+    },
+    onFailure: async ({ event, error, logger }) => {
+      // Dead Letter Handler - called after all retries are exhausted
+      const locationId = event.data.event.data.locationId;
+      await handleMediaSyncFailure(locationId, error, logger);
     },
   },
   { event: "app/sync.location_media" },

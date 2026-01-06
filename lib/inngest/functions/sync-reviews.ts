@@ -24,6 +24,39 @@ import {
   sendThreeStarNotification,
 } from "../utils/notifications";
 
+// ============================================================================
+// Dead Letter Handler for Review Sync
+// ============================================================================
+
+/**
+ * Handles permanent review sync failures for a specific location.
+ */
+async function handleReviewSyncFailure(
+  locationId: string,
+  error: Error,
+  logger: { error: (msg: string, data?: unknown) => void; info: (msg: string) => void }
+) {
+  logger.error(`🚨 [Dead Letter] Review sync failed permanently for location: ${locationId}`, {
+    error: error.message,
+  });
+
+  try {
+    await db
+      .update(locations)
+      .set({
+        isSyncing: false,
+        lastSyncStatus: "failed",
+        lastSyncError: `Review sync: ${error.message}`.substring(0, 500),
+        updatedAt: new Date(),
+      })
+      .where(eq(locations.id, locationId));
+
+    logger.info(`[Dead Letter] Reset sync state for location ${locationId}`);
+  } catch (dbError) {
+    logger.error(`[Dead Letter] Failed to reset review sync state: ${dbError}`);
+  }
+}
+
 /**
  * Convert Google star rating string to number
  */
@@ -78,6 +111,11 @@ export const syncReviews = inngest.createFunction(
       limit: 10,
       period: "1m",
       key: "event.data.accountId", // Rate limit per account
+    },
+    onFailure: async ({ event, error, logger }) => {
+      // Dead Letter Handler - called after all retries are exhausted
+      const locationId = event.data.event.data.locationId;
+      await handleReviewSyncFailure(locationId, error, logger);
     },
   },
   { event: "app/sync.location_reviews" },

@@ -16,6 +16,39 @@ import {
 } from "@/lib/google/posts";
 
 // ============================================================================
+// Dead Letter Handler for Posts Sync
+// ============================================================================
+
+/**
+ * Handles permanent posts sync failures for a specific location.
+ */
+async function handlePostsSyncFailure(
+  locationId: string,
+  error: Error,
+  logger: { error: (msg: string, data?: unknown) => void; info: (msg: string) => void }
+) {
+  logger.error(`🚨 [Dead Letter] Posts sync failed permanently for location: ${locationId}`, {
+    error: error.message,
+  });
+
+  try {
+    await db
+      .update(locations)
+      .set({
+        isSyncing: false,
+        lastSyncStatus: "failed",
+        lastSyncError: `Posts sync: ${error.message}`.substring(0, 500),
+        updatedAt: new Date(),
+      })
+      .where(eq(locations.id, locationId));
+
+    logger.info(`[Dead Letter] Reset sync state for location ${locationId}`);
+  } catch (dbError) {
+    logger.error(`[Dead Letter] Failed to reset posts sync state: ${dbError}`);
+  }
+}
+
+// ============================================================================
 // Sync Posts Function
 // ============================================================================
 
@@ -27,6 +60,11 @@ export const syncPosts = inngest.createFunction(
     concurrency: {
       limit: 3,
       key: "event.data.locationId",
+    },
+    onFailure: async ({ event, error, logger }) => {
+      // Dead Letter Handler - called after all retries are exhausted
+      const locationId = event.data.event.data.locationId;
+      await handlePostsSyncFailure(locationId, error, logger);
     },
   },
   { event: "resource/posts.sync" },

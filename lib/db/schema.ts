@@ -63,6 +63,7 @@ export const languageStyleEnum = pgEnum("language_style", ["modern", "traditiona
 export const keywordTaskStatusEnum = pgEnum("keyword_task_status", ["pending", "completed", "failed"]);
 export const postTopicTypeEnum = pgEnum("post_topic_type", ["STANDARD", "EVENT", "OFFER", "ALERT"]);
 export const postStateEnum = pgEnum("post_state", ["PROCESSING", "LIVE", "SCHEDULED", "EXPIRED", "REJECTED"]);
+export const syncStatusEnum = pgEnum("sync_status", ["success", "failed", "partial", "in_progress"]);
 
 // --- TypeScript Interfaces for JSON Fields ---
 
@@ -390,12 +391,17 @@ export const locations = pgTable("locations", {
   settings: jsonb("settings").$type<LocationSettings>(),
   isSyncing: boolean("is_syncing").default(false),
   lastSyncAt: timestamp("last_sync_at"),
+  // Sync status tracking for Dead Letter handling
+  lastSyncStatus: syncStatusEnum("last_sync_status"),
+  lastSyncError: text("last_sync_error"),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (table) => {
   return {
     accountIdIdx: index("locations_account_id_idx").on(table.accountId),
     googleLocIdIdx: index("locations_google_id_idx").on(table.googleLocationId),
+    // Index for filtering locations by sync status (for monitoring/debugging)
+    lastSyncStatusIdx: index("locations_last_sync_status_idx").on(table.lastSyncStatus),
 
     // السياسات
     selectOwn: pgPolicy("locations_select_own", {

@@ -1,5 +1,5 @@
 // lib/inngest/functions/sync-locations.ts
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { google } from "googleapis";
 import type { GaxiosError } from "gaxios";
 import { NonRetriableError } from "inngest";
@@ -13,6 +13,41 @@ import {
   fetchCoordinatesFromPlaceId,
   type GoogleLocation,
 } from "@/lib/google/api-client";
+
+// ============================================================================
+// Dead Letter Handler for Location Sync
+// ============================================================================
+
+/**
+ * Handles permanent location sync failures.
+ * Resets isSyncing flag and records error for all locations in the account.
+ */
+async function handleLocationSyncFailure(
+  accountId: string,
+  error: Error,
+  logger: { error: (msg: string, data?: unknown) => void; info: (msg: string) => void }
+) {
+  logger.error(`🚨 [Dead Letter] Location sync failed permanently for account: ${accountId}`, {
+    error: error.message,
+  });
+
+  try {
+    // Reset all locations for this account
+    await db
+      .update(locations)
+      .set({
+        isSyncing: false,
+        lastSyncStatus: "failed",
+        lastSyncError: error.message.substring(0, 500),
+        updatedAt: new Date(),
+      })
+      .where(eq(locations.accountId, accountId));
+
+    logger.info(`[Dead Letter] Reset sync state for all locations in account ${accountId}`);
+  } catch (dbError) {
+    logger.error(`[Dead Letter] Failed to reset location sync state: ${dbError}`);
+  }
+}
 
 // Types for Google My Business API responses
 interface GoogleCategory {
@@ -124,6 +159,11 @@ export const syncLocations = inngest.createFunction(
         key: "event.data.accountId",
       },
     ],
+    onFailure: async ({ event, error, logger }) => {
+      // Dead Letter Handler - reset sync state after all retries exhausted
+      const accountId = event.data.event.data.accountId;
+      await handleLocationSyncFailure(accountId, error, logger);
+    },
   },
   { event: "app/sync.account_locations" },
   async ({ event, step, logger }) => {
