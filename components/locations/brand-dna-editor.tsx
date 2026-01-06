@@ -39,6 +39,8 @@ import {
   autoGenerateFAQ,
   regenerateKnowledgeBase,
 } from "@/app/actions/knowledge-base";
+import { saveBrandDnaAction } from "@/app/actions/brand-dna";
+import { useServerAction } from "@/hooks/use-server-action";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -91,9 +93,14 @@ interface BrandDNAEditorProps {
 }
 
 export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) {
-  const [isPending, setIsPending] = useState(false);
   const [activeTab, setActiveTab] = useState("voice");
   const isNew = !initialDna;
+
+  // Server Action for saving Brand DNA
+  const { execute: executeSaveDna, isPending } = useServerAction(saveBrandDnaAction, {
+    showSuccessToast: false, // We handle toasts manually for KB regeneration flow
+    showErrorToast: true,
+  });
 
   // FAQ State
   const [faqEntries, setFaqEntries] = useState<KnowledgeEntry[]>([]);
@@ -159,26 +166,35 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
     return currentValue.trim() !== initialBusinessType.trim();
   };
 
-  // Actual save function
+  // Actual save function using Server Action
   const performSave = async (data: FormValues, shouldRegenerate: boolean = false) => {
-    setIsPending(true);
     try {
-      const method = isNew ? "POST" : "PUT";
-      const response = await fetch(`/api/locations/${locationId}/brand-dna`, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+      const result = await executeSaveDna({
+        locationId,
+        voiceTone: data.voiceTone as "formal" | "casual" | "friendly" | "witty" | "empathetic",
+        languageStyle: data.languageStyle as "modern" | "traditional" | "direct",
+        useEmojis: data.useEmojis,
+        signature: data.signature,
+        businessType: data.businessType,
+        keyServices: data.keyServices,
+        contactPhone: data.contactPhone,
+        contactEmail: data.contactEmail,
+        refundPolicy: data.refundPolicy,
+        bookingPolicy: data.bookingPolicy,
+        neverMention: data.neverMention,
+        allowDiscountOffers: data.allowDiscountOffers,
+        knowledgeBase: data.knowledgeBase,
       });
 
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || "Failed to save Brand DNA");
+      if (!result.success) {
+        // Error already shown by hook
+        return;
       }
 
-      const savedDna = await response.json();
+      const savedDna = result.data?.dna;
 
       // If user confirmed KB regeneration, trigger it
-      if (shouldRegenerate && savedDna.id) {
+      if (shouldRegenerate && savedDna?.id) {
         const regenerateResult = await regenerateKnowledgeBase({
           locationId,
           dnaId: savedDna.id,
@@ -193,10 +209,7 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
       } else {
         toast.success("Brand DNA saved successfully!");
       }
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to save");
     } finally {
-      setIsPending(false);
       setPendingFormData(null);
       setShowRegenerateDialog(false);
     }

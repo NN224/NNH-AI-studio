@@ -3,9 +3,9 @@
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createSafeAction } from "@/lib/safe-action";
-import { locations } from "@/lib/db/schema";
+import { locations, googleAccounts } from "@/lib/db/schema";
 import { eq, and, sql } from "drizzle-orm";
-import { getValidAccessToken } from "@/lib/google/api-client";
+import { getValidAccessToken, uploadLocationMedia } from "@/lib/google/api-client";
 import { revalidatePath } from "next/cache";
 
 const uploadMediaSchema = z.object({
@@ -133,5 +133,120 @@ export const uploadMediaAction = createSafeAction(
       });
       throw error;
     }
+  }
+);
+
+// ============================================================================
+// UPLOAD MEDIA TO GOOGLE (Base64)
+// ============================================================================
+
+type MediaCategory =
+  | "COVER"
+  | "PROFILE"
+  | "LOGO"
+  | "EXTERIOR"
+  | "INTERIOR"
+  | "PRODUCT"
+  | "ADDITIONAL";
+
+const uploadMediaToGoogleSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+  category: z.enum(["COVER", "PROFILE", "LOGO", "EXTERIOR", "INTERIOR", "PRODUCT", "ADDITIONAL"]),
+  base64Data: z.string().min(1, "Image data is required"),
+});
+
+/**
+ * Upload media directly to Google Business Profile
+ * Handles base64 image data and uploads to Google's API
+ */
+export const uploadMediaToGoogleAction = createSafeAction(
+  uploadMediaToGoogleSchema,
+  async (input, ctx) => {
+    const { db, user, helpers } = ctx;
+    const { locationId, category, base64Data } = input;
+
+    // 1. Verify ownership
+    if (!(await helpers.verifyLocationOwnership(locationId))) {
+      throw new Error("Location not found or unauthorized");
+    }
+
+    // 2. Get location with account relation
+    const locationWithAccount = await db.query.locations.findFirst({
+      where: eq(locations.id, locationId),
+      with: { account: true },
+    });
+
+    if (!locationWithAccount?.account) {
+      throw new Error("Location account not found");
+    }
+
+    const loc = locationWithAccount;
+    const account = locationWithAccount.account;
+
+    // 3. Validate Google resource name format
+    let googleResourceName = loc.googleLocationId;
+
+    if (!googleResourceName.startsWith("accounts/")) {
+      // Try to construct full resource name
+      const locationIdMatch = googleResourceName.match(/locations\/(\d+)/);
+      if (locationIdMatch && account.googleAccountId) {
+        googleResourceName = `accounts/${account.googleAccountId}/locations/${locationIdMatch[1]}`;
+      } else {
+        throw new Error(
+          "Location data is incomplete. Please re-sync your locations from Google."
+        );
+      }
+    }
+
+    // 4. Get valid access token
+    const accessToken = await getValidAccessToken(account);
+    if (!accessToken) {
+      // Mark account as expired
+      await db
+        .update(googleAccounts)
+        .set({ status: "expired", updatedAt: new Date() })
+        .where(eq(googleAccounts.id, account.id));
+
+      throw new Error("Google token expired. Please reconnect your account.");
+    }
+
+    // 5. Upload to Google
+    const uploadResult = await uploadLocationMedia(
+      googleResourceName,
+      category as MediaCategory,
+      base64Data,
+      accessToken
+    );
+
+    if (!uploadResult.success) {
+      throw new Error(uploadResult.error || "Upload failed");
+    }
+
+    // 6. Update local metadata if logo/cover
+    if (uploadResult.url && (category === "LOGO" || category === "PROFILE" || category === "COVER")) {
+      const existingMetadata = (loc.metadata as Record<string, unknown>) || {};
+      const updatedMetadata = { ...existingMetadata };
+
+      if (category === "LOGO" || category === "PROFILE") {
+        updatedMetadata.logoUrl = uploadResult.url;
+      } else if (category === "COVER") {
+        updatedMetadata.coverUrl = uploadResult.url;
+      }
+
+      await db
+        .update(locations)
+        .set({ metadata: updatedMetadata, updatedAt: new Date() })
+        .where(eq(locations.id, locationId));
+    }
+
+    revalidatePath(`/dashboard/locations/${locationId}/media`);
+    revalidatePath(`/dashboard/locations/${locationId}/profile`);
+
+    return {
+      success: true,
+      url: uploadResult.url,
+      category,
+      message: "Image uploaded successfully! It may take 24-48 hours to appear publicly on Google.",
+    };
   }
 );

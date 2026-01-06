@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
-import { updateLocation } from "@/app/actions/locations";
+import { updateLocation, getLocationAction } from "@/app/actions/locations";
 import { useServerAction } from "@/hooks/use-server-action";
 import { calculateProfileScore, type ProfileScoreResult } from "@/lib/profile/score-calculator";
 import type { SocialProfiles } from "@/components/locations/social-profiles-editor";
@@ -100,15 +100,38 @@ export function useProfileData(locationId: string): UseProfileDataReturn {
     { successMessage: "Changes saved!", showErrorToast: true }
   );
 
-  // Fetch data
+  // Fetch data using Server Action
   const fetchData = useCallback(async () => {
     try {
       setIsLoading(true);
       setError(null);
-      const response = await fetch(`/api/locations/${locationId}`);
-      if (!response.ok) throw new Error("Location not found");
-      const result = await response.json();
-      setData(result);
+
+      const result = await getLocationAction({ locationId });
+
+      if (!result.success || !result.data?.location) {
+        throw new Error(result.error || "Location not found");
+      }
+
+      // Map the location data to ProfileData format
+      const loc = result.data.location;
+      setData({
+        id: loc.id,
+        locationName: loc.locationName,
+        primaryCategory: loc.primaryCategory,
+        primaryCategoryId: loc.primaryCategoryId,
+        additionalCategories: loc.additionalCategories as ProfileData["additionalCategories"],
+        address: loc.address as ProfileData["address"],
+        latitude: loc.latitude,
+        longitude: loc.longitude,
+        serviceArea: loc.serviceArea as ProfileData["serviceArea"],
+        phone: loc.phone,
+        websiteUrl: loc.websiteUrl,
+        description: loc.description,
+        socialProfiles: loc.socialProfiles as SocialProfiles | null,
+        regularHours: loc.regularHours as ProfileData["regularHours"],
+        specialHours: loc.specialHours as ProfileData["specialHours"],
+        metadata: loc.metadata as ProfileData["metadata"],
+      });
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to load data";
       setError(message);

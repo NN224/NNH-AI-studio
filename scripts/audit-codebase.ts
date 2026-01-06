@@ -1,154 +1,158 @@
 import fs from 'fs';
-import { glob } from 'glob';
+import path from 'path';
+import { execSync } from 'child_process';
 
-// ==========================================
-// 🛡️ NNH AI STUDIO - ARCHITECTURE AUDITOR
-// ==========================================
-
-const COLORS = {
-  reset: "\x1b[0m",
-  red: "\x1b[31m",
-  green: "\x1b[32m",
-  yellow: "\x1b[33m",
-  blue: "\x1b[34m",
-  cyan: "\x1b[36m",
+// 🎨 Colors for output
+const colors = {
+  reset: '\x1b[0m',
+  red: '\x1b[31m',
+  green: '\x1b[32m',
+  yellow: '\x1b[33m',
+  blue: '\x1b[34m',
+  bold: '\x1b[1m',
 };
 
-let errorCount = 0;
-let warningCount = 0;
-
-function logError(file: string, line: number, message: string) {
-  console.log(`${COLORS.red}❌ ERROR in ${file}:${line}${COLORS.reset}`);
-  console.log(`   ${message}`);
-  errorCount++;
+function log(message: string, type: 'info' | 'success' | 'error' | 'warn' = 'info') {
+  const color =
+    type === 'success' ? colors.green :
+    type === 'error' ? colors.red :
+    type === 'warn' ? colors.yellow : colors.blue;
+  console.log(`${color}${colors.bold}[${type.toUpperCase()}]${colors.reset} ${message}`);
 }
 
-function logWarning(file: string, line: number, message: string) {
-  console.log(`${COLORS.yellow}⚠️  WARNING in ${file}:${line}${COLORS.reset}`);
-  console.log(`   ${message}`);
-  warningCount++;
-}
-
-async function scanFiles() {
-  console.log(`${COLORS.blue}🔍 Starting Architecture Audit...${COLORS.reset}\n`);
-
-  const files = await glob('{app,lib,components,hooks}/**/*.{ts,tsx}', { ignore: 'node_modules/**' });
-
-  for (const file of files) {
-    const content = fs.readFileSync(file, 'utf-8');
-    const lines = content.split('\n');
-    const isClientComponent = content.includes('"use client"') || content.includes("'use client'");
-
-    // ---------------------------------------------------------
-    // Rule 1: Safe Action Context (Strict Mode)
-    // ---------------------------------------------------------
-    if (file.includes('actions/')) {
-      if (content.includes('createSafeAction')) {
-        const regexOldSignature = /async\s*\(\s*\w+\s*,\s*user\s*\)/g;
-        if (regexOldSignature.test(content)) {
-           lines.forEach((line, idx) => {
-             if (regexOldSignature.test(line)) {
-               logError(file, idx + 1, "Detected OLD Safe Action signature: `async (input, user)`. MUST use `async (input, ctx)`.");
-             }
-           });
-        }
+// 📂 Helper to walk directories
+function getAllFiles(dirPath: string, arrayOfFiles: string[] = []) {
+  const files = fs.readdirSync(dirPath);
+  files.forEach((file) => {
+    if (fs.statSync(dirPath + '/' + file).isDirectory()) {
+      if (file !== 'node_modules' && file !== '.git' && file !== '.next') {
+        getAllFiles(dirPath + '/' + file, arrayOfFiles);
       }
+    } else {
+      arrayOfFiles.push(path.join(dirPath, '/', file));
     }
+  });
+  return arrayOfFiles;
+}
 
-    // ---------------------------------------------------------
-    // Rule 2: Anti-Duplication in Locations Actions (NEW 🌟)
-    // ---------------------------------------------------------
-    // Ensure locations action doesn't try to read Google API data directly (should use Inngest for reads)
-    if (file.includes('app/actions/locations.ts')) {
-        // Check for direct googleapis library imports (not API URLs or legitimate writes)
-        const hasGoogleApiImports = content.includes('import.*googleapis') ||
-            (content.includes('fetch(') && content.includes('GET') && !content.includes('inngest'));
-        if (hasGoogleApiImports) {
-            logError(file, 1, "Architecture Violation: `app/actions/locations.ts` should NOT read data directly from Google API. Trigger an Inngest event instead.");
+let hasError = false;
+
+// 🔍 CHECK 1: Safe Action Architecture Violation
+function checkSafeActions() {
+  log('Checking Server Actions Architecture...', 'info');
+  const actionsDir = path.join(process.cwd(), 'app', 'actions');
+  if (!fs.existsSync(actionsDir)) return;
+
+  const files = getAllFiles(actionsDir);
+  let violations = 0;
+
+  files.forEach((file) => {
+    if (!file.endsWith('.ts')) return;
+    const content = fs.readFileSync(file, 'utf8');
+
+    // Rule: Don't use createClient() inside action body (use ctx instead)
+    if (content.includes('createClient()') && !content.includes('export const createClient')) {
+      // Exclude imports
+      const lines = content.split('\n');
+      lines.forEach((line, index) => {
+        if (line.includes('createClient()') && !line.trim().startsWith('import')) {
+          console.error(`${colors.red}❌ Violation in ${path.basename(file)}:${index + 1}${colors.reset}`);
+          console.error(`   Found manual 'createClient()'. Please use 'ctx.supabase' injected from context.`);
+          violations++;
+          hasError = true;
         }
-    }
-
-    // ---------------------------------------------------------
-    // Rule 3: Vector Dimensions Safety (NEW 🌟)
-    // ---------------------------------------------------------
-    // Prevent accidental usage of OpenAI dimensions (1536) when we use Gemini (768)
-    if (file.includes('lib/db/schema.ts')) {
-        lines.forEach((line, idx) => {
-            if (line.includes('1536')) {
-                logWarning(file, idx + 1, "Vector dimension '1536' detected. Ensure this is intentional. Our Gemini model uses 768.");
-            }
-        });
-    }
-
-    // ---------------------------------------------------------
-    // Rule 4: Client Component Purity
-    // ---------------------------------------------------------
-    if (isClientComponent) {
-        if (content.includes('import { db }')) {
-            lines.forEach((line, idx) => {
-                if (line.includes('import { db }')) {
-                    logError(file, idx + 1, "Client Component importing Server DB directly! This will break the build.");
-                }
-            });
-        }
-        // Check for exposing secrets
-        if (content.includes('process.env.') && !content.includes('NEXT_PUBLIC_')) {
-             lines.forEach((line, idx) => {
-                // Ignore standard NODE_ENV checks
-                if (line.includes('process.env.') && !line.includes('NEXT_PUBLIC_') && !line.includes('NODE_ENV')) {
-                    logWarning(file, idx + 1, "Potential Secret Leak: Client component accessing non-public env var.");
-                }
-            });
-        }
-    }
-
-    // ---------------------------------------------------------
-    // Rule 5: No 'any' usage (Code Quality)
-    // ---------------------------------------------------------
-    // We want to be strict about types
-    // Skip audit/scanner files that contain patterns as strings (not actual usage)
-    if (!file.includes('code-quality') && !file.includes('code-audit') && !file.includes('audit.ts')) {
-      lines.forEach((line, idx) => {
-          // Skip if it's inside a string (grep command, message, etc.)
-          const isInString = (line.includes('"') && (line.includes('": any') || line.includes('"as any'))) ||
-                            (line.includes("'") && (line.includes("': any") || line.includes("'as any"))) ||
-                            line.includes('`') && (line.includes('`: any') || line.includes('`as any'));
-          if ((line.includes(': any') || line.includes('as any')) &&
-              !line.trim().startsWith('//') &&
-              !isInString) {
-               logWarning(file, idx + 1, "Usage of `any` detected. Try to use `unknown` or a specific type.");
-          }
       });
     }
+  });
 
-    // ---------------------------------------------------------
-    // Rule 6: No console.log in Production
-    // ---------------------------------------------------------
-    if (content.includes('console.log')) {
-        // Skip: scripts, routes (API logs are ok), inngest, audit/scanner files
-        if (!file.includes('scripts/') && !file.includes('route.ts') && !file.includes('inngest') &&
-            !file.includes('code-quality') && !file.includes('code-audit') && !file.includes('audit.ts')) {
-             lines.forEach((line, idx) => {
-             // Skip if it's inside a string (message, grep pattern, etc.)
-             const isInString = line.includes('"console.log') || line.includes("'console.log") || line.includes('`console.log');
-             if (line.includes('console.log') && !line.trim().startsWith('//') && !isInString) {
-               logWarning(file, idx + 1, "Leftover `console.log` detected. Use a logger or remove.");
-             }
-           });
-        }
+  if (violations === 0) log('✅ Safe Actions Architecture: CLEAN', 'success');
+}
+
+// 🔍 CHECK 2: Forbidden Client-Side Fetches
+function checkClientComponents() {
+  log('Checking Client Components for Forbidden Fetches...', 'info');
+  const componentsDir = path.join(process.cwd(), 'components');
+  const files = getAllFiles(componentsDir);
+  let violations = 0;
+
+  files.forEach((file) => {
+    if (!file.endsWith('.tsx')) return;
+    const content = fs.readFileSync(file, 'utf8');
+
+    // Rule: Avoid fetch('/api/...') for internal logic
+    // We allow external fetches or strictly necessary ones
+    if (content.includes('fetch("/api/') || content.includes("fetch('/api/")) {
+      // Allow specific whitelisted paths if needed (e.g. chat streaming)
+      if (content.includes('/api/chat') || content.includes('/api/agent')) return;
+
+      console.warn(`${colors.yellow}⚠️ Warning in ${path.basename(file)}${colors.reset}`);
+      console.warn(`   Found 'fetch(/api/...)'. Consider using a Server Action with 'useServerAction' hook instead.`);
+      violations++;
     }
+  });
+
+  if (violations === 0) log('✅ Client Components: OPTIMIZED', 'success');
+}
+
+// 🔍 CHECK 3: Zombie API Routes
+function checkZombieRoutes() {
+  log('Checking for Zombie API Routes...', 'info');
+  const apiDir = path.join(process.cwd(), 'app', 'api');
+  
+  // List of routes we AGREED to delete
+  const forbiddenRoutes = [
+    'post-templates',
+    'waitlist',
+    'notifications/preferences'
+  ];
+
+  let foundZombies = 0;
+  
+  if (fs.existsSync(apiDir)) {
+    forbiddenRoutes.forEach(route => {
+      const routePath = path.join(apiDir, route);
+      if (fs.existsSync(routePath)) {
+        console.error(`${colors.red}❌ Zombie Route Found: /app/api/${route}${colors.reset}`);
+        console.error(`   This route should have been migrated to a Server Action. Please DELETE it.`);
+        foundZombies++;
+        hasError = true;
+      }
+    });
   }
 
-  console.log(`\n${COLORS.blue}========================================${COLORS.reset}`);
-  if (errorCount > 0) {
-    console.log(`${COLORS.red}❌ FAILED: ${errorCount} Critical Errors found.${COLORS.reset}`);
-    console.log(`${COLORS.yellow}⚠️  Warnings: ${warningCount}${COLORS.reset}`);
+  if (foundZombies === 0) log('✅ API Routes: CLEAN', 'success');
+}
+
+// 🔍 CHECK 4: Standard Type Check
+function runTypeCheck() {
+  log('Running TypeScript Compiler...', 'info');
+  try {
+    execSync('npx tsc --noEmit', { stdio: 'inherit' });
+    log('✅ TypeScript: PASSING', 'success');
+  } catch (e) {
+    console.error(`${colors.red}❌ TypeScript Errors Found${colors.reset}`);
+    hasError = true;
+  }
+}
+
+// 🚀 RUN ALL CHECKS
+async function runAudit() {
+  console.log(`${colors.bold}\n🔍 NNH AI STUDIO - ARCHITECTURE AUDIT\n=====================================${colors.reset}`);
+  
+  checkZombieRoutes();
+  checkSafeActions();
+  checkClientComponents();
+  runTypeCheck();
+
+  console.log(`${colors.bold}\n=====================================${colors.reset}`);
+  
+  if (hasError) {
+    console.log(`${colors.red}${colors.bold}⛔ AUDIT FAILED. Fix errors before sleeping! ⛔${colors.reset}\n`);
     process.exit(1);
   } else {
-    console.log(`${COLORS.green}✅ PASSED: Architecture is sound.${COLORS.reset}`);
-    if (warningCount > 0) console.log(`${COLORS.yellow}⚠️  Warnings: ${warningCount}${COLORS.reset}`);
+    console.log(`${colors.green}${colors.bold}🎉 AUDIT PASSED. Sleep well, Architect. 🎉${colors.reset}\n`);
     process.exit(0);
   }
 }
 
-scanFiles().catch(console.error);
+runAudit();

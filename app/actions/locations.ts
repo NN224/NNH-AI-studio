@@ -852,3 +852,63 @@ export const getAllLocationsForAdminAction = createSafeAction(
     };
   }
 );
+
+// ============================================================================
+// GET SINGLE LOCATION (For Profile Data)
+// ============================================================================
+
+/**
+ * Get a single location by ID (Safe Action)
+ * Used by profile pages and hooks to fetch location details
+ */
+const getLocationSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+});
+
+export const getLocationAction = createSafeAction(
+  getLocationSchema,
+  async (input, ctx) => {
+    const { db, helpers } = ctx;
+
+    // Verify ownership
+    if (!(await helpers.verifyLocationOwnership(input.locationId))) {
+      throw new Error("Location not found or you don't have permission to access it.");
+    }
+
+    // Fetch the location with all fields needed for profile
+    const [location] = await db
+      .select({
+        id: locations.id,
+        locationName: locations.locationName,
+        primaryCategory: locations.primaryCategory,
+        primaryCategoryId: locations.primaryCategoryId,
+        additionalCategories: locations.additionalCategories,
+        serviceArea: locations.serviceArea,
+        address: locations.address,
+        phone: locations.phone,
+        websiteUrl: locations.websiteUrl,
+        regularHours: locations.regularHours,
+        specialHours: locations.specialHours,
+        description: locations.description,
+        socialProfiles: locations.socialProfiles,
+        metadata: locations.metadata,
+        averageRating: locations.averageRating,
+        totalReviewCount: locations.totalReviewCount,
+        settings: locations.settings,
+        lastSyncAt: locations.lastSyncAt,
+        latitude: locations.latitude,
+        longitude: locations.longitude,
+        autonomousEnabled: locations.autonomousEnabled,
+        autonomousSettings: locations.autonomousSettings,
+      })
+      .from(locations)
+      .where(eq(locations.id, input.locationId))
+      .limit(1);
+
+    if (!location) {
+      throw new Error("Location not found");
+    }
+
+    return { location };
+  }
+);
