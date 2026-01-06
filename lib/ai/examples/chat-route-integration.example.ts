@@ -1,6 +1,9 @@
 /**
  * NNH AI Studio - Chat Route Integration Example
  *
+ * THIS IS AN EXAMPLE/TEMPLATE FILE - Not meant for direct import.
+ * Copy the patterns to your actual implementation.
+ *
  * This file shows how to integrate the Semantic Router into your chat route.
  *
  * ============================================================================
@@ -41,6 +44,7 @@
  */
 
 /* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { streamText, type LanguageModel } from "ai";
 import type { ModelMessage } from "@ai-sdk/provider-utils";
@@ -64,7 +68,7 @@ import { AGENT_PROMPTS, buildAgentPrompt } from "./prompt-templates";
 
 interface AgentConfig {
   systemPrompt: string;
-  tools: Record<string, unknown>;
+  tools: any; // Tools type varies by implementation
   maxTokens: number;
 }
 
@@ -213,7 +217,7 @@ export async function generateResponseWithRouting(
         system: agent.systemPrompt,  // Agent-specific prompt
         messages,
         tools: agent.tools,          // Agent-specific tools (3-5)
-        maxTokens: agent.maxTokens,
+        // Note: maxTokens goes in provider-specific options if needed
       });
 
       // Return streaming response

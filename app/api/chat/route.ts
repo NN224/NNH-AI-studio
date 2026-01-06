@@ -11,6 +11,14 @@ import { GRACEFUL_FALLBACK_RESPONSES, generateEmbedding } from "@/lib/ai/adapter
 // NEW: Modular prompts system
 import { buildSystemPrompt, type LocationContext } from "@/lib/ai/prompts/index";
 import type { AgentMode } from "@/lib/ai/prompts/index";
+// NEW: Semantic Router for intent-based agent routing
+import {
+  smartRoute,
+  initializeIntentEmbeddings,
+  formatSharedContextForPrompt,
+  type AgentType,
+  type ChatMessage,
+} from "@/lib/ai/semantic-router";
 import { eq, and, desc, sql, isNotNull } from "drizzle-orm";
 import { createClient } from "@/lib/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
@@ -371,6 +379,8 @@ interface InteractionTrackingContext {
   startTime: number;
   locationId?: string;
   messageCount: number;
+  routedAgent?: AgentType;
+  routeConfidence?: number;
 }
 
 async function generateResponseWithFallback(
@@ -493,7 +503,12 @@ async function generateResponseWithFallback(
       }
 
       const response = result.toUIMessageStreamResponse({
-        headers: { "X-Chat-Id": chatId, "X-AI-Provider": provider.name },
+        headers: {
+          "X-Chat-Id": chatId,
+          "X-AI-Provider": provider.name,
+          ...(trackingContext?.routedAgent && { "X-Routed-Agent": trackingContext.routedAgent }),
+          ...(trackingContext?.routeConfidence && { "X-Route-Confidence": trackingContext.routeConfidence.toFixed(2) }),
+        },
       });
 
       return { response, providerName: provider.name };
@@ -542,6 +557,91 @@ export async function POST(req: Request) {
     }
 
     // ========================================
+    // SEMANTIC ROUTING (NEW!)
+    // ========================================
+    // Initialize intent embeddings (lazy, cached after first call)
+    await initializeIntentEmbeddings();
+
+    // Build chat history for shared context (last 3 messages)
+    const historyForContext = chatId ? await loadChatHistory(chat.id, 10) : [];
+    const chatHistoryForRouter: ChatMessage[] = historyForContext
+      .filter(m => m.role === "user" || m.role === "assistant")
+      .map(m => ({
+        role: m.role as "user" | "assistant",
+        content: typeof m.content === "string" ? m.content : "",
+      }))
+      .filter(m => m.content.length > 0);
+
+    // Route the message to appropriate agent
+    const routeResult = await smartRoute(
+      firstMessageContent || "",
+      activeTab,
+      {
+        preferCurrentTab: true,
+        minConfidence: 0.65,
+        chatHistory: chatHistoryForRouter,
+      }
+    );
+
+    console.log(`[SemanticRouter] Routed to ${routeResult.agent} (${(routeResult.confidence * 100).toFixed(1)}%)`);
+
+    // Build agent-specific context prompt
+    let agentContextPrompt = "";
+    const AGENT_CONTEXT_PROMPTS: Record<AgentType, string> = {
+      overview: `You are the Overview Agent. Focus on:
+- Providing business summaries and high-level insights
+- Alerting about urgent items (negative reviews, pending tasks)
+- Directing users to specialized tabs when needed
+- Celebrating wins and improvements`,
+
+      reviews: `You are the Reviews Expert Agent. Focus on:
+- Helping reply to customer reviews (prioritize negative ones)
+- Analyzing sentiment and feedback patterns
+- Using Business DNA for reply tone and style
+- NEVER post replies without explicit user approval`,
+
+      posts: `You are the Posts Creator Agent. Focus on:
+- Creating engaging Google Business posts
+- Respecting Business DNA (tone, emoji policy)
+- Suggesting appropriate call-to-action buttons
+- NEVER publish without user approval`,
+
+      insights: `You are the Analytics Advisor Agent. Focus on:
+- Transforming data into actionable insights
+- Identifying trends and patterns
+- Providing data-driven recommendations
+- Comparing performance across time periods`,
+
+      profile: `You are the Profile Optimizer Agent. Focus on:
+- Optimizing Google Business Profile information
+- Improving descriptions for SEO
+- Managing hours and attributes
+- NEVER update without user approval`,
+
+      "knowledge-base": `You are the Knowledge Base Agent. Focus on:
+- Searching FAQs and business policies
+- Adding/updating knowledge base entries
+- Helping users find business information
+- NEVER modify KB without approval`,
+    };
+
+    agentContextPrompt = `\n\n## AGENT ROLE\n${AGENT_CONTEXT_PROMPTS[routeResult.agent]}`;
+
+    // Add shared context if switching agents
+    if (routeResult.sharedContext && routeResult.sharedContext.previousAgent !== routeResult.agent) {
+      agentContextPrompt += formatSharedContextForPrompt(routeResult.sharedContext);
+    }
+
+    // Handle clarification for low confidence
+    let clarificationPrefix = "";
+    if (routeResult.clarification?.needsClarification) {
+      clarificationPrefix = `\n\n**Important:** The user's intent is unclear. Before proceeding, consider asking:
+"${routeResult.clarification.clarificationPrompt}"
+
+Only ask for clarification if you truly cannot determine what the user needs.`;
+    }
+
+    // ========================================
     // CONTEXT-AWARE PROMPT ENGINEERING
     // ========================================
     // Build page-specific context instructions
@@ -572,11 +672,12 @@ export async function POST(req: Request) {
     }
 
     // NEW: Use modular prompt system with owner-assistant mode
+    // Include: base prompt + agent context + clarification + page context
     let systemPrompt = buildSystemPrompt({
       mode: "owner-assistant" as AgentMode,
       locationContext: locationContext || undefined,
       includeToolsGuide: true,
-    }) + pageContextPrompt;
+    }) + agentContextPrompt + clarificationPrefix + pageContextPrompt;
 
     // ========================================
     // TAB-SPECIFIC CONTEXT PROMPTS
@@ -602,13 +703,13 @@ export async function POST(req: Request) {
         const learnedPats = await fetchLearnedPatterns(locationId, firstMessageContent, 3);
         if (learnedPats.length > 0) {
           learnedPatternsContext = buildLearnedPatternsContext(learnedPats);
-          // Rebuild prompt with learned patterns AND page context
+          // Rebuild prompt with learned patterns + agent context + clarification + page context
           systemPrompt = buildSystemPrompt({
             mode: "owner-assistant" as AgentMode,
             locationContext: locationContext || undefined,
             includeToolsGuide: true,
             learnedPatternsContext,
-          }) + pageContextPrompt;
+          }) + agentContextPrompt + clarificationPrefix + pageContextPrompt;
         }
       } catch {
         // Silent fail - learned patterns are not critical
@@ -646,11 +747,13 @@ export async function POST(req: Request) {
       });
     }
 
-    // Build tracking context for agent interactions
+    // Build tracking context for agent interactions (includes route info)
     const trackingContext: InteractionTrackingContext = {
       startTime,
       locationId: locationId || undefined,
       messageCount: allMessages.length,
+      routedAgent: routeResult.agent,
+      routeConfidence: routeResult.confidence,
     };
 
     const result = await generateResponseWithFallback(
