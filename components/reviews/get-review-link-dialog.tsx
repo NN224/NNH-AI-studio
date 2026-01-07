@@ -9,7 +9,6 @@ import {
   ExternalLink,
   Mail,
   MessageCircle,
-  Link2,
   Image,
   Download,
   Printer,
@@ -38,51 +37,6 @@ interface GetReviewLinkDialogProps {
   logoUrl?: string | null;
 }
 
-// Poster Style Options - Premium Designs
-type PosterStyle = "premium-dark" | "premium-gold" | "premium-gradient";
-
-const posterStyles: Record<PosterStyle, {
-  name: string;
-  bg: string;
-  accent: string;
-  text: string;
-  subtext: string;
-  qrFg: string;
-  starColor: string;
-  nnh: string;
-}> = {
-  "premium-dark": {
-    name: "Premium Dark",
-    bg: "linear-gradient(180deg, #1a1a1a 0%, #0d0d0d 100%)",
-    accent: "#10b981",
-    text: "#ffffff",
-    subtext: "#71717a",
-    qrFg: "#10b981",
-    starColor: "#fbbf24",
-    nnh: "#10b981",
-  },
-  "premium-gold": {
-    name: "Luxury Gold",
-    bg: "linear-gradient(180deg, #1c1917 0%, #0c0a09 100%)",
-    accent: "#f59e0b",
-    text: "#ffffff",
-    subtext: "#a8a29e",
-    qrFg: "#f59e0b",
-    starColor: "#f59e0b",
-    nnh: "#f59e0b",
-  },
-  "premium-gradient": {
-    name: "Modern Gradient",
-    bg: "linear-gradient(135deg, #065f46 0%, #064e3b 50%, #022c22 100%)",
-    accent: "#34d399",
-    text: "#ffffff",
-    subtext: "#a7f3d0",
-    qrFg: "#ffffff",
-    starColor: "#fcd34d",
-    nnh: "#34d399",
-  },
-};
-
 export function GetReviewLinkDialog({
   open,
   onOpenChange,
@@ -92,7 +46,6 @@ export function GetReviewLinkDialog({
   logoUrl,
 }: GetReviewLinkDialogProps) {
   const [copied, setCopied] = useState(false);
-  const [selectedStyle, setSelectedStyle] = useState<PosterStyle>("premium-dark");
   const [isDownloading, setIsDownloading] = useState(false);
   const posterRef = useRef<HTMLDivElement>(null);
 
@@ -100,8 +53,6 @@ export function GetReviewLinkDialog({
   const reviewLink = placeId
     ? `https://search.google.com/local/writereview?placeid=${placeId}`
     : mapsUri;
-
-  const style = posterStyles[selectedStyle];
 
   const handleCopy = async () => {
     if (!reviewLink) return;
@@ -145,7 +96,7 @@ export function GetReviewLinkDialog({
       const dataUrl = await toPng(posterRef.current, {
         quality: 1,
         pixelRatio: 3,
-        backgroundColor: "#000000",
+        backgroundColor: "#09090b",
       });
 
       const link = document.createElement("a");
@@ -232,7 +183,7 @@ export function GetReviewLinkDialog({
       <DialogContent className="max-w-4xl bg-zinc-900 border-white/10 max-h-[95vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-white flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-amber-400" />
+            <Sparkles className="w-5 h-5 text-orange-400" />
             Get More Reviews
           </DialogTitle>
           <DialogDescription className="text-zinc-400">
@@ -242,18 +193,18 @@ export function GetReviewLinkDialog({
 
         <Tabs defaultValue="poster" className="mt-4">
           <TabsList className="grid w-full grid-cols-2 bg-zinc-800/50">
-            <TabsTrigger value="poster" className="data-[state=active]:bg-emerald-500/20">
+            <TabsTrigger value="poster" className="data-[state=active]:bg-orange-500/20">
               <Image className="w-4 h-4 mr-2" />
               🎨 Print Poster
             </TabsTrigger>
-            <TabsTrigger value="share" className="data-[state=active]:bg-emerald-500/20">
+            <TabsTrigger value="share" className="data-[state=active]:bg-orange-500/20">
               <MessageCircle className="w-4 h-4 mr-2" />
               Share Link
             </TabsTrigger>
           </TabsList>
 
           {/* ═══════════════════════════════════════════════════════
-              POSTER TAB - Premium Design with NNH Branding
+              POSTER TAB - Ultra Dark Premium Design
           ═══════════════════════════════════════════════════════ */}
           <TabsContent value="poster" className="mt-4">
             <div className="grid lg:grid-cols-[1fr,220px] gap-6">
@@ -262,36 +213,36 @@ export function GetReviewLinkDialog({
                 <div
                   ref={posterRef}
                   style={{
-                    width: "340px",
-                    minHeight: "480px",
-                    background: style.bg,
-                    borderRadius: "24px",
+                    width: "400px",
+                    background: "#09090b",
+                    borderRadius: "32px",
                     overflow: "hidden",
-                    boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.8)",
-                    border: "1px solid rgba(255,255,255,0.1)",
-                    display: "flex",
-                    flexDirection: "column",
+                    border: "1px solid #27272a",
+                    boxShadow: "0 50px 100px rgba(0,0,0,0.8)",
+                    fontFamily: "Inter, system-ui, -apple-system, sans-serif",
                   }}
                 >
-                  {/* Main Content Area */}
-                  <div style={{ 
-                    flex: 1, 
-                    padding: "32px 24px 20px",
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                  }}>
+                  {/* Accent Line */}
+                  <div
+                    style={{
+                      height: "3px",
+                      background: "linear-gradient(90deg, transparent, #FF6B00, #FFD700, #FF6B00, transparent)",
+                    }}
+                  />
+
+                  {/* Content */}
+                  <div style={{ padding: "36px 28px 24px", textAlign: "center" }}>
                     {/* Logo */}
                     {logoUrl ? (
                       <div
                         style={{
-                          width: "80px",
-                          height: "80px",
-                          borderRadius: "20px",
+                          width: "96px",
+                          height: "96px",
+                          margin: "0 auto 20px",
+                          borderRadius: "24px",
                           overflow: "hidden",
-                          marginBottom: "20px",
-                          boxShadow: "0 8px 32px rgba(0,0,0,0.4)",
-                          border: "3px solid rgba(255,255,255,0.1)",
+                          border: "2px solid #27272a",
+                          boxShadow: "0 12px 40px rgba(0,0,0,0.5)",
                         }}
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -305,154 +256,157 @@ export function GetReviewLinkDialog({
                     ) : (
                       <div
                         style={{
-                          width: "80px",
-                          height: "80px",
-                          borderRadius: "20px",
-                          background: `linear-gradient(135deg, ${style.accent}33, ${style.accent}11)`,
+                          width: "96px",
+                          height: "96px",
+                          margin: "0 auto 20px",
+                          borderRadius: "24px",
+                          background: "#18181b",
+                          border: "2px solid #27272a",
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
-                          marginBottom: "20px",
-                          border: `2px solid ${style.accent}44`,
+                          boxShadow: "0 12px 40px rgba(0,0,0,0.5)",
                         }}
                       >
-                        <Star style={{ width: "40px", height: "40px", color: style.starColor, fill: style.starColor }} />
+                        <Star style={{ width: "40px", height: "40px", color: "#FFD700", fill: "#FFD700" }} />
                       </div>
                     )}
 
                     {/* Business Name */}
                     <h1
                       style={{
-                        fontSize: "22px",
-                        fontWeight: "700",
-                        color: style.text,
-                        textAlign: "center",
+                        fontSize: "26px",
+                        fontWeight: "800",
+                        color: "#ffffff",
                         marginBottom: "8px",
-                        fontFamily: "system-ui, -apple-system, sans-serif",
                         lineHeight: "1.3",
-                        maxWidth: "280px",
                       }}
                     >
                       {locationName}
                     </h1>
 
-                    {/* Stars Row */}
-                    <div style={{ display: "flex", gap: "4px", marginBottom: "8px" }}>
+                    {/* Stars */}
+                    <div style={{ display: "flex", justifyContent: "center", gap: "3px", marginBottom: "6px" }}>
                       {[1, 2, 3, 4, 5].map((i) => (
                         <Star
                           key={i}
-                          style={{
-                            width: "24px",
-                            height: "24px",
-                            fill: style.starColor,
-                            color: style.starColor,
-                          }}
+                          style={{ width: "22px", height: "22px", fill: "#FFD700", color: "#FFD700" }}
                         />
                       ))}
                     </div>
 
                     {/* Tagline */}
-                    <p
-                      style={{
-                        fontSize: "14px",
-                        color: style.subtext,
-                        textAlign: "center",
-                        marginBottom: "24px",
-                        fontFamily: "system-ui, -apple-system, sans-serif",
-                      }}
-                    >
-                      We&apos;d love your feedback!
+                    <p style={{ fontSize: "13px", color: "#52525b", marginBottom: "24px" }}>
+                      Your feedback matters
                     </p>
 
-                    {/* QR Code */}
+                    {/* QR Section */}
                     <div
                       style={{
-                        padding: "16px",
+                        background: "#18181b",
+                        border: "1px solid #27272a",
                         borderRadius: "20px",
-                        background: "#ffffff",
-                        boxShadow: "0 8px 32px rgba(0,0,0,0.3)",
+                        padding: "20px",
                         marginBottom: "16px",
                       }}
                     >
-                      <QRCodeSVG
-                        value={reviewLink}
-                        size={160}
-                        bgColor="#ffffff"
-                        fgColor={style.qrFg}
-                        level="H"
-                        includeMargin={false}
-                      />
-                    </div>
-
-                    {/* Scan Text */}
-                    <div
-                      style={{
-                        background: `${style.accent}22`,
-                        padding: "10px 20px",
-                        borderRadius: "12px",
-                        border: `1px solid ${style.accent}44`,
-                      }}
-                    >
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          padding: "14px",
+                          borderRadius: "14px",
+                          display: "inline-block",
+                        }}
+                      >
+                        <QRCodeSVG
+                          value={reviewLink}
+                          size={150}
+                          bgColor="#ffffff"
+                          fgColor="#FF6B00"
+                          level="H"
+                          includeMargin={false}
+                        />
+                      </div>
                       <p
                         style={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: "8px",
+                          color: "#FF6B00",
+                          fontWeight: "700",
                           fontSize: "14px",
-                          fontWeight: "600",
-                          color: style.accent,
-                          textAlign: "center",
-                          fontFamily: "system-ui, -apple-system, sans-serif",
+                          marginTop: "14px",
                         }}
                       >
                         📱 Scan to Leave a Review
                       </p>
                     </div>
+
+                    {/* Google Badge */}
+                    <div
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        background: "#18181b",
+                        border: "1px solid #27272a",
+                        padding: "10px 18px",
+                        borderRadius: "100px",
+                        color: "#71717a",
+                        fontSize: "12px",
+                        fontWeight: "500",
+                      }}
+                    >
+                      🔍 Google Reviews
+                    </div>
                   </div>
 
-                  {/* ═══════════════════════════════════════════════════════
-                      NNH BRANDING FOOTER - Always Visible!
-                  ═══════════════════════════════════════════════════════ */}
+                  {/* NNH Footer */}
                   <div
                     style={{
-                      padding: "16px 24px",
-                      background: "rgba(0,0,0,0.5)",
-                      borderTop: "1px solid rgba(255,255,255,0.1)",
+                      background: "linear-gradient(180deg, #18181b 0%, #09090b 100%)",
+                      borderTop: "1px solid #27272a",
+                      padding: "18px 28px",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: "12px",
                     }}
                   >
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "12px" }}>
-                      {/* NNH Logo - Actual Image */}
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={typeof window !== 'undefined' ? `${window.location.origin}/nnh-logo.png` : '/nnh-logo.png'}
-                        alt="NNH AI Studio"
-                        crossOrigin="anonymous"
+                    {/* NNH Logo */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={typeof window !== "undefined" ? `${window.location.origin}/nnh-logo.png` : "/nnh-logo.png"}
+                      alt="NNH AI Studio"
+                      crossOrigin="anonymous"
+                      style={{
+                        width: "42px",
+                        height: "42px",
+                        borderRadius: "12px",
+                        objectFit: "contain",
+                      }}
+                    />
+                    <div>
+                      <p
                         style={{
-                          width: "36px",
-                          height: "36px",
-                          borderRadius: "8px",
-                          objectFit: "contain",
+                          fontSize: "16px",
+                          fontWeight: "800",
+                          color: "#ffffff",
+                          lineHeight: "1.2",
                         }}
-                      />
-                      <div>
-                        <p
-                          style={{
-                            fontSize: "15px",
-                            fontWeight: "700",
-                            color: "#ffffff",
-                            fontFamily: "system-ui, -apple-system, sans-serif",
-                            lineHeight: "1.2",
-                          }}
-                        >
-                          NNH AI Studio
-                        </p>
-                        <p
-                          style={{
-                            fontSize: "11px",
-                            color: style.subtext,
-                            fontFamily: "system-ui, -apple-system, sans-serif",
-                          }}
-                        >
-                          nnh.ae • Smart Review Management
-                        </p>
-                      </div>
+                      >
+                        NNH AI Studio
+                      </p>
+                      <p
+                        style={{
+                          fontSize: "11px",
+                          color: "#FF6B00",
+                          fontWeight: "500",
+                        }}
+                      >
+                        nnh.ae • Smart Reviews
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -460,64 +414,37 @@ export function GetReviewLinkDialog({
 
               {/* Controls Sidebar */}
               <div className="space-y-4">
-                {/* Style Selection */}
-                <div>
-                  <label className="text-xs text-zinc-500 font-medium uppercase tracking-wide">
-                    Choose Style
-                  </label>
-                  <div className="mt-2 space-y-2">
-                    {(Object.keys(posterStyles) as PosterStyle[]).map((key) => (
-                      <button
-                        key={key}
-                        onClick={() => setSelectedStyle(key)}
-                        className={cn(
-                          "w-full px-3 py-2.5 rounded-lg text-sm text-left transition-all flex items-center gap-2",
-                          selectedStyle === key
-                            ? "bg-emerald-500/20 border-2 border-emerald-500/50 text-white"
-                            : "bg-zinc-800 border-2 border-transparent text-zinc-400 hover:border-white/20"
-                        )}
-                      >
-                        <div 
-                          className="w-4 h-4 rounded-full" 
-                          style={{ background: posterStyles[key].accent }}
-                        />
-                        {posterStyles[key].name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
                 {/* Download Actions */}
-                <div className="space-y-2 pt-2">
+                <div className="space-y-2">
                   <Button
                     onClick={handleDownloadPoster}
                     disabled={isDownloading}
-                    className="w-full bg-emerald-500 hover:bg-emerald-600 h-11"
+                    className="w-full bg-orange-500 hover:bg-orange-600 h-12 text-base font-semibold"
                   >
-                    <Download className="w-4 h-4 mr-2" />
+                    <Download className="w-5 h-5 mr-2" />
                     {isDownloading ? "Generating..." : "Download PNG"}
                   </Button>
-                  <Button onClick={handlePrint} variant="outline" className="w-full h-10">
+                  <Button onClick={handlePrint} variant="outline" className="w-full h-11">
                     <Printer className="w-4 h-4 mr-2" />
-                    Print
+                    Print Poster
                   </Button>
                 </div>
 
                 {/* Tips */}
-                <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-3">
-                  <p className="text-amber-400 text-xs font-medium mb-2">💡 Pro Tips</p>
-                  <ul className="text-zinc-400 text-[11px] space-y-1">
+                <div className="bg-orange-500/10 border border-orange-500/20 rounded-xl p-4">
+                  <p className="text-orange-400 text-sm font-semibold mb-2">💡 Pro Tips</p>
+                  <ul className="text-zinc-400 text-xs space-y-1.5">
                     <li>• Print on A4 or Letter size</li>
                     <li>• Place near checkout counter</li>
                     <li>• Laminate for durability</li>
-                    <li>• Add to receipts or cards</li>
+                    <li>• Add to receipts or business cards</li>
                   </ul>
                 </div>
 
                 {/* NNH Value Prop */}
-                <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-3">
-                  <p className="text-emerald-400 text-xs font-medium mb-1">🚀 Marketing Bonus</p>
-                  <p className="text-zinc-400 text-[11px]">
+                <div className="bg-zinc-800/50 border border-zinc-700/50 rounded-xl p-4">
+                  <p className="text-zinc-300 text-sm font-semibold mb-1">🚀 Marketing Bonus</p>
+                  <p className="text-zinc-500 text-xs">
                     Every poster promotes NNH AI Studio - helping us grow while you get more reviews!
                   </p>
                 </div>
@@ -546,7 +473,7 @@ export function GetReviewLinkDialog({
                 variant="outline"
                 className={cn(
                   "shrink-0 transition-all",
-                  copied && "bg-emerald-500/20 border-emerald-500/50 text-emerald-400"
+                  copied && "bg-orange-500/20 border-orange-500/50 text-orange-400"
                 )}
               >
                 {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
@@ -561,10 +488,10 @@ export function GetReviewLinkDialog({
               <div className="grid grid-cols-3 gap-2">
                 <Button
                   variant="outline"
-                  className="flex-col h-auto py-3 bg-zinc-800/50 border-white/10 hover:bg-emerald-500/10 hover:border-emerald-500/30"
+                  className="flex-col h-auto py-3 bg-zinc-800/50 border-white/10 hover:bg-green-500/10 hover:border-green-500/30"
                   onClick={() => handleShare("whatsapp")}
                 >
-                  <MessageCircle className="w-5 h-5 mb-1 text-emerald-400" />
+                  <MessageCircle className="w-5 h-5 mb-1 text-green-400" />
                   <span className="text-xs text-zinc-400">WhatsApp</span>
                 </Button>
                 <Button
