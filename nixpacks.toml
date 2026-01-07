@@ -1,5 +1,5 @@
 # ╔══════════════════════════════════════════════════════════════════════════╗
-# ║   Nixpacks Configuration - NNH AI Studio                                ║
+# ║   🚂 Nixpacks Configuration - NNH AI Studio                              ║
 # ╚══════════════════════════════════════════════════════════════════════════╝
 
 [phases.setup]
@@ -8,8 +8,14 @@ nixPkgs = ["nodejs_20", "pnpm-9_x", "openssl"]
 [phases.install]
 cmds = ["pnpm install --frozen-lockfile"]
 
+# 🛠️ الإصلاح الحرج: إنشاء مجلد الكاش وإعطاء الصلاحيات أثناء البناء
+# هذا السطر هو ما يمنع خطأ "Permission Denied" عند تشغيل الصور
 [phases.build]
-cmds = ["pnpm run build"]
+cmds = [
+    "pnpm run build",
+    "mkdir -p .next/cache/images",
+    "chmod -R 777 .next/cache"
+]
 
 [start]
 cmd = "pnpm start"
