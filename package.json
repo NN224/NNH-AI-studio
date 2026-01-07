@@ -53,7 +53,7 @@
     "audit:full": "tsx scripts/pre-deploy-audit.ts --verbose",
     "pre-deploy": "tsx scripts/pre-deploy-audit.ts",
     "check-all": "pnpm run type-check && pnpm run audit",
-    "prepare": "node -e \"try { require('child_process').execSync('husky', {stdio: 'ignore'}) } catch {}\""
+    "prepare": "husky"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^3.0.1",
