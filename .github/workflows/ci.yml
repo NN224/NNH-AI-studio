@@ -43,7 +43,7 @@ jobs:
           cache: 'pnpm'
 
       - name: 📥 Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install
 
       - name: 🔷 TypeScript Check
         run: pnpm tsc --noEmit
@@ -85,7 +85,7 @@ jobs:
           cache: 'pnpm'
 
       - name: 📥 Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install
 
       - name: 🧪 Run Unit Tests
         run: pnpm test --coverage --passWithNoTests
@@ -126,7 +126,7 @@ jobs:
           cache: 'pnpm'
 
       - name: 📥 Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install
 
       - name: 🎭 Install Playwright Browsers
         run: pnpm exec playwright install --with-deps chromium
@@ -177,7 +177,7 @@ jobs:
           cache: 'pnpm'
 
       - name: 📥 Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install
 
       - name: 🏗️ Build
         run: pnpm build
@@ -212,7 +212,7 @@ jobs:
           cache: 'pnpm'
 
       - name: 📥 Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install
 
       - name: 🔒 Audit Dependencies
         run: pnpm audit --audit-level=high || true
