@@ -5,6 +5,8 @@ import { db } from "@/lib/db";
 import { reviews, locations } from "@/lib/db/schema";
 import { eq, and, sql, gte, lt, count, avg } from "drizzle-orm";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(req: NextRequest) {
   try {
     const supabase = createClient();

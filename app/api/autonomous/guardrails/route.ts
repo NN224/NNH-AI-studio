@@ -10,10 +10,14 @@ import { db } from "@/lib/db";
 import { agentGuardrails, locations, googleAccounts } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(request: NextRequest) {
   try {
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -24,7 +28,7 @@ export async function GET(request: NextRequest) {
     if (!locationId) {
       return NextResponse.json(
         { error: "locationId is required" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -36,15 +40,15 @@ export async function GET(request: NextRequest) {
       .where(
         and(
           eq(locations.id, locationId),
-          eq(googleAccounts.profileId, user.id)
-        )
+          eq(googleAccounts.profileId, user.id),
+        ),
       )
       .limit(1);
 
     if (!location) {
       return NextResponse.json(
         { error: "Location not found or access denied" },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -68,7 +72,7 @@ export async function GET(request: NextRequest) {
     console.error("[API] GET /api/autonomous/guardrails error:", error);
     return NextResponse.json(
       { error: "Internal server error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -76,7 +80,9 @@ export async function GET(request: NextRequest) {
 export async function PUT(request: NextRequest) {
   try {
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -87,7 +93,7 @@ export async function PUT(request: NextRequest) {
     if (!locationId || !actionType || !ruleType) {
       return NextResponse.json(
         { error: "locationId, actionType, and ruleType are required" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -99,15 +105,15 @@ export async function PUT(request: NextRequest) {
       .where(
         and(
           eq(locations.id, locationId),
-          eq(googleAccounts.profileId, user.id)
-        )
+          eq(googleAccounts.profileId, user.id),
+        ),
       )
       .limit(1);
 
     if (!location) {
       return NextResponse.json(
         { error: "Location not found or access denied" },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -118,8 +124,8 @@ export async function PUT(request: NextRequest) {
       .where(
         and(
           eq(agentGuardrails.locationId, locationId),
-          eq(agentGuardrails.actionType, actionType)
-        )
+          eq(agentGuardrails.actionType, actionType),
+        ),
       )
       .limit(1);
 
@@ -163,7 +169,7 @@ export async function PUT(request: NextRequest) {
     console.error("[API] PUT /api/autonomous/guardrails error:", error);
     return NextResponse.json(
       { error: "Internal server error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

@@ -9,10 +9,14 @@ import { db } from "@/lib/db";
 import { agentActions, locations, googleAccounts } from "@/lib/db/schema";
 import { eq, and, desc } from "drizzle-orm";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(request: NextRequest) {
   try {
     const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -24,7 +28,7 @@ export async function GET(request: NextRequest) {
     if (!locationId) {
       return NextResponse.json(
         { error: "locationId is required" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -36,15 +40,15 @@ export async function GET(request: NextRequest) {
       .where(
         and(
           eq(locations.id, locationId),
-          eq(googleAccounts.profileId, user.id)
-        )
+          eq(googleAccounts.profileId, user.id),
+        ),
       )
       .limit(1);
 
     if (!location) {
       return NextResponse.json(
         { error: "Location not found or access denied" },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -55,8 +59,16 @@ export async function GET(request: NextRequest) {
       .where(
         and(
           eq(agentActions.locationId, locationId),
-          eq(agentActions.status, status as "pending_approval" | "approved" | "rejected" | "executed" | "failed")
-        )
+          eq(
+            agentActions.status,
+            status as
+              | "pending_approval"
+              | "approved"
+              | "rejected"
+              | "executed"
+              | "failed",
+          ),
+        ),
       )
       .orderBy(desc(agentActions.createdAt))
       .limit(50);
@@ -80,7 +92,7 @@ export async function GET(request: NextRequest) {
     console.error("[API] GET /api/autonomous/actions error:", error);
     return NextResponse.json(
       { error: "Internal server error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

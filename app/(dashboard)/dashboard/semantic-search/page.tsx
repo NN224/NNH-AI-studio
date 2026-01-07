@@ -1,6 +1,8 @@
 import { getAllLocationsForAdminAction } from "@/app/actions/locations";
 import { SemanticSearchWithSelector } from "@/components/semantic-search/semantic-search-with-selector";
 
+export const dynamic = "force-dynamic";
+
 export default async function SemanticSearchPage() {
   // Get ALL locations (Admin view)
   const locationsResult = await getAllLocationsForAdminAction({});
@@ -15,7 +17,9 @@ export default async function SemanticSearchPage() {
           </p>
         </div>
         <div className="text-center py-12">
-          <p className="text-destructive">{locationsResult.error || "Unauthorized access"}</p>
+          <p className="text-destructive">
+            {locationsResult.error || "Unauthorized access"}
+          </p>
         </div>
       </div>
     );
@@ -31,14 +35,16 @@ export default async function SemanticSearchPage() {
           </p>
         </div>
         <div className="text-center py-12">
-          <p className="text-muted-foreground">No locations found in the system.</p>
+          <p className="text-muted-foreground">
+            No locations found in the system.
+          </p>
         </div>
       </div>
     );
   }
 
   // Include account email in display name
-  const locations = locationsResult.data.locations.map(loc => ({
+  const locations = locationsResult.data.locations.map((loc) => ({
     id: loc.id,
     name: `${loc.name} (${loc.accountEmail})`,
   }));

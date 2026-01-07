@@ -1,6 +1,8 @@
 import { getAllLocationsForAdminAction } from "@/app/actions/locations";
 import { EmbeddingManagementWithSelector } from "@/components/admin/embedding-management-with-selector";
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminEmbeddingsPage() {
   // Get ALL locations (Admin only)
   const locationsResult = await getAllLocationsForAdminAction({});
@@ -9,13 +11,17 @@ export default async function AdminEmbeddingsPage() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Embedding Management</h1>
+          <h1 className="text-3xl font-bold tracking-tight">
+            Embedding Management
+          </h1>
           <p className="text-muted-foreground">
             Manage vector embeddings for semantic search
           </p>
         </div>
         <div className="text-center py-12">
-          <p className="text-destructive">{locationsResult.error || "Unauthorized access"}</p>
+          <p className="text-destructive">
+            {locationsResult.error || "Unauthorized access"}
+          </p>
         </div>
       </div>
     );
@@ -25,20 +31,24 @@ export default async function AdminEmbeddingsPage() {
     return (
       <div className="space-y-6">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Embedding Management</h1>
+          <h1 className="text-3xl font-bold tracking-tight">
+            Embedding Management
+          </h1>
           <p className="text-muted-foreground">
             Manage vector embeddings for semantic search
           </p>
         </div>
         <div className="text-center py-12">
-          <p className="text-muted-foreground">No locations found in the system.</p>
+          <p className="text-muted-foreground">
+            No locations found in the system.
+          </p>
         </div>
       </div>
     );
   }
 
   // Include account email in display name for admin
-  const locations = locationsResult.data.locations.map(loc => ({
+  const locations = locationsResult.data.locations.map((loc) => ({
     id: loc.id,
     name: `${loc.name} (${loc.accountEmail})`,
   }));
@@ -46,7 +56,9 @@ export default async function AdminEmbeddingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Embedding Management</h1>
+        <h1 className="text-3xl font-bold tracking-tight">
+          Embedding Management
+        </h1>
         <p className="text-muted-foreground">
           Manage vector embeddings for semantic search (All Accounts)
         </p>
