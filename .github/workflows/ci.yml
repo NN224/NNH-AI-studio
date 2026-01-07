@@ -85,7 +85,9 @@ jobs:
         uses: codecov/codecov-action@v4
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          files: ./coverage/lcov.info
+          files: ./coverage/coverage-final.json,./coverage/lcov.info
+          flags: unittests
+          name: codecov-umbrella
           fail_ci_if_error: false
           verbose: true
 
@@ -95,6 +97,14 @@ jobs:
         with:
           name: test-report
           path: coverage/test-report.html
+          retention-days: 30
+
+      - name: 📈 Upload Coverage Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage/
           retention-days: 30
 
   # ═══════════════════════════════════════════════════════════════════════════
@@ -152,6 +162,75 @@ jobs:
           du -sh .next/ || true
 
   # ═══════════════════════════════════════════════════════════════════════════
+  # 🎭 E2E Tests
+  # ═══════════════════════════════════════════════════════════════════════════
+  e2e:
+    name: 🎭 E2E Tests
+    runs-on: ubuntu-latest
+    needs: [quality, test]
+    
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: 📦 Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: 🟢 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'pnpm'
+
+      - name: 📥 Install dependencies
+        run: pnpm install
+
+      - name: 🎭 Install Playwright Browsers
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: 🏗️ Build application
+        run: pnpm build
+        env:
+          SKIP_ENV_VALIDATION: "true"
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+
+      - name: 🚀 Start application
+        run: pnpm start &
+        env:
+          PORT: 5050
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+
+      - name: ⏳ Wait for application to be ready
+        run: |
+          timeout 60 bash -c 'until curl -f http://localhost:5050 2>/dev/null; do sleep 2; done' || echo "Warning: App may not be fully ready"
+
+      - name: 🧪 Run E2E Tests (Golden Path)
+        run: pnpm run test:e2e:golden
+        env:
+          NEXT_PUBLIC_APP_URL: http://localhost:5050
+          PLAYWRIGHT_BASE_URL: http://localhost:5050
+
+      - name: 📸 Upload Playwright Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 30
+
+      - name: 📊 Upload Test Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: test-results/
+          retention-days: 30
+
+  # ═══════════════════════════════════════════════════════════════════════════
   # 🔒 Security Scan
   # ═══════════════════════════════════════════════════════════════════════════
   security:
@@ -196,7 +275,7 @@ jobs:
   deploy:
     name: 🚀 Deploy to Railway
     runs-on: ubuntu-latest
-    needs: [build, security]
+    needs: [build, security, e2e]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     
     environment:
