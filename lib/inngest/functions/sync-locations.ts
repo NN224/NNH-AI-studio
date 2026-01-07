@@ -1,11 +1,11 @@
 // lib/inngest/functions/sync-locations.ts
-import { eq } from "drizzle-orm";
+import { eq, count } from "drizzle-orm";
 import { google } from "googleapis";
 import type { GaxiosError } from "gaxios";
 import { NonRetriableError } from "inngest";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
-import { googleAccounts, locations } from "@/lib/db/schema";
+import { googleAccounts, locations, profiles } from "@/lib/db/schema";
 import { getOAuth2Client } from "@/lib/google/auth";
 import { getValidAccessToken } from "../utils/auth";
 import {
@@ -13,6 +13,12 @@ import {
   fetchCoordinatesFromPlaceId,
   type GoogleLocation,
 } from "@/lib/google/api-client";
+import {
+  canAddLocation,
+  getPlanLimits,
+  getPlanConfig,
+  type PlanId,
+} from "@/lib/config/subscription-plans";
 
 // ============================================================================
 // Dead Letter Handler for Location Sync
@@ -25,11 +31,17 @@ import {
 async function handleLocationSyncFailure(
   accountId: string,
   error: Error,
-  logger: { error: (msg: string, data?: unknown) => void; info: (msg: string) => void }
+  logger: {
+    error: (msg: string, data?: unknown) => void;
+    info: (msg: string) => void;
+  },
 ) {
-  logger.error(`🚨 [Dead Letter] Location sync failed permanently for account: ${accountId}`, {
-    error: error.message,
-  });
+  logger.error(
+    `🚨 [Dead Letter] Location sync failed permanently for account: ${accountId}`,
+    {
+      error: error.message,
+    },
+  );
 
   try {
     // Reset all locations for this account
@@ -43,9 +55,13 @@ async function handleLocationSyncFailure(
       })
       .where(eq(locations.accountId, accountId));
 
-    logger.info(`[Dead Letter] Reset sync state for all locations in account ${accountId}`);
+    logger.info(
+      `[Dead Letter] Reset sync state for all locations in account ${accountId}`,
+    );
   } catch (dbError) {
-    logger.error(`[Dead Letter] Failed to reset location sync state: ${dbError}`);
+    logger.error(
+      `[Dead Letter] Failed to reset location sync state: ${dbError}`,
+    );
   }
 }
 
@@ -145,6 +161,15 @@ type AccountRecord = {
   refreshToken: string;
   tokenExpiresAt: Date | null;
   status: "connected" | "disconnected" | "expired";
+  profileId: string;
+};
+
+type UserPlanInfo = {
+  planId: PlanId;
+  planName: string;
+  currentLocationCount: number;
+  maxLocations: number;
+  canAddMore: boolean;
 };
 
 export const syncLocations = inngest.createFunction(
@@ -172,7 +197,7 @@ export const syncLocations = inngest.createFunction(
     logger.info(`Starting location sync for account: ${accountId}`);
 
     // Step 1: Fetch account details
-    const account = await step.run("fetch-account-details", async () => {
+    const account = (await step.run("fetch-account-details", async () => {
       const result = await db
         .select({
           id: googleAccounts.id,
@@ -182,6 +207,7 @@ export const syncLocations = inngest.createFunction(
           refreshToken: googleAccounts.refreshToken,
           tokenExpiresAt: googleAccounts.tokenExpiresAt,
           status: googleAccounts.status,
+          profileId: googleAccounts.profileId,
         })
         .from(googleAccounts)
         .where(eq(googleAccounts.id, accountId))
@@ -193,7 +219,7 @@ export const syncLocations = inngest.createFunction(
 
       if (result[0].status !== "connected") {
         throw new NonRetriableError(
-          `Account is not connected: ${accountId}. User needs to reconnect their Google account.`
+          `Account is not connected: ${accountId}. User needs to reconnect their Google account.`,
         );
       }
 
@@ -207,8 +233,56 @@ export const syncLocations = inngest.createFunction(
         refreshToken: record.refreshToken,
         tokenExpiresAt: record.tokenExpiresAt,
         status: record.status,
+        profileId: record.profileId,
       } as AccountRecord;
-    }) as AccountRecord;
+    })) as AccountRecord;
+
+    // Step 1.5: Check user's plan limits
+    const userPlanInfo = (await step.run("check-plan-limits", async () => {
+      // Get user's profile to check subscription tier
+      const profile = await db
+        .select({ subscriptionTier: profiles.subscriptionTier })
+        .from(profiles)
+        .where(eq(profiles.id, account.profileId))
+        .limit(1);
+
+      if (profile.length === 0) {
+        throw new NonRetriableError(
+          `User profile not found for account: ${accountId}`,
+        );
+      }
+
+      const planId = profile[0].subscriptionTier as PlanId;
+      const planConfig = getPlanConfig(planId);
+      const limits = getPlanLimits(planId);
+
+      // Count existing locations for this user (across all their accounts)
+      const userAccounts = await db
+        .select({ id: googleAccounts.id })
+        .from(googleAccounts)
+        .where(eq(googleAccounts.profileId, account.profileId));
+
+      let totalLocations = 0;
+      for (const acc of userAccounts) {
+        const locationCount = await db
+          .select({ count: count() })
+          .from(locations)
+          .where(eq(locations.accountId, acc.id));
+        totalLocations += locationCount[0]?.count ?? 0;
+      }
+
+      return {
+        planId,
+        planName: planConfig.name,
+        currentLocationCount: totalLocations,
+        maxLocations: limits.maxLocations,
+        canAddMore: canAddLocation(totalLocations, planId),
+      } as UserPlanInfo;
+    })) as UserPlanInfo;
+
+    logger.info(
+      `User plan info: ${userPlanInfo.planName}, locations: ${userPlanInfo.currentLocationCount}/${userPlanInfo.maxLocations}`,
+    );
 
     // Step 2: Get valid access token
     const accessToken = await step.run("get-valid-token", async () => {
@@ -222,7 +296,7 @@ export const syncLocations = inngest.createFunction(
           .where(eq(googleAccounts.id, accountId));
 
         throw new NonRetriableError(
-          `Failed to get valid token for account: ${accountId}. User needs to reconnect their Google account.`
+          `Failed to get valid token for account: ${accountId}. User needs to reconnect their Google account.`,
         );
       }
 
@@ -250,7 +324,9 @@ export const syncLocations = inngest.createFunction(
         // Get the account name from Google
         let accountName: string;
         try {
-          logger.info(`Fetching business accounts from Google for ${accountId}`);
+          logger.info(
+            `Fetching business accounts from Google for ${accountId}`,
+          );
           const accountsResponse = await accountInfo.accounts.list();
           const accounts = accountsResponse.data.accounts;
 
@@ -269,7 +345,7 @@ export const syncLocations = inngest.createFunction(
 
           logger.error(
             `Failed to list business accounts for ${accountId}: ${error}`,
-            { status, code: gaxiosError.code }
+            { status, code: gaxiosError.code },
           );
 
           // Auth errors - mark account as expired, don't retry
@@ -280,7 +356,7 @@ export const syncLocations = inngest.createFunction(
               .where(eq(googleAccounts.id, accountId));
 
             throw new NonRetriableError(
-              `Google account authorization failed. User needs to reconnect their Google account.`
+              `Google account authorization failed. User needs to reconnect their Google account.`,
             );
           }
 
@@ -292,7 +368,7 @@ export const syncLocations = inngest.createFunction(
 
           // Other errors - non-retryable (likely permission or account issues)
           throw new NonRetriableError(
-            `Failed to retrieve Google Business account: ${gaxiosError.message || "Unknown error"}`
+            `Failed to retrieve Google Business account: ${gaxiosError.message || "Unknown error"}`,
           );
         }
 
@@ -303,7 +379,9 @@ export const syncLocations = inngest.createFunction(
 
         do {
           try {
-            logger.info(`Fetching locations from ${accountName} (pageToken: ${pageToken || 'none'})`);
+            logger.info(
+              `Fetching locations from ${accountName} (pageToken: ${pageToken || "none"})`,
+            );
 
             const response = await mybusiness.accounts.locations.list({
               parent: accountName,
@@ -317,28 +395,39 @@ export const syncLocations = inngest.createFunction(
             const fetchedLocations = data.locations ?? [];
             pageToken = data.nextPageToken ?? undefined;
 
-            logger.info(`Fetched ${fetchedLocations.length} locations from Google API (page ${pageToken ? 'has more' : 'final'})`);
+            logger.info(
+              `Fetched ${fetchedLocations.length} locations from Google API (page ${pageToken ? "has more" : "final"})`,
+            );
 
             // Upsert each location
             for (const loc of fetchedLocations) {
               if (!loc.name) {
-                logger.warn(`Skipping location without name: ${JSON.stringify(loc)}`);
+                logger.warn(
+                  `Skipping location without name: ${JSON.stringify(loc)}`,
+                );
                 continue;
               }
 
               const googleLocationId = loc.name;
 
-              logger.info(`Processing location: ${googleLocationId} (${loc.title})`);
+              logger.info(
+                `Processing location: ${googleLocationId} (${loc.title})`,
+              );
 
               // Get coordinates - try latlng first, fallback to Places API
-              let latitude: string | null = loc.latlng?.latitude?.toString() ?? null;
-              let longitude: string | null = loc.latlng?.longitude?.toString() ?? null;
+              let latitude: string | null =
+                loc.latlng?.latitude?.toString() ?? null;
+              let longitude: string | null =
+                loc.latlng?.longitude?.toString() ?? null;
 
               // If no coordinates from Business Profile API, try Places API using placeId
               if (!latitude || !longitude) {
-                const placeId = (loc.metadata as { placeId?: string } | null)?.placeId;
+                const placeId = (loc.metadata as { placeId?: string } | null)
+                  ?.placeId;
                 if (placeId) {
-                  logger.info(`Fetching coordinates from Places API for ${loc.title}`);
+                  logger.info(
+                    `Fetching coordinates from Places API for ${loc.title}`,
+                  );
                   const coords = await fetchCoordinatesFromPlaceId(placeId);
                   if (coords) {
                     latitude = coords.latitude.toString();
@@ -356,9 +445,14 @@ export const syncLocations = inngest.createFunction(
                 .limit(1);
 
               // Get existing metadata to preserve logo/cover if they weren't fetched
-              const existingMeta = existing.length > 0
-                ? (existing[0].metadata as { logoUrl?: string | null; coverUrl?: string | null; mapsUri?: string | null } | null)
-                : null;
+              const existingMeta =
+                existing.length > 0
+                  ? (existing[0].metadata as {
+                      logoUrl?: string | null;
+                      coverUrl?: string | null;
+                      mapsUri?: string | null;
+                    } | null)
+                  : null;
 
               // Extract primary category
               // Type assertion safe here as we know the API response structure
@@ -382,18 +476,27 @@ export const syncLocations = inngest.createFunction(
               try {
                 // Build full resource name for media API
                 // If googleLocationId already has accounts prefix, use it directly
-                const mediaResourceName = googleLocationId.startsWith('accounts/')
+                const mediaResourceName = googleLocationId.startsWith(
+                  "accounts/",
+                )
                   ? googleLocationId
                   : `${accountName}/${googleLocationId}`;
 
-                const media = await fetchLocationMedia(mediaResourceName, accessToken);
+                const media = await fetchLocationMedia(
+                  mediaResourceName,
+                  accessToken,
+                );
                 logoUrl = media.logoUrl;
                 coverUrl = media.coverUrl;
                 if (logoUrl || coverUrl) {
-                  logger.info(`Fetched media for ${loc.title}: logo=${!!logoUrl}, cover=${!!coverUrl}`);
+                  logger.info(
+                    `Fetched media for ${loc.title}: logo=${!!logoUrl}, cover=${!!coverUrl}`,
+                  );
                 }
               } catch (mediaError) {
-                logger.warn(`Failed to fetch media for ${googleLocationId}: ${mediaError}`);
+                logger.warn(
+                  `Failed to fetch media for ${googleLocationId}: ${mediaError}`,
+                );
               }
 
               // Fetch social profiles from attributes API
@@ -434,11 +537,15 @@ export const syncLocations = inngest.createFunction(
 
                   if (Object.keys(profiles).length > 0) {
                     socialProfiles = profiles;
-                    logger.info(`Fetched ${Object.keys(profiles).length} social profiles for ${loc.title}`);
+                    logger.info(
+                      `Fetched ${Object.keys(profiles).length} social profiles for ${loc.title}`,
+                    );
                   }
                 }
               } catch (socialError) {
-                logger.warn(`Failed to fetch social profiles for ${googleLocationId}: ${socialError}`);
+                logger.warn(
+                  `Failed to fetch social profiles for ${googleLocationId}: ${socialError}`,
+                );
               }
 
               // Build enhanced metadata with images
@@ -467,8 +574,11 @@ export const syncLocations = inngest.createFunction(
                 phone: loc.phoneNumbers?.primaryPhone ?? null,
                 websiteUrl: loc.websiteUri ?? null,
                 regularHours: loc.regularHours ?? null,
-                specialHours: (loc as GoogleLocationFromAPI).specialHours?.specialHourPeriods ?? null,
-                description: (loc as GoogleLocationFromAPI).profile?.description ?? null,
+                specialHours:
+                  (loc as GoogleLocationFromAPI).specialHours
+                    ?.specialHourPeriods ?? null,
+                description:
+                  (loc as GoogleLocationFromAPI).profile?.description ?? null,
                 socialProfiles,
                 lastSyncAt: new Date(),
               };
@@ -484,8 +594,25 @@ export const syncLocations = inngest.createFunction(
                   .where(eq(locations.googleLocationId, googleLocationId));
 
                 locationId = existing[0].id;
-                logger.info(`Updated location ${googleLocationId} with ID ${locationId}`);
+                logger.info(
+                  `Updated location ${googleLocationId} with ID ${locationId}`,
+                );
               } else {
+                // Check plan limit before inserting new location
+                const currentSyncedCount = allLocations.length;
+                const totalAfterInsert =
+                  userPlanInfo.currentLocationCount + currentSyncedCount + 1;
+
+                if (
+                  totalAfterInsert > userPlanInfo.maxLocations &&
+                  userPlanInfo.maxLocations !== Infinity
+                ) {
+                  logger.warn(
+                    `Skipping location ${googleLocationId} - plan limit reached (${userPlanInfo.currentLocationCount + currentSyncedCount}/${userPlanInfo.maxLocations} on ${userPlanInfo.planName} plan)`,
+                  );
+                  continue; // Skip this location but continue syncing others
+                }
+
                 // Insert new location
                 logger.info(`Inserting new location: ${googleLocationId}`);
                 const inserted = await db
@@ -494,7 +621,9 @@ export const syncLocations = inngest.createFunction(
                   .returning({ id: locations.id });
 
                 locationId = inserted[0].id;
-                logger.info(`Inserted new location ${googleLocationId} with ID ${locationId}`);
+                logger.info(
+                  `Inserted new location ${googleLocationId} with ID ${locationId}`,
+                );
               }
 
               // DNA and KB sync are now handled by separate Inngest functions
@@ -523,7 +652,9 @@ export const syncLocations = inngest.createFunction(
 
             // Rate limit - let Inngest retry with backoff
             if (status === 429) {
-              logger.warn("Rate limit hit while fetching locations, will retry");
+              logger.warn(
+                "Rate limit hit while fetching locations, will retry",
+              );
               throw error;
             }
 
@@ -535,29 +666,31 @@ export const syncLocations = inngest.createFunction(
                 .where(eq(googleAccounts.id, accountId));
 
               throw new NonRetriableError(
-                `Google account authorization failed. User needs to reconnect their Google account.`
+                `Google account authorization failed. User needs to reconnect their Google account.`,
               );
             }
 
             // Server errors (5xx) - retryable
             if (status && status >= 500) {
-              logger.warn(`Server error (${status}) while fetching locations, will retry`);
+              logger.warn(
+                `Server error (${status}) while fetching locations, will retry`,
+              );
               throw error;
             }
 
             // Other errors - don't retry
             throw new NonRetriableError(
-              `Failed to fetch locations: ${gaxiosError.message || "Unknown error"}`
+              `Failed to fetch locations: ${gaxiosError.message || "Unknown error"}`,
             );
           }
         } while (pageToken);
 
         logger.info(
-          `Synced ${allLocations.length} locations for account ${accountId}`
+          `Synced ${allLocations.length} locations for account ${accountId}`,
         );
 
         return allLocations;
-      }
+      },
     );
 
     if (syncedLocations.length === 0) {
@@ -606,7 +739,7 @@ export const syncLocations = inngest.createFunction(
     await step.sendEvent("fan-out-child-syncs", childEvents);
 
     logger.info(
-      `Successfully dispatched ${syncedLocations.length} review + media + DNA + posts sync events for account ${accountId}`
+      `Successfully dispatched ${syncedLocations.length} review + media + DNA + posts sync events for account ${accountId}`,
     );
 
     return {
@@ -622,5 +755,5 @@ export const syncLocations = inngest.createFunction(
         email: account.email,
       },
     };
-  }
+  },
 );

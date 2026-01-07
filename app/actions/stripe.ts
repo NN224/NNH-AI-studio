@@ -1,0 +1,156 @@
+"use server";
+
+import { z } from "zod";
+import { redirect } from "next/navigation";
+import { createSafeAction, type ActionState } from "@/lib/safe-action";
+import { stripe } from "@/lib/stripe";
+import { headers } from "next/headers";
+
+/**
+ * Stripe Checkout Actions
+ * Server actions for creating Stripe checkout sessions and managing subscriptions
+ */
+
+// Schema for checkout session creation
+const createCheckoutSessionSchema = z.object({
+  priceId: z.string().min(1, "Price ID is required"),
+});
+
+type CreateCheckoutSessionInput = z.infer<typeof createCheckoutSessionSchema>;
+
+/**
+ * Create a Stripe Checkout Session for subscription
+ * Redirects user to Stripe's hosted checkout page
+ */
+export const createCheckoutSession = createSafeAction(
+  createCheckoutSessionSchema,
+  async (input: CreateCheckoutSessionInput, ctx): Promise<{ url: string }> => {
+    const { priceId } = input;
+    const { user } = ctx;
+
+    // Get the origin from headers for redirect URLs
+    const headersList = await headers();
+    const origin =
+      headersList.get("origin") ||
+      process.env.NEXT_PUBLIC_APP_URL ||
+      "http://localhost:3000";
+
+    // Create Stripe checkout session
+    const session = await stripe.checkout.sessions.create({
+      mode: "subscription",
+      payment_method_types: ["card"],
+      line_items: [
+        {
+          price: priceId,
+          quantity: 1,
+        },
+      ],
+      // Pre-fill customer email for better UX
+      customer_email: user.email,
+      // Success and cancel URLs
+      success_url: `${origin}/dashboard?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${origin}/pricing?checkout=cancelled`,
+      // Store user ID in metadata for webhook processing
+      metadata: {
+        userId: user.id,
+      },
+      // Allow promotion codes
+      allow_promotion_codes: true,
+      // Billing address collection
+      billing_address_collection: "auto",
+      // Subscription data
+      subscription_data: {
+        metadata: {
+          userId: user.id,
+        },
+      },
+    });
+
+    if (!session.url) {
+      throw new Error("Failed to create checkout session");
+    }
+
+    return { url: session.url };
+  },
+);
+
+/**
+ * Wrapper function that creates checkout and redirects
+ * Use this when you want automatic redirect after session creation
+ */
+export async function createCheckoutAndRedirect(
+  priceId: string,
+): Promise<ActionState<never>> {
+  const result = await createCheckoutSession({ priceId });
+
+  if (result.success && result.data?.url) {
+    redirect(result.data.url);
+  }
+
+  return {
+    success: false,
+    error: result.error || "Failed to create checkout session",
+  };
+}
+
+// Schema for customer portal session
+const createPortalSessionSchema = z.object({
+  returnUrl: z.string().url().optional(),
+});
+
+/**
+ * Create a Stripe Customer Portal session
+ * Allows users to manage their subscription (upgrade, downgrade, cancel)
+ */
+export const createPortalSession = createSafeAction(
+  createPortalSessionSchema,
+  async (input, ctx): Promise<{ url: string }> => {
+    const { user, db } = ctx;
+
+    // Get customer's Stripe ID from database
+    const { profiles } = await import("@/lib/db/schema");
+    const { eq } = await import("drizzle-orm");
+
+    const profile = await db.query.profiles.findFirst({
+      where: eq(profiles.id, user.id),
+    });
+
+    if (!profile?.stripeCustomerId) {
+      throw new Error("No active subscription found. Please subscribe first.");
+    }
+
+    // Get origin for return URL
+    const headersList = await headers();
+    const origin =
+      headersList.get("origin") ||
+      process.env.NEXT_PUBLIC_APP_URL ||
+      "http://localhost:3000";
+    const returnUrl = input.returnUrl || `${origin}/dashboard/settings`;
+
+    // Create portal session
+    const session = await stripe.billingPortal.sessions.create({
+      customer: profile.stripeCustomerId,
+      return_url: returnUrl,
+    });
+
+    return { url: session.url };
+  },
+);
+
+/**
+ * Wrapper function that creates portal session and redirects
+ */
+export async function openCustomerPortal(
+  returnUrl?: string,
+): Promise<ActionState<never>> {
+  const result = await createPortalSession({ returnUrl });
+
+  if (result.success && result.data?.url) {
+    redirect(result.data.url);
+  }
+
+  return {
+    success: false,
+    error: result.error || "Failed to open customer portal",
+  };
+}

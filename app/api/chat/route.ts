@@ -4,15 +4,32 @@ import { anthropic } from "@ai-sdk/anthropic";
 import { streamText, type LanguageModel, stepCountIs } from "ai";
 import type { ModelMessage } from "@ai-sdk/provider-utils";
 import { db } from "@/lib/db";
-import { chats, messages, locations, agentInteractions, businessDna, dnaPerformanceMetrics, learnedPatterns } from "@/lib/db/schema";
+import {
+  chats,
+  messages,
+  locations,
+  agentInteractions,
+  businessDna,
+  dnaPerformanceMetrics,
+  learnedPatterns,
+} from "@/lib/db/schema";
 import { randomUUID } from "crypto";
 import { agentTools } from "@/lib/ai/tools";
-import { GRACEFUL_FALLBACK_RESPONSES, generateEmbedding } from "@/lib/ai/adapter";
+import {
+  GRACEFUL_FALLBACK_RESPONSES,
+  generateEmbedding,
+} from "@/lib/ai/adapter";
 // NEW: Modular prompts system
-import { buildSystemPrompt, type LocationContext } from "@/lib/ai/prompts/index";
+import {
+  buildSystemPrompt,
+  type LocationContext,
+} from "@/lib/ai/prompts/index";
 import type { AgentMode } from "@/lib/ai/prompts/index";
 // NEW: Memory context builder for AI personalization
-import { buildMemoryContextSection, type ProfileScoreContext } from "@/lib/ai/prompts/context-builder";
+import {
+  buildMemoryContextSection,
+  type ProfileScoreContext,
+} from "@/lib/ai/prompts/context-builder";
 // NEW: Profile score calculator for AI awareness
 import { calculateProfileScore } from "@/lib/profile/score-calculator";
 // NEW: Semantic Router for intent-based agent routing
@@ -27,6 +44,7 @@ import { eq, and, desc, sql, isNotNull } from "drizzle-orm";
 import { createClient } from "@/lib/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
 import { applyRateLimit } from "@/lib/rate-limit";
+import { checkAIAccess, FeatureNotAvailableError } from "@/lib/billing-gate";
 
 // Allow streaming responses up to 30 seconds
 export const maxDuration = 30;
@@ -122,9 +140,9 @@ function convertToModelMessages(messages: IncomingMessage[]): ModelMessage[] {
     .map((msg) => {
       const content = extractTextContent(msg);
       // Ensure role is strictly typed
-      const role = (["user", "assistant", "system"].includes(msg.role)
-        ? msg.role
-        : "user") as "user" | "assistant" | "system";
+      const role = (
+        ["user", "assistant", "system"].includes(msg.role) ? msg.role : "user"
+      ) as "user" | "assistant" | "system";
 
       return { role, content };
     })
@@ -143,7 +161,7 @@ async function getOrCreateChat(
   userId: string,
   chatId?: string,
   locationId?: string,
-  firstMessage?: string
+  firstMessage?: string,
 ) {
   if (chatId) {
     const existingChat = await db
@@ -171,7 +189,7 @@ async function saveMessage(
   chatId: string,
   role: "user" | "assistant" | "system",
   content: string,
-  toolCalls?: unknown
+  toolCalls?: unknown,
 ) {
   // Don't save empty noise unless it's a tool call
   if (!content.trim() && !toolCalls) return;
@@ -189,7 +207,7 @@ async function saveMessage(
  */
 async function loadChatHistory(
   chatId: string,
-  limit: number = 50
+  limit: number = 50,
 ): Promise<ModelMessage[]> {
   const chatMessages = await db
     .select()
@@ -211,7 +229,10 @@ async function loadChatHistory(
 interface LocationWithRelations {
   locationName: string;
   primaryCategory: string | null;
-  additionalCategories: Array<{ displayName: string; categoryId: string }> | null;
+  additionalCategories: Array<{
+    displayName: string;
+    categoryId: string;
+  }> | null;
   description: string | null;
   phone: string | null;
   websiteUrl: string | null;
@@ -250,9 +271,9 @@ interface LocationWithRelations {
 
 async function fetchLocationContext(
   locationId: string,
-  userId: string
+  userId: string,
 ): Promise<LocationContext | null> {
-  const locationData = await db.query.locations.findFirst({
+  const locationData = (await db.query.locations.findFirst({
     where: eq(locations.id, locationId),
     with: {
       account: { columns: { profileId: true } },
@@ -264,7 +285,7 @@ async function fetchLocationContext(
         },
       },
     },
-  }) as LocationWithRelations | undefined;
+  })) as LocationWithRelations | undefined;
 
   if (!locationData || locationData?.account?.profileId !== userId) return null;
 
@@ -280,7 +301,10 @@ async function fetchLocationContext(
     latitude: locationData.latitude,
     longitude: locationData.longitude,
     serviceArea: locationData.serviceArea,
-    socialProfiles: locationData.socialProfiles as Record<string, string | null> | null,
+    socialProfiles: locationData.socialProfiles as Record<
+      string,
+      string | null
+    > | null,
     metadata: locationData.metadata,
   });
 
@@ -333,11 +357,24 @@ async function fetchLocationContext(
       neverMention: dna.neverMention as string[],
       allowDiscountOffers: dna.allowDiscountOffers,
       knowledgeBase: dna.knowledgeBase || null,
-      faq: (dna.knowledgeBase as Array<{ question: string; answer: string; category: string | null }> | null)?.map((kb: { question: string; answer: string; category: string | null }) => ({
-        question: kb.question,
-        answer: kb.answer,
-        category: kb.category || null,
-      })) || [],
+      faq:
+        (
+          dna.knowledgeBase as Array<{
+            question: string;
+            answer: string;
+            category: string | null;
+          }> | null
+        )?.map(
+          (kb: {
+            question: string;
+            answer: string;
+            category: string | null;
+          }) => ({
+            question: kb.question,
+            answer: kb.answer,
+            category: kb.category || null,
+          }),
+        ) || [],
     },
     profileScore,
   };
@@ -347,8 +384,15 @@ function shouldFallback(error: unknown): boolean {
   if (!(error instanceof Error)) return true;
   const message = error.message.toLowerCase();
   return [
-    "rate limit", "quota", "capacity", "overloaded", "timeout",
-    "503", "529", "too many requests", "resource exhausted"
+    "rate limit",
+    "quota",
+    "capacity",
+    "overloaded",
+    "timeout",
+    "503",
+    "529",
+    "too many requests",
+    "resource exhausted",
   ].some((err) => message.includes(err));
 }
 
@@ -359,8 +403,10 @@ function shouldFallback(error: unknown): boolean {
 async function fetchLearnedPatterns(
   locationId: string,
   userQuestion: string,
-  limit: number = 3
-): Promise<{ pattern: string; answer: string; tools: string[]; successCount: number }[]> {
+  limit: number = 3,
+): Promise<
+  { pattern: string; answer: string; tools: string[]; successCount: number }[]
+> {
   try {
     if (!userQuestion || userQuestion.length < 10) return [];
 
@@ -374,7 +420,7 @@ async function fetchLearnedPatterns(
         goodAnswer: learnedPatterns.goodAnswer,
         toolsUsed: learnedPatterns.toolsUsed,
         successCount: learnedPatterns.successCount,
-        similarity: sql<number>`1 - (${learnedPatterns.questionEmbedding} <=> ${`[${questionEmbedding.join(",")}]`}::vector)`
+        similarity: sql<number>`1 - (${learnedPatterns.questionEmbedding} <=> ${`[${questionEmbedding.join(",")}]`}::vector)`,
       })
       .from(learnedPatterns)
       .where(
@@ -382,13 +428,15 @@ async function fetchLearnedPatterns(
           eq(learnedPatterns.locationId, locationId),
           isNotNull(learnedPatterns.questionEmbedding),
           // Minimum similarity threshold of 0.65 for relevant patterns
-          sql`1 - (${learnedPatterns.questionEmbedding} <=> ${`[${questionEmbedding.join(",")}]`}::vector) > 0.65`
-        )
+          sql`1 - (${learnedPatterns.questionEmbedding} <=> ${`[${questionEmbedding.join(",")}]`}::vector) > 0.65`,
+        ),
       )
-      .orderBy(sql`${learnedPatterns.questionEmbedding} <=> ${`[${questionEmbedding.join(",")}]`}::vector`)
+      .orderBy(
+        sql`${learnedPatterns.questionEmbedding} <=> ${`[${questionEmbedding.join(",")}]`}::vector`,
+      )
       .limit(limit);
 
-    return similarPatterns.map(p => ({
+    return similarPatterns.map((p) => ({
       pattern: p.questionPattern,
       answer: p.goodAnswer,
       tools: (p.toolsUsed as string[]) || [],
@@ -403,17 +451,25 @@ async function fetchLearnedPatterns(
  * Builds context from learned patterns to inject into system prompt
  */
 function buildLearnedPatternsContext(
-  patterns: { pattern: string; answer: string; tools: string[]; successCount: number }[]
+  patterns: {
+    pattern: string;
+    answer: string;
+    tools: string[];
+    successCount: number;
+  }[],
 ): string {
   if (patterns.length === 0) return "";
 
-  const patternsText = patterns.map((p, i) => {
-    const toolsUsed = p.tools.length > 0 ? `Tools: ${p.tools.join(", ")}` : "";
-    return `${i + 1}. Q: "${p.pattern.slice(0, 100)}${p.pattern.length > 100 ? "..." : ""}"
+  const patternsText = patterns
+    .map((p, i) => {
+      const toolsUsed =
+        p.tools.length > 0 ? `Tools: ${p.tools.join(", ")}` : "";
+      return `${i + 1}. Q: "${p.pattern.slice(0, 100)}${p.pattern.length > 100 ? "..." : ""}"
    → Used ${p.successCount} times successfully
    ${toolsUsed}
    → Answer approach: ${p.answer.slice(0, 150)}${p.answer.length > 150 ? "..." : ""}`;
-  }).join("\n\n");
+    })
+    .join("\n\n");
 
   return `
 
@@ -439,22 +495,25 @@ async function generateResponseWithFallback(
   systemPrompt: string,
   messages: ModelMessage[],
   chatId: string,
-  trackingContext?: InteractionTrackingContext
+  trackingContext?: InteractionTrackingContext,
 ): Promise<{ response: Response; providerName: string } | null> {
   const failedProviders: { name: string; error: string }[] = [];
 
   for (const provider of providers) {
     try {
-      const systemWithCaching = provider.name === "claude"
-        ? {
-            role: "system" as const,
-            content: systemPrompt,
-            providerOptions: { anthropic: { cacheControl: { type: "ephemeral" } } },
-          }
-        : systemPrompt;
+      const systemWithCaching =
+        provider.name === "claude"
+          ? {
+              role: "system" as const,
+              content: systemPrompt,
+              providerOptions: {
+                anthropic: { cacheControl: { type: "ephemeral" } },
+              },
+            }
+          : systemPrompt;
 
       // Ensure messages are valid before sending
-      const validMessages = messages.filter(m => {
+      const validMessages = messages.filter((m) => {
         if (typeof m.content === "string") return m.content.trim() !== "";
         return Array.isArray(m.content) && m.content.length > 0;
       });
@@ -471,22 +530,30 @@ async function generateResponseWithFallback(
               chatId,
               "assistant",
               text || "",
-              toolCalls && toolCalls.length > 0 ? toolCalls : undefined
+              toolCalls && toolCalls.length > 0 ? toolCalls : undefined,
             );
-            await db.update(chats).set({ updatedAt: new Date() }).where(eq(chats.id, chatId));
+            await db
+              .update(chats)
+              .set({ updatedAt: new Date() })
+              .where(eq(chats.id, chatId));
 
             // Track interaction if we have location context
             if (trackingContext?.locationId) {
               const responseTime = Date.now() - trackingContext.startTime;
               // Extract tool calls - AI SDK uses 'input' not 'args'
-              const extractedToolCalls = toolCalls?.map(tc => ({
-                name: tc.toolName,
-                input: tc.input,
-              })) || [];
+              const extractedToolCalls =
+                toolCalls?.map((tc) => ({
+                  name: tc.toolName,
+                  input: tc.input,
+                })) || [];
 
               // Calculate engagement level based on message count
-              const engagementLevel = trackingContext.messageCount <= 2 ? "low" :
-                                     trackingContext.messageCount <= 5 ? "medium" : "high";
+              const engagementLevel =
+                trackingContext.messageCount <= 2
+                  ? "low"
+                  : trackingContext.messageCount <= 5
+                    ? "medium"
+                    : "high";
 
               await db.insert(agentInteractions).values({
                 chatId,
@@ -518,7 +585,12 @@ async function generateResponseWithFallback(
                 });
 
                 // Record engagement metric (1=low, 2=medium, 3=high)
-                const engagementValue = engagementLevel === "low" ? 1 : engagementLevel === "medium" ? 2 : 3;
+                const engagementValue =
+                  engagementLevel === "low"
+                    ? 1
+                    : engagementLevel === "medium"
+                      ? 2
+                      : 3;
                 await db.insert(dnaPerformanceMetrics).values({
                   dnaId: dna.id,
                   metricType: "engagement",
@@ -549,7 +621,10 @@ async function generateResponseWithFallback(
       const firstChunk = await fullStreamIterator.next();
 
       if (!firstChunk.done && firstChunk.value.type === "error") {
-        const errorChunk = firstChunk.value as { type: "error"; error: unknown };
+        const errorChunk = firstChunk.value as {
+          type: "error";
+          error: unknown;
+        };
         throw new Error(JSON.stringify(errorChunk.error));
       }
 
@@ -557,15 +632,19 @@ async function generateResponseWithFallback(
         headers: {
           "X-Chat-Id": chatId,
           "X-AI-Provider": provider.name,
-          ...(trackingContext?.routedAgent && { "X-Routed-Agent": trackingContext.routedAgent }),
-          ...(trackingContext?.routeConfidence && { "X-Route-Confidence": trackingContext.routeConfidence.toFixed(2) }),
+          ...(trackingContext?.routedAgent && {
+            "X-Routed-Agent": trackingContext.routedAgent,
+          }),
+          ...(trackingContext?.routeConfidence && {
+            "X-Route-Confidence": trackingContext.routeConfidence.toFixed(2),
+          }),
         },
       });
 
       return { response, providerName: provider.name };
-
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       failedProviders.push({ name: provider.name, error: errorMessage });
       if (shouldFallback(error)) continue;
       else break;
@@ -582,24 +661,52 @@ export async function POST(req: Request) {
 
   try {
     const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
     if (!user) return new Response("Unauthorized", { status: 401 });
+
+    // Check AI access based on subscription plan
+    try {
+      await checkAIAccess(user.id);
+    } catch (error) {
+      if (error instanceof FeatureNotAvailableError) {
+        return NextResponse.json(
+          {
+            error: error.message,
+            code: error.code,
+            requiredPlan: error.requiredPlan,
+            upgradeUrl: "/pricing",
+          },
+          { status: 403 },
+        );
+      }
+      throw error;
+    }
 
     // Rate limiting for chat (AI calls are expensive)
     const rateLimitResponse = await applyRateLimit(user.id, "chat");
     if (rateLimitResponse) return rateLimitResponse;
 
     const body: ChatRequestBody = await req.json();
-    const { messages: incomingMessages, locationId, chatId, activeTab, pageContext } = body;
+    const {
+      messages: incomingMessages,
+      locationId,
+      chatId,
+      activeTab,
+      pageContext,
+    } = body;
 
     const firstUserMessage = incomingMessages.find((m) => m.role === "user");
-    const firstMessageContent = firstUserMessage ? extractTextContent(firstUserMessage) : undefined;
+    const firstMessageContent = firstUserMessage
+      ? extractTextContent(firstUserMessage)
+      : undefined;
 
     const chat = await getOrCreateChat(
       user.id,
       chatId,
       locationId,
-      !chatId ? firstMessageContent : undefined
+      !chatId ? firstMessageContent : undefined,
     );
 
     let locationContext: LocationContext | null = null;
@@ -616,23 +723,19 @@ export async function POST(req: Request) {
     // Build chat history for shared context (last 3 messages)
     const historyForContext = chatId ? await loadChatHistory(chat.id, 10) : [];
     const chatHistoryForRouter: ChatMessage[] = historyForContext
-      .filter(m => m.role === "user" || m.role === "assistant")
-      .map(m => ({
+      .filter((m) => m.role === "user" || m.role === "assistant")
+      .map((m) => ({
         role: m.role as "user" | "assistant",
         content: typeof m.content === "string" ? m.content : "",
       }))
-      .filter(m => m.content.length > 0);
+      .filter((m) => m.content.length > 0);
 
     // Route the message to appropriate agent
-    const routeResult = await smartRoute(
-      firstMessageContent || "",
-      activeTab,
-      {
-        preferCurrentTab: true,
-        minConfidence: 0.65,
-        chatHistory: chatHistoryForRouter,
-      }
-    );
+    const routeResult = await smartRoute(firstMessageContent || "", activeTab, {
+      preferCurrentTab: true,
+      minConfidence: 0.65,
+      chatHistory: chatHistoryForRouter,
+    });
 
     // Build agent-specific context prompt
     let agentContextPrompt = "";
@@ -677,8 +780,13 @@ export async function POST(req: Request) {
     agentContextPrompt = `\n\n## AGENT ROLE\n${AGENT_CONTEXT_PROMPTS[routeResult.agent]}`;
 
     // Add shared context if switching agents
-    if (routeResult.sharedContext && routeResult.sharedContext.previousAgent !== routeResult.agent) {
-      agentContextPrompt += formatSharedContextForPrompt(routeResult.sharedContext);
+    if (
+      routeResult.sharedContext &&
+      routeResult.sharedContext.previousAgent !== routeResult.agent
+    ) {
+      agentContextPrompt += formatSharedContextForPrompt(
+        routeResult.sharedContext,
+      );
     }
 
     // Handle clarification for low confidence
@@ -700,12 +808,24 @@ Only ask for clarification if you truly cannot determine what the user needs.`;
         case "reviews": {
           // Build a more structured review context for better AI understanding
           const reviewsData = pageContext.data as {
-            reviews?: Array<{ id: string; reviewerName: string; starRating: number; comment: string | null; isReplied: boolean }>;
-            selectedReviews?: Array<{ id: string; reviewerName: string; starRating: number; comment: string | null; isReplied: boolean }>;
+            reviews?: Array<{
+              id: string;
+              reviewerName: string;
+              starRating: number;
+              comment: string | null;
+              isReplied: boolean;
+            }>;
+            selectedReviews?: Array<{
+              id: string;
+              reviewerName: string;
+              starRating: number;
+              comment: string | null;
+              isReplied: boolean;
+            }>;
           } | null;
           const visibleReviews = reviewsData?.reviews || [];
           const selectedReviews = reviewsData?.selectedReviews || [];
-          const unrepliedReviews = visibleReviews.filter(r => !r.isReplied);
+          const unrepliedReviews = visibleReviews.filter((r) => !r.isReplied);
           const firstUnreplied = unrepliedReviews[0];
           const mostRecentReview = visibleReviews[0]; // Already sorted by date desc
 
@@ -714,10 +834,13 @@ Only ask for clarification if you truly cannot determine what the user needs.`;
           if (selectedReviews.length > 0) {
             selectedReviewsText = `
 **🎯 USER-SELECTED REVIEWS (${selectedReviews.length} selected - USE THESE FIRST!):**
-${selectedReviews.map((r, i) =>
-  `${i + 1}. ${r.starRating}⭐ by ${r.reviewerName} (ID: ${r.id}) ${r.isReplied ? "[REPLIED]" : "[NEEDS REPLY]"}
-   "${(r.comment || "No comment").slice(0, 150)}${(r.comment?.length || 0) > 150 ? "..." : ""}"`
-).join("\n")}
+${selectedReviews
+  .map(
+    (r, i) =>
+      `${i + 1}. ${r.starRating}⭐ by ${r.reviewerName} (ID: ${r.id}) ${r.isReplied ? "[REPLIED]" : "[NEEDS REPLY]"}
+   "${(r.comment || "No comment").slice(0, 150)}${(r.comment?.length || 0) > 150 ? "..." : ""}"`,
+  )
+  .join("\n")}
 
 **IMPORTANT:** The user has explicitly selected these reviews. When they say "reply to these", "help with these reviews", or similar, use ONLY the selected reviews above!
 `;
@@ -725,15 +848,20 @@ ${selectedReviews.map((r, i) =>
 
           let reviewListText = "";
           if (visibleReviews.length > 0) {
-            reviewListText = visibleReviews.slice(0, 10).map((r, i) =>
-              `${i + 1}. [${r.isReplied ? "REPLIED" : "NEEDS REPLY"}] ${r.starRating}⭐ by ${r.reviewerName} (ID: ${r.id})\n   "${(r.comment || "No comment").slice(0, 100)}${(r.comment?.length || 0) > 100 ? "..." : ""}"`
-            ).join("\n");
+            reviewListText = visibleReviews
+              .slice(0, 10)
+              .map(
+                (r, i) =>
+                  `${i + 1}. [${r.isReplied ? "REPLIED" : "NEEDS REPLY"}] ${r.starRating}⭐ by ${r.reviewerName} (ID: ${r.id})\n   "${(r.comment || "No comment").slice(0, 100)}${(r.comment?.length || 0) > 100 ? "..." : ""}"`,
+              )
+              .join("\n");
           }
 
           // Determine which review to use for smart reply
-          const targetReview = selectedReviews.length > 0
-            ? selectedReviews[0]
-            : (firstUnreplied || mostRecentReview);
+          const targetReview =
+            selectedReviews.length > 0
+              ? selectedReviews[0]
+              : firstUnreplied || mostRecentReview;
 
           pageContextPrompt = `\n\n## CURRENT PAGE CONTEXT: Reviews Management
 
@@ -779,25 +907,38 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
 
     // NEW: Use modular prompt system with owner-assistant mode
     // Include: base prompt + agent context + clarification + page context
-    let systemPrompt = buildSystemPrompt({
-      mode: "owner-assistant" as AgentMode,
-      locationContext: locationContext || undefined,
-      includeToolsGuide: true,
-    }) + agentContextPrompt + clarificationPrefix + pageContextPrompt;
+    let systemPrompt =
+      buildSystemPrompt({
+        mode: "owner-assistant" as AgentMode,
+        locationContext: locationContext || undefined,
+        includeToolsGuide: true,
+      }) +
+      agentContextPrompt +
+      clarificationPrefix +
+      pageContextPrompt;
 
     // ========================================
     // TAB-SPECIFIC CONTEXT PROMPTS
     // ========================================
     const TAB_CONTEXT_PROMPTS: Record<string, string> = {
-      reviews: "You are currently assisting the user in the 'Reviews' tab. Focus on reputation management, sentiment analysis, and drafting empathetic replies to customers.",
-      posts: "You are currently in the 'Posts' tab. Focus on content creation, social media strategy, scheduling, and generating engaging captions.",
-      hours: "You are in the 'Hours' tab. Help the user optimize their business hours for peak times and manage special holiday hours.",
-      "brand-dna": "You are in the 'Brand DNA' tab. Help the user refine their brand voice, tone, and identity attributes.",
-      overview: "You are in the 'Overview' tab. Analyze high-level metrics and provide strategic business insights.",
-      media: "You are in the 'Media' tab. Advise on photo quality, visual consistency, and logo optimization.",
-      profile: "You are in the 'Profile' tab. Help the user optimize their business profile information, description, and categories.",
-      attributes: "You are in the 'Attributes' tab. Help the user manage business attributes and amenities.",
-      settings: "You are in the 'Settings' tab. Help the user configure location settings and preferences.",
+      reviews:
+        "You are currently assisting the user in the 'Reviews' tab. Focus on reputation management, sentiment analysis, and drafting empathetic replies to customers.",
+      posts:
+        "You are currently in the 'Posts' tab. Focus on content creation, social media strategy, scheduling, and generating engaging captions.",
+      hours:
+        "You are in the 'Hours' tab. Help the user optimize their business hours for peak times and manage special holiday hours.",
+      "brand-dna":
+        "You are in the 'Brand DNA' tab. Help the user refine their brand voice, tone, and identity attributes.",
+      overview:
+        "You are in the 'Overview' tab. Analyze high-level metrics and provide strategic business insights.",
+      media:
+        "You are in the 'Media' tab. Advise on photo quality, visual consistency, and logo optimization.",
+      profile:
+        "You are in the 'Profile' tab. Help the user optimize their business profile information, description, and categories.",
+      attributes:
+        "You are in the 'Attributes' tab. Help the user manage business attributes and amenities.",
+      settings:
+        "You are in the 'Settings' tab. Help the user configure location settings and preferences.",
     };
 
     // ========================================
@@ -822,7 +963,11 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
     let learnedPatternsContext: string | undefined;
     if (locationId && firstMessageContent) {
       try {
-        const learnedPats = await fetchLearnedPatterns(locationId, firstMessageContent, 3);
+        const learnedPats = await fetchLearnedPatterns(
+          locationId,
+          firstMessageContent,
+          3,
+        );
         if (learnedPats.length > 0) {
           learnedPatternsContext = buildLearnedPatternsContext(learnedPats);
         }
@@ -836,13 +981,17 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
     // ========================================
     // Rebuild prompt with memory + learned patterns + agent context + clarification + page context
     if (memoryContext || learnedPatternsContext) {
-      systemPrompt = buildSystemPrompt({
-        mode: "owner-assistant" as AgentMode,
-        locationContext: locationContext || undefined,
-        includeToolsGuide: true,
-        learnedPatternsContext,
-        memoryContext,
-      }) + agentContextPrompt + clarificationPrefix + pageContextPrompt;
+      systemPrompt =
+        buildSystemPrompt({
+          mode: "owner-assistant" as AgentMode,
+          locationContext: locationContext || undefined,
+          includeToolsGuide: true,
+          learnedPatternsContext,
+          memoryContext,
+        }) +
+        agentContextPrompt +
+        clarificationPrefix +
+        pageContextPrompt;
     }
 
     // Inject tab-specific context if activeTab is provided
@@ -854,11 +1003,13 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
     const convertedIncoming = convertToModelMessages(incomingMessages);
 
     // Ensure ALL messages combined are also filtered
-    const allMessages: ModelMessage[] = [...historyMessages, ...convertedIncoming]
-      .filter(m => {
-        if (typeof m.content === "string") return m.content.trim() !== "";
-        return Array.isArray(m.content) && m.content.length > 0;
-      });
+    const allMessages: ModelMessage[] = [
+      ...historyMessages,
+      ...convertedIncoming,
+    ].filter((m) => {
+      if (typeof m.content === "string") return m.content.trim() !== "";
+      return Array.isArray(m.content) && m.content.length > 0;
+    });
 
     // Save incoming user messages
     for (const msg of incomingMessages) {
@@ -890,16 +1041,19 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
       systemPrompt,
       allMessages,
       chat.id,
-      trackingContext
+      trackingContext,
     );
 
     if (result) return result.response;
 
     await saveMessage(chat.id, "assistant", GRACEFUL_FALLBACK_RESPONSES.chat);
     return new Response(GRACEFUL_FALLBACK_RESPONSES.chat, {
-      headers: { "Content-Type": "text/plain", "X-Chat-Id": chat.id, "X-Fallback": "true" },
+      headers: {
+        "Content-Type": "text/plain",
+        "X-Chat-Id": chat.id,
+        "X-Fallback": "true",
+      },
     });
-
   } catch {
     return new Response(GRACEFUL_FALLBACK_RESPONSES.chat, {
       headers: { "Content-Type": "text/plain" },
@@ -912,61 +1066,113 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
 export async function PATCH(req: NextRequest) {
   try {
     const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user)
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
 
     const { searchParams } = new URL(req.url);
     const chatId = searchParams.get("chatId");
-    if (!chatId) return NextResponse.json({ error: "Chat ID is required" }, { status: 400 });
+    if (!chatId)
+      return NextResponse.json(
+        { error: "Chat ID is required" },
+        { status: 400 },
+      );
 
     const body = await req.json();
     const { title } = body;
     if (!title || typeof title !== "string" || !title.trim()) {
-      return NextResponse.json({ error: "Valid title is required" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Valid title is required" },
+        { status: 400 },
+      );
     }
 
-    const chat = await db.select().from(chats).where(and(eq(chats.id, chatId), eq(chats.userId, user.id))).limit(1);
-    if (chat.length === 0) return NextResponse.json({ error: "Chat not found or unauthorized" }, { status: 404 });
+    const chat = await db
+      .select()
+      .from(chats)
+      .where(and(eq(chats.id, chatId), eq(chats.userId, user.id)))
+      .limit(1);
+    if (chat.length === 0)
+      return NextResponse.json(
+        { error: "Chat not found or unauthorized" },
+        { status: 404 },
+      );
 
-    await db.update(chats).set({ title: title.trim(), updatedAt: new Date() }).where(and(eq(chats.id, chatId), eq(chats.userId, user.id)));
+    await db
+      .update(chats)
+      .set({ title: title.trim(), updatedAt: new Date() })
+      .where(and(eq(chats.id, chatId), eq(chats.userId, user.id)));
     return NextResponse.json({ success: true, title: title.trim() });
   } catch {
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 },
+    );
   }
 }
 
 export async function DELETE(req: NextRequest) {
   try {
     const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user)
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
 
     const { searchParams } = new URL(req.url);
     const chatId = searchParams.get("chatId");
-    if (!chatId) return NextResponse.json({ error: "Chat ID is required" }, { status: 400 });
+    if (!chatId)
+      return NextResponse.json(
+        { error: "Chat ID is required" },
+        { status: 400 },
+      );
 
-    const chat = await db.select().from(chats).where(and(eq(chats.id, chatId), eq(chats.userId, user.id))).limit(1);
-    if (chat.length === 0) return NextResponse.json({ error: "Chat not found or unauthorized" }, { status: 404 });
+    const chat = await db
+      .select()
+      .from(chats)
+      .where(and(eq(chats.id, chatId), eq(chats.userId, user.id)))
+      .limit(1);
+    if (chat.length === 0)
+      return NextResponse.json(
+        { error: "Chat not found or unauthorized" },
+        { status: 404 },
+      );
 
-    await db.delete(chats).where(and(eq(chats.id, chatId), eq(chats.userId, user.id)));
+    await db
+      .delete(chats)
+      .where(and(eq(chats.id, chatId), eq(chats.userId, user.id)));
     return NextResponse.json({ success: true });
   } catch {
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 },
+    );
   }
 }
 
 export async function GET(req: NextRequest) {
   try {
     const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user)
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
 
     const { searchParams } = new URL(req.url);
     const chatId = searchParams.get("chatId");
 
     if (!chatId) {
       const userChats = await db
-        .select({ id: chats.id, title: chats.title, createdAt: chats.createdAt, updatedAt: chats.updatedAt })
+        .select({
+          id: chats.id,
+          title: chats.title,
+          createdAt: chats.createdAt,
+          updatedAt: chats.updatedAt,
+        })
         .from(chats)
         .where(eq(chats.userId, user.id))
         .orderBy(desc(chats.updatedAt))
@@ -974,12 +1180,28 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ chats: userChats });
     }
 
-    const chat = await db.select().from(chats).where(and(eq(chats.id, chatId), eq(chats.userId, user.id))).limit(1);
-    if (chat.length === 0) return NextResponse.json({ error: "Chat not found" }, { status: 404 });
+    const chat = await db
+      .select()
+      .from(chats)
+      .where(and(eq(chats.id, chatId), eq(chats.userId, user.id)))
+      .limit(1);
+    if (chat.length === 0)
+      return NextResponse.json({ error: "Chat not found" }, { status: 404 });
 
-    const chatMessages = await db.select().from(messages).where(eq(messages.chatId, chatId)).orderBy(messages.createdAt).limit(50);
-    return NextResponse.json({ messages: chatMessages, chatTitle: chat[0].title });
+    const chatMessages = await db
+      .select()
+      .from(messages)
+      .where(eq(messages.chatId, chatId))
+      .orderBy(messages.createdAt)
+      .limit(50);
+    return NextResponse.json({
+      messages: chatMessages,
+      chatTitle: chat[0].title,
+    });
   } catch {
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 },
+    );
   }
 }
