@@ -11,7 +11,10 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { SocialProfilesEditor, type SocialProfiles } from "@/components/locations/social-profiles-editor";
+import {
+  SocialProfilesEditor,
+  type SocialProfiles,
+} from "@/components/locations/social-profiles-editor";
 
 interface SocialEditSheetProps {
   open: boolean;
@@ -30,7 +33,9 @@ export function SocialEditSheet({
   onSave,
   isSaving = false,
 }: SocialEditSheetProps) {
-  const [localProfiles, setLocalProfiles] = useState<SocialProfiles | null>(socialProfiles);
+  const [localProfiles, setLocalProfiles] = useState<SocialProfiles | null>(
+    socialProfiles,
+  );
 
   // Reset state when sheet opens
   const handleOpenChange = (newOpen: boolean) => {
@@ -46,7 +51,8 @@ export function SocialEditSheet({
   };
 
   // Check if profiles have changed
-  const hasChanges = JSON.stringify(localProfiles) !== JSON.stringify(socialProfiles);
+  const hasChanges =
+    JSON.stringify(localProfiles) !== JSON.stringify(socialProfiles);
 
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
@@ -71,7 +77,9 @@ export function SocialEditSheet({
 
           {/* Tips */}
           <div className="rounded-lg bg-zinc-800/30 p-4">
-            <h4 className="text-sm font-medium text-zinc-300 mb-2">💡 Why add social profiles?</h4>
+            <h4 className="text-sm font-medium text-zinc-300 mb-2">
+              💡 Why add social profiles?
+            </h4>
             <ul className="text-sm text-zinc-500 space-y-1">
               <li>• Increases brand visibility on Google Search & Maps</li>
               <li>• Your latest social posts may appear on your listing</li>
@@ -84,8 +92,13 @@ export function SocialEditSheet({
           <div className="flex items-start gap-3 rounded-lg bg-primary/5 border border-primary/10 p-4">
             <Info className="h-5 w-5 text-primary shrink-0 mt-0.5" />
             <div className="text-sm text-zinc-400">
-              <p className="font-medium text-primary mb-1">Supported Platforms</p>
-              <p>Google supports one link per platform: Facebook, Instagram, LinkedIn, X (Twitter), YouTube, TikTok, and Pinterest.</p>
+              <p className="font-medium text-primary mb-1">
+                Supported Platforms
+              </p>
+              <p>
+                Google supports one link per platform: Facebook, Instagram,
+                LinkedIn, X (Twitter), YouTube, TikTok, and Pinterest.
+              </p>
             </div>
           </div>
         </div>
@@ -100,14 +113,12 @@ export function SocialEditSheet({
           </Button>
           <Button
             onClick={handleSave}
-            disabled={isSaving || !hasChanges}
+            disabled={!hasChanges}
+            isLoading={isSaving}
+            loadingText="Saving..."
             className="flex-1 bg-primary text-white hover:bg-primary/90"
           >
-            {isSaving ? (
-              <Loader2 className="h-4 w-4 animate-spin mr-2" />
-            ) : (
-              <Save className="h-4 w-4 mr-2" />
-            )}
+            <Save className="h-4 w-4 mr-2" />
             Save Changes
           </Button>
         </SheetFooter>

@@ -5,7 +5,12 @@ import { create } from "zustand";
  * Page Context Types
  * Defines the different page types the AI assistant can understand
  */
-export type PageType = "reviews" | "rankings" | "locations" | "posts" | "general";
+export type PageType =
+  | "reviews"
+  | "rankings"
+  | "locations"
+  | "posts"
+  | "general";
 
 /**
  * Selected Review for AI mention
@@ -85,7 +90,12 @@ export interface PostsContextData {
  */
 export interface PageContext {
   pageType: PageType;
-  data?: ReviewsContextData | RankingsContextData | LocationsContextData | PostsContextData | null;
+  data?:
+    | ReviewsContextData
+    | RankingsContextData
+    | LocationsContextData
+    | PostsContextData
+    | null;
   suggestedActions: string[];
 }
 
@@ -96,6 +106,7 @@ interface AgentStore {
   isOpen: boolean;
   context: PageContext;
   selectedReviews: SelectedReview[];
+  pendingPrompt: string | null; // Auto-send this prompt when agent opens
   toggle: () => void;
   open: () => void;
   close: () => void;
@@ -107,6 +118,9 @@ interface AgentStore {
   toggleReviewSelection: (review: SelectedReview) => void;
   clearSelectedReviews: () => void;
   isReviewSelected: (reviewId: string) => boolean;
+  // Prompt methods
+  setPendingPrompt: (prompt: string | null) => void;
+  consumePendingPrompt: () => string | null;
 }
 
 /**
@@ -124,20 +138,20 @@ const defaultContext: PageContext = {
 
 /**
  * Global Agent Store
- * 
+ *
  * This store manages the state of the AI Co-Pilot sidebar across the entire dashboard.
  * It tracks:
  * - Whether the sidebar is open or closed
  * - The current page context (what page the user is viewing)
  * - Suggested actions based on the current context
- * 
+ *
  * Usage:
  * ```tsx
  * const { isOpen, toggle, setContext } = useAgentStore();
- * 
+ *
  * // Open the sidebar
  * toggle();
- * 
+ *
  * // Set context when user navigates to reviews page
  * setContext({
  *   pageType: 'reviews',
@@ -150,6 +164,7 @@ export const useAgentStore = create<AgentStore>((set, get) => ({
   isOpen: false,
   context: defaultContext,
   selectedReviews: [],
+  pendingPrompt: null,
 
   toggle: () => set((state) => ({ isOpen: !state.isOpen })),
 
@@ -185,13 +200,26 @@ export const useAgentStore = create<AgentStore>((set, get) => ({
     set((state) => {
       const isSelected = state.selectedReviews.some((r) => r.id === review.id);
       if (isSelected) {
-        return { selectedReviews: state.selectedReviews.filter((r) => r.id !== review.id) };
+        return {
+          selectedReviews: state.selectedReviews.filter(
+            (r) => r.id !== review.id,
+          ),
+        };
       }
       return { selectedReviews: [...state.selectedReviews, review] };
     }),
 
   clearSelectedReviews: () => set({ selectedReviews: [] }),
 
-  isReviewSelected: (reviewId: string) => get().selectedReviews.some((r) => r.id === reviewId),
-}));
+  isReviewSelected: (reviewId: string) =>
+    get().selectedReviews.some((r) => r.id === reviewId),
 
+  // Prompt methods - for auto-sending messages to AI
+  setPendingPrompt: (prompt: string | null) => set({ pendingPrompt: prompt }),
+
+  consumePendingPrompt: () => {
+    const prompt = get().pendingPrompt;
+    set({ pendingPrompt: null });
+    return prompt;
+  },
+}));

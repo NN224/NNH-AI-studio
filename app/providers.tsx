@@ -23,7 +23,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
             refetchOnWindowFocus: process.env.NODE_ENV === "production",
           },
         },
-      })
+      }),
   );
 
   useEffect(() => {
@@ -48,9 +48,20 @@ export function Providers({ children }: { children: React.ReactNode }) {
           <Toaster
             position="top-center"
             richColors
+            theme="system"
             closeButton
             toastOptions={{
               duration: 4000,
+              classNames: {
+                toast:
+                  "bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-border/50",
+                title: "font-medium",
+                description: "text-muted-foreground",
+                actionButton:
+                  "bg-primary text-primary-foreground hover:bg-primary/90",
+                cancelButton:
+                  "bg-muted text-muted-foreground hover:bg-muted/80",
+              },
             }}
           />
           {/* Sentry Toolbar - Only visible to owner in dev */}
@@ -59,7 +70,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
       </ThemeProvider>
 
       {process.env.NODE_ENV === "development" && (
-        <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-left" />
+        <ReactQueryDevtools
+          initialIsOpen={false}
+          buttonPosition="bottom-left"
+        />
       )}
     </QueryClientProvider>
   );

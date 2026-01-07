@@ -53,7 +53,8 @@ export function CheckoutButton({
     <div className="w-full">
       <Button
         onClick={handleCheckout}
-        disabled={isPending}
+        isLoading={isPending}
+        loadingText="Processing..."
         className={cn(
           "w-full py-3 rounded-full text-sm font-medium transition-all",
           variant === "highlighted"
@@ -62,14 +63,7 @@ export function CheckoutButton({
           className,
         )}
       >
-        {isPending ? (
-          <>
-            <Loader2 className="w-4 h-4 animate-spin" />
-            Processing...
-          </>
-        ) : (
-          children
-        )}
+        {children}
       </Button>
       {error && (
         <p className="text-red-500 text-xs mt-2 text-center">{error}</p>

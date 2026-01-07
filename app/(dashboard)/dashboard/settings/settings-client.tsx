@@ -109,18 +109,19 @@ export function SettingsClient() {
   });
 
   // Phase 6 Notification Preferences
-  const [notificationPrefs, setNotificationPrefs] = useState<NotificationPreferences>({
-    inAppEnabled: true,
-    emailEnabled: true,
-    urgentEnabled: true,
-    importantEnabled: true,
-    opportunityEnabled: true,
-    infoEnabled: false,
-    quietHoursEnabled: false,
-    quietHoursStart: "22:00",
-    quietHoursEnd: "08:00",
-    dailyDigestEnabled: true,
-  });
+  const [notificationPrefs, setNotificationPrefs] =
+    useState<NotificationPreferences>({
+      inAppEnabled: true,
+      emailEnabled: true,
+      urgentEnabled: true,
+      importantEnabled: true,
+      opportunityEnabled: true,
+      infoEnabled: false,
+      quietHoursEnabled: false,
+      quietHoursStart: "22:00",
+      quietHoursEnd: "08:00",
+      dailyDigestEnabled: true,
+    });
   const [isSavingNotifications, setIsSavingNotifications] = useState(false);
 
   const contentRef = useRef<HTMLDivElement>(null);
@@ -137,7 +138,9 @@ export function SettingsClient() {
   useEffect(() => {
     async function loadUserData() {
       const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
       if (user) {
         // Fetch profile from database
@@ -162,8 +165,12 @@ export function SettingsClient() {
           // Fallback to user metadata
           const metadata = user.user_metadata || {};
           setProfile({
-            firstName: metadata.first_name || metadata.full_name?.split(" ")[0] || "",
-            lastName: metadata.last_name || metadata.full_name?.split(" ").slice(1).join(" ") || "",
+            firstName:
+              metadata.first_name || metadata.full_name?.split(" ")[0] || "",
+            lastName:
+              metadata.last_name ||
+              metadata.full_name?.split(" ").slice(1).join(" ") ||
+              "",
             email: user.email || "",
             phone: metadata.phone || "",
             company: metadata.company || "",
@@ -219,7 +226,9 @@ export function SettingsClient() {
 
     try {
       const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
       if (!user) throw new Error("Not authenticated");
 
@@ -244,7 +253,7 @@ export function SettingsClient() {
           full_name: fullName,
           phone: profile.phone,
           company: profile.company,
-        }
+        },
       });
 
       if (authError) throw authError;
@@ -265,7 +274,9 @@ export function SettingsClient() {
 
     // Validate file type
     if (!file.type.startsWith("image/")) {
-      toast.error("Invalid file type", { description: "Please upload an image file" });
+      toast.error("Invalid file type", {
+        description: "Please upload an image file",
+      });
       return;
     }
 
@@ -279,7 +290,9 @@ export function SettingsClient() {
 
     try {
       const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
       if (!user) throw new Error("Not authenticated");
 
@@ -297,9 +310,9 @@ export function SettingsClient() {
       }
 
       // Get public URL
-      const { data: { publicUrl } } = supabase.storage
-        .from("avatars")
-        .getPublicUrl(fileName);
+      const {
+        data: { publicUrl },
+      } = supabase.storage.from("avatars").getPublicUrl(fileName);
 
       // Update profile with new avatar URL
       const { error: updateError } = await supabase
@@ -315,7 +328,8 @@ export function SettingsClient() {
       toast.success("Avatar updated!");
     } catch (error) {
       toast.error("Upload failed", {
-        description: error instanceof Error ? error.message : "Please try again"
+        description:
+          error instanceof Error ? error.message : "Please try again",
       });
     } finally {
       setIsUploadingAvatar(false);
@@ -326,7 +340,9 @@ export function SettingsClient() {
   const handleRemoveAvatar = async () => {
     try {
       const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
       if (!user) return;
 
@@ -360,7 +376,7 @@ export function SettingsClient() {
     try {
       const supabase = createClient();
       const { error } = await supabase.auth.updateUser({
-        password: passwords.new
+        password: passwords.new,
       });
 
       if (error) throw error;
@@ -376,14 +392,17 @@ export function SettingsClient() {
   };
 
   // Save notification settings (legacy) - keeping for future use
-  const _handleNotificationChange = async (key: keyof NotificationSettings, value: boolean) => {
+  const _handleNotificationChange = async (
+    key: keyof NotificationSettings,
+    value: boolean,
+  ) => {
     const newSettings = { ...notifications, [key]: value };
     setNotifications(newSettings);
 
     try {
       const supabase = createClient();
       await supabase.auth.updateUser({
-        data: { notifications: newSettings }
+        data: { notifications: newSettings },
       });
     } catch (error) {
       console.error("Failed to save notification settings:", error);
@@ -432,16 +451,23 @@ export function SettingsClient() {
     <div className="h-[calc(100vh-4rem)] flex flex-col">
       {/* Header */}
       <header className="h-14 border-b border-white/5 flex items-center px-6 bg-zinc-950/50 backdrop-blur-xl shrink-0">
-        <h1 className="text-lg font-medium text-white tracking-tight">Settings</h1>
+        <h1 className="text-lg font-medium text-white tracking-tight">
+          Settings
+        </h1>
       </header>
 
       {/* Error Alerts */}
       {(disconnectError || tokenExpiredError) && (
         <div className="px-6 pt-4">
-          <Alert variant="destructive" className="border-red-500/50 bg-red-950/20">
+          <Alert
+            variant="destructive"
+            className="border-red-500/50 bg-red-950/20"
+          >
             <AlertCircle className="h-4 w-4" />
             <AlertTitle>
-              {tokenExpiredError ? "Google Token Expired" : "Google Business Profile Disconnected"}
+              {tokenExpiredError
+                ? "Google Token Expired"
+                : "Google Business Profile Disconnected"}
             </AlertTitle>
             <AlertDescription>
               {tokenExpiredError
@@ -455,7 +481,6 @@ export function SettingsClient() {
       {/* Content Grid */}
       <div className="flex-1 overflow-hidden">
         <div className="h-full flex flex-col md:flex-row">
-
           {/* Left Sidebar (Tabs) */}
           <aside className="w-full md:w-72 lg:w-80 border-r border-white/5 bg-zinc-900/20 overflow-y-auto shrink-0">
             <div className="p-5">
@@ -464,9 +489,16 @@ export function SettingsClient() {
                 <div className="relative">
                   <div className="w-11 h-11 rounded-full bg-zinc-800 flex items-center justify-center text-white font-medium border border-white/10 overflow-hidden">
                     {avatarUrl ? (
-                      <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+                      <img
+                        src={avatarUrl}
+                        alt="Avatar"
+                        className="w-full h-full object-cover"
+                      />
                     ) : profile.firstName ? (
-                      <span className="text-sm">{profile.firstName.charAt(0)}{profile.lastName.charAt(0)}</span>
+                      <span className="text-sm">
+                        {profile.firstName.charAt(0)}
+                        {profile.lastName.charAt(0)}
+                      </span>
                     ) : (
                       <User className="w-5 h-5 text-zinc-400" />
                     )}
@@ -479,9 +511,14 @@ export function SettingsClient() {
                       ? `${profile.firstName} ${profile.lastName}`.trim()
                       : "User"}
                   </h3>
-                  <p className="text-[11px] text-zinc-500 truncate">{profile.email}</p>
+                  <p className="text-[11px] text-zinc-500 truncate">
+                    {profile.email}
+                  </p>
                   <div className="mt-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-medium bg-green-500/10 text-green-400 border border-green-500/20">
-                    {subscriptionTier === "free" ? "Beta Access" : subscriptionTier.charAt(0).toUpperCase() + subscriptionTier.slice(1)}
+                    {subscriptionTier === "free"
+                      ? "Beta Access"
+                      : subscriptionTier.charAt(0).toUpperCase() +
+                        subscriptionTier.slice(1)}
                   </div>
                 </div>
               </div>
@@ -500,13 +537,17 @@ export function SettingsClient() {
                         "w-full flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-all group text-left",
                         isActive
                           ? "bg-primary/10 text-primary border-l-[3px] border-primary"
-                          : "text-zinc-400 hover:bg-white/5 hover:text-white border-l-[3px] border-transparent"
+                          : "text-zinc-400 hover:bg-white/5 hover:text-white border-l-[3px] border-transparent",
                       )}
                     >
-                      <Icon className={cn(
-                        "w-4 h-4 mr-3 transition-opacity",
-                        isActive ? "opacity-100" : "opacity-70 group-hover:opacity-100"
-                      )} />
+                      <Icon
+                        className={cn(
+                          "w-4 h-4 mr-3 transition-opacity",
+                          isActive
+                            ? "opacity-100"
+                            : "opacity-70 group-hover:opacity-100",
+                        )}
+                      />
                       {item.label}
                     </button>
                   );
@@ -521,14 +562,17 @@ export function SettingsClient() {
             className="flex-1 overflow-y-auto bg-zinc-950 p-5 md:p-8 scroll-smooth"
           >
             <div className="max-w-2xl mx-auto space-y-10">
-
               {/* ═══════════════════════════════════════════════════════════════
                   PROFILE SECTION
               ═══════════════════════════════════════════════════════════════ */}
               <section id="profile" className="space-y-5">
                 <div>
-                  <h2 className="text-lg font-medium text-white tracking-tight">Profile</h2>
-                  <p className="text-sm text-zinc-500 mt-0.5">Manage your public profile and personal details.</p>
+                  <h2 className="text-lg font-medium text-white tracking-tight">
+                    Profile
+                  </h2>
+                  <p className="text-sm text-zinc-500 mt-0.5">
+                    Manage your public profile and personal details.
+                  </p>
                 </div>
 
                 {/* Avatar Upload */}
@@ -536,9 +580,16 @@ export function SettingsClient() {
                   <div className="relative group">
                     <div className="w-16 h-16 rounded-full bg-zinc-800 flex items-center justify-center text-white font-medium border border-white/10 overflow-hidden">
                       {avatarUrl ? (
-                        <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+                        <img
+                          src={avatarUrl}
+                          alt="Avatar"
+                          className="w-full h-full object-cover"
+                        />
                       ) : profile.firstName ? (
-                        <span className="text-xl">{profile.firstName.charAt(0)}{profile.lastName.charAt(0)}</span>
+                        <span className="text-xl">
+                          {profile.firstName.charAt(0)}
+                          {profile.lastName.charAt(0)}
+                        </span>
                       ) : (
                         <User className="w-7 h-7 text-zinc-400" />
                       )}
@@ -550,8 +601,12 @@ export function SettingsClient() {
                     )}
                   </div>
                   <div className="flex-1">
-                    <h3 className="text-sm font-medium text-white mb-1">Profile Photo</h3>
-                    <p className="text-xs text-zinc-500 mb-2">JPG, PNG or GIF. Max 2MB.</p>
+                    <h3 className="text-sm font-medium text-white mb-1">
+                      Profile Photo
+                    </h3>
+                    <p className="text-xs text-zinc-500 mb-2">
+                      JPG, PNG or GIF. Max 2MB.
+                    </p>
                     <div className="flex items-center gap-2">
                       <input
                         ref={fileInputRef}
@@ -589,7 +644,9 @@ export function SettingsClient() {
                     <input
                       type="text"
                       value={profile.firstName}
-                      onChange={(e) => setProfile({ ...profile, firstName: e.target.value })}
+                      onChange={(e) =>
+                        setProfile({ ...profile, firstName: e.target.value })
+                      }
                       placeholder="First Name"
                       className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3.5 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
                     />
@@ -601,7 +658,9 @@ export function SettingsClient() {
                     <input
                       type="text"
                       value={profile.lastName}
-                      onChange={(e) => setProfile({ ...profile, lastName: e.target.value })}
+                      onChange={(e) =>
+                        setProfile({ ...profile, lastName: e.target.value })
+                      }
                       placeholder="Last Name"
                       className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3.5 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
                     />
@@ -622,7 +681,9 @@ export function SettingsClient() {
                         <Lock className="h-3.5 w-3.5 text-zinc-600" />
                       </div>
                     </div>
-                    <p className="mt-1 text-[11px] text-zinc-600">Email is managed via your authentication provider.</p>
+                    <p className="mt-1 text-[11px] text-zinc-600">
+                      Email is managed via your authentication provider.
+                    </p>
                   </div>
                   <div>
                     <label className="block text-[11px] font-medium text-zinc-400 mb-1.5 uppercase tracking-wider">
@@ -631,7 +692,9 @@ export function SettingsClient() {
                     <input
                       type="tel"
                       value={profile.phone}
-                      onChange={(e) => setProfile({ ...profile, phone: e.target.value })}
+                      onChange={(e) =>
+                        setProfile({ ...profile, phone: e.target.value })
+                      }
                       placeholder="+1 (555) 123-4567"
                       className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3.5 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
                     />
@@ -643,7 +706,9 @@ export function SettingsClient() {
                     <input
                       type="text"
                       value={profile.company}
-                      onChange={(e) => setProfile({ ...profile, company: e.target.value })}
+                      onChange={(e) =>
+                        setProfile({ ...profile, company: e.target.value })
+                      }
                       placeholder="Company Name"
                       className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3.5 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
                     />
@@ -651,28 +716,38 @@ export function SettingsClient() {
                 </div>
 
                 <div className="pt-3 flex justify-end border-t border-white/5">
-                  <button
+                  <Button
                     onClick={handleSaveProfile}
-                    disabled={isSaving}
-                    className="px-4 py-2 bg-primary hover:bg-primary/90 text-white text-sm font-medium rounded-lg transition-colors shadow-[0_0_15px_rgba(255,107,0,0.3)] disabled:opacity-50 flex items-center gap-2"
+                    isLoading={isSaving}
+                    loadingText="Saving..."
+                    className="shadow-[0_0_15px_rgba(255,107,0,0.3)]"
                   >
-                    {isSaving ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : saveSuccess ? (
-                      <Check className="h-4 w-4" />
-                    ) : null}
-                    {saveSuccess ? "Saved!" : "Save Changes"}
-                  </button>
+                    {saveSuccess ? (
+                      <>
+                        <Check className="h-4 w-4" />
+                        Saved!
+                      </>
+                    ) : (
+                      "Save Changes"
+                    )}
+                  </Button>
                 </div>
               </section>
 
               {/* ═══════════════════════════════════════════════════════════════
                   SECURITY SECTION
               ═══════════════════════════════════════════════════════════════ */}
-              <section id="security" className="space-y-5 pt-8 border-t border-white/5">
+              <section
+                id="security"
+                className="space-y-5 pt-8 border-t border-white/5"
+              >
                 <div>
-                  <h2 className="text-lg font-medium text-white tracking-tight">Security</h2>
-                  <p className="text-sm text-zinc-500 mt-0.5">Update your password and security settings.</p>
+                  <h2 className="text-lg font-medium text-white tracking-tight">
+                    Security
+                  </h2>
+                  <p className="text-sm text-zinc-500 mt-0.5">
+                    Update your password and security settings.
+                  </p>
                 </div>
 
                 <div className="bg-zinc-900/30 rounded-xl border border-white/5 p-5 space-y-4">
@@ -684,7 +759,9 @@ export function SettingsClient() {
                       <input
                         type="password"
                         value={passwords.new}
-                        onChange={(e) => setPasswords({ ...passwords, new: e.target.value })}
+                        onChange={(e) =>
+                          setPasswords({ ...passwords, new: e.target.value })
+                        }
                         className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3.5 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
                       />
                     </div>
@@ -695,7 +772,12 @@ export function SettingsClient() {
                       <input
                         type="password"
                         value={passwords.confirm}
-                        onChange={(e) => setPasswords({ ...passwords, confirm: e.target.value })}
+                        onChange={(e) =>
+                          setPasswords({
+                            ...passwords,
+                            confirm: e.target.value,
+                          })
+                        }
                         className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3.5 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
                       />
                     </div>
@@ -711,7 +793,9 @@ export function SettingsClient() {
                       disabled={isUpdatingPassword || !passwords.new}
                       className="text-sm font-medium text-primary hover:text-primary/80 transition-colors disabled:opacity-50 flex items-center gap-2"
                     >
-                      {isUpdatingPassword && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      {isUpdatingPassword && (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      )}
                       Update Password
                     </button>
                   </div>
@@ -721,10 +805,17 @@ export function SettingsClient() {
               {/* ═══════════════════════════════════════════════════════════════
                   NOTIFICATIONS SECTION (Phase 6)
               ═══════════════════════════════════════════════════════════════ */}
-              <section id="notifications" className="space-y-5 pt-8 border-t border-white/5">
+              <section
+                id="notifications"
+                className="space-y-5 pt-8 border-t border-white/5"
+              >
                 <div>
-                  <h2 className="text-lg font-medium text-white tracking-tight">Notifications</h2>
-                  <p className="text-sm text-zinc-500 mt-0.5">Configure how you receive alerts across all locations.</p>
+                  <h2 className="text-lg font-medium text-white tracking-tight">
+                    Notifications
+                  </h2>
+                  <p className="text-sm text-zinc-500 mt-0.5">
+                    Configure how you receive alerts across all locations.
+                  </p>
                 </div>
 
                 {/* Notification Channels */}
@@ -736,12 +827,21 @@ export function SettingsClient() {
 
                   <div className="flex items-center justify-between p-3 rounded-lg bg-zinc-900/50 border border-white/5">
                     <div>
-                      <h4 className="text-sm font-medium text-white">In-App Notifications</h4>
-                      <p className="text-xs text-zinc-500">See alerts in your dashboard</p>
+                      <h4 className="text-sm font-medium text-white">
+                        In-App Notifications
+                      </h4>
+                      <p className="text-xs text-zinc-500">
+                        See alerts in your dashboard
+                      </p>
                     </div>
                     <Switch
                       checked={notificationPrefs.inAppEnabled}
-                      onCheckedChange={(checked) => setNotificationPrefs({ ...notificationPrefs, inAppEnabled: checked })}
+                      onCheckedChange={(checked) =>
+                        setNotificationPrefs({
+                          ...notificationPrefs,
+                          inAppEnabled: checked,
+                        })
+                      }
                     />
                   </div>
 
@@ -749,34 +849,56 @@ export function SettingsClient() {
                     <div className="flex items-center gap-2">
                       <Mail className="w-4 h-4 text-zinc-400" />
                       <div>
-                        <h4 className="text-sm font-medium text-white">Email Notifications</h4>
-                        <p className="text-xs text-zinc-500">Receive alerts via email</p>
+                        <h4 className="text-sm font-medium text-white">
+                          Email Notifications
+                        </h4>
+                        <p className="text-xs text-zinc-500">
+                          Receive alerts via email
+                        </p>
                       </div>
                     </div>
                     <Switch
                       checked={notificationPrefs.emailEnabled}
-                      onCheckedChange={(checked) => setNotificationPrefs({ ...notificationPrefs, emailEnabled: checked })}
+                      onCheckedChange={(checked) =>
+                        setNotificationPrefs({
+                          ...notificationPrefs,
+                          emailEnabled: checked,
+                        })
+                      }
                     />
                   </div>
                 </div>
 
                 {/* Priority Settings */}
                 <div className="bg-zinc-900/30 rounded-xl border border-white/5 p-5 space-y-4">
-                  <h3 className="text-sm font-medium text-white">Priority Settings</h3>
-                  <p className="text-xs text-zinc-500 mb-3">Choose which priority levels you want to receive</p>
+                  <h3 className="text-sm font-medium text-white">
+                    Priority Settings
+                  </h3>
+                  <p className="text-xs text-zinc-500 mb-3">
+                    Choose which priority levels you want to receive
+                  </p>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div className="flex items-center justify-between p-3 rounded-lg bg-red-950/20 border border-red-500/20">
                       <div className="flex items-center gap-2">
                         <span className="w-2.5 h-2.5 rounded-full bg-red-500"></span>
                         <div>
-                          <h4 className="text-sm font-medium text-white">Urgent</h4>
-                          <p className="text-xs text-zinc-500">Negative reviews, issues</p>
+                          <h4 className="text-sm font-medium text-white">
+                            Urgent
+                          </h4>
+                          <p className="text-xs text-zinc-500">
+                            Negative reviews, issues
+                          </p>
                         </div>
                       </div>
                       <Switch
                         checked={notificationPrefs.urgentEnabled}
-                        onCheckedChange={(checked) => setNotificationPrefs({ ...notificationPrefs, urgentEnabled: checked })}
+                        onCheckedChange={(checked) =>
+                          setNotificationPrefs({
+                            ...notificationPrefs,
+                            urgentEnabled: checked,
+                          })
+                        }
                       />
                     </div>
 
@@ -784,13 +906,22 @@ export function SettingsClient() {
                       <div className="flex items-center gap-2">
                         <span className="w-2.5 h-2.5 rounded-full bg-yellow-500"></span>
                         <div>
-                          <h4 className="text-sm font-medium text-white">Important</h4>
-                          <p className="text-xs text-zinc-500">Rating changes, actions</p>
+                          <h4 className="text-sm font-medium text-white">
+                            Important
+                          </h4>
+                          <p className="text-xs text-zinc-500">
+                            Rating changes, actions
+                          </p>
                         </div>
                       </div>
                       <Switch
                         checked={notificationPrefs.importantEnabled}
-                        onCheckedChange={(checked) => setNotificationPrefs({ ...notificationPrefs, importantEnabled: checked })}
+                        onCheckedChange={(checked) =>
+                          setNotificationPrefs({
+                            ...notificationPrefs,
+                            importantEnabled: checked,
+                          })
+                        }
                       />
                     </div>
 
@@ -798,13 +929,22 @@ export function SettingsClient() {
                       <div className="flex items-center gap-2">
                         <span className="w-2.5 h-2.5 rounded-full bg-green-500"></span>
                         <div>
-                          <h4 className="text-sm font-medium text-white">Opportunities</h4>
-                          <p className="text-xs text-zinc-500">Positive trends, wins</p>
+                          <h4 className="text-sm font-medium text-white">
+                            Opportunities
+                          </h4>
+                          <p className="text-xs text-zinc-500">
+                            Positive trends, wins
+                          </p>
                         </div>
                       </div>
                       <Switch
                         checked={notificationPrefs.opportunityEnabled}
-                        onCheckedChange={(checked) => setNotificationPrefs({ ...notificationPrefs, opportunityEnabled: checked })}
+                        onCheckedChange={(checked) =>
+                          setNotificationPrefs({
+                            ...notificationPrefs,
+                            opportunityEnabled: checked,
+                          })
+                        }
                       />
                     </div>
 
@@ -812,13 +952,22 @@ export function SettingsClient() {
                       <div className="flex items-center gap-2">
                         <span className="w-2.5 h-2.5 rounded-full bg-zinc-500"></span>
                         <div>
-                          <h4 className="text-sm font-medium text-white">Info</h4>
-                          <p className="text-xs text-zinc-500">General updates</p>
+                          <h4 className="text-sm font-medium text-white">
+                            Info
+                          </h4>
+                          <p className="text-xs text-zinc-500">
+                            General updates
+                          </p>
                         </div>
                       </div>
                       <Switch
                         checked={notificationPrefs.infoEnabled}
-                        onCheckedChange={(checked) => setNotificationPrefs({ ...notificationPrefs, infoEnabled: checked })}
+                        onCheckedChange={(checked) =>
+                          setNotificationPrefs({
+                            ...notificationPrefs,
+                            infoEnabled: checked,
+                          })
+                        }
                       />
                     </div>
                   </div>
@@ -830,34 +979,57 @@ export function SettingsClient() {
                     <div className="flex items-center gap-2">
                       <Clock className="w-4 h-4 text-zinc-400" />
                       <div>
-                        <h3 className="text-sm font-medium text-white">Quiet Hours</h3>
-                        <p className="text-xs text-zinc-500">Pause email notifications during specific hours</p>
+                        <h3 className="text-sm font-medium text-white">
+                          Quiet Hours
+                        </h3>
+                        <p className="text-xs text-zinc-500">
+                          Pause email notifications during specific hours
+                        </p>
                       </div>
                     </div>
                     <Switch
                       checked={notificationPrefs.quietHoursEnabled}
-                      onCheckedChange={(checked) => setNotificationPrefs({ ...notificationPrefs, quietHoursEnabled: checked })}
+                      onCheckedChange={(checked) =>
+                        setNotificationPrefs({
+                          ...notificationPrefs,
+                          quietHoursEnabled: checked,
+                        })
+                      }
                     />
                   </div>
 
                   {notificationPrefs.quietHoursEnabled && (
                     <div className="flex items-center gap-3 pt-2">
                       <div>
-                        <label className="block text-xs text-zinc-500 mb-1">From</label>
+                        <label className="block text-xs text-zinc-500 mb-1">
+                          From
+                        </label>
                         <input
                           type="time"
                           value={notificationPrefs.quietHoursStart}
-                          onChange={(e) => setNotificationPrefs({ ...notificationPrefs, quietHoursStart: e.target.value })}
+                          onChange={(e) =>
+                            setNotificationPrefs({
+                              ...notificationPrefs,
+                              quietHoursStart: e.target.value,
+                            })
+                          }
                           className="bg-zinc-900 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary"
                         />
                       </div>
                       <span className="text-zinc-500 mt-5">→</span>
                       <div>
-                        <label className="block text-xs text-zinc-500 mb-1">To</label>
+                        <label className="block text-xs text-zinc-500 mb-1">
+                          To
+                        </label>
                         <input
                           type="time"
                           value={notificationPrefs.quietHoursEnd}
-                          onChange={(e) => setNotificationPrefs({ ...notificationPrefs, quietHoursEnd: e.target.value })}
+                          onChange={(e) =>
+                            setNotificationPrefs({
+                              ...notificationPrefs,
+                              quietHoursEnd: e.target.value,
+                            })
+                          }
                           className="bg-zinc-900 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary"
                         />
                       </div>
@@ -871,13 +1043,22 @@ export function SettingsClient() {
                     <div className="flex items-center gap-2">
                       <Mail className="w-4 h-4 text-zinc-400" />
                       <div>
-                        <h3 className="text-sm font-medium text-white">Daily Digest</h3>
-                        <p className="text-xs text-zinc-500">Receive a daily summary email at 9:00 AM</p>
+                        <h3 className="text-sm font-medium text-white">
+                          Daily Digest
+                        </h3>
+                        <p className="text-xs text-zinc-500">
+                          Receive a daily summary email at 9:00 AM
+                        </p>
                       </div>
                     </div>
                     <Switch
                       checked={notificationPrefs.dailyDigestEnabled}
-                      onCheckedChange={(checked) => setNotificationPrefs({ ...notificationPrefs, dailyDigestEnabled: checked })}
+                      onCheckedChange={(checked) =>
+                        setNotificationPrefs({
+                          ...notificationPrefs,
+                          dailyDigestEnabled: checked,
+                        })
+                      }
                     />
                   </div>
                 </div>
@@ -886,10 +1067,10 @@ export function SettingsClient() {
                 <div className="pt-3 flex justify-end border-t border-white/5">
                   <Button
                     onClick={handleSaveNotificationPrefs}
-                    disabled={isSavingNotifications}
-                    className="px-4 py-2 bg-primary hover:bg-primary/90 text-white text-sm font-medium rounded-lg transition-colors shadow-[0_0_15px_rgba(255,107,0,0.3)] disabled:opacity-50 flex items-center gap-2"
+                    isLoading={isSavingNotifications}
+                    loadingText="Saving..."
+                    className="shadow-[0_0_15px_rgba(255,107,0,0.3)]"
                   >
-                    {isSavingNotifications && <Loader2 className="h-4 w-4 animate-spin" />}
                     Save Notification Settings
                   </Button>
                 </div>
@@ -898,11 +1079,18 @@ export function SettingsClient() {
               {/* ═══════════════════════════════════════════════════════════════
                   BILLING SECTION
               ═══════════════════════════════════════════════════════════════ */}
-              <section id="billing" className="space-y-5 pt-8 border-t border-white/5">
+              <section
+                id="billing"
+                className="space-y-5 pt-8 border-t border-white/5"
+              >
                 <div className="flex items-center justify-between">
                   <div>
-                    <h2 className="text-lg font-medium text-white tracking-tight">Billing</h2>
-                    <p className="text-sm text-zinc-500 mt-0.5">Manage your subscription and payment methods.</p>
+                    <h2 className="text-lg font-medium text-white tracking-tight">
+                      Billing
+                    </h2>
+                    <p className="text-sm text-zinc-500 mt-0.5">
+                      Manage your subscription and payment methods.
+                    </p>
                   </div>
                   <span className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider bg-primary/10 text-primary border border-primary/20 rounded-md">
                     Coming Soon
@@ -914,15 +1102,23 @@ export function SettingsClient() {
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-xs font-semibold text-zinc-400 tracking-wider uppercase">Current Plan</span>
+                        <span className="text-xs font-semibold text-zinc-400 tracking-wider uppercase">
+                          Current Plan
+                        </span>
                         <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-green-500/10 text-green-400 border border-green-500/20">
                           BETA
                         </span>
                       </div>
                       <h3 className="text-2xl font-medium text-white">
-                        Free<span className="text-base text-zinc-500 font-normal"> during beta</span>
+                        Free
+                        <span className="text-base text-zinc-500 font-normal">
+                          {" "}
+                          during beta
+                        </span>
                       </h3>
-                      <p className="text-sm text-zinc-500 mt-0.5">Full access to all features</p>
+                      <p className="text-sm text-zinc-500 mt-0.5">
+                        Full access to all features
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -931,10 +1127,17 @@ export function SettingsClient() {
               {/* ═══════════════════════════════════════════════════════════════
                   CONNECTED ACCOUNTS SECTION
               ═══════════════════════════════════════════════════════════════ */}
-              <section id="connected" className="space-y-5 pt-8 border-t border-white/5">
+              <section
+                id="connected"
+                className="space-y-5 pt-8 border-t border-white/5"
+              >
                 <div>
-                  <h2 className="text-lg font-medium text-white tracking-tight">Connected Accounts</h2>
-                  <p className="text-sm text-zinc-500 mt-0.5">Manage external services connected to your account.</p>
+                  <h2 className="text-lg font-medium text-white tracking-tight">
+                    Connected Accounts
+                  </h2>
+                  <p className="text-sm text-zinc-500 mt-0.5">
+                    Manage external services connected to your account.
+                  </p>
                 </div>
 
                 <GoogleConnectionCard />

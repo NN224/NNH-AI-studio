@@ -14,11 +14,11 @@ export function BetaBadge({ className }: BetaBannerProps) {
         "inline-flex items-center gap-1 px-2 py-0.5 rounded-full",
         "bg-orange-500/10 border border-orange-500/20",
         "text-[10px] font-medium text-orange-500",
-        className
+        className,
       )}
     >
       <span>🚀</span>
-      <span>Beta v0.9.0</span>
+      <span>v1.0.0</span>
     </span>
   );
 }
@@ -27,4 +27,3 @@ export function BetaBadge({ className }: BetaBannerProps) {
 export function BetaBanner({ className: _className }: BetaBannerProps) {
   return null;
 }
-

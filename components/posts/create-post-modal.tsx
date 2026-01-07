@@ -43,7 +43,11 @@ import {
 } from "@/components/ui/dropzone";
 import { useSupabaseUpload } from "@/hooks/use-supabase-upload";
 import { useAIPostGenerator } from "@/hooks/use-ai-post-generator";
-import { usePostTemplates, DEFAULT_TEMPLATES, type PostTemplate } from "@/hooks/use-post-templates";
+import {
+  usePostTemplates,
+  DEFAULT_TEMPLATES,
+  type PostTemplate,
+} from "@/hooks/use-post-templates";
 import {
   createPostSchema,
   type CreatePostFormData,
@@ -101,14 +105,17 @@ export function CreatePostModal({
   const [mobileTab, setMobileTab] = useState<"edit" | "preview">("edit");
   const [aiTone, setAiTone] = useState<AITone>("professional");
   const [isPreviewExpanded, setIsPreviewExpanded] = useState(false);
-  const [mediaValidationErrors, setMediaValidationErrors] = useState<string[]>([]);
+  const [mediaValidationErrors, setMediaValidationErrors] = useState<string[]>(
+    [],
+  );
   const [isValidatingMedia, setIsValidatingMedia] = useState(false);
 
   // AI Generator
   const { generate, improve, isGenerating } = useAIPostGenerator();
 
   // Templates
-  const { templates, createTemplate, incrementUsage } = usePostTemplates(locationId);
+  const { templates, createTemplate, incrementUsage } =
+    usePostTemplates(locationId);
 
   // Form setup with react-hook-form + zod
   const form = useForm<CreatePostFormData>({
@@ -116,7 +123,13 @@ export function CreatePostModal({
     defaultValues: defaultPostFormValues,
   });
 
-  const { watch, setValue, handleSubmit, formState: { errors }, reset } = form;
+  const {
+    watch,
+    setValue,
+    handleSubmit,
+    formState: { errors },
+    reset,
+  } = form;
 
   // Watch form values for live preview
   const watchedValues = watch();
@@ -154,7 +167,7 @@ export function CreatePostModal({
         const result = await validateMediaFile(file);
         if (!result.valid) {
           errors.push(
-            ...result.errors.map((e) => `${file.name}: ${e.message}`)
+            ...result.errors.map((e) => `${file.name}: ${e.message}`),
           );
         }
       }
@@ -229,16 +242,19 @@ export function CreatePostModal({
     if (template.ctaType) setValue("ctaType", template.ctaType as CTAType);
     if (template.ctaUrl) setValue("ctaUrl", template.ctaUrl);
     if (template.eventTitle) setValue("eventTitle", template.eventTitle);
-    if (template.offerCouponCode) setValue("offer.couponCode", template.offerCouponCode);
-    if (template.offerTerms) setValue("offer.termsConditions", template.offerTerms);
-    if (template.offerRedeemUrl) setValue("offer.redeemOnlineUrl", template.offerRedeemUrl);
+    if (template.offerCouponCode)
+      setValue("offer.couponCode", template.offerCouponCode);
+    if (template.offerTerms)
+      setValue("offer.termsConditions", template.offerTerms);
+    if (template.offerRedeemUrl)
+      setValue("offer.redeemOnlineUrl", template.offerRedeemUrl);
     if (template.aiTone) setAiTone(template.aiTone);
-    
+
     // Increment usage for non-default templates
     if (!template.id.startsWith("default-")) {
       incrementUsage(template.id);
     }
-    
+
     toast.success(`Template "${template.name}" loaded`);
   };
 
@@ -281,7 +297,7 @@ export function CreatePostModal({
         const uploadedFiles = await uploadProps.onUpload();
         mediaUrls = uploadedFiles.map(
           (name) =>
-            `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/post-media/locations/${locationId}/posts/${name}`
+            `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/post-media/locations/${locationId}/posts/${name}`,
         );
       }
 
@@ -329,12 +345,16 @@ export function CreatePostModal({
       }
 
       toast.success(
-        scheduledAt ? "Post scheduled successfully" : "Post published successfully"
+        scheduledAt
+          ? "Post scheduled successfully"
+          : "Post published successfully",
       );
       setOpen(false);
       onSuccess?.();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to create post");
+      toast.error(
+        error instanceof Error ? error.message : "Failed to create post",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -360,10 +380,16 @@ export function CreatePostModal({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="flex-1 flex flex-col overflow-hidden">
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          className="flex-1 flex flex-col overflow-hidden"
+        >
           {/* Mobile Tabs */}
           <div className="md:hidden border-b border-zinc-800 shrink-0">
-            <Tabs value={mobileTab} onValueChange={(v) => setMobileTab(v as "edit" | "preview")}>
+            <Tabs
+              value={mobileTab}
+              onValueChange={(v) => setMobileTab(v as "edit" | "preview")}
+            >
               <TabsList className="w-full rounded-none bg-transparent">
                 <TabsTrigger value="edit" className="flex-1 gap-2">
                   <Edit3 className="w-4 h-4" />
@@ -383,38 +409,48 @@ export function CreatePostModal({
             <div
               className={cn(
                 "md:col-span-7 p-5 pr-4 overflow-y-auto border-r border-zinc-800 space-y-4 scrollbar-thin",
-                mobileTab === "preview" && "hidden md:block"
+                mobileTab === "preview" && "hidden md:block",
               )}
             >
               {/* Post Type Selection - Compact Horizontal */}
               <div>
-                <Label className="mb-2 block text-xs text-zinc-400">Post Type</Label>
+                <Label className="mb-2 block text-xs text-zinc-400">
+                  Post Type
+                </Label>
                 <div className="flex gap-2">
-                  {(["STANDARD", "EVENT", "OFFER"] as PostTopicType[]).map((type) => (
-                    <button
-                      key={type}
-                      type="button"
-                      onClick={() => setValue("topicType", type)}
-                      className={cn(
-                        "flex items-center gap-2 px-4 py-2 rounded-lg border transition-all text-sm",
-                        topicType === type
-                          ? "border-primary bg-primary/10 text-white"
-                          : "border-zinc-700 bg-zinc-800/50 text-zinc-400 hover:border-zinc-600 hover:text-zinc-300"
-                      )}
-                    >
-                      {type === "STANDARD" && <Newspaper className="w-4 h-4" />}
-                      {type === "EVENT" && <Calendar className="w-4 h-4" />}
-                      {type === "OFFER" && <Tag className="w-4 h-4" />}
-                      <span className="font-medium">{getTopicTypeLabel(type)}</span>
-                    </button>
-                  ))}
+                  {(["STANDARD", "EVENT", "OFFER"] as PostTopicType[]).map(
+                    (type) => (
+                      <button
+                        key={type}
+                        type="button"
+                        onClick={() => setValue("topicType", type)}
+                        className={cn(
+                          "flex items-center gap-2 px-4 py-2 rounded-lg border transition-all text-sm",
+                          topicType === type
+                            ? "border-primary bg-primary/10 text-white"
+                            : "border-zinc-700 bg-zinc-800/50 text-zinc-400 hover:border-zinc-600 hover:text-zinc-300",
+                        )}
+                      >
+                        {type === "STANDARD" && (
+                          <Newspaper className="w-4 h-4" />
+                        )}
+                        {type === "EVENT" && <Calendar className="w-4 h-4" />}
+                        {type === "OFFER" && <Tag className="w-4 h-4" />}
+                        <span className="font-medium">
+                          {getTopicTypeLabel(type)}
+                        </span>
+                      </button>
+                    ),
+                  )}
                 </div>
               </div>
 
               {/* Media Upload - Compact */}
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <Label className="text-xs text-zinc-400">Photos/Videos (Optional)</Label>
+                  <Label className="text-xs text-zinc-400">
+                    Photos/Videos (Optional)
+                  </Label>
                   {isValidatingMedia && (
                     <span className="flex items-center gap-1 text-xs text-zinc-500">
                       <Loader2 className="w-3 h-3 animate-spin" />
@@ -429,7 +465,7 @@ export function CreatePostModal({
                     "border-dashed transition-colors",
                     mediaValidationErrors.length > 0
                       ? "border-red-500/50 bg-red-500/5"
-                      : "border-zinc-700/50 bg-zinc-800/20 hover:border-zinc-600 hover:bg-zinc-800/40"
+                      : "border-zinc-700/50 bg-zinc-800/20 hover:border-zinc-600 hover:bg-zinc-800/40",
                   )}
                 >
                   <DropzoneEmptyState />
@@ -449,7 +485,9 @@ export function CreatePostModal({
                       <AlertTriangle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
                       <div className="space-y-1">
                         {mediaValidationErrors.map((error, i) => (
-                          <p key={i} className="text-xs text-red-400">{error}</p>
+                          <p key={i} className="text-xs text-red-400">
+                            {error}
+                          </p>
                         ))}
                       </div>
                     </div>
@@ -463,7 +501,10 @@ export function CreatePostModal({
                   <Label className="text-xs text-zinc-400">Post Content</Label>
                   <div className="flex items-center gap-2">
                     {/* AI Tone Selector */}
-                    <Select value={aiTone} onValueChange={(v) => setAiTone(v as AITone)}>
+                    <Select
+                      value={aiTone}
+                      onValueChange={(v) => setAiTone(v as AITone)}
+                    >
                       <SelectTrigger className="w-[130px] h-8 text-xs bg-zinc-800/50">
                         <SelectValue />
                       </SelectTrigger>
@@ -484,13 +525,10 @@ export function CreatePostModal({
                           variant="ghost"
                           size="sm"
                           className="gap-1.5 text-primary"
-                          disabled={isGenerating}
+                          isLoading={isGenerating}
+                          loadingText="AI"
                         >
-                          {isGenerating ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          ) : (
-                            <Sparkles className="w-3.5 h-3.5" />
-                          )}
+                          <Sparkles className="w-3.5 h-3.5" />
                           AI
                           <ChevronDown className="w-3 h-3" />
                         </Button>
@@ -500,7 +538,10 @@ export function CreatePostModal({
                           <Wand2 className="w-4 h-4 mr-2" />
                           Generate from DNA
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={handleAIImprove} disabled={!summary}>
+                        <DropdownMenuItem
+                          onClick={handleAIImprove}
+                          disabled={!summary}
+                        >
                           <RefreshCw className="w-4 h-4 mr-2" />
                           Improve my text
                         </DropdownMenuItem>
@@ -519,7 +560,9 @@ export function CreatePostModal({
                     {summary?.length || 0} / 1,500 characters
                   </p>
                   {errors.summary && (
-                    <p className="text-xs text-red-400">{errors.summary.message}</p>
+                    <p className="text-xs text-red-400">
+                      {errors.summary.message}
+                    </p>
                   )}
                 </div>
               </div>
@@ -539,7 +582,9 @@ export function CreatePostModal({
                       className="bg-zinc-800/50 border-white/10"
                     />
                     {errors.eventTitle && (
-                      <p className="text-xs text-red-400 mt-1">{errors.eventTitle.message}</p>
+                      <p className="text-xs text-red-400 mt-1">
+                        {errors.eventTitle.message}
+                      </p>
                     )}
                   </div>
                   <div className="grid grid-cols-2 gap-4">
@@ -552,7 +597,9 @@ export function CreatePostModal({
                       />
                     </div>
                     <div>
-                      <Label className="mb-2 block">Start Time (Optional)</Label>
+                      <Label className="mb-2 block">
+                        Start Time (Optional)
+                      </Label>
                       <Input
                         type="time"
                         {...form.register("eventSchedule.startTime")}
@@ -597,7 +644,9 @@ export function CreatePostModal({
                     />
                   </div>
                   <div>
-                    <Label className="mb-2 block">Redemption URL (Optional)</Label>
+                    <Label className="mb-2 block">
+                      Redemption URL (Optional)
+                    </Label>
                     <Input
                       {...form.register("offer.redeemOnlineUrl")}
                       placeholder="https://..."
@@ -605,7 +654,9 @@ export function CreatePostModal({
                     />
                   </div>
                   <div>
-                    <Label className="mb-2 block">Terms & Conditions (Optional)</Label>
+                    <Label className="mb-2 block">
+                      Terms & Conditions (Optional)
+                    </Label>
                     <Textarea
                       {...form.register("offer.termsConditions")}
                       rows={2}
@@ -644,7 +695,9 @@ export function CreatePostModal({
                   )}
                 </div>
                 {errors.ctaUrl && (
-                  <p className="text-xs text-red-400 mt-1">{errors.ctaUrl.message}</p>
+                  <p className="text-xs text-red-400 mt-1">
+                    {errors.ctaUrl.message}
+                  </p>
                 )}
               </div>
 
@@ -662,7 +715,10 @@ export function CreatePostModal({
                     <DropdownMenuContent align="start" className="w-56">
                       <DropdownMenuLabel>Default Templates</DropdownMenuLabel>
                       {DEFAULT_TEMPLATES.map((t) => (
-                        <DropdownMenuItem key={t.id} onClick={() => handleLoadTemplate(t)}>
+                        <DropdownMenuItem
+                          key={t.id}
+                          onClick={() => handleLoadTemplate(t)}
+                        >
                           <span className="mr-2">{t.icon}</span>
                           {t.name}
                         </DropdownMenuItem>
@@ -672,7 +728,10 @@ export function CreatePostModal({
                           <DropdownMenuSeparator />
                           <DropdownMenuLabel>Your Templates</DropdownMenuLabel>
                           {templates.map((t) => (
-                            <DropdownMenuItem key={t.id} onClick={() => handleLoadTemplate(t)}>
+                            <DropdownMenuItem
+                              key={t.id}
+                              onClick={() => handleLoadTemplate(t)}
+                            >
                               <span className="mr-2">{t.icon}</span>
                               {t.name}
                             </DropdownMenuItem>
@@ -718,7 +777,10 @@ export function CreatePostModal({
                       onChange={() => setValue("scheduleMode", "now")}
                       className="w-4 h-4"
                     />
-                    <label htmlFor="publishNow" className="text-sm cursor-pointer">
+                    <label
+                      htmlFor="publishNow"
+                      className="text-sm cursor-pointer"
+                    >
                       Publish Now
                     </label>
                   </div>
@@ -730,7 +792,10 @@ export function CreatePostModal({
                       onChange={() => setValue("scheduleMode", "scheduled")}
                       className="w-4 h-4"
                     />
-                    <label htmlFor="scheduleFor" className="text-sm cursor-pointer">
+                    <label
+                      htmlFor="scheduleFor"
+                      className="text-sm cursor-pointer"
+                    >
                       Schedule for later
                     </label>
                   </div>
@@ -746,11 +811,14 @@ export function CreatePostModal({
                     <div className="flex items-center gap-2 text-xs text-zinc-500">
                       <Globe className="w-3.5 h-3.5" />
                       <span>
-                        Time is based on location timezone: <strong>{locationTimezone}</strong>
+                        Time is based on location timezone:{" "}
+                        <strong>{locationTimezone}</strong>
                       </span>
                     </div>
                     {errors.scheduledAt && (
-                      <p className="text-xs text-red-400">{errors.scheduledAt.message}</p>
+                      <p className="text-xs text-red-400">
+                        {errors.scheduledAt.message}
+                      </p>
                     )}
                   </div>
                 )}
@@ -761,13 +829,15 @@ export function CreatePostModal({
             <div
               className={cn(
                 "md:col-span-5 bg-gradient-to-br from-zinc-950 via-zinc-900 to-zinc-950 p-4 overflow-y-auto flex flex-col items-center justify-center scrollbar-thin",
-                mobileTab === "edit" && "hidden md:flex"
+                mobileTab === "edit" && "hidden md:flex",
               )}
             >
               {/* Preview Header */}
               <div className="flex items-center gap-2 mb-3 self-start">
                 <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                <span className="text-xs font-medium text-zinc-400">Live Preview</span>
+                <span className="text-xs font-medium text-zinc-400">
+                  Live Preview
+                </span>
               </div>
 
               {/* Phone Mockup */}
@@ -778,14 +848,24 @@ export function CreatePostModal({
                   <div className="bg-black rounded-[2rem] overflow-hidden">
                     {/* Status Bar */}
                     <div className="bg-white px-6 py-2 flex items-center justify-between">
-                      <span className="text-[10px] font-medium text-gray-900">9:41</span>
+                      <span className="text-[10px] font-medium text-gray-900">
+                        9:41
+                      </span>
                       <div className="absolute left-1/2 -translate-x-1/2 w-20 h-5 bg-black rounded-full" />
                       <div className="flex items-center gap-1">
-                        <svg className="w-3 h-3 text-gray-900" fill="currentColor" viewBox="0 0 24 24">
-                          <path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9-4.03-9-9-9zm0 16c-3.86 0-7-3.14-7-7s3.14-7 7-7 7 3.14 7 7-3.14 7-7 7z"/>
+                        <svg
+                          className="w-3 h-3 text-gray-900"
+                          fill="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9-4.03-9-9-9zm0 16c-3.86 0-7-3.14-7-7s3.14-7 7-7 7 3.14 7 7-3.14 7-7 7z" />
                         </svg>
-                        <svg className="w-3 h-3 text-gray-900" fill="currentColor" viewBox="0 0 24 24">
-                          <path d="M2 17h20v2H2v-2zm1.15-4.05L4 11.47l.85 1.48 1.3-.75-.85-1.48H7v-1.5H5.3l.85-1.47L4.85 7 4 8.47 3.15 7l-1.3.75.85 1.47H1v1.5h1.7l-.85 1.48 1.3.75zm6.7-.75l1.3.75.85-1.48.85 1.48 1.3-.75-.85-1.47H15v-1.5h-1.7l.85-1.47-1.3-.75-.85 1.47-.85-1.47-1.3.75.85 1.47H9v1.5h1.7l-.85 1.47zm7 0l1.3.75.85-1.48.85 1.48 1.3-.75-.85-1.47H22v-1.5h-1.7l.85-1.47-1.3-.75-.85 1.47-.85-1.47-1.3.75.85 1.47H16v1.5h1.7l-.85 1.47z"/>
+                        <svg
+                          className="w-3 h-3 text-gray-900"
+                          fill="currentColor"
+                          viewBox="0 0 24 24"
+                        >
+                          <path d="M2 17h20v2H2v-2zm1.15-4.05L4 11.47l.85 1.48 1.3-.75-.85-1.48H7v-1.5H5.3l.85-1.47L4.85 7 4 8.47 3.15 7l-1.3.75.85 1.47H1v1.5h1.7l-.85 1.48 1.3.75zm6.7-.75l1.3.75.85-1.48.85 1.48 1.3-.75-.85-1.47H15v-1.5h-1.7l.85-1.47-1.3-.75-.85 1.47-.85-1.47-1.3.75.85 1.47H9v1.5h1.7l-.85 1.47zm7 0l1.3.75.85-1.48.85 1.48 1.3-.75-.85-1.47H22v-1.5h-1.7l.85-1.47-1.3-.75-.85 1.47-.85-1.47-1.3.75.85 1.47H16v1.5h1.7l-.85 1.47z" />
                         </svg>
                         <div className="w-5 h-2.5 bg-gray-900 rounded-sm" />
                       </div>
@@ -794,12 +874,26 @@ export function CreatePostModal({
                     {/* Google Business App Header */}
                     <div className="bg-white px-3 py-2 border-b border-gray-100 flex items-center gap-2">
                       <svg className="w-5 h-5" viewBox="0 0 24 24">
-                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                        <path
+                          fill="#4285F4"
+                          d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                        />
+                        <path
+                          fill="#34A853"
+                          d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                        />
+                        <path
+                          fill="#FBBC05"
+                          d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                        />
+                        <path
+                          fill="#EA4335"
+                          d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                        />
                       </svg>
-                      <span className="text-sm font-medium text-gray-900">Google Business</span>
+                      <span className="text-sm font-medium text-gray-900">
+                        Google Business
+                      </span>
                     </div>
 
                     {/* Post Content - Scrollable */}
@@ -811,10 +905,16 @@ export function CreatePostModal({
                             {locationName.charAt(0).toUpperCase()}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="text-sm font-semibold text-gray-900 truncate">{locationName}</p>
+                            <p className="text-sm font-semibold text-gray-900 truncate">
+                              {locationName}
+                            </p>
                             <p className="text-[10px] text-gray-500">
-                              {scheduleMode === "scheduled" && watchedValues.scheduledAt
-                                ? format(new Date(watchedValues.scheduledAt), "MMM d 'at' h:mm a")
+                              {scheduleMode === "scheduled" &&
+                              watchedValues.scheduledAt
+                                ? format(
+                                    new Date(watchedValues.scheduledAt),
+                                    "MMM d 'at' h:mm a",
+                                  )
                                 : "Just now"}
                             </p>
                           </div>
@@ -841,11 +941,23 @@ export function CreatePostModal({
                         <div className="aspect-[4/3] bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center border-y border-gray-100">
                           <div className="text-center">
                             <div className="w-10 h-10 mx-auto mb-1.5 rounded-full bg-gray-200/80 flex items-center justify-center">
-                              <svg className="w-5 h-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                              <svg
+                                className="w-5 h-5 text-gray-400"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={1.5}
+                                  d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                                />
                               </svg>
                             </div>
-                            <p className="text-[10px] text-gray-400">Add media</p>
+                            <p className="text-[10px] text-gray-400">
+                              Add media
+                            </p>
                           </div>
                         </div>
                       )}
@@ -854,13 +966,21 @@ export function CreatePostModal({
                       <div className="p-3">
                         {/* Post Type Badge */}
                         {topicType !== "STANDARD" && (
-                          <div className={cn(
-                            "inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium mb-2",
-                            topicType === "EVENT" && "bg-purple-100 text-purple-700",
-                            topicType === "OFFER" && "bg-green-100 text-green-700"
-                          )}>
-                            {topicType === "EVENT" && <Calendar className="w-2.5 h-2.5" />}
-                            {topicType === "OFFER" && <Tag className="w-2.5 h-2.5" />}
+                          <div
+                            className={cn(
+                              "inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium mb-2",
+                              topicType === "EVENT" &&
+                                "bg-purple-100 text-purple-700",
+                              topicType === "OFFER" &&
+                                "bg-green-100 text-green-700",
+                            )}
+                          >
+                            {topicType === "EVENT" && (
+                              <Calendar className="w-2.5 h-2.5" />
+                            )}
+                            {topicType === "OFFER" && (
+                              <Tag className="w-2.5 h-2.5" />
+                            )}
                             {topicType === "EVENT" ? "Event" : "Offer"}
                           </div>
                         )}
@@ -875,14 +995,20 @@ export function CreatePostModal({
                         {/* Post Content */}
                         <div
                           className="text-xs text-gray-700 leading-relaxed cursor-pointer group"
-                          onClick={() => summary && summary.length > 60 && setIsPreviewExpanded(!isPreviewExpanded)}
+                          onClick={() =>
+                            summary &&
+                            summary.length > 60 &&
+                            setIsPreviewExpanded(!isPreviewExpanded)
+                          }
                         >
                           {summary ? (
                             <>
-                              <p className={cn(
-                                "whitespace-pre-wrap transition-all",
-                                !isPreviewExpanded && "line-clamp-2"
-                              )}>
+                              <p
+                                className={cn(
+                                  "whitespace-pre-wrap transition-all",
+                                  !isPreviewExpanded && "line-clamp-2",
+                                )}
+                              >
                                 {summary}
                               </p>
                               {!isPreviewExpanded && summary.length > 60 && (
@@ -904,32 +1030,52 @@ export function CreatePostModal({
                         </div>
 
                         {/* Event Date */}
-                        {topicType === "EVENT" && watchedValues.eventSchedule?.startDate && (
-                          <div className="mt-2 p-1.5 bg-purple-50 rounded flex items-center gap-1.5 text-[10px] text-purple-700">
-                            <Calendar className="w-3 h-3" />
-                            <span>
-                              {format(new Date(watchedValues.eventSchedule.startDate), "EEE, MMM d")}
-                              {watchedValues.eventSchedule.startTime && ` at ${watchedValues.eventSchedule.startTime}`}
-                            </span>
-                          </div>
-                        )}
+                        {topicType === "EVENT" &&
+                          watchedValues.eventSchedule?.startDate && (
+                            <div className="mt-2 p-1.5 bg-purple-50 rounded flex items-center gap-1.5 text-[10px] text-purple-700">
+                              <Calendar className="w-3 h-3" />
+                              <span>
+                                {format(
+                                  new Date(
+                                    watchedValues.eventSchedule.startDate,
+                                  ),
+                                  "EEE, MMM d",
+                                )}
+                                {watchedValues.eventSchedule.startTime &&
+                                  ` at ${watchedValues.eventSchedule.startTime}`}
+                              </span>
+                            </div>
+                          )}
 
                         {/* Offer Badge */}
-                        {topicType === "OFFER" && watchedValues.offer?.couponCode && (
-                          <div className="mt-2 p-1.5 bg-green-50 rounded flex items-center justify-between">
-                            <span className="text-[10px] text-green-700 font-medium">Code</span>
-                            <code className="bg-green-100 px-1.5 py-0.5 rounded text-green-800 font-mono text-[10px]">
-                              {watchedValues.offer.couponCode}
-                            </code>
-                          </div>
-                        )}
+                        {topicType === "OFFER" &&
+                          watchedValues.offer?.couponCode && (
+                            <div className="mt-2 p-1.5 bg-green-50 rounded flex items-center justify-between">
+                              <span className="text-[10px] text-green-700 font-medium">
+                                Code
+                              </span>
+                              <code className="bg-green-100 px-1.5 py-0.5 rounded text-green-800 font-mono text-[10px]">
+                                {watchedValues.offer.couponCode}
+                              </code>
+                            </div>
+                          )}
 
                         {/* CTA Button */}
                         {ctaType && ctaType !== "NONE" && (
                           <button className="mt-3 w-full py-2 bg-blue-600 text-white text-xs font-medium rounded-lg flex items-center justify-center gap-1">
                             {getCTALabel(ctaType)}
-                            <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                            <svg
+                              className="w-3 h-3"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M9 5l7 7-7 7"
+                              />
                             </svg>
                           </button>
                         )}
@@ -959,20 +1105,27 @@ export function CreatePostModal({
 
           {/* Footer Actions */}
           <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-zinc-800 bg-zinc-900/50 shrink-0">
-            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setOpen(false)}
+            >
               Cancel
             </Button>
             <Button
               type="submit"
-              disabled={isSubmitting || !summary || mediaValidationErrors.length > 0 || isValidatingMedia}
+              disabled={
+                !summary ||
+                mediaValidationErrors.length > 0 ||
+                isValidatingMedia
+              }
+              isLoading={isSubmitting}
+              loadingText={
+                scheduleMode === "scheduled" ? "Scheduling..." : "Publishing..."
+              }
               className="min-w-[120px]"
             >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  {scheduleMode === "scheduled" ? "Scheduling..." : "Publishing..."}
-                </>
-              ) : scheduleMode === "scheduled" ? (
+              {scheduleMode === "scheduled" ? (
                 <>
                   <Clock className="w-4 h-4 mr-2" />
                   Schedule

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type React from "react";
 import { Inter } from "next/font/google";
+import NextTopLoader from "nextjs-toploader";
 import { Providers } from "./providers";
 import { cn } from "@/lib/utils";
 import "./globals.css";
@@ -91,11 +92,15 @@ export default function RootLayout({
   return (
     <html lang="en" className={inter.variable} suppressHydrationWarning>
       <body
-        className={cn(
-          "min-h-screen bg-background font-sans antialiased"
-        )}
+        className={cn("min-h-screen bg-background font-sans antialiased")}
         suppressHydrationWarning
       >
+        <NextTopLoader
+          color="#F97316"
+          height={3}
+          showSpinner={false}
+          shadow="0 0 10px #F97316, 0 0 5px #F97316"
+        />
         <Providers>{children}</Providers>
       </body>
     </html>

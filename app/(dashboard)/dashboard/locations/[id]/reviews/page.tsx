@@ -354,6 +354,7 @@ export default function LocationReviewsPage() {
     clearSelectedReviews,
     deselectReview,
     open: openAgent,
+    setPendingPrompt,
   } = useAgentStore();
 
   // Debounce search
@@ -520,8 +521,30 @@ export default function LocationReviewsPage() {
   };
 
   const handleAskAIAboutSelected = () => {
+    if (selectedReviews.length === 0) {
+      toast.error("Please select at least one review");
+      return;
+    }
+
+    // Build a prompt with selected review details
+    const reviewSummary = selectedReviews
+      .map(
+        (r) =>
+          `- ${r.reviewerName} (${r.starRating}★): "${r.comment?.slice(0, 100) || "No comment"}..."`,
+      )
+      .join("\n");
+
+    const prompt = `I've selected ${selectedReviews.length} reviews. Please analyze them and tell me:
+1. What are the common themes or issues?
+2. What's the overall sentiment?
+3. Any recommendations for improvement?
+
+Selected reviews:
+${reviewSummary}`;
+
+    // Set the pending prompt and open agent
+    setPendingPrompt(prompt);
     openAgent();
-    // The AI will see the selected reviews in context
   };
 
   const handleBatchGenerateReplies = async () => {
@@ -710,6 +733,13 @@ export default function LocationReviewsPage() {
                 setViewPlanDialogOpen(true);
               } else if (action.id === "get-reviews") {
                 setReviewLinkDialogOpen(true);
+              } else if (action.id === "maintain-replies") {
+                // Open AI chat with a tip about response time
+                openAgent();
+                toast.info("Ask me for tips on improving response time!");
+              } else if (action.id === "enable-auto-reply") {
+                // Open auto-reply settings
+                setSettingsOpen(true);
               }
             }}
           />
@@ -956,10 +986,6 @@ export default function LocationReviewsPage() {
             ratingDistribution={ratingDistribution}
             hurtingTopics={hurtingTopics}
             helpingTopics={helpingTopics}
-            autoReplyEnabled={autoReplySettings.enabled}
-            onAutoReplyToggle={handleAutoReplyToggle}
-            onSettingsClick={() => setSettingsOpen(true)}
-            isLoadingSettings={isLoadingSettings}
             isLoadingTopics={isLoadingTopics}
           />
         </div>

@@ -1,8 +1,7 @@
 "use client";
 
-import { TrendingUp, TrendingDown, Zap, Settings2 } from "lucide-react";
+import { TrendingUp, TrendingDown } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 
 export interface ReviewTopic {
   emoji: string;
@@ -21,10 +20,6 @@ interface ReviewInsightsSidebarProps {
   };
   hurtingTopics: ReviewTopic[];
   helpingTopics: ReviewTopic[];
-  autoReplyEnabled: boolean;
-  onAutoReplyToggle: () => void;
-  onSettingsClick?: () => void;
-  isLoadingSettings?: boolean;
   isLoadingTopics?: boolean;
 }
 
@@ -32,10 +27,6 @@ export function ReviewInsightsSidebar({
   ratingDistribution,
   hurtingTopics,
   helpingTopics,
-  autoReplyEnabled,
-  onAutoReplyToggle,
-  onSettingsClick,
-  isLoadingSettings,
   isLoadingTopics,
 }: ReviewInsightsSidebarProps) {
   const totalReviews = Object.values(ratingDistribution).reduce(
@@ -186,53 +177,6 @@ export function ReviewInsightsSidebar({
           </div>
         </div>
       ) : null}
-
-      {/* AI Auto-Reply */}
-      <div className="bg-zinc-900/30 border border-white/10 rounded-xl p-4">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-2">
-            <Zap
-              className={cn(
-                "w-4 h-4",
-                autoReplyEnabled ? "text-purple-400" : "text-zinc-500",
-              )}
-            />
-            <span className="text-white text-sm font-medium">
-              AI Auto-Reply
-            </span>
-          </div>
-          <button
-            onClick={onAutoReplyToggle}
-            disabled={isLoadingSettings}
-            className={cn(
-              "relative w-9 h-5 rounded-full transition-colors",
-              autoReplyEnabled ? "bg-emerald-500" : "bg-zinc-700",
-              isLoadingSettings && "opacity-50 cursor-not-allowed",
-            )}
-          >
-            <span
-              className={cn(
-                "absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform",
-                autoReplyEnabled ? "right-0.5" : "left-0.5",
-              )}
-            />
-          </button>
-        </div>
-        <p className="text-zinc-500 text-[10px]">
-          Auto-responds to new reviews using your brand voice
-        </p>
-        {autoReplyEnabled && onSettingsClick && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onSettingsClick}
-            className="w-full mt-2 text-xs text-zinc-400 hover:text-white"
-          >
-            <Settings2 className="w-3 h-3 mr-1" />
-            Configure Rules
-          </Button>
-        )}
-      </div>
     </div>
   );
 }

@@ -61,18 +61,18 @@ import { useServerAction } from "@/hooks/use-server-action";
 
 // Icon mapping for common attribute groups
 const groupIcons: Record<string, React.ReactNode> = {
-  "Accessibility": <Accessibility className="h-4 w-4" />,
-  "Amenities": <Sparkles className="h-4 w-4" />,
-  "Children": <Sparkles className="h-4 w-4" />,
-  "Crowd": <Utensils className="h-4 w-4" />,
+  Accessibility: <Accessibility className="h-4 w-4" />,
+  Amenities: <Sparkles className="h-4 w-4" />,
+  Children: <Sparkles className="h-4 w-4" />,
+  Crowd: <Utensils className="h-4 w-4" />,
   "Dining options": <Utensils className="h-4 w-4" />,
   "From the business": <Sparkles className="h-4 w-4" />,
-  "Highlights": <Flame className="h-4 w-4" />,
-  "Offerings": <Utensils className="h-4 w-4" />,
-  "Parking": <Car className="h-4 w-4" />,
-  "Payments": <CreditCard className="h-4 w-4" />,
+  Highlights: <Flame className="h-4 w-4" />,
+  Offerings: <Utensils className="h-4 w-4" />,
+  Parking: <Car className="h-4 w-4" />,
+  Payments: <CreditCard className="h-4 w-4" />,
   "Place page URLs": <Sparkles className="h-4 w-4" />,
-  "Planning": <Sparkles className="h-4 w-4" />,
+  Planning: <Sparkles className="h-4 w-4" />,
   "Popular for": <Flame className="h-4 w-4" />,
   "Service options": <Sparkles className="h-4 w-4" />,
   "Health & safety": <Sparkles className="h-4 w-4" />,
@@ -84,9 +84,7 @@ const attributesTips = {
     "Fill all relevant attributes",
     "Update seasonally (e.g., outdoor seating)",
   ],
-  risks: [
-    "Missing attributes = lower ranking",
-  ]
+  risks: ["Missing attributes = lower ranking"],
 };
 
 interface AttributesEditSheetProps {
@@ -102,22 +100,24 @@ function TipsBubble({ tips }: { tips: { best: string[]; risks: string[] } }) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button 
-          type="button" 
+        <button
+          type="button"
           className="p-1 rounded-full hover:bg-amber-500/10 transition-colors group"
         >
           <Lightbulb className="h-3.5 w-3.5 text-amber-500 group-hover:text-amber-400" />
         </button>
       </PopoverTrigger>
-      <PopoverContent 
-        side="left" 
+      <PopoverContent
+        side="left"
         align="start"
         sideOffset={10}
         className="w-64 p-3 bg-zinc-900 border-zinc-700 shadow-xl"
       >
         <div className="space-y-2">
           <div className="space-y-1">
-            <p className="text-[10px] font-semibold text-emerald-400 uppercase">Best Practices</p>
+            <p className="text-[10px] font-semibold text-emerald-400 uppercase">
+              Best Practices
+            </p>
             {tips.best.map((tip, i) => (
               <div key={i} className="flex items-start gap-1.5">
                 <CheckCircle2 className="h-3 w-3 text-emerald-400 mt-0.5 shrink-0" />
@@ -126,7 +126,9 @@ function TipsBubble({ tips }: { tips: { best: string[]; risks: string[] } }) {
             ))}
           </div>
           <div className="space-y-1">
-            <p className="text-[10px] font-semibold text-amber-400 uppercase">Avoid</p>
+            <p className="text-[10px] font-semibold text-amber-400 uppercase">
+              Avoid
+            </p>
             {tips.risks.map((tip, i) => (
               <div key={i} className="flex items-start gap-1.5">
                 <AlertTriangle className="h-3 w-3 text-amber-400 mt-0.5 shrink-0" />
@@ -149,7 +151,9 @@ export function AttributesEditSheet({
 }: AttributesEditSheetProps) {
   const [groups, setGroups] = useState<AttributeGroup[]>([]);
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
-  const [modifiedAttributes, setModifiedAttributes] = useState<Map<string, LocationAttribute>>(new Map());
+  const [modifiedAttributes, setModifiedAttributes] = useState<
+    Map<string, LocationAttribute>
+  >(new Map());
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<"all" | "set" | "missing">("all");
 
@@ -164,18 +168,23 @@ export function AttributesEditSheet({
   });
 
   // Update attributes
-  const {
-    execute: executeUpdate,
-    isPending: isUpdating,
-  } = useServerAction(updateLocationAttributes, {
-    successMessage: "Attributes updated!",
-  });
+  const { execute: executeUpdate, isPending: isUpdating } = useServerAction(
+    updateLocationAttributes,
+    {
+      successMessage: "Attributes updated!",
+    },
+  );
 
   // Load attributes
   const loadAttributes = useCallback(async () => {
     if (!categoryId) return;
-    
-    const result = await executeFetch({ locationId, categoryId, regionCode, languageCode: "en" });
+
+    const result = await executeFetch({
+      locationId,
+      categoryId,
+      regionCode,
+      languageCode: "en",
+    });
     if (result?.success && result.data?.groups) {
       setGroups(result.data.groups);
       // Expand first group by default
@@ -194,7 +203,7 @@ export function AttributesEditSheet({
 
   // Toggle group
   const toggleGroup = (groupName: string) => {
-    setExpandedGroups(prev => {
+    setExpandedGroups((prev) => {
       const next = new Set(prev);
       if (next.has(groupName)) {
         next.delete(groupName);
@@ -209,11 +218,11 @@ export function AttributesEditSheet({
   const handleAttributeChange = (
     attributeId: string,
     valueType: string,
-    value: boolean | string | string[]
+    value: boolean | string | string[],
   ) => {
-    setModifiedAttributes(prev => {
+    setModifiedAttributes((prev) => {
       const next = new Map(prev);
-      
+
       const attr: LocationAttribute = {
         // Use metadata ID format: attributes/{attributeId}
         name: `attributes/${attributeId}`,
@@ -239,7 +248,10 @@ export function AttributesEditSheet({
   };
 
   // Get current value
-  const getCurrentValue = (metadata: AttributeMetadata, existingValue: LocationAttribute | null) => {
+  const getCurrentValue = (
+    metadata: AttributeMetadata,
+    existingValue: LocationAttribute | null,
+  ) => {
     const modified = modifiedAttributes.get(metadata.attributeId);
     if (modified) {
       if (metadata.valueType === "BOOL") {
@@ -281,7 +293,7 @@ export function AttributesEditSheet({
 
     // Pass attributes as-is with native boolean values
     const attributes = Array.from(modifiedAttributes.values());
-    
+
     const result = await executeUpdate({ locationId, attributes });
 
     if (result?.success) {
@@ -294,12 +306,12 @@ export function AttributesEditSheet({
   // Stats
   const stats = useMemo(() => {
     const total = groups.reduce((sum, g) => sum + g.attributes.length, 0);
-    const set = groups.reduce((sum, g) =>
-      sum + g.attributes.filter(a => a.value !== null).length, 0
+    const set = groups.reduce(
+      (sum, g) => sum + g.attributes.filter((a) => a.value !== null).length,
+      0,
     );
     return { total, set, missing: total - set };
   }, [groups]);
-
 
   // Split groups: normalGroups (all except Place page URLs), urlGroup (Place page URLs only)
   const [normalGroups, _urlGroup] = useMemo(() => {
@@ -318,23 +330,27 @@ export function AttributesEditSheet({
   // Filtered normal groups
   const filteredGroups = useMemo(() => {
     return normalGroups
-      .map(group => ({
+      .map((group) => ({
         ...group,
-        attributes: group.attributes.filter(attr => {
+        attributes: group.attributes.filter((attr) => {
           // Search filter
-          const matchesSearch = 
-            attr.metadata.displayName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            attr.metadata.groupDisplayName.toLowerCase().includes(searchQuery.toLowerCase());
+          const matchesSearch =
+            attr.metadata.displayName
+              .toLowerCase()
+              .includes(searchQuery.toLowerCase()) ||
+            attr.metadata.groupDisplayName
+              .toLowerCase()
+              .includes(searchQuery.toLowerCase());
           // Tab filter
           const isSet = attr.value !== null;
-          const matchesTab = 
+          const matchesTab =
             activeTab === "all" ||
             (activeTab === "set" && isSet) ||
             (activeTab === "missing" && !isSet);
           return matchesSearch && matchesTab;
         }),
       }))
-      .filter(group => group.attributes.length > 0);
+      .filter((group) => group.attributes.length > 0);
   }, [normalGroups, searchQuery, activeTab]);
 
   return (
@@ -356,13 +372,18 @@ export function AttributesEditSheet({
           <div className="flex items-center justify-between text-xs mb-2">
             <span className="text-zinc-500">Completion</span>
             <span className="text-orange-500 font-medium">
-              {stats.total > 0 ? Math.round((stats.set / stats.total) * 100) : 0}%
+              {stats.total > 0
+                ? Math.round((stats.set / stats.total) * 100)
+                : 0}
+              %
             </span>
           </div>
           <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
-            <div 
+            <div
               className="h-full bg-gradient-to-r from-orange-500 to-amber-500 rounded-full transition-all duration-500"
-              style={{ width: `${stats.total > 0 ? (stats.set / stats.total) * 100 : 0}%` }}
+              style={{
+                width: `${stats.total > 0 ? (stats.set / stats.total) * 100 : 0}%`,
+              }}
             />
           </div>
         </div>
@@ -373,7 +394,7 @@ export function AttributesEditSheet({
             { key: "all", label: "All", count: stats.total },
             { key: "set", label: "Set", count: stats.set },
             { key: "missing", label: "Missing", count: stats.missing },
-          ].map(tab => (
+          ].map((tab) => (
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key as typeof activeTab)}
@@ -381,7 +402,7 @@ export function AttributesEditSheet({
                 "flex-1 py-2 px-3 text-xs font-medium rounded-md transition-colors",
                 activeTab === tab.key
                   ? "bg-zinc-700 text-white"
-                  : "text-zinc-500 hover:text-zinc-300"
+                  : "text-zinc-500 hover:text-zinc-300",
               )}
             >
               {tab.label} ({tab.count})
@@ -401,7 +422,6 @@ export function AttributesEditSheet({
           />
         </div>
 
-
         {/* Content */}
         <div className="space-y-3 max-h-[50vh] overflow-y-auto pr-1">
           {isFetching ? (
@@ -413,7 +433,11 @@ export function AttributesEditSheet({
             <div className="flex flex-col items-center justify-center py-12">
               <AlertCircle className="h-12 w-12 text-red-400 mb-4" />
               <p className="text-sm text-red-400 mb-4">{fetchError}</p>
-              <Button variant="outline" onClick={loadAttributes} className="border-zinc-700">
+              <Button
+                variant="outline"
+                onClick={loadAttributes}
+                className="border-zinc-700"
+              >
                 <RefreshCw className="h-4 w-4 mr-2" />
                 Retry
               </Button>
@@ -422,7 +446,9 @@ export function AttributesEditSheet({
             <div className="flex flex-col items-center justify-center py-12">
               <AlertCircle className="h-12 w-12 text-amber-400 mb-4" />
               <p className="text-sm text-zinc-400">No category set</p>
-              <p className="text-xs text-zinc-500 mt-2">Set a primary category first</p>
+              <p className="text-xs text-zinc-500 mt-2">
+                Set a primary category first
+              </p>
             </div>
           ) : filteredGroups.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12">
@@ -440,19 +466,29 @@ export function AttributesEditSheet({
                   <div className="flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-800/30 p-3 hover:border-zinc-700 transition-colors">
                     <div className="flex items-center gap-3">
                       <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-500/10 text-orange-500">
-                        {groupIcons[group.groupName] || <Sparkles className="h-4 w-4" />}
+                        {groupIcons[group.groupName] || (
+                          <Sparkles className="h-4 w-4" />
+                        )}
                       </div>
                       <div className="text-left">
-                        <h4 className="text-sm font-medium text-white">{group.groupName}</h4>
+                        <h4 className="text-sm font-medium text-white">
+                          {group.groupName}
+                        </h4>
                         <p className="text-[11px] text-zinc-500">
-                          {group.attributes.filter(a => a.value !== null).length} / {group.attributes.length} set
+                          {
+                            group.attributes.filter((a) => a.value !== null)
+                              .length
+                          }{" "}
+                          / {group.attributes.length} set
                         </p>
                       </div>
                     </div>
-                    <ChevronDown className={cn(
-                      "h-4 w-4 text-zinc-500 transition-transform",
-                      expandedGroups.has(group.groupName) && "rotate-180"
-                    )} />
+                    <ChevronDown
+                      className={cn(
+                        "h-4 w-4 text-zinc-500 transition-transform",
+                        expandedGroups.has(group.groupName) && "rotate-180",
+                      )}
+                    />
                   </div>
                 </CollapsibleTrigger>
 
@@ -464,9 +500,15 @@ export function AttributesEditSheet({
                         metadata={metadata}
                         value={getCurrentValue(metadata, value)}
                         isSet={value !== null}
-                        isModified={modifiedAttributes.has(metadata.attributeId)}
-                        onChange={(newValue) => 
-                          handleAttributeChange(metadata.attributeId, metadata.valueType, newValue)
+                        isModified={modifiedAttributes.has(
+                          metadata.attributeId,
+                        )}
+                        onChange={(newValue) =>
+                          handleAttributeChange(
+                            metadata.attributeId,
+                            metadata.valueType,
+                            newValue,
+                          )
                         }
                       />
                     ))}
@@ -489,18 +531,14 @@ export function AttributesEditSheet({
           </Button>
           <Button
             onClick={handleSave}
-            disabled={isUpdating}
+            isLoading={isUpdating}
+            loadingText="Saving..."
             className="flex-1 bg-orange-500 text-black hover:bg-orange-400"
           >
-            {isUpdating ? (
-              <Loader2 className="h-4 w-4 animate-spin mr-2" />
-            ) : (
-              <Save className="h-4 w-4 mr-2" />
-            )}
-            {modifiedAttributes.size > 0 
+            <Save className="h-4 w-4 mr-2" />
+            {modifiedAttributes.size > 0
               ? `Save ${modifiedAttributes.size} Change${modifiedAttributes.size > 1 ? "s" : ""}`
-              : "Done"
-            }
+              : "Done"}
           </Button>
         </SheetFooter>
       </SheetContent>
@@ -531,28 +569,34 @@ export function AttributesSummary({
 
   const loadStats = useCallback(async () => {
     if (!categoryId) return;
-    
+
     setIsLoading(true);
-    const result = await execute({ locationId, categoryId, regionCode, languageCode: "en" });
-    
+    const result = await execute({
+      locationId,
+      categoryId,
+      regionCode,
+      languageCode: "en",
+    });
+
     if (result?.success && result.data?.groups) {
       const allGroups = result.data.groups;
       const total = allGroups.reduce((sum, g) => sum + g.attributes.length, 0);
-      const set = allGroups.reduce((sum, g) =>
-        sum + g.attributes.filter(a => a.value !== null).length, 0
+      const set = allGroups.reduce(
+        (sum, g) => sum + g.attributes.filter((a) => a.value !== null).length,
+        0,
       );
       setStats({ total, set });
 
       // Get sample attributes
       const samples: string[] = [];
-      allGroups.forEach(group => {
-        group.attributes.forEach(attr => {
+      allGroups.forEach((group) => {
+        group.attributes.forEach((attr) => {
           if (attr.value !== null && samples.length < 3) {
             // Clean up display name
             const name = attr.metadata.displayName
-              .replace(/^Has /, '')
-              .replace(/^Offers /, '')
-              .replace(/^Is /, '');
+              .replace(/^Has /, "")
+              .replace(/^Offers /, "")
+              .replace(/^Is /, "");
             samples.push(name);
           }
         });
@@ -585,20 +629,24 @@ export function AttributesSummary({
       <div className="bg-[#0A0A0A] border border-white/10 rounded-xl p-5">
         <div className="flex items-center gap-3 text-zinc-500">
           <AlertCircle className="h-5 w-5" />
-          <p className="text-sm">Set a primary category to configure attributes</p>
+          <p className="text-sm">
+            Set a primary category to configure attributes
+          </p>
         </div>
       </div>
     );
   }
 
   return (
-    <div 
+    <div
       className="bg-[#0A0A0A] border border-white/10 rounded-xl p-5 hover:border-white/20 transition-colors cursor-pointer"
       onClick={onManageClick}
     >
       <div className="flex items-center gap-3 mb-4">
         <CheckCircle2 className="h-5 w-5 text-orange-500" />
-        <span className="text-white font-medium">{stats.set} attributes active</span>
+        <span className="text-white font-medium">
+          {stats.set} attributes active
+        </span>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -629,18 +677,26 @@ interface CompactAttributeItemProps {
   onChange: (value: boolean | string | string[]) => void;
 }
 
-function CompactAttributeItem({ metadata, value, isSet, isModified, onChange }: CompactAttributeItemProps) {
+function CompactAttributeItem({
+  metadata,
+  value,
+  isSet,
+  isModified,
+  onChange,
+}: CompactAttributeItemProps) {
   const [showOptions, setShowOptions] = useState(false);
 
   return (
-    <div className={cn(
-      "rounded-lg border p-2.5 transition-all",
-      isModified 
-        ? "border-orange-500/30 bg-orange-500/5" 
-        : isSet
-          ? "border-zinc-700/50 bg-zinc-800/30"
-          : "border-zinc-800/50 bg-zinc-900/30"
-    )}>
+    <div
+      className={cn(
+        "rounded-lg border p-2.5 transition-all",
+        isModified
+          ? "border-orange-500/30 bg-orange-500/5"
+          : isSet
+            ? "border-zinc-700/50 bg-zinc-800/30"
+            : "border-zinc-800/50 bg-zinc-900/30",
+      )}
+    >
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 flex-1 min-w-0">
           {isSet || isModified ? (
@@ -648,14 +704,19 @@ function CompactAttributeItem({ metadata, value, isSet, isModified, onChange }: 
           ) : (
             <div className="h-3.5 w-3.5 rounded-full border border-zinc-600 shrink-0" />
           )}
-          <span className={cn(
-            "text-sm truncate",
-            isSet || isModified ? "text-white" : "text-zinc-500"
-          )}>
+          <span
+            className={cn(
+              "text-sm truncate",
+              isSet || isModified ? "text-white" : "text-zinc-500",
+            )}
+          >
             {metadata.displayName}
           </span>
           {isModified && (
-            <Badge variant="outline" className="text-[10px] border-orange-500/30 text-orange-500 px-1.5 py-0">
+            <Badge
+              variant="outline"
+              className="text-[10px] border-orange-500/30 text-orange-500 px-1.5 py-0"
+            >
               •
             </Badge>
           )}
@@ -673,18 +734,24 @@ function CompactAttributeItem({ metadata, value, isSet, isModified, onChange }: 
 
           {metadata.valueType === "ENUM" && metadata.valueMetadata && (
             <Select
-              value={value as string || "__not_set__"}
+              value={(value as string) || "__not_set__"}
               onValueChange={(v) => onChange(v === "__not_set__" ? "" : v)}
             >
               <SelectTrigger className="w-[140px] h-8 bg-zinc-800/50 border-zinc-700 text-xs">
                 <SelectValue placeholder="Select..." />
               </SelectTrigger>
               <SelectContent className="bg-zinc-900 border-zinc-700">
-                <SelectItem value="__not_set__" className="text-xs">Not set</SelectItem>
+                <SelectItem value="__not_set__" className="text-xs">
+                  Not set
+                </SelectItem>
                 {metadata.valueMetadata
                   .filter((opt) => opt.value && String(opt.value) !== "")
                   .map((opt) => (
-                    <SelectItem key={String(opt.value)} value={String(opt.value)} className="text-xs">
+                    <SelectItem
+                      key={String(opt.value)}
+                      value={String(opt.value)}
+                      className="text-xs"
+                    >
                       {opt.displayName}
                     </SelectItem>
                   ))}
@@ -703,7 +770,10 @@ function CompactAttributeItem({ metadata, value, isSet, isModified, onChange }: 
                   {(value as string[]).length} selected
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-64 p-2 bg-zinc-900 border-zinc-700" align="end">
+              <PopoverContent
+                className="w-64 p-2 bg-zinc-900 border-zinc-700"
+                align="end"
+              >
                 <div className="space-y-1 max-h-48 overflow-y-auto">
                   {metadata.valueMetadata
                     .filter((opt) => opt.value && String(opt.value) !== "")
@@ -716,7 +786,7 @@ function CompactAttributeItem({ metadata, value, isSet, isModified, onChange }: 
                           onClick={() => {
                             const current = value as string[];
                             if (isSelected) {
-                              onChange(current.filter(v => v !== optValue));
+                              onChange(current.filter((v) => v !== optValue));
                             } else {
                               onChange([...current, optValue]);
                             }
@@ -725,7 +795,7 @@ function CompactAttributeItem({ metadata, value, isSet, isModified, onChange }: 
                             "w-full flex items-center gap-2 rounded-md px-2 py-1.5 text-xs text-left transition-colors",
                             isSelected
                               ? "bg-orange-500/20 text-orange-300"
-                              : "text-zinc-400 hover:bg-zinc-800"
+                              : "text-zinc-400 hover:bg-zinc-800",
                           )}
                         >
                           {isSelected ? (

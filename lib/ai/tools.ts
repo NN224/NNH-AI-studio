@@ -1209,10 +1209,13 @@ Returns reviews sorted by priority:
    * Shows the reply preview to user for approval before posting
    */
   reply_to_review: tool({
-    description: `Preview a reply before posting. This shows the reply to the user for approval.
+    description: `Preview a reply before posting or editing. This shows the reply to the user for approval.
 IMPORTANT: This does NOT post to Google. It only creates a preview.
 After user approves, use execute_reply to actually post.
-Flow: get_review_context → generate reply → reply_to_review (preview) → user approves → execute_reply (posts)`,
+Can be used for:
+1. NEW replies - for reviews without a reply yet
+2. EDIT existing replies - if user wants to change a reply that was already posted
+Flow: get_review_context → generate reply → reply_to_review (preview) → user approves → execute_reply (posts/updates)`,
     inputSchema: z.object({
       reviewId: z.string().uuid().describe("The review ID"),
       replyText: z.string().describe("The reply text to preview"),
@@ -1300,8 +1303,11 @@ This fetches the latest reviews from Google and updates the local database.`,
    * Actually posts a reply to Google Business Profile after user approval
    */
   execute_reply: tool({
-    description: `Post a reply to Google Business Profile. Use this AFTER the user approves the reply.
+    description: `Post or UPDATE a reply to Google Business Profile. Use this AFTER the user approves the reply.
 This tool actually sends the reply to Google and updates the database.
+Can be used to:
+1. Post a NEW reply to a review that has no reply yet
+2. EDIT/UPDATE an existing reply on a review that already has a reply
 Requires: reviewId and the exact replyText to post.`,
     inputSchema: z.object({
       reviewId: z.string().uuid().describe("The review ID to reply to"),

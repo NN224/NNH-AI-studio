@@ -22,19 +22,23 @@ import { BrandDNAEditor } from "@/components/locations/brand-dna-editor";
 import type { BusinessDNA } from "@/lib/db/schema";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import {
-  SectionHeader,
-  PageSkeleton,
-} from "@/components/locations/shared";
+import { SectionHeader, PageSkeleton } from "@/components/locations/shared";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
-import { patchAutoReplySettings, deleteLocationAction } from "@/app/actions/location-settings";
+import {
+  patchAutoReplySettings,
+  deleteLocationAction,
+} from "@/app/actions/location-settings";
 import { getBrandDnaAction } from "@/app/actions/brand-dna";
 import {
   getNotificationPreferencesAction,
   updateNotificationPreferencesAction,
 } from "@/app/actions/notification-preferences";
-import { getLocationAction, syncLocationAction, saveAutonomousSettingsAction } from "@/app/actions/locations";
+import {
+  getLocationAction,
+  syncLocationAction,
+  saveAutonomousSettingsAction,
+} from "@/app/actions/locations";
 import {
   Select,
   SelectContent,
@@ -139,7 +143,7 @@ function SettingsSection({
       <div
         className={cn(
           "flex items-center justify-between p-4",
-          collapsible && "cursor-pointer hover:bg-white/5"
+          collapsible && "cursor-pointer hover:bg-white/5",
         )}
         onClick={() => collapsible && setIsOpen(!isOpen)}
       >
@@ -154,9 +158,12 @@ function SettingsSection({
                 <span
                   className={cn(
                     "px-2 py-0.5 text-[10px] font-medium rounded-full",
-                    badgeVariant === "success" && "bg-emerald-500/10 text-emerald-400",
-                    badgeVariant === "warning" && "bg-amber-500/10 text-amber-400",
-                    badgeVariant === "default" && "bg-zinc-500/10 text-zinc-400"
+                    badgeVariant === "success" &&
+                      "bg-emerald-500/10 text-emerald-400",
+                    badgeVariant === "warning" &&
+                      "bg-amber-500/10 text-amber-400",
+                    badgeVariant === "default" &&
+                      "bg-zinc-500/10 text-zinc-400",
                   )}
                 >
                   {badge}
@@ -166,13 +173,12 @@ function SettingsSection({
             <p className="text-xs text-zinc-500">{description}</p>
           </div>
         </div>
-        {collapsible && (
-          isOpen ? (
+        {collapsible &&
+          (isOpen ? (
             <ChevronUp className="h-4 w-4 text-zinc-500" />
           ) : (
             <ChevronDown className="h-4 w-4 text-zinc-500" />
-          )
-        )}
+          ))}
       </div>
       {(!collapsible || isOpen) && (
         <div className="px-4 pb-4 space-y-4">{children}</div>
@@ -194,7 +200,14 @@ interface StarRuleProps {
   recommended?: string;
 }
 
-function StarRule({ stars, label, rule, onChange, disabled, recommended }: StarRuleProps) {
+function StarRule({
+  stars,
+  label,
+  rule,
+  onChange,
+  disabled,
+  recommended,
+}: StarRuleProps) {
   return (
     <div className="p-3 rounded-lg bg-zinc-800/50 border border-white/5">
       <div className="flex items-center justify-between mb-3">
@@ -205,7 +218,7 @@ function StarRule({ stars, label, rule, onChange, disabled, recommended }: StarR
                 key={i}
                 className={cn(
                   "h-3.5 w-3.5",
-                  i < stars ? "text-amber-400 fill-amber-400" : "text-zinc-600"
+                  i < stars ? "text-amber-400 fill-amber-400" : "text-zinc-600",
                 )}
               />
             ))}
@@ -224,7 +237,9 @@ function StarRule({ stars, label, rule, onChange, disabled, recommended }: StarR
           </label>
           <Select
             value={rule.action}
-            onValueChange={(v) => onChange({ ...rule, action: v as "auto" | "manual" })}
+            onValueChange={(v) =>
+              onChange({ ...rule, action: v as "auto" | "manual" })
+            }
             disabled={disabled}
           >
             <SelectTrigger className="h-8 text-xs bg-zinc-900 border-white/10">
@@ -245,7 +260,9 @@ function StarRule({ stars, label, rule, onChange, disabled, recommended }: StarR
               </label>
               <Select
                 value={rule.tone || "friendly"}
-                onValueChange={(v) => onChange({ ...rule, tone: v as AutoReplyRule["tone"] })}
+                onValueChange={(v) =>
+                  onChange({ ...rule, tone: v as AutoReplyRule["tone"] })
+                }
                 disabled={disabled}
               >
                 <SelectTrigger className="h-8 text-xs bg-zinc-900 border-white/10">
@@ -265,7 +282,9 @@ function StarRule({ stars, label, rule, onChange, disabled, recommended }: StarR
               </label>
               <Select
                 value={rule.delay || "immediate"}
-                onValueChange={(v) => onChange({ ...rule, delay: v as AutoReplyRule["delay"] })}
+                onValueChange={(v) =>
+                  onChange({ ...rule, delay: v as AutoReplyRule["delay"] })
+                }
                 disabled={disabled}
               >
                 <SelectTrigger className="h-8 text-xs bg-zinc-900 border-white/10">
@@ -286,17 +305,23 @@ function StarRule({ stars, label, rule, onChange, disabled, recommended }: StarR
               <input
                 type="checkbox"
                 checked={rule.notify ?? false}
-                onChange={(e) => onChange({ ...rule, notify: e.target.checked })}
+                onChange={(e) =>
+                  onChange({ ...rule, notify: e.target.checked })
+                }
                 disabled={disabled}
                 className="rounded border-white/20 bg-zinc-800 text-primary focus:ring-primary"
               />
-              <span className="text-xs text-zinc-400">Dashboard notification</span>
+              <span className="text-xs text-zinc-400">
+                Dashboard notification
+              </span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={rule.notifyEmail ?? false}
-                onChange={(e) => onChange({ ...rule, notifyEmail: e.target.checked })}
+                onChange={(e) =>
+                  onChange({ ...rule, notifyEmail: e.target.checked })
+                }
                 disabled={disabled}
                 className="rounded border-white/20 bg-zinc-800 text-primary focus:ring-primary"
               />
@@ -330,7 +355,9 @@ export default function SettingsPage() {
 
   // Auto-Reply state
   const [autoReplyEnabled, setAutoReplyEnabled] = useState(false);
-  const [autoReplyRules, setAutoReplyRules] = useState<LocationSettings["autoReply"]>({
+  const [autoReplyRules, setAutoReplyRules] = useState<
+    LocationSettings["autoReply"]
+  >({
     enabled: false,
     rules: {
       fiveStar: { action: "auto", tone: "friendly", delay: "immediate" },
@@ -350,18 +377,19 @@ export default function SettingsPage() {
   });
 
   // Notification preferences state
-  const [notificationPrefs, setNotificationPrefs] = useState<NotificationPreferences>({
-    inAppEnabled: true,
-    emailEnabled: true,
-    urgentEnabled: true,
-    importantEnabled: true,
-    opportunityEnabled: true,
-    infoEnabled: false,
-    quietHoursEnabled: false,
-    quietHoursStart: "22:00",
-    quietHoursEnd: "08:00",
-    dailyDigestEnabled: true,
-  });
+  const [notificationPrefs, setNotificationPrefs] =
+    useState<NotificationPreferences>({
+      inAppEnabled: true,
+      emailEnabled: true,
+      urgentEnabled: true,
+      importantEnabled: true,
+      opportunityEnabled: true,
+      infoEnabled: false,
+      quietHoursEnabled: false,
+      quietHoursStart: "22:00",
+      quietHoursEnd: "08:00",
+      dailyDigestEnabled: true,
+    });
 
   // Fetch location data using Server Action
   useEffect(() => {
@@ -415,7 +443,9 @@ export default function SettingsPage() {
 
         // Fetch notification preferences using Server Action
         try {
-          const notifResult = await getNotificationPreferencesAction({ locationId });
+          const notifResult = await getNotificationPreferencesAction({
+            locationId,
+          });
           if (notifResult.success && notifResult.data?.preferences) {
             const prefs = notifResult.data.preferences;
             setNotificationPrefs({
@@ -572,10 +602,7 @@ export default function SettingsPage() {
             <Loader2 className="h-6 w-6 animate-spin text-zinc-500" />
           </div>
         ) : (
-          <BrandDNAEditor
-            locationId={locationId}
-            initialDna={brandDNA}
-          />
+          <BrandDNAEditor locationId={locationId} initialDna={brandDNA} />
         )}
       </SettingsSection>
 
@@ -595,7 +622,9 @@ export default function SettingsPage() {
         <div className="flex items-center justify-between p-3 rounded-lg bg-zinc-800/30 border border-white/5">
           <div>
             <p className="text-sm text-white">Enable Auto-Reply</p>
-            <p className="text-xs text-zinc-500">AI will respond to reviews based on rules below</p>
+            <p className="text-xs text-zinc-500">
+              AI will respond to reviews based on rules below
+            </p>
           </div>
           <Switch
             checked={autoReplyEnabled}
@@ -604,37 +633,65 @@ export default function SettingsPage() {
         </div>
 
         {/* Rules */}
-        <div className={cn("space-y-3", !autoReplyEnabled && "opacity-50 pointer-events-none")}>
+        <div
+          className={cn(
+            "space-y-3",
+            !autoReplyEnabled && "opacity-50 pointer-events-none",
+          )}
+        >
           <StarRule
             stars={5}
             label="5 Stars"
-            rule={autoReplyRules?.rules?.fiveStar || { action: "auto", tone: "friendly", delay: "immediate" }}
-            onChange={(rule) => setAutoReplyRules({
-              ...autoReplyRules,
-              rules: { ...autoReplyRules?.rules, fiveStar: rule },
-            })}
+            rule={
+              autoReplyRules?.rules?.fiveStar || {
+                action: "auto",
+                tone: "friendly",
+                delay: "immediate",
+              }
+            }
+            onChange={(rule) =>
+              setAutoReplyRules({
+                ...autoReplyRules,
+                rules: { ...autoReplyRules?.rules, fiveStar: rule },
+              })
+            }
             disabled={!autoReplyEnabled}
           />
 
           <StarRule
             stars={4}
             label="4 Stars"
-            rule={autoReplyRules?.rules?.fourStar || { action: "auto", tone: "professional", delay: "1h" }}
-            onChange={(rule) => setAutoReplyRules({
-              ...autoReplyRules,
-              rules: { ...autoReplyRules?.rules, fourStar: rule },
-            })}
+            rule={
+              autoReplyRules?.rules?.fourStar || {
+                action: "auto",
+                tone: "professional",
+                delay: "1h",
+              }
+            }
+            onChange={(rule) =>
+              setAutoReplyRules({
+                ...autoReplyRules,
+                rules: { ...autoReplyRules?.rules, fourStar: rule },
+              })
+            }
             disabled={!autoReplyEnabled}
           />
 
           <StarRule
             stars={3}
             label="3 Stars"
-            rule={autoReplyRules?.rules?.threeStar || { action: "manual", notify: true }}
-            onChange={(rule) => setAutoReplyRules({
-              ...autoReplyRules,
-              rules: { ...autoReplyRules?.rules, threeStar: rule },
-            })}
+            rule={
+              autoReplyRules?.rules?.threeStar || {
+                action: "manual",
+                notify: true,
+              }
+            }
+            onChange={(rule) =>
+              setAutoReplyRules({
+                ...autoReplyRules,
+                rules: { ...autoReplyRules?.rules, threeStar: rule },
+              })
+            }
             disabled={!autoReplyEnabled}
             recommended="Recommended: Manual review"
           />
@@ -642,11 +699,19 @@ export default function SettingsPage() {
           <StarRule
             stars={1}
             label="1-2 Stars (Negative)"
-            rule={autoReplyRules?.rules?.negative || { action: "manual", notify: true, notifyEmail: true }}
-            onChange={(rule) => setAutoReplyRules({
-              ...autoReplyRules,
-              rules: { ...autoReplyRules?.rules, negative: rule },
-            })}
+            rule={
+              autoReplyRules?.rules?.negative || {
+                action: "manual",
+                notify: true,
+                notifyEmail: true,
+              }
+            }
+            onChange={(rule) =>
+              setAutoReplyRules({
+                ...autoReplyRules,
+                rules: { ...autoReplyRules?.rules, negative: rule },
+              })
+            }
             disabled={!autoReplyEnabled}
             recommended="⚠️ Recommended: Manual review"
           />
@@ -656,11 +721,11 @@ export default function SettingsPage() {
         <div className="flex justify-end pt-2">
           <Button
             onClick={handleSaveAutoReply}
-            disabled={isSaving}
+            isLoading={isSaving}
+            loadingText="Saving..."
             size="sm"
             className="bg-primary hover:bg-primary/90"
           >
-            {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
             Save Auto-Reply Settings
           </Button>
         </div>
@@ -682,7 +747,9 @@ export default function SettingsPage() {
         <div className="flex items-center justify-between p-3 rounded-lg bg-zinc-800/30 border border-white/5">
           <div>
             <p className="text-sm text-white">Enable AI Agent</p>
-            <p className="text-xs text-zinc-500">Monitors, analyzes, predicts, and suggests actions</p>
+            <p className="text-xs text-zinc-500">
+              Monitors, analyzes, predicts, and suggests actions
+            </p>
           </div>
           <Switch
             checked={autonomousEnabled}
@@ -691,7 +758,12 @@ export default function SettingsPage() {
         </div>
 
         {/* Settings */}
-        <div className={cn("space-y-3", !autonomousEnabled && "opacity-50 pointer-events-none")}>
+        <div
+          className={cn(
+            "space-y-3",
+            !autonomousEnabled && "opacity-50 pointer-events-none",
+          )}
+        >
           <div className="p-3 rounded-lg bg-zinc-800/50 border border-white/5 space-y-3">
             <label className="flex items-center justify-between cursor-pointer">
               <div>
@@ -700,7 +772,12 @@ export default function SettingsPage() {
               </div>
               <Switch
                 checked={autonomousSettings.monitorRatings}
-                onCheckedChange={(v) => setAutonomousSettings({ ...autonomousSettings, monitorRatings: v })}
+                onCheckedChange={(v) =>
+                  setAutonomousSettings({
+                    ...autonomousSettings,
+                    monitorRatings: v,
+                  })
+                }
                 disabled={!autonomousEnabled}
               />
             </label>
@@ -708,11 +785,18 @@ export default function SettingsPage() {
             <label className="flex items-center justify-between cursor-pointer">
               <div>
                 <p className="text-sm text-white">Create Tickets</p>
-                <p className="text-xs text-zinc-500">Auto-create tickets for recurring issues</p>
+                <p className="text-xs text-zinc-500">
+                  Auto-create tickets for recurring issues
+                </p>
               </div>
               <Switch
                 checked={autonomousSettings.createTickets}
-                onCheckedChange={(v) => setAutonomousSettings({ ...autonomousSettings, createTickets: v })}
+                onCheckedChange={(v) =>
+                  setAutonomousSettings({
+                    ...autonomousSettings,
+                    createTickets: v,
+                  })
+                }
                 disabled={!autonomousEnabled}
               />
             </label>
@@ -720,20 +804,34 @@ export default function SettingsPage() {
             <label className="flex items-center justify-between cursor-pointer">
               <div>
                 <p className="text-sm text-white">Anomaly Alerts</p>
-                <p className="text-xs text-zinc-500">Notify when unusual patterns detected</p>
+                <p className="text-xs text-zinc-500">
+                  Notify when unusual patterns detected
+                </p>
               </div>
               <Switch
                 checked={autonomousSettings.notifyOnAnomaly}
-                onCheckedChange={(v) => setAutonomousSettings({ ...autonomousSettings, notifyOnAnomaly: v })}
+                onCheckedChange={(v) =>
+                  setAutonomousSettings({
+                    ...autonomousSettings,
+                    notifyOnAnomaly: v,
+                  })
+                }
                 disabled={!autonomousEnabled}
               />
             </label>
 
             <div>
-              <label className="text-xs text-zinc-500 mb-1 block">Daily Action Limit</label>
+              <label className="text-xs text-zinc-500 mb-1 block">
+                Daily Action Limit
+              </label>
               <Select
                 value={String(autonomousSettings.maxActionsPerDay)}
-                onValueChange={(v) => setAutonomousSettings({ ...autonomousSettings, maxActionsPerDay: Number(v) })}
+                onValueChange={(v) =>
+                  setAutonomousSettings({
+                    ...autonomousSettings,
+                    maxActionsPerDay: Number(v),
+                  })
+                }
                 disabled={!autonomousEnabled}
               >
                 <SelectTrigger className="h-8 text-xs bg-zinc-900 border-white/10">
@@ -754,11 +852,11 @@ export default function SettingsPage() {
         <div className="flex justify-end pt-2">
           <Button
             onClick={handleSaveAutonomous}
-            disabled={isSaving}
+            isLoading={isSaving}
+            loadingText="Saving..."
             size="sm"
             className="bg-primary hover:bg-primary/90"
           >
-            {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
             Save Agent Settings
           </Button>
         </div>
@@ -776,16 +874,22 @@ export default function SettingsPage() {
       >
         {/* Channels */}
         <div className="p-3 rounded-lg bg-zinc-800/50 border border-white/5 space-y-3">
-          <p className="text-xs text-zinc-500 uppercase tracking-wider">Channels</p>
+          <p className="text-xs text-zinc-500 uppercase tracking-wider">
+            Channels
+          </p>
 
           <label className="flex items-center justify-between cursor-pointer">
             <div className="flex items-center gap-2">
               <Bell className="h-4 w-4 text-zinc-400" />
-              <span className="text-sm text-white">Dashboard Notifications</span>
+              <span className="text-sm text-white">
+                Dashboard Notifications
+              </span>
             </div>
             <Switch
               checked={notificationPrefs.inAppEnabled}
-              onCheckedChange={(v) => setNotificationPrefs({ ...notificationPrefs, inAppEnabled: v })}
+              onCheckedChange={(v) =>
+                setNotificationPrefs({ ...notificationPrefs, inAppEnabled: v })
+              }
             />
           </label>
 
@@ -796,24 +900,32 @@ export default function SettingsPage() {
             </div>
             <Switch
               checked={notificationPrefs.emailEnabled}
-              onCheckedChange={(v) => setNotificationPrefs({ ...notificationPrefs, emailEnabled: v })}
+              onCheckedChange={(v) =>
+                setNotificationPrefs({ ...notificationPrefs, emailEnabled: v })
+              }
             />
           </label>
         </div>
 
         {/* Priorities */}
         <div className="p-3 rounded-lg bg-zinc-800/50 border border-white/5 space-y-3">
-          <p className="text-xs text-zinc-500 uppercase tracking-wider">Priorities</p>
+          <p className="text-xs text-zinc-500 uppercase tracking-wider">
+            Priorities
+          </p>
 
           <label className="flex items-center justify-between cursor-pointer">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-red-500" />
               <span className="text-sm text-white">Urgent</span>
-              <span className="text-xs text-zinc-500">(negative review, sharp drop)</span>
+              <span className="text-xs text-zinc-500">
+                (negative review, sharp drop)
+              </span>
             </div>
             <Switch
               checked={notificationPrefs.urgentEnabled}
-              onCheckedChange={(v) => setNotificationPrefs({ ...notificationPrefs, urgentEnabled: v })}
+              onCheckedChange={(v) =>
+                setNotificationPrefs({ ...notificationPrefs, urgentEnabled: v })
+              }
             />
           </label>
 
@@ -825,7 +937,12 @@ export default function SettingsPage() {
             </div>
             <Switch
               checked={notificationPrefs.importantEnabled}
-              onCheckedChange={(v) => setNotificationPrefs({ ...notificationPrefs, importantEnabled: v })}
+              onCheckedChange={(v) =>
+                setNotificationPrefs({
+                  ...notificationPrefs,
+                  importantEnabled: v,
+                })
+              }
             />
           </label>
 
@@ -833,11 +950,18 @@ export default function SettingsPage() {
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-500" />
               <span className="text-sm text-white">Opportunities</span>
-              <span className="text-xs text-zinc-500">(positive review, competitive edge)</span>
+              <span className="text-xs text-zinc-500">
+                (positive review, competitive edge)
+              </span>
             </div>
             <Switch
               checked={notificationPrefs.opportunityEnabled}
-              onCheckedChange={(v) => setNotificationPrefs({ ...notificationPrefs, opportunityEnabled: v })}
+              onCheckedChange={(v) =>
+                setNotificationPrefs({
+                  ...notificationPrefs,
+                  opportunityEnabled: v,
+                })
+              }
             />
           </label>
 
@@ -848,7 +972,9 @@ export default function SettingsPage() {
             </div>
             <Switch
               checked={notificationPrefs.infoEnabled}
-              onCheckedChange={(v) => setNotificationPrefs({ ...notificationPrefs, infoEnabled: v })}
+              onCheckedChange={(v) =>
+                setNotificationPrefs({ ...notificationPrefs, infoEnabled: v })
+              }
             />
           </label>
         </div>
@@ -860,12 +986,19 @@ export default function SettingsPage() {
               <Clock className="h-4 w-4 text-zinc-400" />
               <div>
                 <p className="text-sm text-white">Quiet Hours</p>
-                <p className="text-xs text-zinc-500">Pause emails during specific times</p>
+                <p className="text-xs text-zinc-500">
+                  Pause emails during specific times
+                </p>
               </div>
             </div>
             <Switch
               checked={notificationPrefs.quietHoursEnabled}
-              onCheckedChange={(v) => setNotificationPrefs({ ...notificationPrefs, quietHoursEnabled: v })}
+              onCheckedChange={(v) =>
+                setNotificationPrefs({
+                  ...notificationPrefs,
+                  quietHoursEnabled: v,
+                })
+              }
             />
           </label>
 
@@ -875,14 +1008,24 @@ export default function SettingsPage() {
               <input
                 type="time"
                 value={notificationPrefs.quietHoursStart}
-                onChange={(e) => setNotificationPrefs({ ...notificationPrefs, quietHoursStart: e.target.value })}
+                onChange={(e) =>
+                  setNotificationPrefs({
+                    ...notificationPrefs,
+                    quietHoursStart: e.target.value,
+                  })
+                }
                 className="bg-zinc-900 border border-white/10 rounded px-2 py-1 text-xs text-white"
               />
               <span className="text-xs text-zinc-500">to</span>
               <input
                 type="time"
                 value={notificationPrefs.quietHoursEnd}
-                onChange={(e) => setNotificationPrefs({ ...notificationPrefs, quietHoursEnd: e.target.value })}
+                onChange={(e) =>
+                  setNotificationPrefs({
+                    ...notificationPrefs,
+                    quietHoursEnd: e.target.value,
+                  })
+                }
                 className="bg-zinc-900 border border-white/10 rounded px-2 py-1 text-xs text-white"
               />
             </div>
@@ -896,12 +1039,19 @@ export default function SettingsPage() {
               <Mail className="h-4 w-4 text-zinc-400" />
               <div>
                 <p className="text-sm text-white">Daily Digest</p>
-                <p className="text-xs text-zinc-500">Summary email every morning at 9 AM</p>
+                <p className="text-xs text-zinc-500">
+                  Summary email every morning at 9 AM
+                </p>
               </div>
             </div>
             <Switch
               checked={notificationPrefs.dailyDigestEnabled}
-              onCheckedChange={(v) => setNotificationPrefs({ ...notificationPrefs, dailyDigestEnabled: v })}
+              onCheckedChange={(v) =>
+                setNotificationPrefs({
+                  ...notificationPrefs,
+                  dailyDigestEnabled: v,
+                })
+              }
             />
           </label>
         </div>
@@ -910,11 +1060,11 @@ export default function SettingsPage() {
         <div className="flex justify-end pt-2">
           <Button
             onClick={handleSaveNotifications}
-            disabled={isSaving}
+            isLoading={isSaving}
+            loadingText="Saving..."
             size="sm"
             className="bg-primary hover:bg-primary/90"
           >
-            {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
             Save Notification Settings
           </Button>
         </div>
@@ -928,13 +1078,16 @@ export default function SettingsPage() {
         title="Sync"
         description={
           location.lastSyncAt
-            ? `Last sync: ${new Date(location.lastSyncAt).toLocaleDateString("en-US", {
-                month: "short",
-                day: "numeric",
-                year: "numeric",
-                hour: "2-digit",
-                minute: "2-digit",
-              })}`
+            ? `Last sync: ${new Date(location.lastSyncAt).toLocaleDateString(
+                "en-US",
+                {
+                  month: "short",
+                  day: "numeric",
+                  year: "numeric",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                },
+              )}`
             : "Not synced yet"
         }
         collapsible
@@ -942,21 +1095,13 @@ export default function SettingsPage() {
       >
         <Button
           onClick={handleSync}
-          disabled={isSyncing}
+          isLoading={isSyncing}
+          loadingText="Syncing..."
           variant="outline"
           className="w-full border-primary/30 text-primary hover:bg-primary/10"
         >
-          {isSyncing ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin mr-2" />
-              Syncing...
-            </>
-          ) : (
-            <>
-              <RefreshCw className="h-4 w-4 mr-2" />
-              Sync Now
-            </>
-          )}
+          <RefreshCw className="h-4 w-4 mr-2" />
+          Sync Now
         </Button>
       </SettingsSection>
 
@@ -970,7 +1115,9 @@ export default function SettingsPage() {
           </div>
           <div>
             <h3 className="text-sm font-medium text-red-400">Danger Zone</h3>
-            <p className="text-xs text-zinc-500">Remove this location from NNH AI Studio</p>
+            <p className="text-xs text-zinc-500">
+              Remove this location from NNH AI Studio
+            </p>
           </div>
         </div>
 
@@ -990,8 +1137,10 @@ export default function SettingsPage() {
                 Remove Location
               </AlertDialogTitle>
               <AlertDialogDescription className="text-zinc-400">
-                Are you sure you want to remove <strong className="text-white">{location.locationName}</strong>?
-                <br /><br />
+                Are you sure you want to remove{" "}
+                <strong className="text-white">{location.locationName}</strong>?
+                <br />
+                <br />
                 This will delete:
                 <ul className="list-disc list-inside mt-2 space-y-1">
                   <li>All AI settings and Brand DNA</li>

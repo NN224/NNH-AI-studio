@@ -5,7 +5,21 @@ import { useChat, type UIMessage } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { useEffect, useRef, useState, useMemo } from "react";
 import { useAgentStore } from "@/lib/store/agent-store";
-import { Send, Loader2, Bot, User, Check, Edit2, Copy, RefreshCw, ThumbsUp, ThumbsDown } from "lucide-react";
+import {
+  Send,
+  Loader2,
+  Bot,
+  User,
+  Check,
+  Edit2,
+  Copy,
+  RefreshCw,
+  ThumbsUp,
+  ThumbsDown,
+  Sparkles,
+  Crown,
+} from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -38,13 +52,18 @@ interface AgentInterfaceProps {
  */
 function getMessageText(message: UIMessage): string {
   // First try parts array
-  if (message.parts && Array.isArray(message.parts) && message.parts.length > 0) {
+  if (
+    message.parts &&
+    Array.isArray(message.parts) &&
+    message.parts.length > 0
+  ) {
     const textParts = message.parts
       .filter((part) => {
         // Check for text type parts
         if (part.type === "text") return true;
         // Skip tool invocations
-        if (part.type === "tool-invocation" || part.type === "step-start") return false;
+        if (part.type === "tool-invocation" || part.type === "step-start")
+          return false;
         return false;
       })
       .map((part) => {
@@ -106,36 +125,78 @@ export function AgentInterface({
     };
   } | null>(null);
 
-  // Get page context from Zustand store (set by ContextProvider)
+  // Get page context and pending prompt from Zustand store
   const pageContext = useAgentStore((state) => state.context);
+  const pendingPrompt = useAgentStore((state) => state.pendingPrompt);
+  const setPendingPrompt = useAgentStore((state) => state.setPendingPrompt);
 
   // Memoize transport to recreate when context changes
-  const transport = useMemo(() => new DefaultChatTransport({
-    api: "/api/chat",
-    body: {
-      locationId,
-      chatId,
-      activeTab,
-      // Send page context so AI knows what user is looking at
-      pageContext: pageContext.pageType !== "general" ? pageContext : undefined,
-    },
-  }), [locationId, chatId, activeTab, pageContext]);
+  const transport = useMemo(
+    () =>
+      new DefaultChatTransport({
+        api: "/api/chat",
+        body: {
+          locationId,
+          chatId,
+          activeTab,
+          // Send page context so AI knows what user is looking at
+          pageContext:
+            pageContext.pageType !== "general" ? pageContext : undefined,
+        },
+      }),
+    [locationId, chatId, activeTab, pageContext],
+  );
 
   const [initialMessagesLoaded, setInitialMessagesLoaded] = useState(false);
+
+  const [upgradeRequired, setUpgradeRequired] = useState(false);
 
   const {
     messages,
     sendMessage,
     setMessages,
     status,
+    error: chatError,
   } = useChat({
     transport,
-    onError: () => {
-      toast.error("Failed to send message. Please try again.");
+    onError: (error) => {
+      // Check if it's an upgrade required error
+      const errorString = String(error);
+      if (
+        errorString.includes("AI_NOT_AVAILABLE") ||
+        errorString.includes("Upgrade to Starter") ||
+        errorString.includes("403") ||
+        errorString.includes("Forbidden")
+      ) {
+        setUpgradeRequired(true);
+        toast.error("Upgrade to Starter plan to use AI features", {
+          action: {
+            label: "Upgrade",
+            onClick: () => (window.location.href = "/pricing"),
+          },
+        });
+      } else {
+        toast.error("Failed to send message. Please try again.");
+      }
     },
     // NOTE: Interaction tracking is now handled in /api/chat/route.ts
     // to capture actual response times and tool calls
   });
+
+  // Also check chatError state for upgrade required
+  useEffect(() => {
+    if (chatError) {
+      const errorString = String(chatError);
+      if (
+        errorString.includes("AI_NOT_AVAILABLE") ||
+        errorString.includes("Upgrade to Starter") ||
+        errorString.includes("403") ||
+        errorString.includes("Forbidden")
+      ) {
+        setUpgradeRequired(true);
+      }
+    }
+  }, [chatError]);
 
   // Load existing chat messages when chatId is provided
   useEffect(() => {
@@ -154,17 +215,19 @@ export function AgentInterface({
         const data = await response.json();
         if (data.messages && data.messages.length > 0) {
           // Convert DB messages to UIMessage format
-          const uiMessages: UIMessage[] = data.messages.map((msg: {
-            id: string;
-            role: string;
-            content: string;
-            createdAt: string;
-          }) => ({
-            id: msg.id,
-            role: msg.role as "user" | "assistant",
-            parts: [{ type: "text" as const, text: msg.content }],
-            createdAt: new Date(msg.createdAt),
-          }));
+          const uiMessages: UIMessage[] = data.messages.map(
+            (msg: {
+              id: string;
+              role: string;
+              content: string;
+              createdAt: string;
+            }) => ({
+              id: msg.id,
+              role: msg.role as "user" | "assistant",
+              parts: [{ type: "text" as const, text: msg.content }],
+              createdAt: new Date(msg.createdAt),
+            }),
+          );
           setMessages(uiMessages);
         }
       } catch {
@@ -177,6 +240,34 @@ export function AgentInterface({
     loadChatMessages();
   }, [chatId, setMessages]);
 
+  // Check for pending prompt and send it automatically
+  useEffect(() => {
+    // Only send if: we have a prompt, messages are loaded, and not currently loading
+    const canSend =
+      pendingPrompt &&
+      initialMessagesLoaded &&
+      status !== "streaming" &&
+      status !== "submitted";
+
+    if (canSend) {
+      const promptToSend = pendingPrompt;
+      // Clear the pending prompt first to prevent re-triggering
+      setPendingPrompt(null);
+      // Small delay to ensure UI is ready
+      setTimeout(() => {
+        sendMessage({
+          role: "user",
+          parts: [{ type: "text", text: promptToSend }],
+        });
+      }, 150);
+    }
+  }, [
+    pendingPrompt,
+    initialMessagesLoaded,
+    status,
+    setPendingPrompt,
+    sendMessage,
+  ]);
 
   const isLoading = status === "streaming" || status === "submitted";
 
@@ -217,11 +308,11 @@ export function AgentInterface({
 
   // Check for approval requests in messages
   useEffect(() => {
-    messages.forEach(msg => {
-      if (msg.role === 'assistant') {
+    messages.forEach((msg) => {
+      if (msg.role === "assistant") {
         const parts = msg.parts || [];
-        parts.forEach(part => {
-          if (part.type === 'tool-result' && 'output' in part && part.output) {
+        parts.forEach((part) => {
+          if (part.type === "tool-result" && "output" in part && part.output) {
             const result = part.output as {
               requiresApproval?: boolean;
               action?: string;
@@ -233,7 +324,7 @@ export function AgentInterface({
               setPendingApproval({
                 action: result.action as "reply_to_review" | "create_post",
                 preview: result.preview,
-                data: result.data || {}
+                data: result.data || {},
               });
             }
           }
@@ -254,22 +345,23 @@ export function AgentInterface({
       if (action === "reply_to_review") {
         await executeReplyToReview({
           reviewId: data.reviewId as string,
-          replyText: editedContent || data.replyText as string
+          replyText: editedContent || (data.replyText as string),
         });
         toast.success("Reply posted successfully!");
         conversionAction = "reply_posted";
       } else if (action === "create_post") {
         await executeCreatePost({
           locationId: data.locationId as string,
-          content: editedContent || data.content as string,
-          callToAction: data.callToAction as string | undefined
+          content: editedContent || (data.content as string),
+          callToAction: data.callToAction as string | undefined,
         });
         toast.success("Post published successfully!");
         conversionAction = "post_created";
       }
 
       // Track the approval interaction
-      const { trackInteractionAction } = await import("@/app/actions/analytics");
+      const { trackInteractionAction } =
+        await import("@/app/actions/analytics");
       await trackInteractionAction({
         chatId: chatId || "",
         locationId: locationId || "",
@@ -281,12 +373,12 @@ export function AgentInterface({
         satisfactionScore: 5, // Assume satisfied when approved
         engagementLevel: "high",
       });
-
     } catch {
       toast.error("Failed to execute action. Please try again.");
 
       // Track the rejection
-      const { trackInteractionAction } = await import("@/app/actions/analytics");
+      const { trackInteractionAction } =
+        await import("@/app/actions/analytics");
       await trackInteractionAction({
         chatId: chatId || "",
         locationId: locationId || "",
@@ -338,9 +430,9 @@ export function AgentInterface({
       <div
         className={cn(
           "flex-1 overflow-y-auto scrollbar-thin",
-          messages.length > 0 || isLoading || !initialMessagesLoaded 
+          messages.length > 0 || isLoading || !initialMessagesLoaded
             ? "p-3 space-y-3"
-            : "" // No extra classes for empty state
+            : "", // No extra classes for empty state
         )}
         ref={scrollRef}
       >
@@ -348,7 +440,9 @@ export function AgentInterface({
         {!initialMessagesLoaded && chatId && (
           <div className="flex items-center justify-center py-8">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-            <span className="ml-2 text-sm text-muted-foreground">Loading chat...</span>
+            <span className="ml-2 text-sm text-muted-foreground">
+              Loading chat...
+            </span>
           </div>
         )}
 
@@ -375,9 +469,10 @@ export function AgentInterface({
           const messageText = getMessageText(message);
 
           // Collect tool invocations for ThoughtProcess
-          const toolInvocations = (message.parts?.filter(
-            (part) => part.type === "tool-invocation"
-          ) || []).map((toolPart) => {
+          const toolInvocations = (
+            message.parts?.filter((part) => part.type === "tool-invocation") ||
+            []
+          ).map((toolPart) => {
             const invocation = toolPart as unknown as {
               type: "tool-invocation";
               toolCallId: string;
@@ -400,8 +495,9 @@ export function AgentInterface({
             .filter(
               (tool) =>
                 tool.state === "result" &&
-                (tool.toolName === "get_review_context" || tool.toolName === "draft_reply") &&
-                tool.result
+                (tool.toolName === "get_review_context" ||
+                  tool.toolName === "draft_reply") &&
+                tool.result,
             )
             .map((tool) => {
               const result = tool.result as {
@@ -431,7 +527,7 @@ export function AgentInterface({
               key={message.id}
               className={cn(
                 "flex gap-3 animate-in slide-in-from-bottom-2 fade-in duration-300",
-                isUser ? "justify-end" : "justify-start"
+                isUser ? "justify-end" : "justify-start",
               )}
             >
               {!isUser && (
@@ -445,7 +541,7 @@ export function AgentInterface({
               <div
                 className={cn(
                   "flex flex-col gap-2 max-w-[80%] group",
-                  isUser && "items-end"
+                  isUser && "items-end",
                 )}
               >
                 {/* ThoughtProcess - Show BEFORE AI text response */}
@@ -460,24 +556,32 @@ export function AgentInterface({
                       className={cn(
                         isUser
                           ? "whitespace-pre-wrap text-sm leading-relaxed bg-primary text-primary-foreground rounded-2xl rounded-tr-sm px-4 py-3"
-                          : "bg-zinc-900 text-foreground rounded-2xl rounded-tl-sm px-4 py-3"
+                          : "bg-zinc-900 text-foreground rounded-2xl rounded-tl-sm px-4 py-3",
                       )}
                     >
-                      {isUser ? messageText : <MarkdownRenderer content={messageText} />}
+                      {isUser ? (
+                        messageText
+                      ) : (
+                        <MarkdownRenderer content={messageText} />
+                      )}
                     </div>
 
                     {/* Message Actions - Show on hover (side buttons) */}
-                    <div className={cn(
-                      "absolute top-0 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity",
-                      isUser ? "right-full mr-2" : "left-full ml-2"
-                    )}>
+                    <div
+                      className={cn(
+                        "absolute top-0 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity",
+                        isUser ? "right-full mr-2" : "left-full ml-2",
+                      )}
+                    >
                       {/* Copy Button */}
                       <Button
                         variant="ghost"
                         size="icon"
                         className="h-7 w-7 hover:bg-muted"
                         onClick={() => {
-                          navigator.clipboard.writeText(getMessageText(message));
+                          navigator.clipboard.writeText(
+                            getMessageText(message),
+                          );
                           toast.success("Copied to clipboard");
                         }}
                         title="Copy message"
@@ -532,7 +636,8 @@ export function AgentInterface({
                           return;
                         }
                         try {
-                          const { updateInteractionFeedbackAction } = await import("@/app/actions/analytics");
+                          const { updateInteractionFeedbackAction } =
+                            await import("@/app/actions/analytics");
                           await updateInteractionFeedbackAction({
                             chatId,
                             feedback: "thumbs_up",
@@ -556,7 +661,8 @@ export function AgentInterface({
                           return;
                         }
                         try {
-                          const { updateInteractionFeedbackAction } = await import("@/app/actions/analytics");
+                          const { updateInteractionFeedbackAction } =
+                            await import("@/app/actions/analytics");
                           await updateInteractionFeedbackAction({
                             chatId,
                             feedback: "thumbs_down",
@@ -603,23 +709,54 @@ export function AgentInterface({
         {isLoading && messages.length > 0 && <ChatLoading />}
       </div>
 
+      {/* Upgrade Required Banner */}
+      {upgradeRequired && (
+        <div className="shrink-0 p-4 border-t border-amber-500/20 bg-gradient-to-r from-amber-500/10 to-orange-500/10">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-500/20 flex items-center justify-center shrink-0">
+              <Crown className="w-5 h-5 text-amber-400" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h4 className="text-sm font-semibold text-white">
+                Upgrade to unlock AI
+              </h4>
+              <p className="text-xs text-zinc-400">
+                Get access to AI-powered replies, analysis, and more
+              </p>
+            </div>
+            <Link href="/pricing">
+              <Button
+                size="sm"
+                className="bg-amber-500 hover:bg-amber-600 text-white shrink-0"
+              >
+                <Sparkles className="w-3.5 h-3.5 mr-1.5" />
+                Upgrade
+              </Button>
+            </Link>
+          </div>
+        </div>
+      )}
+
       {/* Input Area - Solid Bottom Section */}
       <div
         className={cn(
           "shrink-0 p-4 border-t border-white/5",
-          messages.length === 0 && !isLoading && initialMessagesLoaded && "hidden"
+          messages.length === 0 &&
+            !isLoading &&
+            initialMessagesLoaded &&
+            "hidden",
+          upgradeRequired && "opacity-50 pointer-events-none",
         )}
       >
-        <form
-          onSubmit={handleSubmit}
-          className="flex items-end gap-2"
-        >
+        <form onSubmit={handleSubmit} className="flex items-end gap-2">
           <Textarea
             ref={textareaRef}
             value={input}
             onChange={handleInputChange}
-            placeholder="Ask anything..."
-            disabled={isLoading}
+            placeholder={
+              upgradeRequired ? "Upgrade to use AI..." : "Ask anything..."
+            }
+            disabled={isLoading || upgradeRequired}
             className="flex-1 min-h-[40px] max-h-[120px] bg-zinc-900/50 border-white/10 rounded-xl resize-none text-sm py-2.5 px-3"
             rows={1}
             onKeyDown={(e) => {
@@ -631,7 +768,7 @@ export function AgentInterface({
           />
           <Button
             onClick={handleSubmit}
-            disabled={isLoading || !input.trim()}
+            disabled={isLoading || !input.trim() || upgradeRequired}
             size="icon"
             className="h-10 w-10 rounded-xl bg-primary shrink-0"
             type="button"
@@ -724,11 +861,7 @@ function ReviewReplyApprovalCard({
               <Button size="sm" onClick={handleSaveEdit}>
                 Save
               </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={handleCancelEdit}
-              >
+              <Button size="sm" variant="outline" onClick={handleCancelEdit}>
                 Cancel
               </Button>
             </div>
@@ -761,11 +894,7 @@ function ReviewReplyApprovalCard({
               <Edit2 className="h-4 w-4" />
               Edit
             </Button>
-            <Button
-              size="sm"
-              onClick={handleApprove}
-              className="gap-2"
-            >
+            <Button size="sm" onClick={handleApprove} className="gap-2">
               <Check className="h-4 w-4" />
               Approve & Send
             </Button>

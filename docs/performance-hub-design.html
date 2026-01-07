@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NNH AI Studio - SEO & Analytics Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#F97316',
+            dark: {
+              900: '#0a0a0a',
+              800: '#141414',
+              700: '#1a1a1a',
+              600: '#262626',
+              500: '#404040',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    .glass { backdrop-filter: blur(10px); }
+    .gradient-border {
+      background: linear-gradient(135deg, #F97316 0%, #EA580C 100%);
+      padding: 1px;
+    }
+    .gradient-border > div {
+      background: #141414;
+    }
+    .scrollbar-hide::-webkit-scrollbar { display: none; }
+    .animate-pulse-slow { animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+  </style>
+</head>
+<body class="bg-dark-900 min-h-screen text-white">
+
+  <!-- ═══════════════════════════════════════════════════════════════════════════ -->
+  <!-- HEADER -->
+  <!-- ═══════════════════════════════════════════════════════════════════════════ -->
+  <header class="sticky top-0 z-50 bg-dark-900/80 glass border-b border-dark-600">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-4">
+        <button class="p-2 hover:bg-dark-700 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+        <div class="relative">
+          <input type="text" placeholder="Search..." class="bg-dark-700 border border-dark-600 rounded-lg pl-10 pr-12 py-2 text-sm w-64 focus:outline-none focus:border-primary">
+          <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+          <kbd class="absolute right-3 top-1/2 -translate-y-1/2 bg-dark-600 px-1.5 py-0.5 rounded text-xs text-gray-400">⌘K</kbd>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="bg-primary/20 text-primary text-xs font-medium px-2 py-1 rounded-full">🚀 v1.0.0</span>
+        <button class="p-2 hover:bg-dark-700 rounded-lg relative">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+          </svg>
+          <span class="absolute top-1 right-1 w-2 h-2 bg-primary rounded-full"></span>
+        </button>
+        <div class="w-8 h-8 bg-gradient-to-br from-primary to-orange-600 rounded-full flex items-center justify-center text-sm font-bold">N</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="flex">
+    <!-- ═══════════════════════════════════════════════════════════════════════════ -->
+    <!-- SIDEBAR -->
+    <!-- ═══════════════════════════════════════════════════════════════════════════ -->
+    <aside class="w-16 bg-dark-800 border-r border-dark-600 min-h-screen sticky top-14 flex flex-col items-center py-4 gap-2">
+      <button class="w-10 h-10 rounded-xl hover:bg-dark-700 flex items-center justify-center text-gray-400 hover:text-white transition-colors" title="Locations">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+        </svg>
+      </button>
+      <button class="w-10 h-10 rounded-xl bg-primary/20 text-primary flex items-center justify-center" title="Analytics">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+        </svg>
+      </button>
+      <button class="w-10 h-10 rounded-xl hover:bg-dark-700 flex items-center justify-center text-gray-400 hover:text-white transition-colors" title="SEO Rankings">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+        </svg>
+      </button>
+      <button class="w-10 h-10 rounded-xl hover:bg-dark-700 flex items-center justify-center text-gray-400 hover:text-white transition-colors" title="Settings">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+        </svg>
+      </button>
+      <div class="flex-1"></div>
+      <button class="w-10 h-10 rounded-xl hover:bg-dark-700 flex items-center justify-center text-gray-400 hover:text-white transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+        </svg>
+      </button>
+    </aside>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════════ -->
+    <!-- MAIN CONTENT -->
+    <!-- ═══════════════════════════════════════════════════════════════════════════ -->
+    <main class="flex-1 p-6 space-y-6">
+
+      <!-- Page Header -->
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-3 mb-1">
+            <h1 class="text-2xl font-bold">📊 Performance Hub</h1>
+            <span class="bg-dark-700 text-gray-400 text-xs px-2 py-1 rounded-full flex items-center gap-1">
+              <span class="w-1.5 h-1.5 bg-green-500 rounded-full"></span>
+              Live
+            </span>
+          </div>
+          <p class="text-gray-400 text-sm">Track your SEO rankings and AI Agent analytics in one place</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <!-- Location Selector -->
+          <div class="bg-dark-700 border border-dark-600 rounded-lg px-3 py-2 flex items-center gap-2 cursor-pointer hover:border-primary transition-colors">
+            <svg class="w-4 h-4 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+            </svg>
+            <span class="text-sm">G Nightclub Dubai</span>
+            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+            </svg>
+          </div>
+          <!-- Date Range -->
+          <div class="bg-dark-700 border border-dark-600 rounded-lg px-3 py-2 flex items-center gap-2 cursor-pointer hover:border-primary transition-colors">
+            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+            <span class="text-sm text-gray-300">Last 30 days</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════════════════════════════════════════════════════════════════════════ -->
+      <!-- STATS OVERVIEW -->
+      <!-- ═══════════════════════════════════════════════════════════════════════════ -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Keywords -->
+        <div class="bg-dark-800 border border-dark-600 rounded-xl p-4 hover:border-primary/50 transition-colors">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-primary/20 rounded-lg flex items-center justify-center">
+              <span class="text-primary text-lg">🎯</span>
+            </div>
+            <div>
+              <p class="text-2xl font-bold">7</p>
+              <p class="text-gray-400 text-xs">Keywords Tracked</p>
+            </div>
+          </div>
+        </div>
+        <!-- Top 3 -->
+        <div class="bg-dark-800 border border-dark-600 rounded-xl p-4 hover:border-yellow-500/50 transition-colors">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-yellow-500/20 rounded-lg flex items-center justify-center">
+              <span class="text-yellow-500 text-lg">🏆</span>
+            </div>
+            <div>
+              <p class="text-2xl font-bold">0</p>
+              <p class="text-gray-400 text-xs">Top 3 Positions</p>
+            </div>
+          </div>
+        </div>
+        <!-- Top 10 -->
+        <div class="bg-dark-800 border border-dark-600 rounded-xl p-4 hover:border-blue-500/50 transition-colors">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-blue-500/20 rounded-lg flex items-center justify-center">
+              <span class="text-blue-500 text-lg">📈</span>
+            </div>
+            <div>
+              <p class="text-2xl font-bold">0</p>
+              <p class="text-gray-400 text-xs">Top 10 Positions</p>
+            </div>
+          </div>
+        </div>
+        <!-- Improved -->
+        <div class="bg-dark-800 border border-dark-600 rounded-xl p-4 hover:border-green-500/50 transition-colors">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-green-500/20 rounded-lg flex items-center justify-center">
+              <span class="text-green-500 text-lg">📊</span>
+            </div>
+            <div>
+              <p class="text-2xl font-bold">0</p>
+              <p class="text-gray-400 text-xs">Improved Rankings</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- ═══════════════════════════════════════════════════════════════════════════ -->
+        <!-- SEO RANKINGS SECTION -->
+        <!-- ═══════════════════════════════════════════════════════════════════════════ -->
+        <div class="lg:col-span-2 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-semibold flex items-center gap-2">
+              <span class="text-primary">📍</span> SEO Rankings
+            </h2>
+            <div class="flex items-center gap-2">
+              <div class="relative">
+                <input type="text" placeholder="Search keywords..." class="bg-dark-700 border border-dark-600 rounded-lg pl-9 pr-4 py-2 text-sm w-48 focus:outline-none focus:border-primary">
+                <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+              </div>
+              <button class="bg-primary hover:bg-orange-600 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                </svg>
+                Add Keyword
+              </button>
+            </div>
+          </div>
+
+          <!-- Keywords List -->
+          <div class="bg-dark-800 border border-dark-600 rounded-xl overflow-hidden">
+            <!-- Header -->
+            <div class="grid grid-cols-12 gap-4 px-4 py-3 bg-dark-700/50 text-xs text-gray-400 font-medium border-b border-dark-600">
+              <div class="col-span-1">Rank</div>
+              <div class="col-span-5">Keyword</div>
+              <div class="col-span-3">Business</div>
+              <div class="col-span-2">Last Check</div>
+              <div class="col-span-1 text-center">Action</div>
+            </div>
+            <!-- Items -->
+            <div class="divide-y divide-dark-600">
+              <!-- Item 1 -->
+              <div class="grid grid-cols-12 gap-4 px-4 py-4 hover:bg-dark-700/30 transition-colors items-center">
+                <div class="col-span-1">
+                  <span class="bg-dark-600 text-gray-400 text-xs font-mono px-2 py-1 rounded">100+</span>
+                </div>
+                <div class="col-span-5">
+                  <p class="text-white font-medium text-sm">g nightclub dubai | نايت كلوب دبي خليجي</p>
+                </div>
+                <div class="col-span-3">
+                  <p class="text-gray-400 text-xs truncate">G Nightclub Dubai</p>
+                </div>
+                <div class="col-span-2">
+                  <span class="text-gray-500 text-xs">Never</span>
+                </div>
+                <div class="col-span-1 text-center">
+                  <button class="p-1.5 hover:bg-dark-600 rounded-lg text-gray-400 hover:text-primary transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <!-- Item 2 -->
+              <div class="grid grid-cols-12 gap-4 px-4 py-4 hover:bg-dark-700/30 transition-colors items-center">
+                <div class="col-span-1">
+                  <span class="bg-dark-600 text-gray-400 text-xs font-mono px-2 py-1 rounded">100+</span>
+                </div>
+                <div class="col-span-5">
+                  <p class="text-white font-medium text-sm">night club</p>
+                </div>
+                <div class="col-span-3">
+                  <p class="text-gray-400 text-xs truncate">G Nightclub Dubai</p>
+                </div>
+                <div class="col-span-2">
+                  <span class="text-gray-500 text-xs">Never</span>
+                </div>
+                <div class="col-span-1 text-center">
+                  <button class="p-1.5 hover:bg-dark-600 rounded-lg text-gray-400 hover:text-primary transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <!-- Item 3 -->
+              <div class="grid grid-cols-12 gap-4 px-4 py-4 hover:bg-dark-700/30 transition-colors items-center">
+                <div class="col-span-1">
+                  <span class="bg-dark-600 text-gray-400 text-xs font-mono px-2 py-1 rounded">100+</span>
+                </div>
+                <div class="col-span-5">
+                  <p class="text-white font-medium text-sm">nightclub</p>
+                </div>
+                <div class="col-span-3">
+                  <p class="text-gray-400 text-xs truncate">G Nightclub Dubai</p>
+                </div>
+                <div class="col-span-2">
+                  <span class="text-gray-500 text-xs">Never</span>
+                </div>
+                <div class="col-span-1 text-center">
+                  <button class="p-1.5 hover:bg-dark-600 rounded-lg text-gray-400 hover:text-primary transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <!-- Item 4 -->
+              <div class="grid grid-cols-12 gap-4 px-4 py-4 hover:bg-dark-700/30 transition-colors items-center">
+                <div class="col-span-1">
+                  <span class="bg-dark-600 text-gray-400 text-xs font-mono px-2 py-1 rounded">100+</span>
+                </div>
+                <div class="col-span-5">
+                  <p class="text-white font-medium text-sm">dubai</p>
+                </div>
+                <div class="col-span-3">
+                  <p class="text-gray-400 text-xs truncate">G Nightclub Dubai</p>
+                </div>
+                <div class="col-span-2">
+                  <span class="text-gray-500 text-xs">Never</span>
+                </div>
+                <div class="col-span-1 text-center">
+                  <button class="p-1.5 hover:bg-dark-600 rounded-lg text-gray-400 hover:text-primary transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <!-- Item 5 -->
+              <div class="grid grid-cols-12 gap-4 px-4 py-4 hover:bg-dark-700/30 transition-colors items-center">
+                <div class="col-span-1">
+                  <span class="bg-dark-600 text-gray-400 text-xs font-mono px-2 py-1 rounded">100+</span>
+                </div>
+                <div class="col-span-5">
+                  <p class="text-white font-medium text-sm">night</p>
+                </div>
+                <div class="col-span-3">
+                  <p class="text-gray-400 text-xs truncate">G Nightclub Dubai</p>
+                </div>
+                <div class="col-span-2">
+                  <span class="text-gray-500 text-xs">Never</span>
+                </div>
+                <div class="col-span-1 text-center">
+                  <button class="p-1.5 hover:bg-dark-600 rounded-lg text-gray-400 hover:text-primary transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <!-- Footer -->
+            <div class="px-4 py-3 bg-dark-700/30 border-t border-dark-600 flex items-center justify-between">
+              <span class="text-xs text-gray-400">Showing 5 of 7 keywords</span>
+              <button class="bg-primary hover:bg-orange-600 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+                Refresh All
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════════════════════════════ -->
+        <!-- KEYWORD DETAILS SIDEBAR -->
+        <!-- ═══════════════════════════════════════════════════════════════════════════ -->
+        <div class="space-y-4">
+          <!-- Selected Keyword Card -->
+          <div class="bg-dark-800 border border-dark-600 rounded-xl p-5">
+            <div class="flex items-center justify-between mb-4">
+              <span class="text-gray-400 text-xs uppercase tracking-wider">Selected Keyword</span>
+              <button class="text-gray-400 hover:text-white">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"/>
+                </svg>
+              </button>
+            </div>
+            
+            <!-- Position Display -->
+            <div class="text-center mb-6">
+              <div class="inline-flex items-center justify-center">
+                <span class="text-6xl font-bold text-gray-500">100+</span>
+              </div>
+              <p class="text-gray-400 text-sm mt-2">Current Position</p>
+            </div>
+
+            <!-- Keyword Info -->
+            <div class="space-y-3 text-sm">
+              <div class="flex items-start gap-2">
+                <span class="text-gray-400 text-xs uppercase w-20">Keyword</span>
+                <span class="text-white flex-1">g nightclub dubai | نايت كلوب دبي خليجي</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-gray-400 text-xs uppercase w-20">URL</span>
+                <a href="#" class="text-primary text-xs truncate">https://gclubdxb.com/</a>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-gray-400 text-xs uppercase w-20">Business</span>
+                <span class="text-white text-xs">G Nightclub Dubai</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-gray-400 text-xs uppercase w-20">Checked</span>
+                <span class="text-gray-500 text-xs">Never</span>
+              </div>
+            </div>
+
+            <!-- Refresh Button -->
+            <button class="w-full mt-6 bg-primary hover:bg-orange-600 text-white py-3 rounded-lg font-medium flex items-center justify-center gap-2 transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+              </svg>
+              Refresh Rank
+            </button>
+          </div>
+
+          <!-- AI Agent Analytics Card -->
+          <div class="bg-dark-800 border border-dark-600 rounded-xl p-5">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-semibold flex items-center gap-2">
+                <span class="text-purple-400">🤖</span> AI Agent
+              </h3>
+              <span class="bg-green-500/20 text-green-400 text-xs px-2 py-1 rounded-full">Active</span>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="grid grid-cols-2 gap-3 mb-4">
+              <div class="bg-dark-700 rounded-lg p-3 text-center">
+                <p class="text-xl font-bold text-white">24</p>
+                <p class="text-gray-400 text-xs">Replies Today</p>
+              </div>
+              <div class="bg-dark-700 rounded-lg p-3 text-center">
+                <p class="text-xl font-bold text-green-400">98%</p>
+                <p class="text-gray-400 text-xs">Success Rate</p>
+              </div>
+            </div>
+
+            <!-- Recent Activity -->
+            <div class="space-y-2">
+              <p class="text-gray-400 text-xs uppercase">Recent Activity</p>
+              <div class="flex items-center gap-2 text-sm">
+                <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                <span class="text-gray-300">Replied to 5-star review</span>
+                <span class="text-gray-500 text-xs ml-auto">2m ago</span>
+              </div>
+              <div class="flex items-center gap-2 text-sm">
+                <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                <span class="text-gray-300">Answered Q&A</span>
+                <span class="text-gray-500 text-xs ml-auto">15m ago</span>
+              </div>
+              <div class="flex items-center gap-2 text-sm">
+                <div class="w-2 h-2 bg-yellow-500 rounded-full"></div>
+                <span class="text-gray-300">Review pending approval</span>
+                <span class="text-gray-500 text-xs ml-auto">1h ago</span>
+              </div>
+            </div>
+
+            <button class="w-full mt-4 bg-dark-700 hover:bg-dark-600 text-white py-2 rounded-lg text-sm font-medium transition-colors">
+              View Full Analytics
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════════════════════════════════════════════════════════════════════════ -->
+      <!-- ANALYTICS SECTION -->
+      <!-- ═══════════════════════════════════════════════════════════════════════════ -->
+      <div class="bg-dark-800 border border-dark-600 rounded-xl p-6">
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="text-lg font-semibold flex items-center gap-2">
+            <span class="text-blue-400">📊</span> AI Agent Performance Analytics
+          </h2>
+          <div class="flex items-center gap-2">
+            <button class="bg-dark-700 hover:bg-dark-600 px-3 py-1.5 rounded-lg text-sm text-gray-300 transition-colors">7 Days</button>
+            <button class="bg-primary/20 text-primary px-3 py-1.5 rounded-lg text-sm font-medium">30 Days</button>
+            <button class="bg-dark-700 hover:bg-dark-600 px-3 py-1.5 rounded-lg text-sm text-gray-300 transition-colors">90 Days</button>
+          </div>
+        </div>
+
+        <!-- Analytics Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <!-- Total Interactions -->
+          <div class="bg-dark-700 rounded-xl p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-gray-400 text-sm">Total Interactions</span>
+              <span class="text-green-400 text-xs">+12%</span>
+            </div>
+            <p class="text-2xl font-bold">1,247</p>
+            <div class="mt-2 h-1 bg-dark-600 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-blue-500 to-purple-500 rounded-full" style="width: 75%"></div>
+            </div>
+          </div>
+          <!-- Reviews Replied -->
+          <div class="bg-dark-700 rounded-xl p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-gray-400 text-sm">Reviews Replied</span>
+              <span class="text-green-400 text-xs">+8%</span>
+            </div>
+            <p class="text-2xl font-bold">342</p>
+            <div class="mt-2 h-1 bg-dark-600 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-green-500 to-emerald-500 rounded-full" style="width: 82%"></div>
+            </div>
+          </div>
+          <!-- Q&A Answered -->
+          <div class="bg-dark-700 rounded-xl p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-gray-400 text-sm">Q&A Answered</span>
+              <span class="text-green-400 text-xs">+24%</span>
+            </div>
+            <p class="text-2xl font-bold">89</p>
+            <div class="mt-2 h-1 bg-dark-600 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-yellow-500 to-orange-500 rounded-full" style="width: 45%"></div>
+            </div>
+          </div>
+          <!-- Avg Response Time -->
+          <div class="bg-dark-700 rounded-xl p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-gray-400 text-sm">Avg Response Time</span>
+              <span class="text-green-400 text-xs">-18%</span>
+            </div>
+            <p class="text-2xl font-bold">2.4<span class="text-sm text-gray-400 ml-1">min</span></p>
+            <div class="mt-2 h-1 bg-dark-600 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-primary to-red-500 rounded-full" style="width: 92%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chart Placeholder -->
+        <div class="bg-dark-700 rounded-xl p-8 flex flex-col items-center justify-center min-h-[200px]">
+          <div class="w-16 h-16 bg-dark-600 rounded-full flex items-center justify-center mb-4">
+            <svg class="w-8 h-8 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+            </svg>
+          </div>
+          <p class="text-gray-400 text-sm mb-4">Performance chart will appear here</p>
+          <button class="bg-primary hover:bg-orange-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+            Load Analytics Data
+          </button>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════════════════ -->
+  <!-- FOOTER -->
+  <!-- ═══════════════════════════════════════════════════════════════════════════ -->
+  <footer class="bg-dark-800 border-t border-dark-600 py-4 px-6">
+    <div class="max-w-7xl mx-auto flex items-center justify-between text-sm">
+      <div class="flex items-center gap-6 text-gray-400">
+        <span class="text-primary font-bold">N</span>
+        <a href="#" class="hover:text-white transition-colors">Home</a>
+        <a href="#" class="hover:text-white transition-colors">Locations</a>
+        <a href="#" class="hover:text-white transition-colors">Features</a>
+        <a href="#" class="hover:text-white transition-colors">Pricing</a>
+        <a href="#" class="hover:text-white transition-colors">Changelog</a>
+      </div>
+      <div class="flex items-center gap-2 text-gray-400">
+        <span class="w-2 h-2 bg-green-500 rounded-full"></span>
+        <span>All systems normal</span>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>
