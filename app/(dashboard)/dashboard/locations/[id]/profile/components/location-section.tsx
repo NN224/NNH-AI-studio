@@ -7,6 +7,7 @@ import { SectionWrapper, InfoRow } from "./section-wrapper";
 import type { ProfileData, ServiceAreaBusiness, ServiceAreaPlace } from "../hooks/use-profile-data";
 import { sanitizeUrl } from "@/lib/utils";
 import { useDebouncedCallback } from "use-debounce";
+import { searchPlacesAction } from "@/app/actions/search";
 
 // ============================================================================
 // Types
@@ -139,7 +140,7 @@ export function LocationSection({ data, onUpdate, isUpdating }: LocationSectionP
   const isComplete = hasAddress;
   const percentage = Math.round((completedFields / fields.length) * 100);
 
-  // Search for places using Google Places API
+  // Search for places using server action
   const searchPlaces = useDebouncedCallback(async (query: string) => {
     if (!query.trim()) {
       setSearchResults([]);
@@ -149,13 +150,13 @@ export function LocationSection({ data, onUpdate, isUpdating }: LocationSectionP
 
     setIsSearching(true);
     try {
-      const response = await fetch(
-        `/api/places/autocomplete?query=${encodeURIComponent(query)}&region=${regionCode}`
-      );
+      const result = await searchPlacesAction({
+        query,
+        region: regionCode,
+      });
 
-      if (response.ok) {
-        const apiData = await response.json();
-        setSearchResults(apiData.predictions || []);
+      if (result.success && result.data) {
+        setSearchResults(result.data.predictions || []);
       } else {
         // Fallback to filtering suggested areas
         const filtered = suggestedAreas.filter(

@@ -697,7 +697,7 @@ Only ask for clarification if you truly cannot determine what the user needs.`;
     let pageContextPrompt = "";
     if (pageContext) {
       switch (pageContext.pageType) {
-        case "reviews":
+        case "reviews": {
           // Build a more structured review context for better AI understanding
           const reviewsData = pageContext.data as {
             reviews?: Array<{ id: string; reviewerName: string; starRating: number; comment: string | null; isReplied: boolean }>;
@@ -756,6 +756,7 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
 
 **Tone:** Professional, empathetic, solution-oriented`;
           break;
+        }
 
         case "rankings":
           pageContextPrompt = `\n\n## CURRENT PAGE CONTEXT: SEO Rankings\n\nYou are currently assisting the user on the Rankings page. The user is monitoring their local SEO performance.\n\n**Your Role:** Act as an SEO Specialist focusing on local search optimization.\n\n**Available Data:**\n${pageContext.data ? `\`\`\`json\n${JSON.stringify(pageContext.data, null, 2)}\n\`\`\`` : "No ranking data currently visible."}\n\n**Focus Areas:**\n- Analyze keyword performance and trends\n- Suggest optimization strategies\n- Explain ranking changes\n- Recommend new keywords to target\n- Provide actionable SEO improvements\n\n**Tone:** Data-driven, strategic, educational`;

@@ -2,9 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import {
-  Lightbulb,
   CheckCircle2,
-  Circle,
   ArrowRight,
   TrendingUp,
   MessageSquare,
@@ -92,19 +90,13 @@ export function ViewPlanDialog({
 }: ViewPlanDialogProps) {
   const [completedSteps, setCompletedSteps] = useState<Set<string>>(new Set());
   const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
+  const [_isSaving, setIsSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
   const steps = generateImprovementSteps(issue.topic);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Load saved progress when dialog opens
-  useEffect(() => {
-    if (open && locationId && issue.topic) {
-      loadProgress();
-    }
-  }, [open, locationId, issue.topic]);
-
-  const loadProgress = async () => {
+  const loadProgress = useCallback(async () => {
     setIsLoading(true);
     try {
       const result = await getImprovementPlanAction({
@@ -120,7 +112,13 @@ export function ViewPlanDialog({
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [locationId, issue.topic]);
+
+  useEffect(() => {
+    if (open && locationId && issue.topic) {
+      loadProgress();
+    }
+  }, [open, locationId, issue.topic, loadProgress]);
 
   // Debounced save function
   const saveProgress = useCallback(async (steps: Set<string>) => {

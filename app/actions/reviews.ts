@@ -943,3 +943,128 @@ export const triggerBatchReplyAction = createSafeAction(
     };
   }
 );
+
+// ==================== REVIEWS PAGE ACTION ====================
+
+/**
+ * Get reviews for the reviews page with pagination and stats
+ * Matches the format expected by the reviews page component
+ */
+const getReviewsPageSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+  page: z.number().int().positive().default(1),
+  pageSize: z.number().int().min(1).max(100).default(20),
+  filter: z.enum(["all", "pending", "replied", "negative"]).optional(),
+  search: z.string().optional(),
+});
+
+export const getReviewsPageAction = createSafeAction(
+  getReviewsPageSchema,
+  async (input, ctx) => {
+    const { db, helpers } = ctx;
+    const { locationId, page, pageSize, filter, search } = input;
+    const offset = (page - 1) * pageSize;
+
+    // Verify ownership
+    const isOwner = await helpers.verifyLocationOwnership(locationId);
+    if (!isOwner) {
+      throw new Error("Location not found or access denied");
+    }
+
+    // Get location for average rating
+    const [location] = await db
+      .select({
+        averageRating: locations.averageRating,
+        totalReviewCount: locations.totalReviewCount,
+      })
+      .from(locations)
+      .where(eq(locations.id, locationId))
+      .limit(1);
+
+    // Build conditions
+    const conditions = [eq(reviews.locationId, locationId)];
+
+    if (filter === "pending") {
+      conditions.push(eq(reviews.isReplied, false));
+    } else if (filter === "replied") {
+      conditions.push(eq(reviews.isReplied, true));
+    } else if (filter === "negative") {
+      conditions.push(sql`${reviews.starRating} <= 2`);
+    }
+
+    if (search?.trim()) {
+      conditions.push(
+        sql`(${reviews.reviewerName} ILIKE ${`%${search}%`} OR ${reviews.comment} ILIKE ${`%${search}%`})`
+      );
+    }
+
+    // Get counts
+    const [{ totalCount }] = await db
+      .select({ totalCount: sql<number>`count(*)` })
+      .from(reviews)
+      .where(eq(reviews.locationId, locationId));
+
+    const [{ repliedCount }] = await db
+      .select({ repliedCount: sql<number>`count(*)` })
+      .from(reviews)
+      .where(and(eq(reviews.locationId, locationId), eq(reviews.isReplied, true)));
+
+    const [{ filteredCount }] = await db
+      .select({ filteredCount: sql<number>`count(*)` })
+      .from(reviews)
+      .where(and(...conditions));
+
+    // Fetch paginated reviews
+    const locationReviews = await db
+      .select({
+        id: reviews.id,
+        reviewerName: reviews.reviewerName,
+        reviewerPhotoUrl: reviews.reviewerPhotoUrl,
+        starRating: reviews.starRating,
+        comment: reviews.comment,
+        reviewDate: reviews.reviewDate,
+        createdAt: reviews.createdAt,
+        reply: reviews.reply,
+        isReplied: reviews.isReplied,
+      })
+      .from(reviews)
+      .where(and(...conditions))
+      .orderBy(desc(reviews.reviewDate))
+      .limit(pageSize)
+      .offset(offset);
+
+    const pendingCount = Number(totalCount) - Number(repliedCount);
+    const averageRating = location?.averageRating
+      ? parseFloat(location.averageRating)
+      : 0;
+
+    // Transform to match frontend interface
+    const transformedReviews = locationReviews.map((review) => ({
+      id: review.id,
+      reviewerName: review.reviewerName || "Anonymous",
+      reviewerPhotoUrl: review.reviewerPhotoUrl,
+      starRating: review.starRating || 5,
+      comment: review.comment,
+      createTime: review.reviewDate?.toISOString() || new Date().toISOString(),
+      updateTime: review.createdAt?.toISOString() || new Date().toISOString(),
+      reply: review.reply
+        ? {
+            comment: review.reply,
+            updateTime: review.createdAt?.toISOString() || new Date().toISOString(),
+          }
+        : null,
+    }));
+
+    return {
+      reviews: transformedReviews,
+      totalCount: Number(totalCount),
+      filteredCount: Number(filteredCount),
+      averageRating,
+      pendingCount,
+      repliedCount: Number(repliedCount),
+      page,
+      pageSize,
+      hasMore: offset + locationReviews.length < Number(filteredCount),
+    };
+  }
+);

@@ -34,7 +34,7 @@ import {
   getNotificationPreferencesAction,
   updateNotificationPreferencesAction,
 } from "@/app/actions/notification-preferences";
-import { getLocationAction } from "@/app/actions/locations";
+import { getLocationAction, syncLocationAction, saveAutonomousSettingsAction } from "@/app/actions/locations";
 import {
   Select,
   SelectContent,
@@ -468,17 +468,13 @@ export default function SettingsPage() {
   const handleSaveAutonomous = async () => {
     setIsSaving(true);
     try {
-      const response = await fetch(`/api/autonomous/settings`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          locationId,
-          enabled: autonomousEnabled,
-          settings: autonomousSettings,
-        }),
+      const result = await saveAutonomousSettingsAction({
+        locationId,
+        enabled: autonomousEnabled,
+        settings: autonomousSettings,
       });
 
-      if (!response.ok) throw new Error("Failed to save");
+      if (!result.success) throw new Error(result.error || "Failed to save");
       toast.success("AI Agent settings saved!");
     } catch {
       toast.error("Failed to save settings");
@@ -509,10 +505,8 @@ export default function SettingsPage() {
   const handleSync = async () => {
     setIsSyncing(true);
     try {
-      const response = await fetch(`/api/locations/${locationId}/sync`, {
-        method: "POST",
-      });
-      if (!response.ok) throw new Error("Sync failed");
+      const result = await syncLocationAction({ locationId });
+      if (!result.success) throw new Error(result.error || "Sync failed");
       toast.success("Sync completed successfully!");
       // Refresh location data using Server Action
       const refreshResult = await getLocationAction({ locationId });

@@ -184,7 +184,6 @@ export function ReviewPosterDialog({
                   {/* Logo */}
                   {logoUrl ? (
                     <div className="w-20 h-20 mx-auto mb-4 rounded-xl overflow-hidden bg-white/10 flex items-center justify-center">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={logoUrl}
                         alt={locationName}

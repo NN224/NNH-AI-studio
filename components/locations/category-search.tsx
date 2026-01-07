@@ -17,6 +17,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useDebounce } from "@/hooks/use-debounce";
+import { searchCategoriesAction } from "@/app/actions/search";
 
 interface Category {
   name: string; // e.g., "gcid:restaurant"
@@ -45,7 +46,7 @@ export function CategorySearch({
   
   const debouncedSearch = useDebounce(search, 300);
 
-  // Fetch categories from API
+  // Fetch categories using server action
   const fetchCategories = useCallback(async (query: string) => {
     if (!query || query.length < 2) {
       setCategories([]);
@@ -54,13 +55,14 @@ export function CategorySearch({
 
     setIsLoading(true);
     try {
-      const response = await fetch(
-        `/api/google/categories?search=${encodeURIComponent(query)}&regionCode=${regionCode}&languageCode=${languageCode}`
-      );
+      const result = await searchCategoriesAction({
+        search: query,
+        regionCode,
+        languageCode,
+      });
       
-      if (response.ok) {
-        const data = await response.json();
-        setCategories(data.categories || []);
+      if (result.success && result.data) {
+        setCategories(result.data.categories || []);
       } else {
         setCategories([]);
       }

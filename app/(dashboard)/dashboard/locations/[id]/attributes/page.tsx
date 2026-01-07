@@ -53,6 +53,7 @@ import {
   type AttributeMetadata,
   type LocationAttribute,
 } from "@/app/actions/attributes";
+import { getLocationAction } from "@/app/actions/locations";
 import { useServerAction } from "@/hooks/use-server-action";
 
 // ============================================================================
@@ -365,10 +366,11 @@ export default function AttributesPage() {
   useEffect(() => {
     async function fetchLocation() {
       try {
-        const response = await fetch(`/api/locations/${locationId}`);
-        if (!response.ok) throw new Error("Failed to fetch location");
-        const data = await response.json();
-        setLocation(data);
+        const result = await getLocationAction({ locationId });
+        if (!result.success || !result.data?.location) {
+          throw new Error(result.error || "Failed to fetch location");
+        }
+        setLocation(result.data.location);
       } catch (error) {
         console.error("Error:", error);
         toast.error("Failed to load location");

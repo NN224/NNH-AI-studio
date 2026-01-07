@@ -6,9 +6,7 @@ import {
   Search,
   Loader2,
   MessageSquare,
-  Star,
   CheckSquare,
-  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -41,7 +39,7 @@ import { GetReviewLinkDialog } from "@/components/reviews/get-review-link-dialog
 import { ViewPlanDialog } from "@/components/reviews/view-plan-dialog";
 import { getLocationAction } from "@/app/actions/locations";
 import { getReviewTopicsAction } from "@/app/actions/review-patterns";
-import { triggerBatchReplyAction } from "@/app/actions/reviews";
+import { triggerBatchReplyAction, getReviewsPageAction } from "@/app/actions/reviews";
 
 // ============================================================================
 // Types
@@ -165,28 +163,19 @@ function useInfiniteReviews(
     setError(null);
 
     try {
-      const params = new URLSearchParams({
-        page: pageNum.toString(),
-        pageSize: "20",
+      const result = await getReviewsPageAction({
+        locationId,
+        page: pageNum,
+        pageSize: 20,
+        filter: filter !== "all" ? filter : undefined,
+        search: searchQuery.trim() || undefined,
       });
 
-      if (filter !== "all") {
-        params.set("filter", filter);
+      if (!result.success || !result.data) {
+        throw new Error(result.error || "Failed to fetch reviews");
       }
 
-      if (searchQuery.trim()) {
-        params.set("search", searchQuery.trim());
-      }
-
-      const response = await fetch(
-        `/api/locations/${locationId}/reviews?${params}`
-      );
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch reviews");
-      }
-
-      const data: ReviewsResponse = await response.json();
+      const data = result.data;
 
       if (pageNum === 1 || reset) {
         setStats({
@@ -314,7 +303,7 @@ export default function LocationReviewsPage() {
   // Review topics (hurting/helping) from pattern analysis
   const [hurtingTopics, setHurtingTopics] = useState<ReviewTopic[]>([]);
   const [helpingTopics, setHelpingTopics] = useState<ReviewTopic[]>([]);
-  const [isLoadingTopics, setIsLoadingTopics] = useState(true);
+  const [_isLoadingTopics, setIsLoadingTopics] = useState(true);
 
   // Batch reply generation state
   const [isBatchGenerating, setIsBatchGenerating] = useState(false);
@@ -479,7 +468,7 @@ export default function LocationReviewsPage() {
     }
   };
 
-  const handleReviewSelection = (review: Review, selected: boolean) => {
+  const handleReviewSelection = (review: Review, _selected: boolean) => {
     const selectedReview: SelectedReview = {
       id: review.id,
       reviewerName: review.reviewerName,

@@ -245,7 +245,6 @@ export function GetReviewLinkDialog({
                           boxShadow: "0 12px 40px rgba(0,0,0,0.5)",
                         }}
                       >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={logoUrl}
                           alt={locationName}
@@ -375,7 +374,6 @@ export function GetReviewLinkDialog({
                     }}
                   >
                     {/* NNH Logo */}
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={typeof window !== "undefined" ? `${window.location.origin}/nnh-logo.png` : "/nnh-logo.png"}
                       alt="NNH AI Studio"

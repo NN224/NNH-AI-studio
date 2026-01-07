@@ -37,7 +37,7 @@ export const batchGenerateReplies = inngest.createFunction(
   },
   { event: "app/review.batch_reply" },
   async ({ event, step }) => {
-    const { locationId, reviewIds, userId } = event.data;
+    const { locationId, reviewIds, userId: _userId } = event.data;
 
     // Step 1: Fetch location and business DNA
     const locationData = await step.run("fetch-location-data", async () => {
