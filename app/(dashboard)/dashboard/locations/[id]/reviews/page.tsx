@@ -2,7 +2,14 @@
 
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { useParams } from "next/navigation";
-import { Search, Loader2, MessageSquare, CheckSquare } from "lucide-react";
+import {
+  Search,
+  Loader2,
+  MessageSquare,
+  CheckSquare,
+  RefreshCw,
+  AlertCircle,
+} from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { EmptyState, PageSkeleton } from "@/components/locations/shared";
@@ -335,7 +342,7 @@ export default function LocationReviewsPage() {
   // Review topics (hurting/helping) from pattern analysis
   const [hurtingTopics, setHurtingTopics] = useState<ReviewTopic[]>([]);
   const [helpingTopics, setHelpingTopics] = useState<ReviewTopic[]>([]);
-  const [_isLoadingTopics, setIsLoadingTopics] = useState(true);
+  const [isLoadingTopics, setIsLoadingTopics] = useState(true);
 
   // Batch reply generation state
   const [isBatchGenerating, setIsBatchGenerating] = useState(false);
@@ -434,6 +441,7 @@ export default function LocationReviewsPage() {
     isLoading,
     isFetching,
     hasMore,
+    error,
     fetchNextPage,
     refresh,
   } = useInfiniteReviews(locationId, filter, debouncedSearch);
@@ -720,31 +728,51 @@ export default function LocationReviewsPage() {
                   <h3 className="text-white font-semibold">All Reviews</h3>
 
                   {/* Filter Pills */}
-                  <div className="flex bg-zinc-800/50 rounded-lg p-0.5">
+                  <div
+                    className="flex bg-zinc-800/50 rounded-lg p-0.5"
+                    role="tablist"
+                    aria-label="Review filters"
+                  >
                     {(["all", "pending", "replied", "negative"] as const).map(
-                      (f) => (
-                        <button
-                          key={f}
-                          onClick={() => setFilter(f)}
-                          className={cn(
-                            "px-3 py-1 text-[10px] font-medium rounded-md transition-colors",
-                            filter === f
-                              ? "bg-zinc-700 text-white"
-                              : "text-zinc-400 hover:text-white",
-                          )}
-                        >
-                          {f === "negative" && (
-                            <span className="w-1 h-1 bg-red-400 rounded-full inline-block mr-1" />
-                          )}
-                          {f === "all"
-                            ? "All"
+                      (f) => {
+                        const label =
+                          f === "all"
+                            ? "All reviews"
                             : f === "pending"
-                              ? "Pending"
+                              ? "Pending reviews"
                               : f === "replied"
-                                ? "Replied"
-                                : "1-2 ⭐"}
-                        </button>
-                      ),
+                                ? "Replied reviews"
+                                : "Negative reviews (1-2 stars)";
+                        return (
+                          <button
+                            key={f}
+                            onClick={() => setFilter(f)}
+                            role="tab"
+                            aria-selected={filter === f}
+                            aria-label={label}
+                            className={cn(
+                              "px-3 py-1 text-[10px] font-medium rounded-md transition-colors",
+                              filter === f
+                                ? "bg-zinc-700 text-white"
+                                : "text-zinc-400 hover:text-white",
+                            )}
+                          >
+                            {f === "negative" && (
+                              <span
+                                className="w-1 h-1 bg-red-400 rounded-full inline-block mr-1"
+                                aria-hidden="true"
+                              />
+                            )}
+                            {f === "all"
+                              ? "All"
+                              : f === "pending"
+                                ? "Pending"
+                                : f === "replied"
+                                  ? "Replied"
+                                  : "1-2 ⭐"}
+                          </button>
+                        );
+                      },
                     )}
                   </div>
                 </div>
@@ -819,6 +847,30 @@ export default function LocationReviewsPage() {
 
               {/* Reviews List */}
               <div className="divide-y divide-white/5">
+                {/* Error State */}
+                {error && (
+                  <div className="p-6 bg-red-500/10 border-b border-red-500/20">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3 text-red-400">
+                        <AlertCircle className="h-5 w-5 flex-shrink-0" />
+                        <div>
+                          <p className="font-medium">Failed to load reviews</p>
+                          <p className="text-sm text-red-400/70">{error}</p>
+                        </div>
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={refresh}
+                        className="border-red-500/30 text-red-400 hover:bg-red-500/10"
+                      >
+                        <RefreshCw className="h-4 w-4 mr-2" />
+                        Retry
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
                 {reviews.length > 0 ? (
                   <InfiniteList
                     hasMore={hasMore}
@@ -908,6 +960,7 @@ export default function LocationReviewsPage() {
             onAutoReplyToggle={handleAutoReplyToggle}
             onSettingsClick={() => setSettingsOpen(true)}
             isLoadingSettings={isLoadingSettings}
+            isLoadingTopics={isLoadingTopics}
           />
         </div>
 
