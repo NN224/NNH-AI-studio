@@ -1,9 +1,9 @@
 # ╔══════════════════════════════════════════════════════════════════════════╗
 # ║                                                                          ║
-# ║   🚀 NNH AI STUDIO - CI/CD Pipeline                                     ║
+# ║   🚀 NNH AI STUDIO - CI/CD Pipeline (Production Grade)                  ║
 # ║                                                                          ║
 # ║   This runs on every push and PR.                                       ║
-# ║   If this passes → You can deploy with 100% confidence!                 ║
+# ║   All placeholders are replaced with GitHub Secrets.                    ║
 # ║                                                                          ║
 # ╚══════════════════════════════════════════════════════════════════════════╝
 
@@ -22,7 +22,7 @@ env:
 
 jobs:
   # ═══════════════════════════════════════════════════════════════════════════
-  # 🔍 Quality Checks - Must pass before anything else
+  # 🔍 Quality Checks
   # ═══════════════════════════════════════════════════════════════════════════
   quality:
     name: 🔍 Quality Checks
@@ -51,7 +51,6 @@ jobs:
 
       - name: 🔍 ESLint
         run: pnpm lint
-        continue-on-error: true
 
   # ═══════════════════════════════════════════════════════════════════════════
   # 🧪 Unit & Integration Tests
@@ -91,21 +90,23 @@ jobs:
     needs: [quality, test]
     
     env:
-      # Dummy values for build - real values on Railway
-      NEXT_PUBLIC_SUPABASE_URL: "https://placeholder.supabase.co"
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: "placeholder-anon-key"
-      SUPABASE_SERVICE_ROLE_KEY: "placeholder-service-key"
-      DATABASE_URL: "postgresql://placeholder:placeholder@localhost:5432/placeholder"
-      GOOGLE_CLIENT_ID: "placeholder"
-      GOOGLE_CLIENT_SECRET: "placeholder"
-      GOOGLE_REDIRECT_URI: "http://localhost:3000/auth/callback"
-      INNGEST_SIGNING_KEY: "placeholder"
-      INNGEST_EVENT_KEY: "placeholder"
-      OPENAI_API_KEY: "placeholder"
-      ANTHROPIC_API_KEY: "placeholder"
-      GEMINI_API_KEY: "placeholder"
-      GOOGLE_GENERATIVE_AI_API_KEY: "placeholder"
-      NEXT_PUBLIC_APP_URL: "http://localhost:3000"
+      # 🔐 Real Secrets from GitHub Repository Settings
+      # Ensure ALL these secrets are added in GitHub > Settings > Secrets and variables > Actions
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+      GOOGLE_REDIRECT_URI: ${{ secrets.GOOGLE_REDIRECT_URI }}
+      INNGEST_SIGNING_KEY: ${{ secrets.INNGEST_SIGNING_KEY }}
+      INNGEST_EVENT_KEY: ${{ secrets.INNGEST_EVENT_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GOOGLE_GENERATIVE_AI_API_KEY }}
+      NEXT_PUBLIC_APP_URL: ${{ secrets.NEXT_PUBLIC_APP_URL }}
+      # Keep SKIP_ENV_VALIDATION to avoid build failures if a secret is missing but not needed strictly for build
       SKIP_ENV_VALIDATION: "true"
       
     steps:
@@ -163,14 +164,13 @@ jobs:
         run: pnpm install
 
       - name: 🔒 Audit Dependencies
-        run: pnpm audit --audit-level=high || true
-        continue-on-error: true
+        # Fails if High/Critical vulnerabilities are found
+        run: pnpm audit --audit-level=high
 
       - name: 🔍 TruffleHog Secret Scan
         uses: trufflesecurity/trufflehog@main
         with:
           extra_args: --only-verified
-        continue-on-error: true
 
   # ═══════════════════════════════════════════════════════════════════════════
   # 🚀 Deploy to Railway (Only on main branch push)
@@ -188,13 +188,15 @@ jobs:
     steps:
       - name: 📥 Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: 🚀 Deploy to Railway
-        uses: bervProject/railway-deploy@main
-        with:
-          railway_token: ${{ secrets.RAILWAY_TOKEN }}
-          service: ${{ secrets.RAILWAY_SERVICE_ID }}
-        continue-on-error: true
+        run: |
+          curl -fsSL https://railway.app/install.sh | sh
+          railway up --service ${{ secrets.RAILWAY_SERVICE_ID }}
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
 
       - name: ✅ Deployment Status
         run: |
