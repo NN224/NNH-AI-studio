@@ -28,6 +28,13 @@ import {
 } from "@/components/locations/shared";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
+import { patchAutoReplySettings, deleteLocationAction } from "@/app/actions/location-settings";
+import { getBrandDnaAction } from "@/app/actions/brand-dna";
+import {
+  getNotificationPreferencesAction,
+  updateNotificationPreferencesAction,
+} from "@/app/actions/notification-preferences";
+import { getLocationAction, syncLocationAction, saveAutonomousSettingsAction } from "@/app/actions/locations";
 import {
   Select,
   SelectContent,
@@ -53,8 +60,8 @@ import {
 
 interface AutoReplyRule {
   action: "auto" | "manual";
-  tone?: "friendly" | "professional" | "empathetic";
-  delay?: "immediate" | "1h" | "2h" | "4h";
+  tone?: "friendly" | "professional" | "grateful";
+  delay?: "immediate" | "1h" | "6h" | "24h";
   notify?: boolean;
   notifyEmail?: boolean;
 }
@@ -356,14 +363,25 @@ export default function SettingsPage() {
     dailyDigestEnabled: true,
   });
 
-  // Fetch location data
+  // Fetch location data using Server Action
   useEffect(() => {
     async function fetchData() {
       try {
-        // Fetch location
-        const locResponse = await fetch(`/api/locations/${locationId}`);
-        if (!locResponse.ok) throw new Error("Location not found");
-        const locData = await locResponse.json();
+        // Fetch location using Server Action
+        const locResult = await getLocationAction({ locationId });
+        if (!locResult.success || !locResult.data?.location) {
+          throw new Error(locResult.error || "Location not found");
+        }
+        const loc = locResult.data.location;
+        // Map to expected type (Date -> string for lastSyncAt)
+        const locData: LocationData = {
+          id: loc.id,
+          locationName: loc.locationName,
+          lastSyncAt: loc.lastSyncAt?.toISOString() ?? null,
+          settings: loc.settings,
+          autonomousEnabled: loc.autonomousEnabled,
+          autonomousSettings: loc.autonomousSettings,
+        };
         setLocation(locData);
 
         // Set auto-reply settings
@@ -383,12 +401,11 @@ export default function SettingsPage() {
           });
         }
 
-        // Fetch Brand DNA
+        // Fetch Brand DNA using Server Action
         try {
-          const dnaResponse = await fetch(`/api/locations/${locationId}/brand-dna`);
-          if (dnaResponse.ok) {
-            const dnaData = await dnaResponse.json();
-            setBrandDNA(dnaData);
+          const dnaResult = await getBrandDnaAction({ locationId });
+          if (dnaResult.success && dnaResult.data?.exists) {
+            setBrandDNA(dnaResult.data.dna);
           }
         } catch {
           // Brand DNA may not exist yet
@@ -396,25 +413,23 @@ export default function SettingsPage() {
           setIsBrandDNALoading(false);
         }
 
-        // Fetch notification preferences
+        // Fetch notification preferences using Server Action
         try {
-          const notifResponse = await fetch(`/api/notifications/preferences?locationId=${locationId}`);
-          if (notifResponse.ok) {
-            const notifData = await notifResponse.json();
-            if (notifData.preferences) {
-              setNotificationPrefs({
-                inAppEnabled: notifData.preferences.channels?.inApp ?? true,
-                emailEnabled: notifData.preferences.channels?.email ?? true,
-                urgentEnabled: notifData.preferences.priorities?.urgent ?? true,
-                importantEnabled: notifData.preferences.priorities?.important ?? true,
-                opportunityEnabled: notifData.preferences.priorities?.opportunity ?? true,
-                infoEnabled: notifData.preferences.priorities?.info ?? false,
-                quietHoursEnabled: notifData.preferences.quietHours?.enabled ?? false,
-                quietHoursStart: notifData.preferences.quietHours?.start ?? "22:00",
-                quietHoursEnd: notifData.preferences.quietHours?.end ?? "08:00",
-                dailyDigestEnabled: notifData.preferences.dailyDigest?.enabled ?? true,
-              });
-            }
+          const notifResult = await getNotificationPreferencesAction({ locationId });
+          if (notifResult.success && notifResult.data?.preferences) {
+            const prefs = notifResult.data.preferences;
+            setNotificationPrefs({
+              inAppEnabled: prefs.channels?.inApp ?? true,
+              emailEnabled: prefs.channels?.email ?? true,
+              urgentEnabled: prefs.priorities?.urgent ?? true,
+              importantEnabled: prefs.priorities?.important ?? true,
+              opportunityEnabled: prefs.priorities?.opportunity ?? true,
+              infoEnabled: prefs.priorities?.info ?? false,
+              quietHoursEnabled: prefs.quietHours?.enabled ?? false,
+              quietHoursStart: prefs.quietHours?.start ?? "22:00",
+              quietHoursEnd: prefs.quietHours?.end ?? "08:00",
+              dailyDigestEnabled: prefs.dailyDigest?.enabled ?? true,
+            });
           }
         } catch {
           // Notification preferences may not exist yet
@@ -428,22 +443,19 @@ export default function SettingsPage() {
     fetchData();
   }, [locationId]);
 
-  // Save auto-reply settings
+  // Save auto-reply settings using Server Action
   const handleSaveAutoReply = async () => {
     setIsSaving(true);
     try {
-      const response = await fetch(`/api/locations/${locationId}/settings`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          autoReply: {
-            enabled: autoReplyEnabled,
-            rules: autoReplyRules?.rules,
-          },
-        }),
+      const result = await patchAutoReplySettings({
+        locationId,
+        autoReply: {
+          enabled: autoReplyEnabled,
+          rules: autoReplyRules?.rules,
+        },
       });
 
-      if (!response.ok) throw new Error("Failed to save");
+      if (!result.success) throw new Error(result.error || "Failed to save");
       toast.success("Auto-reply settings saved!");
     } catch {
       toast.error("Failed to save settings");
@@ -456,17 +468,13 @@ export default function SettingsPage() {
   const handleSaveAutonomous = async () => {
     setIsSaving(true);
     try {
-      const response = await fetch(`/api/autonomous/settings`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          locationId,
-          enabled: autonomousEnabled,
-          settings: autonomousSettings,
-        }),
+      const result = await saveAutonomousSettingsAction({
+        locationId,
+        enabled: autonomousEnabled,
+        settings: autonomousSettings,
       });
 
-      if (!response.ok) throw new Error("Failed to save");
+      if (!result.success) throw new Error(result.error || "Failed to save");
       toast.success("AI Agent settings saved!");
     } catch {
       toast.error("Failed to save settings");
@@ -475,20 +483,16 @@ export default function SettingsPage() {
     }
   };
 
-  // Save notification preferences
+  // Save notification preferences using Server Action
   const handleSaveNotifications = async () => {
     setIsSaving(true);
     try {
-      const response = await fetch(`/api/notifications/preferences`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          locationId,
-          ...notificationPrefs,
-        }),
+      const result = await updateNotificationPreferencesAction({
+        locationId,
+        ...notificationPrefs,
       });
 
-      if (!response.ok) throw new Error("Failed to save");
+      if (!result.success) throw new Error(result.error || "Failed to save");
       toast.success("Notification settings saved!");
     } catch {
       toast.error("Failed to save settings");
@@ -501,15 +505,21 @@ export default function SettingsPage() {
   const handleSync = async () => {
     setIsSyncing(true);
     try {
-      const response = await fetch(`/api/locations/${locationId}/sync`, {
-        method: "POST",
-      });
-      if (!response.ok) throw new Error("Sync failed");
+      const result = await syncLocationAction({ locationId });
+      if (!result.success) throw new Error(result.error || "Sync failed");
       toast.success("Sync completed successfully!");
-      const refreshResponse = await fetch(`/api/locations/${locationId}`);
-      if (refreshResponse.ok) {
-        const data = await refreshResponse.json();
-        setLocation(data);
+      // Refresh location data using Server Action
+      const refreshResult = await getLocationAction({ locationId });
+      if (refreshResult.success && refreshResult.data?.location) {
+        const loc = refreshResult.data.location;
+        setLocation({
+          id: loc.id,
+          locationName: loc.locationName,
+          lastSyncAt: loc.lastSyncAt?.toISOString() ?? null,
+          settings: loc.settings,
+          autonomousEnabled: loc.autonomousEnabled,
+          autonomousSettings: loc.autonomousSettings,
+        });
       }
     } catch {
       toast.error("Sync failed");
@@ -518,14 +528,12 @@ export default function SettingsPage() {
     }
   };
 
-  // Handle remove location
+  // Handle remove location using Server Action
   const handleRemoveLocation = async () => {
     setIsDeleting(true);
     try {
-      const response = await fetch(`/api/locations/${locationId}`, {
-        method: "DELETE",
-      });
-      if (!response.ok) throw new Error("Failed to remove");
+      const result = await deleteLocationAction({ locationId });
+      if (!result.success) throw new Error(result.error || "Failed to remove");
       toast.success("Location removed successfully");
       router.push("/dashboard/locations");
     } catch {

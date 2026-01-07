@@ -167,25 +167,45 @@ export function createSafeAction<TInput extends z.ZodTypeAny, TOutput>(
 }
 
 /**
+ * Context for Public Actions (no user required)
+ */
+export type PublicActionContext = {
+  supabase: ReturnType<typeof createClient>;
+  requestId: string;
+};
+
+/**
  * Create Public Action (No Auth Required)
+ *
+ * Provides a context with supabase client for unauthenticated operations
+ * like login, signup, password reset, etc.
  */
 export function createPublicAction<TInput extends z.ZodTypeAny, TOutput>(
   schema: TInput,
-  handler: (input: z.infer<TInput>) => Promise<TOutput>
+  handler: (input: z.infer<TInput>, ctx: PublicActionContext) => Promise<TOutput>
 ) {
   return async (input: z.infer<TInput>): Promise<ActionState<TOutput>> => {
     const requestId = generateRequestId();
+    const timestamp = new Date();
+
     try {
       const validation = schema.safeParse(input);
       if (!validation.success) {
         return {
           success: false,
           error: "Invalid input",
-          fieldErrors: validation.error.flatten().fieldErrors as Record<string, string[]>
+          fieldErrors: validation.error.flatten().fieldErrors as Record<string, string[]>,
+          requestId,
+          timestamp,
         };
       }
-      const data = await handler(validation.data);
-      return { success: true, data };
+
+      // Create Supabase client for public action context
+      const supabase = createClient();
+      const ctx: PublicActionContext = { supabase, requestId };
+
+      const data = await handler(validation.data, ctx);
+      return { success: true, data, requestId, timestamp };
     } catch (error) {
       console.error(`[Public Action Error ${requestId}]:`, error);
       return handleServerError<TOutput>(error, requestId);

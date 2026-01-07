@@ -33,7 +33,7 @@ export const REVIEWS_AGENT_CONFIG = {
   tools: [
     "get_recent_reviews",
     "get_pending_replies",
-    "generate_reply_with_dna",
+    "get_review_context",
     "post_reply_to_google",
     "search_reviews_semantically",
   ],
@@ -84,7 +84,7 @@ ${dna ? `
 You have exactly 5 tools:
 1. get_recent_reviews - Fetch recent customer reviews
 2. get_pending_replies - Reviews awaiting reply (prioritized)
-3. generate_reply_with_dna - Generate DNA-aware reply draft
+3. get_review_context - Get review details and DNA settings (then generate reply yourself)
 4. post_reply_to_google - Post reply to Google (REQUIRES APPROVAL!)
 5. search_reviews_semantically - Semantic search across reviews
 </tools>
@@ -243,15 +243,13 @@ export const reviewsAgentTools = {
   }),
 
   /**
-   * Tool 3: Generate Reply with DNA
+   * Tool 3: Get Review Context (for reply generation)
    */
-  generate_reply_with_dna: tool({
-    description: `توليد رد يحترم Business DNA.
-استخدمها عند "رد على هاد" / "اكتبلي رد"`,
+  get_review_context: tool({
+    description: `Get review details and Business DNA settings.
+استخدمها عند "رد على هاد" / "اكتبلي رد" - ثم اكتب الرد بنفسك`,
     parameters: z.object({
       reviewId: z.string().uuid(),
-      customTone: z.enum(["friendly", "formal", "empathetic", "professional"]).optional(),
-      includeDiscount: z.boolean().default(false),
     }),
     execute: async ({ reviewId, customTone, includeDiscount }) => {
       // Get review with DNA

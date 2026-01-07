@@ -26,6 +26,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { calculateProfileScore } from "@/lib/profile/score-calculator";
 import { getPerformanceMetrics, type PerformanceMetrics } from "@/app/actions/performance";
+import { getLocationAction } from "@/app/actions/locations";
 
 // ============================================================================
 // Types
@@ -748,10 +749,11 @@ export default function LocationOverviewPage() {
 
       try {
         // Fetch location data
-        const locationRes = await fetch(`/api/locations/${locationId}`);
-        if (!locationRes.ok) throw new Error("Failed to fetch location");
-        const locationData = await locationRes.json();
-        setLocation(locationData);
+        const result = await getLocationAction({ locationId });
+        if (!result.success || !result.data?.location) {
+          throw new Error(result.error || "Failed to fetch location");
+        }
+        setLocation(result.data.location as LocationData);
 
         // Fetch performance metrics
         try {

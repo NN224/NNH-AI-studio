@@ -152,7 +152,7 @@ Dear Ahmed, thank you for your feedback. We sincerely apologize for the extended
     },
     {
       input: "رد على هاد الريفيو",
-      output: "[Call generate_reply_with_dna] then present draft for approval",
+      output: "[Call get_review_context] then generate reply using DNA settings and present for approval",
     },
     {
       input: "what do customers complain about?",

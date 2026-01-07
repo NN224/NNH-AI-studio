@@ -697,9 +697,66 @@ Only ask for clarification if you truly cannot determine what the user needs.`;
     let pageContextPrompt = "";
     if (pageContext) {
       switch (pageContext.pageType) {
-        case "reviews":
-          pageContextPrompt = `\n\n## CURRENT PAGE CONTEXT: Reviews Management\n\nYou are currently assisting the user on the Reviews page. The user is viewing their Google Business Profile reviews.\n\n**Your Role:** Act as a Customer Success Manager specializing in review management.\n\n**Available Data:**\n${pageContext.data ? `\`\`\`json\n${JSON.stringify(pageContext.data, null, 2)}\n\`\`\`` : "No review data currently visible."}\n\n**Focus Areas:**\n- Help the user reply to reviews (especially negative ones)\n- Analyze sentiment and trends\n- Suggest improvements based on customer feedback\n- Draft professional, empathetic responses\n- Identify patterns in customer complaints or praise\n\n**Tone:** Professional, empathetic, solution-oriented`;
+        case "reviews": {
+          // Build a more structured review context for better AI understanding
+          const reviewsData = pageContext.data as {
+            reviews?: Array<{ id: string; reviewerName: string; starRating: number; comment: string | null; isReplied: boolean }>;
+            selectedReviews?: Array<{ id: string; reviewerName: string; starRating: number; comment: string | null; isReplied: boolean }>;
+          } | null;
+          const visibleReviews = reviewsData?.reviews || [];
+          const selectedReviews = reviewsData?.selectedReviews || [];
+          const unrepliedReviews = visibleReviews.filter(r => !r.isReplied);
+          const firstUnreplied = unrepliedReviews[0];
+          const mostRecentReview = visibleReviews[0]; // Already sorted by date desc
+
+          // Build selected reviews section (PRIORITY)
+          let selectedReviewsText = "";
+          if (selectedReviews.length > 0) {
+            selectedReviewsText = `
+**🎯 USER-SELECTED REVIEWS (${selectedReviews.length} selected - USE THESE FIRST!):**
+${selectedReviews.map((r, i) =>
+  `${i + 1}. ${r.starRating}⭐ by ${r.reviewerName} (ID: ${r.id}) ${r.isReplied ? "[REPLIED]" : "[NEEDS REPLY]"}
+   "${(r.comment || "No comment").slice(0, 150)}${(r.comment?.length || 0) > 150 ? "..." : ""}"`
+).join("\n")}
+
+**IMPORTANT:** The user has explicitly selected these reviews. When they say "reply to these", "help with these reviews", or similar, use ONLY the selected reviews above!
+`;
+          }
+
+          let reviewListText = "";
+          if (visibleReviews.length > 0) {
+            reviewListText = visibleReviews.slice(0, 10).map((r, i) =>
+              `${i + 1}. [${r.isReplied ? "REPLIED" : "NEEDS REPLY"}] ${r.starRating}⭐ by ${r.reviewerName} (ID: ${r.id})\n   "${(r.comment || "No comment").slice(0, 100)}${(r.comment?.length || 0) > 100 ? "..." : ""}"`
+            ).join("\n");
+          }
+
+          // Determine which review to use for smart reply
+          const targetReview = selectedReviews.length > 0
+            ? selectedReviews[0]
+            : (firstUnreplied || mostRecentReview);
+
+          pageContextPrompt = `\n\n## CURRENT PAGE CONTEXT: Reviews Management
+
+You are currently assisting the user on the Reviews page.
+${selectedReviewsText}
+**VISIBLE REVIEWS (${visibleReviews.length} total, ${unrepliedReviews.length} need replies):**
+${reviewListText || "No reviews currently visible."}
+
+**SMART REPLY BEHAVIOR:**
+When the user asks to "reply to this review", "write a reply", or similar WITHOUT specifying which review:
+${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length > 0 ? "first selected review" : firstUnreplied ? "first unreplied review" : "most recent review"} by ${targetReview.reviewerName}, ${targetReview.starRating}⭐)` : "- Ask which review they want to reply to"}
+
+**IMPORTANT:** You have the review IDs above. Use the \`get_review_context\` tool with the appropriate reviewId, then generate the reply yourself using the returned context. Do NOT ask the user for the review ID!
+
+**Focus Areas:**
+- Help reply to reviews (prioritize selected reviews, then negative/unreplied ones)
+- Analyze sentiment and feedback patterns
+- Draft professional, empathetic responses using Business DNA
+- Identify recurring complaints or praise
+
+**Tone:** Professional, empathetic, solution-oriented`;
           break;
+        }
 
         case "rankings":
           pageContextPrompt = `\n\n## CURRENT PAGE CONTEXT: SEO Rankings\n\nYou are currently assisting the user on the Rankings page. The user is monitoring their local SEO performance.\n\n**Your Role:** Act as an SEO Specialist focusing on local search optimization.\n\n**Available Data:**\n${pageContext.data ? `\`\`\`json\n${JSON.stringify(pageContext.data, null, 2)}\n\`\`\`` : "No ranking data currently visible."}\n\n**Focus Areas:**\n- Analyze keyword performance and trends\n- Suggest optimization strategies\n- Explain ranking changes\n- Recommend new keywords to target\n- Provide actionable SEO improvements\n\n**Tone:** Data-driven, strategic, educational`;

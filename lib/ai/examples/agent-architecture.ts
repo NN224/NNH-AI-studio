@@ -94,7 +94,7 @@ export const AGENT_CONFIGS: Record<AgentType, AgentConfig> = {
     tools: [
       "get_recent_reviews",
       "get_pending_replies",
-      "generate_reply_with_dna",
+      "get_review_context",
       "post_reply_to_google",
       "search_reviews_semantically",
     ],

@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { createPostAction } from "@/app/actions/posts";
 import {
   Dialog,
   DialogContent,
@@ -290,8 +291,9 @@ export function CreatePostModal({
         scheduledAt = data.scheduledAt;
       }
 
-      // Prepare API payload
-      const payload = {
+      // Use server action to create post
+      const result = await createPostAction({
+        locationId,
         topicType: data.topicType,
         summary: data.summary,
         callToAction:
@@ -299,7 +301,7 @@ export function CreatePostModal({
             ? { actionType: data.ctaType, url: data.ctaUrl }
             : undefined,
         event:
-          data.topicType === "EVENT"
+          data.topicType === "EVENT" && data.eventTitle && data.eventSchedule
             ? {
                 title: data.eventTitle,
                 schedule: data.eventSchedule,
@@ -315,17 +317,10 @@ export function CreatePostModal({
             : undefined,
         scheduledAt,
         mediaUrls,
-      };
-
-      const response = await fetch(`/api/locations/${locationId}/posts`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
       });
 
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to create post");
+      if (!result.success) {
+        throw new Error(result.error || "Failed to create post");
       }
 
       // Save as template if requested

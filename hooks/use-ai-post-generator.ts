@@ -3,6 +3,7 @@
 
 import { useState, useCallback } from "react";
 import type { AITone, PostTopicType } from "@/lib/validations/post";
+import { generatePostContentAction } from "@/app/actions/posts";
 
 interface GenerateOptions {
   locationId: string;
@@ -17,17 +18,6 @@ interface ImproveOptions {
   locationId: string;
   content: string;
   tone: AITone;
-}
-
-interface GenerateResponse {
-  content: string;
-  metadata: {
-    mode: string;
-    topicType: string;
-    tone: string;
-    hasDna: boolean;
-    model: string;
-  };
 }
 
 interface UseAIPostGeneratorReturn {
@@ -67,30 +57,20 @@ export function useAIPostGenerator(): UseAIPostGeneratorReturn {
       setError(null);
 
       try {
-        const response = await fetch(
-          `/api/locations/${options.locationId}/posts/generate`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              mode: "generate",
-              topicType: options.topicType,
-              tone: options.tone,
-              eventTitle: options.eventTitle,
-              offerDetails: options.offerDetails,
-            }),
-          }
-        );
+        const result = await generatePostContentAction({
+          locationId: options.locationId,
+          mode: "generate",
+          topicType: options.topicType,
+          tone: options.tone,
+          eventTitle: options.eventTitle,
+          offerDetails: options.offerDetails,
+        });
 
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.error || "Failed to generate content");
+        if (!result.success || !result.data) {
+          throw new Error(result.error || "Failed to generate content");
         }
 
-        const data: GenerateResponse = await response.json();
-        return data.content;
+        return result.data.content;
       } catch (err) {
         const message =
           err instanceof Error ? err.message : "Failed to generate content";
@@ -109,29 +89,19 @@ export function useAIPostGenerator(): UseAIPostGeneratorReturn {
       setError(null);
 
       try {
-        const response = await fetch(
-          `/api/locations/${options.locationId}/posts/generate`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              mode: "improve",
-              topicType: "STANDARD", // Not used for improve but required by schema
-              tone: options.tone,
-              existingContent: options.content,
-            }),
-          }
-        );
+        const result = await generatePostContentAction({
+          locationId: options.locationId,
+          mode: "improve",
+          topicType: "STANDARD", // Not used for improve but required by schema
+          tone: options.tone,
+          existingContent: options.content,
+        });
 
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.error || "Failed to improve content");
+        if (!result.success || !result.data) {
+          throw new Error(result.error || "Failed to improve content");
         }
 
-        const data: GenerateResponse = await response.json();
-        return data.content;
+        return result.data.content;
       } catch (err) {
         const message =
           err instanceof Error ? err.message : "Failed to improve content";

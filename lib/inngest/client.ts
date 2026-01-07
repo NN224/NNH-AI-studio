@@ -335,6 +335,18 @@ const eventSchemas = new EventSchemas().fromRecord<{
       locationId?: string;   // Optional: Specific location
     };
   };
+
+  /**
+   * Batch Generate Replies - Generate AI replies for multiple reviews
+   * Triggered from the UI when user selects multiple reviews
+   */
+  "app/review.batch_reply": {
+    data: {
+      locationId: string;   // Required: Location ID
+      reviewIds: string[];  // Required: Array of review IDs to generate replies for
+      userId: string;       // Required: User who triggered the batch
+    };
+  };
 }>();
 
 /**
@@ -528,6 +540,14 @@ export type InngestEvents = {
   "app/competitive.trigger_sync": {
     data: {
       locationId: string;
+    };
+  };
+  // Batch Reply Event
+  "app/review.batch_reply": {
+    data: {
+      locationId: string;
+      reviewIds: string[];
+      userId: string;
     };
   };
 };

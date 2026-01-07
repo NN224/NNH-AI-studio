@@ -19,6 +19,7 @@ import {
   Search,
 } from "lucide-react";
 import { useDebouncedCallback } from "use-debounce";
+import { searchPlacesAction } from "@/app/actions/search";
 
 // ============================================================================
 // Types
@@ -104,13 +105,13 @@ export function ServiceAreaEditSheet({
 
     setIsSearching(true);
     try {
-      const response = await fetch(
-        `/api/places/autocomplete?query=${encodeURIComponent(query)}&region=${regionCode}`
-      );
+      const result = await searchPlacesAction({
+        query,
+        region: regionCode,
+      });
       
-      if (response.ok) {
-        const data = await response.json();
-        setSearchResults(data.predictions || []);
+      if (result.success && result.data) {
+        setSearchResults(result.data.predictions || []);
       } else {
         // Fallback to filtering suggested areas
         const filtered = suggestedAreas.filter(

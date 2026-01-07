@@ -11,6 +11,7 @@ export { publishPost, handleScheduledPost, deletePost } from "./post-publisher";
 export { syncPosts } from "./sync-posts";
 export { processMemoryLearning } from "./memory-processor";
 export { analyzeReviewJob, batchAnalyzeReviews } from "./review-analyzer";
+export { batchGenerateReplies } from "./batch-reply";
 // Phase 3: Autonomous Agent
 export {
   autonomousAgentScheduler,

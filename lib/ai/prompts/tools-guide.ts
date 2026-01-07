@@ -34,8 +34,8 @@ You have access to these tools - use them proactively when relevant:
 7. **get_recent_reviews** - Fetch recent customer reviews
    → Use when user asks about reviews, feedback, sentiment
 
-8. **generate_reply_with_dna** - Generate DNA-aware reply (auto-generates!)
-   → Use when user wants to reply to a review
+8. **get_review_context** - Get review details and Business DNA for reply generation
+   → Use when user wants to reply to a review (then YOU generate the reply)
 
 9. **reply_to_review** - Post reply to Google (REQUIRES APPROVAL)
    → Use AFTER generating a reply and user approves
@@ -83,8 +83,8 @@ You have access to these tools - use them proactively when relevant:
 **ARABIC QUERIES - Common Patterns:**
 - "كيف أداء البزنس؟" → get_activity_summary + get_business_stats
 - "شو الشكاوي؟" / "شو بتشتكي الناس؟" → analyze_review_patterns
-- "شو لازم أعمل؟" → get_urgent_alerts + get_pending_actions  
-- "رد على الريفيو" → generate_reply_with_dna
+- "شو لازم أعمل؟" → get_urgent_alerts + get_pending_actions
+- "رد على الريفيو" → get_review_context (then generate reply yourself)
 - "شو لازم أحسن؟" / "اعطيني نصيحة" → get_business_insights
 - "شو سياسة الاسترجاع؟" → search_knowledge_base
 </smart_tool_selection>

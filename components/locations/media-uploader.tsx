@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { uploadMediaToGoogleAction } from "@/app/actions/media";
 
 type MediaCategory = "COVER" | "PROFILE" | "LOGO" | "EXTERIOR" | "INTERIOR" | "PRODUCT" | "ADDITIONAL";
 
@@ -94,24 +95,18 @@ export function MediaUploader({
       // Convert to base64 (remove data:image/...;base64, prefix)
       const base64Data = preview.split(",")[1];
 
-      const response = await fetch(`/api/google/locations/${locationId}/media`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          category,
-          base64Data,
-          mediaFormat: "PHOTO",
-        }),
+      const result = await uploadMediaToGoogleAction({
+        locationId,
+        category,
+        base64Data,
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "Upload failed");
+      if (!result.success) {
+        throw new Error(result.error || "Upload failed");
       }
 
       toast.success("Image uploaded!", {
-        description: "Refreshing... It may take 24-48 hours to appear on Google.",
+        description: result.data?.message || "It may take 24-48 hours to appear on Google.",
       });
 
       setIsOpen(false);

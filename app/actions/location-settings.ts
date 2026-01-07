@@ -297,6 +297,138 @@ export const toggleAutoReply = createSafeAction(
 );
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// PATCH AUTO-REPLY SETTINGS (Replaces API route PATCH)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+/**
+ * Patch Auto-Reply Settings
+ * Deep merges with existing settings (preserves unspecified values)
+ */
+// Shared rule schema for flexibility
+const autoReplyRuleSchema = z.object({
+  action: z.enum(["auto", "manual"]).optional(),
+  tone: z.enum(["grateful", "professional", "friendly"]).optional(),
+  delay: z.enum(["immediate", "1h", "6h", "24h"]).optional(),
+  notify: z.boolean().optional(),
+  notifyEmail: z.boolean().optional(),
+}).optional();
+
+const patchAutoReplySchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+  autoReply: z.object({
+    enabled: z.boolean().optional(),
+    rules: z.object({
+      fiveStar: autoReplyRuleSchema,
+      fourStar: autoReplyRuleSchema,
+      threeStar: autoReplyRuleSchema,
+      negative: autoReplyRuleSchema,
+    }).optional(),
+  }),
+});
+
+export const patchAutoReplySettings = createSafeAction(
+  patchAutoReplySchema,
+  async (input, ctx) => {
+    const { db, helpers } = ctx;
+
+    // Verify ownership
+    if (!(await helpers.verifyLocationOwnership(input.locationId))) {
+      throw new Error("Location not found or you don't have permission to modify it.");
+    }
+
+    // Get current settings
+    const [location] = await db
+      .select({ settings: locations.settings })
+      .from(locations)
+      .where(eq(locations.id, input.locationId))
+      .limit(1);
+
+    if (!location) {
+      throw new Error("Location not found");
+    }
+
+    // Deep merge with existing settings
+    const currentSettings = location.settings || defaultLocationSettings;
+    const currentRules = currentSettings.autoReply?.rules;
+    const inputRules = input.autoReply.rules;
+
+    const updatedSettings: LocationSettings = {
+      ...currentSettings,
+      autoReply: {
+        ...currentSettings.autoReply,
+        enabled: input.autoReply.enabled ?? currentSettings.autoReply?.enabled ?? false,
+        rules: {
+          fiveStar: {
+            action: inputRules?.fiveStar?.action ?? currentRules?.fiveStar?.action ?? "auto",
+            tone: inputRules?.fiveStar?.tone ?? currentRules?.fiveStar?.tone,
+            delay: (inputRules?.fiveStar?.delay ?? currentRules?.fiveStar?.delay) as "immediate" | "1h" | "24h" | undefined,
+          },
+          fourStar: {
+            action: inputRules?.fourStar?.action ?? currentRules?.fourStar?.action ?? "auto",
+            tone: inputRules?.fourStar?.tone ?? currentRules?.fourStar?.tone,
+            delay: inputRules?.fourStar?.delay ?? currentRules?.fourStar?.delay,
+          },
+          threeStar: {
+            action: inputRules?.threeStar?.action ?? currentRules?.threeStar?.action ?? "manual",
+            notify: inputRules?.threeStar?.notify ?? currentRules?.threeStar?.notify,
+          },
+          negative: {
+            action: inputRules?.negative?.action ?? currentRules?.negative?.action ?? "manual",
+            notifyEmail: inputRules?.negative?.notifyEmail ?? currentRules?.negative?.notifyEmail ?? true,
+            notify: inputRules?.negative?.notify ?? currentRules?.negative?.notify,
+          },
+        },
+      },
+    };
+
+    // Update settings
+    await db
+      .update(locations)
+      .set({
+        settings: updatedSettings,
+        updatedAt: new Date(),
+      })
+      .where(eq(locations.id, input.locationId));
+
+    revalidatePath(`/dashboard/locations/${input.locationId}/settings`);
+
+    return { settings: updatedSettings };
+  }
+);
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// DELETE LOCATION
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+/**
+ * Delete a location (soft delete - removes from user's view)
+ */
+const deleteLocationSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+});
+
+export const deleteLocationAction = createSafeAction(
+  deleteLocationSchema,
+  async (input, ctx) => {
+    const { db, helpers } = ctx;
+
+    // Verify ownership
+    if (!(await helpers.verifyLocationOwnership(input.locationId))) {
+      throw new Error("Location not found or you don't have permission to delete it.");
+    }
+
+    // Delete the location (cascade will handle related records)
+    await db
+      .delete(locations)
+      .where(eq(locations.id, input.locationId));
+
+    revalidatePath("/dashboard/locations");
+
+    return { success: true, message: "Location deleted successfully" };
+  }
+);
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // LEGACY ACTIONS (Keep for backward compatibility)
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

@@ -852,3 +852,138 @@ export const getAllLocationsForAdminAction = createSafeAction(
     };
   }
 );
+
+// ============================================================================
+// GET SINGLE LOCATION (For Profile Data)
+// ============================================================================
+
+/**
+ * Get a single location by ID (Safe Action)
+ * Used by profile pages and hooks to fetch location details
+ */
+const getLocationSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+});
+
+export const getLocationAction = createSafeAction(
+  getLocationSchema,
+  async (input, ctx) => {
+    const { db, helpers } = ctx;
+
+    // Verify ownership
+    if (!(await helpers.verifyLocationOwnership(input.locationId))) {
+      throw new Error("Location not found or you don't have permission to access it.");
+    }
+
+    // Fetch the location with all fields needed for profile
+    const [location] = await db
+      .select({
+        id: locations.id,
+        locationName: locations.locationName,
+        primaryCategory: locations.primaryCategory,
+        primaryCategoryId: locations.primaryCategoryId,
+        additionalCategories: locations.additionalCategories,
+        serviceArea: locations.serviceArea,
+        address: locations.address,
+        phone: locations.phone,
+        websiteUrl: locations.websiteUrl,
+        regularHours: locations.regularHours,
+        specialHours: locations.specialHours,
+        description: locations.description,
+        socialProfiles: locations.socialProfiles,
+        metadata: locations.metadata,
+        averageRating: locations.averageRating,
+        totalReviewCount: locations.totalReviewCount,
+        settings: locations.settings,
+        lastSyncAt: locations.lastSyncAt,
+        latitude: locations.latitude,
+        longitude: locations.longitude,
+        autonomousEnabled: locations.autonomousEnabled,
+        autonomousSettings: locations.autonomousSettings,
+      })
+      .from(locations)
+      .where(eq(locations.id, input.locationId))
+      .limit(1);
+
+    if (!location) {
+      throw new Error("Location not found");
+    }
+
+    return { location };
+  }
+);
+
+// ==================== SYNC LOCATION ACTION ====================
+
+const syncLocationSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+});
+
+/**
+ * Mark a location as synced (updates lastSyncAt timestamp)
+ */
+export const syncLocationAction = createSafeAction(
+  syncLocationSchema,
+  async (input, ctx) => {
+    const { db, helpers } = ctx;
+
+    // Verify ownership
+    const isOwner = await helpers.verifyLocationOwnership(input.locationId);
+    if (!isOwner) {
+      throw new Error("Location not found or access denied");
+    }
+
+    // Update lastSyncAt
+    await db
+      .update(locations)
+      .set({ lastSyncAt: new Date() })
+      .where(eq(locations.id, input.locationId));
+
+    return {
+      success: true,
+      message: "Sync completed",
+      locationId: input.locationId,
+      syncedAt: new Date().toISOString(),
+    };
+  }
+);
+
+// ==================== SAVE AUTONOMOUS SETTINGS ACTION ====================
+
+const saveAutonomousSettingsSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+  enabled: z.boolean(),
+  settings: z.object({
+    autoReplyEnabled: z.boolean().optional(),
+    autoPostEnabled: z.boolean().optional(),
+    checkFrequency: z.enum(["hourly", "daily", "weekly"]).optional(),
+    confidenceThreshold: z.number().min(0).max(1).optional(),
+  }).optional(),
+});
+
+/**
+ * Save autonomous AI agent settings for a location
+ */
+export const saveAutonomousSettingsAction = createSafeAction(
+  saveAutonomousSettingsSchema,
+  async (input, ctx) => {
+    const { db, helpers } = ctx;
+
+    // Verify ownership
+    const isOwner = await helpers.verifyLocationOwnership(input.locationId);
+    if (!isOwner) {
+      throw new Error("Location not found or access denied");
+    }
+
+    // Update autonomous settings
+    await db
+      .update(locations)
+      .set({
+        autonomousEnabled: input.enabled,
+        autonomousSettings: input.settings || {},
+      })
+      .where(eq(locations.id, input.locationId));
+
+    return { success: true };
+  }
+);

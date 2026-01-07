@@ -23,6 +23,10 @@ import { Switch } from "@/components/ui/switch";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import {
+  getNotificationPreferencesAction,
+  updateNotificationPreferencesAction,
+} from "@/app/actions/notification-preferences";
 
 // Types
 interface UserProfile {
@@ -171,25 +175,23 @@ export function SettingsClient() {
           setNotifications(user.user_metadata.notifications);
         }
 
-        // Load Phase 6 notification preferences
+        // Load Phase 6 notification preferences using Server Action
         try {
-          const notifResponse = await fetch("/api/notifications/preferences");
-          if (notifResponse.ok) {
-            const notifData = await notifResponse.json();
-            if (notifData.preferences) {
-              setNotificationPrefs({
-                inAppEnabled: notifData.preferences.channels?.inApp ?? true,
-                emailEnabled: notifData.preferences.channels?.email ?? true,
-                urgentEnabled: notifData.preferences.priorities?.urgent ?? true,
-                importantEnabled: notifData.preferences.priorities?.important ?? true,
-                opportunityEnabled: notifData.preferences.priorities?.opportunity ?? true,
-                infoEnabled: notifData.preferences.priorities?.info ?? false,
-                quietHoursEnabled: notifData.preferences.quietHours?.enabled ?? false,
-                quietHoursStart: notifData.preferences.quietHours?.start ?? "22:00",
-                quietHoursEnd: notifData.preferences.quietHours?.end ?? "08:00",
-                dailyDigestEnabled: notifData.preferences.dailyDigest?.enabled ?? true,
-              });
-            }
+          const notifResult = await getNotificationPreferencesAction({});
+          if (notifResult.success && notifResult.data?.preferences) {
+            const prefs = notifResult.data.preferences;
+            setNotificationPrefs({
+              inAppEnabled: prefs.channels?.inApp ?? true,
+              emailEnabled: prefs.channels?.email ?? true,
+              urgentEnabled: prefs.priorities?.urgent ?? true,
+              importantEnabled: prefs.priorities?.important ?? true,
+              opportunityEnabled: prefs.priorities?.opportunity ?? true,
+              infoEnabled: prefs.priorities?.info ?? false,
+              quietHoursEnabled: prefs.quietHours?.enabled ?? false,
+              quietHoursStart: prefs.quietHours?.start ?? "22:00",
+              quietHoursEnd: prefs.quietHours?.end ?? "08:00",
+              dailyDigestEnabled: prefs.dailyDigest?.enabled ?? true,
+            });
           }
         } catch {
           // Notification preferences may not exist yet
@@ -388,31 +390,27 @@ export function SettingsClient() {
     }
   };
 
-  // Save Phase 6 notification preferences
+  // Save Phase 6 notification preferences using Server Action
   const handleSaveNotificationPrefs = async () => {
     setIsSavingNotifications(true);
     try {
-      const response = await fetch("/api/notifications/preferences", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          inAppEnabled: notificationPrefs.inAppEnabled,
-          emailEnabled: notificationPrefs.emailEnabled,
-          urgentEnabled: notificationPrefs.urgentEnabled,
-          importantEnabled: notificationPrefs.importantEnabled,
-          opportunityEnabled: notificationPrefs.opportunityEnabled,
-          infoEnabled: notificationPrefs.infoEnabled,
-          quietHoursEnabled: notificationPrefs.quietHoursEnabled,
-          quietHoursStart: notificationPrefs.quietHoursStart,
-          quietHoursEnd: notificationPrefs.quietHoursEnd,
-          dailyDigestEnabled: notificationPrefs.dailyDigestEnabled,
-        }),
+      const result = await updateNotificationPreferencesAction({
+        inAppEnabled: notificationPrefs.inAppEnabled,
+        emailEnabled: notificationPrefs.emailEnabled,
+        urgentEnabled: notificationPrefs.urgentEnabled,
+        importantEnabled: notificationPrefs.importantEnabled,
+        opportunityEnabled: notificationPrefs.opportunityEnabled,
+        infoEnabled: notificationPrefs.infoEnabled,
+        quietHoursEnabled: notificationPrefs.quietHoursEnabled,
+        quietHoursStart: notificationPrefs.quietHoursStart,
+        quietHoursEnd: notificationPrefs.quietHoursEnd,
+        dailyDigestEnabled: notificationPrefs.dailyDigestEnabled,
       });
 
-      if (response.ok) {
+      if (result.success) {
         toast.success("Notification preferences saved!");
       } else {
-        throw new Error("Failed to save");
+        throw new Error(result.error || "Failed to save");
       }
     } catch (error) {
       console.error("Failed to save notification preferences:", error);

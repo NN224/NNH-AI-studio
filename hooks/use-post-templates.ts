@@ -4,6 +4,12 @@
 import { useState, useCallback, useEffect } from "react";
 import { toast } from "sonner";
 import type { PostTopicType, CTAType, AITone } from "@/lib/validations/post";
+import {
+  getTemplatesAction,
+  createTemplateAction,
+  deleteTemplateAction,
+  incrementTemplateUsageAction,
+} from "@/app/actions/post-templates";
 
 export interface PostTemplate {
   id: string;
@@ -78,17 +84,33 @@ export function usePostTemplates(locationId?: string): UsePostTemplatesReturn {
     setError(null);
 
     try {
-      const params = new URLSearchParams();
-      if (locationId) params.set("locationId", locationId);
+      const result = await getTemplatesAction({ locationId });
 
-      const response = await fetch(`/api/post-templates?${params.toString()}`);
-      
-      if (!response.ok) {
-        throw new Error("Failed to fetch templates");
+      if (!result.success) {
+        throw new Error(result.error || "Failed to fetch templates");
       }
 
-      const data = await response.json();
-      setTemplates(data.templates || []);
+      // Map DB types to interface types (null -> undefined, Date -> string)
+      const mappedTemplates = (result.data?.templates || []).map((t) => ({
+        id: t.id,
+        name: t.name,
+        description: t.description ?? undefined,
+        icon: t.icon ?? "📝",
+        topicType: t.topicType as PostTopicType,
+        summary: t.summary ?? undefined,
+        ctaType: t.ctaType as CTAType | undefined,
+        ctaUrl: t.ctaUrl ?? undefined,
+        eventTitle: t.eventTitle ?? undefined,
+        eventDuration: t.eventDuration ?? undefined,
+        offerCouponCode: t.offerCouponCode ?? undefined,
+        offerTerms: t.offerTerms ?? undefined,
+        offerRedeemUrl: t.offerRedeemUrl ?? undefined,
+        aiTone: t.aiTone as AITone | undefined,
+        usageCount: t.usageCount ?? 0,
+        lastUsedAt: t.lastUsedAt?.toISOString(),
+        createdAt: t.createdAt.toISOString(),
+      }));
+      setTemplates(mappedTemplates);
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to load templates";
       setError(message);
@@ -99,31 +121,55 @@ export function usePostTemplates(locationId?: string): UsePostTemplatesReturn {
   }, [locationId]);
 
   const createTemplate = useCallback(async (data: CreateTemplateData): Promise<PostTemplate> => {
-    const response = await fetch("/api/post-templates", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...data, locationId }),
+    const result = await createTemplateAction({
+      ...data,
+      locationId,
+      icon: data.icon || "📝",
+      ctaUrl: data.ctaUrl || "",
+      offerRedeemUrl: data.offerRedeemUrl || "",
     });
 
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.message || "Failed to create template");
+    if (!result.success) {
+      throw new Error(result.error || "Failed to create template");
     }
 
-    const { template } = await response.json();
-    setTemplates((prev) => [template, ...prev]);
+    const t = result.data?.template;
+    if (!t) {
+      throw new Error("No template returned");
+    }
+
+    // Map DB types to interface types
+    const mappedTemplate: PostTemplate = {
+      id: t.id,
+      name: t.name,
+      description: t.description ?? undefined,
+      icon: t.icon ?? "📝",
+      topicType: t.topicType as PostTopicType,
+      summary: t.summary ?? undefined,
+      ctaType: t.ctaType as CTAType | undefined,
+      ctaUrl: t.ctaUrl ?? undefined,
+      eventTitle: t.eventTitle ?? undefined,
+      eventDuration: t.eventDuration ?? undefined,
+      offerCouponCode: t.offerCouponCode ?? undefined,
+      offerTerms: t.offerTerms ?? undefined,
+      offerRedeemUrl: t.offerRedeemUrl ?? undefined,
+      aiTone: t.aiTone as AITone | undefined,
+      usageCount: t.usageCount ?? 0,
+      lastUsedAt: t.lastUsedAt?.toISOString(),
+      createdAt: t.createdAt.toISOString(),
+    };
+
+    setTemplates((prev) => [mappedTemplate, ...prev]);
     toast.success("Template saved successfully");
-    
-    return template;
+
+    return mappedTemplate;
   }, [locationId]);
 
   const deleteTemplate = useCallback(async (id: string) => {
-    const response = await fetch(`/api/post-templates/${id}`, {
-      method: "DELETE",
-    });
+    const result = await deleteTemplateAction({ id });
 
-    if (!response.ok) {
-      throw new Error("Failed to delete template");
+    if (!result.success) {
+      throw new Error(result.error || "Failed to delete template");
     }
 
     setTemplates((prev) => prev.filter((t) => t.id !== id));
@@ -132,17 +178,17 @@ export function usePostTemplates(locationId?: string): UsePostTemplatesReturn {
 
   const incrementUsage = useCallback(async (id: string) => {
     try {
-      await fetch(`/api/post-templates/${id}/usage`, {
-        method: "POST",
-      });
+      const result = await incrementTemplateUsageAction({ id });
 
-      setTemplates((prev) =>
-        prev.map((t) =>
-          t.id === id
-            ? { ...t, usageCount: t.usageCount + 1, lastUsedAt: new Date().toISOString() }
-            : t
-        )
-      );
+      if (result.success) {
+        setTemplates((prev) =>
+          prev.map((t) =>
+            t.id === id
+              ? { ...t, usageCount: t.usageCount + 1, lastUsedAt: new Date().toISOString() }
+              : t
+          )
+        );
+      }
     } catch (err) {
       console.error("Error incrementing usage:", err);
     }

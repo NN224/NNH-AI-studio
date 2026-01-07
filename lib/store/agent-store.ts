@@ -8,6 +8,17 @@ import { create } from "zustand";
 export type PageType = "reviews" | "rankings" | "locations" | "posts" | "general";
 
 /**
+ * Selected Review for AI mention
+ */
+export interface SelectedReview {
+  id: string;
+  reviewerName: string;
+  starRating: number;
+  comment: string | null;
+  isReplied: boolean;
+}
+
+/**
  * Review Context Data
  * Used when the user is viewing the reviews page
  */
@@ -20,6 +31,7 @@ export interface ReviewsContextData {
     isReplied: boolean;
     reviewDate: Date;
   }>;
+  selectedReviews?: SelectedReview[];
   filters?: {
     starRating?: number;
     isReplied?: boolean;
@@ -83,11 +95,18 @@ export interface PageContext {
 interface AgentStore {
   isOpen: boolean;
   context: PageContext;
+  selectedReviews: SelectedReview[];
   toggle: () => void;
   open: () => void;
   close: () => void;
   setContext: (ctx: PageContext) => void;
   updateSuggestedActions: (actions: string[]) => void;
+  // Review selection methods
+  selectReview: (review: SelectedReview) => void;
+  deselectReview: (reviewId: string) => void;
+  toggleReviewSelection: (review: SelectedReview) => void;
+  clearSelectedReviews: () => void;
+  isReviewSelected: (reviewId: string) => boolean;
 }
 
 /**
@@ -127,14 +146,15 @@ const defaultContext: PageContext = {
  * });
  * ```
  */
-export const useAgentStore = create<AgentStore>((set) => ({
+export const useAgentStore = create<AgentStore>((set, get) => ({
   isOpen: false,
   context: defaultContext,
+  selectedReviews: [],
 
   toggle: () => set((state) => ({ isOpen: !state.isOpen })),
-  
+
   open: () => set({ isOpen: true }),
-  
+
   close: () => set({ isOpen: false }),
 
   setContext: (ctx: PageContext) => set({ context: ctx }),
@@ -146,5 +166,32 @@ export const useAgentStore = create<AgentStore>((set) => ({
         suggestedActions: actions,
       },
     })),
+
+  // Review selection methods
+  selectReview: (review: SelectedReview) =>
+    set((state) => {
+      if (state.selectedReviews.some((r) => r.id === review.id)) {
+        return state; // Already selected
+      }
+      return { selectedReviews: [...state.selectedReviews, review] };
+    }),
+
+  deselectReview: (reviewId: string) =>
+    set((state) => ({
+      selectedReviews: state.selectedReviews.filter((r) => r.id !== reviewId),
+    })),
+
+  toggleReviewSelection: (review: SelectedReview) =>
+    set((state) => {
+      const isSelected = state.selectedReviews.some((r) => r.id === review.id);
+      if (isSelected) {
+        return { selectedReviews: state.selectedReviews.filter((r) => r.id !== review.id) };
+      }
+      return { selectedReviews: [...state.selectedReviews, review] };
+    }),
+
+  clearSelectedReviews: () => set({ selectedReviews: [] }),
+
+  isReviewSelected: (reviewId: string) => get().selectedReviews.some((r) => r.id === reviewId),
 }));
 

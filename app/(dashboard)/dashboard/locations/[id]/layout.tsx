@@ -22,6 +22,7 @@ import { LocationSyncButton } from "@/components/layout/location-sync-button";
 import { AgentInterface } from "@/components/agent/agent-interface";
 import { BetaBadge } from "@/components/layout/beta-banner";
 import { cn } from "@/lib/utils";
+import { getLocationAction } from "@/app/actions/locations";
 
 // Compact Footer for Location Layout
 function CompactFooter() {
@@ -299,10 +300,11 @@ export default function LocationDetailLayout({
   useEffect(() => {
     async function fetchLocation() {
       try {
-        const response = await fetch(`/api/locations/${locationId}`);
-        if (!response.ok) throw new Error("Location not found");
-        const data = await response.json();
-        setLocation(data);
+        const result = await getLocationAction({ locationId });
+        if (!result.success || !result.data?.location) {
+          throw new Error(result.error || "Location not found");
+        }
+        setLocation(result.data.location);
       } catch (error) {
         console.error("Failed to load location:", error);
       } finally {

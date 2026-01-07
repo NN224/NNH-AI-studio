@@ -3,7 +3,8 @@
 
 import { useChat, type UIMessage } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
+import { useAgentStore } from "@/lib/store/agent-store";
 import { Send, Loader2, Bot, User, Check, Edit2, Copy, RefreshCw, ThumbsUp, ThumbsDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -105,14 +106,20 @@ export function AgentInterface({
     };
   } | null>(null);
 
-  const transport = new DefaultChatTransport({
+  // Get page context from Zustand store (set by ContextProvider)
+  const pageContext = useAgentStore((state) => state.context);
+
+  // Memoize transport to recreate when context changes
+  const transport = useMemo(() => new DefaultChatTransport({
     api: "/api/chat",
     body: {
       locationId,
       chatId,
       activeTab,
+      // Send page context so AI knows what user is looking at
+      pageContext: pageContext.pageType !== "general" ? pageContext : undefined,
     },
-  });
+  }), [locationId, chatId, activeTab, pageContext]);
 
   const [initialMessagesLoaded, setInitialMessagesLoaded] = useState(false);
 
@@ -393,7 +400,7 @@ export function AgentInterface({
             .filter(
               (tool) =>
                 tool.state === "result" &&
-                (tool.toolName === "generate_reply_with_dna" || tool.toolName === "draft_reply") &&
+                (tool.toolName === "get_review_context" || tool.toolName === "draft_reply") &&
                 tool.result
             )
             .map((tool) => {

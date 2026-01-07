@@ -2,13 +2,13 @@
 
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
-import { 
-  Phone, 
-  Globe, 
-  Loader2, 
-  Save, 
-  Building2, 
-  Tag, 
+import {
+  Phone,
+  Globe,
+  Loader2,
+  Save,
+  Building2,
+  Tag,
   FileText,
   Sparkles,
   Lock,
@@ -19,6 +19,8 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { CategorySearch } from "@/components/locations/category-search";
+import { useServerAction } from "@/hooks/use-server-action";
+import { generateDescription } from "@/app/actions/ai-description";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -176,7 +178,20 @@ export function BasicInfoEditSheet({
   const [localPrimaryCategory, setLocalPrimaryCategory] = useState<CategoryData | null>(primaryCategory);
   const [localAdditionalCategories, setLocalAdditionalCategories] = useState<CategoryData[]>(additionalCategories || []);
   const [errors, setErrors] = useState<{ phone?: string; website?: string; description?: string }>({});
-  const [isGenerating, setIsGenerating] = useState(false);
+
+  // Use Server Action for AI description generation
+  const { execute: executeGenerateDescription, isPending: isGenerating } = useServerAction(
+    generateDescription,
+    {
+      showSuccessToast: false,
+      showErrorToast: true,
+      onSuccess: (data) => {
+        if (data.description) {
+          setLocalDescription(data.description);
+        }
+      },
+    }
+  );
 
   // Reset state when sheet opens
   useEffect(() => {
@@ -222,27 +237,9 @@ export function BasicInfoEditSheet({
     onOpenChange(false);
   };
 
-  // AI Generate Description
+  // AI Generate Description using Server Action
   const handleGenerateDescription = async () => {
-    setIsGenerating(true);
-    try {
-      const response = await fetch("/api/internal/generate-description", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ locationId }),
-      });
-      
-      if (response.ok) {
-        const data = await response.json();
-        if (data.description) {
-          setLocalDescription(data.description);
-        }
-      }
-    } catch (error) {
-      console.error("Failed to generate description:", error);
-    } finally {
-      setIsGenerating(false);
-    }
+    await executeGenerateDescription({ locationId, tone: "professional" });
   };
 
   // Check if categories changed

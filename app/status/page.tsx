@@ -146,10 +146,10 @@ export default function StatusPage() {
   useEffect(() => {
     async function fetchStatus() {
       try {
-        const response = await fetch("/api/health");
-        if (response.ok) {
-          const health = await response.json();
-          setHealthData(health);
+        const { getHealthStatusAction } = await import("@/app/actions/search");
+        const result = await getHealthStatusAction({});
+        if (result.success && result.data) {
+          setHealthData(result.data as HealthData);
         }
       } catch {
         // Silently fail - will show default operational

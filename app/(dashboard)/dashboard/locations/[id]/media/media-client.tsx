@@ -8,6 +8,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { InfiniteList } from "@/components/ui/infinite-list";
 import { cn } from "@/lib/utils";
+import { getMediaAction } from "@/app/actions/media";
 
 // ============================================================================
 // Types
@@ -69,24 +70,18 @@ function useInfiniteMedia(locationId: string, category: string) {
       setError(null);
 
       try {
-        const params = new URLSearchParams({
-          page: pageNum.toString(),
-          pageSize: "20",
+        const result = await getMediaAction({
+          locationId,
+          page: pageNum,
+          pageSize: 20,
+          category: category !== "all" ? category : undefined,
         });
 
-        if (category !== "all") {
-          params.set("category", category);
+        if (!result.success || !result.data) {
+          throw new Error(result.error || "Failed to fetch media");
         }
 
-        const response = await fetch(
-          `/api/locations/${locationId}/media?${params}`
-        );
-
-        if (!response.ok) {
-          throw new Error("Failed to fetch media");
-        }
-
-        const data: MediaResponse = await response.json();
+        const data = result.data;
 
         // Update categories and count on first page
         if (pageNum === 1 || reset) {
@@ -94,9 +89,14 @@ function useInfiniteMedia(locationId: string, category: string) {
           setTotalCount(data.totalCount);
         }
 
-        // Append or reset media
+        // Append or reset media - serialize dates
+        const serializedItems = data.mediaItems.map(item => ({
+          ...item,
+          createdAt: item.createdAt instanceof Date ? item.createdAt.toISOString() : item.createdAt,
+        }));
+
         setMediaItems((prev) =>
-          reset ? data.mediaItems : [...prev, ...data.mediaItems]
+          reset ? serializedItems : [...prev, ...serializedItems]
         );
         setHasMore(data.hasMore);
         setPage(pageNum);

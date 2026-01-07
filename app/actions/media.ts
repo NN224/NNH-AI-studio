@@ -1,11 +1,10 @@
 "use server";
 
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
 import { createSafeAction } from "@/lib/safe-action";
-import { locations } from "@/lib/db/schema";
+import { locations, googleAccounts } from "@/lib/db/schema";
 import { eq, and, sql } from "drizzle-orm";
-import { getValidAccessToken } from "@/lib/google/api-client";
+import { getValidAccessToken, uploadLocationMedia } from "@/lib/google/api-client";
 import { revalidatePath } from "next/cache";
 
 const uploadMediaSchema = z.object({
@@ -17,11 +16,10 @@ const uploadMediaSchema = z.object({
 export const uploadMediaAction = createSafeAction(
   uploadMediaSchema,
   async (input, ctx) => {
-    const { user, db } = ctx;
+    const { user, db, supabase } = ctx;
     const { file, locationId, category } = input;
 
     try {
-      const supabase = createClient();
 
       // 1. Verify location ownership and get location data
       const locationResult = await db
@@ -133,5 +131,216 @@ export const uploadMediaAction = createSafeAction(
       });
       throw error;
     }
+  }
+);
+
+// ============================================================================
+// UPLOAD MEDIA TO GOOGLE (Base64)
+// ============================================================================
+
+type MediaCategory =
+  | "COVER"
+  | "PROFILE"
+  | "LOGO"
+  | "EXTERIOR"
+  | "INTERIOR"
+  | "PRODUCT"
+  | "ADDITIONAL";
+
+const uploadMediaToGoogleSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+  category: z.enum(["COVER", "PROFILE", "LOGO", "EXTERIOR", "INTERIOR", "PRODUCT", "ADDITIONAL"]),
+  base64Data: z.string().min(1, "Image data is required"),
+});
+
+/**
+ * Upload media directly to Google Business Profile
+ * Handles base64 image data and uploads to Google's API
+ */
+export const uploadMediaToGoogleAction = createSafeAction(
+  uploadMediaToGoogleSchema,
+  async (input, ctx) => {
+    const { db, user, helpers } = ctx;
+    const { locationId, category, base64Data } = input;
+
+    // 1. Verify ownership
+    if (!(await helpers.verifyLocationOwnership(locationId))) {
+      throw new Error("Location not found or unauthorized");
+    }
+
+    // 2. Get location with account relation
+    const locationWithAccount = await db.query.locations.findFirst({
+      where: eq(locations.id, locationId),
+      with: { account: true },
+    });
+
+    if (!locationWithAccount?.account) {
+      throw new Error("Location account not found");
+    }
+
+    const loc = locationWithAccount;
+    const account = locationWithAccount.account;
+
+    // 3. Validate Google resource name format
+    let googleResourceName = loc.googleLocationId;
+
+    if (!googleResourceName.startsWith("accounts/")) {
+      // Try to construct full resource name
+      const locationIdMatch = googleResourceName.match(/locations\/(\d+)/);
+      if (locationIdMatch && account.googleAccountId) {
+        googleResourceName = `accounts/${account.googleAccountId}/locations/${locationIdMatch[1]}`;
+      } else {
+        throw new Error(
+          "Location data is incomplete. Please re-sync your locations from Google."
+        );
+      }
+    }
+
+    // 4. Get valid access token
+    const accessToken = await getValidAccessToken(account);
+    if (!accessToken) {
+      // Mark account as expired
+      await db
+        .update(googleAccounts)
+        .set({ status: "expired", updatedAt: new Date() })
+        .where(eq(googleAccounts.id, account.id));
+
+      throw new Error("Google token expired. Please reconnect your account.");
+    }
+
+    // 5. Upload to Google
+    const uploadResult = await uploadLocationMedia(
+      googleResourceName,
+      category as MediaCategory,
+      base64Data,
+      accessToken
+    );
+
+    if (!uploadResult.success) {
+      throw new Error(uploadResult.error || "Upload failed");
+    }
+
+    // 6. Update local metadata if logo/cover
+    if (uploadResult.url && (category === "LOGO" || category === "PROFILE" || category === "COVER")) {
+      const existingMetadata = (loc.metadata as Record<string, unknown>) || {};
+      const updatedMetadata = { ...existingMetadata };
+
+      if (category === "LOGO" || category === "PROFILE") {
+        updatedMetadata.logoUrl = uploadResult.url;
+      } else if (category === "COVER") {
+        updatedMetadata.coverUrl = uploadResult.url;
+      }
+
+      await db
+        .update(locations)
+        .set({ metadata: updatedMetadata, updatedAt: new Date() })
+        .where(eq(locations.id, locationId));
+    }
+
+    revalidatePath(`/dashboard/locations/${locationId}/media`);
+    revalidatePath(`/dashboard/locations/${locationId}/profile`);
+
+    return {
+      success: true,
+      url: uploadResult.url,
+      category,
+      message: "Image uploaded successfully! It may take 24-48 hours to appear publicly on Google.",
+    };
+  }
+);
+
+// ==================== GET MEDIA ACTION ====================
+
+import { media } from "@/lib/db/schema";
+import { desc, count } from "drizzle-orm";
+
+const getMediaSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+  page: z.number().int().positive().default(1),
+  pageSize: z.number().int().min(1).max(100).default(20),
+  category: z.string().optional(),
+});
+
+/**
+ * Get media for a location with pagination
+ */
+export const getMediaAction = createSafeAction(
+  getMediaSchema,
+  async (input, ctx) => {
+    const { db, helpers } = ctx;
+    const { locationId, page, pageSize, category } = input;
+    const offset = (page - 1) * pageSize;
+
+    // Verify ownership
+    const isOwner = await helpers.verifyLocationOwnership(locationId);
+    if (!isOwner) {
+      throw new Error("Location not found or access denied");
+    }
+
+    // Get location for logo/cover URLs
+    const [location] = await db
+      .select({
+        logoUrl: locations.logoUrl,
+        coverUrl: locations.coverUrl,
+      })
+      .from(locations)
+      .where(eq(locations.id, locationId))
+      .limit(1);
+
+    // Build conditions
+    const conditions = [eq(media.locationId, locationId)];
+    if (category && category !== "all") {
+      conditions.push(eq(media.category, category));
+    }
+
+    // Get counts
+    const [{ totalCount }] = await db
+      .select({ totalCount: count() })
+      .from(media)
+      .where(eq(media.locationId, locationId));
+
+    const [{ filteredCount }] = await db
+      .select({ filteredCount: count() })
+      .from(media)
+      .where(and(...conditions));
+
+    // Fetch paginated media
+    const mediaItems = await db
+      .select({
+        id: media.id,
+        googleMediaId: media.googleMediaId,
+        googleUrl: media.googleUrl,
+        category: media.category,
+        mediaFormat: media.mediaFormat,
+        description: media.description,
+        createdAt: media.createdAt,
+      })
+      .from(media)
+      .where(and(...conditions))
+      .orderBy(desc(media.createdAt))
+      .limit(pageSize)
+      .offset(offset);
+
+    // Get unique categories
+    const categoriesResult = await db
+      .selectDistinct({ category: media.category })
+      .from(media)
+      .where(eq(media.locationId, locationId));
+
+    const categories = categoriesResult
+      .map((c) => c.category)
+      .filter(Boolean) as string[];
+
+    return {
+      mediaItems,
+      totalCount: Number(totalCount),
+      filteredCount: Number(filteredCount),
+      categories,
+      logoUrl: location?.logoUrl,
+      coverUrl: location?.coverUrl,
+      page,
+      pageSize,
+      hasMore: offset + mediaItems.length < Number(filteredCount),
+    };
   }
 );
