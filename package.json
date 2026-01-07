@@ -53,6 +53,7 @@
     "audit:full": "tsx scripts/pre-deploy-audit.ts --verbose",
     "pre-deploy": "tsx scripts/pre-deploy-audit.ts",
     "check-all": "pnpm run type-check && pnpm run audit",
+    "postinstall": "npx msw init public/ --save",
     "prepare": "husky"
   },
   "dependencies": {
@@ -179,6 +180,7 @@
     "@storybook/addon-vitest": "^10.1.11",
     "@storybook/nextjs-vite": "^10.1.11",
     "@tailwindcss/postcss": "^4.1.18",
+    "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.1",
     "@testing-library/user-event": "^14.6.1",
@@ -243,5 +245,10 @@
       "prettier --write"
     ]
   },
-  "nx": {}
+  "nx": {},
+  "msw": {
+    "workerDirectory": [
+      "public"
+    ]
+  }
 }
