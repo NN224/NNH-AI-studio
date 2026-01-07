@@ -1,0 +1,12 @@
+# ╔══════════════════════════════════════════════════════════════════════════╗
+# ║   🚂 Nixpacks Configuration - NNH AI Studio                              ║
+# ╚══════════════════════════════════════════════════════════════════════════╝
+
+# Specify Node.js version to match development environment
+[phases.setup]
+nixPkgs = ["nodejs_20", "pnpm-9_x", "openssl"]
+
+# Environment variables for build
+[variables]
+NODE_ENV = "production"
+SKIP_ENV_VALIDATION = "true"

@@ -8,6 +8,10 @@
     "type": "git",
     "url": "https://github.com/NN224/nnh-ai-studio.git"
   },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=8.0.0"
+  },
   "private": true,
   "scripts": {
     "build": "pnpm run validate:config && next build",
