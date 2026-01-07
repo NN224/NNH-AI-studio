@@ -1,5 +1,5 @@
 import { setupServer } from "msw/node";
-import { handlers } from "./handlers";
+import { handlers, errorHandlers } from "./handlers";
 
 /**
  * MSW Server for Integration Tests
@@ -17,3 +17,13 @@ import { handlers } from "./handlers";
  * due to ESM compatibility issues with MSW v2 + Jest.
  */
 export const server = setupServer(...handlers);
+
+// Helper to use error handlers for specific tests
+export const useErrorHandlers = () => {
+  server.use(...errorHandlers);
+};
+
+// Helper to reset to default handlers
+export const resetHandlers = () => {
+  server.resetHandlers();
+};

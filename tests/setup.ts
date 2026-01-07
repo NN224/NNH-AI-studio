@@ -11,6 +11,10 @@ import {
   createMockQueryBuilder,
 } from "./mocks/supabase";
 
+// NOTE: MSW v2 has ESM compatibility issues with Jest
+// For integration tests (Playwright/Vitest), use tests/mocks/server.ts
+// For Jest unit tests, we rely on Jest mocks below
+
 // Re-export mock data for tests
 export {
   mockUser,
@@ -23,6 +27,27 @@ export {
   setupUnauthenticatedMock,
   setupMockWithData,
 } from "./mocks/supabase";
+
+// =============================================================================
+// Global Polyfills
+// =============================================================================
+
+// Polyfills for Node environment
+import { TextEncoder, TextDecoder } from 'util';
+global.TextEncoder = TextEncoder;
+global.TextDecoder = TextDecoder as typeof global.TextDecoder;
+
+// =============================================================================
+// Mock Environment Variables
+// =============================================================================
+
+process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://test.supabase.co';
+process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'test-anon-key';
+process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
+process.env.OPENAI_API_KEY = 'test-openai-key';
+process.env.ANTHROPIC_API_KEY = 'test-anthropic-key';
+process.env.GEMINI_API_KEY = 'test-gemini-key';
+process.env.GOOGLE_GENERATIVE_AI_API_KEY = 'test-google-ai-key';
 
 // =============================================================================
 // Next.js Mocks
