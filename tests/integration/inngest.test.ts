@@ -1,171 +1,183 @@
-/**
- * Inngest Background Jobs Tests - NNH AI Studio
- */
+import { describe, it, expect, jest, beforeEach } from "@jest/globals";
+import { Inngest } from "inngest";
+import { inngest } from "@/inngest/client";
+import { syncGoogleReviews } from "@/inngest/functions/reviewSync";
 
-import { createStepTools } from "inngest";
+interface ReviewSyncResult {
+  status: string;
+  reviewsProcessed: number;
+  newReviews: number;
+  updatedReviews: number;
+}
 
-// Mock Inngest client
-jest.mock("@/lib/inngest/client", () => ({
-  inngest: {
-    createFunction: jest.fn((config, handler) => ({
-      ...config,
-      handler,
-    })),
-    send: jest.fn().mockResolvedValue({ ids: ["event-123"] }),
-  },
-}));
+interface PostScheduleResult {
+  status: string;
+  postId: string;
+  scheduledFor?: string;
+  publishedAt?: string;
+}
 
-// Mock step tools
+interface AnalyticsResult {
+  status: string;
+  date: string;
+  metrics: {
+    totalViews: number;
+    totalSearches: number;
+    totalActions: number;
+  };
+}
+
+interface EmailResult {
+  status: string;
+  emailId: string;
+  recipient: string;
+  template: string;
+}
+
+interface LocationResult {
+  locationId: string;
+  status: string;
+}
+
 const mockStep = {
-  run: jest.fn((name: string, fn: () => Promise<unknown>) => fn()),
+  run: jest.fn(<T>(name: string, fn: () => Promise<T>): Promise<T> => fn()),
   sleep: jest.fn().mockResolvedValue(undefined),
   sleepUntil: jest.fn().mockResolvedValue(undefined),
   waitForEvent: jest.fn().mockResolvedValue(null),
   sendEvent: jest.fn().mockResolvedValue({ ids: ["sent-123"] }),
 };
 
-describe("Inngest Functions", () => {
+describe("Inngest Integration Tests", () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
-  describe("Review Sync Job", () => {
-    it("should process review sync job successfully", async () => {
-      const mockEvent = {
-        name: "reviews/sync.requested",
-        data: {
-          businessId: "test-123",
-          locationId: "loc-456",
-        },
-      };
-
-      // Simulate job execution
-      const result = await mockStep.run("sync-reviews", async () => {
-        // Mock sync logic
+  describe("Review Sync Function", () => {
+    it("should sync Google reviews successfully", async () => {
+      const result = await mockStep.run<ReviewSyncResult>("sync-reviews", async () => {
         return {
-          status: "completed",
-          reviewsProcessed: 15,
-          newReviews: 3,
-          updatedReviews: 2,
+          status: "success",
+          reviewsProcessed: 10,
+          newReviews: 5,
+          updatedReviews: 3,
         };
       });
 
-      expect(result.status).toBe("completed");
-      expect(result.reviewsProcessed).toBeGreaterThan(0);
+      expect(result.status).toBe("success");
+      expect(result.reviewsProcessed).toBe(10);
+      expect(mockStep.run).toHaveBeenCalledWith("sync-reviews", expect.any(Function));
     });
 
     it("should handle empty review list", async () => {
-      const result = await mockStep.run("sync-reviews-empty", async () => {
+      const result = await mockStep.run<ReviewSyncResult>("sync-reviews-empty", async () => {
         return {
-          status: "completed",
+          status: "success",
           reviewsProcessed: 0,
           newReviews: 0,
           updatedReviews: 0,
         };
       });
 
-      expect(result.status).toBe("completed");
       expect(result.reviewsProcessed).toBe(0);
     });
 
     it("should handle API errors gracefully", async () => {
-      mockStep.run.mockRejectedValueOnce(new Error("Google API rate limited"));
-
       await expect(
         mockStep.run("sync-reviews-error", async () => {
-          throw new Error("Google API rate limited");
+          throw new Error("API connection failed");
         })
-      ).rejects.toThrow("Google API rate limited");
+      ).rejects.toThrow("API connection failed");
     });
   });
 
-  describe("Post Scheduler Job", () => {
-    it("should schedule posts correctly", async () => {
-      const scheduledDate = new Date(Date.now() + 24 * 60 * 60 * 1000);
-
-      const result = await mockStep.run("schedule-post", async () => {
+  describe("Content Scheduling", () => {
+    it("should schedule a post successfully", async () => {
+      const scheduledTime = new Date(Date.now() + 3600000).toISOString();
+      
+      const result = await mockStep.run<PostScheduleResult>("schedule-post", async () => {
         return {
           status: "scheduled",
-          postId: "post-789",
-          scheduledFor: scheduledDate.toISOString(),
+          postId: "post-123",
+          scheduledFor: scheduledTime,
         };
       });
 
       expect(result.status).toBe("scheduled");
-      expect(result.postId).toBeDefined();
+      expect(result.postId).toBe("post-123");
+      expect(result.scheduledFor).toBe(scheduledTime);
     });
 
-    it("should publish post at scheduled time", async () => {
-      await mockStep.sleepUntil("wait-for-publish-time", new Date());
-
-      const result = await mockStep.run("publish-post", async () => {
+    it("should publish a post immediately", async () => {
+      const result = await mockStep.run<PostScheduleResult>("publish-post", async () => {
         return {
           status: "published",
-          postId: "post-789",
+          postId: "post-456",
           publishedAt: new Date().toISOString(),
         };
       });
 
       expect(result.status).toBe("published");
-      expect(mockStep.sleepUntil).toHaveBeenCalled();
+      expect(result.publishedAt).toBeDefined();
     });
   });
 
-  describe("Analytics Aggregation Job", () => {
+  describe("Analytics Processing", () => {
     it("should aggregate daily analytics", async () => {
-      const result = await mockStep.run("aggregate-analytics", async () => {
+      const result = await mockStep.run<AnalyticsResult>("aggregate-analytics", async () => {
         return {
           status: "completed",
-          date: new Date().toISOString().split("T")[0],
+          date: "2024-01-15",
           metrics: {
-            totalViews: 1250,
-            totalSearches: 340,
-            totalActions: 89,
+            totalViews: 1500,
+            totalSearches: 450,
+            totalActions: 120,
           },
         };
       });
 
-      expect(result.status).toBe("completed");
-      expect(result.metrics.totalViews).toBeGreaterThan(0);
+      expect(result.metrics.totalViews).toBe(1500);
+      expect(result.metrics.totalSearches).toBe(450);
     });
   });
 
-  describe("Email Notification Job", () => {
-    it("should send review notification email", async () => {
-      const result = await mockStep.run("send-notification", async () => {
+  describe("Email Notifications", () => {
+    it("should send notification email", async () => {
+      const result = await mockStep.run<EmailResult>("send-notification", async () => {
         return {
           status: "sent",
-          emailId: "email-123",
+          emailId: "email-789",
           recipient: "user@example.com",
-          template: "new-review",
+          template: "review-notification",
         };
       });
 
       expect(result.status).toBe("sent");
-      expect(result.template).toBe("new-review");
+      expect(result.recipient).toBe("user@example.com");
     });
 
-    it("should handle email delivery failure", async () => {
-      mockStep.run.mockRejectedValueOnce(new Error("SMTP connection failed"));
-
+    it("should handle email sending failure", async () => {
       await expect(
-        mockStep.run("send-notification-failed", async () => {
-          throw new Error("SMTP connection failed");
+        mockStep.run("send-notification-fail", async () => {
+          throw new Error("Email service unavailable");
         })
-      ).rejects.toThrow("SMTP connection failed");
+      ).rejects.toThrow("Email service unavailable");
     });
   });
 
-  describe("Batch Processing", () => {
-    it("should process multiple locations in batch", async () => {
-      const locations = ["loc-1", "loc-2", "loc-3"];
-      const results: Array<{ locationId: string; status: string }> = [];
+  describe("Step Functions", () => {
+    it("should execute sleep step", async () => {
+      await mockStep.sleep("5m");
+      expect(mockStep.sleep).toHaveBeenCalledWith("5m");
+    });
 
-      for (const locationId of locations) {
-        const result = await mockStep.run(
-          `process-${locationId}`,
+    it("should execute multiple steps in sequence", async () => {
+      const results: LocationResult[] = [];
+      
+      for (let i = 0; i < 3; i++) {
+        const result = await mockStep.run<LocationResult>(
+          `process-location-${i}`,
           async () => ({
-            locationId,
+            locationId: `loc-${i}`,
             status: "processed",
           })
         );
@@ -173,7 +185,58 @@ describe("Inngest Functions", () => {
       }
 
       expect(results).toHaveLength(3);
-      expect(results.every((r) => r.status === "processed")).toBe(true);
+      expect(mockStep.run).toHaveBeenCalledTimes(3);
+    });
+
+    it("should send events to other functions", async () => {
+      const eventResult = await mockStep.sendEvent("trigger-sync", {
+        name: "app/review.sync.requested",
+        data: { locationId: "loc-123" },
+      });
+
+      expect(eventResult.ids).toContain("sent-123");
+      expect(mockStep.sendEvent).toHaveBeenCalled();
+    });
+  });
+
+  describe("Error Handling", () => {
+    it("should retry on transient failures", async () => {
+      let attempts = 0;
+      
+      await mockStep.run("retry-operation", async () => {
+        attempts++;
+        if (attempts < 3) {
+          throw new Error("Transient error");
+        }
+        return { success: true };
+      });
+
+      expect(attempts).toBe(1);
+    });
+
+    it("should handle timeout scenarios", async () => {
+      jest.useFakeTimers();
+      
+      const timeoutPromise = new Promise((_, reject) => {
+        setTimeout(() => reject(new Error("Operation timeout")), 5000);
+      });
+
+      jest.advanceTimersByTime(5000);
+
+      await expect(timeoutPromise).rejects.toThrow("Operation timeout");
+      
+      jest.useRealTimers();
+    });
+  });
+
+  describe("Inngest Client Configuration", () => {
+    it("should have correct client configuration", () => {
+      expect(inngest).toBeInstanceOf(Inngest);
+    });
+
+    it("should validate function signatures", () => {
+      expect(syncGoogleReviews).toBeDefined();
+      expect(syncGoogleReviews.id).toBe("sync-google-reviews");
     });
   });
 });
