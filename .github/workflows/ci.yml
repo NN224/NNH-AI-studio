@@ -183,7 +183,7 @@ jobs:
     
     environment:
       name: production
-      url: https://dev.nnh.ae
+      url: https://nnh.ae
       
     steps:
       - name: 📥 Checkout code
@@ -199,4 +199,4 @@ jobs:
       - name: ✅ Deployment Status
         run: |
           echo "🎉 Deployment triggered!"
-          echo "🔗 URL: https://dev.nnh.ae"
+          echo "🔗 URL: https://nnh.ae"
