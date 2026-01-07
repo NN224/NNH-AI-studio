@@ -906,3 +906,40 @@ export const getReviewStatsAction = createSafeAction(
 
 export type { ActionResult, PaginatedReviewsResult };
 export type AutoReplySettings = z.infer<typeof autoReplySettingsSchema>;
+
+// ==================== BATCH REPLY ACTION ====================
+
+const triggerBatchReplySchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+  reviewIds: z.array(z.string().uuid("Invalid review ID")).min(1, "At least one review is required"),
+});
+
+/**
+ * Trigger batch reply generation for multiple reviews
+ * Sends event to Inngest for background processing
+ */
+export const triggerBatchReplyAction = createSafeAction(
+  triggerBatchReplySchema,
+  async (input, ctx) => {
+    const { user } = ctx;
+
+    // Verify location ownership
+    const isOwner = await ctx.helpers.verifyLocationOwnership(input.locationId);
+    if (!isOwner) {
+      throw new Error("You don't have permission to generate replies for this location");
+    }
+
+    // Trigger Inngest event for background processing
+    await ctx.helpers.triggerEvent("app/review.batch_reply", {
+      locationId: input.locationId,
+      reviewIds: input.reviewIds,
+      userId: user.id,
+    });
+
+    return {
+      success: true,
+      message: `Generating replies for ${input.reviewIds.length} reviews. This may take a moment.`,
+      reviewCount: input.reviewIds.length,
+    };
+  }
+);

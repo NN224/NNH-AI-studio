@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   Lightbulb,
   CheckCircle2,
@@ -11,6 +11,8 @@ import {
   Clock,
   Target,
   Sparkles,
+  Loader2,
+  Check,
 } from "lucide-react";
 import {
   Dialog,
@@ -21,6 +23,10 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import {
+  getImprovementPlanAction,
+  updateImprovementPlanAction,
+} from "@/app/actions/improvement-plans";
 
 interface ImprovementStep {
   id: string;
@@ -33,6 +39,7 @@ interface ImprovementStep {
 interface ViewPlanDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  locationId: string;
   issue: {
     topic: string;
     count: number;
@@ -79,11 +86,62 @@ function generateImprovementSteps(topic: string): ImprovementStep[] {
 export function ViewPlanDialog({
   open,
   onOpenChange,
+  locationId,
   issue,
   onFilterNegative,
 }: ViewPlanDialogProps) {
   const [completedSteps, setCompletedSteps] = useState<Set<string>>(new Set());
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
   const steps = generateImprovementSteps(issue.topic);
+  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Load saved progress when dialog opens
+  useEffect(() => {
+    if (open && locationId && issue.topic) {
+      loadProgress();
+    }
+  }, [open, locationId, issue.topic]);
+
+  const loadProgress = async () => {
+    setIsLoading(true);
+    try {
+      const result = await getImprovementPlanAction({
+        locationId,
+        topic: issue.topic,
+      });
+
+      if (result.success && result.data) {
+        setCompletedSteps(new Set(result.data.completedSteps));
+      }
+    } catch (error) {
+      console.error("Failed to load improvement plan:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Debounced save function
+  const saveProgress = useCallback(async (steps: Set<string>) => {
+    setSaveStatus("saving");
+    setIsSaving(true);
+    try {
+      await updateImprovementPlanAction({
+        locationId,
+        topic: issue.topic,
+        completedSteps: Array.from(steps),
+      });
+      setSaveStatus("saved");
+      // Reset to idle after 2 seconds
+      setTimeout(() => setSaveStatus("idle"), 2000);
+    } catch (error) {
+      console.error("Failed to save improvement plan:", error);
+      setSaveStatus("idle");
+    } finally {
+      setIsSaving(false);
+    }
+  }, [locationId, issue.topic]);
 
   const toggleStep = (stepId: string) => {
     setCompletedSteps((prev) => {
@@ -93,9 +151,29 @@ export function ViewPlanDialog({
       } else {
         newSet.add(stepId);
       }
+
+      // Clear any pending save
+      if (saveTimeoutRef.current) {
+        clearTimeout(saveTimeoutRef.current);
+      }
+
+      // Debounce save (500ms)
+      saveTimeoutRef.current = setTimeout(() => {
+        saveProgress(newSet);
+      }, 500);
+
       return newSet;
     });
   };
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (saveTimeoutRef.current) {
+        clearTimeout(saveTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const progress = (completedSteps.size / steps.length) * 100;
 
@@ -138,7 +216,22 @@ export function ViewPlanDialog({
           {/* Progress Bar */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs text-zinc-500">Progress</span>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-zinc-500">Progress</span>
+                {/* Save Status Indicator */}
+                {saveStatus === "saving" && (
+                  <span className="flex items-center gap-1 text-xs text-zinc-400">
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                    Saving...
+                  </span>
+                )}
+                {saveStatus === "saved" && (
+                  <span className="flex items-center gap-1 text-xs text-emerald-400">
+                    <Check className="w-3 h-3" />
+                    Saved
+                  </span>
+                )}
+              </div>
               <span className="text-xs text-zinc-400">
                 {completedSteps.size} of {steps.length} steps
               </span>
@@ -153,37 +246,43 @@ export function ViewPlanDialog({
 
           {/* Steps */}
           <div className="space-y-3">
-            {steps.map((step, index) => {
-              const isCompleted = completedSteps.has(step.id);
-              const isFirst = index === 0;
+            {isLoading ? (
+              <div className="flex items-center justify-center py-8 text-zinc-400">
+                <Loader2 className="w-5 h-5 animate-spin mr-2" />
+                <span className="text-sm">Loading progress...</span>
+              </div>
+            ) : (
+              steps.map((step, index) => {
+                const isCompleted = completedSteps.has(step.id);
+                const isFirst = index === 0;
 
-              return (
-                <div
-                  key={step.id}
-                  className={cn(
-                    "border rounded-xl p-4 transition-all cursor-pointer",
-                    isCompleted
-                      ? "bg-emerald-500/10 border-emerald-500/30"
-                      : "bg-zinc-800/50 border-white/10 hover:border-white/20"
-                  )}
-                  onClick={() => toggleStep(step.id)}
-                >
-                  <div className="flex items-start gap-3">
-                    {/* Step Number / Check */}
-                    <div
-                      className={cn(
-                        "w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-all",
-                        isCompleted
-                          ? "bg-emerald-500 text-white"
-                          : "bg-zinc-700 text-zinc-400"
-                      )}
-                    >
-                      {isCompleted ? (
-                        <CheckCircle2 className="w-4 h-4" />
-                      ) : (
-                        <span className="text-xs font-medium">{index + 1}</span>
-                      )}
-                    </div>
+                return (
+                  <div
+                    key={step.id}
+                    className={cn(
+                      "border rounded-xl p-4 transition-all cursor-pointer",
+                      isCompleted
+                        ? "bg-emerald-500/10 border-emerald-500/30"
+                        : "bg-zinc-800/50 border-white/10 hover:border-white/20"
+                    )}
+                    onClick={() => toggleStep(step.id)}
+                  >
+                    <div className="flex items-start gap-3">
+                      {/* Step Number / Check */}
+                      <div
+                        className={cn(
+                          "w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-all",
+                          isCompleted
+                            ? "bg-emerald-500 text-white"
+                            : "bg-zinc-700 text-zinc-400"
+                        )}
+                      >
+                        {isCompleted ? (
+                          <CheckCircle2 className="w-4 h-4" />
+                        ) : (
+                          <span className="text-xs font-medium">{index + 1}</span>
+                        )}
+                      </div>
 
                     {/* Content */}
                     <div className="flex-1 min-w-0">
@@ -227,7 +326,8 @@ export function ViewPlanDialog({
                   </div>
                 </div>
               );
-            })}
+            })
+            )}
           </div>
 
           {/* Estimated Timeline */}

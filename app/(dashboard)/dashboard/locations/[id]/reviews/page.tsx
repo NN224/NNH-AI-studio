@@ -40,6 +40,8 @@ import { SelectedReviewsBar } from "@/components/reviews/selected-reviews-bar";
 import { GetReviewLinkDialog } from "@/components/reviews/get-review-link-dialog";
 import { ViewPlanDialog } from "@/components/reviews/view-plan-dialog";
 import { getLocationAction } from "@/app/actions/locations";
+import { getReviewTopicsAction } from "@/app/actions/review-patterns";
+import { triggerBatchReplyAction } from "@/app/actions/reviews";
 
 // ============================================================================
 // Types
@@ -309,6 +311,14 @@ export default function LocationReviewsPage() {
     defaultAutoReplySettings
   );
 
+  // Review topics (hurting/helping) from pattern analysis
+  const [hurtingTopics, setHurtingTopics] = useState<ReviewTopic[]>([]);
+  const [helpingTopics, setHelpingTopics] = useState<ReviewTopic[]>([]);
+  const [isLoadingTopics, setIsLoadingTopics] = useState(true);
+
+  // Batch reply generation state
+  const [isBatchGenerating, setIsBatchGenerating] = useState(false);
+
   // Zustand store for selected reviews
   const {
     selectedReviews,
@@ -368,6 +378,25 @@ export default function LocationReviewsPage() {
       }
     }
     loadLocationData();
+  }, [locationId]);
+
+  // Load review topics from pattern analysis
+  useEffect(() => {
+    async function loadTopics() {
+      setIsLoadingTopics(true);
+      try {
+        const result = await getReviewTopicsAction({ locationId });
+        if (result.success && result.data) {
+          setHurtingTopics(result.data.hurtingTopics);
+          setHelpingTopics(result.data.helpingTopics);
+        }
+      } catch (error) {
+        console.error("Failed to load review topics:", error);
+      } finally {
+        setIsLoadingTopics(false);
+      }
+    }
+    loadTopics();
   }, [locationId]);
 
   // Clear selection when leaving selection mode
@@ -466,6 +495,49 @@ export default function LocationReviewsPage() {
     // The AI will see the selected reviews in context
   };
 
+  const handleBatchGenerateReplies = async () => {
+    if (selectedReviews.length === 0) {
+      toast.error("Please select at least one review");
+      return;
+    }
+
+    // Filter to only unreplied reviews
+    const unrepliedReviewIds = selectedReviews
+      .filter(r => !r.isReplied)
+      .map(r => r.id);
+
+    if (unrepliedReviewIds.length === 0) {
+      toast.info("All selected reviews already have replies");
+      return;
+    }
+
+    setIsBatchGenerating(true);
+    try {
+      const result = await triggerBatchReplyAction({
+        locationId,
+        reviewIds: unrepliedReviewIds,
+      });
+
+      if (result.success && result.data) {
+        toast.success(result.data.message);
+        // Clear selection and refresh after a delay to allow background processing
+        clearSelectedReviews();
+        setSelectionMode(false);
+        // Schedule a refresh after a few seconds to show updated drafts
+        setTimeout(() => {
+          refresh();
+        }, 3000);
+      } else {
+        toast.error(result.error || "Failed to start batch reply generation");
+      }
+    } catch (error) {
+      console.error("Batch reply error:", error);
+      toast.error("Failed to generate replies");
+    } finally {
+      setIsBatchGenerating(false);
+    }
+  };
+
   // Calculate rating distribution and insights (memoized)
   const ratingDistribution = useMemo(() => {
     return reviews.reduce(
@@ -477,28 +549,7 @@ export default function LocationReviewsPage() {
     );
   }, [reviews]);
 
-  // Calculate hurting/helping topics from actual reviews (analyze negative mentions)
-  const { hurtingTopics, helpingTopics } = useMemo(() => {
-    // Count negative reviews (1-2 stars) and positive reviews (4-5 stars)
-    const negativeReviews = reviews.filter(r => r.starRating <= 2);
-    const positiveReviews = reviews.filter(r => r.starRating >= 4);
-
-    // Sample topic extraction (in production, use NLP/AI analysis)
-    // For now, show realistic topics based on review sentiment patterns
-    const hurting: ReviewTopic[] = negativeReviews.length > 0 ? [
-      { emoji: "🐌", name: "Slow Service", count: Math.ceil(negativeReviews.length * 0.6), sentiment: "negative" as const },
-      { emoji: "💰", name: "High Prices", count: Math.ceil(negativeReviews.length * 0.5), sentiment: "negative" as const },
-      { emoji: "😤", name: "Staff Attitude", count: Math.ceil(negativeReviews.length * 0.3), sentiment: "negative" as const },
-    ].filter(t => t.count > 0) : [];
-
-    const helping: ReviewTopic[] = positiveReviews.length > 0 ? [
-      { emoji: "✨", name: "Atmosphere", count: Math.ceil(positiveReviews.length * 0.7), sentiment: "positive" as const },
-      { emoji: "🎵", name: "Music & DJ", count: Math.ceil(positiveReviews.length * 0.6), sentiment: "positive" as const },
-      { emoji: "👑", name: "VIP Experience", count: Math.ceil(positiveReviews.length * 0.4), sentiment: "positive" as const },
-    ].filter(t => t.count > 0) : [];
-
-    return { hurtingTopics: hurting, helpingTopics: helping };
-  }, [reviews]);
+  // Note: hurtingTopics and helpingTopics are now fetched via useEffect from pattern analysis
 
   // Count unreplied negative reviews (1-2 stars without reply)
   const unrepliedNegativeCount = useMemo(() => {
@@ -709,12 +760,17 @@ export default function LocationReviewsPage() {
                       size="sm"
                       variant="outline"
                       className="text-xs border-white/10"
-                      onClick={() => {
-                        // Generate batch replies
-                        toast.info("Batch reply generation coming soon!");
-                      }}
+                      onClick={handleBatchGenerateReplies}
+                      disabled={isBatchGenerating}
                     >
-                      Generate replies for all
+                      {isBatchGenerating ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />
+                          Generating...
+                        </>
+                      ) : (
+                        "Generate replies for all"
+                      )}
                     </Button>
                   </div>
                 </div>
@@ -853,6 +909,7 @@ export default function LocationReviewsPage() {
           <ViewPlanDialog
             open={viewPlanDialogOpen}
             onOpenChange={setViewPlanDialogOpen}
+            locationId={locationId}
             issue={selectedIssue}
             onFilterNegative={() => setFilter("negative")}
           />

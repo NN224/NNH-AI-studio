@@ -1498,6 +1498,63 @@ export const internalTicketsRelations = relations(internalTickets, ({ one }) => 
   pattern: one(reviewPatterns, { fields: [internalTickets.patternId], references: [reviewPatterns.id] }),
 }));
 
+// 16b. Improvement Plans - Track progress on issue resolution plans
+export const improvementPlans = pgTable("improvement_plans", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  locationId: uuid("location_id").references(() => locations.id, { onDelete: "cascade" }).notNull(),
+  topic: text("topic").notNull(), // e.g., "Slow Service"
+  completedSteps: jsonb("completed_steps").$type<string[]>().default([]),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, (table) => {
+  return {
+    locationTopicIdx: index("improvement_plans_location_topic_idx").on(table.locationId, table.topic),
+    
+    // RLS Policies
+    selectOwn: pgPolicy("improvement_plans_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    insertOwn: pgPolicy("improvement_plans_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    updateOwn: pgPolicy("improvement_plans_update_own", {
+      for: "update",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+    deleteOwn: pgPolicy("improvement_plans_delete_own", {
+      for: "delete",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        INNER JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`
+    }),
+  };
+});
+
+// Improvement Plans Relations
+export const improvementPlansRelations = relations(improvementPlans, ({ one }) => ({
+  location: one(locations, { fields: [improvementPlans.locationId], references: [locations.id] }),
+}));
+
 // =============================================================================
 // PHASE 3: Autonomous AI Agent
 // =============================================================================
@@ -2439,6 +2496,7 @@ export const schemas = {
   businessMemory,
   reviewPatterns,
   internalTickets,
+  improvementPlans,
   agentActions,
   agentGuardrails,
   anomalyDetections,
@@ -2497,6 +2555,8 @@ export type ReviewPattern = typeof reviewPatterns.$inferSelect;
 export type NewReviewPattern = typeof reviewPatterns.$inferInsert;
 export type InternalTicket = typeof internalTickets.$inferSelect;
 export type NewInternalTicket = typeof internalTickets.$inferInsert;
+export type ImprovementPlan = typeof improvementPlans.$inferSelect;
+export type NewImprovementPlan = typeof improvementPlans.$inferInsert;
 
 // Phase 3: Autonomous Agent types
 export type AgentAction = typeof agentActions.$inferSelect;
