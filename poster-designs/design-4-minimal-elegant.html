@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Design 4 - Minimal Elegant</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: #111111; font-family: 'Inter', sans-serif; padding: 40px;
+    }
+    .poster {
+      width: 380px; background: #0a0a0a; border-radius: 24px; overflow: hidden;
+      border: 1px solid #1a1a1a; box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
+    }
+    .content { padding: 40px 32px 32px; text-align: center; }
+    .logo-container {
+      width: 72px; height: 72px; margin: 0 auto 20px; border-radius: 16px; overflow: hidden;
+      border: 1px solid #262626; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    }
+    .logo-container img { width: 100%; height: 100%; object-fit: cover; }
+    .business-name { font-size: 20px; font-weight: 600; color: #ffffff; margin-bottom: 12px; letter-spacing: -0.02em; }
+    .divider { width: 40px; height: 2px; background: #10b981; margin: 0 auto 12px; border-radius: 2px; }
+    .stars { display: flex; justify-content: center; gap: 2px; margin-bottom: 8px; }
+    .star { width: 18px; height: 18px; color: #fbbf24; }
+    .tagline { font-size: 13px; color: #525252; margin-bottom: 32px; }
+    .qr-container {
+      background: #ffffff; padding: 16px; border-radius: 14px; display: inline-block; margin-bottom: 20px;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.2);
+    }
+    .qr-code { width: 130px; height: 130px; background: repeating-conic-gradient(#0a0a0a 0% 25%, #262626 0% 50%) 50% / 8px 8px; border-radius: 2px; }
+    .scan-badge {
+      display: inline-flex; align-items: center; gap: 6px; color: #a3a3a3; font-weight: 500; font-size: 12px;
+      text-transform: uppercase; letter-spacing: 0.1em;
+    }
+    .footer {
+      background: #050505; border-top: 1px solid #1a1a1a;
+      padding: 14px 32px; display: flex; align-items: center; justify-content: center; gap: 10px;
+    }
+    .nnh-logo {
+      width: 32px; height: 32px; background: #10b981; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 14px; color: white;
+    }
+    .nnh-text h3 { font-size: 13px; font-weight: 600; color: #ffffff; }
+    .nnh-text p { font-size: 10px; color: #525252; }
+    .design-label { position: fixed; top: 20px; left: 20px; background: #10b981; color: white; padding: 8px 16px; border-radius: 8px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="design-label">Design 4 - Minimal Elegant</div>
+  <div class="poster">
+    <div class="content">
+      <div class="logo-container"><img src="https://images.unsplash.com/photo-1566417713940-fe7c737a9ef2?w=200&h=200&fit=crop" alt="Business"></div>
+      <h1 class="business-name">G Nightclub Dubai | نايت كلوب دبي</h1>
+      <div class="divider"></div>
+      <div class="stars">
+        <svg class="star" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        <svg class="star" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        <svg class="star" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        <svg class="star" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        <svg class="star" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+      </div>
+      <p class="tagline">We'd appreciate your feedback</p>
+      <div class="qr-container"><div class="qr-code"></div></div>
+      <div class="scan-badge">📱 Scan QR Code</div>
+    </div>
+    <div class="footer">
+      <div class="nnh-logo">N</div>
+      <div class="nnh-text"><h3>NNH AI Studio</h3><p>nnh.ae</p></div>
+    </div>
+  </div>
+</body>
+</html>

@@ -14,7 +14,7 @@ import {
   Download,
   Printer,
   Star,
-  ChevronRight,
+  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -38,8 +38,8 @@ interface GetReviewLinkDialogProps {
   logoUrl?: string | null;
 }
 
-// Poster Style Options
-type PosterStyle = "modern" | "elegant" | "minimal";
+// Poster Style Options - Premium Designs
+type PosterStyle = "premium-dark" | "premium-gold" | "premium-gradient";
 
 const posterStyles: Record<PosterStyle, {
   name: string;
@@ -47,39 +47,39 @@ const posterStyles: Record<PosterStyle, {
   accent: string;
   text: string;
   subtext: string;
-  qrBg: string;
   qrFg: string;
-  borderColor: string;
+  starColor: string;
+  nnh: string;
 }> = {
-  modern: {
-    name: "Modern Dark",
-    bg: "linear-gradient(135deg, #18181b 0%, #27272a 50%, #18181b 100%)",
+  "premium-dark": {
+    name: "Premium Dark",
+    bg: "linear-gradient(180deg, #1a1a1a 0%, #0d0d0d 100%)",
     accent: "#10b981",
     text: "#ffffff",
-    subtext: "#a1a1aa",
-    qrBg: "#18181b",
+    subtext: "#71717a",
     qrFg: "#10b981",
-    borderColor: "#27272a",
+    starColor: "#fbbf24",
+    nnh: "#10b981",
   },
-  elegant: {
-    name: "Elegant Gold",
-    bg: "linear-gradient(135deg, #09090b 0%, #18181b 50%, #09090b 100%)",
+  "premium-gold": {
+    name: "Luxury Gold",
+    bg: "linear-gradient(180deg, #1c1917 0%, #0c0a09 100%)",
     accent: "#f59e0b",
     text: "#ffffff",
-    subtext: "#71717a",
-    qrBg: "#09090b",
+    subtext: "#a8a29e",
     qrFg: "#f59e0b",
-    borderColor: "#27272a",
+    starColor: "#f59e0b",
+    nnh: "#f59e0b",
   },
-  minimal: {
-    name: "Clean White",
-    bg: "#ffffff",
-    accent: "#2563eb",
-    text: "#18181b",
-    subtext: "#71717a",
-    qrBg: "#ffffff",
-    qrFg: "#2563eb",
-    borderColor: "#e4e4e7",
+  "premium-gradient": {
+    name: "Modern Gradient",
+    bg: "linear-gradient(135deg, #065f46 0%, #064e3b 50%, #022c22 100%)",
+    accent: "#34d399",
+    text: "#ffffff",
+    subtext: "#a7f3d0",
+    qrFg: "#ffffff",
+    starColor: "#fcd34d",
+    nnh: "#34d399",
   },
 };
 
@@ -92,7 +92,7 @@ export function GetReviewLinkDialog({
   logoUrl,
 }: GetReviewLinkDialogProps) {
   const [copied, setCopied] = useState(false);
-  const [selectedStyle, setSelectedStyle] = useState<PosterStyle>("modern");
+  const [selectedStyle, setSelectedStyle] = useState<PosterStyle>("premium-dark");
   const [isDownloading, setIsDownloading] = useState(false);
   const posterRef = useRef<HTMLDivElement>(null);
 
@@ -145,7 +145,7 @@ export function GetReviewLinkDialog({
       const dataUrl = await toPng(posterRef.current, {
         quality: 1,
         pixelRatio: 3,
-        backgroundColor: selectedStyle === "minimal" ? "#ffffff" : "#18181b",
+        backgroundColor: "#000000",
       });
 
       const link = document.createElement("a");
@@ -160,7 +160,7 @@ export function GetReviewLinkDialog({
     } finally {
       setIsDownloading(false);
     }
-  }, [locationName, selectedStyle]);
+  }, [locationName]);
 
   const handlePrint = useCallback(() => {
     if (!posterRef.current) return;
@@ -229,30 +229,305 @@ export function GetReviewLinkDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl bg-zinc-900 border-white/10 max-h-[95vh] overflow-y-auto">
+      <DialogContent className="max-w-4xl bg-zinc-900 border-white/10 max-h-[95vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-white flex items-center gap-2">
-            <Link2 className="w-5 h-5 text-emerald-400" />
+            <Sparkles className="w-5 h-5 text-amber-400" />
             Get More Reviews
           </DialogTitle>
           <DialogDescription className="text-zinc-400">
-            Share this link or print a poster for your business.
+            Share link or print a professional poster with QR code
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs defaultValue="share" className="mt-4">
+        <Tabs defaultValue="poster" className="mt-4">
           <TabsList className="grid w-full grid-cols-2 bg-zinc-800/50">
+            <TabsTrigger value="poster" className="data-[state=active]:bg-emerald-500/20">
+              <Image className="w-4 h-4 mr-2" />
+              🎨 Print Poster
+            </TabsTrigger>
             <TabsTrigger value="share" className="data-[state=active]:bg-emerald-500/20">
               <MessageCircle className="w-4 h-4 mr-2" />
               Share Link
             </TabsTrigger>
-            <TabsTrigger value="poster" className="data-[state=active]:bg-emerald-500/20">
-              <Image className="w-4 h-4 mr-2" />
-              Print Poster
-            </TabsTrigger>
           </TabsList>
 
-          {/* Share Tab */}
+          {/* ═══════════════════════════════════════════════════════
+              POSTER TAB - Premium Design with NNH Branding
+          ═══════════════════════════════════════════════════════ */}
+          <TabsContent value="poster" className="mt-4">
+            <div className="grid lg:grid-cols-[1fr,220px] gap-6">
+              {/* Poster Preview */}
+              <div className="flex justify-center items-start py-4">
+                <div
+                  ref={posterRef}
+                  style={{
+                    width: "340px",
+                    minHeight: "480px",
+                    background: style.bg,
+                    borderRadius: "24px",
+                    overflow: "hidden",
+                    boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.8)",
+                    border: "1px solid rgba(255,255,255,0.1)",
+                    display: "flex",
+                    flexDirection: "column",
+                  }}
+                >
+                  {/* Main Content Area */}
+                  <div style={{ 
+                    flex: 1, 
+                    padding: "32px 24px 20px",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                  }}>
+                    {/* Logo */}
+                    {logoUrl ? (
+                      <div
+                        style={{
+                          width: "80px",
+                          height: "80px",
+                          borderRadius: "20px",
+                          overflow: "hidden",
+                          marginBottom: "20px",
+                          boxShadow: "0 8px 32px rgba(0,0,0,0.4)",
+                          border: "3px solid rgba(255,255,255,0.1)",
+                        }}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={logoUrl}
+                          alt={locationName}
+                          crossOrigin="anonymous"
+                          style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                        />
+                      </div>
+                    ) : (
+                      <div
+                        style={{
+                          width: "80px",
+                          height: "80px",
+                          borderRadius: "20px",
+                          background: `linear-gradient(135deg, ${style.accent}33, ${style.accent}11)`,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          marginBottom: "20px",
+                          border: `2px solid ${style.accent}44`,
+                        }}
+                      >
+                        <Star style={{ width: "40px", height: "40px", color: style.starColor, fill: style.starColor }} />
+                      </div>
+                    )}
+
+                    {/* Business Name */}
+                    <h1
+                      style={{
+                        fontSize: "22px",
+                        fontWeight: "700",
+                        color: style.text,
+                        textAlign: "center",
+                        marginBottom: "8px",
+                        fontFamily: "system-ui, -apple-system, sans-serif",
+                        lineHeight: "1.3",
+                        maxWidth: "280px",
+                      }}
+                    >
+                      {locationName}
+                    </h1>
+
+                    {/* Stars Row */}
+                    <div style={{ display: "flex", gap: "4px", marginBottom: "8px" }}>
+                      {[1, 2, 3, 4, 5].map((i) => (
+                        <Star
+                          key={i}
+                          style={{
+                            width: "24px",
+                            height: "24px",
+                            fill: style.starColor,
+                            color: style.starColor,
+                          }}
+                        />
+                      ))}
+                    </div>
+
+                    {/* Tagline */}
+                    <p
+                      style={{
+                        fontSize: "14px",
+                        color: style.subtext,
+                        textAlign: "center",
+                        marginBottom: "24px",
+                        fontFamily: "system-ui, -apple-system, sans-serif",
+                      }}
+                    >
+                      We&apos;d love your feedback!
+                    </p>
+
+                    {/* QR Code */}
+                    <div
+                      style={{
+                        padding: "16px",
+                        borderRadius: "20px",
+                        background: "#ffffff",
+                        boxShadow: "0 8px 32px rgba(0,0,0,0.3)",
+                        marginBottom: "16px",
+                      }}
+                    >
+                      <QRCodeSVG
+                        value={reviewLink}
+                        size={160}
+                        bgColor="#ffffff"
+                        fgColor={style.qrFg}
+                        level="H"
+                        includeMargin={false}
+                      />
+                    </div>
+
+                    {/* Scan Text */}
+                    <div
+                      style={{
+                        background: `${style.accent}22`,
+                        padding: "10px 20px",
+                        borderRadius: "12px",
+                        border: `1px solid ${style.accent}44`,
+                      }}
+                    >
+                      <p
+                        style={{
+                          fontSize: "14px",
+                          fontWeight: "600",
+                          color: style.accent,
+                          textAlign: "center",
+                          fontFamily: "system-ui, -apple-system, sans-serif",
+                        }}
+                      >
+                        📱 Scan to Leave a Review
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* ═══════════════════════════════════════════════════════
+                      NNH BRANDING FOOTER - Always Visible!
+                  ═══════════════════════════════════════════════════════ */}
+                  <div
+                    style={{
+                      padding: "16px 24px",
+                      background: "rgba(0,0,0,0.5)",
+                      borderTop: "1px solid rgba(255,255,255,0.1)",
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "12px" }}>
+                      {/* NNH Logo - Actual Image */}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={typeof window !== 'undefined' ? `${window.location.origin}/nnh-logo.png` : '/nnh-logo.png'}
+                        alt="NNH AI Studio"
+                        crossOrigin="anonymous"
+                        style={{
+                          width: "36px",
+                          height: "36px",
+                          borderRadius: "8px",
+                          objectFit: "contain",
+                        }}
+                      />
+                      <div>
+                        <p
+                          style={{
+                            fontSize: "15px",
+                            fontWeight: "700",
+                            color: "#ffffff",
+                            fontFamily: "system-ui, -apple-system, sans-serif",
+                            lineHeight: "1.2",
+                          }}
+                        >
+                          NNH AI Studio
+                        </p>
+                        <p
+                          style={{
+                            fontSize: "11px",
+                            color: style.subtext,
+                            fontFamily: "system-ui, -apple-system, sans-serif",
+                          }}
+                        >
+                          nnh.ae • Smart Review Management
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Controls Sidebar */}
+              <div className="space-y-4">
+                {/* Style Selection */}
+                <div>
+                  <label className="text-xs text-zinc-500 font-medium uppercase tracking-wide">
+                    Choose Style
+                  </label>
+                  <div className="mt-2 space-y-2">
+                    {(Object.keys(posterStyles) as PosterStyle[]).map((key) => (
+                      <button
+                        key={key}
+                        onClick={() => setSelectedStyle(key)}
+                        className={cn(
+                          "w-full px-3 py-2.5 rounded-lg text-sm text-left transition-all flex items-center gap-2",
+                          selectedStyle === key
+                            ? "bg-emerald-500/20 border-2 border-emerald-500/50 text-white"
+                            : "bg-zinc-800 border-2 border-transparent text-zinc-400 hover:border-white/20"
+                        )}
+                      >
+                        <div 
+                          className="w-4 h-4 rounded-full" 
+                          style={{ background: posterStyles[key].accent }}
+                        />
+                        {posterStyles[key].name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Download Actions */}
+                <div className="space-y-2 pt-2">
+                  <Button
+                    onClick={handleDownloadPoster}
+                    disabled={isDownloading}
+                    className="w-full bg-emerald-500 hover:bg-emerald-600 h-11"
+                  >
+                    <Download className="w-4 h-4 mr-2" />
+                    {isDownloading ? "Generating..." : "Download PNG"}
+                  </Button>
+                  <Button onClick={handlePrint} variant="outline" className="w-full h-10">
+                    <Printer className="w-4 h-4 mr-2" />
+                    Print
+                  </Button>
+                </div>
+
+                {/* Tips */}
+                <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-3">
+                  <p className="text-amber-400 text-xs font-medium mb-2">💡 Pro Tips</p>
+                  <ul className="text-zinc-400 text-[11px] space-y-1">
+                    <li>• Print on A4 or Letter size</li>
+                    <li>• Place near checkout counter</li>
+                    <li>• Laminate for durability</li>
+                    <li>• Add to receipts or cards</li>
+                  </ul>
+                </div>
+
+                {/* NNH Value Prop */}
+                <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-3">
+                  <p className="text-emerald-400 text-xs font-medium mb-1">🚀 Marketing Bonus</p>
+                  <p className="text-zinc-400 text-[11px]">
+                    Every poster promotes NNH AI Studio - helping us grow while you get more reviews!
+                  </p>
+                </div>
+              </div>
+            </div>
+          </TabsContent>
+
+          {/* ═══════════════════════════════════════════════════════
+              SHARE TAB
+          ═══════════════════════════════════════════════════════ */}
           <TabsContent value="share" className="space-y-4 mt-4">
             {/* Location Name */}
             <div className="text-sm text-zinc-500">
@@ -278,7 +553,7 @@ export function GetReviewLinkDialog({
               </Button>
             </div>
 
-            {/* Quick Actions */}
+            {/* Quick Share Actions */}
             <div className="space-y-3">
               <p className="text-xs text-zinc-500 font-medium uppercase tracking-wide">
                 Quick Share
@@ -331,263 +606,6 @@ export function GetReviewLinkDialog({
                 <ExternalLink className="w-4 h-4 mr-2" />
                 Preview Link
               </Button>
-            </div>
-          </TabsContent>
-
-          {/* Poster Tab */}
-          <TabsContent value="poster" className="mt-4">
-            <div className="grid lg:grid-cols-[1fr,200px] gap-6">
-              {/* Poster Preview */}
-              <div className="flex justify-center">
-                <div
-                  ref={posterRef}
-                  style={{
-                    width: "320px",
-                    aspectRatio: "3/4",
-                    background: style.bg,
-                    borderRadius: "16px",
-                    overflow: "hidden",
-                    boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.5)",
-                    border: `1px solid ${style.borderColor}`,
-                  }}
-                >
-                  <div style={{ height: "100%", display: "flex", flexDirection: "column", padding: "32px" }}>
-                    {/* Header */}
-                    <div style={{ textAlign: "center", marginBottom: "24px" }}>
-                      {/* Logo */}
-                      {logoUrl ? (
-                        <div
-                          style={{
-                            width: "64px",
-                            height: "64px",
-                            margin: "0 auto 16px",
-                            borderRadius: "12px",
-                            overflow: "hidden",
-                            background: "rgba(255,255,255,0.1)",
-                          }}
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={logoUrl}
-                            alt={locationName}
-                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                          />
-                        </div>
-                      ) : (
-                        <div
-                          style={{
-                            width: "64px",
-                            height: "64px",
-                            margin: "0 auto 16px",
-                            borderRadius: "12px",
-                            background: selectedStyle === "minimal" ? "#f4f4f5" : "rgba(255,255,255,0.1)",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                          }}
-                        >
-                          <Star style={{ width: "32px", height: "32px", color: style.accent }} />
-                        </div>
-                      )}
-
-                      {/* Business Name */}
-                      <h1
-                        style={{
-                          fontSize: "20px",
-                          fontWeight: "700",
-                          color: style.text,
-                          marginBottom: "4px",
-                          fontFamily: "system-ui, -apple-system, sans-serif",
-                        }}
-                      >
-                        {locationName}
-                      </h1>
-                      <p
-                        style={{
-                          fontSize: "12px",
-                          color: style.subtext,
-                          fontFamily: "system-ui, -apple-system, sans-serif",
-                        }}
-                      >
-                        We value your feedback!
-                      </p>
-                    </div>
-
-                    {/* QR Code Section */}
-                    <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-                      <div
-                        style={{
-                          padding: "16px",
-                          borderRadius: "16px",
-                          marginBottom: "16px",
-                          background: selectedStyle === "minimal" ? "#fafafa" : "rgba(255,255,255,0.1)",
-                          border: selectedStyle === "minimal" ? "1px solid #e4e4e7" : "none",
-                        }}
-                      >
-                        <QRCodeSVG
-                          value={reviewLink}
-                          size={140}
-                          bgColor={style.qrBg}
-                          fgColor={style.qrFg}
-                          level="H"
-                          includeMargin={false}
-                        />
-                      </div>
-
-                      {/* Call to Action */}
-                      <p
-                        style={{
-                          fontSize: "14px",
-                          fontWeight: "600",
-                          color: style.accent,
-                          marginBottom: "4px",
-                          fontFamily: "system-ui, -apple-system, sans-serif",
-                        }}
-                      >
-                        Scan to Leave a Review
-                      </p>
-                      <p
-                        style={{
-                          fontSize: "10px",
-                          color: style.subtext,
-                          fontFamily: "system-ui, -apple-system, sans-serif",
-                        }}
-                      >
-                        Point your phone camera at the QR code
-                      </p>
-
-                      {/* Stars */}
-                      <div style={{ display: "flex", gap: "4px", marginTop: "16px" }}>
-                        {[1, 2, 3, 4, 5].map((i) => (
-                          <Star
-                            key={i}
-                            style={{
-                              width: "20px",
-                              height: "20px",
-                              fill: style.accent,
-                              color: style.accent,
-                            }}
-                          />
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Footer - Platform Branding */}
-                    <div
-                      style={{
-                        marginTop: "24px",
-                        paddingTop: "16px",
-                        borderTop: `1px solid ${selectedStyle === "minimal" ? "#e4e4e7" : "rgba(255,255,255,0.1)"}`,
-                        textAlign: "center",
-                      }}
-                    >
-                      <p
-                        style={{
-                          fontSize: "9px",
-                          textTransform: "uppercase",
-                          letterSpacing: "0.1em",
-                          color: style.subtext,
-                          marginBottom: "4px",
-                          fontFamily: "system-ui, -apple-system, sans-serif",
-                        }}
-                      >
-                        Powered by
-                      </p>
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
-                        <div
-                          style={{
-                            width: "20px",
-                            height: "20px",
-                            borderRadius: "6px",
-                            background: selectedStyle === "minimal" ? "#10b981" : "rgba(16, 185, 129, 0.2)",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            fontSize: "10px",
-                            fontWeight: "700",
-                            color: selectedStyle === "minimal" ? "#ffffff" : "#10b981",
-                            fontFamily: "system-ui, -apple-system, sans-serif",
-                          }}
-                        >
-                          N
-                        </div>
-                        <span
-                          style={{
-                            fontSize: "12px",
-                            fontWeight: "600",
-                            color: style.text,
-                            fontFamily: "system-ui, -apple-system, sans-serif",
-                          }}
-                        >
-                          NNH AI Studio
-                        </span>
-                      </div>
-                      <p
-                        style={{
-                          fontSize: "9px",
-                          color: style.subtext,
-                          marginTop: "4px",
-                          fontFamily: "system-ui, -apple-system, sans-serif",
-                        }}
-                      >
-                        nnh.ae
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Controls */}
-              <div className="space-y-4">
-                {/* Style Selection */}
-                <div>
-                  <label className="text-xs text-zinc-500 font-medium uppercase tracking-wide">
-                    Style
-                  </label>
-                  <div className="mt-2 space-y-2">
-                    {(Object.keys(posterStyles) as PosterStyle[]).map((key) => (
-                      <button
-                        key={key}
-                        onClick={() => setSelectedStyle(key)}
-                        className={cn(
-                          "w-full px-3 py-2 rounded-lg text-sm text-left transition-all",
-                          selectedStyle === key
-                            ? "bg-emerald-500/20 border border-emerald-500/50 text-white"
-                            : "bg-zinc-800 border border-white/10 text-zinc-400 hover:border-white/20"
-                        )}
-                      >
-                        {posterStyles[key].name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Actions */}
-                <div className="space-y-2">
-                  <Button
-                    onClick={handleDownloadPoster}
-                    disabled={isDownloading}
-                    className="w-full bg-emerald-500 hover:bg-emerald-600"
-                  >
-                    <Download className="w-4 h-4 mr-2" />
-                    {isDownloading ? "Generating..." : "Download PNG"}
-                  </Button>
-                  <Button onClick={handlePrint} variant="outline" className="w-full">
-                    <Printer className="w-4 h-4 mr-2" />
-                    Print
-                  </Button>
-                </div>
-
-                {/* Tips */}
-                <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-3">
-                  <p className="text-amber-400 text-xs font-medium mb-1">💡 Tips</p>
-                  <ul className="text-zinc-400 text-xs space-y-1">
-                    <li>• Print on A4 or Letter</li>
-                    <li>• Display near checkout</li>
-                    <li>• Laminate for durability</li>
-                  </ul>
-                </div>
-              </div>
             </div>
           </TabsContent>
         </Tabs>
