@@ -15,7 +15,7 @@ import { getOAuth2Client } from "@/lib/google/auth";
 async function refreshAccessToken(
   dbClient: typeof import("@/lib/db").db,
   accountId: string,
-  refreshToken: string
+  refreshToken: string,
 ): Promise<string | null> {
   try {
     const oauth2Client = getOAuth2Client();
@@ -114,7 +114,8 @@ export const getLocationsAction = createSafeAction(
       return {
         locations: typedLocations,
         hasGoogleAccount: true,
-        needsSync: typedLocations.length === 0 && account.status === "connected",
+        needsSync:
+          typedLocations.length === 0 && account.status === "connected",
       };
     } catch (error) {
       const _duration = Date.now() - startTime;
@@ -127,7 +128,7 @@ export const getLocationsAction = createSafeAction(
       });
       throw new Error("Failed to fetch locations");
     }
-  }
+  },
 );
 
 /**
@@ -166,8 +167,11 @@ export const getOrSyncLocationsAction = createSafeAction(
         };
       }
       // Prefer connected accounts; but include all for fetching
-      const connectedAccounts = googleUserAccounts.filter(a => a.status === "connected");
-      const activeAccounts = connectedAccounts.length > 0 ? connectedAccounts : googleUserAccounts;
+      const connectedAccounts = googleUserAccounts.filter(
+        (a) => a.status === "connected",
+      );
+      const activeAccounts =
+        connectedAccounts.length > 0 ? connectedAccounts : googleUserAccounts;
 
       // Fetch existing locations across all accounts
       let userLocations = [] as Array<{
@@ -223,85 +227,104 @@ export const getOrSyncLocationsAction = createSafeAction(
         userLocations = userLocations.concat(rows);
       }
 
-    // AUTO-SYNC: If no locations found, trigger background sync via Inngest
-    // Smart Sync Detection: Avoid infinite loop by checking if sync was actually attempted
-    if (userLocations.length === 0 && connectedAccounts.length > 0) {
-      const SYNC_COOLDOWN_MS = 2 * 60 * 1000; // 2 minutes
-      const ACCOUNT_AGE_THRESHOLD_MS = 30 * 1000; // 30 seconds - if createdAt and updatedAt are within this, account is brand new
-      const now = Date.now();
+      // AUTO-SYNC: If no locations found, trigger background sync via Inngest
+      // Smart Sync Detection: Avoid infinite loop by checking if sync was actually attempted
+      if (userLocations.length === 0 && connectedAccounts.length > 0) {
+        const SYNC_COOLDOWN_MS = 2 * 60 * 1000; // 2 minutes
+        const ACCOUNT_AGE_THRESHOLD_MS = 30 * 1000; // 30 seconds - if createdAt and updatedAt are within this, account is brand new
+        const now = Date.now();
 
-      // Determine if this is a brand new account (just connected via OAuth)
-      // Brand new = updatedAt is very close to createdAt (within 30 seconds)
-      // This means no sync has been attempted yet, just OAuth callback updated the record
-      const isNewAccount = connectedAccounts.some(acc => {
-        if (!acc.createdAt || !acc.updatedAt) return true; // Assume new if missing timestamps
-        const timeBetweenCreateAndUpdate = Math.abs(acc.updatedAt.getTime() - acc.createdAt.getTime());
-        return timeBetweenCreateAndUpdate < ACCOUNT_AGE_THRESHOLD_MS;
-      });
+        // Determine if this is a brand new account (just connected via OAuth)
+        // Brand new = updatedAt is very close to createdAt (within 30 seconds)
+        // This means no sync has been attempted yet, just OAuth callback updated the record
+        const isNewAccount = connectedAccounts.some((acc) => {
+          if (!acc.createdAt || !acc.updatedAt) return true; // Assume new if missing timestamps
+          const timeBetweenCreateAndUpdate = Math.abs(
+            acc.updatedAt.getTime() - acc.createdAt.getTime(),
+          );
+          return timeBetweenCreateAndUpdate < ACCOUNT_AGE_THRESHOLD_MS;
+        });
 
-      // Check if sync was attempted recently (updatedAt significantly different from createdAt AND within cooldown)
-      const syncAttemptedRecently = connectedAccounts.some(acc => {
-        if (!acc.createdAt || !acc.updatedAt) return false;
-        const timeBetweenCreateAndUpdate = Math.abs(acc.updatedAt.getTime() - acc.createdAt.getTime());
-        const timeSinceUpdate = now - acc.updatedAt.getTime();
+        // Check if sync was attempted recently (updatedAt significantly different from createdAt AND within cooldown)
+        const syncAttemptedRecently = connectedAccounts.some((acc) => {
+          if (!acc.createdAt || !acc.updatedAt) return false;
+          const timeBetweenCreateAndUpdate = Math.abs(
+            acc.updatedAt.getTime() - acc.createdAt.getTime(),
+          );
+          const timeSinceUpdate = now - acc.updatedAt.getTime();
 
-        // Sync was attempted if: account is not brand new AND was updated recently
-        const accountIsNotNew = timeBetweenCreateAndUpdate >= ACCOUNT_AGE_THRESHOLD_MS;
-        const updatedRecently = timeSinceUpdate < SYNC_COOLDOWN_MS;
+          // Sync was attempted if: account is not brand new AND was updated recently
+          const accountIsNotNew =
+            timeBetweenCreateAndUpdate >= ACCOUNT_AGE_THRESHOLD_MS;
+          const updatedRecently = timeSinceUpdate < SYNC_COOLDOWN_MS;
 
-        return accountIsNotNew && updatedRecently;
-      });
+          return accountIsNotNew && updatedRecently;
+        });
 
-      // If sync was attempted recently and still no locations, this is truly empty
-      if (!isNewAccount && syncAttemptedRecently) {
-        console.warn(`[Locations] Sync was attempted recently but no locations found. Returning empty state (no re-sync).`);
+        // If sync was attempted recently and still no locations, this is truly empty
+        if (!isNewAccount && syncAttemptedRecently) {
+          console.warn(
+            `[Locations] Sync was attempted recently but no locations found. Returning empty state (no re-sync).`,
+          );
 
+          return {
+            locations: [],
+            hasGoogleAccount: true,
+            isSyncing: false,
+          };
+        }
+
+        // New account or no recent sync attempt - trigger background sync via Inngest
+        console.warn(
+          `[Locations] ${isNewAccount ? "New account" : "No recent sync"} detected. Triggering Inngest sync for ${connectedAccounts.length} accounts.`,
+        );
+
+        // Trigger sync for all connected accounts in background
+        await Promise.all(
+          connectedAccounts.map((acc) =>
+            inngest.send({
+              name: "app/sync.account_locations",
+              data: { accountId: acc.id },
+            }),
+          ),
+        );
+
+        const _duration = Date.now();
+
+        // Return immediately with isSyncing flag
         return {
           locations: [],
           hasGoogleAccount: true,
-          isSyncing: false,
+          isSyncing: true,
         };
       }
 
-      // New account or no recent sync attempt - trigger background sync via Inngest
-      console.warn(`[Locations] ${isNewAccount ? 'New account' : 'No recent sync'} detected. Triggering Inngest sync for ${connectedAccounts.length} accounts.`);
-
-      // Trigger sync for all connected accounts in background
-      await Promise.all(connectedAccounts.map(acc =>
-        inngest.send({
-          name: "app/sync.account_locations",
-          data: { accountId: acc.id }
-        })
-      ));
-
-      const _duration = Date.now();
-
-      // Return immediately with isSyncing flag
-      return {
-        locations: [],
-        hasGoogleAccount: true,
-        isSyncing: true,
-      };
-    }
-
       // Get pending review counts for all locations
-      const locationIds = userLocations.map(l => l.id);
-      const pendingCounts = locationIds.length > 0
-        ? await db
-            .select({
-              locationId: reviews.locationId,
-              count: sql<number>`count(*)`,
-            })
-            .from(reviews)
-            .where(and(
-              sql`${reviews.locationId} IN (${sql.join(locationIds.map(id => sql`${id}`), sql`, `)})`,
-              eq(reviews.isReplied, false)
-            ))
-            .groupBy(reviews.locationId)
-        : [];
+      const locationIds = userLocations.map((l) => l.id);
+      const pendingCounts =
+        locationIds.length > 0
+          ? await db
+              .select({
+                locationId: reviews.locationId,
+                count: sql<number>`count(*)`,
+              })
+              .from(reviews)
+              .where(
+                and(
+                  sql`${reviews.locationId} IN (${sql.join(
+                    locationIds.map((id) => sql`${id}`),
+                    sql`, `,
+                  )})`,
+                  eq(reviews.isReplied, false),
+                ),
+              )
+              .groupBy(reviews.locationId)
+          : [];
 
       // Create a map for quick lookup
-      const pendingMap = new Map(pendingCounts.map(p => [p.locationId, Number(p.count)]));
+      const pendingMap = new Map(
+        pendingCounts.map((p) => [p.locationId, Number(p.count)]),
+      );
 
       // Cast the address and metadata fields to proper types
       const typedLocations = userLocations.map((loc) => ({
@@ -352,7 +375,9 @@ export const getOrSyncLocationsAction = createSafeAction(
       const _duration = Date.now() - startTime;
 
       // Determine hasGoogleAccount based on any connected accounts
-      const hasConnected = googleUserAccounts.some(a => a.status === "connected");
+      const hasConnected = googleUserAccounts.some(
+        (a) => a.status === "connected",
+      );
 
       return {
         locations: typedLocations,
@@ -370,7 +395,7 @@ export const getOrSyncLocationsAction = createSafeAction(
       });
       throw new Error("Failed to fetch locations");
     }
-  }
+  },
 );
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -389,70 +414,118 @@ const updateLocationSchema = z.object({
   data: z.object({
     // Safe fields (no re-verification needed)
     phone: z.string().nullable().optional(),
-    websiteUrl: z.string().url("Invalid website URL").nullable().optional().or(z.literal("")),
-    regularHours: z.object({
-      periods: z.array(z.object({
-        openDay: z.string().nullable().optional(),
-        openTime: z.object({
-          hours: z.number().min(0).max(23).optional(),
-          minutes: z.number().min(0).max(59).optional(),
-        }).nullable().optional(),
-        closeDay: z.string().nullable().optional(),
-        closeTime: z.object({
-          hours: z.number().min(0).max(24).optional(),
-          minutes: z.number().min(0).max(59).optional(),
-        }).nullable().optional(),
-      })).nullable().optional(),
-    }).nullable().optional(),
-    specialHours: z.array(z.object({
-      startDate: z.object({
-        year: z.number(),
-        month: z.number().min(1).max(12),
-        day: z.number().min(1).max(31),
-      }),
-      endDate: z.object({
-        year: z.number(),
-        month: z.number().min(1).max(12),
-        day: z.number().min(1).max(31),
-      }).optional(),
-      isClosed: z.boolean().optional(),
-      openTime: z.object({
-        hours: z.number().min(0).max(23).optional(),
-        minutes: z.number().min(0).max(59).optional(),
-      }).optional(),
-      closeTime: z.object({
-        hours: z.number().min(0).max(24).optional(),
-        minutes: z.number().min(0).max(59).optional(),
-      }).optional(),
-    })).nullable().optional(),
-    description: z.string().max(750, "Description must be less than 750 characters").nullable().optional(),
-    socialProfiles: z.object({
-      facebook: z.string().url().nullable().optional(),
-      instagram: z.string().url().nullable().optional(),
-      linkedin: z.string().url().nullable().optional(),
-      twitter: z.string().url().nullable().optional(),
-      youtube: z.string().url().nullable().optional(),
-      tiktok: z.string().url().nullable().optional(),
-      pinterest: z.string().url().nullable().optional(),
-    }).nullable().optional(),
+    websiteUrl: z
+      .string()
+      .url("Invalid website URL")
+      .nullable()
+      .optional()
+      .or(z.literal("")),
+    regularHours: z
+      .object({
+        periods: z
+          .array(
+            z.object({
+              openDay: z.string().nullable().optional(),
+              openTime: z
+                .object({
+                  hours: z.number().min(0).max(23).optional(),
+                  minutes: z.number().min(0).max(59).optional(),
+                })
+                .nullable()
+                .optional(),
+              closeDay: z.string().nullable().optional(),
+              closeTime: z
+                .object({
+                  hours: z.number().min(0).max(24).optional(),
+                  minutes: z.number().min(0).max(59).optional(),
+                })
+                .nullable()
+                .optional(),
+            }),
+          )
+          .nullable()
+          .optional(),
+      })
+      .nullable()
+      .optional(),
+    specialHours: z
+      .array(
+        z.object({
+          startDate: z.object({
+            year: z.number(),
+            month: z.number().min(1).max(12),
+            day: z.number().min(1).max(31),
+          }),
+          endDate: z
+            .object({
+              year: z.number(),
+              month: z.number().min(1).max(12),
+              day: z.number().min(1).max(31),
+            })
+            .optional(),
+          isClosed: z.boolean().optional(),
+          openTime: z
+            .object({
+              hours: z.number().min(0).max(23).optional(),
+              minutes: z.number().min(0).max(59).optional(),
+            })
+            .optional(),
+          closeTime: z
+            .object({
+              hours: z.number().min(0).max(24).optional(),
+              minutes: z.number().min(0).max(59).optional(),
+            })
+            .optional(),
+        }),
+      )
+      .nullable()
+      .optional(),
+    description: z
+      .string()
+      .max(750, "Description must be less than 750 characters")
+      .nullable()
+      .optional(),
+    socialProfiles: z
+      .object({
+        facebook: z.string().url().nullable().optional(),
+        instagram: z.string().url().nullable().optional(),
+        linkedin: z.string().url().nullable().optional(),
+        twitter: z.string().url().nullable().optional(),
+        youtube: z.string().url().nullable().optional(),
+        tiktok: z.string().url().nullable().optional(),
+        pinterest: z.string().url().nullable().optional(),
+      })
+      .nullable()
+      .optional(),
     // Sensitive fields (may trigger re-verification)
     title: z.string().min(1, "Business name is required").nullable().optional(),
-    primaryCategory: z.object({
-      displayName: z.string(),
-      categoryId: z.string(),
-    }).nullable().optional(),
-    additionalCategories: z.array(z.object({
-      displayName: z.string(),
-      categoryId: z.string(),
-    })).nullable().optional(),
-    storefrontAddress: z.object({
-      regionCode: z.string().optional(),
-      languageCode: z.string().optional(),
-      postalCode: z.string().optional(),
-      administrativeArea: z.string().optional(),
-      locality: z.string().optional(),
-      addressLines: z.array(z.string()).optional(),
-    }).nullable().optional(),
+    primaryCategory: z
+      .object({
+        displayName: z.string(),
+        categoryId: z.string(),
+      })
+      .nullable()
+      .optional(),
+    additionalCategories: z
+      .array(
+        z.object({
+          displayName: z.string(),
+          categoryId: z.string(),
+        }),
+      )
+      .nullable()
+      .optional(),
+    storefrontAddress: z
+      .object({
+        regionCode: z.string().optional(),
+        languageCode: z.string().optional(),
+        postalCode: z.string().optional(),
+        administrativeArea: z.string().optional(),
+        locality: z.string().optional(),
+        addressLines: z.array(z.string()).optional(),
+      })
+      .nullable()
+      .optional(),
   }),
 });
 
@@ -471,7 +544,9 @@ export const updateLocation = createSafeAction(
     try {
       // Step 1: Verify ownership using helper
       if (!(await helpers.verifyLocationOwnership(input.locationId))) {
-        throw new Error("Location not found or you don't have permission to update it.");
+        throw new Error(
+          "Location not found or you don't have permission to update it.",
+        );
       }
 
       // Step 2: Build update data
@@ -490,11 +565,14 @@ export const updateLocation = createSafeAction(
         updateData.locationName = input.data.title;
       }
       if (input.data.primaryCategory !== undefined) {
-        updateData.primaryCategory = input.data.primaryCategory?.displayName || null;
-        updateData.primaryCategoryId = input.data.primaryCategory?.categoryId || null;
+        updateData.primaryCategory =
+          input.data.primaryCategory?.displayName || null;
+        updateData.primaryCategoryId =
+          input.data.primaryCategory?.categoryId || null;
       }
       if (input.data.additionalCategories !== undefined) {
-        updateData.additionalCategories = input.data.additionalCategories || null;
+        updateData.additionalCategories =
+          input.data.additionalCategories || null;
       }
       if (input.data.storefrontAddress !== undefined) {
         updateData.address = input.data.storefrontAddress;
@@ -528,9 +606,8 @@ export const updateLocation = createSafeAction(
       });
       throw error;
     }
-  }
+  },
 );
-
 
 /**
  * Sync to Google Schema
@@ -554,7 +631,9 @@ export const syncLocationToGoogle = createSafeAction(
     try {
       // Step 1: Verify ownership using helper
       if (!(await helpers.verifyLocationOwnership(input.locationId))) {
-        throw new Error("Location not found or you don't have permission to sync it.");
+        throw new Error(
+          "Location not found or you don't have permission to sync it.",
+        );
       }
 
       // Step 2: Get the location data using db
@@ -588,195 +667,207 @@ export const syncLocationToGoogle = createSafeAction(
       let accessToken = account.accessToken;
 
       if (account.refreshToken) {
-        const newToken = await refreshAccessToken(db, account.id, account.refreshToken);
+        const newToken = await refreshAccessToken(
+          db,
+          account.id,
+          account.refreshToken,
+        );
         if (newToken) {
           accessToken = newToken;
         }
       }
 
       if (!accessToken) {
-        throw new Error("Invalid access token. Please reconnect your Google account.");
+        throw new Error(
+          "Invalid access token. Please reconnect your Google account.",
+        );
       }
 
       // Step 5: Build the update payload for Google API
       // IMPORTANT: Only include fields that have valid values
       // Google API is strict about field formats
-    const updatePayload: Record<string, unknown> = {};
-    const updateMaskFields: string[] = [];
+      const updatePayload: Record<string, unknown> = {};
+      const updateMaskFields: string[] = [];
 
-    // === SAFE FIELDS (no re-verification needed) ===
+      // === SAFE FIELDS (no re-verification needed) ===
 
-    // Phone numbers - only if we have a valid phone
-    if (loc.phone && loc.phone.trim()) {
-      updatePayload.phoneNumbers = {
-        primaryPhone: loc.phone.trim(),
-      };
-      updateMaskFields.push("phoneNumbers");
-    }
-
-    // Website - only if we have a valid URL
-    if (loc.websiteUrl && loc.websiteUrl.trim()) {
-      updatePayload.websiteUri = loc.websiteUrl.trim();
-      updateMaskFields.push("websiteUri");
-    }
-
-    // Regular hours - only if we have valid periods
-    const regularHours = loc.regularHours as {
-      periods?: Array<{
-        openDay?: string | null;
-        closeDay?: string | null;
-        openTime?: { hours?: number; minutes?: number } | null;
-        closeTime?: { hours?: number; minutes?: number } | null;
-      }> | null;
-    } | null;
-
-    if (regularHours?.periods && regularHours.periods.length > 0) {
-      // Filter out invalid periods and format correctly
-      const validPeriods = regularHours.periods
-        .filter(p => p.openDay && p.closeDay)
-        .map(p => ({
-          openDay: p.openDay,
-          closeDay: p.closeDay,
-          openTime: p.openTime ? {
-            hours: p.openTime.hours ?? 0,
-            minutes: p.openTime.minutes ?? 0,
-          } : undefined,
-          closeTime: p.closeTime ? {
-            hours: p.closeTime.hours ?? 0,
-            minutes: p.closeTime.minutes ?? 0,
-          } : undefined,
-        }));
-
-      if (validPeriods.length > 0) {
-        updatePayload.regularHours = { periods: validPeriods };
-        updateMaskFields.push("regularHours");
-      }
-    }
-
-    // Special hours (holidays, events, etc.) - only if valid
-    const specialHours = loc.specialHours as Array<{
-      startDate?: { year: number; month: number; day: number };
-      endDate?: { year: number; month: number; day: number };
-      isClosed?: boolean;
-      openTime?: { hours?: number; minutes?: number };
-      closeTime?: { hours?: number; minutes?: number };
-    }> | null;
-
-    if (specialHours && specialHours.length > 0) {
-      const validSpecialHours = specialHours.filter(sh => sh.startDate);
-      if (validSpecialHours.length > 0) {
-        updatePayload.specialHours = {
-          specialHourPeriods: validSpecialHours,
+      // Phone numbers - only if we have a valid phone
+      if (loc.phone && loc.phone.trim()) {
+        updatePayload.phoneNumbers = {
+          primaryPhone: loc.phone.trim(),
         };
-        updateMaskFields.push("specialHours");
+        updateMaskFields.push("phoneNumbers");
       }
-    }
 
-    // Description (profile) - only if we have content
-    if (loc.description && loc.description.trim()) {
-      updatePayload.profile = {
-        description: loc.description.trim(),
-      };
-      updateMaskFields.push("profile.description");
-    }
+      // Website - only if we have a valid URL
+      if (loc.websiteUrl && loc.websiteUrl.trim()) {
+        updatePayload.websiteUri = loc.websiteUrl.trim();
+        updateMaskFields.push("websiteUri");
+      }
 
-    // NOTE: Social Media URLs are synced via Attributes API (separate endpoint)
-    // See syncSocialProfilesToGoogle() function below
-    // They cannot be sent in the main location update payload
-
-    // === SENSITIVE FIELDS (may trigger re-verification on Google) ===
-    // These fields might require Google verification, but we let the user try
-    // If Google rejects, we show the error message
-
-    // Business Name (title)
-    if (loc.locationName && loc.locationName.trim()) {
-      updatePayload.title = loc.locationName.trim();
-      updateMaskFields.push("title");
-    }
-
-    // Address (storefrontAddress)
-    const address = loc.address as {
-      addressLines?: string[] | null;
-      locality?: string | null;
-      administrativeArea?: string | null;
-      postalCode?: string | null;
-      regionCode?: string | null;
-      languageCode?: string | null;
-    } | null;
-
-    if (address && (address.addressLines?.length || address.locality)) {
-      updatePayload.storefrontAddress = {
-        regionCode: address.regionCode || "AE",
-        languageCode: address.languageCode || "en",
-        postalCode: address.postalCode || "",
-        administrativeArea: address.administrativeArea || "",
-        locality: address.locality || "",
-        addressLines: address.addressLines || [],
-      };
-      updateMaskFields.push("storefrontAddress");
-    }
-
-    // Primary Category
-    const primaryCategoryId = loc.primaryCategoryId as string | null;
-    if (primaryCategoryId && primaryCategoryId.trim()) {
-      updatePayload.categories = {
-        primaryCategory: {
-          name: primaryCategoryId.trim(),
-        },
-      };
-      updateMaskFields.push("categories.primaryCategory");
-    }
-
-    // Service Area
-    const serviceArea = loc.serviceArea as {
-      businessType?: string | null;
-      places?: {
-        placeInfos?: Array<{
-          placeName?: string | null;
-          placeId?: string | null;
+      // Regular hours - only if we have valid periods
+      const regularHours = loc.regularHours as {
+        periods?: Array<{
+          openDay?: string | null;
+          closeDay?: string | null;
+          openTime?: { hours?: number; minutes?: number } | null;
+          closeTime?: { hours?: number; minutes?: number } | null;
         }> | null;
       } | null;
-      regionCode?: string | null;
-    } | null;
 
-    if (serviceArea && serviceArea.businessType) {
-      updatePayload.serviceArea = {
-        businessType: serviceArea.businessType,
-        places: serviceArea.places?.placeInfos ? {
-          placeInfos: serviceArea.places.placeInfos.map(p => ({
-            placeName: p.placeName,
-            placeId: p.placeId,
-          })),
-        } : undefined,
-        regionCode: serviceArea.regionCode,
-      };
-      updateMaskFields.push("serviceArea");
-    }
+      if (regularHours?.periods && regularHours.periods.length > 0) {
+        // Filter out invalid periods and format correctly
+        const validPeriods = regularHours.periods
+          .filter((p) => p.openDay && p.closeDay)
+          .map((p) => ({
+            openDay: p.openDay,
+            closeDay: p.closeDay,
+            openTime: p.openTime
+              ? {
+                  hours: p.openTime.hours ?? 0,
+                  minutes: p.openTime.minutes ?? 0,
+                }
+              : undefined,
+            closeTime: p.closeTime
+              ? {
+                  hours: p.closeTime.hours ?? 0,
+                  minutes: p.closeTime.minutes ?? 0,
+                }
+              : undefined,
+          }));
+
+        if (validPeriods.length > 0) {
+          updatePayload.regularHours = { periods: validPeriods };
+          updateMaskFields.push("regularHours");
+        }
+      }
+
+      // Special hours (holidays, events, etc.) - only if valid
+      const specialHours = loc.specialHours as Array<{
+        startDate?: { year: number; month: number; day: number };
+        endDate?: { year: number; month: number; day: number };
+        isClosed?: boolean;
+        openTime?: { hours?: number; minutes?: number };
+        closeTime?: { hours?: number; minutes?: number };
+      }> | null;
+
+      if (specialHours && specialHours.length > 0) {
+        const validSpecialHours = specialHours.filter((sh) => sh.startDate);
+        if (validSpecialHours.length > 0) {
+          updatePayload.specialHours = {
+            specialHourPeriods: validSpecialHours,
+          };
+          updateMaskFields.push("specialHours");
+        }
+      }
+
+      // Description (profile) - only if we have content
+      if (loc.description && loc.description.trim()) {
+        updatePayload.profile = {
+          description: loc.description.trim(),
+        };
+        updateMaskFields.push("profile.description");
+      }
+
+      // NOTE: Social Media URLs are synced via Attributes API (separate endpoint)
+      // See syncSocialProfilesToGoogle() function below
+      // They cannot be sent in the main location update payload
+
+      // === SENSITIVE FIELDS (may trigger re-verification on Google) ===
+      // These fields might require Google verification, but we let the user try
+      // If Google rejects, we show the error message
+
+      // Business Name (title)
+      if (loc.locationName && loc.locationName.trim()) {
+        updatePayload.title = loc.locationName.trim();
+        updateMaskFields.push("title");
+      }
+
+      // Address (storefrontAddress)
+      const address = loc.address as {
+        addressLines?: string[] | null;
+        locality?: string | null;
+        administrativeArea?: string | null;
+        postalCode?: string | null;
+        regionCode?: string | null;
+        languageCode?: string | null;
+      } | null;
+
+      if (address && (address.addressLines?.length || address.locality)) {
+        updatePayload.storefrontAddress = {
+          regionCode: address.regionCode || "AE",
+          languageCode: address.languageCode || "en",
+          postalCode: address.postalCode || "",
+          administrativeArea: address.administrativeArea || "",
+          locality: address.locality || "",
+          addressLines: address.addressLines || [],
+        };
+        updateMaskFields.push("storefrontAddress");
+      }
+
+      // Primary Category
+      const primaryCategoryId = loc.primaryCategoryId as string | null;
+      if (primaryCategoryId && primaryCategoryId.trim()) {
+        updatePayload.categories = {
+          primaryCategory: {
+            name: primaryCategoryId.trim(),
+          },
+        };
+        updateMaskFields.push("categories.primaryCategory");
+      }
+
+      // Service Area
+      const serviceArea = loc.serviceArea as {
+        businessType?: string | null;
+        places?: {
+          placeInfos?: Array<{
+            placeName?: string | null;
+            placeId?: string | null;
+          }> | null;
+        } | null;
+        regionCode?: string | null;
+      } | null;
+
+      if (serviceArea && serviceArea.businessType) {
+        updatePayload.serviceArea = {
+          businessType: serviceArea.businessType,
+          places: serviceArea.places?.placeInfos
+            ? {
+                placeInfos: serviceArea.places.placeInfos.map((p) => ({
+                  placeName: p.placeName,
+                  placeId: p.placeId,
+                })),
+              }
+            : undefined,
+          regionCode: serviceArea.regionCode,
+        };
+        updateMaskFields.push("serviceArea");
+      }
 
       if (updateMaskFields.length === 0) {
         throw new Error("No changes to sync. Please make some updates first.");
       }
 
       // Step 6: Call Google API to update the location
-    const googleLocationId = loc.googleLocationId;
-    const apiUrl = `https://mybusinessbusinessinformation.googleapis.com/v1/${googleLocationId}?updateMask=${updateMaskFields.join(",")}`;
+      const googleLocationId = loc.googleLocationId;
+      const apiUrl = `https://mybusinessbusinessinformation.googleapis.com/v1/${googleLocationId}?updateMask=${updateMaskFields.join(",")}`;
 
-    const response = await fetch(apiUrl, {
-      method: "PATCH",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(updatePayload),
-    });
+      const response = await fetch(apiUrl, {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(updatePayload),
+      });
 
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      console.error("Google API error:", errorData);
-      throw new Error(
-        errorData.error?.message || `Google API error: ${response.status}`
-      );
-    }
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        console.error("Google API error:", errorData);
+        throw new Error(
+          errorData.error?.message || `Google API error: ${response.status}`,
+        );
+      }
 
       // Step 7: Update last sync time using db
       await db
@@ -806,7 +897,7 @@ export const syncLocationToGoogle = createSafeAction(
       });
       throw error;
     }
-  }
+  },
 );
 
 // ============================================================================
@@ -844,13 +935,13 @@ export const getAllLocationsForAdminAction = createSafeAction(
       .orderBy(googleAccounts.googleEmail, locations.locationName);
 
     return {
-      locations: allLocations.map(loc => ({
+      locations: allLocations.map((loc) => ({
         id: loc.id,
         name: loc.locationName || "Unknown Location",
         accountEmail: loc.googleEmail,
       })),
     };
-  }
+  },
 );
 
 // ============================================================================
@@ -872,7 +963,9 @@ export const getLocationAction = createSafeAction(
 
     // Verify ownership
     if (!(await helpers.verifyLocationOwnership(input.locationId))) {
-      throw new Error("Location not found or you don't have permission to access it.");
+      throw new Error(
+        "Location not found or you don't have permission to access it.",
+      );
     }
 
     // Fetch the location with all fields needed for profile
@@ -910,7 +1003,7 @@ export const getLocationAction = createSafeAction(
     }
 
     return { location };
-  }
+  },
 );
 
 // ==================== SYNC LOCATION ACTION ====================
@@ -945,7 +1038,7 @@ export const syncLocationAction = createSafeAction(
       locationId: input.locationId,
       syncedAt: new Date().toISOString(),
     };
-  }
+  },
 );
 
 // ==================== SAVE AUTONOMOUS SETTINGS ACTION ====================
@@ -953,12 +1046,17 @@ export const syncLocationAction = createSafeAction(
 const saveAutonomousSettingsSchema = z.object({
   locationId: z.string().uuid("Invalid location ID"),
   enabled: z.boolean(),
-  settings: z.object({
-    autoReplyEnabled: z.boolean().optional(),
-    autoPostEnabled: z.boolean().optional(),
-    checkFrequency: z.enum(["hourly", "daily", "weekly"]).optional(),
-    confidenceThreshold: z.number().min(0).max(1).optional(),
-  }).optional(),
+  settings: z
+    .object({
+      autoReplyPositive: z.boolean().optional(),
+      autoReplyNegative: z.boolean().optional(),
+      monitorRatings: z.boolean().optional(),
+      createTickets: z.boolean().optional(),
+      notifyOnAnomaly: z.boolean().optional(),
+      maxActionsPerDay: z.number().int().min(0).optional(),
+      requireApprovalFor: z.array(z.string()).optional(),
+    })
+    .optional(),
 });
 
 /**
@@ -975,15 +1073,26 @@ export const saveAutonomousSettingsAction = createSafeAction(
       throw new Error("Location not found or access denied");
     }
 
+    // Build settings object with defaults
+    const settings = {
+      autoReplyPositive: input.settings?.autoReplyPositive ?? false,
+      autoReplyNegative: input.settings?.autoReplyNegative ?? false,
+      monitorRatings: input.settings?.monitorRatings ?? true,
+      createTickets: input.settings?.createTickets ?? true,
+      notifyOnAnomaly: input.settings?.notifyOnAnomaly ?? true,
+      maxActionsPerDay: input.settings?.maxActionsPerDay ?? 10,
+      requireApprovalFor: input.settings?.requireApprovalFor ?? [],
+    };
+
     // Update autonomous settings
     await db
       .update(locations)
       .set({
         autonomousEnabled: input.enabled,
-        autonomousSettings: input.settings || {},
+        autonomousSettings: settings,
       })
       .where(eq(locations.id, input.locationId));
 
     return { success: true };
-  }
+  },
 );

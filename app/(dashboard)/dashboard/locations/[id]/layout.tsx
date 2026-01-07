@@ -29,14 +29,24 @@ function CompactFooter() {
   return (
     <div className="shrink-0 px-4 py-2 border-t border-white/5 flex items-center justify-between text-[10px] text-zinc-500">
       <div className="flex items-center gap-3">
-        <Link href="/dashboard" className="hover:text-zinc-300 transition-colors">
+        <Link
+          href="/dashboard"
+          className="hover:text-zinc-300 transition-colors"
+        >
           © NNH AI Studio
         </Link>
         <span>•</span>
-        <Link href="/privacy" className="hover:text-zinc-300 transition-colors">Privacy</Link>
-        <Link href="/terms" className="hover:text-zinc-300 transition-colors">Terms</Link>
+        <Link href="/privacy" className="hover:text-zinc-300 transition-colors">
+          Privacy
+        </Link>
+        <Link href="/terms" className="hover:text-zinc-300 transition-colors">
+          Terms
+        </Link>
       </div>
-      <Link href="/status" className="flex items-center gap-1.5 hover:text-zinc-300 transition-colors">
+      <Link
+        href="/status"
+        className="flex items-center gap-1.5 hover:text-zinc-300 transition-colors"
+      >
         <span className="relative flex h-1.5 w-1.5">
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
           <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
@@ -233,7 +243,10 @@ function LocationHeader({ location }: LocationHeaderProps) {
       {/* Action Buttons */}
       <div className="ml-auto flex items-center gap-3">
         <BetaBadge />
-        <LocationSyncButton locationId={location.id} locationName={location.locationName} />
+        <LocationSyncButton
+          locationId={location.id}
+          locationName={location.locationName}
+        />
       </div>
     </div>
   );
@@ -243,7 +256,13 @@ function LocationHeader({ location }: LocationHeaderProps) {
 // Tabs Navigation Component
 // ============================================================================
 
-function TabsNavigation({ tabs, activeTab }: { tabs: TabItem[]; activeTab: string }) {
+function TabsNavigation({
+  tabs,
+  activeTab,
+}: {
+  tabs: TabItem[];
+  activeTab: string;
+}) {
   return (
     <nav className="flex items-center justify-center gap-1 overflow-x-auto scrollbar-hide">
       {tabs.map((tab) => {
@@ -256,7 +275,9 @@ function TabsNavigation({ tabs, activeTab }: { tabs: TabItem[]; activeTab: strin
             href={tab.href}
             className={cn(
               "relative z-10 flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-all whitespace-nowrap",
-              isActive ? "text-white" : "text-zinc-500 hover:text-white hover:bg-white/5"
+              isActive
+                ? "text-white"
+                : "text-zinc-500 hover:text-white hover:bg-white/5",
             )}
           >
             <Icon className="h-4 w-4" />
@@ -304,7 +325,16 @@ export default function LocationDetailLayout({
         if (!result.success || !result.data?.location) {
           throw new Error(result.error || "Location not found");
         }
-        setLocation(result.data.location);
+        const loc = result.data.location;
+        setLocation({
+          id: loc.id,
+          locationName: loc.locationName,
+          primaryCategory: loc.primaryCategory,
+          averageRating: loc.averageRating,
+          totalReviewCount: loc.totalReviewCount,
+          address: loc.address as LocationBasicInfo["address"],
+          metadata: loc.metadata as LocationBasicInfo["metadata"],
+        });
       } catch (error) {
         console.error("Failed to load location:", error);
       } finally {
@@ -348,7 +378,11 @@ export default function LocationDetailLayout({
 
         {/* AI Agent Sidebar */}
         <aside className="w-80 shrink-0 h-full border-l border-white/5 bg-zinc-950 flex flex-col overflow-hidden">
-          <AgentInterface locationId={locationId} activeTab={activeTab} className="h-full w-full" />
+          <AgentInterface
+            locationId={locationId}
+            activeTab={activeTab}
+            className="h-full w-full"
+          />
         </aside>
       </div>
     </div>

@@ -3,12 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { 
-  Activity, 
-  ArrowLeft,
-  ChevronDown,
-  ChevronRight,
-} from "lucide-react";
+import { Activity, ArrowLeft, ChevronDown, ChevronRight } from "lucide-react";
 
 interface ServiceHealth {
   name: string;
@@ -46,9 +41,11 @@ const statusConfig = {
 };
 
 // Generate 90 uptime bars based on status
-function generateUptimeBars(status: "operational" | "degraded" | "down"): ("operational" | "degraded" | "down")[] {
+function generateUptimeBars(
+  status: "operational" | "degraded" | "down",
+): ("operational" | "degraded" | "down")[] {
   const bars: ("operational" | "degraded" | "down")[] = [];
-  
+
   for (let i = 0; i < 90; i++) {
     if (status === "operational") {
       // 99% operational, rare degraded
@@ -78,19 +75,19 @@ function generateUptimeBars(status: "operational" | "degraded" | "down"): ("oper
       }
     }
   }
-  
+
   return bars;
 }
 
 // Service component with expandable details
-function ServiceRow({ 
-  name, 
-  status, 
+function ServiceRow({
+  name,
+  status,
   expanded = false,
   onToggle,
-  hasChildren = false 
-}: { 
-  name: string; 
+  hasChildren = false,
+}: {
+  name: string;
   status: "operational" | "degraded" | "down";
   expanded?: boolean;
   onToggle?: () => void;
@@ -98,7 +95,7 @@ function ServiceRow({
 }) {
   const config = statusConfig[status];
   const bars = generateUptimeBars(status);
-  
+
   return (
     <div className="border-b border-white/5 last:border-b-0">
       <div className="py-6">
@@ -106,15 +103,24 @@ function ServiceRow({
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             {hasChildren && (
-              <button onClick={onToggle} className="text-zinc-500 hover:text-white">
-                {expanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+              <button
+                onClick={onToggle}
+                className="text-zinc-500 hover:text-white"
+              >
+                {expanded ? (
+                  <ChevronDown className="w-4 h-4" />
+                ) : (
+                  <ChevronRight className="w-4 h-4" />
+                )}
               </button>
             )}
             <span className="text-white font-medium">{name}</span>
           </div>
-          <span className={cn("text-sm", config.color)}>{config.shortLabel}</span>
+          <span className={cn("text-sm", config.color)}>
+            {config.shortLabel}
+          </span>
         </div>
-        
+
         {/* Uptime Bars */}
         <div className="flex items-end gap-[2px] h-8">
           {bars.map((barStatus, i) => (
@@ -123,12 +129,12 @@ function ServiceRow({
               className={cn(
                 "flex-1 rounded-[1px] transition-all hover:opacity-80",
                 "h-full",
-                statusConfig[barStatus].barColor
+                statusConfig[barStatus].barColor,
               )}
             />
           ))}
         </div>
-        
+
         {/* Labels */}
         <div className="flex justify-between mt-2 text-xs text-zinc-600">
           <span>90 days ago</span>
@@ -149,7 +155,18 @@ export default function StatusPage() {
         const { getHealthStatusAction } = await import("@/app/actions/search");
         const result = await getHealthStatusAction({});
         if (result.success && result.data) {
-          setHealthData(result.data as HealthData);
+          // Map action response to HealthData format
+          const data = result.data;
+          setHealthData({
+            status: data.status as HealthData["status"],
+            lastUpdated: data.timestamp,
+            avgResponseTime: data.services.database?.latency ?? 0,
+            services: Object.entries(data.services).map(([name, info]) => ({
+              name,
+              status: info.status as ServiceHealth["status"],
+              responseTime: info.latency ?? 0,
+            })),
+          });
         }
       } catch {
         // Silently fail - will show default operational
@@ -172,8 +189,8 @@ export default function StatusPage() {
       <nav className="sticky top-0 z-50 border-b border-white/10 bg-black/90 backdrop-blur-md">
         <div className="max-w-4xl mx-auto px-6 h-14 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Link 
-              href="/dashboard" 
+            <Link
+              href="/dashboard"
               className="flex items-center gap-2 text-zinc-500 hover:text-white transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -199,22 +216,28 @@ export default function StatusPage() {
             {/* Overall Status */}
             <div className="mb-16">
               <div className="flex items-center gap-4 mb-2">
-                <div className={cn(
-                  "w-3 h-3 rounded-full",
-                  overallStatus === "operational" ? "bg-blue-500" : 
-                  overallStatus === "degraded" ? "bg-yellow-500" : "bg-red-500"
-                )} />
+                <div
+                  className={cn(
+                    "w-3 h-3 rounded-full",
+                    overallStatus === "operational"
+                      ? "bg-blue-500"
+                      : overallStatus === "degraded"
+                        ? "bg-yellow-500"
+                        : "bg-red-500",
+                  )}
+                />
                 <h1 className={cn("text-2xl font-medium", config.color)}>
                   {config.label}
                 </h1>
               </div>
               <p className="text-zinc-600 text-sm">
-                As of {new Date().toLocaleDateString("en-US", { 
-                  month: "long", 
-                  day: "numeric", 
+                As of{" "}
+                {new Date().toLocaleDateString("en-US", {
+                  month: "long",
+                  day: "numeric",
                   year: "numeric",
                   hour: "2-digit",
-                  minute: "2-digit"
+                  minute: "2-digit",
                 })}
               </p>
             </div>
@@ -224,11 +247,11 @@ export default function StatusPage() {
               <h2 className="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-6">
                 Current Status
               </h2>
-              
+
               <div className="space-y-0">
                 {healthData?.services ? (
                   healthData.services.map((service, index) => (
-                    <ServiceRow 
+                    <ServiceRow
                       key={index}
                       name={service.name}
                       status={service.status}
@@ -253,27 +276,43 @@ export default function StatusPage() {
               <h2 className="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-6">
                 Past Incidents
               </h2>
-              
+
               <div className="space-y-8">
                 <div>
                   <h3 className="text-white font-medium mb-3">
-                    {new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
+                    {new Date().toLocaleDateString("en-US", {
+                      month: "long",
+                      day: "numeric",
+                      year: "numeric",
+                    })}
                   </h3>
-                  <p className="text-zinc-600 text-sm">No incidents reported today.</p>
+                  <p className="text-zinc-600 text-sm">
+                    No incidents reported today.
+                  </p>
                 </div>
-                
+
                 <div>
                   <h3 className="text-white font-medium mb-3">
-                    {new Date(Date.now() - 86400000).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
+                    {new Date(Date.now() - 86400000).toLocaleDateString(
+                      "en-US",
+                      { month: "long", day: "numeric", year: "numeric" },
+                    )}
                   </h3>
-                  <p className="text-zinc-600 text-sm">No incidents reported.</p>
+                  <p className="text-zinc-600 text-sm">
+                    No incidents reported.
+                  </p>
                 </div>
-                
+
                 <div>
                   <h3 className="text-white font-medium mb-3">
-                    {new Date(Date.now() - 172800000).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
+                    {new Date(Date.now() - 172800000).toLocaleDateString(
+                      "en-US",
+                      { month: "long", day: "numeric", year: "numeric" },
+                    )}
                   </h3>
-                  <p className="text-zinc-600 text-sm">No incidents reported.</p>
+                  <p className="text-zinc-600 text-sm">
+                    No incidents reported.
+                  </p>
                 </div>
               </div>
             </div>
@@ -289,8 +328,18 @@ export default function StatusPage() {
             <span>NNH AI Studio</span>
           </div>
           <div className="flex gap-6 text-xs text-zinc-600">
-            <Link href="/dashboard" className="hover:text-white transition-colors">Dashboard</Link>
-            <Link href="/changelog" className="hover:text-white transition-colors">Changelog</Link>
+            <Link
+              href="/dashboard"
+              className="hover:text-white transition-colors"
+            >
+              Dashboard
+            </Link>
+            <Link
+              href="/changelog"
+              className="hover:text-white transition-colors"
+            >
+              Changelog
+            </Link>
           </div>
         </div>
       </footer>

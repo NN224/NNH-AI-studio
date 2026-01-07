@@ -60,27 +60,30 @@ import { useServerAction } from "@/hooks/use-server-action";
 // Icons for attribute groups
 // ============================================================================
 
-const groupIcons: Record<string, React.ComponentType<{ className?: string }>> = {
-  "Accessibility": Accessibility,
-  "Amenities": Wifi,
-  "Parking": Car,
-  "Payments": CreditCard,
+const groupIcons: Record<
+  string,
+  React.ComponentType<{ className?: string }>
+> = {
+  Accessibility: Accessibility,
+  Amenities: Wifi,
+  Parking: Car,
+  Payments: CreditCard,
   "Dining options": Utensils,
-  "Offerings": Utensils,
-  "Highlights": Flame,
+  Offerings: Utensils,
+  Highlights: Flame,
   "Popular for": Flame,
-  "Pets": Dog,
+  Pets: Dog,
   default: Sparkles,
 };
 
 const groupColors: Record<string, string> = {
-  "Accessibility": "text-blue-400 bg-blue-500/10",
-  "Amenities": "text-emerald-400 bg-emerald-500/10",
-  "Parking": "text-amber-400 bg-amber-500/10",
-  "Payments": "text-purple-400 bg-purple-500/10",
+  Accessibility: "text-blue-400 bg-blue-500/10",
+  Amenities: "text-emerald-400 bg-emerald-500/10",
+  Parking: "text-amber-400 bg-amber-500/10",
+  Payments: "text-purple-400 bg-purple-500/10",
   "Dining options": "text-orange-400 bg-orange-500/10",
-  "Offerings": "text-pink-400 bg-pink-500/10",
-  "Highlights": "text-red-400 bg-red-500/10",
+  Offerings: "text-pink-400 bg-pink-500/10",
+  Highlights: "text-red-400 bg-red-500/10",
   "Popular for": "text-cyan-400 bg-cyan-500/10",
   default: "text-zinc-400 bg-zinc-500/10",
 };
@@ -97,7 +100,13 @@ interface AttributeItemProps {
   onChange: (value: boolean | string | string[]) => void;
 }
 
-function AttributeItem({ metadata, value, isSet, isModified, onChange }: AttributeItemProps) {
+function AttributeItem({
+  metadata,
+  value,
+  isSet,
+  isModified,
+  onChange,
+}: AttributeItemProps) {
   const [showOptions, setShowOptions] = useState(false);
 
   return (
@@ -108,7 +117,7 @@ function AttributeItem({ metadata, value, isSet, isModified, onChange }: Attribu
           ? "border-primary/30 bg-primary/5"
           : isSet
             ? "border-emerald-500/20 bg-emerald-500/5"
-            : "border-white/5 bg-zinc-900/30 hover:border-white/10"
+            : "border-white/5 bg-zinc-900/30 hover:border-white/10",
       )}
     >
       {/* Left: Status + Name */}
@@ -121,10 +130,12 @@ function AttributeItem({ metadata, value, isSet, isModified, onChange }: Attribu
           <div className="h-6 w-6 rounded-full border-2 border-dashed border-zinc-700" />
         )}
         <div className="min-w-0">
-          <p className={cn(
-            "text-sm font-medium truncate",
-            isSet || isModified ? "text-white" : "text-zinc-400"
-          )}>
+          <p
+            className={cn(
+              "text-sm font-medium truncate",
+              isSet || isModified ? "text-white" : "text-zinc-400",
+            )}
+          >
             {metadata.displayName}
           </p>
         </div>
@@ -178,7 +189,10 @@ function AttributeItem({ metadata, value, isSet, isModified, onChange }: Attribu
                 <ChevronDown className="h-3.5 w-3.5" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-72 p-2 bg-zinc-900 border-zinc-700" align="end">
+            <PopoverContent
+              className="w-72 p-2 bg-zinc-900 border-zinc-700"
+              align="end"
+            >
               <div className="space-y-1 max-h-64 overflow-y-auto">
                 {metadata.valueMetadata
                   .filter((opt) => opt.value && String(opt.value) !== "")
@@ -200,7 +214,7 @@ function AttributeItem({ metadata, value, isSet, isModified, onChange }: Attribu
                           "w-full flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-left transition-colors",
                           isSelected
                             ? "bg-emerald-500/20 text-emerald-300"
-                            : "text-zinc-400 hover:bg-zinc-800"
+                            : "text-zinc-400 hover:bg-zinc-800",
                         )}
                       >
                         {isSelected ? (
@@ -238,8 +252,15 @@ function AttributeItem({ metadata, value, isSet, isModified, onChange }: Attribu
 interface AttributeGroupCardProps {
   group: AttributeGroup;
   modifiedAttributes: Map<string, LocationAttribute>;
-  getCurrentValue: (metadata: AttributeMetadata, value: LocationAttribute | null) => boolean | string | string[];
-  onAttributeChange: (attributeId: string, valueType: string, value: boolean | string | string[]) => void;
+  getCurrentValue: (
+    metadata: AttributeMetadata,
+    value: LocationAttribute | null,
+  ) => boolean | string | string[];
+  onAttributeChange: (
+    attributeId: string,
+    valueType: string,
+    value: boolean | string | string[],
+  ) => void;
   defaultExpanded?: boolean;
 }
 
@@ -251,13 +272,13 @@ function AttributeGroupCard({
   defaultExpanded = false,
 }: AttributeGroupCardProps) {
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
-  
+
   const Icon = groupIcons[group.groupName] || groupIcons.default;
   const colorClass = groupColors[group.groupName] || groupColors.default;
-  
+
   const setCount = group.attributes.filter((a) => a.value !== null).length;
-  const modifiedCount = group.attributes.filter((a) => 
-    modifiedAttributes.has(a.metadata.attributeId)
+  const modifiedCount = group.attributes.filter((a) =>
+    modifiedAttributes.has(a.metadata.attributeId),
   ).length;
 
   return (
@@ -272,34 +293,40 @@ function AttributeGroupCard({
             <Icon className="h-5 w-5" />
           </div>
           <div className="text-left">
-            <h3 className="text-sm font-medium text-white">{group.groupName}</h3>
+            <h3 className="text-sm font-medium text-white">
+              {group.groupName}
+            </h3>
             <p className="text-xs text-zinc-500">
               {setCount} of {group.attributes.length} configured
               {modifiedCount > 0 && (
-                <span className="text-primary ml-2">• {modifiedCount} changed</span>
+                <span className="text-primary ml-2">
+                  • {modifiedCount} changed
+                </span>
               )}
             </p>
           </div>
         </div>
-        
+
         <div className="flex items-center gap-3">
           {/* Progress indicator */}
           <div className="hidden sm:flex items-center gap-2">
             <div className="w-24 h-1.5 bg-zinc-800 rounded-full overflow-hidden">
               <div
                 className="h-full bg-emerald-500 rounded-full transition-all"
-                style={{ width: `${(setCount / group.attributes.length) * 100}%` }}
+                style={{
+                  width: `${(setCount / group.attributes.length) * 100}%`,
+                }}
               />
             </div>
             <span className="text-xs text-zinc-500 w-8">
               {Math.round((setCount / group.attributes.length) * 100)}%
             </span>
           </div>
-          
+
           <ChevronDown
             className={cn(
               "h-5 w-5 text-zinc-500 transition-transform",
-              isExpanded && "rotate-180"
+              isExpanded && "rotate-180",
             )}
           />
         </div>
@@ -316,7 +343,11 @@ function AttributeGroupCard({
               isSet={value !== null}
               isModified={modifiedAttributes.has(metadata.attributeId)}
               onChange={(newValue) =>
-                onAttributeChange(metadata.attributeId, metadata.valueType, newValue)
+                onAttributeChange(
+                  metadata.attributeId,
+                  metadata.valueType,
+                  newValue,
+                )
               }
             />
           ))}
@@ -342,9 +373,13 @@ export default function AttributesPage() {
     address: { regionCode?: string | null } | null;
   } | null>(null);
   const [groups, setGroups] = useState<AttributeGroup[]>([]);
-  const [modifiedAttributes, setModifiedAttributes] = useState<Map<string, LocationAttribute>>(new Map());
+  const [modifiedAttributes, setModifiedAttributes] = useState<
+    Map<string, LocationAttribute>
+  >(new Map());
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeFilter, setActiveFilter] = useState<"all" | "set" | "missing">("all");
+  const [activeFilter, setActiveFilter] = useState<"all" | "set" | "missing">(
+    "all",
+  );
   const [isLocationLoading, setIsLocationLoading] = useState(true);
 
   // Server actions
@@ -359,7 +394,7 @@ export default function AttributesPage() {
 
   const { execute: executeUpdate, isPending: isUpdating } = useServerAction(
     updateLocationAttributes,
-    { successMessage: "Attributes saved!" }
+    { successMessage: "Attributes saved!" },
   );
 
   // Fetch location data
@@ -370,7 +405,13 @@ export default function AttributesPage() {
         if (!result.success || !result.data?.location) {
           throw new Error(result.error || "Failed to fetch location");
         }
-        setLocation(result.data.location);
+        const loc = result.data.location;
+        setLocation({
+          id: loc.id,
+          locationName: loc.locationName,
+          primaryCategoryId: loc.primaryCategoryId,
+          address: loc.address as { regionCode?: string | null } | null,
+        });
       } catch (error) {
         console.error("Error:", error);
         toast.error("Failed to load location");
@@ -408,7 +449,7 @@ export default function AttributesPage() {
   const handleAttributeChange = (
     attributeId: string,
     valueType: string,
-    value: boolean | string | string[]
+    value: boolean | string | string[],
   ) => {
     setModifiedAttributes((prev) => {
       const next = new Map(prev);
@@ -436,7 +477,7 @@ export default function AttributesPage() {
   // Get current value
   const getCurrentValue = (
     metadata: AttributeMetadata,
-    existingValue: LocationAttribute | null
+    existingValue: LocationAttribute | null,
   ): boolean | string | string[] => {
     const modified = modifiedAttributes.get(metadata.attributeId);
     const source = modified || existingValue;
@@ -469,7 +510,7 @@ export default function AttributesPage() {
     const attributes = Array.from(modifiedAttributes.values()).map((attr) => ({
       ...attr,
       values: attr.values?.map((val) =>
-        typeof val === "boolean" ? (val ? "true" : "false") : val
+        typeof val === "boolean" ? (val ? "true" : "false") : val,
       ),
     }));
 
@@ -489,11 +530,16 @@ export default function AttributesPage() {
 
   // Stats (exclude Place page URLs to match displayed groups)
   const stats = useMemo(() => {
-    const displayedGroups = groups.filter((g) => g.groupName !== "Place page URLs");
-    const total = displayedGroups.reduce((sum, g) => sum + g.attributes.length, 0);
+    const displayedGroups = groups.filter(
+      (g) => g.groupName !== "Place page URLs",
+    );
+    const total = displayedGroups.reduce(
+      (sum, g) => sum + g.attributes.length,
+      0,
+    );
     const set = displayedGroups.reduce(
       (sum, g) => sum + g.attributes.filter((a) => a.value !== null).length,
-      0
+      0,
     );
     return { total, set, missing: total - set };
   }, [groups]);
@@ -553,7 +599,8 @@ export default function AttributesPage() {
               ) : (
                 <Save className="h-4 w-4 mr-2" />
               )}
-              Save {modifiedAttributes.size} Change{modifiedAttributes.size > 1 ? "s" : ""}
+              Save {modifiedAttributes.size} Change
+              {modifiedAttributes.size > 1 ? "s" : ""}
             </Button>
           </div>
         )}
@@ -606,7 +653,7 @@ export default function AttributesPage() {
                   "px-4 py-2 text-sm font-medium rounded-md transition-colors",
                   activeFilter === tab.key
                     ? "bg-white text-black"
-                    : "text-zinc-400 hover:text-white"
+                    : "text-zinc-400 hover:text-white",
                 )}
               >
                 {tab.label} ({tab.count})
@@ -627,7 +674,11 @@ export default function AttributesPage() {
           <div className="flex flex-col items-center justify-center py-12">
             <AlertCircle className="h-12 w-12 text-red-400 mb-4" />
             <p className="text-sm text-red-400 mb-4">{fetchError}</p>
-            <Button variant="outline" onClick={loadAttributes} className="border-zinc-700">
+            <Button
+              variant="outline"
+              onClick={loadAttributes}
+              className="border-zinc-700"
+            >
               <RefreshCw className="h-4 w-4 mr-2" />
               Retry
             </Button>
@@ -682,9 +733,10 @@ export default function AttributesPage() {
           <div>
             <h4 className="font-medium text-white">Why Attributes Matter</h4>
             <p className="text-xs text-zinc-400 mt-1">
-              Business attributes help customers find you when searching for specific amenities
-              like "restaurants with WiFi" or "wheelchair accessible stores". Keep them updated
-              to improve your visibility in Google Search and Maps.
+              Business attributes help customers find you when searching for
+              specific amenities like "restaurants with WiFi" or "wheelchair
+              accessible stores". Keep them updated to improve your visibility
+              in Google Search and Maps.
             </p>
           </div>
         </div>
