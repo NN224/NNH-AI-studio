@@ -51,6 +51,7 @@
     "migrate-logger:rollback": "npx tsx scripts/replace-console-with-logger.ts --rollback",
     "verify-db": "npx dotenv -e .env.local -- tsx scripts/verify-db-data.ts",
     "test:ai": "npx tsx lib/ai/test-providers.ts",
+    "i18n:generate-arabic": "npx tsx scripts/generate-arabic.ts",
     "audit": "tsx scripts/pre-deploy-audit.ts",
     "audit:fix": "tsx scripts/pre-deploy-audit.ts --fix",
     "audit:verbose": "tsx scripts/pre-deploy-audit.ts --verbose",
