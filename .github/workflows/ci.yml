@@ -78,8 +78,24 @@ jobs:
       - name: 📥 Install dependencies
         run: pnpm install
 
-      - name: 🧪 Run Unit Tests
-        run: pnpm test
+      - name: 🧪 Run Unit Tests with Coverage
+        run: pnpm test:coverage
+
+      - name: 📊 Upload to Codecov
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./coverage/lcov.info
+          fail_ci_if_error: false
+          verbose: true
+
+      - name: 📄 Upload Test Report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-report
+          path: coverage/test-report.html
+          retention-days: 30
 
   # ═══════════════════════════════════════════════════════════════════════════
   # 🏗️ Build Check

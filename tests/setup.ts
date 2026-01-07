@@ -4,51 +4,115 @@
  * ╚══════════════════════════════════════════════════════════════════════════╝
  */
 
-import '@testing-library/jest-dom';
+import "@testing-library/jest-dom";
+import {
+  mockUser,
+  mockSession,
+  createMockQueryBuilder,
+} from "./mocks/supabase";
+
+// Re-export mock data for tests
+export {
+  mockUser,
+  mockSession,
+  mockBusinessProfile,
+  mockLocation,
+  mockReview,
+  createMockSupabaseClient,
+  setupAuthenticatedMock,
+  setupUnauthenticatedMock,
+  setupMockWithData,
+} from "./mocks/supabase";
+
+// =============================================================================
+// Next.js Mocks
+// =============================================================================
 
 // Mock next/navigation
-jest.mock('next/navigation', () => ({
+jest.mock("next/navigation", () => ({
   useRouter: () => ({
     push: jest.fn(),
     replace: jest.fn(),
     prefetch: jest.fn(),
     back: jest.fn(),
     forward: jest.fn(),
+    refresh: jest.fn(),
   }),
-  usePathname: () => '/',
+  usePathname: () => "/",
   useSearchParams: () => new URLSearchParams(),
   useParams: () => ({}),
+  redirect: jest.fn(),
+  notFound: jest.fn(),
 }));
 
 // Mock next/headers
-jest.mock('next/headers', () => ({
+jest.mock("next/headers", () => ({
   cookies: () => ({
     get: jest.fn(),
     set: jest.fn(),
     delete: jest.fn(),
+    getAll: jest.fn(() => []),
   }),
   headers: () => new Map(),
 }));
 
-// Mock Supabase client
-jest.mock('@/lib/supabase/client', () => ({
+// =============================================================================
+// Supabase Mocks
+// =============================================================================
+
+jest.mock("@/lib/supabase/client", () => ({
   createClient: jest.fn(() => ({
     auth: {
-      getUser: jest.fn(),
-      getSession: jest.fn(),
-      signInWithOAuth: jest.fn(),
-      signOut: jest.fn(),
+      getUser: jest
+        .fn()
+        .mockResolvedValue({ data: { user: mockUser }, error: null }),
+      getSession: jest
+        .fn()
+        .mockResolvedValue({ data: { session: mockSession }, error: null }),
+      signInWithOAuth: jest.fn().mockResolvedValue({ data: {}, error: null }),
+      signOut: jest.fn().mockResolvedValue({ error: null }),
+      onAuthStateChange: jest.fn(() => ({
+        data: { subscription: { unsubscribe: jest.fn() } },
+      })),
     },
-    from: jest.fn(() => ({
-      select: jest.fn().mockReturnThis(),
-      insert: jest.fn().mockReturnThis(),
-      update: jest.fn().mockReturnThis(),
-      delete: jest.fn().mockReturnThis(),
-      eq: jest.fn().mockReturnThis(),
-      single: jest.fn(),
-    })),
+    from: jest.fn(() => createMockQueryBuilder()),
+    rpc: jest.fn().mockResolvedValue({ data: null, error: null }),
+    storage: {
+      from: jest.fn(() => ({
+        upload: jest.fn().mockResolvedValue({
+          data: { path: "test-path" },
+          error: null,
+        }),
+        download: jest.fn().mockResolvedValue({
+          data: new Blob(),
+          error: null,
+        }),
+        getPublicUrl: jest.fn(() => ({
+          data: { publicUrl: "https://example.com/file" },
+        })),
+      })),
+    },
   })),
 }));
+
+jest.mock("@/lib/supabase/server", () => ({
+  createClient: jest.fn(() => ({
+    auth: {
+      getUser: jest
+        .fn()
+        .mockResolvedValue({ data: { user: mockUser }, error: null }),
+      getSession: jest
+        .fn()
+        .mockResolvedValue({ data: { session: mockSession }, error: null }),
+    },
+    from: jest.fn(() => createMockQueryBuilder()),
+    rpc: jest.fn().mockResolvedValue({ data: null, error: null }),
+  })),
+}));
+
+// =============================================================================
+// Global Setup
+// =============================================================================
 
 // Global test timeout
 jest.setTimeout(10000);
@@ -56,10 +120,10 @@ jest.setTimeout(10000);
 // Suppress console errors in tests (optional)
 const originalError = console.error;
 beforeAll(() => {
-  console.error = (...args: any[]) => {
+  console.error = (...args: unknown[]) => {
     if (
-      typeof args[0] === 'string' &&
-      args[0].includes('Warning: ReactDOM.render')
+      typeof args[0] === "string" &&
+      args[0].includes("Warning: ReactDOM.render")
     ) {
       return;
     }

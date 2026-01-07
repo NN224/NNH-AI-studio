@@ -63,6 +63,18 @@ const config: Config = {
     },
   },
   
+  // Reporters
+  reporters: [
+    'default',
+    ['jest-html-reporter', {
+      pageTitle: 'NNH AI Studio Test Report',
+      outputPath: 'coverage/test-report.html',
+      includeFailureMsg: true,
+      includeConsoleLog: true,
+      includeSuiteFailure: true,
+    }],
+  ],
+  
   // Timeouts
   testTimeout: 10000,
   
