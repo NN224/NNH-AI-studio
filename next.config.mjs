@@ -9,11 +9,15 @@ const nextConfig = {
   // تفعيل الـ React Strict Mode لضمان أفضل ممارسات الكود
   reactStrictMode: true,
 
-  // Enable standalone output for Docker deployment
+  // Enable standalone output for Docker deployment (ممتاز أنك أضفت هذا)
   output: "standalone",
 
   // إعدادات الصور (مهمة جداً لمشروعك)
   images: {
+    // 🚨🚨 الحل الجذري والوحيد لمشكلة Railway Permission Denied 🚨🚨
+    // هذا السطر يمنع Next.js من محاولة الكتابة في مجلد الكاش المحمي ويمنع الانهيار
+    unoptimized: true,
+
     remotePatterns: [
       // 1. صور بروفايلات جوجل (User Avatars)
       {
