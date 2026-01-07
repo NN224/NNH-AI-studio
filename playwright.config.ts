@@ -74,8 +74,5 @@ export default defineConfig({
     url: process.env.PLAYWRIGHT_BASE_URL || "http://localhost:5050",
     reuseExistingServer: true, // Always reuse if server is already running
     timeout: 120000,
-    env: {
-      PORT: process.env.PORT || "5050",
-    },
   },
 });
