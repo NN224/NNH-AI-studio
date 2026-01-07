@@ -18,6 +18,7 @@ on:
 env:
   NODE_VERSION: '20'
   PNPM_VERSION: '8'
+  NODE_OPTIONS: '--max-old-space-size=4096'
 
 jobs:
   # ═══════════════════════════════════════════════════════════════════════════
@@ -46,7 +47,7 @@ jobs:
         run: pnpm install
 
       - name: 🔷 TypeScript Check
-        run: pnpm tsc --noEmit
+        run: NODE_OPTIONS="--max-old-space-size=4096" pnpm tsc --noEmit
 
       - name: 🔍 ESLint
         run: pnpm lint
@@ -132,7 +133,7 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
 
       - name: 🏗️ Build Application
-        run: pnpm build
+        run: NODE_OPTIONS="--max-old-space-size=4096" pnpm build
         env:
           SKIP_ENV_VALIDATION: true
 
@@ -180,7 +181,7 @@ jobs:
         run: pnpm install
 
       - name: 🏗️ Build
-        run: pnpm build
+        run: NODE_OPTIONS="--max-old-space-size=4096" pnpm build
 
       - name: 📊 Bundle Analysis
         run: |
