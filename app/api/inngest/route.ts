@@ -16,6 +16,7 @@ import {
   processMemoryLearning,
   analyzeReviewJob,
   batchAnalyzeReviews,
+  batchGenerateReplies,
   // Phase 3: Autonomous Agent
   autonomousAgentScheduler,
   autonomousLocationCheck,
@@ -94,6 +95,7 @@ export const { GET, POST, PUT } = serve({
     processMemoryLearning, // Memory: Learn from user feedback
     analyzeReviewJob, // Review: Analyze sentiment & patterns
     batchAnalyzeReviews, // Review: Batch analysis
+    batchGenerateReplies, // Review: Batch generate AI replies
     // Phase 3: Autonomous Agent
     autonomousAgentScheduler, // Autonomous: Scheduler (15 min cron)
     autonomousLocationCheck, // Autonomous: Per-location check

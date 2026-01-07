@@ -11,13 +11,7 @@ import {
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  MapPin,
-  Plus,
-  X,
-  Loader2,
-  Search,
-} from "lucide-react";
+import { MapPin, Plus, X, Loader2, Search } from "lucide-react";
 import { useDebouncedCallback } from "use-debounce";
 import { searchPlacesAction } from "@/app/actions/search";
 
@@ -31,7 +25,10 @@ interface ServiceAreaPlace {
 }
 
 export interface ServiceAreaData {
-  businessType?: "CUSTOMER_LOCATION_ONLY" | "CUSTOMER_AND_BUSINESS_LOCATION" | null;
+  businessType?:
+    | "CUSTOMER_LOCATION_ONLY"
+    | "CUSTOMER_AND_BUSINESS_LOCATION"
+    | null;
   places?: {
     placeInfos?: ServiceAreaPlace[];
   } | null;
@@ -58,14 +55,46 @@ interface ServiceAreaEditSheetProps {
 // ============================================================================
 
 const suggestedAreas: PlaceSuggestion[] = [
-  { placeId: "ChIJRcbZaklDXz4RYlEphFBu5r0", placeName: "Dubai", description: "Dubai, UAE" },
-  { placeId: "ChIJoQ8Q6NxDXz4R1qbCLQNa-U0", placeName: "Abu Dhabi", description: "Abu Dhabi, UAE" },
-  { placeId: "ChIJP3CjrC5XXz4Rc-fBdLKFcJM", placeName: "Sharjah", description: "Sharjah, UAE" },
-  { placeId: "ChIJ7aYz8iemXj4RfCcGBYBLChs", placeName: "Ajman", description: "Ajman, UAE" },
-  { placeId: "ChIJv6wp6VjuXj4REHiDmCqmOvQ", placeName: "Ras Al Khaimah", description: "Ras Al Khaimah, UAE" },
-  { placeId: "ChIJjX7u91puXj4R4I2uMKQPAIQ", placeName: "Fujairah", description: "Fujairah, UAE" },
-  { placeId: "ChIJxZkvDR7qXj4RKI2hM-QwJqU", placeName: "Umm Al Quwain", description: "Umm Al Quwain, UAE" },
-  { placeId: "ChIJO9bQ0hZDXz4RwXBi8ry7-4M", placeName: "Al Aweer", description: "Al Aweer, Dubai" },
+  {
+    placeId: "ChIJRcbZaklDXz4RYlEphFBu5r0",
+    placeName: "Dubai",
+    description: "Dubai, UAE",
+  },
+  {
+    placeId: "ChIJoQ8Q6NxDXz4R1qbCLQNa-U0",
+    placeName: "Abu Dhabi",
+    description: "Abu Dhabi, UAE",
+  },
+  {
+    placeId: "ChIJP3CjrC5XXz4Rc-fBdLKFcJM",
+    placeName: "Sharjah",
+    description: "Sharjah, UAE",
+  },
+  {
+    placeId: "ChIJ7aYz8iemXj4RfCcGBYBLChs",
+    placeName: "Ajman",
+    description: "Ajman, UAE",
+  },
+  {
+    placeId: "ChIJv6wp6VjuXj4REHiDmCqmOvQ",
+    placeName: "Ras Al Khaimah",
+    description: "Ras Al Khaimah, UAE",
+  },
+  {
+    placeId: "ChIJjX7u91puXj4R4I2uMKQPAIQ",
+    placeName: "Fujairah",
+    description: "Fujairah, UAE",
+  },
+  {
+    placeId: "ChIJxZkvDR7qXj4RKI2hM-QwJqU",
+    placeName: "Umm Al Quwain",
+    description: "Umm Al Quwain, UAE",
+  },
+  {
+    placeId: "ChIJO9bQ0hZDXz4RwXBi8ry7-4M",
+    placeName: "Al Aweer",
+    description: "Al Aweer, Dubai",
+  },
 ];
 
 // ============================================================================
@@ -109,7 +138,7 @@ export function ServiceAreaEditSheet({
         query,
         region: regionCode,
       });
-      
+
       if (result.success && result.data) {
         setSearchResults(result.data.predictions || []);
       } else {
@@ -117,7 +146,7 @@ export function ServiceAreaEditSheet({
         const filtered = suggestedAreas.filter(
           (area) =>
             area.placeName.toLowerCase().includes(query.toLowerCase()) ||
-            area.description.toLowerCase().includes(query.toLowerCase())
+            area.description.toLowerCase().includes(query.toLowerCase()),
         );
         setSearchResults(filtered);
       }
@@ -126,7 +155,7 @@ export function ServiceAreaEditSheet({
       const filtered = suggestedAreas.filter(
         (area) =>
           area.placeName.toLowerCase().includes(query.toLowerCase()) ||
-          area.description.toLowerCase().includes(query.toLowerCase())
+          area.description.toLowerCase().includes(query.toLowerCase()),
       );
       setSearchResults(filtered);
     } finally {
@@ -142,8 +171,13 @@ export function ServiceAreaEditSheet({
 
   // Add place
   const handleAddPlace = (place: PlaceSuggestion) => {
-    if (!selectedPlaces.some((p: ServiceAreaPlace) => p.placeId === place.placeId)) {
-      setSelectedPlaces([...selectedPlaces, { placeName: place.placeName, placeId: place.placeId }]);
+    if (
+      !selectedPlaces.some((p: ServiceAreaPlace) => p.placeId === place.placeId)
+    ) {
+      setSelectedPlaces([
+        ...selectedPlaces,
+        { placeName: place.placeName, placeId: place.placeId },
+      ]);
     }
     setSearchQuery("");
     setSearchResults([]);
@@ -151,14 +185,21 @@ export function ServiceAreaEditSheet({
 
   // Add from suggested
   const handleAddSuggested = (place: PlaceSuggestion) => {
-    if (!selectedPlaces.some((p: ServiceAreaPlace) => p.placeId === place.placeId)) {
-      setSelectedPlaces([...selectedPlaces, { placeName: place.placeName, placeId: place.placeId }]);
+    if (
+      !selectedPlaces.some((p: ServiceAreaPlace) => p.placeId === place.placeId)
+    ) {
+      setSelectedPlaces([
+        ...selectedPlaces,
+        { placeName: place.placeName, placeId: place.placeId },
+      ]);
     }
   };
 
   // Remove place
   const handleRemovePlace = (placeId: string) => {
-    setSelectedPlaces(selectedPlaces.filter((p: ServiceAreaPlace) => p.placeId !== placeId));
+    setSelectedPlaces(
+      selectedPlaces.filter((p: ServiceAreaPlace) => p.placeId !== placeId),
+    );
   };
 
   // Handle save
@@ -180,7 +221,8 @@ export function ServiceAreaEditSheet({
 
   // Filter out already selected from suggestions
   const availableSuggestions = suggestedAreas.filter(
-    (area: PlaceSuggestion) => !selectedPlaces.some((p: ServiceAreaPlace) => p.placeId === area.placeId)
+    (area: PlaceSuggestion) =>
+      !selectedPlaces.some((p: ServiceAreaPlace) => p.placeId === area.placeId),
   );
 
   return (
@@ -189,10 +231,11 @@ export function ServiceAreaEditSheet({
         <SheetHeader>
           <SheetTitle className="text-white">Service area</SheetTitle>
           <SheetDescription className="text-zinc-400">
-            Let customers know where your business provides deliveries or services.{" "}
-            <a 
-              href="https://support.google.com/business/answer/9157481" 
-              target="_blank" 
+            Let customers know where your business provides deliveries or
+            services.{" "}
+            <a
+              href="https://support.google.com/business/answer/9157481"
+              target="_blank"
               rel="noopener noreferrer"
               className="text-blue-400 hover:underline"
             >
@@ -228,7 +271,9 @@ export function ServiceAreaEditSheet({
                   <Plus className="h-4 w-4 text-blue-400 shrink-0" />
                   <div>
                     <p className="text-sm text-white">{result.placeName}</p>
-                    <p className="text-xs text-zinc-500">{result.description}</p>
+                    <p className="text-xs text-zinc-500">
+                      {result.description}
+                    </p>
                   </div>
                 </button>
               ))}
@@ -266,7 +311,9 @@ export function ServiceAreaEditSheet({
                   >
                     <div className="flex items-center gap-2">
                       <MapPin className="h-4 w-4 text-blue-400" />
-                      <span className="text-sm text-white">{place.placeName}</span>
+                      <span className="text-sm text-white">
+                        {place.placeName}
+                      </span>
                     </div>
                     <button
                       onClick={() => handleRemovePlace(place.placeId!)}
@@ -280,7 +327,9 @@ export function ServiceAreaEditSheet({
             ) : (
               <div className="text-center py-6 border border-dashed border-zinc-700 rounded-xl">
                 <MapPin className="h-6 w-6 text-zinc-600 mx-auto mb-2" />
-                <p className="text-sm text-zinc-500">No service areas selected</p>
+                <p className="text-sm text-zinc-500">
+                  No service areas selected
+                </p>
               </div>
             )}
           </div>
@@ -289,17 +338,11 @@ export function ServiceAreaEditSheet({
         <SheetFooter className="flex-row gap-3">
           <Button
             onClick={handleSave}
-            disabled={isSaving}
+            isLoading={isSaving}
+            loadingText="Saving..."
             className="bg-blue-500 hover:bg-blue-600 text-white"
           >
-            {isSaving ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                Saving...
-              </>
-            ) : (
-              "Save"
-            )}
+            Save
           </Button>
           <Button
             variant="outline"

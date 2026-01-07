@@ -5,8 +5,19 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
-  Loader2, Save, Plus, X, Sparkles, Mic, BookOpen,
-  Shield, MessageCircle, Edit2, Trash2, Wand2, RefreshCw
+  Loader2,
+  Save,
+  Plus,
+  X,
+  Sparkles,
+  Mic,
+  BookOpen,
+  Shield,
+  MessageCircle,
+  Edit2,
+  Trash2,
+  Wand2,
+  RefreshCw,
 } from "lucide-react";
 import type { BusinessDNA } from "@/lib/db/schema";
 import { Button } from "@/components/ui/button";
@@ -92,15 +103,21 @@ interface BrandDNAEditorProps {
   initialDna?: BusinessDNA | null;
 }
 
-export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) {
+export function BrandDNAEditor({
+  locationId,
+  initialDna,
+}: BrandDNAEditorProps) {
   const [activeTab, setActiveTab] = useState("voice");
   const isNew = !initialDna;
 
   // Server Action for saving Brand DNA
-  const { execute: executeSaveDna, isPending } = useServerAction(saveBrandDnaAction, {
-    showSuccessToast: false, // We handle toasts manually for KB regeneration flow
-    showErrorToast: true,
-  });
+  const { execute: executeSaveDna, isPending } = useServerAction(
+    saveBrandDnaAction,
+    {
+      showSuccessToast: false, // We handle toasts manually for KB regeneration flow
+      showErrorToast: true,
+    },
+  );
 
   // FAQ State
   const [faqEntries, setFaqEntries] = useState<KnowledgeEntry[]>([]);
@@ -108,11 +125,17 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
   const [isGeneratingFaq, setIsGeneratingFaq] = useState(false);
   const [editingEntry, setEditingEntry] = useState<KnowledgeEntry | null>(null);
   const [isAddingEntry, setIsAddingEntry] = useState(false);
-  const [newEntry, setNewEntry] = useState({ question: "", answer: "", category: "" });
+  const [newEntry, setNewEntry] = useState({
+    question: "",
+    answer: "",
+    category: "",
+  });
 
   // KB Regeneration Dialog State
   const [showRegenerateDialog, setShowRegenerateDialog] = useState(false);
-  const [pendingFormData, setPendingFormData] = useState<FormValues | null>(null);
+  const [pendingFormData, setPendingFormData] = useState<FormValues | null>(
+    null,
+  );
   const initialBusinessType = initialDna?.businessType || "";
 
   // Default Values matching business_dna table
@@ -145,7 +168,9 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
     try {
       const result = await getKnowledgeBase({ dnaId: initialDna.id });
       if (result.success && result.data) {
-        setFaqEntries((result.data as { entries: KnowledgeEntry[] }).entries || []);
+        setFaqEntries(
+          (result.data as { entries: KnowledgeEntry[] }).entries || [],
+        );
       }
     } catch {
       // Silent fail
@@ -167,12 +192,23 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
   };
 
   // Actual save function using Server Action
-  const performSave = async (data: FormValues, shouldRegenerate: boolean = false) => {
+  const performSave = async (
+    data: FormValues,
+    shouldRegenerate: boolean = false,
+  ) => {
     try {
       const result = await executeSaveDna({
         locationId,
-        voiceTone: data.voiceTone as "formal" | "casual" | "friendly" | "witty" | "empathetic",
-        languageStyle: data.languageStyle as "modern" | "traditional" | "direct",
+        voiceTone: data.voiceTone as
+          | "formal"
+          | "casual"
+          | "friendly"
+          | "witty"
+          | "empathetic",
+        languageStyle: data.languageStyle as
+          | "modern"
+          | "traditional"
+          | "direct",
         useEmojis: data.useEmojis,
         signature: data.signature,
         businessType: data.businessType,
@@ -203,7 +239,10 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
         if (regenerateResult.success) {
           toast.success("Brand DNA updated and KB regeneration started.");
         } else {
-          console.error("Failed to trigger KB regeneration:", regenerateResult.error);
+          console.error(
+            "Failed to trigger KB regeneration:",
+            regenerateResult.error,
+          );
           toast.error("Brand DNA saved, but KB regeneration failed to start.");
         }
       } else {
@@ -244,11 +283,16 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
   };
 
   // Helper for Tag Inputs
-  const handleAddTag = (field: "keyServices" | "neverMention", value: string) => {
+  const handleAddTag = (
+    field: "keyServices" | "neverMention",
+    value: string,
+  ) => {
     if (!value.trim()) return;
     const currentTags = form.getValues(field) || [];
     if (!currentTags.includes(value.trim())) {
-      form.setValue(field, [...currentTags, value.trim()], { shouldDirty: true });
+      form.setValue(field, [...currentTags, value.trim()], {
+        shouldDirty: true,
+      });
     }
   };
 
@@ -257,7 +301,7 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
     form.setValue(
       field,
       currentTags.filter((_, i) => i !== index),
-      { shouldDirty: true }
+      { shouldDirty: true },
     );
   };
 
@@ -267,7 +311,11 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
     try {
       const result = await autoGenerateFAQ({ locationId });
       if (result.success && result.data) {
-        const data = result.data as { message: string; added: number; businessType: string };
+        const data = result.data as {
+          message: string;
+          added: number;
+          businessType: string;
+        };
         toast.success(data.message);
         await loadFaqEntries();
       } else {
@@ -281,7 +329,11 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
   };
 
   const handleAddFaqEntry = async () => {
-    if (!initialDna?.id || !newEntry.question.trim() || !newEntry.answer.trim()) {
+    if (
+      !initialDna?.id ||
+      !newEntry.question.trim() ||
+      !newEntry.answer.trim()
+    ) {
       toast.error("Question and answer are required");
       return;
     }
@@ -347,12 +399,15 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
   };
 
   // Group FAQ entries by category
-  const groupedFaq = faqEntries.reduce((acc, entry) => {
-    const category = entry.category || "General";
-    if (!acc[category]) acc[category] = [];
-    acc[category].push(entry);
-    return acc;
-  }, {} as Record<string, KnowledgeEntry[]>);
+  const groupedFaq = faqEntries.reduce(
+    (acc, entry) => {
+      const category = entry.category || "General";
+      if (!acc[category]) acc[category] = [];
+      acc[category].push(entry);
+      return acc;
+    },
+    {} as Record<string, KnowledgeEntry[]>,
+  );
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -368,8 +423,12 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
             </p>
           </div>
         </div>
-        <Button type="submit" disabled={isPending} size="lg">
-          {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+        <Button
+          type="submit"
+          isLoading={isPending}
+          loadingText="Saving..."
+          size="lg"
+        >
           <Save className="mr-2 h-4 w-4" />
           Save All Changes
         </Button>
@@ -408,7 +467,9 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
                 <Mic className="h-5 w-5 text-purple-500" />
                 Tone & Style
               </CardTitle>
-              <CardDescription>How should the AI sound when talking to your customers?</CardDescription>
+              <CardDescription>
+                How should the AI sound when talking to your customers?
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -424,10 +485,14 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="formal">Formal & Professional</SelectItem>
+                      <SelectItem value="formal">
+                        Formal & Professional
+                      </SelectItem>
                       <SelectItem value="friendly">Friendly & Warm</SelectItem>
                       <SelectItem value="casual">Casual & Laid-back</SelectItem>
-                      <SelectItem value="empathetic">Empathetic & Caring</SelectItem>
+                      <SelectItem value="empathetic">
+                        Empathetic & Caring
+                      </SelectItem>
                       <SelectItem value="witty">Witty & Fun</SelectItem>
                     </SelectContent>
                   </Select>
@@ -447,7 +512,9 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
                     <SelectContent>
                       <SelectItem value="direct">Direct & Concise</SelectItem>
                       <SelectItem value="modern">Modern & Fresh</SelectItem>
-                      <SelectItem value="traditional">Traditional & Formal</SelectItem>
+                      <SelectItem value="traditional">
+                        Traditional & Formal
+                      </SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -474,7 +541,8 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
                   {...form.register("signature")}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Auto-generated based on business name. This will be added at the end of every AI response.
+                  Auto-generated based on business name. This will be added at
+                  the end of every AI response.
                 </p>
               </div>
             </CardContent>
@@ -489,7 +557,9 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
                 <BookOpen className="h-5 w-5 text-blue-500" />
                 Business Context
               </CardTitle>
-              <CardDescription>Information the AI uses to understand your business</CardDescription>
+              <CardDescription>
+                Information the AI uses to understand your business
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="space-y-2">
@@ -499,7 +569,9 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
                   {...form.register("businessType")}
                 />
                 {form.formState.errors.businessType && (
-                  <p className="text-xs text-red-500">{form.formState.errors.businessType.message}</p>
+                  <p className="text-xs text-red-500">
+                    {form.formState.errors.businessType.message}
+                  </p>
                 )}
               </div>
 
@@ -522,7 +594,9 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
                     size="icon"
                     variant="outline"
                     onClick={() => {
-                      const input = document.querySelector('input[placeholder="Add a service and press Enter..."]') as HTMLInputElement;
+                      const input = document.querySelector(
+                        'input[placeholder="Add a service and press Enter..."]',
+                      ) as HTMLInputElement;
                       if (input?.value) {
                         handleAddTag("keyServices", input.value);
                         input.value = "";
@@ -622,22 +696,20 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
                     type="button"
                     variant="outline"
                     onClick={loadFaqEntries}
-                    disabled={isLoadingFaq}
+                    isLoading={isLoadingFaq}
+                    loadingText="Refreshing..."
                   >
-                    <RefreshCw className={`h-4 w-4 mr-2 ${isLoadingFaq ? "animate-spin" : ""}`} />
+                    <RefreshCw className="h-4 w-4 mr-2" />
                     Refresh
                   </Button>
                   <Button
                     type="button"
                     variant="outline"
                     onClick={handleAutoGenerateFaq}
-                    disabled={isGeneratingFaq}
+                    isLoading={isGeneratingFaq}
+                    loadingText="Generating..."
                   >
-                    {isGeneratingFaq ? (
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    ) : (
-                      <Wand2 className="h-4 w-4 mr-2" />
-                    )}
+                    <Wand2 className="h-4 w-4 mr-2" />
                     Auto-Generate
                   </Button>
                   <Button
@@ -662,7 +734,12 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
                         <Input
                           placeholder="e.g., hours, contact"
                           value={newEntry.category}
-                          onChange={(e) => setNewEntry({ ...newEntry, category: e.target.value })}
+                          onChange={(e) =>
+                            setNewEntry({
+                              ...newEntry,
+                              category: e.target.value,
+                            })
+                          }
                         />
                       </div>
                       <div className="md:col-span-3">
@@ -670,7 +747,12 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
                         <Input
                           placeholder="What question might customers ask?"
                           value={newEntry.question}
-                          onChange={(e) => setNewEntry({ ...newEntry, question: e.target.value })}
+                          onChange={(e) =>
+                            setNewEntry({
+                              ...newEntry,
+                              question: e.target.value,
+                            })
+                          }
                         />
                       </div>
                     </div>
@@ -680,7 +762,9 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
                         placeholder="How should the AI respond?"
                         rows={3}
                         value={newEntry.answer}
-                        onChange={(e) => setNewEntry({ ...newEntry, answer: e.target.value })}
+                        onChange={(e) =>
+                          setNewEntry({ ...newEntry, answer: e.target.value })
+                        }
                       />
                     </div>
                     <div className="flex justify-end gap-2">
@@ -689,7 +773,11 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
                         variant="outline"
                         onClick={() => {
                           setIsAddingEntry(false);
-                          setNewEntry({ question: "", answer: "", category: "" });
+                          setNewEntry({
+                            question: "",
+                            answer: "",
+                            category: "",
+                          });
                         }}
                       >
                         Cancel
@@ -706,38 +794,46 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
               {!initialDna?.id ? (
                 <div className="text-center py-12">
                   <MessageCircle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <h3 className="text-lg font-medium mb-2">Save Brand DNA First</h3>
+                  <h3 className="text-lg font-medium mb-2">
+                    Save Brand DNA First
+                  </h3>
                   <p className="text-muted-foreground">
-                    Please save the basic Brand DNA settings before adding FAQ entries
+                    Please save the basic Brand DNA settings before adding FAQ
+                    entries
                   </p>
                 </div>
               ) : isLoadingFaq ? (
                 <div className="text-center py-12">
                   <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4" />
-                  <p className="text-muted-foreground">Loading FAQ entries...</p>
+                  <p className="text-muted-foreground">
+                    Loading FAQ entries...
+                  </p>
                 </div>
               ) : faqEntries.length === 0 ? (
                 <div className="text-center py-12 border-2 border-dashed rounded-lg">
                   <MessageCircle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                  <h3 className="text-lg font-medium mb-2">No FAQ entries yet</h3>
+                  <h3 className="text-lg font-medium mb-2">
+                    No FAQ entries yet
+                  </h3>
                   <p className="text-muted-foreground mb-4">
-                    Add FAQ entries to help the AI answer customer questions accurately
+                    Add FAQ entries to help the AI answer customer questions
+                    accurately
                   </p>
                   <div className="flex justify-center gap-2">
                     <Button
                       type="button"
                       variant="outline"
                       onClick={handleAutoGenerateFaq}
-                      disabled={isGeneratingFaq}
+                      isLoading={isGeneratingFaq}
+                      loadingText="Generating..."
                     >
-                      {isGeneratingFaq ? (
-                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      ) : (
-                        <Wand2 className="h-4 w-4 mr-2" />
-                      )}
+                      <Wand2 className="h-4 w-4 mr-2" />
                       Auto-Generate FAQ
                     </Button>
-                    <Button type="button" onClick={() => setIsAddingEntry(true)}>
+                    <Button
+                      type="button"
+                      onClick={() => setIsAddingEntry(true)}
+                    >
                       <Plus className="h-4 w-4 mr-2" />
                       Add Manually
                     </Button>
@@ -752,26 +848,36 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
                           {category}
                         </Badge>
                         <span className="text-sm text-muted-foreground">
-                          {entries.length} {entries.length === 1 ? "entry" : "entries"}
+                          {entries.length}{" "}
+                          {entries.length === 1 ? "entry" : "entries"}
                         </span>
                       </div>
                       <div className="space-y-2">
                         {entries.map((entry) => (
-                          <Card key={entry.id} className="hover:bg-muted/30 transition-colors">
+                          <Card
+                            key={entry.id}
+                            className="hover:bg-muted/30 transition-colors"
+                          >
                             <CardContent className="py-4">
                               {editingEntry?.id === entry.id ? (
                                 <div className="space-y-3">
                                   <Input
                                     value={editingEntry.question}
                                     onChange={(e) =>
-                                      setEditingEntry({ ...editingEntry, question: e.target.value })
+                                      setEditingEntry({
+                                        ...editingEntry,
+                                        question: e.target.value,
+                                      })
                                     }
                                     placeholder="Question"
                                   />
                                   <Textarea
                                     value={editingEntry.answer}
                                     onChange={(e) =>
-                                      setEditingEntry({ ...editingEntry, answer: e.target.value })
+                                      setEditingEntry({
+                                        ...editingEntry,
+                                        answer: e.target.value,
+                                      })
                                     }
                                     placeholder="Answer"
                                     rows={2}
@@ -797,8 +903,12 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
                               ) : (
                                 <div className="flex items-start justify-between gap-4">
                                   <div className="flex-1 space-y-1">
-                                    <p className="font-medium">Q: {entry.question}</p>
-                                    <p className="text-sm text-muted-foreground">A: {entry.answer}</p>
+                                    <p className="font-medium">
+                                      Q: {entry.question}
+                                    </p>
+                                    <p className="text-sm text-muted-foreground">
+                                      A: {entry.answer}
+                                    </p>
                                     <p className="text-xs text-muted-foreground">
                                       Used {entry.usageCount} times
                                     </p>
@@ -816,7 +926,9 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
                                       type="button"
                                       size="icon"
                                       variant="ghost"
-                                      onClick={() => handleDeleteFaqEntry(entry.id)}
+                                      onClick={() =>
+                                        handleDeleteFaqEntry(entry.id)
+                                      }
                                     >
                                       <Trash2 className="h-4 w-4 text-red-500" />
                                     </Button>
@@ -843,12 +955,16 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
                 <Shield className="h-5 w-5 text-red-500" />
                 Guardrails & Rules
               </CardTitle>
-              <CardDescription>Set strict boundaries for the AI to follow</CardDescription>
+              <CardDescription>
+                Set strict boundaries for the AI to follow
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               {/* Negative Constraints */}
               <div className="space-y-2">
-                <Label className="text-red-500 font-medium">Never Mention</Label>
+                <Label className="text-red-500 font-medium">
+                  Never Mention
+                </Label>
                 <p className="text-sm text-muted-foreground mb-2">
                   Topics or words the AI should never include in responses
                 </p>
@@ -868,7 +984,9 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
                     size="icon"
                     variant="outline"
                     onClick={() => {
-                      const input = document.querySelector('input[placeholder="e.g., Competitors, Politics, Religion..."]') as HTMLInputElement;
+                      const input = document.querySelector(
+                        'input[placeholder="e.g., Competitors, Politics, Religion..."]',
+                      ) as HTMLInputElement;
                       if (input?.value) {
                         handleAddTag("neverMention", input.value);
                         input.value = "";
@@ -895,12 +1013,15 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
                 <div className="space-y-0.5">
                   <Label className="text-base">Allow Discount Offers</Label>
                   <p className="text-sm text-muted-foreground">
-                    Can AI offer a generic "discount on next visit" to appease angry customers?
+                    Can AI offer a generic "discount on next visit" to appease
+                    angry customers?
                   </p>
                 </div>
                 <Switch
                   checked={form.watch("allowDiscountOffers")}
-                  onCheckedChange={(val) => form.setValue("allowDiscountOffers", val)}
+                  onCheckedChange={(val) =>
+                    form.setValue("allowDiscountOffers", val)
+                  }
                 />
               </div>
             </CardContent>
@@ -909,12 +1030,18 @@ export function BrandDNAEditor({ locationId, initialDna }: BrandDNAEditorProps) 
       </Tabs>
 
       {/* KB Regeneration Confirmation Dialog */}
-      <AlertDialog open={showRegenerateDialog} onOpenChange={setShowRegenerateDialog}>
+      <AlertDialog
+        open={showRegenerateDialog}
+        onOpenChange={setShowRegenerateDialog}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Update Knowledge Base?</AlertDialogTitle>
             <AlertDialogDescription>
-              Changing the business type significantly affects your AI personality. We recommend regenerating your FAQs to match the new industry standards. This will replace existing auto-generated entries.
+              Changing the business type significantly affects your AI
+              personality. We recommend regenerating your FAQs to match the new
+              industry standards. This will replace existing auto-generated
+              entries.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

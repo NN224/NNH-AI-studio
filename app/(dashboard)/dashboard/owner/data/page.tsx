@@ -3,7 +3,13 @@
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -116,9 +122,13 @@ export default function DataIntegrityPage() {
   const handleFix = async (action: string) => {
     setFixing(action);
     try {
-      const response = await fixDataIntegrityAction({ action: action as never });
+      const response = await fixDataIntegrityAction({
+        action: action as never,
+      });
       if (response.success && response.data) {
-        toast.success(`${response.data.message} (${response.data.affected} affected)`);
+        toast.success(
+          `${response.data.message} (${response.data.affected} affected)`,
+        );
         // Re-run check to update counts
         await runCheck();
       } else {
@@ -139,19 +149,25 @@ export default function DataIntegrityPage() {
   };
 
   const groupByCategory = (issues: DataIntegrityIssue[]) => {
-    return issues.reduce((acc, issue) => {
-      if (!acc[issue.category]) acc[issue.category] = [];
-      acc[issue.category].push(issue);
-      return acc;
-    }, {} as Record<string, DataIntegrityIssue[]>);
+    return issues.reduce(
+      (acc, issue) => {
+        if (!acc[issue.category]) acc[issue.category] = [];
+        acc[issue.category].push(issue);
+        return acc;
+      },
+      {} as Record<string, DataIntegrityIssue[]>,
+    );
   };
 
   const groupBySeverity = (issues: DataIntegrityIssue[]) => {
-    return issues.reduce((acc, issue) => {
-      if (!acc[issue.severity]) acc[issue.severity] = [];
-      acc[issue.severity].push(issue);
-      return acc;
-    }, {} as Record<string, DataIntegrityIssue[]>);
+    return issues.reduce(
+      (acc, issue) => {
+        if (!acc[issue.severity]) acc[issue.severity] = [];
+        acc[issue.severity].push(issue);
+        return acc;
+      },
+      {} as Record<string, DataIntegrityIssue[]>,
+    );
   };
 
   if (loading && !result) {
@@ -178,9 +194,14 @@ export default function DataIntegrityPage() {
             Check and fix database consistency issues
           </p>
         </div>
-        <Button onClick={runCheck} variant="outline" disabled={loading}>
-          <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />
-          {loading ? "Checking..." : "Run Check"}
+        <Button
+          onClick={runCheck}
+          variant="outline"
+          isLoading={loading}
+          loadingText="Checking..."
+        >
+          <RefreshCw className="h-4 w-4 mr-2" />
+          Run Check
         </Button>
       </div>
 
@@ -199,23 +220,25 @@ export default function DataIntegrityPage() {
                 (result?.score || 0) >= 90
                   ? "default"
                   : (result?.score || 0) >= 70
-                  ? "secondary"
-                  : "destructive"
+                    ? "secondary"
+                    : "destructive"
               }
             >
               {result?.status === "ok"
                 ? "Healthy"
                 : result?.status === "warning"
-                ? "Warning"
-                : result?.status === "error"
-                ? "Error"
-                : "Critical"}
+                  ? "Warning"
+                  : result?.status === "error"
+                    ? "Error"
+                    : "Critical"}
             </Badge>
           </div>
         </CardHeader>
         <CardContent>
           <div className="flex items-center gap-6">
-            <div className={`text-6xl font-bold ${getHealthColor(result?.score || 0)}`}>
+            <div
+              className={`text-6xl font-bold ${getHealthColor(result?.score || 0)}`}
+            >
               {result?.score || 0}%
             </div>
             <Progress value={result?.score || 0} className="flex-1 h-4" />
@@ -229,7 +252,9 @@ export default function DataIntegrityPage() {
           <CardContent className="pt-6">
             <div className="text-center">
               <Users className="h-5 w-5 mx-auto mb-2 text-muted-foreground" />
-              <div className="text-2xl font-bold">{result?.stats.totalProfiles || 0}</div>
+              <div className="text-2xl font-bold">
+                {result?.stats.totalProfiles || 0}
+              </div>
               <div className="text-xs text-muted-foreground">Users</div>
             </div>
           </CardContent>
@@ -239,8 +264,12 @@ export default function DataIntegrityPage() {
           <CardContent className="pt-6">
             <div className="text-center">
               <Globe className="h-5 w-5 mx-auto mb-2 text-muted-foreground" />
-              <div className="text-2xl font-bold">{result?.stats.totalAccounts || 0}</div>
-              <div className="text-xs text-muted-foreground">Google Accounts</div>
+              <div className="text-2xl font-bold">
+                {result?.stats.totalAccounts || 0}
+              </div>
+              <div className="text-xs text-muted-foreground">
+                Google Accounts
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -249,7 +278,9 @@ export default function DataIntegrityPage() {
           <CardContent className="pt-6">
             <div className="text-center">
               <Database className="h-5 w-5 mx-auto mb-2 text-muted-foreground" />
-              <div className="text-2xl font-bold">{result?.stats.totalLocations || 0}</div>
+              <div className="text-2xl font-bold">
+                {result?.stats.totalLocations || 0}
+              </div>
               <div className="text-xs text-muted-foreground">Locations</div>
             </div>
           </CardContent>
@@ -259,7 +290,9 @@ export default function DataIntegrityPage() {
           <CardContent className="pt-6">
             <div className="text-center">
               <MessageSquare className="h-5 w-5 mx-auto mb-2 text-muted-foreground" />
-              <div className="text-2xl font-bold">{result?.stats.totalReviews || 0}</div>
+              <div className="text-2xl font-bold">
+                {result?.stats.totalReviews || 0}
+              </div>
               <div className="text-xs text-muted-foreground">Reviews</div>
             </div>
           </CardContent>
@@ -269,7 +302,9 @@ export default function DataIntegrityPage() {
           <CardContent className="pt-6">
             <div className="text-center">
               <Shield className="h-5 w-5 mx-auto mb-2 text-muted-foreground" />
-              <div className="text-2xl font-bold">{result?.stats.totalBrandDna || 0}</div>
+              <div className="text-2xl font-bold">
+                {result?.stats.totalBrandDna || 0}
+              </div>
               <div className="text-xs text-muted-foreground">Brand DNA</div>
             </div>
           </CardContent>
@@ -279,7 +314,9 @@ export default function DataIntegrityPage() {
           <CardContent className="pt-6">
             <div className="text-center">
               <FileQuestion className="h-5 w-5 mx-auto mb-2 text-muted-foreground" />
-              <div className="text-2xl font-bold">{result?.stats.totalKB || 0}</div>
+              <div className="text-2xl font-bold">
+                {result?.stats.totalKB || 0}
+              </div>
               <div className="text-xs text-muted-foreground">KB Entries</div>
             </div>
           </CardContent>
@@ -288,7 +325,11 @@ export default function DataIntegrityPage() {
 
       {/* Severity Summary */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className={(bySeverity["critical"]?.length || 0) > 0 ? "border-red-500/50" : ""}>
+        <Card
+          className={
+            (bySeverity["critical"]?.length || 0) > 0 ? "border-red-500/50" : ""
+          }
+        >
           <CardHeader className="pb-2">
             <CardTitle className="text-sm flex items-center gap-2">
               <AlertOctagon className="h-4 w-4 text-red-500" />
@@ -297,12 +338,17 @@ export default function DataIntegrityPage() {
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold text-red-500">
-              {bySeverity["critical"]?.reduce((sum, i) => sum + i.count, 0) || 0}
+              {bySeverity["critical"]?.reduce((sum, i) => sum + i.count, 0) ||
+                0}
             </div>
           </CardContent>
         </Card>
 
-        <Card className={(bySeverity["high"]?.length || 0) > 0 ? "border-orange-500/50" : ""}>
+        <Card
+          className={
+            (bySeverity["high"]?.length || 0) > 0 ? "border-orange-500/50" : ""
+          }
+        >
           <CardHeader className="pb-2">
             <CardTitle className="text-sm flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 text-orange-500" />
@@ -351,8 +397,12 @@ export default function DataIntegrityPage() {
           <CardContent className="flex items-center justify-center py-12">
             <div className="text-center">
               <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold text-green-600">Perfect Data Integrity!</h3>
-              <p className="text-muted-foreground">No issues detected in your database</p>
+              <h3 className="text-xl font-semibold text-green-600">
+                Perfect Data Integrity!
+              </h3>
+              <p className="text-muted-foreground">
+                No issues detected in your database
+              </p>
             </div>
           </CardContent>
         </Card>
@@ -364,8 +414,9 @@ export default function DataIntegrityPage() {
           <AlertOctagon className="h-4 w-4" />
           <AlertTitle>Critical Issues Detected</AlertTitle>
           <AlertDescription>
-            {bySeverity["critical"]?.reduce((sum, i) => sum + i.count, 0)} critical issues
-            require immediate attention. These may affect system functionality.
+            {bySeverity["critical"]?.reduce((sum, i) => sum + i.count, 0)}{" "}
+            critical issues require immediate attention. These may affect system
+            functionality.
           </AlertDescription>
         </Alert>
       )}
@@ -380,7 +431,8 @@ export default function DataIntegrityPage() {
             {Object.entries(grouped).map(([category, issues]) => (
               <TabsTrigger key={category} value={category} className="gap-1">
                 {categoryConfig[category as keyof typeof categoryConfig]?.icon}
-                {categoryConfig[category as keyof typeof categoryConfig]?.label || category}
+                {categoryConfig[category as keyof typeof categoryConfig]
+                  ?.label || category}
                 ({issues.length})
               </TabsTrigger>
             ))}
@@ -391,7 +443,8 @@ export default function DataIntegrityPage() {
               <CardHeader>
                 <CardTitle>All Issues</CardTitle>
                 <CardDescription>
-                  {result.totalIssues} total items across {result.issues.length} issue types
+                  {result.totalIssues} total items across {result.issues.length}{" "}
+                  issue types
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -399,7 +452,12 @@ export default function DataIntegrityPage() {
                   <div className="space-y-3">
                     {result.issues
                       .sort((a, b) => {
-                        const order = { critical: 0, high: 1, medium: 2, low: 3 };
+                        const order = {
+                          critical: 0,
+                          high: 1,
+                          medium: 2,
+                          low: 3,
+                        };
                         return order[a.severity] - order[b.severity];
                       })
                       .map((issue) => (
@@ -421,11 +479,18 @@ export default function DataIntegrityPage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    {categoryConfig[category as keyof typeof categoryConfig]?.icon}
-                    {categoryConfig[category as keyof typeof categoryConfig]?.label || category}
+                    {
+                      categoryConfig[category as keyof typeof categoryConfig]
+                        ?.icon
+                    }
+                    {categoryConfig[category as keyof typeof categoryConfig]
+                      ?.label || category}
                   </CardTitle>
                   <CardDescription>
-                    {categoryConfig[category as keyof typeof categoryConfig]?.description}
+                    {
+                      categoryConfig[category as keyof typeof categoryConfig]
+                        ?.description
+                    }
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -433,7 +498,12 @@ export default function DataIntegrityPage() {
                     <div className="space-y-3">
                       {issues
                         .sort((a, b) => {
-                          const order = { critical: 0, high: 1, medium: 2, low: 3 };
+                          const order = {
+                            critical: 0,
+                            high: 1,
+                            medium: 2,
+                            low: 3,
+                          };
                           return order[a.severity] - order[b.severity];
                         })
                         .map((issue) => (
@@ -466,7 +536,8 @@ function IssueCard({
   fixing: string | null;
 }) {
   const severity = severityConfig[issue.severity];
-  const category = categoryConfig[issue.category as keyof typeof categoryConfig];
+  const category =
+    categoryConfig[issue.category as keyof typeof categoryConfig];
 
   return (
     <div className="p-4 rounded-lg border bg-card hover:bg-accent/50 transition-colors">
@@ -494,14 +565,11 @@ function IssueCard({
             variant="outline"
             size="sm"
             onClick={() => onFix(issue.fixAction!)}
-            disabled={fixing === issue.fixAction}
+            isLoading={fixing === issue.fixAction}
+            loadingText="Fixing..."
             className="shrink-0"
           >
-            {fixing === issue.fixAction ? (
-              <Loader2 className="h-4 w-4 animate-spin mr-1" />
-            ) : (
-              <Wrench className="h-4 w-4 mr-1" />
-            )}
+            <Wrench className="h-4 w-4 mr-1" />
             Fix
           </Button>
         )}

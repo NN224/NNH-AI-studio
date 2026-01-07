@@ -2,7 +2,12 @@
 import { z } from "zod";
 import { tool } from "ai";
 import { db } from "@/lib/db";
-import { reviews, locations, knowledgeBase, businessDna } from "@/lib/db/schema";
+import {
+  reviews,
+  locations,
+  knowledgeBase,
+  businessDna,
+} from "@/lib/db/schema";
 import { eq, desc, sql, and, isNotNull, gte } from "drizzle-orm";
 import { generateEmbedding } from "./adapter";
 import {
@@ -12,10 +17,7 @@ import {
   getPreference,
 } from "./memory";
 // Phase 2: Smart Review Analysis
-import {
-  analyzeReview,
-  analyzeAndSaveReview,
-} from "./review-analysis";
+import { analyzeReview, analyzeAndSaveReview } from "./review-analysis";
 import {
   getTopUnaddressedComplaints,
   getPatternSummary,
@@ -37,12 +39,8 @@ const GetRecentReviewsSchema = z.object({
     .describe("The UUID of the location to fetch reviews for"),
 });
 
-
 const GetBusinessStatsSchema = z.object({
-  locationId: z
-    .string()
-    .uuid()
-    .describe("The UUID of the location to analyze"),
+  locationId: z.string().uuid().describe("The UUID of the location to analyze"),
 });
 
 /**
@@ -90,7 +88,7 @@ const RegularHoursSchema = z.object({
     .min(1)
     .max(14)
     .describe(
-      "Array of time periods when the business is open. Each period defines opening and closing day/time."
+      "Array of time periods when the business is open. Each period defines opening and closing day/time.",
     ),
 });
 
@@ -109,10 +107,10 @@ const UpdateLocationInfoSchema = z
       .max(750, "Description must be 750 characters or less")
       .optional()
       .describe(
-        "Business description text. Should be compelling and include relevant keywords for SEO."
+        "Business description text. Should be compelling and include relevant keywords for SEO.",
       ),
     regularHours: RegularHoursSchema.optional().describe(
-      "Regular business hours. Provide an array of periods with open/close days and times."
+      "Regular business hours. Provide an array of periods with open/close days and times.",
     ),
     websiteUrl: z
       .string()
@@ -132,7 +130,7 @@ const UpdateLocationInfoSchema = z
     {
       message:
         "At least one field (description, regularHours, or websiteUrl) must be provided for update",
-    }
+    },
   );
 
 /**
@@ -144,7 +142,7 @@ const SearchReviewsSemanticallySchema = z.object({
     .min(3, "Query must be at least 3 characters")
     .max(500, "Query must be 500 characters or less")
     .describe(
-      "The search query to find semantically similar reviews. For example: 'complaints about waiting time', 'positive feedback about food quality', 'issues with pricing'."
+      "The search query to find semantically similar reviews. For example: 'complaints about waiting time', 'positive feedback about food quality', 'issues with pricing'.",
     ),
   locationId: z
     .string()
@@ -165,7 +163,7 @@ const SearchReviewsSemanticallySchema = z.object({
     .default(0.5)
     .optional()
     .describe(
-      "Minimum similarity threshold (0-1, default: 0.5). Higher values return more relevant but fewer results."
+      "Minimum similarity threshold (0-1, default: 0.5). Higher values return more relevant but fewer results.",
     ),
 });
 
@@ -229,7 +227,6 @@ export interface GetRecentReviewsResult {
   reviews: ReviewData[];
   count: number;
 }
-
 
 export interface GetBusinessStatsResult {
   success: boolean;
@@ -325,7 +322,7 @@ export const agentTools = {
     description: "Get the most recent 5 reviews for a specific location.",
     inputSchema: GetRecentReviewsSchema,
     execute: async (
-      input: GetRecentReviewsInput
+      input: GetRecentReviewsInput,
     ): Promise<GetRecentReviewsResult> => {
       const { locationId } = input;
 
@@ -353,6 +350,221 @@ export const agentTools = {
   }),
 
   /**
+   * Tool 1a: Get Single Review by ID
+   * Fetches full details of a specific review
+   */
+  get_review_by_id: tool({
+    description: `Get full details of a specific review by its ID.
+Use this when you have a review ID and need all its information.
+Returns: reviewer name, rating, comment, reply, date, sentiment analysis, priority, etc.`,
+    inputSchema: z.object({
+      reviewId: z.string().uuid().describe("The review ID to fetch"),
+    }),
+    execute: async (input) => {
+      const { reviewId } = input;
+
+      try {
+        const review = await db.query.reviews.findFirst({
+          where: eq(reviews.id, reviewId),
+          with: {
+            location: {
+              columns: {
+                id: true,
+                locationName: true,
+              },
+            },
+          },
+        });
+
+        if (!review) {
+          return {
+            success: false,
+            message: "Review not found",
+          };
+        }
+
+        return {
+          success: true,
+          review: {
+            id: review.id,
+            reviewerName: review.reviewerName,
+            reviewerPhotoUrl: review.reviewerPhotoUrl,
+            starRating: review.starRating,
+            comment: review.comment,
+            reply: review.reply,
+            isReplied: review.isReplied,
+            reviewDate: review.reviewDate,
+            priority: review.priority,
+            sentimentAnalysis: review.sentimentAnalysis,
+            issueCategories: review.issueCategories,
+            analyzedAt: review.analyzedAt,
+            location: {
+              id: review.location?.id,
+              name: review.location?.locationName,
+            },
+          },
+        };
+      } catch (error) {
+        console.error("[get_review_by_id] Error:", error);
+        return {
+          success: false,
+          message: `Failed to fetch review: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  /**
+   * Tool 1b: Get Reviews with Filters
+   * Advanced review fetching with date range, rating, and status filters
+   */
+  get_reviews_filtered: tool({
+    description: `Get reviews with advanced filters. Use this for:
+- Reviews from a specific date range (e.g., "last week", "last 30 days")
+- Reviews by rating (e.g., "all 1-star reviews", "positive reviews 4-5 stars")
+- Unreplied reviews only
+- Pagination for large result sets`,
+    inputSchema: z.object({
+      locationId: z.string().uuid().describe("The location ID"),
+      minRating: z
+        .number()
+        .min(1)
+        .max(5)
+        .optional()
+        .describe("Minimum star rating (1-5)"),
+      maxRating: z
+        .number()
+        .min(1)
+        .max(5)
+        .optional()
+        .describe("Maximum star rating (1-5)"),
+      daysBack: z
+        .number()
+        .min(1)
+        .max(365)
+        .optional()
+        .describe("Get reviews from last N days"),
+      startDate: z
+        .string()
+        .optional()
+        .describe("Start date (ISO format: YYYY-MM-DD)"),
+      endDate: z
+        .string()
+        .optional()
+        .describe("End date (ISO format: YYYY-MM-DD)"),
+      unrepliedOnly: z
+        .boolean()
+        .optional()
+        .describe("Only return reviews without replies"),
+      limit: z
+        .number()
+        .min(1)
+        .max(50)
+        .default(20)
+        .optional()
+        .describe("Max reviews to return (default 20)"),
+      offset: z
+        .number()
+        .min(0)
+        .default(0)
+        .optional()
+        .describe("Skip N reviews for pagination"),
+    }),
+    execute: async (input) => {
+      const {
+        locationId,
+        minRating,
+        maxRating,
+        daysBack,
+        startDate,
+        endDate,
+        unrepliedOnly,
+        limit = 20,
+        offset = 0,
+      } = input;
+
+      try {
+        // Build conditions
+        const conditions = [eq(reviews.locationId, locationId)];
+
+        // Rating filters
+        if (minRating !== undefined) {
+          conditions.push(gte(reviews.starRating, minRating));
+        }
+        if (maxRating !== undefined) {
+          conditions.push(sql`${reviews.starRating} <= ${maxRating}`);
+        }
+
+        // Date filters
+        if (daysBack !== undefined) {
+          const cutoffDate = new Date();
+          cutoffDate.setDate(cutoffDate.getDate() - daysBack);
+          conditions.push(gte(reviews.reviewDate, cutoffDate));
+        } else if (startDate) {
+          conditions.push(gte(reviews.reviewDate, new Date(startDate)));
+        }
+        if (endDate) {
+          const end = new Date(endDate);
+          end.setHours(23, 59, 59, 999);
+          conditions.push(sql`${reviews.reviewDate} <= ${end}`);
+        }
+
+        // Unreplied filter
+        if (unrepliedOnly) {
+          conditions.push(eq(reviews.isReplied, false));
+        }
+
+        // Execute query
+        const filteredReviews = await db
+          .select({
+            id: reviews.id,
+            reviewerName: reviews.reviewerName,
+            rating: reviews.starRating,
+            comment: reviews.comment,
+            reply: reviews.reply,
+            date: reviews.reviewDate,
+            isReplied: reviews.isReplied,
+            priority: reviews.priority,
+          })
+          .from(reviews)
+          .where(and(...conditions))
+          .orderBy(desc(reviews.reviewDate))
+          .limit(limit)
+          .offset(offset);
+
+        // Get total count for pagination
+        const [countResult] = await db
+          .select({ count: sql<number>`count(*)::int` })
+          .from(reviews)
+          .where(and(...conditions));
+
+        return {
+          success: true,
+          locationId,
+          reviews: filteredReviews,
+          count: filteredReviews.length,
+          total: countResult?.count || 0,
+          hasMore: (countResult?.count || 0) > offset + filteredReviews.length,
+          filters: {
+            minRating,
+            maxRating,
+            daysBack,
+            startDate,
+            endDate,
+            unrepliedOnly,
+          },
+        };
+      } catch (error) {
+        console.error("[get_reviews_filtered] Error:", error);
+        return {
+          success: false,
+          message: `Failed to fetch reviews: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  /**
    * Tool 2: Get Review Context for Reply
    * Fetches review details and Business DNA settings for generating a reply.
    * The main LLM should use this context to generate the reply directly (no nested LLM call).
@@ -363,8 +575,14 @@ Use this tool to fetch the context needed to write a review reply.
 After calling this tool, YOU should generate the reply directly using the returned context - do NOT call another tool.`,
     inputSchema: z.object({
       reviewId: z.string().uuid().describe("The review ID to get context for"),
-      includeDiscount: z.boolean().optional().describe("Whether to offer a discount in the reply"),
-      customTone: z.enum(["friendly", "formal", "witty", "casual", "empathetic"]).optional().describe("Override the default DNA tone")
+      includeDiscount: z
+        .boolean()
+        .optional()
+        .describe("Whether to offer a discount in the reply"),
+      customTone: z
+        .enum(["friendly", "formal", "witty", "casual", "empathetic"])
+        .optional()
+        .describe("Override the default DNA tone"),
     }),
     execute: async (input) => {
       const { reviewId, includeDiscount, customTone } = input;
@@ -375,16 +593,16 @@ After calling this tool, YOU should generate the reply directly using the return
         with: {
           location: {
             with: {
-              businessDna: true
-            }
-          }
-        }
+              businessDna: true,
+            },
+          },
+        },
       });
 
       if (!review) {
         return {
           success: false,
-          error: "Review not found"
+          error: "Review not found",
         };
       }
 
@@ -392,7 +610,8 @@ After calling this tool, YOU should generate the reply directly using the return
       if (!dna) {
         return {
           success: false,
-          error: "Business DNA not configured. Please set up your Brand DNA first."
+          error:
+            "Business DNA not configured. Please set up your Brand DNA first.",
         };
       }
 
@@ -438,7 +657,7 @@ Generate a reply following these rules:
 Now generate the reply directly in your response.`,
         requiresApproval: true,
       };
-    }
+    },
   }),
 
   /**
@@ -449,7 +668,7 @@ Now generate the reply directly in your response.`,
     description: "Get high-level statistics for a location.",
     inputSchema: GetBusinessStatsSchema,
     execute: async (
-      input: GetBusinessStatsInput
+      input: GetBusinessStatsInput,
     ): Promise<GetBusinessStatsResult> => {
       const { locationId } = input;
 
@@ -483,7 +702,7 @@ Changes are saved locally first and will be synchronized with Google Business Pr
 Use this tool when the user wants to modify their business information.`,
     inputSchema: UpdateLocationInfoSchema,
     execute: async (
-      input: UpdateLocationInfoInput
+      input: UpdateLocationInfoInput,
     ): Promise<UpdateLocationInfoResult> => {
       const { locationId, description, regularHours, websiteUrl } = input;
 
@@ -561,14 +780,9 @@ Use this tool when the user asks questions like:
 This tool uses AI embeddings to find reviews that are conceptually similar to the query.`,
     inputSchema: SearchReviewsSemanticallySchema,
     execute: async (
-      input: SearchReviewsSemanticallyInput
+      input: SearchReviewsSemanticallyInput,
     ): Promise<SearchReviewsSemanticallyResult> => {
-      const {
-        query,
-        locationId,
-        limit = 10,
-        minSimilarity = 0.5,
-      } = input;
+      const { query, locationId, limit = 10, minSimilarity = 0.5 } = input;
 
       try {
         // Step 1: Generate embedding for the search query
@@ -594,12 +808,12 @@ This tool uses AI embeddings to find reviews that are conceptually similar to th
               isNotNull(reviews.embedding),
               isNotNull(reviews.comment),
               // Filter by minimum similarity threshold
-              sql`1 - (${reviews.embedding} <=> ${`[${queryEmbedding.join(",")}]`}::vector) > ${minSimilarity}`
-            )
+              sql`1 - (${reviews.embedding} <=> ${`[${queryEmbedding.join(",")}]`}::vector) > ${minSimilarity}`,
+            ),
           )
           .orderBy(
             // Order by cosine distance (ascending = most similar first)
-            sql`${reviews.embedding} <=> ${`[${queryEmbedding.join(",")}]`}::vector`
+            sql`${reviews.embedding} <=> ${`[${queryEmbedding.join(",")}]`}::vector`,
           )
           .limit(limit);
 
@@ -658,12 +872,16 @@ Use this tool at the START of conversations to greet the user with relevant cont
 Returns: new reviews count, rating trends, pending actions, and smart insights.`,
     inputSchema: GetActivitySummarySchema,
     execute: async (
-      input: GetActivitySummaryInput
+      input: GetActivitySummaryInput,
     ): Promise<ActivitySummaryResult> => {
       const { locationId } = input;
 
       const now = new Date();
-      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const todayStart = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+      );
       const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
 
       // Get overall stats
@@ -682,8 +900,8 @@ Returns: new reviews count, rating trends, pending actions, and smart insights.`
         .where(
           and(
             eq(reviews.locationId, locationId),
-            sql`${reviews.reviewDate} >= ${todayStart.toISOString()}`
-          )
+            sql`${reviews.reviewDate} >= ${todayStart.toISOString()}`,
+          ),
         );
 
       // Get this week's reviews with rating breakdown
@@ -697,8 +915,8 @@ Returns: new reviews count, rating trends, pending actions, and smart insights.`
         .where(
           and(
             eq(reviews.locationId, locationId),
-            sql`${reviews.reviewDate} >= ${weekAgo.toISOString()}`
-          )
+            sql`${reviews.reviewDate} >= ${weekAgo.toISOString()}`,
+          ),
         );
 
       // Get pending replies count
@@ -706,14 +924,12 @@ Returns: new reviews count, rating trends, pending actions, and smart insights.`
         .select({ count: sql<number>`count(*)` })
         .from(reviews)
         .where(
-          and(
-            eq(reviews.locationId, locationId),
-            eq(reviews.isReplied, false)
-          )
+          and(eq(reviews.locationId, locationId), eq(reviews.isReplied, false)),
         );
 
       const totalReviews = Number(overallStats[0]?.count || 0);
-      const averageRating = Math.round(Number(overallStats[0]?.avgRating || 0) * 10) / 10;
+      const averageRating =
+        Math.round(Number(overallStats[0]?.avgRating || 0) * 10) / 10;
       const newToday = Number(todayReviews[0]?.count || 0);
       const newThisWeek = Number(weekReviews[0]?.count || 0);
       const recentPositive = Number(weekReviews[0]?.positive || 0);
@@ -724,15 +940,21 @@ Returns: new reviews count, rating trends, pending actions, and smart insights.`
       const insights: string[] = [];
 
       if (newToday > 0) {
-        insights.push(`📬 ${newToday} new review${newToday > 1 ? "s" : ""} today!`);
+        insights.push(
+          `📬 ${newToday} new review${newToday > 1 ? "s" : ""} today!`,
+        );
       }
 
       if (recentNegative > 0) {
-        insights.push(`⚠️ ${recentNegative} negative review${recentNegative > 1 ? "s" : ""} this week need attention`);
+        insights.push(
+          `⚠️ ${recentNegative} negative review${recentNegative > 1 ? "s" : ""} this week need attention`,
+        );
       }
 
       if (pending > 0) {
-        insights.push(`💬 ${pending} review${pending > 1 ? "s" : ""} waiting for your reply`);
+        insights.push(
+          `💬 ${pending} review${pending > 1 ? "s" : ""} waiting for your reply`,
+        );
       }
 
       if (recentPositive > 3) {
@@ -750,9 +972,10 @@ Returns: new reviews count, rating trends, pending actions, and smart insights.`
       else if (hour < 17) timeGreeting = "Good afternoon";
       else timeGreeting = "Good evening";
 
-      const greeting = newToday > 0
-        ? `${timeGreeting}! You have ${newToday} new review${newToday > 1 ? "s" : ""} since yesterday.`
-        : `${timeGreeting}! Here's your business overview.`;
+      const greeting =
+        newToday > 0
+          ? `${timeGreeting}! You have ${newToday} new review${newToday > 1 ? "s" : ""} since yesterday.`
+          : `${timeGreeting}! Here's your business overview.`;
 
       return {
         success: true,
@@ -785,7 +1008,7 @@ Use this tool to check for critical items like:
 - Trending negative patterns`,
     inputSchema: GetUrgentAlertsSchema,
     execute: async (
-      input: GetUrgentAlertsInput
+      input: GetUrgentAlertsInput,
     ): Promise<UrgentAlertsResult> => {
       const { locationId } = input;
 
@@ -809,15 +1032,16 @@ Use this tool to check for critical items like:
           and(
             eq(reviews.locationId, locationId),
             sql`${reviews.starRating} <= 2`,
-            sql`${reviews.reviewDate} >= ${twoDaysAgo.toISOString()}`
-          )
+            sql`${reviews.reviewDate} >= ${twoDaysAgo.toISOString()}`,
+          ),
         )
         .orderBy(desc(reviews.reviewDate))
         .limit(5);
 
       for (const review of negativeReviews) {
         const hoursAgo = Math.round(
-          (now.getTime() - new Date(review.reviewDate).getTime()) / (1000 * 60 * 60)
+          (now.getTime() - new Date(review.reviewDate).getTime()) /
+            (1000 * 60 * 60),
         );
 
         alerts.push({
@@ -847,15 +1071,16 @@ Use this tool to check for critical items like:
             eq(reviews.locationId, locationId),
             eq(reviews.isReplied, false),
             sql`${reviews.reviewDate} <= ${oneDayAgo.toISOString()}`,
-            sql`${reviews.reviewDate} >= ${twoDaysAgo.toISOString()}`
-          )
+            sql`${reviews.reviewDate} >= ${twoDaysAgo.toISOString()}`,
+          ),
         )
         .orderBy(desc(reviews.reviewDate))
         .limit(5);
 
       for (const review of unrepliedOld) {
         const hoursAgo = Math.round(
-          (now.getTime() - new Date(review.reviewDate).getTime()) / (1000 * 60 * 60)
+          (now.getTime() - new Date(review.reviewDate).getTime()) /
+            (1000 * 60 * 60),
         );
 
         // Skip if already added as negative review
@@ -904,7 +1129,7 @@ Returns reviews sorted by priority:
 - Low: Positive reviews (4-5 stars) without reply`,
     inputSchema: GetPendingActionsSchema,
     execute: async (
-      input: GetPendingActionsInput
+      input: GetPendingActionsInput,
     ): Promise<PendingActionsResult> => {
       const { locationId } = input;
 
@@ -921,17 +1146,15 @@ Returns reviews sorted by priority:
         })
         .from(reviews)
         .where(
-          and(
-            eq(reviews.locationId, locationId),
-            eq(reviews.isReplied, false)
-          )
+          and(eq(reviews.locationId, locationId), eq(reviews.isReplied, false)),
         )
         .orderBy(desc(reviews.reviewDate))
         .limit(20);
 
       const actions: PendingAction[] = unreplied.map((review) => {
         const daysSince = Math.round(
-          (now.getTime() - new Date(review.reviewDate).getTime()) / (1000 * 60 * 60 * 24)
+          (now.getTime() - new Date(review.reviewDate).getTime()) /
+            (1000 * 60 * 60 * 24),
         );
 
         let priority: "high" | "medium" | "low" = "low";
@@ -982,33 +1205,222 @@ Returns reviews sorted by priority:
   }),
 
   /**
-   * Tool 9: Reply to Review
-   * Posts a reply to Google Business Profile (requires approval)
+   * Tool 9: Preview Reply (Requires Approval)
+   * Shows the reply preview to user for approval before posting
    */
   reply_to_review: tool({
-    description: `Post a reply to a Google review. This action requires user approval.
-Use this after using get_review_context and generating a reply.`,
+    description: `Preview a reply before posting or editing. This shows the reply to the user for approval.
+IMPORTANT: This does NOT post to Google. It only creates a preview.
+After user approves, use execute_reply to actually post.
+Can be used for:
+1. NEW replies - for reviews without a reply yet
+2. EDIT existing replies - if user wants to change a reply that was already posted
+Flow: get_review_context → generate reply → reply_to_review (preview) → user approves → execute_reply (posts/updates)`,
     inputSchema: z.object({
       reviewId: z.string().uuid().describe("The review ID"),
-      replyText: z.string().describe("The reply text to post")
+      replyText: z.string().describe("The reply text to preview"),
     }),
     execute: async (input) => {
       const { reviewId, replyText } = input;
 
       // This tool returns approval request
-      // Actual posting happens after user approves
+      // Actual posting happens via execute_reply after user approves
       return {
         success: true,
         requiresApproval: true,
         action: "reply_to_review",
         data: {
           reviewId,
-          replyText
+          replyText,
         },
         preview: replyText,
-        message: "Reply ready for approval. Click 'Approve' to post to Google."
+        message:
+          "Reply ready for approval. Say 'yes' or 'approve' to post to Google.",
       };
-    }
+    },
+  }),
+
+  /**
+   * Tool 9-sync: Sync Reviews from Google
+   * Fetches latest reviews from Google Business Profile
+   */
+  sync_reviews_from_google: tool({
+    description: `Sync/refresh reviews from Google Business Profile.
+Use this when the user wants to check for new reviews or refresh the review list.
+This fetches the latest reviews from Google and updates the local database.`,
+    inputSchema: z.object({
+      locationId: z
+        .string()
+        .uuid()
+        .describe("The location ID to sync reviews for"),
+    }),
+    execute: async (input) => {
+      const { locationId } = input;
+
+      try {
+        const { fetchAndSyncReviews } = await import("@/app/actions/reviews");
+
+        const result = await fetchAndSyncReviews({ locationId });
+
+        if (!result.success) {
+          return {
+            success: false,
+            message: result.error || "Failed to sync reviews from Google",
+          };
+        }
+
+        return {
+          success: true,
+          message: `Reviews synced successfully! Synced ${result.data?.syncedCount || 0} reviews.`,
+          data: result.data,
+        };
+      } catch (error) {
+        console.error("[sync_reviews_from_google] Error:", error);
+        const errorMessage =
+          error instanceof Error ? error.message : "Unknown error";
+
+        if (
+          errorMessage.includes("Token") ||
+          errorMessage.includes("expired")
+        ) {
+          return {
+            success: false,
+            message:
+              "Your Google connection has expired. Please reconnect in Settings.",
+          };
+        }
+
+        return {
+          success: false,
+          message: `Failed to sync reviews: ${errorMessage}`,
+        };
+      }
+    },
+  }),
+
+  /**
+   * Tool 9a: Execute Reply (Post to Google)
+   * Actually posts a reply to Google Business Profile after user approval
+   */
+  execute_reply: tool({
+    description: `Post or UPDATE a reply to Google Business Profile. Use this AFTER the user approves the reply.
+This tool actually sends the reply to Google and updates the database.
+Can be used to:
+1. Post a NEW reply to a review that has no reply yet
+2. EDIT/UPDATE an existing reply on a review that already has a reply
+Requires: reviewId and the exact replyText to post.`,
+    inputSchema: z.object({
+      reviewId: z.string().uuid().describe("The review ID to reply to"),
+      replyText: z.string().min(1).describe("The reply text to post to Google"),
+    }),
+    execute: async (input) => {
+      const { reviewId, replyText } = input;
+
+      try {
+        const { postReply } = await import("@/app/actions/reviews");
+
+        const result = await postReply({ reviewId, replyText });
+
+        if (!result.success) {
+          return {
+            success: false,
+            message: result.error || "Failed to post reply to Google",
+          };
+        }
+
+        return {
+          success: true,
+          message: "Reply posted successfully to Google Business Profile!",
+          reviewId,
+        };
+      } catch (error) {
+        console.error("[execute_reply] Error:", error);
+        const errorMessage =
+          error instanceof Error ? error.message : "Unknown error";
+
+        // Handle specific error cases
+        if (
+          errorMessage.includes("permission") ||
+          errorMessage.includes("Unauthorized")
+        ) {
+          return {
+            success: false,
+            message:
+              "You don't have permission to reply to this review. Please check your Google account connection.",
+          };
+        }
+        if (errorMessage.includes("Rate limit")) {
+          return {
+            success: false,
+            message:
+              "Rate limit reached. Please wait a few minutes before trying again.",
+          };
+        }
+        if (
+          errorMessage.includes("Token") ||
+          errorMessage.includes("expired")
+        ) {
+          return {
+            success: false,
+            message:
+              "Your Google connection has expired. Please reconnect in Settings.",
+          };
+        }
+
+        return {
+          success: false,
+          message: `Failed to post reply: ${errorMessage}`,
+        };
+      }
+    },
+  }),
+
+  /**
+   * Tool 9b: Toggle Auto-Reply Setting
+   * Enable or disable the auto-reply feature for a location (persists to settings)
+   */
+  toggle_auto_reply_setting: tool({
+    description: `Enable or disable the auto-reply feature for a location.
+This controls whether the system automatically replies to reviews based on the configured rules.
+When enabled, positive reviews (4-5 stars) get auto-replied; negative reviews require manual approval.
+This setting is visible in the location's Settings tab.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid().describe("The location ID to update"),
+      enabled: z
+        .boolean()
+        .describe("true to enable auto-reply, false to disable"),
+    }),
+    execute: async (input) => {
+      const { locationId, enabled } = input;
+
+      try {
+        const { toggleAutoReply } =
+          await import("@/app/actions/location-settings");
+
+        const result = await toggleAutoReply({ locationId, enabled });
+
+        if (!result.success) {
+          return {
+            success: false,
+            message: result.error || "Failed to update auto-reply setting",
+          };
+        }
+
+        return {
+          success: true,
+          enabled,
+          message: enabled
+            ? "Auto-reply is now enabled! The system will automatically reply to positive reviews (4-5 stars). Negative reviews will still require your approval."
+            : "Auto-reply has been disabled. All reviews will require manual replies.",
+        };
+      } catch (error) {
+        console.error("[toggle_auto_reply_setting] Error:", error);
+        return {
+          success: false,
+          message: `Failed to update auto-reply setting: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
   }),
 
   /**
@@ -1020,7 +1432,7 @@ Use this after using get_review_context and generating a reply.`,
 Use this to provide proactive insights and suggestions.`,
     inputSchema: z.object({
       locationId: z.string().uuid(),
-      days: z.number().default(30).describe("Number of days to analyze")
+      days: z.number().default(30).describe("Number of days to analyze"),
     }),
     execute: async (input) => {
       const { locationId, days } = input;
@@ -1036,21 +1448,29 @@ Use this to provide proactive insights and suggestions.`,
           .where(
             and(
               eq(reviews.locationId, locationId),
-              gte(reviews.reviewDate, cutoffDate)
-            )
+              gte(reviews.reviewDate, cutoffDate),
+            ),
           );
 
         // Extract keywords from negative reviews
-        const negativeReviews = reviewsData.filter(r => (r.starRating || 0) <= 2);
-        const negativeComments = negativeReviews.map(r => r.comment || "").join(" ");
+        const negativeReviews = reviewsData.filter(
+          (r) => (r.starRating || 0) <= 2,
+        );
+        const negativeComments = negativeReviews
+          .map((r) => r.comment || "")
+          .join(" ");
 
         // Simple keyword extraction
         const keywords = extractKeywords(negativeComments);
         const topIssues = keywords.slice(0, 5);
 
         // Positive themes
-        const positiveReviews = reviewsData.filter(r => (r.starRating || 0) >= 4);
-        const positiveComments = positiveReviews.map(r => r.comment || "").join(" ");
+        const positiveReviews = reviewsData.filter(
+          (r) => (r.starRating || 0) >= 4,
+        );
+        const positiveComments = positiveReviews
+          .map((r) => r.comment || "")
+          .join(" ");
         const positiveKeywords = extractKeywords(positiveComments);
         const topStrengths = positiveKeywords.slice(0, 5);
 
@@ -1062,9 +1482,9 @@ Use this to provide proactive insights and suggestions.`,
             commonIssues: topIssues,
             strengths: topStrengths,
             negativeCount: negativeReviews.length,
-            positiveCount: positiveReviews.length
+            positiveCount: positiveReviews.length,
           },
-          insights: generatePatternInsights(topIssues, topStrengths)
+          insights: generatePatternInsights(topIssues, topStrengths),
         };
       } catch (error) {
         console.error("[analyze_review_patterns] Error:", error);
@@ -1076,13 +1496,16 @@ Use this to provide proactive insights and suggestions.`,
             commonIssues: [],
             strengths: [],
             negativeCount: 0,
-            positiveCount: 0
+            positiveCount: 0,
           },
           insights: [],
-          error: error instanceof Error ? error.message : "Failed to analyze review patterns"
+          error:
+            error instanceof Error
+              ? error.message
+              : "Failed to analyze review patterns",
         };
       }
-    }
+    },
   }),
 
   /**
@@ -1099,7 +1522,10 @@ Use this tool when the user asks:
 This tool provides actionable insights based on review analysis.`,
     inputSchema: z.object({
       locationId: z.string().uuid().describe("The location ID"),
-      period: z.enum(["week", "month", "quarter"]).default("month").describe("Analysis period")
+      period: z
+        .enum(["week", "month", "quarter"])
+        .default("month")
+        .describe("Analysis period"),
     }),
     execute: async (input) => {
       const { locationId, period } = input;
@@ -1109,8 +1535,12 @@ This tool provides actionable insights based on review analysis.`,
       if (period === "week") daysBack = 7;
       if (period === "quarter") daysBack = 90;
 
-      const cutoffDate = new Date(now.getTime() - daysBack * 24 * 60 * 60 * 1000);
-      const previousPeriodStart = new Date(cutoffDate.getTime() - daysBack * 24 * 60 * 60 * 1000);
+      const cutoffDate = new Date(
+        now.getTime() - daysBack * 24 * 60 * 60 * 1000,
+      );
+      const previousPeriodStart = new Date(
+        cutoffDate.getTime() - daysBack * 24 * 60 * 60 * 1000,
+      );
 
       try {
         // Current period reviews
@@ -1124,8 +1554,8 @@ This tool provides actionable insights based on review analysis.`,
           .where(
             and(
               eq(reviews.locationId, locationId),
-              gte(reviews.reviewDate, cutoffDate)
-            )
+              gte(reviews.reviewDate, cutoffDate),
+            ),
           );
 
         // Previous period reviews (for comparison)
@@ -1138,45 +1568,70 @@ This tool provides actionable insights based on review analysis.`,
             and(
               eq(reviews.locationId, locationId),
               gte(reviews.reviewDate, previousPeriodStart),
-              sql`${reviews.reviewDate} < ${cutoffDate.toISOString()}`
-            )
+              sql`${reviews.reviewDate} < ${cutoffDate.toISOString()}`,
+            ),
           );
 
         // Calculate metrics
-        const currentAvg = currentReviews.length > 0
-          ? currentReviews.reduce((sum, r) => sum + (r.starRating || 0), 0) / currentReviews.length
-          : 0;
+        const currentAvg =
+          currentReviews.length > 0
+            ? currentReviews.reduce((sum, r) => sum + (r.starRating || 0), 0) /
+              currentReviews.length
+            : 0;
 
-        const previousAvg = previousReviews.length > 0
-          ? previousReviews.reduce((sum, r) => sum + (r.starRating || 0), 0) / previousReviews.length
-          : 0;
+        const previousAvg =
+          previousReviews.length > 0
+            ? previousReviews.reduce((sum, r) => sum + (r.starRating || 0), 0) /
+              previousReviews.length
+            : 0;
 
         const ratingChange = Math.round((currentAvg - previousAvg) * 10) / 10;
         const volumeChange = currentReviews.length - previousReviews.length;
 
         // Analyze strengths (from 4-5 star reviews)
-        const positiveReviews = currentReviews.filter(r => (r.starRating || 0) >= 4);
-        const positiveComments = positiveReviews.map(r => r.comment || "").filter(c => c.length > 10);
-        const strengthKeywords = extractKeywordsWithCount(positiveComments.join(" "));
+        const positiveReviews = currentReviews.filter(
+          (r) => (r.starRating || 0) >= 4,
+        );
+        const positiveComments = positiveReviews
+          .map((r) => r.comment || "")
+          .filter((c) => c.length > 10);
+        const strengthKeywords = extractKeywordsWithCount(
+          positiveComments.join(" "),
+        );
 
         // Analyze weaknesses (from 1-2 star reviews)
-        const negativeReviews = currentReviews.filter(r => (r.starRating || 0) <= 2);
-        const negativeComments = negativeReviews.map(r => r.comment || "").filter(c => c.length > 10);
-        const weaknessKeywords = extractKeywordsWithCount(negativeComments.join(" "));
+        const negativeReviews = currentReviews.filter(
+          (r) => (r.starRating || 0) <= 2,
+        );
+        const negativeComments = negativeReviews
+          .map((r) => r.comment || "")
+          .filter((c) => c.length > 10);
+        const weaknessKeywords = extractKeywordsWithCount(
+          negativeComments.join(" "),
+        );
 
         // Generate recommendations
         const recommendations: string[] = [];
 
         if (negativeReviews.length > 0 && weaknessKeywords.length > 0) {
-          recommendations.push(`Address "${weaknessKeywords[0].word}" - mentioned in ${weaknessKeywords[0].count} negative reviews`);
+          recommendations.push(
+            `Address "${weaknessKeywords[0].word}" - mentioned in ${weaknessKeywords[0].count} negative reviews`,
+          );
         }
 
         if (ratingChange < 0) {
-          recommendations.push(`Rating dropped ${Math.abs(ratingChange)} points - review recent negative feedback`);
+          recommendations.push(
+            `Rating dropped ${Math.abs(ratingChange)} points - review recent negative feedback`,
+          );
         }
 
-        if (positiveReviews.length > negativeReviews.length * 2 && strengthKeywords.length > 0) {
-          recommendations.push(`Highlight "${strengthKeywords[0].word}" in marketing - it's your top strength!`);
+        if (
+          positiveReviews.length > negativeReviews.length * 2 &&
+          strengthKeywords.length > 0
+        ) {
+          recommendations.push(
+            `Highlight "${strengthKeywords[0].word}" in marketing - it's your top strength!`,
+          );
         }
 
         // Pending replies recommendation
@@ -1186,21 +1641,28 @@ This tool provides actionable insights based on review analysis.`,
           .where(
             and(
               eq(reviews.locationId, locationId),
-              eq(reviews.isReplied, false)
-            )
+              eq(reviews.isReplied, false),
+            ),
           );
 
         const pending = Number(pendingCount[0]?.count || 0);
         if (pending > 0) {
-          recommendations.push(`Reply to ${pending} pending reviews to improve engagement`);
+          recommendations.push(
+            `Reply to ${pending} pending reviews to improve engagement`,
+          );
         }
 
         // Overall sentiment
-        const positivePercent = currentReviews.length > 0
-          ? Math.round((positiveReviews.length / currentReviews.length) * 100)
-          : 0;
+        const positivePercent =
+          currentReviews.length > 0
+            ? Math.round((positiveReviews.length / currentReviews.length) * 100)
+            : 0;
 
-        let overallSentiment: "excellent" | "good" | "needs_attention" | "critical" = "good";
+        let overallSentiment:
+          | "excellent"
+          | "good"
+          | "needs_attention"
+          | "critical" = "good";
         if (positivePercent >= 80) overallSentiment = "excellent";
         else if (positivePercent >= 60) overallSentiment = "good";
         else if (positivePercent >= 40) overallSentiment = "needs_attention";
@@ -1219,24 +1681,38 @@ This tool provides actionable insights based on review analysis.`,
           },
           trends: {
             ratingChange,
-            ratingTrend: ratingChange > 0 ? "improving" : ratingChange < 0 ? "declining" : "stable",
+            ratingTrend:
+              ratingChange > 0
+                ? "improving"
+                : ratingChange < 0
+                  ? "declining"
+                  : "stable",
             volumeChange,
-            volumeTrend: volumeChange > 0 ? "growing" : volumeChange < 0 ? "declining" : "stable",
+            volumeTrend:
+              volumeChange > 0
+                ? "growing"
+                : volumeChange < 0
+                  ? "declining"
+                  : "stable",
           },
-          strengths: strengthKeywords.slice(0, 5).map(k => ({
+          strengths: strengthKeywords.slice(0, 5).map((k) => ({
             topic: k.word,
             mentions: k.count,
-            insight: `Customers frequently praise "${k.word}"`
+            insight: `Customers frequently praise "${k.word}"`,
           })),
-          weaknesses: weaknessKeywords.slice(0, 5).map(k => ({
+          weaknesses: weaknessKeywords.slice(0, 5).map((k) => ({
             topic: k.word,
             mentions: k.count,
-            insight: `"${k.word}" appears in negative reviews - consider addressing`
+            insight: `"${k.word}" appears in negative reviews - consider addressing`,
           })),
           recommendations,
           actionItems: [
             ...(pending > 0 ? [`Reply to ${pending} pending reviews`] : []),
-            ...(negativeReviews.length > 0 ? [`Address ${negativeReviews.length} negative review${negativeReviews.length > 1 ? 's' : ''}`] : []),
+            ...(negativeReviews.length > 0
+              ? [
+                  `Address ${negativeReviews.length} negative review${negativeReviews.length > 1 ? "s" : ""}`,
+                ]
+              : []),
             ...(recommendations.length > 0 ? [recommendations[0]] : []),
           ],
         };
@@ -1251,10 +1727,13 @@ This tool provides actionable insights based on review analysis.`,
           weaknesses: [],
           recommendations: [],
           actionItems: [],
-          error: error instanceof Error ? error.message : "Failed to generate insights"
+          error:
+            error instanceof Error
+              ? error.message
+              : "Failed to generate insights",
         };
       }
-    }
+    },
   }),
 
   /**
@@ -1271,8 +1750,19 @@ Use this tool when the user asks questions about:
 This finds relevant answers even if the question is asked differently.`,
     inputSchema: z.object({
       locationId: z.string().uuid().describe("The location ID"),
-      query: z.string().min(3).max(500).describe("The question or search query"),
-      limit: z.number().int().min(1).max(10).default(5).optional().describe("Max results to return")
+      query: z
+        .string()
+        .min(3)
+        .max(500)
+        .describe("The question or search query"),
+      limit: z
+        .number()
+        .int()
+        .min(1)
+        .max(10)
+        .default(5)
+        .optional()
+        .describe("Max results to return"),
     }),
     execute: async (input) => {
       const { locationId, query, limit = 5 } = input;
@@ -1291,7 +1781,7 @@ This finds relevant answers even if the question is asked differently.`,
             query,
             results: [],
             count: 0,
-            message: "Business DNA not configured for this location"
+            message: "Business DNA not configured for this location",
           };
         }
 
@@ -1304,8 +1794,8 @@ This finds relevant answers even if the question is asked differently.`,
           .where(
             and(
               eq(knowledgeBase.dnaId, dnaId),
-              isNotNull(knowledgeBase.embedding)
-            )
+              isNotNull(knowledgeBase.embedding),
+            ),
           );
 
         const embeddingsCount = Number(hasEmbeddings[0]?.count || 0);
@@ -1325,10 +1815,10 @@ This finds relevant answers even if the question is asked differently.`,
               and(
                 eq(knowledgeBase.dnaId, dnaId),
                 sql`(
-                  ${knowledgeBase.question} ILIKE ${'%' + query + '%'} OR
-                  ${knowledgeBase.answer} ILIKE ${'%' + query + '%'}
-                )`
-              )
+                  ${knowledgeBase.question} ILIKE ${"%" + query + "%"} OR
+                  ${knowledgeBase.answer} ILIKE ${"%" + query + "%"}
+                )`,
+              ),
             )
             .limit(limit);
 
@@ -1336,18 +1826,19 @@ This finds relevant answers even if the question is asked differently.`,
             success: true,
             query,
             searchType: "text_fallback",
-            results: textResults.map(r => ({
+            results: textResults.map((r) => ({
               id: r.id,
               question: r.question,
               answer: r.answer,
               category: r.category,
               usageCount: r.usageCount,
-              similarity: null
+              similarity: null,
             })),
             count: textResults.length,
-            message: textResults.length > 0
-              ? `Found ${textResults.length} relevant KB entries (text search)`
-              : "No matching knowledge base entries found"
+            message:
+              textResults.length > 0
+                ? `Found ${textResults.length} relevant KB entries (text search)`
+                : "No matching knowledge base entries found",
           };
         }
 
@@ -1361,7 +1852,7 @@ This finds relevant answers even if the question is asked differently.`,
             answer: knowledgeBase.answer,
             category: knowledgeBase.category,
             usageCount: knowledgeBase.usageCount,
-            similarity: sql<number>`1 - (${knowledgeBase.embedding} <=> ${`[${queryEmbedding.join(",")}]`}::vector)`
+            similarity: sql<number>`1 - (${knowledgeBase.embedding} <=> ${`[${queryEmbedding.join(",")}]`}::vector)`,
           })
           .from(knowledgeBase)
           .where(
@@ -1369,19 +1860,19 @@ This finds relevant answers even if the question is asked differently.`,
               eq(knowledgeBase.dnaId, dnaId),
               isNotNull(knowledgeBase.embedding),
               // Minimum similarity threshold
-              sql`1 - (${knowledgeBase.embedding} <=> ${`[${queryEmbedding.join(",")}]`}::vector) > 0.4`
-            )
+              sql`1 - (${knowledgeBase.embedding} <=> ${`[${queryEmbedding.join(",")}]`}::vector) > 0.4`,
+            ),
           )
           .orderBy(
-            sql`${knowledgeBase.embedding} <=> ${`[${queryEmbedding.join(",")}]`}::vector`
+            sql`${knowledgeBase.embedding} <=> ${`[${queryEmbedding.join(",")}]`}::vector`,
           )
           .limit(limit);
 
         // Update usage count for returned entries
         if (results.length > 0) {
-          const ids = results.map(r => r.id);
+          const ids = results.map((r) => r.id);
           await db.execute(
-            sql`UPDATE knowledge_base SET usage_count = usage_count + 1 WHERE id = ANY(${ids})`
+            sql`UPDATE knowledge_base SET usage_count = usage_count + 1 WHERE id = ANY(${ids})`,
           );
         }
 
@@ -1389,18 +1880,19 @@ This finds relevant answers even if the question is asked differently.`,
           success: true,
           query,
           searchType: "semantic",
-          results: results.map(r => ({
+          results: results.map((r) => ({
             id: r.id,
             question: r.question,
             answer: r.answer,
             category: r.category,
             usageCount: r.usageCount,
-            similarity: Math.round(r.similarity * 100) / 100
+            similarity: Math.round(r.similarity * 100) / 100,
           })),
           count: results.length,
-          message: results.length > 0
-            ? `Found ${results.length} relevant KB entries`
-            : "No matching knowledge base entries found. You may need to add more FAQ entries."
+          message:
+            results.length > 0
+              ? `Found ${results.length} relevant KB entries`
+              : "No matching knowledge base entries found. You may need to add more FAQ entries.",
         };
       } catch (error) {
         console.error("[search_knowledge_base] Error:", error);
@@ -1409,10 +1901,10 @@ This finds relevant answers even if the question is asked differently.`,
           query,
           results: [],
           count: 0,
-          message: `Failed to search knowledge base: ${error instanceof Error ? error.message : "Unknown error"}`
+          message: `Failed to search knowledge base: ${error instanceof Error ? error.message : "Unknown error"}`,
         };
       }
-    }
+    },
   }),
 
   /**
@@ -1425,7 +1917,9 @@ Use this to announce updates, promotions, or events.`,
     inputSchema: z.object({
       locationId: z.string().uuid(),
       content: z.string().max(1500).describe("Post content"),
-      callToAction: z.enum(["BOOK", "ORDER", "LEARN_MORE", "SIGN_UP", "CALL"]).optional()
+      callToAction: z
+        .enum(["BOOK", "ORDER", "LEARN_MORE", "SIGN_UP", "CALL"])
+        .optional(),
     }),
     execute: async (input) => {
       const { locationId, content, callToAction } = input;
@@ -1437,12 +1931,12 @@ Use this to announce updates, promotions, or events.`,
         data: {
           locationId,
           content,
-          callToAction
+          callToAction,
         },
         preview: content,
-        message: "Post ready for approval. Click 'Approve' to publish."
+        message: "Post ready for approval. Click 'Approve' to publish.",
       };
-    }
+    },
   }),
 
   // ===========================================
@@ -1458,47 +1952,58 @@ Use this to announce updates, promotions, or events.`,
 Use this when the user explicitly tells you their preference (e.g., "always use formal tone", "don't include emojis").
 This helps personalize responses for this business.`,
     inputSchema: z.object({
-      locationId: z.string().uuid().describe("The location this preference applies to"),
-      preferenceKey: z.enum([
-        "response_style",
-        "preferred_language",
-        "emoji_preference",
-        "response_length",
-        "signature_style",
-        "custom"
-      ]).describe("Type of preference"),
-      preferenceValue: z.string().describe("The preference value (e.g., 'formal', 'ar', 'never', 'short')"),
-      customKey: z.string().optional().describe("Custom key name if preferenceKey is 'custom'")
+      locationId: z
+        .string()
+        .uuid()
+        .describe("The location this preference applies to"),
+      preferenceKey: z
+        .enum([
+          "response_style",
+          "preferred_language",
+          "emoji_preference",
+          "response_length",
+          "signature_style",
+          "custom",
+        ])
+        .describe("Type of preference"),
+      preferenceValue: z
+        .string()
+        .describe(
+          "The preference value (e.g., 'formal', 'ar', 'never', 'short')",
+        ),
+      customKey: z
+        .string()
+        .optional()
+        .describe("Custom key name if preferenceKey is 'custom'"),
     }),
     execute: async (input) => {
       const { locationId, preferenceKey, preferenceValue, customKey } = input;
 
       try {
-        const key = preferenceKey === "custom" && customKey
-          ? customKey
-          : preferenceKey;
+        const key =
+          preferenceKey === "custom" && customKey ? customKey : preferenceKey;
 
         const memory = await setPreference(
           locationId,
           key,
           { value: preferenceValue },
-          "explicit"
+          "explicit",
         );
 
         return {
           success: true,
           message: `Preference saved: ${key} = ${preferenceValue}`,
           memoryId: memory.id,
-          locationId
+          locationId,
         };
       } catch (error) {
         console.error("[remember_preference] Error:", error);
         return {
           success: false,
-          message: `Failed to save preference: ${error instanceof Error ? error.message : "Unknown error"}`
+          message: `Failed to save preference: ${error instanceof Error ? error.message : "Unknown error"}`,
         };
       }
-    }
+    },
   }),
 
   /**
@@ -1510,9 +2015,19 @@ This helps personalize responses for this business.`,
 Use this at the start of complex tasks to get context about user preferences.
 Returns stored preferences, successful patterns, and relevant past interactions.`,
     inputSchema: z.object({
-      locationId: z.string().uuid().describe("The location to recall context for"),
-      query: z.string().optional().describe("Optional query to find semantically relevant memories"),
-      includePatterns: z.boolean().default(false).optional().describe("Include observed patterns")
+      locationId: z
+        .string()
+        .uuid()
+        .describe("The location to recall context for"),
+      query: z
+        .string()
+        .optional()
+        .describe("Optional query to find semantically relevant memories"),
+      includePatterns: z
+        .boolean()
+        .default(false)
+        .optional()
+        .describe("Include observed patterns"),
     }),
     execute: async (input) => {
       const { locationId, query, includePatterns } = input;
@@ -1522,36 +2037,41 @@ Returns stored preferences, successful patterns, and relevant past interactions.
         const memories = await getAllMemories(locationId);
 
         const preferences = memories
-          .filter(m => m.memoryType === "preference")
-          .map(m => ({
+          .filter((m) => m.memoryType === "preference")
+          .map((m) => ({
             key: m.key,
             value: m.value,
             confidence: m.confidence,
-            usageCount: m.usageCount
+            usageCount: m.usageCount,
           }));
 
         const patterns = includePatterns
           ? memories
-              .filter(m => m.memoryType === "pattern")
+              .filter((m) => m.memoryType === "pattern")
               .slice(0, 5)
-              .map(m => ({
+              .map((m) => ({
                 key: m.key,
                 value: m.value,
-                usageCount: m.usageCount
+                usageCount: m.usageCount,
               }))
           : [];
 
         // Get semantically relevant if query provided
-        let relevant: Array<{ key: string; value: unknown; score: number }> = [];
+        let relevant: Array<{ key: string; value: unknown; score: number }> =
+          [];
         if (query) {
-          const relevantMemories = await getRelevantMemories(locationId, query, {
-            limit: 3,
-            minSimilarity: 0.5
-          });
-          relevant = relevantMemories.map(m => ({
+          const relevantMemories = await getRelevantMemories(
+            locationId,
+            query,
+            {
+              limit: 3,
+              minSimilarity: 0.5,
+            },
+          );
+          relevant = relevantMemories.map((m) => ({
             key: m.key,
             value: m.value,
-            score: m.relevanceScore || 0
+            score: m.relevanceScore || 0,
           }));
         }
 
@@ -1562,9 +2082,10 @@ Returns stored preferences, successful patterns, and relevant past interactions.
           patterns,
           relevant,
           totalMemories: memories.length,
-          message: preferences.length > 0
-            ? `Found ${preferences.length} preferences and ${patterns.length} patterns`
-            : "No stored preferences yet. Preferences will be learned over time."
+          message:
+            preferences.length > 0
+              ? `Found ${preferences.length} preferences and ${patterns.length} patterns`
+              : "No stored preferences yet. Preferences will be learned over time.",
         };
       } catch (error) {
         console.error("[recall_context] Error:", error);
@@ -1573,10 +2094,10 @@ Returns stored preferences, successful patterns, and relevant past interactions.
           message: `Failed to recall context: ${error instanceof Error ? error.message : "Unknown error"}`,
           preferences: [],
           patterns: [],
-          relevant: []
+          relevant: [],
         };
       }
-    }
+    },
   }),
 
   /**
@@ -1587,8 +2108,15 @@ Returns stored preferences, successful patterns, and relevant past interactions.
     description: `Get a specific stored preference for this business.
 Use this to check if a particular preference has been set before taking action.`,
     inputSchema: z.object({
-      locationId: z.string().uuid().describe("The location to get preference for"),
-      preferenceKey: z.string().describe("The preference key to look up (e.g., 'response_style', 'emoji_preference')")
+      locationId: z
+        .string()
+        .uuid()
+        .describe("The location to get preference for"),
+      preferenceKey: z
+        .string()
+        .describe(
+          "The preference key to look up (e.g., 'response_style', 'emoji_preference')",
+        ),
     }),
     execute: async (input) => {
       const { locationId, preferenceKey } = input;
@@ -1602,7 +2130,7 @@ Use this to check if a particular preference has been set before taking action.`
             found: true,
             key: preferenceKey,
             value,
-            message: `Preference found: ${preferenceKey}`
+            message: `Preference found: ${preferenceKey}`,
           };
         }
 
@@ -1611,7 +2139,7 @@ Use this to check if a particular preference has been set before taking action.`
           found: false,
           key: preferenceKey,
           value: null,
-          message: `No preference set for ${preferenceKey}`
+          message: `No preference set for ${preferenceKey}`,
         };
       } catch (error) {
         console.error("[get_preference] Error:", error);
@@ -1620,10 +2148,10 @@ Use this to check if a particular preference has been set before taking action.`
           found: false,
           key: preferenceKey,
           value: null,
-          message: `Failed to get preference: ${error instanceof Error ? error.message : "Unknown error"}`
+          message: `Failed to get preference: ${error instanceof Error ? error.message : "Unknown error"}`,
         };
       }
-    }
+    },
   }),
 
   // ==========================================================================
@@ -1664,7 +2192,7 @@ Use this before generating a reply to understand the review better.`,
               label: result.sentiment.label,
               emotions: result.sentiment.emotions,
             },
-            issues: result.issues.map(i => ({
+            issues: result.issues.map((i) => ({
               category: i.category,
               severity: i.severity,
             })),
@@ -1692,7 +2220,10 @@ Use this before generating a reply to understand the review better.`,
     description: `Get recurring patterns (complaints and praises) detected across reviews.
 Helps identify systemic issues and strengths. Returns unaddressed complaints and top patterns.`,
     inputSchema: z.object({
-      locationId: z.string().uuid().describe("The location to get patterns for"),
+      locationId: z
+        .string()
+        .uuid()
+        .describe("The location to get patterns for"),
     }),
     execute: async (input) => {
       const { locationId } = input;
@@ -1711,7 +2242,7 @@ Helps identify systemic issues and strengths. Returns unaddressed complaints and
             topComplaintTopics: summary.topComplaints,
             topPraiseTopics: summary.topPraises,
           },
-          urgentComplaints: topComplaints.map(c => ({
+          urgentComplaints: topComplaints.map((c) => ({
             id: c.id,
             topic: c.topic,
             occurrences: c.occurrenceCount,
@@ -1741,9 +2272,14 @@ Helps identify systemic issues and strengths. Returns unaddressed complaints and
 Strategies: professional, personal, compensation, empathetic.
 Use this to offer the user different reply options to choose from.`,
     inputSchema: z.object({
-      reviewId: z.string().uuid().describe("The review to generate replies for"),
+      reviewId: z
+        .string()
+        .uuid()
+        .describe("The review to generate replies for"),
       strategies: z
-        .array(z.enum(["professional", "personal", "compensation", "empathetic"]))
+        .array(
+          z.enum(["professional", "personal", "compensation", "empathetic"]),
+        )
         .optional()
         .describe("Strategies to use (defaults to all)"),
     }),
@@ -1794,25 +2330,34 @@ Use this to offer the user different reply options to choose from.`,
           sentiment: analysis.sentiment,
           issues: analysis.issues,
           businessName: location?.locationName || "Our Business",
-          voiceTone: dna?.voiceTone as "formal" | "casual" | "friendly" | "witty" | "empathetic",
+          voiceTone: dna?.voiceTone as
+            | "formal"
+            | "casual"
+            | "friendly"
+            | "witty"
+            | "empathetic",
           signature: dna?.signature || undefined,
           useEmojis: dna?.useEmojis || false,
         };
 
         // Select strategies
-        const strategiesToUse = strategies || ["professional", "personal", "empathetic"];
+        const strategiesToUse = strategies || [
+          "professional",
+          "personal",
+          "empathetic",
+        ];
 
         // Generate responses
         const responses = await generateMultipleResponses(
           context,
-          strategiesToUse as ResponseStrategy[]
+          strategiesToUse as ResponseStrategy[],
         );
 
         // Also include the AI-recommended strategy
         const recommendedStrategy = selectBestStrategy(
           review.starRating,
           analysis.sentiment,
-          analysis.issues
+          analysis.issues,
         );
 
         return {
@@ -1824,7 +2369,7 @@ Use this to offer the user different reply options to choose from.`,
             priority: analysis.priority,
           },
           recommendedStrategy,
-          responses: responses.map(r => ({
+          responses: responses.map((r) => ({
             strategy: r.strategy,
             response: r.response,
             keyPoints: r.keyPoints,
@@ -1853,9 +2398,16 @@ Use this when a review mentions a problem that needs internal follow-up.
 Returns the created ticket for tracking.`,
     inputSchema: z.object({
       locationId: z.string().uuid().describe("The location this ticket is for"),
-      reviewId: z.string().uuid().optional().describe("The review that triggered this ticket"),
+      reviewId: z
+        .string()
+        .uuid()
+        .optional()
+        .describe("The review that triggered this ticket"),
       title: z.string().describe("Brief title for the ticket"),
-      description: z.string().optional().describe("Detailed description of the issue"),
+      description: z
+        .string()
+        .optional()
+        .describe("Detailed description of the issue"),
       category: z
         .enum(["service", "product", "staff", "facility", "pricing", "other"])
         .optional()
@@ -1864,10 +2416,21 @@ Returns the created ticket for tracking.`,
         .enum(["urgent", "high", "medium", "low"])
         .default("medium")
         .describe("Priority level"),
-      suggestedAction: z.string().optional().describe("AI-suggested resolution"),
+      suggestedAction: z
+        .string()
+        .optional()
+        .describe("AI-suggested resolution"),
     }),
     execute: async (input) => {
-      const { locationId, reviewId, title, description, category, priority, suggestedAction } = input;
+      const {
+        locationId,
+        reviewId,
+        title,
+        description,
+        category,
+        priority,
+        suggestedAction,
+      } = input;
 
       try {
         const newTicket: NewInternalTicket = {
@@ -1916,8 +2479,14 @@ Returns the created ticket for tracking.`,
     description: `Mark a recurring complaint pattern as addressed/resolved.
 Use this after the business has taken action to fix a recurring issue.`,
     inputSchema: z.object({
-      patternId: z.string().uuid().describe("The pattern ID to mark as addressed"),
-      resolutionNotes: z.string().optional().describe("Notes about how the issue was resolved"),
+      patternId: z
+        .string()
+        .uuid()
+        .describe("The pattern ID to mark as addressed"),
+      resolutionNotes: z
+        .string()
+        .optional()
+        .describe("Notes about how the issue was resolved"),
     }),
     execute: async (input) => {
       const { patternId, resolutionNotes } = input;
@@ -1954,7 +2523,10 @@ Use this after the business has taken action to fix a recurring issue.`,
 Use this to show the user what the agent wants to do and let them approve or reject.
 Returns suggested actions like auto-replies, tickets, and alerts.`,
     inputSchema: z.object({
-      locationId: z.string().uuid().describe("The location to get pending actions for"),
+      locationId: z
+        .string()
+        .uuid()
+        .describe("The location to get pending actions for"),
     }),
     execute: async (input) => {
       const { locationId } = input;
@@ -2049,7 +2621,10 @@ Use this if the suggested action is not appropriate or wanted.
 The agent will learn from rejections to improve future suggestions.`,
     inputSchema: z.object({
       actionId: z.string().uuid().describe("The action ID to reject"),
-      reason: z.string().optional().describe("Reason for rejection (helps the agent learn)"),
+      reason: z
+        .string()
+        .optional()
+        .describe("Reason for rejection (helps the agent learn)"),
     }),
     execute: async (input) => {
       const { actionId, reason } = input;
@@ -2088,18 +2663,33 @@ For example: auto-reply to 5-star reviews, but require approval for negative rev
     inputSchema: z.object({
       locationId: z.string().uuid().describe("The location to configure"),
       actionType: z
-        .enum(["reply_to_review", "create_post", "update_hours", "create_ticket", "send_alert", "analyze_reviews"])
+        .enum([
+          "reply_to_review",
+          "create_post",
+          "update_hours",
+          "create_ticket",
+          "send_alert",
+          "analyze_reviews",
+        ])
         .describe("The action type to configure"),
       ruleType: z
         .enum(["auto_execute", "require_approval", "block"])
         .describe("How to handle this action type"),
       conditions: z
         .object({
-          confidenceThreshold: z.number().min(0).max(1).optional().describe("Minimum confidence score (0-1)"),
-          starRating: z.object({
-            min: z.number().min(1).max(5).optional(),
-            max: z.number().min(1).max(5).optional(),
-          }).optional().describe("Star rating range"),
+          confidenceThreshold: z
+            .number()
+            .min(0)
+            .max(1)
+            .optional()
+            .describe("Minimum confidence score (0-1)"),
+          starRating: z
+            .object({
+              min: z.number().min(1).max(5).optional(),
+              max: z.number().min(1).max(5).optional(),
+            })
+            .optional()
+            .describe("Star rating range"),
           maxPerDay: z.number().optional().describe("Maximum actions per day"),
         })
         .optional()
@@ -2114,11 +2704,13 @@ For example: auto-reply to 5-star reviews, but require approval for negative rev
         const { eq, and } = await import("drizzle-orm");
 
         // Convert conditions to match schema format
-        const schemaConditions = conditions ? {
-          starRating: conditions.starRating,
-          confidenceThreshold: conditions.confidenceThreshold,
-          maxPerDay: conditions.maxPerDay,
-        } : {};
+        const schemaConditions = conditions
+          ? {
+              starRating: conditions.starRating,
+              confidenceThreshold: conditions.confidenceThreshold,
+              maxPerDay: conditions.maxPerDay,
+            }
+          : {};
 
         // Check for existing guardrail
         const existing = await db
@@ -2127,8 +2719,8 @@ For example: auto-reply to 5-star reviews, but require approval for negative rev
           .where(
             and(
               eq(agentGuardrails.locationId, locationId),
-              eq(agentGuardrails.actionType, actionType)
-            )
+              eq(agentGuardrails.actionType, actionType),
+            ),
           )
           .limit(1);
 
@@ -2157,8 +2749,8 @@ For example: auto-reply to 5-star reviews, but require approval for negative rev
           ruleType === "auto_execute"
             ? "will be executed automatically"
             : ruleType === "block"
-            ? "will be blocked"
-            : "will require your approval";
+              ? "will be blocked"
+              : "will require your approval";
 
         return {
           success: true,
@@ -2188,8 +2780,15 @@ For example: auto-reply to 5-star reviews, but require approval for negative rev
 Returns unusual patterns like rating drops, review surges, or negative trends.
 Helps identify issues before they become serious.`,
     inputSchema: z.object({
-      locationId: z.string().uuid().describe("The location to check for anomalies"),
-      days: z.number().default(7).optional().describe("Number of days to check"),
+      locationId: z
+        .string()
+        .uuid()
+        .describe("The location to check for anomalies"),
+      days: z
+        .number()
+        .default(7)
+        .optional()
+        .describe("Number of days to check"),
     }),
     execute: async (input) => {
       const { locationId, days = 7 } = input;
@@ -2205,14 +2804,12 @@ Helps identify issues before they become serious.`,
         const anomalies = await db
           .select()
           .from(anomalyDetections)
-          .where(
-            eq(anomalyDetections.locationId, locationId)
-          )
+          .where(eq(anomalyDetections.locationId, locationId))
           .orderBy(desc(anomalyDetections.detectedAt))
           .limit(20);
 
         const recentAnomalies = anomalies.filter(
-          (a) => a.detectedAt && a.detectedAt >= cutoff
+          (a) => a.detectedAt && a.detectedAt >= cutoff,
         );
 
         if (recentAnomalies.length === 0) {
@@ -2235,7 +2832,7 @@ Helps identify issues before they become serious.`,
         }));
 
         const highSeverity = recentAnomalies.filter(
-          (a) => a.severity === "critical" || a.severity === "warning"
+          (a) => a.severity === "critical" || a.severity === "warning",
         ).length;
 
         return {
@@ -2269,15 +2866,37 @@ When enabled, the agent will monitor reviews, detect anomalies, and suggest acti
 Returns the current autonomous settings.`,
     inputSchema: z.object({
       locationId: z.string().uuid().describe("The location to configure"),
-      enabled: z.boolean().describe("Whether to enable (true) or disable (false) autonomous mode"),
+      enabled: z
+        .boolean()
+        .describe(
+          "Whether to enable (true) or disable (false) autonomous mode",
+        ),
       settings: z
         .object({
-          autoReplyPositive: z.boolean().optional().describe("Auto-reply to 4-5 star reviews"),
-          autoReplyNegative: z.boolean().optional().describe("Auto-reply to 1-2 star reviews"),
-          monitorRatings: z.boolean().optional().describe("Monitor rating trends"),
-          createTickets: z.boolean().optional().describe("Auto-create tickets for issues"),
-          notifyOnAnomaly: z.boolean().optional().describe("Send alerts for anomalies"),
-          maxActionsPerDay: z.number().optional().describe("Maximum daily actions"),
+          autoReplyPositive: z
+            .boolean()
+            .optional()
+            .describe("Auto-reply to 4-5 star reviews"),
+          autoReplyNegative: z
+            .boolean()
+            .optional()
+            .describe("Auto-reply to 1-2 star reviews"),
+          monitorRatings: z
+            .boolean()
+            .optional()
+            .describe("Monitor rating trends"),
+          createTickets: z
+            .boolean()
+            .optional()
+            .describe("Auto-create tickets for issues"),
+          notifyOnAnomaly: z
+            .boolean()
+            .optional()
+            .describe("Send alerts for anomalies"),
+          maxActionsPerDay: z
+            .number()
+            .optional()
+            .describe("Maximum daily actions"),
         })
         .optional()
         .describe("Optional: Configure autonomous settings"),
@@ -2306,7 +2925,9 @@ Returns the current autonomous settings.`,
         }
 
         // Merge settings
-        const currentSettings = (location.autonomousSettings as typeof DEFAULT_AUTONOMOUS_SETTINGS) || DEFAULT_AUTONOMOUS_SETTINGS;
+        const currentSettings =
+          (location.autonomousSettings as typeof DEFAULT_AUTONOMOUS_SETTINGS) ||
+          DEFAULT_AUTONOMOUS_SETTINGS;
         const newSettings = settings
           ? { ...currentSettings, ...settings }
           : currentSettings;
@@ -2352,14 +2973,22 @@ Returns the current autonomous settings.`,
 Includes predictions for rating changes, review volume trends, and sentiment shifts.
 Each prediction includes probability, contributing factors, and suggested preventive actions.`,
     inputSchema: z.object({
-      locationId: z.string().uuid().describe("The location to get predictions for"),
-      activeOnly: z.boolean().default(true).optional().describe("Only return active predictions"),
+      locationId: z
+        .string()
+        .uuid()
+        .describe("The location to get predictions for"),
+      activeOnly: z
+        .boolean()
+        .default(true)
+        .optional()
+        .describe("Only return active predictions"),
     }),
     execute: async (input) => {
       const { locationId } = input;
 
       try {
-        const { getActivePredictions, getRiskAssessment } = await import("./predictions");
+        const { getActivePredictions, getRiskAssessment } =
+          await import("./predictions");
 
         const predictions = await getActivePredictions(locationId);
         const riskAssessment = await getRiskAssessment(locationId);
@@ -2369,7 +2998,8 @@ Each prediction includes probability, contributing factors, and suggested preven
             success: true,
             predictions: [],
             riskAssessment,
-            message: "No active predictions. Your business metrics look stable!",
+            message:
+              "No active predictions. Your business metrics look stable!",
           };
         }
 
@@ -2489,21 +3119,29 @@ Use this when you've addressed the predicted issue or want to clear the predicti
 Uses Google Places to find similar businesses in the area.
 Returns name, rating, review count, and address for each competitor found.`,
     inputSchema: z.object({
-      query: z.string().describe("Search query (e.g., 'restaurants', 'dental clinics')"),
+      query: z
+        .string()
+        .describe("Search query (e.g., 'restaurants', 'dental clinics')"),
       address: z.string().describe("Address to search near"),
-      maxResults: z.number().default(10).optional().describe("Maximum number of results"),
+      maxResults: z
+        .number()
+        .default(10)
+        .optional()
+        .describe("Maximum number of results"),
     }),
     execute: async (input) => {
       const { query, address, maxResults = 10 } = input;
 
       try {
-        const { searchPlacesByText, isGooglePlacesConfigured } = await import("./competitive/google-places");
+        const { searchPlacesByText, isGooglePlacesConfigured } =
+          await import("./competitive/google-places");
 
         if (!isGooglePlacesConfigured()) {
           return {
             success: false,
             competitors: [],
-            message: "Google Places API is not configured. Please add GOOGLE_PLACES_API_KEY to enable competitor search.",
+            message:
+              "Google Places API is not configured. Please add GOOGLE_PLACES_API_KEY to enable competitor search.",
           };
         }
 
@@ -2544,7 +3182,10 @@ You'll receive alerts about opportunities and threats.`,
     inputSchema: z.object({
       locationId: z.string().uuid().describe("Your location ID"),
       name: z.string().describe("Competitor's business name"),
-      googlePlaceId: z.string().optional().describe("Google Place ID for automatic syncing"),
+      googlePlaceId: z
+        .string()
+        .optional()
+        .describe("Google Place ID for automatic syncing"),
       address: z.string().optional().describe("Competitor's address"),
     }),
     execute: async (input) => {
@@ -2593,7 +3234,13 @@ Shows how you compare to competitors and identifies opportunities.`,
       const { locationId } = input;
 
       try {
-        const { getCompetitors, getCompetitivePosition, getActiveInsights, getOpportunities, getThreats } = await import("./competitive");
+        const {
+          getCompetitors,
+          getCompetitivePosition,
+          getActiveInsights,
+          getOpportunities,
+          getThreats,
+        } = await import("./competitive");
 
         const competitorList = await getCompetitors(locationId);
         const position = await getCompetitivePosition(locationId);
@@ -2604,7 +3251,8 @@ Shows how you compare to competitors and identifies opportunities.`,
         if (competitorList.length === 0) {
           return {
             success: true,
-            message: "No competitors tracked yet. Use search_competitors and add_competitor to start tracking.",
+            message:
+              "No competitors tracked yet. Use search_competitors and add_competitor to start tracking.",
             competitorCount: 0,
           };
         }
@@ -2623,9 +3271,10 @@ Shows how you compare to competitors and identifies opportunities.`,
             position: `${positionEmoji[position.position]} ${position.position.toUpperCase()}`,
             yourRating: position.yourRating ?? "N/A",
             avgCompetitorRating: position.avgCompetitorRating.toFixed(2),
-            ratingAdvantage: position.ratingAdvantage > 0
-              ? `+${position.ratingAdvantage.toFixed(2)} (ahead)`
-              : `${position.ratingAdvantage.toFixed(2)} (behind)`,
+            ratingAdvantage:
+              position.ratingAdvantage > 0
+                ? `+${position.ratingAdvantage.toFixed(2)} (ahead)`
+                : `${position.ratingAdvantage.toFixed(2)} (behind)`,
             strengths: position.strengths,
             weaknesses: position.weaknesses,
           },
@@ -2663,13 +3312,17 @@ Shows how you compare to competitors and identifies opportunities.`,
 Analyzes competitor data to identify patterns, gaps, and opportunities.
 Returns actionable insights with suggested responses.`,
     inputSchema: z.object({
-      locationId: z.string().uuid().describe("The location to get insights for"),
+      locationId: z
+        .string()
+        .uuid()
+        .describe("The location to get insights for"),
     }),
     execute: async (input) => {
       const { locationId } = input;
 
       try {
-        const { getActiveInsights, getOpportunities, getThreats } = await import("./competitive");
+        const { getActiveInsights, getOpportunities, getThreats } =
+          await import("./competitive");
 
         const insights = await getActiveInsights(locationId);
         const opportunities = await getOpportunities(locationId);
@@ -2719,9 +3372,20 @@ Returns actionable insights with suggested responses.`,
 Returns recent notifications including alerts, opportunities, and important updates.
 Use this to show the user what's happening with their business.`,
     inputSchema: z.object({
-      locationId: z.string().uuid().describe("The location to get notifications for"),
-      unreadOnly: z.boolean().default(false).optional().describe("Only return unread notifications"),
-      limit: z.number().default(20).optional().describe("Maximum number of notifications to return"),
+      locationId: z
+        .string()
+        .uuid()
+        .describe("The location to get notifications for"),
+      unreadOnly: z
+        .boolean()
+        .default(false)
+        .optional()
+        .describe("Only return unread notifications"),
+      limit: z
+        .number()
+        .default(20)
+        .optional()
+        .describe("Maximum number of notifications to return"),
     }),
     execute: async (input) => {
       const { locationId, unreadOnly = false, limit = 20 } = input;
@@ -2748,10 +3412,12 @@ Use this to show the user what's happening with their business.`,
           };
         }
 
-        const { notifications: notificationList, unreadCount } = await getNotifications(
-          result.profileId,
-          { unreadOnly, locationId, limit }
-        );
+        const { notifications: notificationList, unreadCount } =
+          await getNotifications(result.profileId, {
+            unreadOnly,
+            locationId,
+            limit,
+          });
 
         if (notificationList.length === 0) {
           return {
@@ -2780,9 +3446,10 @@ Use this to show the user what's happening with their business.`,
           notifications: formatted,
           totalCount: notificationList.length,
           unreadCount,
-          message: unreadCount > 0
-            ? `${unreadCount} unread notification(s)`
-            : "All notifications read",
+          message:
+            unreadCount > 0
+              ? `${unreadCount} unread notification(s)`
+              : "All notifications read",
         };
       } catch (error) {
         console.error("[get_notifications] Error:", error);
@@ -2803,7 +3470,10 @@ Use this to show the user what's happening with their business.`,
     description: `Mark a notification as read.
 Use this after the user has seen or acknowledged a notification.`,
     inputSchema: z.object({
-      notificationId: z.string().uuid().describe("The notification ID to mark as read"),
+      notificationId: z
+        .string()
+        .uuid()
+        .describe("The notification ID to mark as read"),
     }),
     execute: async (input) => {
       const { notificationId } = input;
@@ -2835,7 +3505,10 @@ Use this after the user has seen or acknowledged a notification.`,
     description: `Mark all notifications as read for a location.
 Use this when the user wants to clear all unread notifications.`,
     inputSchema: z.object({
-      locationId: z.string().uuid().describe("The location to mark notifications read for"),
+      locationId: z
+        .string()
+        .uuid()
+        .describe("The location to mark notifications read for"),
     }),
     execute: async (input) => {
       const { locationId } = input;
@@ -2885,7 +3558,10 @@ Use this when the user wants to clear all unread notifications.`,
     description: `Get notification preferences for a location.
 Shows current settings for in-app and email notifications, quiet hours, and priorities.`,
     inputSchema: z.object({
-      locationId: z.string().uuid().describe("The location to get preferences for"),
+      locationId: z
+        .string()
+        .uuid()
+        .describe("The location to get preferences for"),
     }),
     execute: async (input) => {
       const { locationId } = input;
@@ -2911,7 +3587,10 @@ Shows current settings for in-app and email notifications, quiet hours, and prio
           };
         }
 
-        const prefs = await getOrCreatePreferences(result.profileId, locationId);
+        const prefs = await getOrCreatePreferences(
+          result.profileId,
+          locationId,
+        );
 
         return {
           success: true,
@@ -2957,17 +3636,47 @@ Shows current settings for in-app and email notifications, quiet hours, and prio
 Configure which notifications to receive and how (in-app, email).
 Set quiet hours to avoid notifications during specific times.`,
     inputSchema: z.object({
-      locationId: z.string().uuid().describe("The location to update preferences for"),
-      inAppEnabled: z.boolean().optional().describe("Enable in-app notifications"),
-      emailEnabled: z.boolean().optional().describe("Enable email notifications"),
-      urgentEnabled: z.boolean().optional().describe("Receive urgent priority notifications"),
-      importantEnabled: z.boolean().optional().describe("Receive important priority notifications"),
-      opportunityEnabled: z.boolean().optional().describe("Receive opportunity notifications"),
-      infoEnabled: z.boolean().optional().describe("Receive info notifications"),
+      locationId: z
+        .string()
+        .uuid()
+        .describe("The location to update preferences for"),
+      inAppEnabled: z
+        .boolean()
+        .optional()
+        .describe("Enable in-app notifications"),
+      emailEnabled: z
+        .boolean()
+        .optional()
+        .describe("Enable email notifications"),
+      urgentEnabled: z
+        .boolean()
+        .optional()
+        .describe("Receive urgent priority notifications"),
+      importantEnabled: z
+        .boolean()
+        .optional()
+        .describe("Receive important priority notifications"),
+      opportunityEnabled: z
+        .boolean()
+        .optional()
+        .describe("Receive opportunity notifications"),
+      infoEnabled: z
+        .boolean()
+        .optional()
+        .describe("Receive info notifications"),
       quietHoursEnabled: z.boolean().optional().describe("Enable quiet hours"),
-      quietHoursStart: z.string().optional().describe("Quiet hours start time (HH:MM format, e.g., '22:00')"),
-      quietHoursEnd: z.string().optional().describe("Quiet hours end time (HH:MM format, e.g., '08:00')"),
-      dailyDigestEnabled: z.boolean().optional().describe("Enable daily digest email"),
+      quietHoursStart: z
+        .string()
+        .optional()
+        .describe("Quiet hours start time (HH:MM format, e.g., '22:00')"),
+      quietHoursEnd: z
+        .string()
+        .optional()
+        .describe("Quiet hours end time (HH:MM format, e.g., '08:00')"),
+      dailyDigestEnabled: z
+        .boolean()
+        .optional()
+        .describe("Enable daily digest email"),
     }),
     execute: async (input) => {
       const { locationId, ...updates } = input;
@@ -2993,13 +3702,25 @@ Set quiet hours to avoid notifications during specific times.`,
           };
         }
 
-        const updated = await updatePreferences(result.profileId, updates, locationId);
+        const updated = await updatePreferences(
+          result.profileId,
+          updates,
+          locationId,
+        );
 
         const changes: string[] = [];
-        if (updates.inAppEnabled !== undefined) changes.push(`In-App: ${updates.inAppEnabled ? "ON" : "OFF"}`);
-        if (updates.emailEnabled !== undefined) changes.push(`Email: ${updates.emailEnabled ? "ON" : "OFF"}`);
-        if (updates.quietHoursEnabled !== undefined) changes.push(`Quiet Hours: ${updates.quietHoursEnabled ? "ON" : "OFF"}`);
-        if (updates.dailyDigestEnabled !== undefined) changes.push(`Daily Digest: ${updates.dailyDigestEnabled ? "ON" : "OFF"}`);
+        if (updates.inAppEnabled !== undefined)
+          changes.push(`In-App: ${updates.inAppEnabled ? "ON" : "OFF"}`);
+        if (updates.emailEnabled !== undefined)
+          changes.push(`Email: ${updates.emailEnabled ? "ON" : "OFF"}`);
+        if (updates.quietHoursEnabled !== undefined)
+          changes.push(
+            `Quiet Hours: ${updates.quietHoursEnabled ? "ON" : "OFF"}`,
+          );
+        if (updates.dailyDigestEnabled !== undefined)
+          changes.push(
+            `Daily Digest: ${updates.dailyDigestEnabled ? "ON" : "OFF"}`,
+          );
 
         return {
           success: true,
@@ -3009,9 +3730,10 @@ Set quiet hours to avoid notifications during specific times.`,
             quietHours: updated.quietHoursEnabled,
             dailyDigest: updated.dailyDigestEnabled,
           },
-          message: changes.length > 0
-            ? `Preferences updated: ${changes.join(", ")}`
-            : "Preferences updated.",
+          message:
+            changes.length > 0
+              ? `Preferences updated: ${changes.join(", ")}`
+              : "Preferences updated.",
         };
       } catch (error) {
         console.error("[update_notification_preferences] Error:", error);
@@ -3026,13 +3748,14 @@ Set quiet hours to avoid notifications during specific times.`,
 
 // Helper functions for analyze_review_patterns
 function extractKeywords(text: string): string[] {
-  const words = text.toLowerCase()
-    .replace(/[^\w\s]/g, '')
+  const words = text
+    .toLowerCase()
+    .replace(/[^\w\s]/g, "")
     .split(/\s+/)
-    .filter(w => w.length > 3);
+    .filter((w) => w.length > 3);
 
   const frequency = new Map<string, number>();
-  words.forEach(w => frequency.set(w, (frequency.get(w) || 0) + 1));
+  words.forEach((w) => frequency.set(w, (frequency.get(w) || 0) + 1));
 
   return Array.from(frequency.entries())
     .sort((a, b) => b[1] - a[1])
@@ -3040,25 +3763,85 @@ function extractKeywords(text: string): string[] {
 }
 
 // Helper function for get_business_insights - returns keywords with counts
-function extractKeywordsWithCount(text: string): { word: string; count: number }[] {
+function extractKeywordsWithCount(
+  text: string,
+): { word: string; count: number }[] {
   // Common stop words to filter out
   const stopWords = new Set([
-    'the', 'and', 'for', 'was', 'were', 'are', 'been', 'being', 'have', 'has', 'had',
-    'this', 'that', 'with', 'from', 'they', 'will', 'would', 'could', 'should',
-    'very', 'really', 'just', 'about', 'there', 'their', 'what', 'when', 'where',
-    'which', 'while', 'also', 'here', 'more', 'some', 'such', 'than', 'then',
-    'these', 'those', 'only', 'other', 'into', 'over', 'after', 'before',
-    'place', 'time', 'good', 'great', 'nice', 'best', 'ever', 'come', 'came',
-    'went', 'going', 'make', 'made', 'like', 'love', 'back', 'well', 'even'
+    "the",
+    "and",
+    "for",
+    "was",
+    "were",
+    "are",
+    "been",
+    "being",
+    "have",
+    "has",
+    "had",
+    "this",
+    "that",
+    "with",
+    "from",
+    "they",
+    "will",
+    "would",
+    "could",
+    "should",
+    "very",
+    "really",
+    "just",
+    "about",
+    "there",
+    "their",
+    "what",
+    "when",
+    "where",
+    "which",
+    "while",
+    "also",
+    "here",
+    "more",
+    "some",
+    "such",
+    "than",
+    "then",
+    "these",
+    "those",
+    "only",
+    "other",
+    "into",
+    "over",
+    "after",
+    "before",
+    "place",
+    "time",
+    "good",
+    "great",
+    "nice",
+    "best",
+    "ever",
+    "come",
+    "came",
+    "went",
+    "going",
+    "make",
+    "made",
+    "like",
+    "love",
+    "back",
+    "well",
+    "even",
   ]);
 
-  const words = text.toLowerCase()
-    .replace(/[^\w\s]/g, '')
+  const words = text
+    .toLowerCase()
+    .replace(/[^\w\s]/g, "")
     .split(/\s+/)
-    .filter(w => w.length > 3 && !stopWords.has(w));
+    .filter((w) => w.length > 3 && !stopWords.has(w));
 
   const frequency = new Map<string, number>();
-  words.forEach(w => frequency.set(w, (frequency.get(w) || 0) + 1));
+  words.forEach((w) => frequency.set(w, (frequency.get(w) || 0) + 1));
 
   return Array.from(frequency.entries())
     .filter(([, count]) => count >= 2) // Only keywords mentioned at least twice
@@ -3066,15 +3849,22 @@ function extractKeywordsWithCount(text: string): { word: string; count: number }
     .map(([word, count]) => ({ word, count }));
 }
 
-function generatePatternInsights(issues: string[], strengths: string[]): string[] {
+function generatePatternInsights(
+  issues: string[],
+  strengths: string[],
+): string[] {
   const insights: string[] = [];
 
   if (issues.length > 0) {
-    insights.push(`⚠️ Recurring issue: "${issues[0]}" mentioned frequently in negative reviews`);
+    insights.push(
+      `⚠️ Recurring issue: "${issues[0]}" mentioned frequently in negative reviews`,
+    );
   }
 
   if (strengths.length > 0) {
-    insights.push(`✅ Customers love: "${strengths[0]}" - highlight this in marketing`);
+    insights.push(
+      `✅ Customers love: "${strengths[0]}" - highlight this in marketing`,
+    );
   }
 
   return insights;

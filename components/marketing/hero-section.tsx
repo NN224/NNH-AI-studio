@@ -26,7 +26,7 @@ const fadeInUp = {
   visible: { opacity: 1, y: 0 },
 };
 
-  const _staggerContainer = {
+const _staggerContainer = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
@@ -69,11 +69,12 @@ export function HeroSection() {
           </span>
           <span className="text-[11px] font-medium text-zinc-300 tracking-wide flex items-center gap-1.5">
             <Sparkles className="w-3 h-3 text-primary" />
-            🚀 NNH AI Studio Beta v0.9.0
+            🚀 NNH AI Studio v1.0.0
           </span>
           <div className="h-3 w-[1px] bg-zinc-800 mx-1" />
           <span className="text-[11px] text-zinc-500 font-medium flex items-center gap-1 group-hover:text-primary transition-colors">
-            Read changelog <ChevronRight className="w-2.5 h-2.5 group-hover:translate-x-0.5 transition-transform" />
+            Read changelog{" "}
+            <ChevronRight className="w-2.5 h-2.5 group-hover:translate-x-0.5 transition-transform" />
           </span>
         </Link>
       </motion.div>
@@ -99,8 +100,9 @@ export function HeroSection() {
         transition={{ duration: 0.6, delay: 0.3 }}
         className="text-base md:text-lg text-zinc-400 max-w-2xl mx-auto mb-10 leading-relaxed font-light"
       >
-        The all-in-one SEO intelligence platform. We analyze competitors, optimize
-        profiles, and automate reputation management for multi-location brands.
+        The all-in-one SEO intelligence platform. We analyze competitors,
+        optimize profiles, and automate reputation management for multi-location
+        brands.
       </motion.p>
 
       {/* CTA Buttons */}
@@ -164,19 +166,27 @@ export function HeroSection() {
                 </div>
                 <div className="flex items-center gap-3 px-2 py-2 bg-zinc-800/40 rounded-md text-white border border-zinc-700/30 cursor-pointer">
                   <BarChart2 className="w-4 h-4 text-primary" />
-                  <span className="hidden md:block text-xs font-medium">Overview</span>
+                  <span className="hidden md:block text-xs font-medium">
+                    Overview
+                  </span>
                 </div>
                 <div className="flex items-center gap-3 px-2 py-2 text-zinc-500 hover:text-zinc-300 cursor-pointer transition-colors">
                   <MapPin className="w-4 h-4" />
-                  <span className="hidden md:block text-xs font-medium">Locations</span>
+                  <span className="hidden md:block text-xs font-medium">
+                    Locations
+                  </span>
                 </div>
                 <div className="flex items-center gap-3 px-2 py-2 text-zinc-500 hover:text-zinc-300 cursor-pointer transition-colors">
                   <MessageSquare className="w-4 h-4" />
-                  <span className="hidden md:block text-xs font-medium">Reviews</span>
+                  <span className="hidden md:block text-xs font-medium">
+                    Reviews
+                  </span>
                 </div>
                 <div className="flex items-center gap-3 px-2 py-2 text-zinc-500 hover:text-zinc-300 cursor-pointer transition-colors">
                   <Users className="w-4 h-4" />
-                  <span className="hidden md:block text-xs font-medium">Competitors</span>
+                  <span className="hidden md:block text-xs font-medium">
+                    Competitors
+                  </span>
                 </div>
               </div>
 
@@ -184,7 +194,9 @@ export function HeroSection() {
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-zinc-700 to-zinc-600" />
                   <div className="hidden md:block">
-                    <div className="text-xs text-white font-medium">Acme Corp</div>
+                    <div className="text-xs text-white font-medium">
+                      Acme Corp
+                    </div>
                     <div className="text-[10px] text-zinc-500">Pro Plan</div>
                   </div>
                 </div>
@@ -224,7 +236,9 @@ export function HeroSection() {
                   <div className="text-2xl font-semibold text-white tracking-tight">
                     24,592
                   </div>
-                  <div className="text-[10px] text-green-500 mt-1 font-mono">+12.5%</div>
+                  <div className="text-[10px] text-green-500 mt-1 font-mono">
+                    +12.5%
+                  </div>
                   <div className="absolute bottom-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary/40 to-transparent opacity-50" />
                 </div>
                 <div className="p-4 rounded-lg bg-zinc-900/30 border border-zinc-800/60">
@@ -237,7 +251,9 @@ export function HeroSection() {
                   <div className="text-2xl font-semibold text-white tracking-tight">
                     8,124
                   </div>
-                  <div className="text-[10px] text-zinc-500 mt-1 font-mono">0.4%</div>
+                  <div className="text-[10px] text-zinc-500 mt-1 font-mono">
+                    0.4%
+                  </div>
                 </div>
                 <div className="p-4 rounded-lg bg-zinc-900/30 border border-zinc-800/60">
                   <div className="flex justify-between items-start mb-2">
@@ -273,7 +289,10 @@ export function HeroSection() {
                 {/* Horizontal Grid Lines */}
                 <div className="absolute inset-0 flex flex-col justify-between pointer-events-none p-4 opacity-20">
                   {[...Array(4)].map((_, i) => (
-                    <div key={i} className="w-full h-px bg-zinc-500 border-dashed" />
+                    <div
+                      key={i}
+                      className="w-full h-px bg-zinc-500 border-dashed"
+                    />
                   ))}
                 </div>
               </div>
@@ -289,7 +308,9 @@ export function HeroSection() {
                       New negative review detected
                     </span>
                   </div>
-                  <span className="text-[10px] text-zinc-600 font-mono">2m ago</span>
+                  <span className="text-[10px] text-zinc-600 font-mono">
+                    2m ago
+                  </span>
                 </div>
                 <div className="flex items-center justify-between p-2 hover:bg-white/5 rounded transition-colors cursor-pointer">
                   <div className="flex items-center gap-3">
@@ -300,7 +321,9 @@ export function HeroSection() {
                       Profile sync completed (12 locations)
                     </span>
                   </div>
-                  <span className="text-[10px] text-zinc-600 font-mono">15m ago</span>
+                  <span className="text-[10px] text-zinc-600 font-mono">
+                    15m ago
+                  </span>
                 </div>
               </div>
             </div>

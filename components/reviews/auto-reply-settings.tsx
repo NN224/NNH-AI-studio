@@ -71,7 +71,9 @@ const autoReplySettingsSchema = z.object({
   }),
 });
 
-export type AutoReplySettingsFormValues = z.infer<typeof autoReplySettingsSchema>;
+export type AutoReplySettingsFormValues = z.infer<
+  typeof autoReplySettingsSchema
+>;
 
 interface AutoReplySettingsProps {
   open: boolean;
@@ -159,7 +161,10 @@ export function AutoReplySettings({
         </SheetHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 py-6">
+          <form
+            onSubmit={form.handleSubmit(onSubmit)}
+            className="space-y-6 py-6"
+          >
             {/* Master Toggle */}
             <Card className="border-2 border-purple-200 dark:border-purple-900/30">
               <CardContent className="pt-6">
@@ -200,7 +205,7 @@ export function AutoReplySettings({
               <Card
                 className={cn(
                   "transition-all",
-                  !watchEnabled && "opacity-50 pointer-events-none"
+                  !watchEnabled && "opacity-50 pointer-events-none",
                 )}
               >
                 <CardHeader className="pb-3 bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-950/20 dark:to-emerald-950/20">
@@ -213,7 +218,10 @@ export function AutoReplySettings({
                         />
                       ))}
                     </div>
-                    <Badge variant="outline" className="ml-auto bg-green-100 text-green-700 border-green-300 dark:bg-green-950 dark:text-green-400">
+                    <Badge
+                      variant="outline"
+                      className="ml-auto bg-green-100 text-green-700 border-green-300 dark:bg-green-950 dark:text-green-400"
+                    >
                       5 Stars
                     </Badge>
                   </CardTitle>
@@ -259,7 +267,9 @@ export function AutoReplySettings({
                         <Select
                           onValueChange={field.onChange}
                           defaultValue={field.value}
-                          disabled={!watchEnabled || watchFiveStarAction === "manual"}
+                          disabled={
+                            !watchEnabled || watchFiveStarAction === "manual"
+                          }
                         >
                           <FormControl>
                             <SelectTrigger>
@@ -267,8 +277,11 @@ export function AutoReplySettings({
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value="friendly">Friendly</SelectItem>
                             <SelectItem value="grateful">Grateful</SelectItem>
+                            <SelectItem value="friendly">Friendly</SelectItem>
+                            <SelectItem value="professional">
+                              Professional
+                            </SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -285,7 +298,9 @@ export function AutoReplySettings({
                         <Select
                           onValueChange={field.onChange}
                           defaultValue={field.value}
-                          disabled={!watchEnabled || watchFiveStarAction === "manual"}
+                          disabled={
+                            !watchEnabled || watchFiveStarAction === "manual"
+                          }
                         >
                           <FormControl>
                             <SelectTrigger>
@@ -300,6 +315,7 @@ export function AutoReplySettings({
                               </div>
                             </SelectItem>
                             <SelectItem value="1h">1 Hour</SelectItem>
+                            <SelectItem value="24h">24 Hours</SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -313,7 +329,7 @@ export function AutoReplySettings({
               <Card
                 className={cn(
                   "transition-all",
-                  !watchEnabled && "opacity-50 pointer-events-none"
+                  !watchEnabled && "opacity-50 pointer-events-none",
                 )}
               >
                 <CardHeader className="pb-3 bg-gradient-to-r from-blue-50 to-sky-50 dark:from-blue-950/20 dark:to-sky-950/20">
@@ -327,7 +343,10 @@ export function AutoReplySettings({
                       ))}
                       <Star className="h-4 w-4 fill-muted text-muted" />
                     </div>
-                    <Badge variant="outline" className="ml-auto bg-blue-100 text-blue-700 border-blue-300 dark:bg-blue-950 dark:text-blue-400">
+                    <Badge
+                      variant="outline"
+                      className="ml-auto bg-blue-100 text-blue-700 border-blue-300 dark:bg-blue-950 dark:text-blue-400"
+                    >
                       4 Stars
                     </Badge>
                   </CardTitle>
@@ -373,7 +392,9 @@ export function AutoReplySettings({
                         <Select
                           onValueChange={field.onChange}
                           defaultValue={field.value}
-                          disabled={!watchEnabled || watchFourStarAction === "manual"}
+                          disabled={
+                            !watchEnabled || watchFourStarAction === "manual"
+                          }
                         >
                           <FormControl>
                             <SelectTrigger>
@@ -381,7 +402,11 @@ export function AutoReplySettings({
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value="professional">Professional</SelectItem>
+                            <SelectItem value="professional">
+                              Professional
+                            </SelectItem>
+                            <SelectItem value="friendly">Friendly</SelectItem>
+                            <SelectItem value="grateful">Grateful</SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -398,7 +423,9 @@ export function AutoReplySettings({
                         <Select
                           onValueChange={field.onChange}
                           defaultValue={field.value}
-                          disabled={!watchEnabled || watchFourStarAction === "manual"}
+                          disabled={
+                            !watchEnabled || watchFourStarAction === "manual"
+                          }
                         >
                           <FormControl>
                             <SelectTrigger>
@@ -406,13 +433,15 @@ export function AutoReplySettings({
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value="1h">
+                            <SelectItem value="immediate">
                               <div className="flex items-center gap-2">
                                 <Clock className="h-4 w-4" />
-                                1 Hour
+                                Immediate
                               </div>
                             </SelectItem>
+                            <SelectItem value="1h">1 Hour</SelectItem>
                             <SelectItem value="6h">6 Hours</SelectItem>
+                            <SelectItem value="24h">24 Hours</SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -426,7 +455,7 @@ export function AutoReplySettings({
               <Card
                 className={cn(
                   "transition-all",
-                  !watchEnabled && "opacity-50 pointer-events-none"
+                  !watchEnabled && "opacity-50 pointer-events-none",
                 )}
               >
                 <CardHeader className="pb-3 bg-gradient-to-r from-yellow-50 to-amber-50 dark:from-yellow-950/20 dark:to-amber-950/20">
@@ -445,7 +474,10 @@ export function AutoReplySettings({
                         />
                       ))}
                     </div>
-                    <Badge variant="outline" className="ml-auto bg-yellow-100 text-yellow-700 border-yellow-300 dark:bg-yellow-950 dark:text-yellow-400">
+                    <Badge
+                      variant="outline"
+                      className="ml-auto bg-yellow-100 text-yellow-700 border-yellow-300 dark:bg-yellow-950 dark:text-yellow-400"
+                    >
                       3 Stars
                     </Badge>
                   </CardTitle>
@@ -491,7 +523,7 @@ export function AutoReplySettings({
               <Card
                 className={cn(
                   "transition-all border-red-200 dark:border-red-900/30",
-                  !watchEnabled && "opacity-50 pointer-events-none"
+                  !watchEnabled && "opacity-50 pointer-events-none",
                 )}
               >
                 <CardHeader className="pb-3 bg-gradient-to-r from-red-50 to-rose-50 dark:from-red-950/20 dark:to-rose-950/20">
@@ -514,7 +546,9 @@ export function AutoReplySettings({
                   <div className="rounded-lg bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/30 p-3 text-sm text-red-700 dark:text-red-400">
                     <div className="flex items-center gap-2">
                       <Bell className="h-4 w-4" />
-                      <span className="font-medium">Critical - Manual Review Required</span>
+                      <span className="font-medium">
+                        Critical - Manual Review Required
+                      </span>
                     </div>
                     <p className="text-xs mt-1">
                       Negative reviews need immediate personal attention

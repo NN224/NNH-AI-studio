@@ -44,15 +44,15 @@ function TipsBubble({ tips }: { tips: { best: string[]; risks: string[] } }) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button 
-          type="button" 
+        <button
+          type="button"
           className="ml-auto p-1 rounded-full hover:bg-amber-500/10 transition-colors group"
         >
           <Lightbulb className="h-3.5 w-3.5 text-amber-500 group-hover:text-amber-400" />
         </button>
       </PopoverTrigger>
-      <PopoverContent 
-        side="left" 
+      <PopoverContent
+        side="left"
         align="start"
         sideOffset={10}
         className="w-72 p-3 bg-zinc-900 border-zinc-700 shadow-xl"
@@ -60,7 +60,9 @@ function TipsBubble({ tips }: { tips: { best: string[]; risks: string[] } }) {
         <div className="space-y-3">
           {/* Best Practices */}
           <div className="space-y-1.5">
-            <p className="text-[10px] font-semibold text-emerald-400 uppercase tracking-wider">Best Practices</p>
+            <p className="text-[10px] font-semibold text-emerald-400 uppercase tracking-wider">
+              Best Practices
+            </p>
             {tips.best.map((tip, i) => (
               <div key={i} className="flex items-start gap-1.5">
                 <CheckCircle2 className="h-3 w-3 text-emerald-400 mt-0.5 shrink-0" />
@@ -70,7 +72,9 @@ function TipsBubble({ tips }: { tips: { best: string[]; risks: string[] } }) {
           </div>
           {/* Risks */}
           <div className="space-y-1.5">
-            <p className="text-[10px] font-semibold text-amber-400 uppercase tracking-wider">Avoid</p>
+            <p className="text-[10px] font-semibold text-amber-400 uppercase tracking-wider">
+              Avoid
+            </p>
             {tips.risks.map((tip, i) => (
               <div key={i} className="flex items-start gap-1.5">
                 <AlertTriangle className="h-3 w-3 text-amber-400 mt-0.5 shrink-0" />
@@ -89,47 +93,35 @@ const fieldTips = {
   primaryCategory: {
     best: [
       "Choose the most specific category for your main service",
-      "Primary category has the biggest impact on rankings"
+      "Primary category has the biggest impact on rankings",
     ],
-    risks: [
-      "Avoid generic categories - be specific"
-    ]
+    risks: ["Avoid generic categories - be specific"],
   },
   additionalCategories: {
-    best: [
-      "Add 2-5 relevant secondary service categories"
-    ],
-    risks: [
-      "Don't add unrelated categories - hurts ranking"
-    ]
+    best: ["Add 2-5 relevant secondary service categories"],
+    risks: ["Don't add unrelated categories - hurts ranking"],
   },
   phone: {
     best: [
       "Use a local number for better local visibility",
-      "Keep consistent across all listings (NAP)"
+      "Keep consistent across all listings (NAP)",
     ],
-    risks: [
-      "Avoid call tracking numbers"
-    ]
+    risks: ["Avoid call tracking numbers"],
   },
   website: {
     best: [
       "Use HTTPS for security & better rankings",
-      "Link to mobile-friendly page with contact info"
+      "Link to mobile-friendly page with contact info",
     ],
-    risks: [
-      "Don't link to social media instead of website"
-    ]
+    risks: ["Don't link to social media instead of website"],
   },
   description: {
     best: [
       "Write 250-750 chars with natural keywords",
-      "Highlight what makes you unique"
+      "Highlight what makes you unique",
     ],
-    risks: [
-      "No keyword stuffing or promotional URLs"
-    ]
-  }
+    risks: ["No keyword stuffing or promotional URLs"],
+  },
 };
 
 interface CategoryData {
@@ -148,8 +140,8 @@ interface BasicInfoEditSheetProps {
   description: string;
   locationId: string;
   regionCode?: string;
-  onSave: (data: { 
-    phone: string; 
+  onSave: (data: {
+    phone: string;
     website: string;
     description: string;
     primaryCategory?: CategoryData | null;
@@ -175,14 +167,20 @@ export function BasicInfoEditSheet({
   const [localPhone, setLocalPhone] = useState(phone || "");
   const [localWebsite, setLocalWebsite] = useState(website || "");
   const [localDescription, setLocalDescription] = useState(description || "");
-  const [localPrimaryCategory, setLocalPrimaryCategory] = useState<CategoryData | null>(primaryCategory);
-  const [localAdditionalCategories, setLocalAdditionalCategories] = useState<CategoryData[]>(additionalCategories || []);
-  const [errors, setErrors] = useState<{ phone?: string; website?: string; description?: string }>({});
+  const [localPrimaryCategory, setLocalPrimaryCategory] =
+    useState<CategoryData | null>(primaryCategory);
+  const [localAdditionalCategories, setLocalAdditionalCategories] = useState<
+    CategoryData[]
+  >(additionalCategories || []);
+  const [errors, setErrors] = useState<{
+    phone?: string;
+    website?: string;
+    description?: string;
+  }>({});
 
   // Use Server Action for AI description generation
-  const { execute: executeGenerateDescription, isPending: isGenerating } = useServerAction(
-    generateDescription,
-    {
+  const { execute: executeGenerateDescription, isPending: isGenerating } =
+    useServerAction(generateDescription, {
       showSuccessToast: false,
       showErrorToast: true,
       onSuccess: (data) => {
@@ -190,8 +188,7 @@ export function BasicInfoEditSheet({
           setLocalDescription(data.description);
         }
       },
-    }
-  );
+    });
 
   // Reset state when sheet opens
   useEffect(() => {
@@ -203,30 +200,42 @@ export function BasicInfoEditSheet({
       setLocalAdditionalCategories(additionalCategories || []);
       setErrors({});
     }
-  }, [open, phone, website, description, primaryCategory, additionalCategories]);
+  }, [
+    open,
+    phone,
+    website,
+    description,
+    primaryCategory,
+    additionalCategories,
+  ]);
 
   const validate = () => {
-    const newErrors: { phone?: string; website?: string; description?: string } = {};
-    
+    const newErrors: {
+      phone?: string;
+      website?: string;
+      description?: string;
+    } = {};
+
     if (localPhone && !/^\+?[\d\s\-()]{7,20}$/.test(localPhone)) {
       newErrors.phone = "Please enter a valid phone number";
     }
-    
+
     if (localWebsite && !/^https?:\/\/.+/.test(localWebsite)) {
-      newErrors.website = "Please enter a valid URL starting with http:// or https://";
+      newErrors.website =
+        "Please enter a valid URL starting with http:// or https://";
     }
 
     if (localDescription && localDescription.length > 750) {
       newErrors.description = "Description must be 750 characters or less";
     }
-    
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
   const handleSave = async () => {
     if (!validate()) return;
-    
+
     await onSave({
       phone: localPhone,
       website: localWebsite,
@@ -243,13 +252,18 @@ export function BasicInfoEditSheet({
   };
 
   // Check if categories changed
-  const categoriesChanged = 
+  const categoriesChanged =
     localPrimaryCategory?.categoryId !== primaryCategory?.categoryId ||
-    JSON.stringify(localAdditionalCategories.map(c => c.categoryId).sort()) !== 
-    JSON.stringify((additionalCategories || []).map(c => c.categoryId).sort());
+    JSON.stringify(
+      localAdditionalCategories.map((c) => c.categoryId).sort(),
+    ) !==
+      JSON.stringify(
+        (additionalCategories || []).map((c) => c.categoryId).sort(),
+      );
 
-  const hasChanges = localPhone !== (phone || "") || 
-    localWebsite !== (website || "") || 
+  const hasChanges =
+    localPhone !== (phone || "") ||
+    localWebsite !== (website || "") ||
     localDescription !== (description || "") ||
     categoriesChanged;
 
@@ -257,13 +271,20 @@ export function BasicInfoEditSheet({
   const handleAddAdditionalCategory = (category: CategoryData | null) => {
     if (!category) return;
     if (localAdditionalCategories.length >= 9) return;
-    if (localAdditionalCategories.some(c => c.categoryId === category.categoryId)) return;
+    if (
+      localAdditionalCategories.some(
+        (c) => c.categoryId === category.categoryId,
+      )
+    )
+      return;
     setLocalAdditionalCategories([...localAdditionalCategories, category]);
   };
 
   // Handle removing additional category
   const handleRemoveAdditionalCategory = (categoryId: string) => {
-    setLocalAdditionalCategories(localAdditionalCategories.filter(c => c.categoryId !== categoryId));
+    setLocalAdditionalCategories(
+      localAdditionalCategories.filter((c) => c.categoryId !== categoryId),
+    );
   };
 
   return (
@@ -315,10 +336,12 @@ export function BasicInfoEditSheet({
             <Label className="text-zinc-300 flex items-center gap-2">
               <Plus className="h-4 w-4 text-zinc-500" />
               Additional Categories
-              <span className="text-xs text-zinc-600 ml-auto mr-1">{localAdditionalCategories.length}/9</span>
+              <span className="text-xs text-zinc-600 ml-auto mr-1">
+                {localAdditionalCategories.length}/9
+              </span>
               <TipsBubble tips={fieldTips.additionalCategories} />
             </Label>
-            
+
             {/* Selected additional categories */}
             {localAdditionalCategories.length > 0 && (
               <div className="flex flex-wrap gap-2 mb-2">
@@ -330,7 +353,9 @@ export function BasicInfoEditSheet({
                     {cat.displayName}
                     <button
                       type="button"
-                      onClick={() => handleRemoveAdditionalCategory(cat.categoryId)}
+                      onClick={() =>
+                        handleRemoveAdditionalCategory(cat.categoryId)
+                      }
                       className="ml-1 text-zinc-500 hover:text-red-400 transition-colors"
                     >
                       <X className="h-3 w-3" />
@@ -339,7 +364,7 @@ export function BasicInfoEditSheet({
                 ))}
               </div>
             )}
-            
+
             {localAdditionalCategories.length < 9 && (
               <CategorySearch
                 value={null}
@@ -357,7 +382,10 @@ export function BasicInfoEditSheet({
 
           {/* Phone */}
           <div className="space-y-2">
-            <Label htmlFor="phone" className="text-zinc-300 flex items-center gap-2">
+            <Label
+              htmlFor="phone"
+              className="text-zinc-300 flex items-center gap-2"
+            >
               <Phone className="h-4 w-4 text-zinc-500" />
               Phone Number
               <TipsBubble tips={fieldTips.phone} />
@@ -370,7 +398,7 @@ export function BasicInfoEditSheet({
               onChange={(e) => setLocalPhone(e.target.value)}
               className={cn(
                 "h-12 bg-zinc-800/50 border-zinc-700 text-white placeholder:text-zinc-600",
-                errors.phone && "border-red-500"
+                errors.phone && "border-red-500",
               )}
             />
             {errors.phone && (
@@ -383,7 +411,10 @@ export function BasicInfoEditSheet({
 
           {/* Website */}
           <div className="space-y-2">
-            <Label htmlFor="website" className="text-zinc-300 flex items-center gap-2">
+            <Label
+              htmlFor="website"
+              className="text-zinc-300 flex items-center gap-2"
+            >
               <Globe className="h-4 w-4 text-zinc-500" />
               Website URL
               <TipsBubble tips={fieldTips.website} />
@@ -396,7 +427,7 @@ export function BasicInfoEditSheet({
               onChange={(e) => setLocalWebsite(e.target.value)}
               className={cn(
                 "h-12 bg-zinc-800/50 border-zinc-700 text-white placeholder:text-zinc-600",
-                errors.website && "border-red-500"
+                errors.website && "border-red-500",
               )}
             />
             {errors.website && (
@@ -410,7 +441,10 @@ export function BasicInfoEditSheet({
           {/* Description */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label htmlFor="description" className="text-zinc-300 flex items-center gap-2">
+              <Label
+                htmlFor="description"
+                className="text-zinc-300 flex items-center gap-2"
+              >
                 <FileText className="h-4 w-4 text-zinc-500" />
                 Description
                 <TipsBubble tips={fieldTips.description} />
@@ -420,14 +454,11 @@ export function BasicInfoEditSheet({
                 variant="ghost"
                 size="sm"
                 onClick={handleGenerateDescription}
-                disabled={isGenerating}
+                isLoading={isGenerating}
+                loadingText="Generating..."
                 className="h-7 text-xs text-orange-500 hover:text-orange-400 hover:bg-orange-500/10"
               >
-                {isGenerating ? (
-                  <Loader2 className="h-3 w-3 animate-spin mr-1" />
-                ) : (
-                  <Sparkles className="h-3 w-3 mr-1" />
-                )}
+                <Sparkles className="h-3 w-3 mr-1" />
                 AI Generate
               </Button>
             </div>
@@ -439,7 +470,7 @@ export function BasicInfoEditSheet({
               rows={5}
               className={cn(
                 "bg-zinc-800/50 border-zinc-700 text-white placeholder:text-zinc-600 resize-none",
-                errors.description && "border-red-500"
+                errors.description && "border-red-500",
               )}
             />
             {errors.description && (
@@ -449,10 +480,14 @@ export function BasicInfoEditSheet({
               <p className="text-xs text-zinc-500">
                 Describe your products, services, and what makes you unique
               </p>
-              <span className={cn(
-                "text-xs",
-                (localDescription?.length || 0) > 750 ? "text-red-400" : "text-zinc-500"
-              )}>
+              <span
+                className={cn(
+                  "text-xs",
+                  (localDescription?.length || 0) > 750
+                    ? "text-red-400"
+                    : "text-zinc-500",
+                )}
+              >
                 {localDescription?.length || 0}/750
               </span>
             </div>
@@ -469,20 +504,13 @@ export function BasicInfoEditSheet({
           </Button>
           <Button
             onClick={handleSave}
-            disabled={isSaving || !hasChanges}
+            disabled={!hasChanges}
+            isLoading={isSaving}
+            loadingText="Saving..."
             className="flex-1 bg-orange-500 text-black hover:bg-orange-400"
           >
-            {isSaving ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Saving...
-              </>
-            ) : (
-              <>
-                <Save className="mr-2 h-4 w-4" />
-                Save Changes
-              </>
-            )}
+            <Save className="mr-2 h-4 w-4" />
+            Save Changes
           </Button>
         </SheetFooter>
       </SheetContent>

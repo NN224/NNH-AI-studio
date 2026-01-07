@@ -70,17 +70,15 @@ export function AIReplyDialog({
   });
 
   // ✅ NEW: Use Safe Action hook for posting reply
-  const {
-    execute: executePostReply,
-    isPending: isSubmitting,
-  } = useServerAction(postReply, {
-    successMessage: "Reply posted successfully!",
-    showErrorToast: true,
-    onSuccess: () => {
-      handleOpenChange(false);
-      onSuccess?.();
-    },
-  });
+  const { execute: executePostReply, isPending: isSubmitting } =
+    useServerAction(postReply, {
+      successMessage: "Reply posted successfully!",
+      showErrorToast: true,
+      onSuccess: () => {
+        handleOpenChange(false);
+        onSuccess?.();
+      },
+    });
 
   // Reset state when dialog opens/closes
   const handleOpenChange = (newOpen: boolean) => {
@@ -131,8 +129,7 @@ export function AIReplyDialog({
           <DialogDescription>
             {isEditing
               ? "Edit your existing reply or regenerate with AI"
-              : "Generate a professional reply with AI, then edit and send"
-            }
+              : "Generate a professional reply with AI, then edit and send"}
           </DialogDescription>
         </DialogHeader>
 
@@ -178,24 +175,17 @@ export function AIReplyDialog({
                   <Button
                     type="button"
                     onClick={handleGenerateAI}
-                    disabled={isGenerating || isSubmitting}
+                    disabled={isSubmitting}
+                    isLoading={isGenerating}
+                    loadingText="Generating..."
                     className={cn(
                       "gap-2 bg-gradient-to-r from-purple-600 to-blue-600",
                       "hover:from-purple-700 hover:to-blue-700",
-                      "text-white shadow-md"
+                      "text-white shadow-md",
                     )}
                   >
-                    {isGenerating ? (
-                      <>
-                        <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                        Generating...
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="h-3.5 w-3.5" />
-                        Generate with AI
-                      </>
-                    )}
+                    <Sparkles className="h-3.5 w-3.5" />
+                    Generate with AI
                   </Button>
                 ) : (
                   <Button
@@ -234,10 +224,27 @@ export function AIReplyDialog({
             </div>
           </div>
 
-          {/* Error Message */}
+          {/* Error Message with Retry */}
           {generateError && (
             <Alert variant="destructive">
-              <AlertDescription>{generateError}</AlertDescription>
+              <AlertDescription className="flex items-center justify-between">
+                <span>{generateError}</span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleGenerateAI}
+                  disabled={isGenerating}
+                  className="ml-2 border-red-300 hover:bg-red-50 dark:border-red-800 dark:hover:bg-red-950"
+                >
+                  <RefreshCw
+                    className={cn(
+                      "h-3 w-3 mr-1",
+                      isGenerating && "animate-spin",
+                    )}
+                  />
+                  Retry
+                </Button>
+              </AlertDescription>
             </Alert>
           )}
 
@@ -279,20 +286,13 @@ export function AIReplyDialog({
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={isSubmitting || isGenerating || !replyText.trim()}
+            disabled={isGenerating || !replyText.trim()}
+            isLoading={isSubmitting}
+            loadingText={isEditing ? "Updating..." : "Posting..."}
             className="gap-2"
           >
-            {isSubmitting ? (
-              <>
-                <RefreshCw className="h-4 w-4 animate-spin" />
-                {isEditing ? "Updating..." : "Posting..."}
-              </>
-            ) : (
-              <>
-                <Send className="h-4 w-4" />
-                {isEditing ? "Update Reply" : "Post Reply"}
-              </>
-            )}
+            <Send className="h-4 w-4" />
+            {isEditing ? "Update Reply" : "Post Reply"}
           </Button>
         </DialogFooter>
       </DialogContent>

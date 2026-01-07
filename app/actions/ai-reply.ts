@@ -5,6 +5,7 @@ import { createSafeAction } from "@/lib/safe-action";
 import { generateReviewReply } from "@/lib/ai/generate-reply";
 import { locations, businessDna } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
+import { checkAIAccess } from "@/lib/billing-gate";
 
 const generateReplySchema = z.object({
   locationId: z.string().uuid("Location ID is required"),
@@ -18,6 +19,9 @@ export const generateAIResponse = createSafeAction(
   generateReplySchema,
   async (input, ctx) => {
     const { user, db } = ctx;
+
+    // Check AI access based on subscription plan
+    await checkAIAccess(user.id);
 
     try {
       // 1. جلب بيانات الموقع
@@ -37,7 +41,8 @@ export const generateAIResponse = createSafeAction(
         .limit(1);
 
       const dna = dnaData[0] || null;
-      const businessName = locationData[0]?.locationName || input.businessName || "Our Business";
+      const businessName =
+        locationData[0]?.locationName || input.businessName || "Our Business";
 
       // 3. استدعاء الـ AI مع تمرير الـ DNA
       const result = await generateReviewReply(
@@ -48,7 +53,7 @@ export const generateAIResponse = createSafeAction(
         },
         businessName,
         dna,
-        input.locationId
+        input.locationId,
       );
 
       if (!result.success) {
@@ -57,8 +62,11 @@ export const generateAIResponse = createSafeAction(
 
       return { reply: result.reply };
     } catch (error) {
-      console.error("❌ [AI Reply] Generation failed", { userId: user.id, error });
+      console.error("❌ [AI Reply] Generation failed", {
+        userId: user.id,
+        error,
+      });
       throw error;
     }
-  }
+  },
 );

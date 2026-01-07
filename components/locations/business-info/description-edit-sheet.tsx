@@ -98,7 +98,7 @@ export function DescriptionEditSheet({
               className={cn(
                 "min-h-[200px] resize-none bg-zinc-800/50 border-zinc-700 text-white placeholder:text-zinc-600",
                 charCount > 700 && "border-yellow-500/50",
-                charCount > 740 && "border-red-500/50"
+                charCount > 740 && "border-red-500/50",
               )}
             />
             <div className="flex items-center justify-between">
@@ -113,7 +113,9 @@ export function DescriptionEditSheet({
 
           {/* Tips */}
           <div className="rounded-lg bg-zinc-800/30 p-4">
-            <h4 className="text-sm font-medium text-zinc-300 mb-2">💡 Tips for a great description</h4>
+            <h4 className="text-sm font-medium text-zinc-300 mb-2">
+              💡 Tips for a great description
+            </h4>
             <ul className="text-sm text-zinc-500 space-y-1">
               <li>• Include your main products or services</li>
               <li>• Mention what makes you unique</li>
@@ -133,14 +135,12 @@ export function DescriptionEditSheet({
           </Button>
           <Button
             onClick={handleSave}
-            disabled={isSaving || !hasChanges}
+            disabled={!hasChanges}
+            isLoading={isSaving}
+            loadingText="Saving..."
             className="flex-1 bg-primary text-white hover:bg-primary/90"
           >
-            {isSaving ? (
-              <Loader2 className="h-4 w-4 animate-spin mr-2" />
-            ) : (
-              <Save className="h-4 w-4 mr-2" />
-            )}
+            <Save className="h-4 w-4 mr-2" />
             Save Changes
           </Button>
         </SheetFooter>

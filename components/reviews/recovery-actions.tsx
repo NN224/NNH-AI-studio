@@ -142,11 +142,17 @@ export function RecoveryActions({
                     onActionClick?.(action);
                   }}
                 >
-                  {action.type === "urgent"
+                  {action.id === "reply-negative"
                     ? "Reply Now"
-                    : action.type === "high-impact"
+                    : action.id === "fix-issue"
                       ? "View Plan"
-                      : "Get Link"}
+                      : action.id === "get-reviews"
+                        ? "Get Link"
+                        : action.id === "maintain-replies"
+                          ? "View Tips"
+                          : action.id === "enable-auto-reply"
+                            ? "Enable"
+                            : "View"}
                 </Button>
               </div>
             </div>
@@ -201,6 +207,31 @@ export function generateRecoveryActions(stats: {
     impact: 0.2,
     count: targetReviews,
   });
+
+  // If we have less than 2 actions, add alternative suggestions
+  if (actions.length < 2 && stats.currentRating < 4.5) {
+    // Add "Improve Response Time" if no urgent actions
+    if (stats.pendingCount === 0) {
+      actions.unshift({
+        id: "maintain-replies",
+        type: "high-impact",
+        title: "Keep Up Fast Responses",
+        description: "Respond to all new reviews within 24 hours",
+        impact: 0.15,
+      });
+    }
+  }
+
+  // Add a bonus action if still less than 3
+  if (actions.length < 3 && stats.currentRating < 4.0) {
+    actions.push({
+      id: "enable-auto-reply",
+      type: "growth",
+      title: "Enable AI Auto-Reply",
+      description: "Never miss a review with automated responses",
+      impact: 0.1,
+    });
+  }
 
   return actions;
 }

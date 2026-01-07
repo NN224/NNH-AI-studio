@@ -591,14 +591,11 @@ export default function AttributesPage() {
             </Button>
             <Button
               onClick={handleSave}
-              disabled={isUpdating}
+              isLoading={isUpdating}
+              loadingText="Saving..."
               className="bg-primary text-black hover:bg-primary/90"
             >
-              {isUpdating ? (
-                <Loader2 className="h-4 w-4 animate-spin mr-2" />
-              ) : (
-                <Save className="h-4 w-4 mr-2" />
-              )}
+              <Save className="h-4 w-4 mr-2" />
               Save {modifiedAttributes.size} Change
               {modifiedAttributes.size > 1 ? "s" : ""}
             </Button>
