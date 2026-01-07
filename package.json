@@ -20,7 +20,7 @@
     "lint": "eslint .",
     "check": "node test.ts",
     "type-check": "tsc --noEmit --skipLibCheck",
-    "start": "unset NODE_ENV && next start -p 5000 -H localhost",
+    "start": "unset NODE_ENV && next start -p ${PORT:-5050} -H localhost",
     "clean": "rm -rf .next node_modules/.cache",
     "rebuild": "pnpm run clean && pnpm run build",
     "test": "jest --passWithNoTests",
