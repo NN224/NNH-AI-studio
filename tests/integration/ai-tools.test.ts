@@ -51,7 +51,7 @@ jest.mock("@/lib/db", () => ({
     from: jest.fn().mockReturnThis(),
     where: jest.fn().mockReturnThis(),
     orderBy: jest.fn().mockReturnThis(),
-    limit: jest.fn().mockResolvedValue([] as unknown[]),
+    limit: jest.fn<() => Promise<unknown[]>>().mockResolvedValue([]),
   },
 }));
 

@@ -4,10 +4,11 @@ import { Inngest } from "inngest";
 // Mock the inngest client
 jest.mock("@/lib/inngest/client", () => ({
   inngest: {
-    send: jest.fn().mockResolvedValue({ ids: ["mock-event-id"] }),
+    send: jest.fn(),
   },
 }));
 
+// @ts-expect-error - Jest moduleNameMapper will resolve this path at runtime
 import { inngest } from "@/lib/inngest/client";
 
 interface ReviewSyncResult {
@@ -48,24 +49,44 @@ interface LocationResult {
 
 type StepRunFn = <T>(name: string, fn: () => Promise<T> | T) => Promise<T>;
 
-const mockStep = {
-  run: (async <T>(name: string, fn: () => Promise<T> | T): Promise<T> => {
+interface MockStep {
+  run: StepRunFn;
+  sleep: (duration: string) => Promise<void>;
+  sleepUntil: (date: string) => Promise<void>;
+  waitForEvent: (name: string, options?: unknown) => Promise<null>;
+  sendEvent: (name: string, data?: unknown) => Promise<{ ids: string[] }>;
+}
+
+// Create mock functions with explicit types
+const mockSleep = jest.fn();
+// @ts-expect-error - Jest mock typing limitation
+mockSleep.mockResolvedValue(undefined);
+
+const mockSleepUntil = jest.fn();
+// @ts-expect-error - Jest mock typing limitation
+mockSleepUntil.mockResolvedValue(undefined);
+
+const mockWaitForEvent = jest.fn();
+// @ts-expect-error - Jest mock typing limitation
+mockWaitForEvent.mockResolvedValue(null);
+
+const mockSendEvent = jest.fn();
+// @ts-expect-error - Jest mock typing limitation
+mockSendEvent.mockResolvedValue({ ids: ["sent-123"] });
+
+const mockStep: MockStep = {
+  run: async <T>(name: string, fn: () => Promise<T> | T): Promise<T> => {
     return Promise.resolve(fn());
-  }) as StepRunFn,
-  sleep: jest.fn<() => Promise<void>>(),
-  sleepUntil: jest.fn<() => Promise<void>>(),
-  waitForEvent: jest.fn<() => Promise<null>>(),
-  sendEvent: jest.fn<() => Promise<{ ids: string[] }>>(),
+  },
+  sleep: mockSleep as (duration: string) => Promise<void>,
+  sleepUntil: mockSleepUntil as (date: string) => Promise<void>,
+  waitForEvent: mockWaitForEvent as (name: string, options?: unknown) => Promise<null>,
+  sendEvent: mockSendEvent as (name: string, data?: unknown) => Promise<{ ids: string[] }>,
 };
 
 describe("Inngest Integration Tests", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    // Setup default mock implementations
-    (mockStep.sleep as jest.Mock).mockResolvedValue(undefined);
-    (mockStep.sleepUntil as jest.Mock).mockResolvedValue(undefined);
-    (mockStep.waitForEvent as jest.Mock).mockResolvedValue(null);
-    (mockStep.sendEvent as jest.Mock).mockResolvedValue({ ids: ["sent-123"] });
   });
 
   describe("Review Sync Function", () => {
