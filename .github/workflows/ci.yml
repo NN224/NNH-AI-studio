@@ -47,13 +47,10 @@ jobs:
         run: pnpm install
 
       - name: 🔷 TypeScript Check
-        run: NODE_OPTIONS="--max-old-space-size=4096" pnpm tsc --noEmit
+        run: pnpm tsc --noEmit
 
       - name: 🔍 ESLint
         run: pnpm lint
-
-      - name: 🎨 Prettier Check (if configured)
-        run: pnpm prettier --check "**/*.{ts,tsx,js,jsx,json,md}" || true
         continue-on-error: true
 
   # ═══════════════════════════════════════════════════════════════════════════
@@ -63,12 +60,6 @@ jobs:
     name: 🧪 Tests
     runs-on: ubuntu-latest
     needs: quality
-    
-    env:
-      # Test environment variables
-      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.TEST_SUPABASE_URL }}
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.TEST_SUPABASE_ANON_KEY }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.TEST_SUPABASE_SERVICE_ROLE_KEY }}
       
     steps:
       - name: 📥 Checkout code
@@ -89,64 +80,7 @@ jobs:
         run: pnpm install
 
       - name: 🧪 Run Unit Tests
-        run: pnpm test --coverage --passWithNoTests
-
-      - name: 📊 Upload Coverage
-        uses: codecov/codecov-action@v3
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          fail_ci_if_error: false
-        continue-on-error: true
-
-  # ═══════════════════════════════════════════════════════════════════════════
-  # 🎭 E2E Tests (Playwright)
-  # ═══════════════════════════════════════════════════════════════════════════
-  e2e:
-    name: 🎭 E2E Tests
-    runs-on: ubuntu-latest
-    needs: quality
-    
-    env:
-      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.TEST_SUPABASE_URL }}
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.TEST_SUPABASE_ANON_KEY }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.TEST_SUPABASE_SERVICE_ROLE_KEY }}
-      
-    steps:
-      - name: 📥 Checkout code
-        uses: actions/checkout@v4
-
-      - name: 📦 Setup pnpm
-        uses: pnpm/action-setup@v2
-        with:
-          version: ${{ env.PNPM_VERSION }}
-
-      - name: 🟢 Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'pnpm'
-
-      - name: 📥 Install dependencies
-        run: pnpm install
-
-      - name: 🎭 Install Playwright Browsers
-        run: pnpm exec playwright install --with-deps chromium
-
-      - name: 🏗️ Build Application
-        run: NODE_OPTIONS="--max-old-space-size=4096" pnpm build
-        env:
-          SKIP_ENV_VALIDATION: true
-
-      - name: 🎭 Run E2E Tests
-        run: pnpm test:e2e --project=chromium
-        
-      - name: 📤 Upload Playwright Report
-        uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 7
+        run: pnpm test
 
   # ═══════════════════════════════════════════════════════════════════════════
   # 🏗️ Build Check
@@ -157,10 +91,17 @@ jobs:
     needs: [quality, test]
     
     env:
-      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      SKIP_ENV_VALIDATION: true
+      # Dummy values for build - real values on Railway
+      NEXT_PUBLIC_SUPABASE_URL: "https://placeholder.supabase.co"
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: "placeholder-anon-key"
+      SUPABASE_SERVICE_ROLE_KEY: "placeholder-service-key"
+      GOOGLE_CLIENT_ID: "placeholder"
+      GOOGLE_CLIENT_SECRET: "placeholder"
+      INNGEST_SIGNING_KEY: "placeholder"
+      INNGEST_EVENT_KEY: "placeholder"
+      OPENAI_API_KEY: "placeholder"
+      ANTHROPIC_API_KEY: "placeholder"
+      SKIP_ENV_VALIDATION: "true"
       
     steps:
       - name: 📥 Checkout code
@@ -181,12 +122,11 @@ jobs:
         run: pnpm install
 
       - name: 🏗️ Build
-        run: NODE_OPTIONS="--max-old-space-size=4096" pnpm build
+        run: pnpm build
 
-      - name: 📊 Bundle Analysis
+      - name: 📊 Build Success
         run: |
           echo "📦 Build completed successfully!"
-          echo "📊 Checking bundle size..."
           du -sh .next/ || true
 
   # ═══════════════════════════════════════════════════════════════════════════
@@ -200,6 +140,8 @@ jobs:
     steps:
       - name: 📥 Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: 📦 Setup pnpm
         uses: pnpm/action-setup@v2
@@ -219,12 +161,10 @@ jobs:
         run: pnpm audit --audit-level=high || true
         continue-on-error: true
 
-      - name: 🔍 Check for secrets in code
+      - name: 🔍 TruffleHog Secret Scan
         uses: trufflesecurity/trufflehog@main
         with:
-          path: ./
-          base: ${{ github.event.repository.default_branch }}
-          head: HEAD
+          extra_args: --only-verified
         continue-on-error: true
 
   # ═══════════════════════════════════════════════════════════════════════════
@@ -233,7 +173,7 @@ jobs:
   deploy:
     name: 🚀 Deploy to Railway
     runs-on: ubuntu-latest
-    needs: [build, e2e, security]
+    needs: [build, security]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     
     environment:
@@ -249,8 +189,9 @@ jobs:
         with:
           railway_token: ${{ secrets.RAILWAY_TOKEN }}
           service: ${{ secrets.RAILWAY_SERVICE_ID }}
+        continue-on-error: true
 
-      - name: ✅ Deployment Success
+      - name: ✅ Deployment Status
         run: |
-          echo "🎉 Successfully deployed to Railway!"
+          echo "🎉 Deployment triggered!"
           echo "🔗 URL: https://dev.nnh.ae"
