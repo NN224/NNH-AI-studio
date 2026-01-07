@@ -1,12 +1,13 @@
 # ╔══════════════════════════════════════════════════════════════════════════╗
 # ║   Railway Configuration - NNH AI Studio                                 ║
+# ║   Using Dockerfile for reliable builds                                  ║
 # ╚══════════════════════════════════════════════════════════════════════════╝
 
 [build]
-builder = "nixpacks"
+builder = "dockerfile"
+dockerfilePath = "Dockerfile"
 
 [deploy]
-startCommand = "pnpm start"
 healthcheckPath = "/api/health"
 healthcheckTimeout = 300
 restartPolicyType = "on_failure"

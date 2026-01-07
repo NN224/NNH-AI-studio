@@ -1,4 +1,4 @@
-import createNextIntlPlugin from 'next-intl/plugin';
+import createNextIntlPlugin from "next-intl/plugin";
 import { withSentryConfig } from "@sentry/nextjs";
 
 // 1. إعداد إضافة تعدد اللغات (Internationalization)
@@ -9,61 +9,64 @@ const nextConfig = {
   // تفعيل الـ React Strict Mode لضمان أفضل ممارسات الكود
   reactStrictMode: true,
 
+  // Enable standalone output for Docker deployment
+  output: "standalone",
+
   // إعدادات الصور (مهمة جداً لمشروعك)
   images: {
     remotePatterns: [
       // 1. صور بروفايلات جوجل (User Avatars)
       {
-        protocol: 'https',
-        hostname: 'lh3.googleusercontent.com',
+        protocol: "https",
+        hostname: "lh3.googleusercontent.com",
       },
       // 2. صور الأماكن من خرائط جوجل (Place Photos)
       {
-        protocol: 'https',
-        hostname: 'maps.googleapis.com',
+        protocol: "https",
+        hostname: "maps.googleapis.com",
       },
       {
-        protocol: 'https',
-        hostname: 'maps.gstatic.com',
+        protocol: "https",
+        hostname: "maps.gstatic.com",
       },
       // 3. صور Google Business Profile (Logo & Cover)
       {
-        protocol: 'https',
-        hostname: 'streetviewpixels-pa.googleapis.com',
+        protocol: "https",
+        hostname: "streetviewpixels-pa.googleapis.com",
       },
       // 4. صور بروفايلات المراجعين من Google (Reviewer Photos)
       {
-        protocol: 'https',
-        hostname: 'lh3.googleusercontent.com',
+        protocol: "https",
+        hostname: "lh3.googleusercontent.com",
       },
       {
-        protocol: 'https',
-        hostname: 'lh5.googleusercontent.com',
+        protocol: "https",
+        hostname: "lh5.googleusercontent.com",
       },
       {
-        protocol: 'https',
-        hostname: 'lh4.googleusercontent.com',
+        protocol: "https",
+        hostname: "lh4.googleusercontent.com",
       },
       {
-        protocol: 'https',
-        hostname: 'lh6.googleusercontent.com',
+        protocol: "https",
+        hostname: "lh6.googleusercontent.com",
       },
       {
-        protocol: 'https',
-        hostname: '*.ggpht.com',
+        protocol: "https",
+        hostname: "*.ggpht.com",
       },
       {
-        protocol: 'https',
-        hostname: '*.googleusercontent.com',
+        protocol: "https",
+        hostname: "*.googleusercontent.com",
       },
       {
-        protocol: 'https',
-        hostname: 'business.google.com',
+        protocol: "https",
+        hostname: "business.google.com",
       },
       // 4. تخزين Supabase (لصور المستخدمين المرفوعة يدوياً)
       {
-        protocol: 'https',
-        hostname: '**.supabase.co', // يسمح بكل الدومينات الفرعية لـ Supabase
+        protocol: "https",
+        hostname: "**.supabase.co", // يسمح بكل الدومينات الفرعية لـ Supabase
       },
     ],
     // تقليل حجم الصور لتحسين الأداء (اختياري لكن مفيد)
@@ -74,7 +77,7 @@ const nextConfig = {
   // إعدادات تجريبية لتحسين الأداء (اختياري)
   experimental: {
     serverActions: {
-      bodySizeLimit: '2mb', // زيادة حد حجم البيانات المرسلة للسيرفر (مفيد لرفع الصور)
+      bodySizeLimit: "2mb", // زيادة حد حجم البيانات المرسلة للسيرفر (مفيد لرفع الصور)
     },
   },
 };

@@ -1,0 +1,53 @@
+# Dependencies
+node_modules
+.pnpm-store
+
+# Build outputs
+.next
+out
+dist
+build
+
+# Git
+.git
+.gitignore
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+
+# Testing
+coverage
+.nyc_output
+playwright-report
+test-results
+
+# Misc
+.env*.local
+.DS_Store
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Documentation
+*.md
+!README.md
+
+# CI/CD
+.github
+.husky
+
+# Config files not needed in container
+.eslintrc*
+.prettierrc*
+tsconfig.tsbuildinfo
+jest.config.*
+playwright.config.*
+vitest.config.*
+
+# Storybook
+.storybook
+storybook-static
