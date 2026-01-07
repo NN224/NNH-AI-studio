@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq, and, desc, sql, count, inArray } from "drizzle-orm";
+import { eq, and, desc, count, inArray, lte, or, ilike } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { googleAccounts, locations, reviews } from "@/lib/db/schema";
 import { createClient } from "@/lib/supabase/server";
@@ -37,7 +37,10 @@ export async function GET(request: NextRequest) {
       .limit(1);
 
     if (googleAccount.length === 0) {
-      return NextResponse.json({ error: "No Google account connected" }, { status: 403 });
+      return NextResponse.json(
+        { error: "No Google account connected" },
+        { status: 403 },
+      );
     }
 
     // Get user's locations
@@ -76,7 +79,10 @@ export async function GET(request: NextRequest) {
     if (locationId && locationId !== "all") {
       // Verify user owns this location
       if (!locationIds.includes(locationId)) {
-        return NextResponse.json({ error: "Location not found" }, { status: 404 });
+        return NextResponse.json(
+          { error: "Location not found" },
+          { status: 404 },
+        );
       }
       conditions.push(eq(reviews.locationId, locationId));
     } else {
@@ -89,20 +95,25 @@ export async function GET(request: NextRequest) {
     } else if (status === "replied") {
       conditions.push(eq(reviews.isReplied, true));
     } else if (status === "negative") {
-      conditions.push(sql`${reviews.starRating} <= 2`);
+      conditions.push(lte(reviews.starRating, 2));
     }
 
     // Add search condition
     if (search && search.trim()) {
+      const searchPattern = `%${search}%`;
       conditions.push(
-        sql`(${reviews.reviewerName} ILIKE ${`%${search}%`} OR ${reviews.comment} ILIKE ${`%${search}%`})`
+        or(
+          ilike(reviews.reviewerName, searchPattern),
+          ilike(reviews.comment, searchPattern),
+        )!,
       );
     }
 
     // Get total counts for stats (across all user's locations)
-    const baseLocationCondition = locationId && locationId !== "all"
-      ? eq(reviews.locationId, locationId)
-      : inArray(reviews.locationId, locationIds);
+    const baseLocationCondition =
+      locationId && locationId !== "all"
+        ? eq(reviews.locationId, locationId)
+        : inArray(reviews.locationId, locationIds);
 
     const [{ totalCount }] = await db
       .select({ totalCount: count() })
@@ -117,7 +128,7 @@ export async function GET(request: NextRequest) {
     const [{ negativeCount }] = await db
       .select({ negativeCount: count() })
       .from(reviews)
-      .where(and(baseLocationCondition, sql`${reviews.starRating} <= 2`));
+      .where(and(baseLocationCondition, lte(reviews.starRating, 2)));
 
     // Get filtered count
     const [{ filteredCount }] = await db
@@ -161,7 +172,8 @@ export async function GET(request: NextRequest) {
       const totalRating = userLocations.reduce((sum, loc) => {
         return sum + (loc.averageRating ? parseFloat(loc.averageRating) : 0);
       }, 0);
-      averageRating = userLocations.length > 0 ? totalRating / userLocations.length : 0;
+      averageRating =
+        userLocations.length > 0 ? totalRating / userLocations.length : 0;
     }
 
     // Transform reviews to match frontend interface
@@ -177,7 +189,8 @@ export async function GET(request: NextRequest) {
       reply: review.reply
         ? {
             comment: review.reply,
-            updateTime: review.createdAt?.toISOString() || new Date().toISOString(),
+            updateTime:
+              review.createdAt?.toISOString() || new Date().toISOString(),
           }
         : null,
       isReplied: review.isReplied ?? false,
@@ -204,6 +217,9 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("Error fetching reviews:", error);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 },
+    );
   }
 }

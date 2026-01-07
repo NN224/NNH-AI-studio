@@ -66,10 +66,12 @@ interface LocalPost {
     redeemOnlineUrl?: string;
     termsConditions?: string;
   } | null;
-  mediaItems?: {
-    googleUrl: string;
-    mediaFormat: string;
-  }[] | null;
+  mediaItems?:
+    | {
+        googleUrl: string;
+        mediaFormat: string;
+      }[]
+    | null;
   state: PostState;
   searchUrl?: string | null;
   createTime: string;
@@ -80,7 +82,7 @@ interface LocalPost {
   clickCount?: number;
 }
 
-interface PostsResponse {
+interface _PostsResponse {
   posts: LocalPost[];
   totalCount: number;
   filteredCount: number;
@@ -112,7 +114,12 @@ interface PostsClientProps {
 
 const POST_TYPE_CONFIG: Record<
   PostType,
-  { label: string; color: string; bgColor: string; icon: React.ComponentType<{ className?: string }> }
+  {
+    label: string;
+    color: string;
+    bgColor: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }
 > = {
   STANDARD: {
     label: "Update",
@@ -216,7 +223,8 @@ function StatsCards({
       icon: Eye,
       color: "text-blue-400",
       bgColor: "bg-blue-500/20",
-      format: (v: number) => (v >= 1000 ? `${(v / 1000).toFixed(1)}K` : v.toString()),
+      format: (v: number) =>
+        v >= 1000 ? `${(v / 1000).toFixed(1)}K` : v.toString(),
     },
   ];
 
@@ -235,7 +243,12 @@ function StatsCards({
               {isLoading ? (
                 <Skeleton className="h-7 w-12 bg-zinc-800" />
               ) : (
-                <p className={cn("text-2xl font-bold", stat.color === "text-zinc-400" ? "text-white" : stat.color)}>
+                <p
+                  className={cn(
+                    "text-2xl font-bold",
+                    stat.color === "text-zinc-400" ? "text-white" : stat.color,
+                  )}
+                >
                   {stat.format ? stat.format(stat.value) : stat.value}
                 </p>
               )}
@@ -252,8 +265,17 @@ function StatsCards({
 // Post Card Component
 // ============================================================================
 
-function PostCard({ post, onDelete, priority = false }: { post: LocalPost; onDelete?: (id: string) => void; priority?: boolean }) {
-  const typeConfig = POST_TYPE_CONFIG[post.topicType] || POST_TYPE_CONFIG.STANDARD;
+function PostCard({
+  post,
+  onDelete,
+  priority = false,
+}: {
+  post: LocalPost;
+  onDelete?: (id: string) => void;
+  priority?: boolean;
+}) {
+  const typeConfig =
+    POST_TYPE_CONFIG[post.topicType] || POST_TYPE_CONFIG.STANDARD;
   const stateConfig = POST_STATE_CONFIG[post.state] || POST_STATE_CONFIG.LIVE;
   const TypeIcon = typeConfig.icon;
 
@@ -264,7 +286,7 @@ function PostCard({ post, onDelete, priority = false }: { post: LocalPost; onDel
     <div
       className={cn(
         "bg-zinc-900/50 border border-white/10 rounded-xl overflow-hidden group hover:border-primary/30 transition-colors",
-        isExpired && "opacity-60"
+        isExpired && "opacity-60",
       )}
     >
       {/* Media */}
@@ -279,7 +301,7 @@ function PostCard({ post, onDelete, priority = false }: { post: LocalPost; onDel
             className={cn(
               "object-cover transition-transform duration-300",
               !isExpired && "group-hover:scale-105",
-              isExpired && "grayscale"
+              isExpired && "grayscale",
             )}
           />
         ) : (
@@ -289,18 +311,35 @@ function PostCard({ post, onDelete, priority = false }: { post: LocalPost; onDel
         )}
 
         {/* Type Badge */}
-        <div className={cn("absolute top-2 left-2 px-2 py-1 rounded-md", typeConfig.bgColor)}>
-          <span className={cn("text-[10px] font-semibold uppercase tracking-wider", typeConfig.color)}>
+        <div
+          className={cn(
+            "absolute top-2 left-2 px-2 py-1 rounded-md",
+            typeConfig.bgColor,
+          )}
+        >
+          <span
+            className={cn(
+              "text-[10px] font-semibold uppercase tracking-wider",
+              typeConfig.color,
+            )}
+          >
             {typeConfig.label}
           </span>
         </div>
 
         {/* State Badge */}
-        <div className={cn("absolute top-2 right-2 px-2 py-1 rounded-md flex items-center gap-1", stateConfig.bgColor)}>
+        <div
+          className={cn(
+            "absolute top-2 right-2 px-2 py-1 rounded-md flex items-center gap-1",
+            stateConfig.bgColor,
+          )}
+        >
           {post.state === "LIVE" && (
             <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" />
           )}
-          {post.state === "SCHEDULED" && <Clock className="w-3 h-3 text-amber-400" />}
+          {post.state === "SCHEDULED" && (
+            <Clock className="w-3 h-3 text-amber-400" />
+          )}
           <span className={cn("text-[10px] font-semibold", stateConfig.color)}>
             {stateConfig.label}
           </span>
@@ -311,7 +350,9 @@ function PostCard({ post, onDelete, priority = false }: { post: LocalPost; onDel
       <div className="p-4">
         {/* Event Title */}
         {post.event?.title && (
-          <p className="text-sm font-medium text-white mb-1">{post.event.title}</p>
+          <p className="text-sm font-medium text-white mb-1">
+            {post.event.title}
+          </p>
         )}
 
         {/* Offer Badge */}
@@ -324,7 +365,9 @@ function PostCard({ post, onDelete, priority = false }: { post: LocalPost; onDel
         )}
 
         {/* Summary */}
-        <p className="text-sm text-zinc-300 line-clamp-2 mb-3">{post.summary}</p>
+        <p className="text-sm text-zinc-300 line-clamp-2 mb-3">
+          {post.summary}
+        </p>
 
         {/* Footer */}
         <div className="flex items-center justify-between text-xs text-zinc-500">
@@ -332,8 +375,8 @@ function PostCard({ post, onDelete, priority = false }: { post: LocalPost; onDel
             {post.state === "SCHEDULED" && post.scheduledAt
               ? `Publishes ${formatDistanceToNow(new Date(post.scheduledAt), { addSuffix: true })}`
               : post.state === "EXPIRED"
-              ? `Expired ${format(new Date(post.updateTime), "MMM d")}`
-              : `Posted ${formatDistanceToNow(new Date(post.createTime), { addSuffix: true })}`}
+                ? `Expired ${format(new Date(post.updateTime), "MMM d")}`
+                : `Posted ${formatDistanceToNow(new Date(post.createTime), { addSuffix: true })}`}
           </span>
 
           <div className="flex items-center gap-3">
@@ -357,10 +400,17 @@ function PostCard({ post, onDelete, priority = false }: { post: LocalPost; onDel
                   <MoreHorizontal className="w-4 h-4" />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="bg-zinc-900 border-white/10">
+              <DropdownMenuContent
+                align="end"
+                className="bg-zinc-900 border-white/10"
+              >
                 {post.searchUrl && (
                   <DropdownMenuItem asChild>
-                    <a href={post.searchUrl} target="_blank" rel="noopener noreferrer">
+                    <a
+                      href={post.searchUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
                       <ExternalLink className="w-4 h-4 mr-2" />
                       View on Google
                     </a>
@@ -400,8 +450,8 @@ function EmptyState() {
       </div>
       <h3 className="text-lg font-semibold text-white mb-2">No Posts Yet</h3>
       <p className="text-sm text-zinc-400 max-w-md mb-6">
-        Create your first Google post to share updates, offers, and events with your customers.
-        Posts appear directly on your Google Business Profile.
+        Create your first Google post to share updates, offers, and events with
+        your customers. Posts appear directly on your Google Business Profile.
       </p>
     </div>
   );
@@ -427,61 +477,74 @@ export function PostsClient({ location }: PostsClientProps) {
   // Stats from API
   const [stats, setStats] = useState({ live: 0, scheduled: 0, totalViews: 0 });
 
-  const fetchPosts = useCallback(async (pageNum = 1, reset = false, currentFilter: FilterType = filter) => {
-    try {
-      if (pageNum === 1) {
-        setIsLoading(true);
-      } else {
-        setIsLoadingMore(true);
-      }
-
-      // Build action params
-      const params: {
-        locationId: string;
-        page: number;
-        limit: number;
-        type?: "STANDARD" | "EVENT" | "OFFER" | "ALERT";
-        state?: "LIVE" | "SCHEDULED" | "EXPIRED" | "REJECTED" | "PROCESSING";
-      } = {
-        locationId: location.id,
-        page: pageNum,
-        limit: 20,
-      };
-
-      if (currentFilter !== "all") {
-        if (currentFilter === "STANDARD" || currentFilter === "EVENT" || currentFilter === "OFFER" || currentFilter === "ALERT") {
-          params.type = currentFilter;
-        } else if (currentFilter === "LIVE" || currentFilter === "SCHEDULED" || currentFilter === "EXPIRED" || currentFilter === "REJECTED") {
-          params.state = currentFilter;
+  const fetchPosts = useCallback(
+    async (pageNum = 1, reset = false, currentFilter: FilterType = filter) => {
+      try {
+        if (pageNum === 1) {
+          setIsLoading(true);
+        } else {
+          setIsLoadingMore(true);
         }
+
+        // Build action params
+        const params: {
+          locationId: string;
+          page: number;
+          limit: number;
+          type?: "STANDARD" | "EVENT" | "OFFER" | "ALERT";
+          state?: "LIVE" | "SCHEDULED" | "EXPIRED" | "REJECTED" | "PROCESSING";
+        } = {
+          locationId: location.id,
+          page: pageNum,
+          limit: 20,
+        };
+
+        if (currentFilter !== "all") {
+          if (
+            currentFilter === "STANDARD" ||
+            currentFilter === "EVENT" ||
+            currentFilter === "OFFER" ||
+            currentFilter === "ALERT"
+          ) {
+            params.type = currentFilter;
+          } else if (
+            currentFilter === "LIVE" ||
+            currentFilter === "SCHEDULED" ||
+            currentFilter === "EXPIRED" ||
+            currentFilter === "REJECTED"
+          ) {
+            params.state = currentFilter;
+          }
+        }
+
+        const result = await getPostsAction(params);
+
+        if (!result.success || !result.data) {
+          throw new Error(result.error || "Failed to fetch posts");
+        }
+
+        const data = result.data;
+
+        if (reset || pageNum === 1) {
+          setPosts(data.posts);
+        } else {
+          setPosts((prev) => [...prev, ...data.posts]);
+        }
+
+        setHasMore(data.hasMore);
+        setPage(pageNum);
+        setTotalCount(data.totalCount);
+        setFilteredCount(data.filteredCount);
+        setStats(data.stats);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Unknown error");
+      } finally {
+        setIsLoading(false);
+        setIsLoadingMore(false);
       }
-
-      const result = await getPostsAction(params);
-
-      if (!result.success || !result.data) {
-        throw new Error(result.error || "Failed to fetch posts");
-      }
-
-      const data = result.data;
-
-      if (reset || pageNum === 1) {
-        setPosts(data.posts);
-      } else {
-        setPosts((prev) => [...prev, ...data.posts]);
-      }
-
-      setHasMore(data.hasMore);
-      setPage(pageNum);
-      setTotalCount(data.totalCount);
-      setFilteredCount(data.filteredCount);
-      setStats(data.stats);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unknown error");
-    } finally {
-      setIsLoading(false);
-      setIsLoadingMore(false);
-    }
-  }, [location.id, filter]);
+    },
+    [location.id, filter],
+  );
 
   // Initial load
   useEffect(() => {
@@ -562,121 +625,131 @@ export function PostsClient({ location }: PostsClientProps) {
       }}
     >
       <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-primary/10 text-primary">
-            <Newspaper className="h-5 w-5" />
+        {/* Header */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-primary/10 text-primary">
+              <Newspaper className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-lg font-semibold text-white">Google Posts</h2>
+              <p className="text-sm text-zinc-500">
+                Share updates, offers & events with customers
+              </p>
+            </div>
           </div>
-          <div>
-            <h2 className="text-lg font-semibold text-white">Google Posts</h2>
-            <p className="text-sm text-zinc-500">
-              Share updates, offers & events with customers
-            </p>
-          </div>
+
+          <CreatePostModal
+            locationId={location.id}
+            locationName={location.locationName}
+            onSuccess={refreshPosts}
+          />
         </div>
 
-        <CreatePostModal
-          locationId={location.id}
-          locationName={location.locationName}
-          onSuccess={refreshPosts}
+        {/* Stats */}
+        <StatsCards
+          totalPosts={totalCount}
+          livePosts={stats.live}
+          scheduledPosts={stats.scheduled}
+          totalViews={stats.totalViews}
+          isLoading={isLoading}
         />
-      </div>
 
-      {/* Stats */}
-      <StatsCards
-        totalPosts={totalCount}
-        livePosts={stats.live}
-        scheduledPosts={stats.scheduled}
-        totalViews={stats.totalViews}
-        isLoading={isLoading}
-      />
-
-      {/* Filters */}
-      <div className="flex flex-wrap items-center gap-2">
-        <Filter className="h-4 w-4 text-zinc-500" />
-        {[
-          { value: "all", label: "All", count: totalCount },
-          { value: "STANDARD", label: "Updates" },
-          { value: "EVENT", label: "Events" },
-          { value: "OFFER", label: "Offers" },
-          { value: "ALERT", label: "Alerts" },
-          { value: "LIVE", label: "Live", count: stats.live },
-          { value: "SCHEDULED", label: "Scheduled", count: stats.scheduled },
-          { value: "EXPIRED", label: "Expired" },
-          { value: "REJECTED", label: "Rejected" },
-        ].map((item) => (
-          <Button
-            key={item.value}
-            variant={filter === item.value ? "default" : "outline"}
-            size="sm"
-            onClick={() => handleFilterChange(item.value as FilterType)}
-            disabled={isLoading}
-            className={cn(
-              filter === item.value
-                ? "bg-primary text-black"
-                : "border-white/10 text-zinc-400 hover:text-white"
-            )}
-          >
-            {item.label}
-            {item.count !== undefined && (
-              <span className="ml-1.5 text-xs opacity-70">({item.count})</span>
-            )}
-          </Button>
-        ))}
-      </div>
-
-      {/* Posts Grid or Empty State */}
-      {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[1, 2, 3, 4, 5, 6].map((i) => (
-            <div key={i} className="bg-zinc-900/50 border border-white/10 rounded-xl overflow-hidden">
-              <Skeleton className="aspect-video w-full bg-zinc-800" />
-              <div className="p-4 space-y-3">
-                <Skeleton className="h-4 w-full bg-zinc-800" />
-                <Skeleton className="h-4 w-2/3 bg-zinc-800" />
-                <Skeleton className="h-3 w-1/2 bg-zinc-800" />
-              </div>
-            </div>
+        {/* Filters */}
+        <div className="flex flex-wrap items-center gap-2">
+          <Filter className="h-4 w-4 text-zinc-500" />
+          {[
+            { value: "all", label: "All", count: totalCount },
+            { value: "STANDARD", label: "Updates" },
+            { value: "EVENT", label: "Events" },
+            { value: "OFFER", label: "Offers" },
+            { value: "ALERT", label: "Alerts" },
+            { value: "LIVE", label: "Live", count: stats.live },
+            { value: "SCHEDULED", label: "Scheduled", count: stats.scheduled },
+            { value: "EXPIRED", label: "Expired" },
+            { value: "REJECTED", label: "Rejected" },
+          ].map((item) => (
+            <Button
+              key={item.value}
+              variant={filter === item.value ? "default" : "outline"}
+              size="sm"
+              onClick={() => handleFilterChange(item.value as FilterType)}
+              disabled={isLoading}
+              className={cn(
+                filter === item.value
+                  ? "bg-primary text-black"
+                  : "border-white/10 text-zinc-400 hover:text-white",
+              )}
+            >
+              {item.label}
+              {item.count !== undefined && (
+                <span className="ml-1.5 text-xs opacity-70">
+                  ({item.count})
+                </span>
+              )}
+            </Button>
           ))}
         </div>
-      ) : posts.length > 0 ? (
-        <>
+
+        {/* Posts Grid or Empty State */}
+        {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {posts.map((post, index) => (
-              <PostCard key={post.id} post={post} onDelete={handleDelete} priority={index < 4} />
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div
+                key={i}
+                className="bg-zinc-900/50 border border-white/10 rounded-xl overflow-hidden"
+              >
+                <Skeleton className="aspect-video w-full bg-zinc-800" />
+                <div className="p-4 space-y-3">
+                  <Skeleton className="h-4 w-full bg-zinc-800" />
+                  <Skeleton className="h-4 w-2/3 bg-zinc-800" />
+                  <Skeleton className="h-3 w-1/2 bg-zinc-800" />
+                </div>
+              </div>
             ))}
           </div>
-
-          {/* Load More Button - Now works with all filters! */}
-          {hasMore && (
-            <div className="flex justify-center pt-6">
-              <Button
-                variant="outline"
-                onClick={loadMore}
-                disabled={isLoadingMore}
-                className="min-w-[180px] border-white/10 hover:bg-white/5"
-              >
-                {isLoadingMore ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Loading...
-                  </>
-                ) : (
-                  <>
-                    Load More Posts
-                    <span className="ml-2 text-xs text-zinc-500">
-                      ({posts.length} of {filteredCount})
-                    </span>
-                  </>
-                )}
-              </Button>
+        ) : posts.length > 0 ? (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {posts.map((post, index) => (
+                <PostCard
+                  key={post.id}
+                  post={post}
+                  onDelete={handleDelete}
+                  priority={index < 4}
+                />
+              ))}
             </div>
-          )}
-        </>
-      ) : (
-        <EmptyState />
-      )}
+
+            {/* Load More Button - Now works with all filters! */}
+            {hasMore && (
+              <div className="flex justify-center pt-6">
+                <Button
+                  variant="outline"
+                  onClick={loadMore}
+                  disabled={isLoadingMore}
+                  className="min-w-[180px] border-white/10 hover:bg-white/5"
+                >
+                  {isLoadingMore ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Loading...
+                    </>
+                  ) : (
+                    <>
+                      Load More Posts
+                      <span className="ml-2 text-xs text-zinc-500">
+                        ({posts.length} of {filteredCount})
+                      </span>
+                    </>
+                  )}
+                </Button>
+              </div>
+            )}
+          </>
+        ) : (
+          <EmptyState />
+        )}
       </div>
     </ContextProvider>
   );

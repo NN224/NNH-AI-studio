@@ -2,7 +2,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { eq, sql, and } from "drizzle-orm";
+import { eq, sql, and, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { googleAccounts, locations, reviews } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
@@ -311,10 +311,7 @@ export const getOrSyncLocationsAction = createSafeAction(
               .from(reviews)
               .where(
                 and(
-                  sql`${reviews.locationId} IN (${sql.join(
-                    locationIds.map((id) => sql`${id}`),
-                    sql`, `,
-                  )})`,
+                  inArray(reviews.locationId, locationIds),
                   eq(reviews.isReplied, false),
                 ),
               )

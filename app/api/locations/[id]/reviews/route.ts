@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq, and, desc, sql, count } from "drizzle-orm";
+import { eq, and, desc, count, or, ilike } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { googleAccounts, locations, reviews } from "@/lib/db/schema";
 import { createClient } from "@/lib/supabase/server";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const { id: locationId } = await params;
@@ -40,7 +40,10 @@ export async function GET(
       .limit(1);
 
     if (googleAccount.length === 0) {
-      return NextResponse.json({ error: "No Google account connected" }, { status: 403 });
+      return NextResponse.json(
+        { error: "No Google account connected" },
+        { status: 403 },
+      );
     }
 
     // Verify location ownership
@@ -54,13 +57,16 @@ export async function GET(
       .where(
         and(
           eq(locations.id, locationId),
-          eq(locations.accountId, googleAccount[0].id)
-        )
+          eq(locations.accountId, googleAccount[0].id),
+        ),
       )
       .limit(1);
 
     if (location.length === 0) {
-      return NextResponse.json({ error: "Location not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: "Location not found" },
+        { status: 404 },
+      );
     }
 
     // Build base query conditions
@@ -75,8 +81,12 @@ export async function GET(
 
     // Add search condition
     if (search && search.trim()) {
+      const searchPattern = `%${search}%`;
       conditions.push(
-        sql`(${reviews.reviewerName} ILIKE ${`%${search}%`} OR ${reviews.comment} ILIKE ${`%${search}%`})`
+        or(
+          ilike(reviews.reviewerName, searchPattern),
+          ilike(reviews.comment, searchPattern),
+        )!,
       );
     }
 
@@ -89,7 +99,9 @@ export async function GET(
     const [{ repliedCount }] = await db
       .select({ repliedCount: count() })
       .from(reviews)
-      .where(and(eq(reviews.locationId, locationId), eq(reviews.isReplied, true)));
+      .where(
+        and(eq(reviews.locationId, locationId), eq(reviews.isReplied, true)),
+      );
 
     // Get filtered count
     const [{ filteredCount }] = await db
@@ -135,7 +147,8 @@ export async function GET(
       reply: review.reply
         ? {
             comment: review.reply,
-            updateTime: review.createdAt?.toISOString() || new Date().toISOString(),
+            updateTime:
+              review.createdAt?.toISOString() || new Date().toISOString(),
           }
         : null,
     }));
@@ -154,6 +167,9 @@ export async function GET(
     });
   } catch (error) {
     console.error("Error fetching reviews:", error);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 },
+    );
   }
 }

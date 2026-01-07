@@ -1,13 +1,46 @@
 #!/bin/sh
-. "$(dirname "$0")/_/husky.sh"
 
 echo "🔍 Running pre-commit checks..."
 
+# ═══════════════════════════════════════════════════════════════════════════
+# 🔒 PROTECTED FILES - Cannot be modified without explicit approval
+# ═══════════════════════════════════════════════════════════════════════════
+PROTECTED_FILES="scripts/pre-deploy-audit.ts .github/workflows/ci.yml"
+
+# Check if any protected file is being modified
+for file in $PROTECTED_FILES; do
+  if git diff --cached --name-only | grep -q "^${file}$"; then
+    echo ""
+    echo "🚫 ═══════════════════════════════════════════════════════════════"
+    echo "🚫  BLOCKED: You are trying to modify a protected file!"
+    echo "🚫 ═══════════════════════════════════════════════════════════════"
+    echo ""
+    echo "   Protected file: ${file}"
+    echo ""
+    echo "   These files are critical for the CI/CD pipeline and"
+    echo "   should not be modified without team approval."
+    echo ""
+    echo "   If you REALLY need to modify this file:"
+    echo "   1. Get approval from the team lead"
+    echo "   2. Use: git commit --no-verify -m 'your message'"
+    echo ""
+    echo "🚫 ═══════════════════════════════════════════════════════════════"
+    echo ""
+    exit 1
+  fi
+done
+
+# ═══════════════════════════════════════════════════════════════════════════
+# 🔍 Regular checks
+# ═══════════════════════════════════════════════════════════════════════════
+
 # Run lint-staged (only checks staged files - FAST!)
-pnpm exec lint-staged
+echo "📝 Running lint-staged..."
+pnpm exec lint-staged || exit 1
 
 # Type check
 echo "🔷 Type checking..."
-pnpm tsc --noEmit
+pnpm tsc --noEmit || exit 1
 
+echo ""
 echo "✅ Pre-commit checks passed!"

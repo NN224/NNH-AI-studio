@@ -3,10 +3,7 @@
 
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
-import {
-  getOrCreatePreferences,
-  updatePreferences,
-} from "@/lib/notifications";
+import { getOrCreatePreferences, updatePreferences } from "@/lib/notifications";
 
 // ============================================================================
 // Zod Schemas
@@ -70,7 +67,7 @@ export const getNotificationPreferencesAction = createSafeAction(
         locationId: prefs.locationId,
       },
     };
-  }
+  },
 );
 
 /**
@@ -81,21 +78,33 @@ export const updateNotificationPreferencesAction = createSafeAction(
   async (input, ctx) => {
     const { user } = ctx;
     const { locationId, ...updates } = input;
+    const _updates = updates; // Used destructured rest for clarity
 
     // Build updates object with only defined values
     const updateData: Record<string, boolean | string | undefined> = {};
 
-    if (input.inAppEnabled !== undefined) updateData.inAppEnabled = input.inAppEnabled;
-    if (input.emailEnabled !== undefined) updateData.emailEnabled = input.emailEnabled;
-    if (input.urgentEnabled !== undefined) updateData.urgentEnabled = input.urgentEnabled;
-    if (input.importantEnabled !== undefined) updateData.importantEnabled = input.importantEnabled;
-    if (input.opportunityEnabled !== undefined) updateData.opportunityEnabled = input.opportunityEnabled;
-    if (input.infoEnabled !== undefined) updateData.infoEnabled = input.infoEnabled;
-    if (input.quietHoursEnabled !== undefined) updateData.quietHoursEnabled = input.quietHoursEnabled;
-    if (input.quietHoursStart !== undefined) updateData.quietHoursStart = input.quietHoursStart;
-    if (input.quietHoursEnd !== undefined) updateData.quietHoursEnd = input.quietHoursEnd;
-    if (input.dailyDigestEnabled !== undefined) updateData.dailyDigestEnabled = input.dailyDigestEnabled;
-    if (input.dailyDigestTime !== undefined) updateData.dailyDigestTime = input.dailyDigestTime;
+    if (input.inAppEnabled !== undefined)
+      updateData.inAppEnabled = input.inAppEnabled;
+    if (input.emailEnabled !== undefined)
+      updateData.emailEnabled = input.emailEnabled;
+    if (input.urgentEnabled !== undefined)
+      updateData.urgentEnabled = input.urgentEnabled;
+    if (input.importantEnabled !== undefined)
+      updateData.importantEnabled = input.importantEnabled;
+    if (input.opportunityEnabled !== undefined)
+      updateData.opportunityEnabled = input.opportunityEnabled;
+    if (input.infoEnabled !== undefined)
+      updateData.infoEnabled = input.infoEnabled;
+    if (input.quietHoursEnabled !== undefined)
+      updateData.quietHoursEnabled = input.quietHoursEnabled;
+    if (input.quietHoursStart !== undefined)
+      updateData.quietHoursStart = input.quietHoursStart;
+    if (input.quietHoursEnd !== undefined)
+      updateData.quietHoursEnd = input.quietHoursEnd;
+    if (input.dailyDigestEnabled !== undefined)
+      updateData.dailyDigestEnabled = input.dailyDigestEnabled;
+    if (input.dailyDigestTime !== undefined)
+      updateData.dailyDigestTime = input.dailyDigestTime;
 
     const updated = await updatePreferences(user.id, updateData, locationId);
 
@@ -124,5 +133,5 @@ export const updateNotificationPreferencesAction = createSafeAction(
       },
       message: "Preferences updated successfully",
     };
-  }
+  },
 );

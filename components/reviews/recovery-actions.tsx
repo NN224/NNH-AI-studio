@@ -1,6 +1,6 @@
 "use client";
 
-import { Reply, Clock, Users, TrendingUp, ExternalLink, Lightbulb } from "lucide-react";
+import { Reply, Clock, Users, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -52,7 +52,10 @@ const actionConfig = {
   },
 };
 
-export function RecoveryActions({ actions, onActionClick }: RecoveryActionsProps) {
+export function RecoveryActions({
+  actions,
+  onActionClick,
+}: RecoveryActionsProps) {
   if (actions.length === 0) {
     return (
       <div className="mb-6 p-6 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl text-center">
@@ -60,7 +63,9 @@ export function RecoveryActions({ actions, onActionClick }: RecoveryActionsProps
           <TrendingUp className="w-6 h-6 text-emerald-400" />
         </div>
         <h3 className="text-white font-semibold mb-1">All Caught Up!</h3>
-        <p className="text-zinc-400 text-sm">No recovery actions needed. Your rating is looking great.</p>
+        <p className="text-zinc-400 text-sm">
+          No recovery actions needed. Your rating is looking great.
+        </p>
       </div>
     );
   }
@@ -69,7 +74,9 @@ export function RecoveryActions({ actions, onActionClick }: RecoveryActionsProps
     <div className="mb-5">
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-white font-semibold text-sm">Recovery Actions</h3>
-        <span className="text-zinc-500 text-xs">Complete these to improve your rating</span>
+        <span className="text-zinc-500 text-xs">
+          Complete these to improve your rating
+        </span>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -84,35 +91,48 @@ export function RecoveryActions({ actions, onActionClick }: RecoveryActionsProps
                 "bg-gradient-to-br rounded-xl p-4 relative overflow-hidden group cursor-pointer transition-all",
                 config.gradient,
                 config.border,
-                "border"
+                "border",
               )}
               onClick={() => onActionClick?.(action)}
             >
               {/* Badge */}
               <div className="absolute top-3 right-3">
-                <span className={cn(
-                  "px-2 py-0.5 text-[10px] font-bold rounded-full",
-                  config.badge,
-                  action.type === "urgent" && "animate-pulse"
-                )}>
+                <span
+                  className={cn(
+                    "px-2 py-0.5 text-[10px] font-bold rounded-full",
+                    config.badge,
+                    action.type === "urgent" && "animate-pulse",
+                  )}
+                >
                   {config.badgeText}
                 </span>
               </div>
 
               {/* Icon */}
-              <div className={cn("w-10 h-10 rounded-lg flex items-center justify-center mb-3", config.iconBg)}>
+              <div
+                className={cn(
+                  "w-10 h-10 rounded-lg flex items-center justify-center mb-3",
+                  config.iconBg,
+                )}
+              >
                 <Icon className={cn("w-5 h-5", config.iconColor)} />
               </div>
 
               {/* Content */}
-              <h4 className="text-white font-medium text-sm mb-1 pr-16">{action.title}</h4>
-              <p className="text-zinc-400 text-[11px] mb-3">{action.description}</p>
+              <h4 className="text-white font-medium text-sm mb-1 pr-16">
+                {action.title}
+              </h4>
+              <p className="text-zinc-400 text-[11px] mb-3">
+                {action.description}
+              </p>
 
               {/* Footer */}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1">
                   <TrendingUp className="w-4 h-4 text-emerald-400" />
-                  <span className="text-emerald-400 text-sm font-semibold">+{action.impact.toFixed(1)} ⭐</span>
+                  <span className="text-emerald-400 text-sm font-semibold">
+                    +{action.impact.toFixed(1)} ⭐
+                  </span>
                 </div>
                 <Button
                   size="sm"
@@ -122,7 +142,11 @@ export function RecoveryActions({ actions, onActionClick }: RecoveryActionsProps
                     onActionClick?.(action);
                   }}
                 >
-                  {action.type === "urgent" ? "Reply Now" : action.type === "high-impact" ? "View Plan" : "Get Link"}
+                  {action.type === "urgent"
+                    ? "Reply Now"
+                    : action.type === "high-impact"
+                      ? "View Plan"
+                      : "Get Link"}
                 </Button>
               </div>
             </div>

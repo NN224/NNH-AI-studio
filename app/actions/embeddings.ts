@@ -1,13 +1,13 @@
 // app/actions/embeddings.ts
 "use server";
 
-import { eq, and, gt, sql } from "drizzle-orm";
+import { eq, and, gt, sql, isNull, isNotNull, lt } from "drizzle-orm";
 import { z } from "zod";
 import {
   reviews,
   knowledgeBase,
   businessDna,
-  semanticSearchCache
+  semanticSearchCache,
 } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
 import {
@@ -16,7 +16,7 @@ import {
   prepareTextForEmbedding,
   generateQueryHash,
   type ReviewSearchResult,
-  type KnowledgeBaseSearchResult
+  type KnowledgeBaseSearchResult,
 } from "@/lib/ai/embeddings";
 
 /**
@@ -45,9 +45,9 @@ export const generateReviewEmbeddingsAction = createSafeAction(
       .where(
         and(
           eq(reviews.locationId, input.locationId),
-          sql`${reviews.embedding} IS NULL`,
-          sql`${reviews.comment} IS NOT NULL`
-        )
+          isNull(reviews.embedding),
+          isNotNull(reviews.comment),
+        ),
       )
       .limit(input.batchSize);
 
@@ -59,8 +59,8 @@ export const generateReviewEmbeddingsAction = createSafeAction(
     }
 
     // Prepare texts for embedding
-    const texts = reviewsWithoutEmbeddings.map(review =>
-      prepareTextForEmbedding(review.comment || "")
+    const texts = reviewsWithoutEmbeddings.map((review) =>
+      prepareTextForEmbedding(review.comment || ""),
     );
 
     // Generate embeddings in batch (with retry mechanism)
@@ -89,13 +89,14 @@ export const generateReviewEmbeddingsAction = createSafeAction(
 
     const failedCount = reviewsWithoutEmbeddings.length - successCount;
     return {
-      message: failedCount > 0
-        ? `Generated embeddings for ${successCount} reviews (${failedCount} failed)`
-        : `Generated embeddings for ${successCount} reviews`,
+      message:
+        failedCount > 0
+          ? `Generated embeddings for ${successCount} reviews (${failedCount} failed)`
+          : `Generated embeddings for ${successCount} reviews`,
       processed: successCount,
       failed: failedCount,
     };
-  }
+  },
 );
 
 /**
@@ -125,9 +126,9 @@ export const generateKnowledgeBaseEmbeddingsAction = createSafeAction(
       .where(
         and(
           eq(businessDna.locationId, input.locationId),
-          sql`${knowledgeBase.embedding} IS NULL`,
-          sql`${knowledgeBase.question} IS NOT NULL`
-        )
+          isNull(knowledgeBase.embedding),
+          isNotNull(knowledgeBase.question),
+        ),
       )
       .limit(input.batchSize);
 
@@ -139,8 +140,8 @@ export const generateKnowledgeBaseEmbeddingsAction = createSafeAction(
     }
 
     // Prepare texts for embedding (combine question and answer)
-    const texts = kbWithoutEmbeddings.map(kb =>
-      prepareTextForEmbedding(`${kb.question} ${kb.answer}`)
+    const texts = kbWithoutEmbeddings.map((kb) =>
+      prepareTextForEmbedding(`${kb.question} ${kb.answer}`),
     );
 
     // Generate embeddings in batch (with retry mechanism)
@@ -169,13 +170,14 @@ export const generateKnowledgeBaseEmbeddingsAction = createSafeAction(
 
     const failedCount = kbWithoutEmbeddings.length - successCount;
     return {
-      message: failedCount > 0
-        ? `Generated embeddings for ${successCount} knowledge base entries (${failedCount} failed)`
-        : `Generated embeddings for ${successCount} knowledge base entries`,
+      message:
+        failedCount > 0
+          ? `Generated embeddings for ${successCount} knowledge base entries (${failedCount} failed)`
+          : `Generated embeddings for ${successCount} knowledge base entries`,
       processed: successCount,
       failed: failedCount,
     };
-  }
+  },
 );
 
 /**
@@ -207,8 +209,8 @@ export const semanticSearchReviewsAction = createSafeAction(
           and(
             eq(semanticSearchCache.locationId, locationId),
             eq(semanticSearchCache.queryHash, queryHash),
-            gt(semanticSearchCache.expiresAt, new Date())
-          )
+            gt(semanticSearchCache.expiresAt, new Date()),
+          ),
         )
         .limit(1);
 
@@ -221,10 +223,12 @@ export const semanticSearchReviewsAction = createSafeAction(
     }
 
     // Generate embedding for query
-    const queryEmbedding = await generateEmbedding(prepareTextForEmbedding(query));
+    const queryEmbedding = await generateEmbedding(
+      prepareTextForEmbedding(query),
+    );
 
     // Format embedding as PostgreSQL vector literal using sql.raw to prevent parameterization
-    const embeddingVector = sql.raw(`'[${queryEmbedding.join(',')}]'::vector`);
+    const embeddingVector = sql.raw(`'[${queryEmbedding.join(",")}]'::vector`);
 
     // Perform semantic search using PostgreSQL vector similarity
     const searchResults = await db
@@ -240,14 +244,14 @@ export const semanticSearchReviewsAction = createSafeAction(
       .where(
         and(
           eq(reviews.locationId, locationId),
-          sql`${reviews.embedding} IS NOT NULL`,
-          sql`1 - (${reviews.embedding} <=> ${embeddingVector}) >= ${threshold}`
-        )
+          isNotNull(reviews.embedding),
+          sql`1 - (${reviews.embedding} <=> ${embeddingVector}) >= ${threshold}`,
+        ),
       )
       .orderBy(sql`1 - (${reviews.embedding} <=> ${embeddingVector}) DESC`)
       .limit(limit);
 
-    const results: ReviewSearchResult[] = searchResults.map(row => ({
+    const results: ReviewSearchResult[] = searchResults.map((row) => ({
       id: row.id,
       text: row.text || "",
       similarityScore: Number(row.similarityScore),
@@ -291,7 +295,7 @@ export const semanticSearchReviewsAction = createSafeAction(
       results,
       fromCache: false,
     };
-  }
+  },
 );
 
 /**
@@ -323,8 +327,8 @@ export const semanticSearchKnowledgeBaseAction = createSafeAction(
           and(
             eq(semanticSearchCache.locationId, locationId),
             eq(semanticSearchCache.queryHash, queryHash),
-            gt(semanticSearchCache.expiresAt, new Date())
-          )
+            gt(semanticSearchCache.expiresAt, new Date()),
+          ),
         )
         .limit(1);
 
@@ -337,10 +341,12 @@ export const semanticSearchKnowledgeBaseAction = createSafeAction(
     }
 
     // Generate embedding for query
-    const queryEmbedding = await generateEmbedding(prepareTextForEmbedding(query));
+    const queryEmbedding = await generateEmbedding(
+      prepareTextForEmbedding(query),
+    );
 
     // Format embedding as PostgreSQL vector literal using sql.raw to prevent parameterization
-    const embeddingVector = sql.raw(`'[${queryEmbedding.join(',')}]'::vector`);
+    const embeddingVector = sql.raw(`'[${queryEmbedding.join(",")}]'::vector`);
 
     // Perform semantic search using PostgreSQL vector similarity
     const searchResults = await db
@@ -357,14 +363,16 @@ export const semanticSearchKnowledgeBaseAction = createSafeAction(
       .where(
         and(
           eq(businessDna.locationId, locationId),
-          sql`${knowledgeBase.embedding} IS NOT NULL`,
-          sql`1 - (${knowledgeBase.embedding} <=> ${embeddingVector}) >= ${threshold}`
-        )
+          isNotNull(knowledgeBase.embedding),
+          sql`1 - (${knowledgeBase.embedding} <=> ${embeddingVector}) >= ${threshold}`,
+        ),
       )
-      .orderBy(sql`1 - (${knowledgeBase.embedding} <=> ${embeddingVector}) DESC`)
+      .orderBy(
+        sql`1 - (${knowledgeBase.embedding} <=> ${embeddingVector}) DESC`,
+      )
       .limit(limit);
 
-    const results: KnowledgeBaseSearchResult[] = searchResults.map(row => ({
+    const results: KnowledgeBaseSearchResult[] = searchResults.map((row) => ({
       id: row.id,
       text: `${row.question} ${row.answer}`,
       similarityScore: Number(row.similarityScore),
@@ -409,7 +417,7 @@ export const semanticSearchKnowledgeBaseAction = createSafeAction(
       results,
       fromCache: false,
     };
-  }
+  },
 );
 
 /**
@@ -424,13 +432,13 @@ export const cleanupSearchCacheAction = createSafeAction(
 
     const _deletedResult = await db
       .delete(semanticSearchCache)
-      .where(sql`${semanticSearchCache.expiresAt} < NOW()`);
+      .where(lt(semanticSearchCache.expiresAt, new Date()));
 
     return {
       message: `Cleaned up cache entries`,
       deletedCount: 0, // TODO: Fix rowCount issue
     };
-  }
+  },
 );
 
 /**
@@ -449,9 +457,18 @@ export const getEmbeddingStatsAction = createSafeAction(
     // Get review embedding stats (only count reviews WITH comments - rating-only reviews can't have embeddings)
     const reviewStats = await db
       .select({
-        total: sql<number>`count(*) filter (where ${reviews.comment} is not null)`.mapWith(Number),
-        withEmbeddings: sql<number>`count(${reviews.embedding}) filter (where ${reviews.comment} is not null)`.mapWith(Number),
-        withoutEmbeddings: sql<number>`count(*) filter (where ${reviews.comment} is not null and ${reviews.embedding} is null)`.mapWith(Number),
+        total:
+          sql<number>`count(*) filter (where ${reviews.comment} is not null)`.mapWith(
+            Number,
+          ),
+        withEmbeddings:
+          sql<number>`count(${reviews.embedding}) filter (where ${reviews.comment} is not null)`.mapWith(
+            Number,
+          ),
+        withoutEmbeddings:
+          sql<number>`count(*) filter (where ${reviews.comment} is not null and ${reviews.embedding} is null)`.mapWith(
+            Number,
+          ),
       })
       .from(reviews)
       .where(eq(reviews.locationId, locationId));
@@ -460,8 +477,13 @@ export const getEmbeddingStatsAction = createSafeAction(
     const kbStats = await db
       .select({
         total: sql<number>`count(*)`.mapWith(Number),
-        withEmbeddings: sql<number>`count(${knowledgeBase.embedding})`.mapWith(Number),
-        withoutEmbeddings: sql<number>`count(*) - count(${knowledgeBase.embedding})`.mapWith(Number),
+        withEmbeddings: sql<number>`count(${knowledgeBase.embedding})`.mapWith(
+          Number,
+        ),
+        withoutEmbeddings:
+          sql<number>`count(*) - count(${knowledgeBase.embedding})`.mapWith(
+            Number,
+          ),
       })
       .from(knowledgeBase)
       .innerJoin(businessDna, eq(knowledgeBase.dnaId, businessDna.id))
@@ -471,17 +493,31 @@ export const getEmbeddingStatsAction = createSafeAction(
     const cacheStats = await db
       .select({
         total: sql<number>`count(*)`.mapWith(Number),
-        expired: sql<number>`count(*) filter (where ${semanticSearchCache.expiresAt} < NOW())`.mapWith(Number),
-        active: sql<number>`count(*) filter (where ${semanticSearchCache.expiresAt} >= NOW())`.mapWith(Number),
+        expired:
+          sql<number>`count(*) filter (where ${semanticSearchCache.expiresAt} < NOW())`.mapWith(
+            Number,
+          ),
+        active:
+          sql<number>`count(*) filter (where ${semanticSearchCache.expiresAt} >= NOW())`.mapWith(
+            Number,
+          ),
       })
       .from(semanticSearchCache)
       .where(eq(semanticSearchCache.locationId, locationId));
 
     // Return data directly - createSafeAction wraps it in { success, data }
     return {
-      reviews: reviewStats[0] || { total: 0, withEmbeddings: 0, withoutEmbeddings: 0 },
-      knowledgeBase: kbStats[0] || { total: 0, withEmbeddings: 0, withoutEmbeddings: 0 },
+      reviews: reviewStats[0] || {
+        total: 0,
+        withEmbeddings: 0,
+        withoutEmbeddings: 0,
+      },
+      knowledgeBase: kbStats[0] || {
+        total: 0,
+        withEmbeddings: 0,
+        withoutEmbeddings: 0,
+      },
       cache: cacheStats[0] || { total: 0, expired: 0, active: 0 },
     };
-  }
+  },
 );

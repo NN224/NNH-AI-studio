@@ -81,9 +81,27 @@ export const INTENT_DEFINITIONS: IntentDefinition[] = [
       { text: "بدي أحسن التقييم" },
     ],
     keywords: [
-      "review", "reviews", "reply", "respond", "feedback", "rating", "stars",
-      "complaint", "complain", "customer", "negative", "positive", "unreplied",
-      "ريفيو", "ريفيوهات", "رد", "تقييم", "شكوى", "زبون", "زباين", "نجمة"
+      "review",
+      "reviews",
+      "reply",
+      "respond",
+      "feedback",
+      "rating",
+      "stars",
+      "complaint",
+      "complain",
+      "customer",
+      "negative",
+      "positive",
+      "unreplied",
+      "ريفيو",
+      "ريفيوهات",
+      "رد",
+      "تقييم",
+      "شكوى",
+      "زبون",
+      "زباين",
+      "نجمة",
     ],
   },
   {
@@ -110,9 +128,29 @@ export const INTENT_DEFINITIONS: IntentDefinition[] = [
       { text: "اكتبلي محتوى ترويجي" },
     ],
     keywords: [
-      "post", "posts", "create", "write", "announcement", "offer", "event",
-      "schedule", "publish", "content", "promotion", "update", "news",
-      "بوست", "بوستات", "إعلان", "عرض", "محتوى", "نشر", "خبر", "اعملي", "اعمل", "اكتب"
+      "post",
+      "posts",
+      "create",
+      "write",
+      "announcement",
+      "offer",
+      "event",
+      "schedule",
+      "publish",
+      "content",
+      "promotion",
+      "update",
+      "news",
+      "بوست",
+      "بوستات",
+      "إعلان",
+      "عرض",
+      "محتوى",
+      "نشر",
+      "خبر",
+      "اعملي",
+      "اعمل",
+      "اكتب",
     ],
   },
   {
@@ -139,15 +177,39 @@ export const INTENT_DEFINITIONS: IntentDefinition[] = [
       { text: "وين لازم أركز" },
     ],
     keywords: [
-      "analytics", "insights", "trend", "trends", "performance", "statistics",
-      "report", "compare", "analysis", "growth", "decline", "improve", "doing",
-      "business", "how", "metrics", "data",
-      "إحصائيات", "تحليل", "توجه", "أداء", "تقرير", "نمو", "تحسن", "كيف", "البزنس", "ماشي"
+      "analytics",
+      "insights",
+      "trend",
+      "trends",
+      "performance",
+      "statistics",
+      "report",
+      "compare",
+      "analysis",
+      "growth",
+      "decline",
+      "improve",
+      "doing",
+      "business",
+      "how",
+      "metrics",
+      "data",
+      "إحصائيات",
+      "تحليل",
+      "توجه",
+      "أداء",
+      "تقرير",
+      "نمو",
+      "تحسن",
+      "كيف",
+      "البزنس",
+      "ماشي",
     ],
   },
   {
     agent: "profile",
-    description: "Business information, hours, description, categories, attributes",
+    description:
+      "Business information, hours, description, categories, attributes",
     examples: [
       // English
       { text: "update my business description" },
@@ -167,9 +229,25 @@ export const INTENT_DEFINITIONS: IntentDefinition[] = [
       { text: "حدث معلومات التواصل" },
     ],
     keywords: [
-      "profile", "description", "hours", "category", "categories", "attribute",
-      "edit", "update", "information", "contact", "website", "phone",
-      "بروفايل", "وصف", "ساعات", "فئة", "معلومات", "تواصل", "موقع"
+      "profile",
+      "description",
+      "hours",
+      "category",
+      "categories",
+      "attribute",
+      "edit",
+      "update",
+      "information",
+      "contact",
+      "website",
+      "phone",
+      "بروفايل",
+      "وصف",
+      "ساعات",
+      "فئة",
+      "معلومات",
+      "تواصل",
+      "موقع",
     ],
   },
   {
@@ -192,9 +270,24 @@ export const INTENT_DEFINITIONS: IntentDefinition[] = [
       { text: "معلومات عن الإرجاع" },
     ],
     keywords: [
-      "faq", "policy", "policies", "knowledge", "question", "answer", "refund",
-      "return", "information", "rules", "terms",
-      "سياسة", "سؤال", "جواب", "معلومات", "قواعد", "شروط", "استرجاع"
+      "faq",
+      "policy",
+      "policies",
+      "knowledge",
+      "question",
+      "answer",
+      "refund",
+      "return",
+      "information",
+      "rules",
+      "terms",
+      "سياسة",
+      "سؤال",
+      "جواب",
+      "معلومات",
+      "قواعد",
+      "شروط",
+      "استرجاع",
     ],
   },
   {
@@ -224,9 +317,29 @@ export const INTENT_DEFINITIONS: IntentDefinition[] = [
       { text: "في شي مستعجل" },
     ],
     keywords: [
-      "hello", "hi", "hey", "morning", "evening", "help", "summary", "overview",
-      "new", "urgent", "focus", "today", "dashboard", "what's new", "whats new",
-      "مرحبا", "صباح", "مساء", "ساعدني", "ملخص", "جديد", "مستعجل", "اليوم"
+      "hello",
+      "hi",
+      "hey",
+      "morning",
+      "evening",
+      "help",
+      "summary",
+      "overview",
+      "new",
+      "urgent",
+      "focus",
+      "today",
+      "dashboard",
+      "what's new",
+      "whats new",
+      "مرحبا",
+      "صباح",
+      "مساء",
+      "ساعدني",
+      "ملخص",
+      "جديد",
+      "مستعجل",
+      "اليوم",
     ],
   },
 ];
@@ -238,7 +351,7 @@ export const INTENT_DEFINITIONS: IntentDefinition[] = [
 interface EmbeddingsCache {
   initialized: boolean;
   intents: Map<AgentType, number[][]>; // Agent -> array of example embeddings
-  averages: Map<AgentType, number[]>;  // Agent -> average embedding
+  averages: Map<AgentType, number[]>; // Agent -> average embedding
   lastUpdated: Date | null;
 }
 
@@ -259,20 +372,29 @@ async function loadPrecomputedEmbeddings(): Promise<boolean> {
     const fs = await import("fs");
     const path = await import("path");
 
-    const filePath = path.join(process.cwd(), "lib", "ai", "data", "intent-embeddings.json");
+    const filePath = path.join(
+      process.cwd(),
+      "lib",
+      "ai",
+      "data",
+      "intent-embeddings.json",
+    );
 
     if (!fs.existsSync(filePath)) {
-      console.log("[SemanticRouter] No pre-computed embeddings file found, will generate on-the-fly");
+      // No pre-computed embeddings file found, will generate on-the-fly
       return false;
     }
 
     const fileContent = fs.readFileSync(filePath, "utf-8");
     const data = JSON.parse(fileContent) as {
       version: string;
-      intents: Record<AgentType, {
-        examples: Array<{ text: string; embedding: number[] }>;
-        averageEmbedding: number[];
-      }>;
+      intents: Record<
+        AgentType,
+        {
+          examples: Array<{ text: string; embedding: number[] }>;
+          averageEmbedding: number[];
+        }
+      >;
     };
 
     // Populate the cache from pre-computed data
@@ -280,26 +402,35 @@ async function loadPrecomputedEmbeddings(): Promise<boolean> {
       const agent = agentType as AgentType;
 
       // Store embeddings
-      const embeddings = intentData.examples.map(e => e.embedding);
+      const embeddings = intentData.examples.map((e) => e.embedding);
       embeddingsCache.intents.set(agent, embeddings);
 
       // Store average embedding
       embeddingsCache.averages.set(agent, intentData.averageEmbedding);
 
       // Update INTENT_DEFINITIONS with embeddings
-      const intentDef = INTENT_DEFINITIONS.find(i => i.agent === agent);
+      const intentDef = INTENT_DEFINITIONS.find((i) => i.agent === agent);
       if (intentDef) {
         intentDef.averageEmbedding = intentData.averageEmbedding;
-        for (let i = 0; i < intentDef.examples.length && i < intentData.examples.length; i++) {
+        for (
+          let i = 0;
+          i < intentDef.examples.length && i < intentData.examples.length;
+          i++
+        ) {
           intentDef.examples[i].embedding = intentData.examples[i].embedding;
         }
       }
     }
 
-    console.log(`[SemanticRouter] Loaded pre-computed embeddings (v${data.version})`);
+    console.warn(
+      `[SemanticRouter] Loaded pre-computed embeddings (v${data.version})`,
+    );
     return true;
   } catch (error) {
-    console.error("[SemanticRouter] Failed to load pre-computed embeddings:", error);
+    console.error(
+      "[SemanticRouter] Failed to load pre-computed embeddings:",
+      error,
+    );
     return false;
   }
 }
@@ -324,7 +455,9 @@ export async function initializeIntentEmbeddings(): Promise<void> {
   }
 
   // Fallback: Generate embeddings on-the-fly (slow, ~10-15 seconds)
-  console.log("[SemanticRouter] Generating embeddings on-the-fly (this may take ~10-15 seconds)...");
+  console.warn(
+    "[SemanticRouter] Generating embeddings on-the-fly (this may take ~10-15 seconds)...",
+  );
 
   for (const intent of INTENT_DEFINITIONS) {
     const embeddings: number[][] = [];
@@ -336,11 +469,14 @@ export async function initializeIntentEmbeddings(): Promise<void> {
         example.embedding = embedding;
         embeddings.push(embedding);
       } catch (error) {
-        console.error(`[SemanticRouter] Failed to embed: "${example.text}"`, error);
+        console.error(
+          `[SemanticRouter] Failed to embed: "${example.text}"`,
+          error,
+        );
       }
 
       // Small delay to avoid rate limiting
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
     }
 
     // Store embeddings for this intent
@@ -393,7 +529,7 @@ function calculateAverageEmbedding(embeddings: number[][]): number[] {
  */
 export async function routeMessage(
   message: string,
-  currentTab?: string
+  currentTab?: string,
 ): Promise<RouteResult> {
   // Ensure cache is initialized
   if (!embeddingsCache.initialized) {
@@ -428,7 +564,10 @@ export async function routeMessage(
   let bestAgent: AgentType = "overview";
   let bestScore = 0;
 
-  for (const [agent, score] of Object.entries(scores) as [AgentType, number][]) {
+  for (const [agent, score] of Object.entries(scores) as [
+    AgentType,
+    number,
+  ][]) {
     if (score > bestScore) {
       bestScore = score;
       bestAgent = agent;
@@ -441,7 +580,10 @@ export async function routeMessage(
     scores[currentTab as AgentType] += tabBoost;
 
     // Recalculate best after boost
-    for (const [agent, score] of Object.entries(scores) as [AgentType, number][]) {
+    for (const [agent, score] of Object.entries(scores) as [
+      AgentType,
+      number,
+    ][]) {
       if (score > bestScore) {
         bestScore = score;
         bestAgent = agent;
@@ -481,14 +623,15 @@ function checkKeywordMatch(message: string): RouteResult | null {
 
   // Count keyword matches for each intent
   // Track both match count and matched keywords for debugging
-  const matchDetails: Record<AgentType, { count: number; keywords: string[] }> = {
-    overview: { count: 0, keywords: [] },
-    reviews: { count: 0, keywords: [] },
-    posts: { count: 0, keywords: [] },
-    insights: { count: 0, keywords: [] },
-    profile: { count: 0, keywords: [] },
-    "knowledge-base": { count: 0, keywords: [] },
-  };
+  const matchDetails: Record<AgentType, { count: number; keywords: string[] }> =
+    {
+      overview: { count: 0, keywords: [] },
+      reviews: { count: 0, keywords: [] },
+      posts: { count: 0, keywords: [] },
+      insights: { count: 0, keywords: [] },
+      profile: { count: 0, keywords: [] },
+      "knowledge-base": { count: 0, keywords: [] },
+    };
 
   for (const intent of INTENT_DEFINITIONS) {
     for (const keyword of intent.keywords) {
@@ -506,7 +649,10 @@ function checkKeywordMatch(message: string): RouteResult | null {
   let bestAgent: AgentType = "overview";
   let bestCount = 0;
 
-  for (const [agent, score] of Object.entries(scores) as [AgentType, number][]) {
+  for (const [agent, score] of Object.entries(scores) as [
+    AgentType,
+    number,
+  ][]) {
     if (score > bestCount) {
       bestCount = score;
       bestAgent = agent;
@@ -533,8 +679,13 @@ function checkKeywordMatch(message: string): RouteResult | null {
 /**
  * Generate human-readable reasoning for the routing decision
  */
-function generateReasoning(message: string, agent: AgentType, confidence: number): string {
-  const confidenceLevel = confidence > 0.85 ? "high" : confidence > 0.7 ? "medium" : "low";
+function generateReasoning(
+  message: string,
+  agent: AgentType,
+  confidence: number,
+): string {
+  const confidenceLevel =
+    confidence > 0.85 ? "high" : confidence > 0.7 ? "medium" : "low";
 
   const agentDescriptions: Record<AgentType, string> = {
     overview: "general inquiry or greeting",
@@ -653,15 +804,13 @@ export interface SharedContext {
 export function buildSharedContext(
   chatHistory: ChatMessage[],
   previousAgent?: AgentType,
-  maxMessages: number = 3
+  maxMessages: number = 3,
 ): SharedContext {
   // Get last N messages
   const recentMessages = chatHistory.slice(-maxMessages);
 
   // Extract topic from recent messages
-  const lastUserMessage = recentMessages
-    .filter(m => m.role === "user")
-    .pop();
+  const lastUserMessage = recentMessages.filter((m) => m.role === "user").pop();
 
   return {
     recentMessages,
@@ -680,7 +829,10 @@ export function formatSharedContextForPrompt(context: SharedContext): string {
   }
 
   const messagesText = context.recentMessages
-    .map(m => `${m.role === "user" ? "User" : "Assistant"}: ${m.content.slice(0, 200)}${m.content.length > 200 ? "..." : ""}`)
+    .map(
+      (m) =>
+        `${m.role === "user" ? "User" : "Assistant"}: ${m.content.slice(0, 200)}${m.content.length > 200 ? "..." : ""}`,
+    )
     .join("\n");
 
   let contextPrompt = `\n<conversation_context>
@@ -710,13 +862,16 @@ export interface ClarificationSuggestion {
  * Generate clarification suggestions when routing confidence is low.
  * Instead of guessing, ask the user what they meant.
  */
-export function generateClarification(route: RouteResult): ClarificationSuggestion {
+export function generateClarification(
+  route: RouteResult,
+): ClarificationSuggestion {
   const CLARIFICATION_THRESHOLD = 0.65;
   const CLOSE_SCORE_THRESHOLD = 0.1; // If top 2 are within 10%, ask for clarification
 
   // Sort scores to find top alternatives
-  const sortedScores = Object.entries(route.scores)
-    .sort(([, a], [, b]) => b - a) as [AgentType, number][];
+  const sortedScores = Object.entries(route.scores).sort(
+    ([, a], [, b]) => b - a,
+  ) as [AgentType, number][];
 
   const topAgent = sortedScores[0];
   const secondAgent = sortedScores[1];
@@ -724,7 +879,8 @@ export function generateClarification(route: RouteResult): ClarificationSuggesti
   // Check if we need clarification
   const needsClarification =
     route.confidence < CLARIFICATION_THRESHOLD ||
-    (secondAgent && Math.abs(topAgent[1] - secondAgent[1]) < CLOSE_SCORE_THRESHOLD);
+    (secondAgent &&
+      Math.abs(topAgent[1] - secondAgent[1]) < CLOSE_SCORE_THRESHOLD);
 
   if (!needsClarification) {
     return {
@@ -743,7 +899,7 @@ export function generateClarification(route: RouteResult): ClarificationSuggesti
   // Generate clarification prompt based on alternatives
   const clarificationPrompt = generateClarificationPrompt(
     route.agent,
-    alternatives
+    alternatives,
   );
 
   return {
@@ -759,7 +915,7 @@ export function generateClarification(route: RouteResult): ClarificationSuggesti
  */
 function generateClarificationPrompt(
   suggested: AgentType,
-  alternatives: AgentType[]
+  alternatives: AgentType[],
 ): string {
   const agentDescriptions: Record<AgentType, { en: string; ar: string }> = {
     overview: {
@@ -793,7 +949,7 @@ function generateClarificationPrompt(
   }
 
   const alternativesList = alternatives
-    .map(a => agentDescriptions[a].en)
+    .map((a) => agentDescriptions[a].en)
     .join(" or ");
 
   return `I want to make sure I help you with the right thing. Are you asking about:
@@ -820,12 +976,21 @@ export async function smartRoute(
   message: string,
   currentTab?: string,
   options?: {
-    preferCurrentTab?: boolean;  // If true, give more weight to current tab
-    minConfidence?: number;      // Minimum confidence to route away from overview
+    preferCurrentTab?: boolean; // If true, give more weight to current tab
+    minConfidence?: number; // Minimum confidence to route away from overview
     chatHistory?: ChatMessage[]; // For shared context
+  },
+): Promise<
+  RouteResult & {
+    clarification?: ClarificationSuggestion;
+    sharedContext?: SharedContext;
   }
-): Promise<RouteResult & { clarification?: ClarificationSuggestion; sharedContext?: SharedContext }> {
-  const { preferCurrentTab = false, minConfidence = 0.65, chatHistory } = options || {};
+> {
+  const {
+    preferCurrentTab = false,
+    minConfidence = 0.65,
+    chatHistory,
+  } = options || {};
 
   // Get semantic route
   const route = await routeMessage(message, currentTab);

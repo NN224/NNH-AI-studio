@@ -2,12 +2,7 @@
 
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { useParams } from "next/navigation";
-import {
-  Search,
-  Loader2,
-  MessageSquare,
-  CheckSquare,
-} from "lucide-react";
+import { Search, Loader2, MessageSquare, CheckSquare } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { EmptyState, PageSkeleton } from "@/components/locations/shared";
@@ -32,14 +27,23 @@ import { useAgentStore, type SelectedReview } from "@/lib/store/agent-store";
 
 // New components for Rating Recovery design
 import { RatingRecoveryHero } from "@/components/reviews/rating-recovery-hero";
-import { RecoveryActions, generateRecoveryActions } from "@/components/reviews/recovery-actions";
-import { ReviewInsightsSidebar, type ReviewTopic } from "@/components/reviews/review-insights-sidebar";
+import {
+  RecoveryActions,
+  generateRecoveryActions,
+} from "@/components/reviews/recovery-actions";
+import {
+  ReviewInsightsSidebar,
+  type ReviewTopic,
+} from "@/components/reviews/review-insights-sidebar";
 import { SelectedReviewsBar } from "@/components/reviews/selected-reviews-bar";
 import { GetReviewLinkDialog } from "@/components/reviews/get-review-link-dialog";
 import { ViewPlanDialog } from "@/components/reviews/view-plan-dialog";
 import { getLocationAction } from "@/app/actions/locations";
 import { getReviewTopicsAction } from "@/app/actions/review-patterns";
-import { triggerBatchReplyAction, getReviewsPageAction } from "@/app/actions/reviews";
+import {
+  triggerBatchReplyAction,
+  getReviewsPageAction,
+} from "@/app/actions/reviews";
 
 // ============================================================================
 // Types
@@ -59,7 +63,7 @@ interface Review {
   } | null;
 }
 
-interface ReviewsResponse {
+interface _ReviewsResponse {
   reviews: Review[];
   totalCount: number;
   filteredCount: number;
@@ -107,7 +111,7 @@ const defaultAutoReplySettings: AutoReplySettingsFormValues = {
 };
 
 const normalizeAutoReplySettings = (
-  settings?: LocationSettings | null
+  settings?: LocationSettings | null,
 ): AutoReplySettingsFormValues => {
   const source = settings?.autoReply;
 
@@ -115,22 +119,42 @@ const normalizeAutoReplySettings = (
     enabled: source?.enabled ?? defaultAutoReplySettings.enabled,
     rules: {
       fiveStar: {
-        action: source?.rules.fiveStar.action ?? defaultAutoReplySettings.rules.fiveStar.action,
-        tone: source?.rules.fiveStar.tone ?? defaultAutoReplySettings.rules.fiveStar.tone,
-        delay: source?.rules.fiveStar.delay ?? defaultAutoReplySettings.rules.fiveStar.delay,
+        action:
+          source?.rules.fiveStar.action ??
+          defaultAutoReplySettings.rules.fiveStar.action,
+        tone:
+          source?.rules.fiveStar.tone ??
+          defaultAutoReplySettings.rules.fiveStar.tone,
+        delay:
+          source?.rules.fiveStar.delay ??
+          defaultAutoReplySettings.rules.fiveStar.delay,
       },
       fourStar: {
-        action: source?.rules.fourStar.action ?? defaultAutoReplySettings.rules.fourStar.action,
-        tone: source?.rules.fourStar.tone ?? defaultAutoReplySettings.rules.fourStar.tone,
-        delay: source?.rules.fourStar.delay ?? defaultAutoReplySettings.rules.fourStar.delay,
+        action:
+          source?.rules.fourStar.action ??
+          defaultAutoReplySettings.rules.fourStar.action,
+        tone:
+          source?.rules.fourStar.tone ??
+          defaultAutoReplySettings.rules.fourStar.tone,
+        delay:
+          source?.rules.fourStar.delay ??
+          defaultAutoReplySettings.rules.fourStar.delay,
       },
       threeStar: {
-        action: source?.rules.threeStar.action ?? defaultAutoReplySettings.rules.threeStar.action,
-        notify: source?.rules.threeStar.notify ?? defaultAutoReplySettings.rules.threeStar.notify,
+        action:
+          source?.rules.threeStar.action ??
+          defaultAutoReplySettings.rules.threeStar.action,
+        notify:
+          source?.rules.threeStar.notify ??
+          defaultAutoReplySettings.rules.threeStar.notify,
       },
       negative: {
-        action: source?.rules.negative.action ?? defaultAutoReplySettings.rules.negative.action,
-        notifyEmail: source?.rules.negative.notifyEmail ?? defaultAutoReplySettings.rules.negative.notifyEmail,
+        action:
+          source?.rules.negative.action ??
+          defaultAutoReplySettings.rules.negative.action,
+        notifyEmail:
+          source?.rules.negative.notifyEmail ??
+          defaultAutoReplySettings.rules.negative.notifyEmail,
       },
     },
   };
@@ -143,7 +167,7 @@ const normalizeAutoReplySettings = (
 function useInfiniteReviews(
   locationId: string,
   filter: "all" | "pending" | "replied" | "negative",
-  searchQuery: string
+  searchQuery: string,
 ) {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
@@ -156,56 +180,59 @@ function useInfiniteReviews(
   const prevFilterRef = useRef(filter);
   const prevSearchRef = useRef(searchQuery);
 
-  const fetchReviews = useCallback(async (pageNum: number, reset = false) => {
-    if (!reset && isFetching) return;
+  const fetchReviews = useCallback(
+    async (pageNum: number, reset = false) => {
+      if (!reset && isFetching) return;
 
-    setIsFetching(true);
-    setError(null);
+      setIsFetching(true);
+      setError(null);
 
-    try {
-      const result = await getReviewsPageAction({
-        locationId,
-        page: pageNum,
-        pageSize: 20,
-        filter: filter !== "all" ? filter : undefined,
-        search: searchQuery.trim() || undefined,
-      });
-
-      if (!result.success || !result.data) {
-        throw new Error(result.error || "Failed to fetch reviews");
-      }
-
-      const data = result.data;
-
-      if (pageNum === 1 || reset) {
-        setStats({
-          totalCount: data.totalCount,
-          averageRating: data.averageRating,
-          pendingCount: data.pendingCount,
-          repliedCount: data.repliedCount,
+      try {
+        const result = await getReviewsPageAction({
+          locationId,
+          page: pageNum,
+          pageSize: 20,
+          filter: filter !== "all" ? filter : undefined,
+          search: searchQuery.trim() || undefined,
         });
-      }
 
-      setReviews((prev) =>
-        reset ? data.reviews : [...prev, ...data.reviews]
-      );
-      setHasMore(data.hasMore);
-      setPage(pageNum);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unknown error");
-      if (page === 1) {
-        setStats({
-          totalCount: 0,
-          averageRating: 0,
-          pendingCount: 0,
-          repliedCount: 0,
-        });
+        if (!result.success || !result.data) {
+          throw new Error(result.error || "Failed to fetch reviews");
+        }
+
+        const data = result.data;
+
+        if (pageNum === 1 || reset) {
+          setStats({
+            totalCount: data.totalCount,
+            averageRating: data.averageRating,
+            pendingCount: data.pendingCount,
+            repliedCount: data.repliedCount,
+          });
+        }
+
+        setReviews((prev) =>
+          reset ? data.reviews : [...prev, ...data.reviews],
+        );
+        setHasMore(data.hasMore);
+        setPage(pageNum);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Unknown error");
+        if (page === 1) {
+          setStats({
+            totalCount: 0,
+            averageRating: 0,
+            pendingCount: 0,
+            repliedCount: 0,
+          });
+        }
+      } finally {
+        setIsLoading(false);
+        setIsFetching(false);
       }
-    } finally {
-      setIsLoading(false);
-      setIsFetching(false);
-    }
-  }, [locationId, filter, searchQuery, isFetching, page]);
+    },
+    [locationId, filter, searchQuery, isFetching, page],
+  );
 
   useEffect(() => {
     setIsLoading(true);
@@ -213,10 +240,14 @@ function useInfiniteReviews(
     setPage(1);
     setHasMore(true);
     fetchReviews(1, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locationId]);
 
   useEffect(() => {
-    if (prevFilterRef.current !== filter || prevSearchRef.current !== searchQuery) {
+    if (
+      prevFilterRef.current !== filter ||
+      prevSearchRef.current !== searchQuery
+    ) {
       prevFilterRef.current = filter;
       prevSearchRef.current = searchQuery;
 
@@ -264,7 +295,9 @@ export default function LocationReviewsPage() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [filter, setFilter] = useState<"all" | "pending" | "replied" | "negative">("all");
+  const [filter, setFilter] = useState<
+    "all" | "pending" | "replied" | "negative"
+  >("all");
   const [aiReplyDialogOpen, setAiReplyDialogOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [isLoadingSettings, setIsLoadingSettings] = useState(true);
@@ -296,9 +329,8 @@ export default function LocationReviewsPage() {
   } | null>(null);
 
   // Auto-reply settings
-  const [autoReplySettings, setAutoReplySettings] = useState<AutoReplySettingsFormValues>(
-    defaultAutoReplySettings
-  );
+  const [autoReplySettings, setAutoReplySettings] =
+    useState<AutoReplySettingsFormValues>(defaultAutoReplySettings);
 
   // Review topics (hurting/helping) from pattern analysis
   const [hurtingTopics, setHurtingTopics] = useState<ReviewTopic[]>([]);
@@ -461,7 +493,7 @@ export default function LocationReviewsPage() {
       toast.success(
         settings.enabled
           ? "Auto-reply enabled successfully!"
-          : "Settings saved successfully!"
+          : "Settings saved successfully!",
       );
     } else {
       toast.error(result.error || "Failed to save settings");
@@ -492,8 +524,8 @@ export default function LocationReviewsPage() {
 
     // Filter to only unreplied reviews
     const unrepliedReviewIds = selectedReviews
-      .filter(r => !r.isReplied)
-      .map(r => r.id);
+      .filter((r) => !r.isReplied)
+      .map((r) => r.id);
 
     if (unrepliedReviewIds.length === 0) {
       toast.info("All selected reviews already have replies");
@@ -534,7 +566,7 @@ export default function LocationReviewsPage() {
         acc[r.starRating as 1 | 2 | 3 | 4 | 5]++;
         return acc;
       },
-      { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 }
+      { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 },
     );
   }, [reviews]);
 
@@ -542,7 +574,7 @@ export default function LocationReviewsPage() {
 
   // Count unreplied negative reviews (1-2 stars without reply)
   const unrepliedNegativeCount = useMemo(() => {
-    return reviews.filter(r => r.starRating <= 2 && !r.reply).length;
+    return reviews.filter((r) => r.starRating <= 2 && !r.reply).length;
   }, [reviews]);
 
   // Calculate rating change this month vs last month
@@ -553,25 +585,29 @@ export default function LocationReviewsPage() {
     const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0);
 
     // Reviews from this month
-    const thisMonthReviews = reviews.filter(r => {
+    const thisMonthReviews = reviews.filter((r) => {
       const date = new Date(r.createTime);
       return date >= startOfThisMonth;
     });
 
     // Reviews from last month
-    const lastMonthReviews = reviews.filter(r => {
+    const lastMonthReviews = reviews.filter((r) => {
       const date = new Date(r.createTime);
       return date >= startOfLastMonth && date <= endOfLastMonth;
     });
 
     // Calculate averages
-    const thisMonthAvg = thisMonthReviews.length > 0
-      ? thisMonthReviews.reduce((sum, r) => sum + r.starRating, 0) / thisMonthReviews.length
-      : null;
+    const thisMonthAvg =
+      thisMonthReviews.length > 0
+        ? thisMonthReviews.reduce((sum, r) => sum + r.starRating, 0) /
+          thisMonthReviews.length
+        : null;
 
-    const lastMonthAvg = lastMonthReviews.length > 0
-      ? lastMonthReviews.reduce((sum, r) => sum + r.starRating, 0) / lastMonthReviews.length
-      : null;
+    const lastMonthAvg =
+      lastMonthReviews.length > 0
+        ? lastMonthReviews.reduce((sum, r) => sum + r.starRating, 0) /
+          lastMonthReviews.length
+        : null;
 
     // Return difference (positive = improvement, negative = decline)
     if (thisMonthAvg !== null && lastMonthAvg !== null) {
@@ -587,7 +623,10 @@ export default function LocationReviewsPage() {
       pendingCount: unrepliedNegativeCount, // Use unreplied negative reviews count
       totalReviews: stats?.totalCount ?? 0,
       currentRating: stats?.averageRating ?? 0,
-      topIssue: hurtingTopics.length > 0 ? { topic: hurtingTopics[0].name, count: hurtingTopics[0].count } : undefined,
+      topIssue:
+        hurtingTopics.length > 0
+          ? { topic: hurtingTopics[0].name, count: hurtingTopics[0].count }
+          : undefined,
     });
   }, [stats, hurtingTopics, unrepliedNegativeCount]);
 
@@ -599,21 +638,24 @@ export default function LocationReviewsPage() {
   }, [stats]);
 
   // Prepare context data for AI sidebar (memoized)
-  const contextData: ReviewsContextData = useMemo(() => ({
-    reviews: reviews.map((review) => ({
-      id: review.id,
-      reviewerName: review.reviewerName,
-      starRating: review.starRating,
-      comment: review.comment,
-      isReplied: !!review.reply,
-      reviewDate: new Date(review.createTime),
-    })),
-    selectedReviews: selectedReviews.length > 0 ? selectedReviews : undefined,
-    filters:
-      filter !== "all"
-        ? { isReplied: filter === "replied" ? true : false }
-        : undefined,
-  }), [reviews, filter, selectedReviews]);
+  const contextData: ReviewsContextData = useMemo(
+    () => ({
+      reviews: reviews.map((review) => ({
+        id: review.id,
+        reviewerName: review.reviewerName,
+        starRating: review.starRating,
+        comment: review.comment,
+        isReplied: !!review.reply,
+        reviewDate: new Date(review.createTime),
+      })),
+      selectedReviews: selectedReviews.length > 0 ? selectedReviews : undefined,
+      filters:
+        filter !== "all"
+          ? { isReplied: filter === "replied" ? true : false }
+          : undefined,
+    }),
+    [reviews, filter, selectedReviews],
+  );
 
   if (isLoading && reviews.length === 0) return <PageSkeleton />;
 
@@ -679,21 +721,31 @@ export default function LocationReviewsPage() {
 
                   {/* Filter Pills */}
                   <div className="flex bg-zinc-800/50 rounded-lg p-0.5">
-                    {(["all", "pending", "replied", "negative"] as const).map((f) => (
-                      <button
-                        key={f}
-                        onClick={() => setFilter(f)}
-                        className={cn(
-                          "px-3 py-1 text-[10px] font-medium rounded-md transition-colors",
-                          filter === f
-                            ? "bg-zinc-700 text-white"
-                            : "text-zinc-400 hover:text-white"
-                        )}
-                      >
-                        {f === "negative" && <span className="w-1 h-1 bg-red-400 rounded-full inline-block mr-1" />}
-                        {f === "all" ? "All" : f === "pending" ? "Pending" : f === "replied" ? "Replied" : "1-2 ⭐"}
-                      </button>
-                    ))}
+                    {(["all", "pending", "replied", "negative"] as const).map(
+                      (f) => (
+                        <button
+                          key={f}
+                          onClick={() => setFilter(f)}
+                          className={cn(
+                            "px-3 py-1 text-[10px] font-medium rounded-md transition-colors",
+                            filter === f
+                              ? "bg-zinc-700 text-white"
+                              : "text-zinc-400 hover:text-white",
+                          )}
+                        >
+                          {f === "negative" && (
+                            <span className="w-1 h-1 bg-red-400 rounded-full inline-block mr-1" />
+                          )}
+                          {f === "all"
+                            ? "All"
+                            : f === "pending"
+                              ? "Pending"
+                              : f === "replied"
+                                ? "Replied"
+                                : "1-2 ⭐"}
+                        </button>
+                      ),
+                    )}
                   </div>
                 </div>
 
@@ -707,7 +759,7 @@ export default function LocationReviewsPage() {
                       "text-xs gap-1",
                       selectionMode
                         ? "bg-primary text-black"
-                        : "border-white/10 text-zinc-400"
+                        : "border-white/10 text-zinc-400",
                     )}
                   >
                     <CheckSquare className="w-3.5 h-3.5" />
@@ -780,44 +832,50 @@ export default function LocationReviewsPage() {
                     }
                     endMessage={
                       reviews.length > 20 ? (
-                        <span>You&apos;ve seen all {stats?.totalCount} reviews</span>
+                        <span>
+                          You&apos;ve seen all {stats?.totalCount} reviews
+                        </span>
                       ) : undefined
                     }
                   >
                     {reviews.map((review) => {
-                      const isUrgentReview = review.starRating <= 2 && !review.reply;
+                      const isUrgentReview =
+                        review.starRating <= 2 && !review.reply;
                       return (
-                      <div 
-                        key={review.id} 
-                        className={cn(
-                          "p-4",
-                          isUrgentReview && "bg-red-500/5 border-l-2 border-red-500"
-                        )}
-                      >
-                        <ReviewCardNew
-                          review={{
-                            id: review.id,
-                            locationId: locationId,
-                            reviewerName: review.reviewerName,
-                            reviewerPhotoUrl: review.reviewerPhotoUrl ?? null,
-                            starRating: review.starRating,
-                            comment: review.comment,
-                            reply: review.reply?.comment ?? null,
-                            isReplied: !!review.reply,
-                            reviewDate: new Date(review.createTime),
-                          }}
-                          compact={true}
-                          selectable={selectionMode}
-                          isSelected={selectedReviews.some((r) => r.id === review.id)}
-                          onSelectionChange={(selected) =>
-                            handleReviewSelection(review, selected)
-                          }
-                          onGenerateAIReply={() => handleGenerateAI(review)}
-                          onWriteReply={() => handleGenerateAI(review)}
-                          onEditReply={() => handleEditReply(review)}
-                        />
-                      </div>
-                    );
+                        <div
+                          key={review.id}
+                          className={cn(
+                            "p-4",
+                            isUrgentReview &&
+                              "bg-red-500/5 border-l-2 border-red-500",
+                          )}
+                        >
+                          <ReviewCardNew
+                            review={{
+                              id: review.id,
+                              locationId: locationId,
+                              reviewerName: review.reviewerName,
+                              reviewerPhotoUrl: review.reviewerPhotoUrl ?? null,
+                              starRating: review.starRating,
+                              comment: review.comment,
+                              reply: review.reply?.comment ?? null,
+                              isReplied: !!review.reply,
+                              reviewDate: new Date(review.createTime),
+                            }}
+                            compact={true}
+                            selectable={selectionMode}
+                            isSelected={selectedReviews.some(
+                              (r) => r.id === review.id,
+                            )}
+                            onSelectionChange={(selected) =>
+                              handleReviewSelection(review, selected)
+                            }
+                            onGenerateAIReply={() => handleGenerateAI(review)}
+                            onWriteReply={() => handleGenerateAI(review)}
+                            onEditReply={() => handleEditReply(review)}
+                          />
+                        </div>
+                      );
                     })}
                   </InfiniteList>
                 ) : isLoading ? (

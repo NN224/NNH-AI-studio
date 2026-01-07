@@ -2,8 +2,25 @@
 
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
-import { googleAccounts, locations, reviews, profiles, businessDna, knowledgeBase } from "@/lib/db/schema";
-import { count, eq, sql, gte, and, lt, isNotNull, isNull } from "drizzle-orm";
+import {
+  googleAccounts,
+  locations,
+  reviews,
+  profiles,
+  businessDna,
+  knowledgeBase,
+} from "@/lib/db/schema";
+import {
+  count,
+  eq,
+  sql,
+  gte,
+  and,
+  lt,
+  isNotNull,
+  isNull,
+  ne,
+} from "drizzle-orm";
 import { generateText, embed } from "ai";
 import { google, anthropic } from "@/lib/ai/config";
 import { isOwnerEmail } from "@/lib/config/owner";
@@ -73,14 +90,20 @@ export const runGoogleDiagnosticsAction = createSafeAction(
       latency: Math.round(performance.now() - oauthStart),
       error: !oauthConfigured
         ? `[Missing Google OAuth Configuration]\n` +
-          missingOAuthVars.map(v => `  Variable: ${v}\n  Fix: Add ${v}=your_value to .env.local`).join("\n") +
+          missingOAuthVars
+            .map(
+              (v) =>
+                `  Variable: ${v}\n  Fix: Add ${v}=your_value to .env.local`,
+            )
+            .join("\n") +
           `\n  Get values from: https://console.cloud.google.com/apis/credentials`
         : undefined,
     });
 
     // Test 2: Google OAuth Endpoint Reachable
     const oauthEndpointStart = performance.now();
-    const oauthEndpointUrl = "https://accounts.google.com/.well-known/openid-configuration";
+    const oauthEndpointUrl =
+      "https://accounts.google.com/.well-known/openid-configuration";
     try {
       const response = await fetch(oauthEndpointUrl, {
         signal: AbortSignal.timeout(5000),
@@ -110,7 +133,8 @@ export const runGoogleDiagnosticsAction = createSafeAction(
         status: "fail",
         message: "Cannot reach Google OAuth endpoint",
         latency: Math.round(performance.now() - oauthEndpointStart),
-        error: `[Google OAuth Endpoint Unreachable]\n` +
+        error:
+          `[Google OAuth Endpoint Unreachable]\n` +
           `  URL: ${oauthEndpointUrl}\n` +
           `  Error: ${errorMsg}\n` +
           `  Possible causes:\n` +
@@ -122,7 +146,8 @@ export const runGoogleDiagnosticsAction = createSafeAction(
 
     // Test 3: Google Business Profile API Endpoint
     const gbpStart = performance.now();
-    const gbpApiUrl = "https://mybusinessbusinessinformation.googleapis.com/$discovery/rest?version=v1";
+    const gbpApiUrl =
+      "https://mybusinessbusinessinformation.googleapis.com/$discovery/rest?version=v1";
     try {
       // Just check if the API endpoint is reachable (will return 401 without auth, but that's ok)
       const response = await fetch(gbpApiUrl, {
@@ -147,7 +172,8 @@ export const runGoogleDiagnosticsAction = createSafeAction(
         status: "fail",
         message: "Cannot reach Google Business Profile API",
         latency: Math.round(performance.now() - gbpStart),
-        error: `[Google Business Profile API Unreachable]\n` +
+        error:
+          `[Google Business Profile API Unreachable]\n` +
           `  URL: ${gbpApiUrl}\n` +
           `  Error: ${errorMsg}\n` +
           `  Possible causes:\n` +
@@ -160,8 +186,12 @@ export const runGoogleDiagnosticsAction = createSafeAction(
     // Test 4: Database Tables Accessible
     const dbStart = performance.now();
     try {
-      const [accountCount] = await db.select({ count: count() }).from(googleAccounts);
-      const [locationCount] = await db.select({ count: count() }).from(locations);
+      const [accountCount] = await db
+        .select({ count: count() })
+        .from(googleAccounts);
+      const [locationCount] = await db
+        .select({ count: count() })
+        .from(locations);
       const [reviewCount] = await db.select({ count: count() }).from(reviews);
       const latency = Math.round(performance.now() - dbStart);
 
@@ -178,14 +208,16 @@ export const runGoogleDiagnosticsAction = createSafeAction(
         },
       });
     } catch (error) {
-      const errorMsg = error instanceof Error ? error.message : "Database error";
+      const errorMsg =
+        error instanceof Error ? error.message : "Database error";
       tests.push({
         id: "db-tables",
         name: "Google Data Tables",
         status: "fail",
         message: "Failed to query Google-related tables",
         latency: Math.round(performance.now() - dbStart),
-        error: `[Database Query Error]\n` +
+        error:
+          `[Database Query Error]\n` +
           `  Tables: google_accounts, locations, reviews\n` +
           `  Error: ${errorMsg}\n` +
           `  Possible causes:\n` +
@@ -204,7 +236,9 @@ export const runGoogleDiagnosticsAction = createSafeAction(
       skipped: tests.filter((t) => t.status === "skipped").length,
     };
 
-    const score = Math.round((summary.passed / (summary.total - summary.skipped || 1)) * 100);
+    const score = Math.round(
+      (summary.passed / (summary.total - summary.skipped || 1)) * 100,
+    );
 
     return {
       category: "google",
@@ -213,7 +247,7 @@ export const runGoogleDiagnosticsAction = createSafeAction(
       score,
       executedAt: new Date().toISOString(),
     };
-  }
+  },
 );
 
 // ============================================================================
@@ -278,14 +312,16 @@ export const runAIDiagnosticsAction = createSafeAction(
           },
         });
       } catch (error) {
-        const errorMsg = error instanceof Error ? error.message : "Unknown error";
+        const errorMsg =
+          error instanceof Error ? error.message : "Unknown error";
         tests.push({
           id: "gemini-text-generation",
           name: "Gemini Text Generation",
           status: "fail",
           message: "Failed to generate text with Gemini",
           latency: Math.round(performance.now() - geminiGenStart),
-          error: `[Gemini Text Generation Failed]\n` +
+          error:
+            `[Gemini Text Generation Failed]\n` +
             `  Model: gemini-2.0-flash\n` +
             `  Error: ${errorMsg}\n` +
             `  Possible causes:\n` +
@@ -336,14 +372,16 @@ export const runAIDiagnosticsAction = createSafeAction(
             : undefined,
         });
       } catch (error) {
-        const errorMsg = error instanceof Error ? error.message : "Unknown error";
+        const errorMsg =
+          error instanceof Error ? error.message : "Unknown error";
         tests.push({
           id: "gemini-embeddings",
           name: "Gemini Embeddings",
           status: "fail",
           message: "Failed to generate embeddings",
           latency: Math.round(performance.now() - embeddingsStart),
-          error: `[Gemini Embeddings Failed]\n` +
+          error:
+            `[Gemini Embeddings Failed]\n` +
             `  Model: text-embedding-004\n` +
             `  Error: ${errorMsg}\n` +
             `  Possible causes:\n` +
@@ -407,14 +445,16 @@ export const runAIDiagnosticsAction = createSafeAction(
           },
         });
       } catch (error) {
-        const errorMsg = error instanceof Error ? error.message : "Unknown error";
+        const errorMsg =
+          error instanceof Error ? error.message : "Unknown error";
         tests.push({
           id: "claude-text-generation",
           name: "Claude Text Generation",
           status: "fail",
           message: "Failed to generate text with Claude",
           latency: Math.round(performance.now() - claudeGenStart),
-          error: `[Claude Text Generation Failed]\n` +
+          error:
+            `[Claude Text Generation Failed]\n` +
             `  Model: claude-haiku-4-5-20251001\n` +
             `  Error: ${errorMsg}\n` +
             `  Possible causes:\n` +
@@ -444,7 +484,7 @@ export const runAIDiagnosticsAction = createSafeAction(
     };
 
     const score = Math.round(
-      (summary.passed / (summary.total - summary.skipped || 1)) * 100
+      (summary.passed / (summary.total - summary.skipped || 1)) * 100,
     );
 
     return {
@@ -454,7 +494,7 @@ export const runAIDiagnosticsAction = createSafeAction(
       score,
       executedAt: new Date().toISOString(),
     };
-  }
+  },
 );
 
 // ============================================================================
@@ -477,7 +517,9 @@ export const runDatabaseDiagnosticsAction = createSafeAction(
     // Test 1: PostgreSQL Connection
     const pgConnStart = performance.now();
     try {
-      const result = await db.execute(sql`SELECT 1 as test, NOW() as server_time`);
+      const result = await db.execute(
+        sql`SELECT 1 as test, NOW() as server_time`,
+      );
       const latency = Math.round(performance.now() - pgConnStart);
 
       tests.push({
@@ -487,16 +529,18 @@ export const runDatabaseDiagnosticsAction = createSafeAction(
         message: `Connected successfully in ${latency}ms`,
         latency,
         details: {
-          serverTime: (result as unknown as { rows: { server_time: string }[] }).rows?.[0]?.server_time,
+          serverTime: (result as unknown as { rows: { server_time: string }[] })
+            .rows?.[0]?.server_time,
         },
-        error: latency >= 500
-          ? `[PostgreSQL Slow Connection]\n` +
-            `  Latency: ${latency}ms (should be < 500ms)\n` +
-            `  Possible causes:\n` +
-            `    - Database server overloaded\n` +
-            `    - Network latency issues\n` +
-            `  Fix: Check Supabase dashboard for performance`
-          : undefined,
+        error:
+          latency >= 500
+            ? `[PostgreSQL Slow Connection]\n` +
+              `  Latency: ${latency}ms (should be < 500ms)\n` +
+              `  Possible causes:\n` +
+              `    - Database server overloaded\n` +
+              `    - Network latency issues\n` +
+              `  Fix: Check Supabase dashboard for performance`
+            : undefined,
       });
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : "Unknown error";
@@ -506,7 +550,8 @@ export const runDatabaseDiagnosticsAction = createSafeAction(
         status: "fail",
         message: "Failed to connect to PostgreSQL",
         latency: Math.round(performance.now() - pgConnStart),
-        error: `[PostgreSQL Connection Failed]\n` +
+        error:
+          `[PostgreSQL Connection Failed]\n` +
           `  Error: ${errorMsg}\n` +
           `  Possible causes:\n` +
           `    - DATABASE_URL is incorrect\n` +
@@ -520,7 +565,9 @@ export const runDatabaseDiagnosticsAction = createSafeAction(
     const pgQueryStart = performance.now();
     try {
       const [profileCount] = await db.select({ count: count() }).from(profiles);
-      const [locationCount] = await db.select({ count: count() }).from(locations);
+      const [locationCount] = await db
+        .select({ count: count() })
+        .from(locations);
       const [reviewCount] = await db.select({ count: count() }).from(reviews);
       const latency = Math.round(performance.now() - pgQueryStart);
 
@@ -535,14 +582,15 @@ export const runDatabaseDiagnosticsAction = createSafeAction(
           locations: locationCount?.count ?? 0,
           reviews: reviewCount?.count ?? 0,
         },
-        error: latency >= 1000
-          ? `[PostgreSQL Slow Queries]\n` +
-            `  Latency: ${latency}ms (should be < 1000ms)\n` +
-            `  Possible causes:\n` +
-            `    - Missing database indexes\n` +
-            `    - Large tables without optimization\n` +
-            `  Fix: Check query performance in Supabase dashboard`
-          : undefined,
+        error:
+          latency >= 1000
+            ? `[PostgreSQL Slow Queries]\n` +
+              `  Latency: ${latency}ms (should be < 1000ms)\n` +
+              `  Possible causes:\n` +
+              `    - Missing database indexes\n` +
+              `    - Large tables without optimization\n` +
+              `  Fix: Check query performance in Supabase dashboard`
+            : undefined,
       });
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : "Unknown error";
@@ -552,7 +600,8 @@ export const runDatabaseDiagnosticsAction = createSafeAction(
         status: "fail",
         message: "Query performance test failed",
         latency: Math.round(performance.now() - pgQueryStart),
-        error: `[PostgreSQL Query Failed]\n` +
+        error:
+          `[PostgreSQL Query Failed]\n` +
           `  Error: ${errorMsg}\n` +
           `  Possible causes:\n` +
           `    - Tables don't exist\n` +
@@ -574,15 +623,22 @@ export const runDatabaseDiagnosticsAction = createSafeAction(
       id: "redis-config",
       name: "Redis Configuration",
       status: redisUrl && redisToken ? "pass" : "fail",
-      message: redisUrl && redisToken
-        ? "Upstash Redis credentials configured"
-        : `Missing: ${missingRedisVars.join(", ")}`,
+      message:
+        redisUrl && redisToken
+          ? "Upstash Redis credentials configured"
+          : `Missing: ${missingRedisVars.join(", ")}`,
       latency: Math.round(performance.now() - redisConfigStart),
-      error: missingRedisVars.length > 0
-        ? `[Missing Redis Configuration]\n` +
-          missingRedisVars.map(v => `  Variable: ${v}\n  Fix: Add ${v}=your_value to .env.local`).join("\n") +
-          `\n  Get values from: https://console.upstash.com → Your Database → REST API`
-        : undefined,
+      error:
+        missingRedisVars.length > 0
+          ? `[Missing Redis Configuration]\n` +
+            missingRedisVars
+              .map(
+                (v) =>
+                  `  Variable: ${v}\n  Fix: Add ${v}=your_value to .env.local`,
+              )
+              .join("\n") +
+            `\n  Get values from: https://console.upstash.com → Your Database → REST API`
+          : undefined,
     });
 
     // Test 4: Redis Connection (PING)
@@ -624,14 +680,16 @@ export const runDatabaseDiagnosticsAction = createSafeAction(
               : undefined,
         });
       } catch (error) {
-        const errorMsg = error instanceof Error ? error.message : "Unknown error";
+        const errorMsg =
+          error instanceof Error ? error.message : "Unknown error";
         tests.push({
           id: "redis-ping",
           name: "Redis PING",
           status: "fail",
           message: "Failed to ping Redis",
           latency: Math.round(performance.now() - redisPingStart),
-          error: `[Redis PING Failed]\n` +
+          error:
+            `[Redis PING Failed]\n` +
             `  URL: ${redisUrl}/ping\n` +
             `  Error: ${errorMsg}\n` +
             `  Possible causes:\n` +
@@ -701,14 +759,16 @@ export const runDatabaseDiagnosticsAction = createSafeAction(
             : undefined,
         });
       } catch (error) {
-        const errorMsg = error instanceof Error ? error.message : "Unknown error";
+        const errorMsg =
+          error instanceof Error ? error.message : "Unknown error";
         tests.push({
           id: "redis-set-get",
           name: "Redis SET/GET",
           status: "fail",
           message: "SET/GET test failed",
           latency: Math.round(performance.now() - redisSetGetStart),
-          error: `[Redis SET/GET Failed]\n` +
+          error:
+            `[Redis SET/GET Failed]\n` +
             `  Error: ${errorMsg}\n` +
             `  Possible causes:\n` +
             `    - Redis connection dropped\n` +
@@ -736,7 +796,7 @@ export const runDatabaseDiagnosticsAction = createSafeAction(
     };
 
     const score = Math.round(
-      (summary.passed / (summary.total - summary.skipped || 1)) * 100
+      (summary.passed / (summary.total - summary.skipped || 1)) * 100,
     );
 
     return {
@@ -746,7 +806,7 @@ export const runDatabaseDiagnosticsAction = createSafeAction(
       score,
       executedAt: new Date().toISOString(),
     };
-  }
+  },
 );
 
 // ============================================================================
@@ -779,15 +839,22 @@ export const runSyncDiagnosticsAction = createSafeAction(
       id: "inngest-config",
       name: "Inngest Configuration",
       status: signingKey && eventKey ? "pass" : "fail",
-      message: signingKey && eventKey
-        ? "Inngest keys are configured"
-        : `Missing: ${missingInngestVars.join(", ")}`,
+      message:
+        signingKey && eventKey
+          ? "Inngest keys are configured"
+          : `Missing: ${missingInngestVars.join(", ")}`,
       latency: Math.round(performance.now() - inngestConfigStart),
-      error: missingInngestVars.length > 0
-        ? `[Missing Inngest Configuration]\n` +
-          missingInngestVars.map(v => `  Variable: ${v}\n  Fix: Add ${v}=your_value to .env.local`).join("\n") +
-          `\n  Get values from: https://app.inngest.com → Your App → Manage → Keys`
-        : undefined,
+      error:
+        missingInngestVars.length > 0
+          ? `[Missing Inngest Configuration]\n` +
+            missingInngestVars
+              .map(
+                (v) =>
+                  `  Variable: ${v}\n  Fix: Add ${v}=your_value to .env.local`,
+              )
+              .join("\n") +
+            `\n  Get values from: https://app.inngest.com → Your App → Manage → Keys`
+          : undefined,
     });
 
     // Test 2: Inngest Health Check
@@ -824,7 +891,8 @@ export const runSyncDiagnosticsAction = createSafeAction(
         status: "warning",
         message: "Could not reach Inngest API (may be normal in dev)",
         latency: Math.round(performance.now() - inngestHealthStart),
-        error: `[Inngest API Unreachable]\n` +
+        error:
+          `[Inngest API Unreachable]\n` +
           `  URL: ${inngestHealthUrl}\n` +
           `  Error: ${errorMsg}\n` +
           `  Note: In dev mode, this is normal if using local dev server\n` +
@@ -838,9 +906,10 @@ export const runSyncDiagnosticsAction = createSafeAction(
       id: "inngest-client",
       name: "Inngest Client Ready",
       status: signingKey && eventKey ? "pass" : "warning",
-      message: signingKey && eventKey
-        ? "Inngest client is configured and ready to send events"
-        : "Inngest client available but missing keys",
+      message:
+        signingKey && eventKey
+          ? "Inngest client is configured and ready to send events"
+          : "Inngest client available but missing keys",
       latency: Math.round(performance.now() - inngestClientStart),
       details: {
         clientId: "nnh-ai-studio",
@@ -896,14 +965,16 @@ export const runSyncDiagnosticsAction = createSafeAction(
             : undefined,
         });
       } catch (error) {
-        const errorMsg = error instanceof Error ? error.message : "Unknown error";
+        const errorMsg =
+          error instanceof Error ? error.message : "Unknown error";
         tests.push({
           id: "supabase-storage",
           name: "Supabase Storage",
           status: "fail",
           message: "Failed to access Supabase Storage",
           latency: Math.round(performance.now() - storageStart),
-          error: `[Supabase Storage Failed]\n` +
+          error:
+            `[Supabase Storage Failed]\n` +
             `  URL: ${supabaseUrl}/storage/v1/bucket\n` +
             `  Error: ${errorMsg}\n` +
             `  Possible causes:\n` +
@@ -923,8 +994,9 @@ export const runSyncDiagnosticsAction = createSafeAction(
         status: "skipped",
         message: "Skipped: Supabase not configured",
         latency: 0,
-        error: `[Missing Supabase Configuration]\n` +
-          missingSupabaseVars.map(v => `  Variable: ${v}`).join("\n") +
+        error:
+          `[Missing Supabase Configuration]\n` +
+          missingSupabaseVars.map((v) => `  Variable: ${v}`).join("\n") +
           `\n  Fix: Add these variables to .env.local\n` +
           `  Get values from: https://supabase.com/dashboard → Project Settings → API`,
       });
@@ -940,7 +1012,7 @@ export const runSyncDiagnosticsAction = createSafeAction(
     };
 
     const score = Math.round(
-      (summary.passed / (summary.total - summary.skipped || 1)) * 100
+      (summary.passed / (summary.total - summary.skipped || 1)) * 100,
     );
 
     return {
@@ -950,7 +1022,7 @@ export const runSyncDiagnosticsAction = createSafeAction(
       score,
       executedAt: new Date().toISOString(),
     };
-  }
+  },
 );
 
 // ============================================================================
@@ -981,9 +1053,18 @@ export const runSecurityDiagnosticsAction = createSafeAction(
         AND tablename IN ('profiles', 'google_accounts', 'locations', 'reviews', 'business_dna', 'knowledge_base')
       `);
 
-      const rows = (rlsResult as unknown as { rows: { tablename: string; rowsecurity: boolean }[] }).rows || [];
-      const tablesWithRls = rows.filter(r => r.rowsecurity).map(r => r.tablename);
-      const tablesWithoutRls = rows.filter(r => !r.rowsecurity).map(r => r.tablename);
+      const rows =
+        (
+          rlsResult as unknown as {
+            rows: { tablename: string; rowsecurity: boolean }[];
+          }
+        ).rows || [];
+      const tablesWithRls = rows
+        .filter((r) => r.rowsecurity)
+        .map((r) => r.tablename);
+      const tablesWithoutRls = rows
+        .filter((r) => !r.rowsecurity)
+        .map((r) => r.tablename);
       const latency = Math.round(performance.now() - rlsStart);
 
       const allSecured = tablesWithoutRls.length === 0;
@@ -991,7 +1072,11 @@ export const runSecurityDiagnosticsAction = createSafeAction(
       tests.push({
         id: "rls-enabled",
         name: "Row Level Security (RLS)",
-        status: allSecured ? "pass" : tablesWithRls.length > 0 ? "warning" : "fail",
+        status: allSecured
+          ? "pass"
+          : tablesWithRls.length > 0
+            ? "warning"
+            : "fail",
         message: allSecured
           ? `All ${tablesWithRls.length} tables have RLS enabled`
           : `${tablesWithoutRls.length} tables missing RLS: ${tablesWithoutRls.join(", ")}`,
@@ -1029,11 +1114,13 @@ export const runSecurityDiagnosticsAction = createSafeAction(
         .where(
           and(
             isNotNull(googleAccounts.tokenExpiresAt),
-            lt(googleAccounts.tokenExpiresAt, now)
-          )
+            lt(googleAccounts.tokenExpiresAt, now),
+          ),
         );
 
-      const [totalCount] = await db.select({ count: count() }).from(googleAccounts);
+      const [totalCount] = await db
+        .select({ count: count() })
+        .from(googleAccounts);
       const expired = expiredCount?.count ?? 0;
       const total = totalCount?.count ?? 0;
       const latency = Math.round(performance.now() - tokenStart);
@@ -1042,21 +1129,23 @@ export const runSecurityDiagnosticsAction = createSafeAction(
         id: "expired-tokens",
         name: "Google Token Validity",
         status: expired === 0 ? "pass" : expired < total ? "warning" : "fail",
-        message: expired === 0
-          ? `All ${total} Google accounts have valid tokens`
-          : `${expired}/${total} accounts have expired tokens`,
+        message:
+          expired === 0
+            ? `All ${total} Google accounts have valid tokens`
+            : `${expired}/${total} accounts have expired tokens`,
         latency,
         details: {
           total,
           expired,
           valid: total - expired,
         },
-        error: expired > 0
-          ? `[Expired Google Tokens]\n` +
-            `  Expired: ${expired} account(s)\n` +
-            `  Impact: These accounts cannot sync data\n` +
-            `  Fix: Users need to re-authenticate their Google accounts`
-          : undefined,
+        error:
+          expired > 0
+            ? `[Expired Google Tokens]\n` +
+              `  Expired: ${expired} account(s)\n` +
+              `  Impact: These accounts cannot sync data\n` +
+              `  Fix: Users need to re-authenticate their Google accounts`
+            : undefined,
       });
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : "Unknown error";
@@ -1085,15 +1174,17 @@ export const runSecurityDiagnosticsAction = createSafeAction(
       id: "supabase-auth-config",
       name: "Supabase Auth Configuration",
       status: missingAuthVars.length === 0 ? "pass" : "fail",
-      message: missingAuthVars.length === 0
-        ? "All Supabase auth variables configured"
-        : `Missing: ${missingAuthVars.join(", ")}`,
+      message:
+        missingAuthVars.length === 0
+          ? "All Supabase auth variables configured"
+          : `Missing: ${missingAuthVars.join(", ")}`,
       latency: Math.round(performance.now() - authStart),
-      error: missingAuthVars.length > 0
-        ? `[Missing Auth Configuration]\n` +
-          missingAuthVars.map(v => `  Variable: ${v}`).join("\n") +
-          `\n  Fix: Add these to .env.local from Supabase dashboard → Settings → API`
-        : undefined,
+      error:
+        missingAuthVars.length > 0
+          ? `[Missing Auth Configuration]\n` +
+            missingAuthVars.map((v) => `  Variable: ${v}`).join("\n") +
+            `\n  Fix: Add these to .env.local from Supabase dashboard → Settings → API`
+          : undefined,
     });
 
     // Test 4: Rate Limiting Configuration
@@ -1139,7 +1230,8 @@ export const runSecurityDiagnosticsAction = createSafeAction(
 
     // Test 6: Sentry Configuration
     const sentryStart = performance.now();
-    const sentryDsn = process.env.NEXT_PUBLIC_SENTRY_DSN || process.env.SENTRY_DSN;
+    const sentryDsn =
+      process.env.NEXT_PUBLIC_SENTRY_DSN || process.env.SENTRY_DSN;
 
     tests.push({
       id: "sentry-config",
@@ -1162,10 +1254,13 @@ export const runSecurityDiagnosticsAction = createSafeAction(
       // Check if we can reach our own API with proper headers
       const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.VERCEL_URL;
       if (baseUrl) {
-        const response = await fetch(`https://${baseUrl.replace(/^https?:\/\//, "")}/api/health`, {
-          method: "HEAD",
-          signal: AbortSignal.timeout(5000),
-        }).catch(() => null);
+        const response = await fetch(
+          `https://${baseUrl.replace(/^https?:\/\//, "")}/api/health`,
+          {
+            method: "HEAD",
+            signal: AbortSignal.timeout(5000),
+          },
+        ).catch(() => null);
 
         const latency = Math.round(performance.now() - corsStart);
 
@@ -1207,7 +1302,7 @@ export const runSecurityDiagnosticsAction = createSafeAction(
     };
 
     const score = Math.round(
-      (summary.passed / (summary.total - summary.skipped || 1)) * 100
+      (summary.passed / (summary.total - summary.skipped || 1)) * 100,
     );
 
     return {
@@ -1217,7 +1312,7 @@ export const runSecurityDiagnosticsAction = createSafeAction(
       score,
       executedAt: new Date().toISOString(),
     };
-  }
+  },
 );
 
 // ============================================================================
@@ -1248,7 +1343,9 @@ export const runSyncPerformanceDiagnosticsAction = createSafeAction(
         .from(locations)
         .where(gte(locations.lastSyncAt, oneDayAgo));
 
-      const [totalLocations] = await db.select({ count: count() }).from(locations);
+      const [totalLocations] = await db
+        .select({ count: count() })
+        .from(locations);
       const synced = syncedLast24h?.count ?? 0;
       const total = totalLocations?.count ?? 0;
       const latency = Math.round(performance.now() - sync24hStart);
@@ -1266,15 +1363,16 @@ export const runSyncPerformanceDiagnosticsAction = createSafeAction(
           total,
           rate: `${syncRate}%`,
         },
-        error: syncRate < 50
-          ? `[Low Sync Rate]\n` +
-            `  Only ${syncRate}% of locations synced in last 24h\n` +
-            `  Possible causes:\n` +
-            `    - Inngest jobs not running\n` +
-            `    - Google API quota exceeded\n` +
-            `    - Expired tokens\n` +
-            `  Fix: Check Inngest dashboard and Google Cloud Console`
-          : undefined,
+        error:
+          syncRate < 50
+            ? `[Low Sync Rate]\n` +
+              `  Only ${syncRate}% of locations synced in last 24h\n` +
+              `  Possible causes:\n` +
+              `    - Inngest jobs not running\n` +
+              `    - Google API quota exceeded\n` +
+              `    - Expired tokens\n` +
+              `  Fix: Check Inngest dashboard and Google Cloud Console`
+            : undefined,
       });
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : "Unknown error";
@@ -1297,8 +1395,8 @@ export const runSyncPerformanceDiagnosticsAction = createSafeAction(
         .where(
           and(
             isNotNull(locations.lastSyncAt),
-            lt(locations.lastSyncAt, oneWeekAgo)
-          )
+            lt(locations.lastSyncAt, oneWeekAgo),
+          ),
         );
 
       const [neverSynced] = await db
@@ -1313,21 +1411,28 @@ export const runSyncPerformanceDiagnosticsAction = createSafeAction(
       tests.push({
         id: "stale-locations",
         name: "Stale Locations (7+ days)",
-        status: stale === 0 && never === 0 ? "pass" : stale + never < 5 ? "warning" : "fail",
-        message: stale === 0 && never === 0
-          ? "All locations synced within the last 7 days"
-          : `${stale} stale, ${never} never synced`,
+        status:
+          stale === 0 && never === 0
+            ? "pass"
+            : stale + never < 5
+              ? "warning"
+              : "fail",
+        message:
+          stale === 0 && never === 0
+            ? "All locations synced within the last 7 days"
+            : `${stale} stale, ${never} never synced`,
         latency,
         details: {
           stale,
           neverSynced: never,
         },
-        error: stale + never > 0
-          ? `[Stale Data Detected]\n` +
-            `  Stale (7+ days): ${stale} locations\n` +
-            `  Never synced: ${never} locations\n` +
-            `  Fix: Trigger manual sync or check Inngest`
-          : undefined,
+        error:
+          stale + never > 0
+            ? `[Stale Data Detected]\n` +
+              `  Stale (7+ days): ${stale} locations\n` +
+              `  Never synced: ${never} locations\n` +
+              `  Fix: Trigger manual sync or check Inngest`
+            : undefined,
       });
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : "Unknown error";
@@ -1356,19 +1461,21 @@ export const runSyncPerformanceDiagnosticsAction = createSafeAction(
         id: "currently-syncing",
         name: "Active Sync Jobs",
         status: syncing < 10 ? "pass" : syncing < 50 ? "warning" : "fail",
-        message: syncing === 0
-          ? "No active sync jobs"
-          : `${syncing} location(s) currently syncing`,
+        message:
+          syncing === 0
+            ? "No active sync jobs"
+            : `${syncing} location(s) currently syncing`,
         latency,
         details: {
           activeSyncs: syncing,
         },
-        error: syncing >= 50
-          ? `[Too Many Active Syncs]\n` +
-            `  Active syncs: ${syncing}\n` +
-            `  Risk: Possible stuck jobs or rate limiting\n` +
-            `  Fix: Check Inngest for stuck functions`
-          : undefined,
+        error:
+          syncing >= 50
+            ? `[Too Many Active Syncs]\n` +
+              `  Active syncs: ${syncing}\n` +
+              `  Risk: Possible stuck jobs or rate limiting\n` +
+              `  Fix: Check Inngest for stuck functions`
+            : undefined,
       });
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : "Unknown error";
@@ -1432,12 +1539,7 @@ export const runSyncPerformanceDiagnosticsAction = createSafeAction(
       const [withComment] = await db
         .select({ count: count() })
         .from(reviews)
-        .where(
-          and(
-            isNotNull(reviews.comment),
-            sql`LENGTH(${reviews.comment}) > 0`
-          )
-        );
+        .where(and(isNotNull(reviews.comment), ne(reviews.comment, "")));
 
       const embedded = withEmbedding?.count ?? 0;
       const total = withComment?.count ?? 0;
@@ -1455,12 +1557,13 @@ export const runSyncPerformanceDiagnosticsAction = createSafeAction(
           total,
           coverage: `${coverage}%`,
         },
-        error: coverage < 70
-          ? `[Low Embedding Coverage]\n` +
-            `  Only ${coverage}% of reviews have embeddings\n` +
-            `  Impact: Semantic search won't find these reviews\n` +
-            `  Fix: Run embedding generation from Data Integrity page`
-          : undefined,
+        error:
+          coverage < 70
+            ? `[Low Embedding Coverage]\n` +
+              `  Only ${coverage}% of reviews have embeddings\n` +
+              `  Impact: Semantic search won't find these reviews\n` +
+              `  Fix: Run embedding generation from Data Integrity page`
+            : undefined,
       });
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : "Unknown error";
@@ -1498,7 +1601,8 @@ export const runSyncPerformanceDiagnosticsAction = createSafeAction(
           status: "fail",
           message: "Inngest event key not configured",
           latency: Math.round(performance.now() - inngestEventStart),
-          error: `[Inngest Not Configured]\n` +
+          error:
+            `[Inngest Not Configured]\n` +
             `  Missing: INNGEST_EVENT_KEY\n` +
             `  Impact: Cannot trigger sync events\n` +
             `  Fix: Add INNGEST_EVENT_KEY to .env.local`,
@@ -1526,7 +1630,7 @@ export const runSyncPerformanceDiagnosticsAction = createSafeAction(
     };
 
     const score = Math.round(
-      (summary.passed / (summary.total - summary.skipped || 1)) * 100
+      (summary.passed / (summary.total - summary.skipped || 1)) * 100,
     );
 
     return {
@@ -1536,7 +1640,7 @@ export const runSyncPerformanceDiagnosticsAction = createSafeAction(
       score,
       executedAt: new Date().toISOString(),
     };
-  }
+  },
 );
 
 // ============================================================================
@@ -1616,16 +1720,18 @@ export const runEnhancedDiagnosticsAction = createSafeAction(
         tests.push({
           id: "redis-keys",
           name: "Redis Key Count",
-          status: keyCount < 10000 ? "pass" : keyCount < 50000 ? "warning" : "fail",
+          status:
+            keyCount < 10000 ? "pass" : keyCount < 50000 ? "warning" : "fail",
           message: `${keyCount.toLocaleString()} keys in Redis`,
           latency,
           details: { keyCount },
-          error: keyCount >= 50000
-            ? `[High Redis Key Count]\n` +
-              `  Keys: ${keyCount.toLocaleString()}\n` +
-              `  Risk: May hit Upstash limits\n` +
-              `  Fix: Review and clean up unused rate limit keys`
-            : undefined,
+          error:
+            keyCount >= 50000
+              ? `[High Redis Key Count]\n` +
+                `  Keys: ${keyCount.toLocaleString()}\n` +
+                `  Risk: May hit Upstash limits\n` +
+                `  Fix: Review and clean up unused rate limit keys`
+              : undefined,
         });
       } catch {
         tests.push({
@@ -1657,7 +1763,12 @@ export const runEnhancedDiagnosticsAction = createSafeAction(
         LIMIT 10
       `);
 
-      const rows = (duplicates as unknown as { rows: { google_review_id: string; cnt: number }[] }).rows || [];
+      const rows =
+        (
+          duplicates as unknown as {
+            rows: { google_review_id: string; cnt: number }[];
+          }
+        ).rows || [];
       const duplicateCount = rows.length;
       const latency = Math.round(performance.now() - duplicateReviewsStart);
 
@@ -1665,19 +1776,21 @@ export const runEnhancedDiagnosticsAction = createSafeAction(
         id: "duplicate-reviews",
         name: "Duplicate Review Detection",
         status: duplicateCount === 0 ? "pass" : "warning",
-        message: duplicateCount === 0
-          ? "No duplicate reviews found"
-          : `${duplicateCount} duplicate review ID(s) found`,
+        message:
+          duplicateCount === 0
+            ? "No duplicate reviews found"
+            : `${duplicateCount} duplicate review ID(s) found`,
         latency,
         details: {
-          duplicates: rows.slice(0, 5).map(r => r.google_review_id),
+          duplicates: rows.slice(0, 5).map((r) => r.google_review_id),
         },
-        error: duplicateCount > 0
-          ? `[Duplicate Reviews Found]\n` +
-            `  Count: ${duplicateCount}\n` +
-            `  Impact: May cause display issues\n` +
-            `  Fix: Review sync logic for duplicate prevention`
-          : undefined,
+        error:
+          duplicateCount > 0
+            ? `[Duplicate Reviews Found]\n` +
+              `  Count: ${duplicateCount}\n` +
+              `  Impact: May cause display issues\n` +
+              `  Fix: Review sync logic for duplicate prevention`
+            : undefined,
       });
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : "Unknown error";
@@ -1702,7 +1815,12 @@ export const runEnhancedDiagnosticsAction = createSafeAction(
         LIMIT 10
       `);
 
-      const rows = (duplicates as unknown as { rows: { google_location_id: string; cnt: number }[] }).rows || [];
+      const rows =
+        (
+          duplicates as unknown as {
+            rows: { google_location_id: string; cnt: number }[];
+          }
+        ).rows || [];
       const duplicateCount = rows.length;
       const latency = Math.round(performance.now() - duplicateLocationsStart);
 
@@ -1710,19 +1828,21 @@ export const runEnhancedDiagnosticsAction = createSafeAction(
         id: "duplicate-locations",
         name: "Duplicate Location Detection",
         status: duplicateCount === 0 ? "pass" : "fail",
-        message: duplicateCount === 0
-          ? "No duplicate locations found"
-          : `${duplicateCount} duplicate location ID(s) found`,
+        message:
+          duplicateCount === 0
+            ? "No duplicate locations found"
+            : `${duplicateCount} duplicate location ID(s) found`,
         latency,
         details: {
-          duplicates: rows.slice(0, 5).map(r => r.google_location_id),
+          duplicates: rows.slice(0, 5).map((r) => r.google_location_id),
         },
-        error: duplicateCount > 0
-          ? `[Duplicate Locations Found]\n` +
-            `  Count: ${duplicateCount}\n` +
-            `  Impact: Data corruption, sync issues\n` +
-            `  Fix: Remove duplicates and add unique constraint`
-          : undefined,
+        error:
+          duplicateCount > 0
+            ? `[Duplicate Locations Found]\n` +
+              `  Count: ${duplicateCount}\n` +
+              `  Impact: Data corruption, sync issues\n` +
+              `  Fix: Remove duplicates and add unique constraint`
+            : undefined,
       });
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : "Unknown error";
@@ -1761,12 +1881,13 @@ export const runEnhancedDiagnosticsAction = createSafeAction(
           embedded,
           coverage: `${coverage}%`,
         },
-        error: coverage < 50
-          ? `[Low KB Embedding Coverage]\n` +
-            `  Only ${coverage}% of KB has embeddings\n` +
-            `  Impact: AI won't use this knowledge\n` +
-            `  Fix: Generate embeddings from Data Integrity page`
-          : undefined,
+        error:
+          coverage < 50
+            ? `[Low KB Embedding Coverage]\n` +
+              `  Only ${coverage}% of KB has embeddings\n` +
+              `  Impact: AI won't use this knowledge\n` +
+              `  Fix: Generate embeddings from Data Integrity page`
+            : undefined,
       });
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : "Unknown error";
@@ -1790,19 +1911,21 @@ export const runEnhancedDiagnosticsAction = createSafeAction(
         .where(
           and(
             isNotNull(businessDna.businessType),
-            isNotNull(businessDna.voiceTone)
-          )
+            isNotNull(businessDna.voiceTone),
+          ),
         );
 
       const total = totalDna?.count ?? 0;
       const complete = completeDna?.count ?? 0;
-      const completeness = total > 0 ? Math.round((complete / total) * 100) : 100;
+      const completeness =
+        total > 0 ? Math.round((complete / total) * 100) : 100;
       const latency = Math.round(performance.now() - dnaStart);
 
       tests.push({
         id: "brand-dna-completeness",
         name: "Brand DNA Completeness",
-        status: completeness >= 80 ? "pass" : completeness >= 50 ? "warning" : "fail",
+        status:
+          completeness >= 80 ? "pass" : completeness >= 50 ? "warning" : "fail",
         message: `${complete}/${total} Brand DNA profiles complete (${completeness}%)`,
         latency,
         details: {
@@ -1810,12 +1933,13 @@ export const runEnhancedDiagnosticsAction = createSafeAction(
           complete,
           completeness: `${completeness}%`,
         },
-        error: completeness < 50
-          ? `[Incomplete Brand DNA]\n` +
-            `  Only ${completeness}% of Brand DNA is complete\n` +
-            `  Impact: AI replies won't match brand voice\n` +
-            `  Fix: Complete Brand DNA setup for each location`
-          : undefined,
+        error:
+          completeness < 50
+            ? `[Incomplete Brand DNA]\n` +
+              `  Only ${completeness}% of Brand DNA is complete\n` +
+              `  Impact: AI replies won't match brand voice\n` +
+              `  Fix: Complete Brand DNA setup for each location`
+            : undefined,
       });
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : "Unknown error";
@@ -1838,7 +1962,12 @@ export const runEnhancedDiagnosticsAction = createSafeAction(
           pg_database_size(current_database()) as db_size_bytes
       `);
 
-      const rows = (sizeResult as unknown as { rows: { db_size: string; db_size_bytes: number }[] }).rows || [];
+      const rows =
+        (
+          sizeResult as unknown as {
+            rows: { db_size: string; db_size_bytes: number }[];
+          }
+        ).rows || [];
       const dbSize = rows[0]?.db_size || "Unknown";
       const dbSizeBytes = rows[0]?.db_size_bytes || 0;
       const dbSizeMB = Math.round(dbSizeBytes / (1024 * 1024));
@@ -1853,15 +1982,19 @@ export const runEnhancedDiagnosticsAction = createSafeAction(
         details: {
           size: dbSize,
           sizeMB: dbSizeMB,
-          freeSpaceWarning: dbSizeMB >= 450 ? "Approaching Supabase free tier limit (500MB)" : null,
+          freeSpaceWarning:
+            dbSizeMB >= 450
+              ? "Approaching Supabase free tier limit (500MB)"
+              : null,
         },
-        error: dbSizeMB >= 480
-          ? `[Database Size Critical]\n` +
-            `  Size: ${dbSize} (${dbSizeMB}MB)\n` +
-            `  Supabase free tier limit: 500MB\n` +
-            `  Risk: Database operations may fail\n` +
-            `  Fix: Upgrade plan or clean up old data`
-          : undefined,
+        error:
+          dbSizeMB >= 480
+            ? `[Database Size Critical]\n` +
+              `  Size: ${dbSize} (${dbSizeMB}MB)\n` +
+              `  Supabase free tier limit: 500MB\n` +
+              `  Risk: Database operations may fail\n` +
+              `  Fix: Upgrade plan or clean up old data`
+            : undefined,
       });
     } catch {
       tests.push({
@@ -1883,7 +2016,7 @@ export const runEnhancedDiagnosticsAction = createSafeAction(
     };
 
     const score = Math.round(
-      (summary.passed / (summary.total - summary.skipped || 1)) * 100
+      (summary.passed / (summary.total - summary.skipped || 1)) * 100,
     );
 
     return {
@@ -1893,5 +2026,5 @@ export const runEnhancedDiagnosticsAction = createSafeAction(
       score,
       executedAt: new Date().toISOString(),
     };
-  }
+  },
 );

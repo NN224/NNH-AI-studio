@@ -2,8 +2,8 @@
 "use server";
 
 import { z } from "zod";
-import { eq, and, sql } from "drizzle-orm";
-import { keywords, locations } from "@/lib/db/schema";
+import { eq, and, inArray } from "drizzle-orm";
+import { keywords, locations, googleAccounts } from "@/lib/db/schema";
 import { checkKeywordRank } from "@/lib/seo/rank-service";
 import { createSafeAction } from "@/lib/safe-action";
 import { revalidatePath } from "next/cache";
@@ -14,7 +14,10 @@ import { revalidatePath } from "next/cache";
 
 const addKeywordSchema = z.object({
   locationId: z.string().uuid("Invalid location ID"),
-  term: z.string().min(1, "Keyword term is required").max(200, "Keyword term is too long"),
+  term: z
+    .string()
+    .min(1, "Keyword term is required")
+    .max(200, "Keyword term is too long"),
 });
 
 const refreshKeywordRankSchema = z.object({
@@ -36,20 +39,26 @@ const deleteKeywordSchema = z.object({
  * Uses regionCode from address if available, otherwise defaults to UAE
  */
 function extractLocationName(location: {
-  address?: {
-    locality?: string | null;
-    administrativeArea?: string | null;
-    regionCode?: string | null;
-  } | null | unknown;
+  address?:
+    | {
+        locality?: string | null;
+        administrativeArea?: string | null;
+        regionCode?: string | null;
+      }
+    | null
+    | unknown;
   locationName?: string | null;
 }): string {
   // Type guard for address
-  const address = location.address as {
-    locality?: string | null;
-    administrativeArea?: string | null;
-    regionCode?: string | null;
-  } | null | undefined;
-  
+  const address = location.address as
+    | {
+        locality?: string | null;
+        administrativeArea?: string | null;
+        regionCode?: string | null;
+      }
+    | null
+    | undefined;
+
   // Try to extract from address with regionCode (country)
   if (address?.locality && address?.administrativeArea) {
     // If we have regionCode, use it as country
@@ -67,12 +76,13 @@ function extractLocationName(location: {
         CA: "Canada",
         AU: "Australia",
       };
-      const country = countryMap[address.regionCode] || address.administrativeArea;
+      const country =
+        countryMap[address.regionCode] || address.administrativeArea;
       return `${address.locality}, ${country}`;
     }
     return `${address.locality}, ${address.administrativeArea}`;
   }
-  
+
   if (address?.locality) {
     // If we have regionCode, use it
     if (address.regionCode) {
@@ -104,7 +114,7 @@ function extractLocationName(location: {
       .replace(/[^\u0020-\u007F]/g, "") // Remove non-ASCII characters (Arabic, etc.) - keep printable ASCII only
       .replace(/[^\w\s,-]/g, "") // Remove special characters except commas, hyphens
       .trim();
-    
+
     if (cleaned.length > 0) {
       return cleaned;
     }
@@ -119,9 +129,11 @@ function extractLocationName(location: {
  */
 function extractDomain(websiteUrl: string | null | undefined): string | null {
   if (!websiteUrl) return null;
-  
+
   try {
-    const url = new URL(websiteUrl.startsWith("http") ? websiteUrl : `https://${websiteUrl}`);
+    const url = new URL(
+      websiteUrl.startsWith("http") ? websiteUrl : `https://${websiteUrl}`,
+    );
     return url.hostname;
   } catch {
     // If URL parsing fails, try to clean it manually
@@ -150,6 +162,14 @@ export const addKeyword = createSafeAction(
     });
 
     try {
+      // Get user's google account IDs for ownership check
+      const userAccounts = await db
+        .select({ id: googleAccounts.id })
+        .from(googleAccounts)
+        .where(eq(googleAccounts.profileId, user.id));
+
+      const accountIds = userAccounts.map((a) => a.id);
+
       // Verify location ownership
       const location = await db
         .select({ id: locations.id })
@@ -157,11 +177,10 @@ export const addKeyword = createSafeAction(
         .where(
           and(
             eq(locations.id, input.locationId),
-            // Ownership check through googleAccounts
-            sql`${locations.accountId} IN (
-              SELECT id FROM google_accounts WHERE profile_id = ${user.id}
-            )`
-          )
+            accountIds.length > 0
+              ? inArray(locations.accountId, accountIds)
+              : eq(locations.id, ""),
+          ),
         )
         .limit(1);
 
@@ -173,7 +192,7 @@ export const addKeyword = createSafeAction(
       const existing = await db.query.keywords.findFirst({
         where: and(
           eq(keywords.locationId, input.locationId),
-          eq(keywords.term, input.term)
+          eq(keywords.term, input.term),
         ),
       });
 
@@ -207,13 +226,14 @@ export const addKeyword = createSafeAction(
           db,
           newKeyword.id,
           input.locationId,
-          user.id
+          user.id,
         );
       } catch (rankError) {
         // Log but don't fail the add operation
         console.warn("⚠️ [Add Keyword] Failed to fetch initial rank", {
           keywordId: newKeyword.id,
-          error: rankError instanceof Error ? rankError.message : String(rankError),
+          error:
+            rankError instanceof Error ? rankError.message : String(rankError),
         });
       }
 
@@ -228,7 +248,7 @@ export const addKeyword = createSafeAction(
       });
       throw error;
     }
-  }
+  },
 );
 
 /**
@@ -238,8 +258,16 @@ async function refreshKeywordRankInternal(
   db: typeof import("@/lib/db").db,
   keywordId: string,
   locationId: string,
-  userId: string
+  userId: string,
 ): Promise<{ rank: number | null }> {
+  // Get user's google account IDs for ownership check
+  const userAccounts = await db
+    .select({ id: googleAccounts.id })
+    .from(googleAccounts)
+    .where(eq(googleAccounts.profileId, userId));
+
+  const accountIds = userAccounts.map((a) => a.id);
+
   // Verify location ownership and get location data
   const location = await db
     .select({
@@ -252,11 +280,10 @@ async function refreshKeywordRankInternal(
     .where(
       and(
         eq(locations.id, locationId),
-        // Ownership check through googleAccounts
-        sql`${locations.accountId} IN (
-          SELECT id FROM google_accounts WHERE profile_id = ${userId}
-        )`
-      )
+        accountIds.length > 0
+          ? inArray(locations.accountId, accountIds)
+          : eq(locations.id, ""),
+      ),
     )
     .limit(1);
 
@@ -268,10 +295,7 @@ async function refreshKeywordRankInternal(
 
   // Verify keyword ownership
   const keyword = await db.query.keywords.findFirst({
-    where: and(
-      eq(keywords.id, keywordId),
-      eq(keywords.locationId, locationId)
-    ),
+    where: and(eq(keywords.id, keywordId), eq(keywords.locationId, locationId)),
   });
 
   if (!keyword) {
@@ -289,11 +313,7 @@ async function refreshKeywordRankInternal(
   const locationName = extractLocationName(locationData);
 
   // Call DataForSEO API to check rank
-  const result = await checkKeywordRank(
-    keywordId,
-    locationName,
-    targetDomain
-  );
+  const result = await checkKeywordRank(keywordId, locationName, targetDomain);
 
   if (!result.success) {
     throw new Error(result.error || "Failed to check rank");
@@ -323,7 +343,7 @@ export const refreshKeywordRank = createSafeAction(
         db,
         input.keywordId,
         input.locationId,
-        user.id
+        user.id,
       );
 
       revalidatePath(`/dashboard/locations/${input.locationId}/rank-tracker`);
@@ -348,7 +368,7 @@ export const refreshKeywordRank = createSafeAction(
       });
       throw error;
     }
-  }
+  },
 );
 
 /**
@@ -368,6 +388,14 @@ export const deleteKeyword = createSafeAction(
     });
 
     try {
+      // Get user's google account IDs for ownership check
+      const userAccounts = await db
+        .select({ id: googleAccounts.id })
+        .from(googleAccounts)
+        .where(eq(googleAccounts.profileId, user.id));
+
+      const accountIds = userAccounts.map((a) => a.id);
+
       // Verify location ownership
       const location = await db
         .select({ id: locations.id })
@@ -375,10 +403,10 @@ export const deleteKeyword = createSafeAction(
         .where(
           and(
             eq(locations.id, input.locationId),
-            sql`${locations.accountId} IN (
-              SELECT id FROM google_accounts WHERE profile_id = ${user.id}
-            )`
-          )
+            accountIds.length > 0
+              ? inArray(locations.accountId, accountIds)
+              : eq(locations.id, ""),
+          ),
         )
         .limit(1);
 
@@ -390,7 +418,7 @@ export const deleteKeyword = createSafeAction(
       const keyword = await db.query.keywords.findFirst({
         where: and(
           eq(keywords.id, input.keywordId),
-          eq(keywords.locationId, input.locationId)
+          eq(keywords.locationId, input.locationId),
         ),
       });
 
@@ -422,6 +450,5 @@ export const deleteKeyword = createSafeAction(
       });
       throw error;
     }
-  }
+  },
 );
-

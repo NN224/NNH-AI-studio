@@ -24,7 +24,7 @@ interface MediaItem {
   createdAt: string;
 }
 
-interface MediaResponse {
+interface _MediaResponse {
   mediaItems: MediaItem[];
   totalCount: number;
   filteredCount: number;
@@ -90,13 +90,16 @@ function useInfiniteMedia(locationId: string, category: string) {
         }
 
         // Append or reset media - serialize dates
-        const serializedItems = data.mediaItems.map(item => ({
+        const serializedItems = data.mediaItems.map((item) => ({
           ...item,
-          createdAt: item.createdAt instanceof Date ? item.createdAt.toISOString() : item.createdAt,
+          createdAt:
+            item.createdAt instanceof Date
+              ? item.createdAt.toISOString()
+              : item.createdAt,
         }));
 
         setMediaItems((prev) =>
-          reset ? serializedItems : [...prev, ...serializedItems]
+          reset ? serializedItems : [...prev, ...serializedItems],
         );
         setHasMore(data.hasMore);
         setPage(pageNum);
@@ -107,7 +110,7 @@ function useInfiniteMedia(locationId: string, category: string) {
         setIsFetching(false);
       }
     },
-    [locationId, category, isFetching]
+    [locationId, category, isFetching],
   );
 
   // Initial load
@@ -216,7 +219,7 @@ export function MediaClient({ location }: MediaClientProps) {
             className={cn(
               selectedCategory === "all"
                 ? "bg-primary text-black"
-                : "border-white/10 text-zinc-400 hover:text-white"
+                : "border-white/10 text-zinc-400 hover:text-white",
             )}
           >
             All ({totalCount})
@@ -230,7 +233,7 @@ export function MediaClient({ location }: MediaClientProps) {
               className={cn(
                 selectedCategory === cat
                   ? "bg-primary text-black"
-                  : "border-white/10 text-zinc-400 hover:text-white"
+                  : "border-white/10 text-zinc-400 hover:text-white",
               )}
             >
               {cat.replace(/_/g, " ")}
@@ -264,7 +267,7 @@ export function MediaClient({ location }: MediaClientProps) {
                 className={cn(
                   "group relative aspect-square overflow-hidden rounded-xl",
                   "bg-zinc-800 border border-white/10",
-                  "hover:border-primary/50 transition-all duration-300"
+                  "hover:border-primary/50 transition-all duration-300",
                 )}
               >
                 <Image

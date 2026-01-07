@@ -3,7 +3,10 @@
 import { useParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { ContextProvider } from "@/components/agent/context-provider";
-import { ProfileScoreHero, ProfileImprovements } from "@/components/locations/profile-audit";
+import {
+  ProfileScoreHero,
+  ProfileImprovements,
+} from "@/components/locations/profile-audit";
 import { SyncPromptBanner } from "@/components/locations/sync-prompt-banner";
 import { useProfileData } from "./hooks/use-profile-data";
 import {
@@ -43,7 +46,8 @@ export default function ProfilePage() {
   const params = useParams();
   const locationId = params.id as string;
 
-  const { data, isLoading, profileScore, updateSection, isUpdating } = useProfileData(locationId);
+  const { data, isLoading, profileScore, updateSection, isUpdating } =
+    useProfileData(locationId);
   const [syncPromptOpen, setSyncPromptOpen] = useState(false);
 
   // Wrap updateSection to show sync prompt on success
@@ -55,31 +59,33 @@ export default function ProfilePage() {
       }
       return success;
     },
-    [updateSection]
+    [updateSection],
   );
 
   // Handle improvement action - scroll to and highlight section
-  const handleImprovementAction = useCallback((improvement: ProfileImprovement) => {
-    // Map improvement fields to section IDs
-    const fieldToSection: Record<string, string> = {
-      description: "description",
-      socialProfiles: "social",
-      logo: "branding",
-      cover: "branding",
-      primaryCategory: "basic-info",
-      additionalCategories: "basic-info",
-      phone: "basic-info",
-      websiteUrl: "basic-info",
-      serviceArea: "location",
-      address: "location",
-    };
+  const handleImprovementAction = useCallback(
+    (improvement: ProfileImprovement) => {
+      // Map improvement fields to section IDs
+      const fieldToSection: Record<string, string> = {
+        description: "description",
+        socialProfiles: "social",
+        logo: "branding",
+        cover: "branding",
+        primaryCategory: "basic-info",
+        additionalCategories: "basic-info",
+        phone: "basic-info",
+        websiteUrl: "basic-info",
+        serviceArea: "location",
+        address: "location",
+      };
 
-    const sectionId = fieldToSection[improvement.field];
-    if (sectionId) {
-      // Could implement scroll-to functionality here
-      console.log(`Navigate to section: ${sectionId}`);
-    }
-  }, []);
+      const sectionId = fieldToSection[improvement.field];
+      if (sectionId) {
+        // TODO: Implement scroll-to functionality
+      }
+    },
+    [],
+  );
 
   // Loading state
   if (isLoading) {
@@ -135,7 +141,10 @@ export default function ProfilePage() {
         {/* ═══════════════════════════════════════════════════════
             HERO: Profile Score Summary
         ═══════════════════════════════════════════════════════ */}
-        <ProfileScoreHero score={profileScore} locationName={data.locationName} />
+        <ProfileScoreHero
+          score={profileScore}
+          locationName={data.locationName}
+        />
 
         {/* ═══════════════════════════════════════════════════════
             SUGGESTED IMPROVEMENTS
@@ -150,16 +159,33 @@ export default function ProfilePage() {
         ═══════════════════════════════════════════════════════ */}
         <div className="space-y-4">
           {/* Basic Information */}
-          <BasicInfoSection data={data} onUpdate={handleUpdate} isUpdating={isUpdating} />
+          <BasicInfoSection
+            data={data}
+            onUpdate={handleUpdate}
+            isUpdating={isUpdating}
+          />
 
           {/* Business Hours */}
-          <HoursSection data={data} onUpdate={handleUpdate} isUpdating={isUpdating} />
+          <HoursSection
+            data={data}
+            onUpdate={handleUpdate}
+            isUpdating={isUpdating}
+          />
 
           {/* Location & Service Area */}
-          <LocationSection data={data} onUpdate={handleUpdate} isUpdating={isUpdating} />
+          <LocationSection
+            data={data}
+            onUpdate={handleUpdate}
+            isUpdating={isUpdating}
+          />
 
           {/* Business Description */}
-          <DescriptionSection data={data} locationId={locationId} onUpdate={handleUpdate} isUpdating={isUpdating} />
+          <DescriptionSection
+            data={data}
+            locationId={locationId}
+            onUpdate={handleUpdate}
+            isUpdating={isUpdating}
+          />
 
           {/* Branding & Photos */}
           <BrandingSection data={data} locationId={locationId} />

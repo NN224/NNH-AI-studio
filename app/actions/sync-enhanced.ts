@@ -3,7 +3,7 @@
 
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and, sql, or, isNotNull, ne, count } from "drizzle-orm";
 import { locations, googleAccounts, reviews } from "@/lib/db/schema";
 import { createSafeAction, createEnhancedAction } from "@/lib/safe-action";
 
@@ -19,8 +19,14 @@ import { createSafeAction, createEnhancedAction } from "@/lib/safe-action";
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 const triggerGlobalSyncSchema = z.object({
-  manual: z.boolean().default(true).describe("Whether sync was manually triggered"),
-  scope: z.enum(["locations", "reviews"]).optional().describe("Limit sync to specific scope"),
+  manual: z
+    .boolean()
+    .default(true)
+    .describe("Whether sync was manually triggered"),
+  scope: z
+    .enum(["locations", "reviews"])
+    .optional()
+    .describe("Limit sync to specific scope"),
 });
 
 const triggerLocationSyncSchema = z.object({
@@ -31,11 +37,13 @@ const triggerLocationSyncSchema = z.object({
 
 const batchSyncLocationsSchema = z.object({
   locationIds: z.array(z.string().uuid()).min(1).max(50),
-  options: z.object({
-    syncReviews: z.boolean().default(true),
-    syncMedia: z.boolean().default(false),
-    parallelLimit: z.number().min(1).max(10).default(5),
-  }).optional(),
+  options: z
+    .object({
+      syncReviews: z.boolean().default(true),
+      syncMedia: z.boolean().default(false),
+      parallelLimit: z.number().min(1).max(10).default(5),
+    })
+    .optional(),
 });
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -53,7 +61,9 @@ export const triggerGlobalSync = createEnhancedAction(
     const account = await ctx.helpers.getUserGoogleAccount();
 
     if (!account) {
-      throw new Error("No Google Business Profile account connected. Please connect your account first.");
+      throw new Error(
+        "No Google Business Profile account connected. Please connect your account first.",
+      );
     }
 
     // Trigger the Inngest orchestrator
@@ -68,7 +78,9 @@ export const triggerGlobalSync = createEnhancedAction(
     revalidatePath("/dashboard/locations");
 
     // تخصيص الرسالة حسب نوع الـ Sync
-    const syncType = input.scope ? input.scope.charAt(0).toUpperCase() + input.scope.slice(1) : "Full";
+    const syncType = input.scope
+      ? input.scope.charAt(0).toUpperCase() + input.scope.slice(1)
+      : "Full";
 
     return {
       message: `${syncType} sync started successfully. Your data will be updated in the background.`,
@@ -77,7 +89,7 @@ export const triggerGlobalSync = createEnhancedAction(
       manual: input.manual,
       scope: input.scope,
     };
-  }
+  },
 );
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -92,7 +104,7 @@ export const triggerLocationSync = createEnhancedAction(
   triggerLocationSyncSchema,
   async (input, ctx) => {
     // Verify ownership
-    if (!await ctx.helpers.verifyLocationOwnership(input.locationId)) {
+    if (!(await ctx.helpers.verifyLocationOwnership(input.locationId))) {
       throw new Error("You don't have permission to sync this location");
     }
 
@@ -119,7 +131,7 @@ export const triggerLocationSync = createEnhancedAction(
         ctx.helpers.triggerEvent("app/sync.location_reviews", {
           locationId: input.locationId,
           accountId: location[0].accountId,
-        })
+        }),
       );
     }
 
@@ -148,7 +160,7 @@ export const triggerLocationSync = createEnhancedAction(
       },
       triggeredAt: new Date(),
     };
-  }
+  },
 );
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -179,7 +191,7 @@ export const batchSyncLocations = createEnhancedAction(
         batch.map(async (locationId) => {
           try {
             // Verify ownership for each location
-            if (!await ctx.helpers.verifyLocationOwnership(locationId)) {
+            if (!(await ctx.helpers.verifyLocationOwnership(locationId))) {
               results.failed++;
               results.errors.push({
                 locationId,
@@ -220,7 +232,7 @@ export const batchSyncLocations = createEnhancedAction(
               error: error instanceof Error ? error.message : "Unknown error",
             });
           }
-        })
+        }),
       );
     }
 
@@ -232,7 +244,7 @@ export const batchSyncLocations = createEnhancedAction(
       results,
       triggeredAt: new Date(),
     };
-  }
+  },
 );
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -264,10 +276,12 @@ export const checkSyncStatus = createSafeAction(
       .select({ count: sql<number>`count(*)` })
       .from(locations)
       .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-      .where(and(
-        eq(googleAccounts.profileId, ctx.user.id),
-        eq(locations.isSyncing, true)
-      ));
+      .where(
+        and(
+          eq(googleAccounts.profileId, ctx.user.id),
+          eq(locations.isSyncing, true),
+        ),
+      );
 
     // 3. حساب عدد المراجعات
     const reviewsCountResult = await ctx.db
@@ -279,33 +293,46 @@ export const checkSyncStatus = createSafeAction(
 
     // 4. حساب عدد المواقع التي لديها بيانات business info
     const businessInfoCountResult = await ctx.db
-      .select({ count: sql<number>`count(*)` })
+      .select({ count: count() })
       .from(locations)
       .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-      .where(and(
-        eq(googleAccounts.profileId, ctx.user.id),
-        sql`${locations.phone} IS NOT NULL OR ${locations.description} IS NOT NULL OR ${locations.regularHours} IS NOT NULL`
-      ));
+      .where(
+        and(
+          eq(googleAccounts.profileId, ctx.user.id),
+          or(
+            isNotNull(locations.phone),
+            isNotNull(locations.description),
+            isNotNull(locations.regularHours),
+          ),
+        ),
+      );
 
     // 5. حساب عدد المواقع التي لديها صور
     const mediaCountResult = await ctx.db
-      .select({ count: sql<number>`count(*)` })
+      .select({ count: count() })
       .from(locations)
       .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-      .where(and(
-        eq(googleAccounts.profileId, ctx.user.id),
-        sql`(${locations.metadata}->>'logoUrl') IS NOT NULL OR (${locations.metadata}->>'coverUrl') IS NOT NULL`
-      ));
+      .where(
+        and(
+          eq(googleAccounts.profileId, ctx.user.id),
+          sql`(${locations.metadata}->>'logoUrl') IS NOT NULL OR (${locations.metadata}->>'coverUrl') IS NOT NULL`,
+        ),
+      );
 
     // 6. حساب عدد المواقع التي لديها social profiles
     const socialCountResult = await ctx.db
-      .select({ count: sql<number>`count(*)` })
+      .select({ count: count() })
       .from(locations)
       .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-      .where(and(
-        eq(googleAccounts.profileId, ctx.user.id),
-        sql`${locations.socialProfiles} IS NOT NULL AND ${locations.socialProfiles}::text != '{}'`
-      ));
+      .where(
+        and(
+          eq(googleAccounts.profileId, ctx.user.id),
+          and(
+            isNotNull(locations.socialProfiles),
+            ne(sql`${locations.socialProfiles}::text`, "{}"),
+          ),
+        ),
+      );
 
     // 7. Get location names for terminal display
     const locationNamesResult = await ctx.db
@@ -325,12 +352,12 @@ export const checkSyncStatus = createSafeAction(
       mediaCount: Number(mediaCountResult[0]?.count || 0),
       socialCount: Number(socialCountResult[0]?.count || 0),
       isSyncing: Number(syncingCountResult[0]?.count || 0) > 0,
-      locationNames: locationNamesResult.map(l => ({
+      locationNames: locationNamesResult.map((l) => ({
         name: l.name,
         category: l.category,
       })),
     };
-  }
+  },
 );
 
 /**
@@ -397,7 +424,7 @@ export const getSyncStatus = createSafeAction(
         : null,
       hoursSinceSync: Math.round(hoursSinceSync * 10) / 10,
     };
-  }
+  },
 );
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -405,7 +432,9 @@ export const getSyncStatus = createSafeAction(
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 export type GlobalSyncResult = Awaited<ReturnType<typeof triggerGlobalSync>>;
-export type LocationSyncResult = Awaited<ReturnType<typeof triggerLocationSync>>;
+export type LocationSyncResult = Awaited<
+  ReturnType<typeof triggerLocationSync>
+>;
 export type BatchSyncResult = Awaited<ReturnType<typeof batchSyncLocations>>;
 export type CheckSyncStatusResult = Awaited<ReturnType<typeof checkSyncStatus>>;
 export type SyncStatusResult = Awaited<ReturnType<typeof getSyncStatus>>;

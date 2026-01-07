@@ -3,8 +3,11 @@
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
 import { locations, googleAccounts } from "@/lib/db/schema";
-import { eq, and, sql } from "drizzle-orm";
-import { getValidAccessToken, uploadLocationMedia } from "@/lib/google/api-client";
+import { eq, and, inArray } from "drizzle-orm";
+import {
+  getValidAccessToken,
+  uploadLocationMedia,
+} from "@/lib/google/api-client";
 import { revalidatePath } from "next/cache";
 
 const uploadMediaSchema = z.object({
@@ -20,8 +23,15 @@ export const uploadMediaAction = createSafeAction(
     const { file, locationId, category } = input;
 
     try {
-
       // 1. Verify location ownership and get location data
+      // First get user's google account IDs
+      const userAccounts = await db
+        .select({ id: googleAccounts.id })
+        .from(googleAccounts)
+        .where(eq(googleAccounts.profileId, user.id));
+
+      const accountIds = userAccounts.map((a) => a.id);
+
       const locationResult = await db
         .select({
           id: locations.id,
@@ -32,10 +42,10 @@ export const uploadMediaAction = createSafeAction(
         .where(
           and(
             eq(locations.id, locationId),
-            sql`${locations.accountId} IN (
-              SELECT id FROM google_accounts WHERE profile_id = ${user.id}
-            )`
-          )
+            accountIds.length > 0
+              ? inArray(locations.accountId, accountIds)
+              : eq(locations.id, ""),
+          ),
         )
         .limit(1);
 
@@ -72,7 +82,9 @@ export const uploadMediaAction = createSafeAction(
       } = supabase.storage.from("location-media").getPublicUrl(fileName);
 
       // 3. Get Google Access Token
-      const accessToken = await getValidAccessToken(locationWithAccount.account);
+      const accessToken = await getValidAccessToken(
+        locationWithAccount.account,
+      );
       if (!accessToken) {
         throw new Error("Failed to get Google Token");
       }
@@ -93,7 +105,7 @@ export const uploadMediaAction = createSafeAction(
             },
             sourceUrl: publicUrl,
           }),
-        }
+        },
       );
 
       const googleResult: { error?: { message?: string } } =
@@ -101,7 +113,7 @@ export const uploadMediaAction = createSafeAction(
 
       if (!googleResponse.ok) {
         throw new Error(
-          googleResult.error?.message || "Failed to upload to Google"
+          googleResult.error?.message || "Failed to upload to Google",
         );
       }
 
@@ -131,7 +143,7 @@ export const uploadMediaAction = createSafeAction(
       });
       throw error;
     }
-  }
+  },
 );
 
 // ============================================================================
@@ -149,7 +161,15 @@ type MediaCategory =
 
 const uploadMediaToGoogleSchema = z.object({
   locationId: z.string().uuid("Invalid location ID"),
-  category: z.enum(["COVER", "PROFILE", "LOGO", "EXTERIOR", "INTERIOR", "PRODUCT", "ADDITIONAL"]),
+  category: z.enum([
+    "COVER",
+    "PROFILE",
+    "LOGO",
+    "EXTERIOR",
+    "INTERIOR",
+    "PRODUCT",
+    "ADDITIONAL",
+  ]),
   base64Data: z.string().min(1, "Image data is required"),
 });
 
@@ -160,7 +180,7 @@ const uploadMediaToGoogleSchema = z.object({
 export const uploadMediaToGoogleAction = createSafeAction(
   uploadMediaToGoogleSchema,
   async (input, ctx) => {
-    const { db, user, helpers } = ctx;
+    const { db, user: _user, helpers } = ctx;
     const { locationId, category, base64Data } = input;
 
     // 1. Verify ownership
@@ -191,7 +211,7 @@ export const uploadMediaToGoogleAction = createSafeAction(
         googleResourceName = `accounts/${account.googleAccountId}/locations/${locationIdMatch[1]}`;
       } else {
         throw new Error(
-          "Location data is incomplete. Please re-sync your locations from Google."
+          "Location data is incomplete. Please re-sync your locations from Google.",
         );
       }
     }
@@ -213,7 +233,7 @@ export const uploadMediaToGoogleAction = createSafeAction(
       googleResourceName,
       category as MediaCategory,
       base64Data,
-      accessToken
+      accessToken,
     );
 
     if (!uploadResult.success) {
@@ -221,7 +241,10 @@ export const uploadMediaToGoogleAction = createSafeAction(
     }
 
     // 6. Update local metadata if logo/cover
-    if (uploadResult.url && (category === "LOGO" || category === "PROFILE" || category === "COVER")) {
+    if (
+      uploadResult.url &&
+      (category === "LOGO" || category === "PROFILE" || category === "COVER")
+    ) {
       const existingMetadata = (loc.metadata as Record<string, unknown>) || {};
       const updatedMetadata = { ...existingMetadata };
 
@@ -244,9 +267,10 @@ export const uploadMediaToGoogleAction = createSafeAction(
       success: true,
       url: uploadResult.url,
       category,
-      message: "Image uploaded successfully! It may take 24-48 hours to appear publicly on Google.",
+      message:
+        "Image uploaded successfully! It may take 24-48 hours to appear publicly on Google.",
     };
-  }
+  },
 );
 
 // ==================== GET MEDIA ACTION ====================
@@ -342,5 +366,5 @@ export const getMediaAction = createSafeAction(
       pageSize,
       hasMore: offset + mediaItems.length < Number(filteredCount),
     };
-  }
+  },
 );
