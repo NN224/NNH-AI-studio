@@ -1,6 +1,7 @@
 import { Metadata } from "next";
 import { ChangelogLayout, TimelineItem } from "@/components/changelog";
 import { changelogData } from "@/config/changelog";
+import "./changelog.css";
 
 export const metadata: Metadata = {
   title: "Changelog | NNH AI Studio",

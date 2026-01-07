@@ -17,13 +17,216 @@ export interface ChangelogEntry {
 
 export const changelogData: ChangelogEntry[] = [
   // ============================================================================
-  // v0.9.8-beta - Polish & Automation (Current)
+  // v1.0.0-beta - AI Intelligence & Predictive Analytics (Current)
+  // ============================================================================
+  {
+    version: "v1.0.0-beta",
+    codename: "AI Intelligence & Predictive Analytics",
+    date: "Jan 15, 2026",
+    isCurrent: true,
+    changes: [
+      {
+        type: "new",
+        title: "Predictive Analytics Engine",
+        description:
+          "AI-powered predictions for rating trends, review surges, and business performance forecasts with 7-90 day timeframes.",
+      },
+      {
+        type: "new",
+        title: "Historical Metrics Tracking",
+        description:
+          "Daily snapshot system recording rating, review count, sentiment scores, and response metrics for trend analysis.",
+      },
+      {
+        type: "new",
+        title: "Competitive Intelligence System",
+        description:
+          "Automated competitor monitoring with change detection, gap analysis, and strategic insights generation.",
+      },
+      {
+        type: "new",
+        title: "Competitor Change Alerts",
+        description:
+          "Real-time notifications when competitors change ratings, add reviews, update hours, or modify services.",
+      },
+      {
+        type: "new",
+        title: "Advanced Notification System",
+        description:
+          "Multi-channel notifications (in-app + email) with priority levels, quiet hours, and daily digest support.",
+      },
+      {
+        type: "new",
+        title: "Notification Preferences",
+        description:
+          "Granular control over notification types, locations, and delivery methods with per-location settings.",
+      },
+      {
+        type: "new",
+        title: "Improvement Plans Tracker",
+        description:
+          "Track and manage action plans for addressing review patterns and business improvement initiatives.",
+      },
+      {
+        type: "new",
+        title: "Semantic Search Engine",
+        description:
+          "AI-powered semantic search across reviews and knowledge base using vector embeddings and cosine similarity.",
+      },
+      {
+        type: "new",
+        title: "Embeddings Management System",
+        description:
+          "Automatic vector embedding generation for reviews and knowledge base with batch processing and caching.",
+      },
+      {
+        type: "new",
+        title: "Knowledge Base Auto-Generation",
+        description:
+          "Automatic FAQ generation based on business type with smart templates and Google data integration.",
+      },
+      {
+        type: "new",
+        title: "Knowledge Base Regeneration",
+        description:
+          "Trigger knowledge base regeneration via Inngest for updating AI responses with latest business information.",
+      },
+      {
+        type: "new",
+        title: "Review Pattern Analysis",
+        description:
+          "AI identifies recurring themes, top complaints, strengths, and patterns from reviews with emoji mapping.",
+      },
+      {
+        type: "new",
+        title: "Autonomous Agent System",
+        description:
+          "Self-monitoring AI agent that runs every 15 minutes, detects anomalies, and suggests actions automatically.",
+      },
+      {
+        type: "new",
+        title: "Anomaly Detection Monitors",
+        description:
+          "Real-time monitoring for rating drops, negative review surges, and unusual activity patterns.",
+      },
+      {
+        type: "new",
+        title: "Action Auto-Execution",
+        description:
+          "Automatic execution of approved agent actions without manual intervention for instant responses.",
+      },
+      {
+        type: "new",
+        title: "Performance Metrics Dashboard",
+        description:
+          "Google Business Profile Performance API integration showing views, actions, and trend analysis.",
+      },
+      {
+        type: "new",
+        title: "Agent Analytics Dashboard",
+        description:
+          "Comprehensive analytics tracking interaction metrics, satisfaction rates, tool usage, and conversion rates.",
+      },
+      {
+        type: "new",
+        title: "Self-Learning System",
+        description:
+          "AI automatically learns from user feedback, extracting successful patterns and improving responses over time.",
+      },
+      {
+        type: "new",
+        title: "Interaction Tracking",
+        description:
+          "Detailed tracking of AI agent interactions, response times, approvals, and user satisfaction scores.",
+      },
+      {
+        type: "new",
+        title: "Optimization Suggestions Engine",
+        description:
+          "AI-powered suggestions for improving satisfaction rates, response times, and overall agent performance.",
+      },
+      {
+        type: "new",
+        title: "Media Library System",
+        description:
+          "Complete media management with upload to Google Business Profile, Supabase storage, and category organization.",
+      },
+      {
+        type: "new",
+        title: "Logo & Cover Image Management",
+        description:
+          "Direct upload and management of profile logos and cover images with automatic Google sync.",
+      },
+      {
+        type: "new",
+        title: "SEO Keyword Rank Tracker",
+        description:
+          "Track keyword rankings across locations with DataForSEO integration, history tracking, and bulk refresh.",
+      },
+      {
+        type: "new",
+        title: "Brand DNA Version History",
+        description:
+          "Complete version history for Brand DNA configurations allowing rollback to previous settings.",
+      },
+      {
+        type: "new",
+        title: "Extended Brand DNA Fields",
+        description:
+          "Enhanced DNA system with refund policies, booking policies, emergency contacts, and restricted topics.",
+      },
+      {
+        type: "new",
+        title: "Google Places Autocomplete",
+        description:
+          "Smart location search with Google Places API integration and fallback suggestions for UAE/SA regions.",
+      },
+      {
+        type: "new",
+        title: "Owner Diagnostics Dashboard",
+        description:
+          "Comprehensive system diagnostics including AI, database, security, performance, and sync monitoring.",
+      },
+      {
+        type: "new",
+        title: "API Health Monitoring",
+        description:
+          "Real-time health checks for database, auth services, and external API connections.",
+      },
+      {
+        type: "improved",
+        title: "Semantic Context in Review Replies",
+        description:
+          "AI review replies now use semantic search to include context from similar reviews and knowledge base.",
+      },
+      {
+        type: "improved",
+        title: "Enhanced Chat History",
+        description:
+          "Expandable sidebar with chat filtering, deletion, and location-based organization.",
+      },
+      {
+        type: "improved",
+        title: "Search Caching System",
+        description:
+          "Intelligent caching for semantic search queries with 1-hour expiration and automatic cleanup.",
+      },
+      {
+        type: "fix",
+        title: "Embedding Generation Batching",
+        description:
+          "Optimized batch processing for embeddings with proper error handling and retry mechanisms.",
+      },
+    ],
+  },
+  // ============================================================================
+  // v0.9.8-beta - Polish & Automation
   // ============================================================================
   {
     version: "v0.9.8-beta",
     codename: "Polish & Automation",
     date: "Dec 30, 2025",
-    isCurrent: true,
+    isCurrent: false,
     changes: [
       {
         type: "new",
@@ -380,7 +583,8 @@ export const changelogData: ChangelogEntry[] = [
       {
         type: "improved",
         title: "Mobile Responsive Layouts",
-        description: "Complete mobile-first redesign with touch-optimized interactions.",
+        description:
+          "Complete mobile-first redesign with touch-optimized interactions.",
       },
     ],
   },
@@ -475,14 +679,12 @@ export const changelogData: ChangelogEntry[] = [
       {
         type: "new",
         title: "Loading States",
-        description:
-          "Skeleton loaders and spinners for async operations.",
+        description: "Skeleton loaders and spinners for async operations.",
       },
       {
         type: "new",
         title: "Toast Notifications",
-        description:
-          "Success, error, and info notifications using Sonner.",
+        description: "Success, error, and info notifications using Sonner.",
       },
     ],
   },
@@ -503,8 +705,7 @@ export const changelogData: ChangelogEntry[] = [
       {
         type: "new",
         title: "Database Schema",
-        description:
-          "Core tables for users, locations, reviews, and settings.",
+        description: "Core tables for users, locations, reviews, and settings.",
       },
       {
         type: "new",
@@ -515,8 +716,7 @@ export const changelogData: ChangelogEntry[] = [
       {
         type: "new",
         title: "Database Migrations",
-        description:
-          "Automated migration system for schema changes.",
+        description: "Automated migration system for schema changes.",
       },
     ],
   },
@@ -549,8 +749,7 @@ export const changelogData: ChangelogEntry[] = [
       {
         type: "new",
         title: "Session Management",
-        description:
-          "Automatic session refresh and logout functionality.",
+        description: "Automatic session refresh and logout functionality.",
       },
     ],
   },
