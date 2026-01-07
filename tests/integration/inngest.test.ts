@@ -8,7 +8,6 @@ jest.mock("@/lib/inngest/client", () => ({
   },
 }));
 
-// @ts-expect-error - Jest moduleNameMapper will resolve this path at runtime
 import { inngest } from "@/lib/inngest/client";
 
 interface ReviewSyncResult {
