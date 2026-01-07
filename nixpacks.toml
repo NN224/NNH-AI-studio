@@ -1,26 +1,25 @@
 # ╔══════════════════════════════════════════════════════════════════════════╗
-# ║   🚂 Nixpacks Configuration - NNH AI Studio                              ║
+# ║   Nixpacks Configuration - NNH AI Studio                                ║
 # ╚══════════════════════════════════════════════════════════════════════════╝
 
 [phases.setup]
 nixPkgs = ["nodejs_20", "pnpm-9_x", "openssl"]
 
 [phases.install]
-cmds = ["pnpm install --frozen-lockfile"]
+cmds = ["pnpm install --no-frozen-lockfile"]
 
-# 🛠️ الإصلاح الحرج: إنشاء مجلد الكاش وإعطاء الصلاحيات أثناء البناء
-# هذا السطر هو ما يمنع خطأ "Permission Denied" عند تشغيل الصور
 [phases.build]
 cmds = [
     "pnpm run build",
-    "mkdir -p .next/cache/images",
-    "chmod -R 777 .next/cache"
+    "cp -r .next/static .next/standalone/.next/static",
+    "cp -r public .next/standalone/public",
+    "mkdir -p .next/standalone/.next/cache/images",
+    "chmod -R 777 .next/standalone/.next/cache"
 ]
 
 [start]
-cmd = "pnpm start"
+cmd = "node .next/standalone/server.js"
 
 [variables]
 NODE_ENV = "production"
-SKIP_ENV_VALIDATION = "true"
-NODE_OPTIONS = "--max-old-space-size=4096"
+PORT = "3000"

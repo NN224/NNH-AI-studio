@@ -1,13 +1,13 @@
 # ╔══════════════════════════════════════════════════════════════════════════╗
 # ║   Railway Configuration - NNH AI Studio                                 ║
-# ║   Using Dockerfile for reliable builds                                  ║
+# ║   Using nixpacks for automatic env var injection at build time          ║
 # ╚══════════════════════════════════════════════════════════════════════════╝
 
 [build]
-builder = "dockerfile"
-dockerfilePath = "Dockerfile"
+builder = "nixpacks"
 
 [deploy]
+startCommand = "node server.js"
 healthcheckPath = "/api/health"
 healthcheckTimeout = 300
 restartPolicyType = "on_failure"
