@@ -25,18 +25,16 @@ type StreamTextResult = {
   textStream: AsyncIterable<string>;
 };
 
+// Create mock functions at module level
+const mockGenerateText =
+  jest.fn<(params: GenerateTextParams) => Promise<GenerateTextResult>>();
+const mockStreamText =
+  jest.fn<(params: StreamTextParams) => StreamTextResult>();
+
 // Mock the AI SDK before imports
 jest.mock("@ai-sdk/google", () => ({
   google: jest.fn(() => "mock-model"),
 }));
-
-// Create properly typed mock functions
-const mockGenerateText = jest.fn() as jest.MockedFunction<
-  (params: GenerateTextParams) => Promise<GenerateTextResult>
->;
-const mockStreamText = jest.fn() as jest.MockedFunction<
-  (params: StreamTextParams) => StreamTextResult
->;
 
 jest.mock("ai", () => ({
   generateText: mockGenerateText,
@@ -54,8 +52,6 @@ jest.mock("@/lib/db", () => ({
     limit: jest.fn<() => Promise<unknown[]>>().mockResolvedValue([]),
   },
 }));
-
-import { generateText, streamText } from "ai";
 
 describe("AI Tools Integration Tests", () => {
   beforeEach(() => {
@@ -85,14 +81,14 @@ describe("AI Tools Integration Tests", () => {
       };
 
       // Simulate AI reply generation
-      const result = await generateText({
+      const result = await mockGenerateText({
         model: "mock-model",
         prompt: `Generate a reply to this review: "${review.text}" for business: ${businessDNA.name}`,
       });
 
       expect(result.text).toContain("Thank you");
       expect(result.text.length).toBeGreaterThan(20);
-      expect(generateText).toHaveBeenCalled();
+      expect(mockGenerateText).toHaveBeenCalled();
     });
 
     it("should generate empathetic reply for negative review", async () => {
@@ -106,7 +102,7 @@ describe("AI Tools Integration Tests", () => {
         reviewerName: "Jane Smith",
       };
 
-      const result = await generateText({
+      const result = await mockGenerateText({
         model: "mock-model",
         prompt: `Generate empathetic reply for negative review: "${review.text}"`,
       });
@@ -119,7 +115,7 @@ describe("AI Tools Integration Tests", () => {
       mockGenerateText.mockRejectedValueOnce(new Error("Rate limit exceeded"));
 
       await expect(
-        generateText({ model: "gpt-4", prompt: "test" }),
+        mockGenerateText({ model: "gpt-4", prompt: "test" }),
       ).rejects.toThrow("Rate limit exceeded");
     });
 
@@ -127,12 +123,12 @@ describe("AI Tools Integration Tests", () => {
       mockGenerateText.mockRejectedValueOnce(new Error("Request timeout"));
 
       await expect(
-        generateText({ model: "gpt-4", prompt: "test" }),
+        mockGenerateText({ model: "gpt-4", prompt: "test" }),
       ).rejects.toThrow("Request timeout");
     });
 
     it("should generate appropriate length replies", async () => {
-      const result = await generateText({
+      const result = await mockGenerateText({
         model: "mock-model",
         prompt: "5 stars!",
       });
@@ -163,7 +159,7 @@ describe("AI Tools Integration Tests", () => {
         }),
       });
 
-      const result = await generateText({
+      const result = await mockGenerateText({
         model: "gpt-4",
         prompt: `Analyze these reviews and provide insights: ${JSON.stringify(reviews)}`,
       });
@@ -186,7 +182,7 @@ describe("AI Tools Integration Tests", () => {
         }),
       });
 
-      const result = await generateText({
+      const result = await mockGenerateText({
         model: "gpt-4",
         prompt: "Analyze negative reviews",
       });
@@ -210,7 +206,7 @@ describe("AI Tools Integration Tests", () => {
         platform: "instagram",
       };
 
-      const result = await generateText({
+      const result = await mockGenerateText({
         model: "gpt-4",
         prompt: `Create a ${prompt.platform} post for ${prompt.businessName} about ${prompt.topic}`,
       });
@@ -225,7 +221,7 @@ describe("AI Tools Integration Tests", () => {
         text: "Discover the art of authentic Middle Eastern cuisine at NNH Restaurant...",
       });
 
-      const result = await generateText({
+      const result = await mockGenerateText({
         model: "gpt-4",
         prompt: "Generate blog post about Middle Eastern cuisine",
       });
@@ -245,10 +241,10 @@ describe("AI Tools Integration Tests", () => {
         });
 
       try {
-        await generateText({ model: "gpt-4", prompt: "test" });
+        await mockGenerateText({ model: "gpt-4", prompt: "test" });
       } catch (error) {
         // Fallback to Anthropic
-        const fallbackResult = await generateText({
+        const fallbackResult = await mockGenerateText({
           model: "claude-3-sonnet",
           prompt: "test",
         });
@@ -262,14 +258,14 @@ describe("AI Tools Integration Tests", () => {
       );
 
       await expect(
-        generateText({ model: "gpt-4", prompt: "test" }),
+        mockGenerateText({ model: "gpt-4", prompt: "test" }),
       ).rejects.toThrow("All AI services unavailable");
     });
   });
 
   describe("AI Response Generation", () => {
     it("should generate AI response successfully", async () => {
-      const result = await generateText({
+      const result = await mockGenerateText({
         model: "mock-model",
         prompt: "Generate a reply to: Great service!",
       });
@@ -283,7 +279,7 @@ describe("AI Tools Integration Tests", () => {
         text: "Thank you for choosing NNH AI Studio! We're delighted you enjoyed our service.",
       });
 
-      const result = await generateText({
+      const result = await mockGenerateText({
         model: "mock-model",
         prompt: "Generate a reply for NNH AI Studio",
       });
@@ -296,7 +292,7 @@ describe("AI Tools Integration Tests", () => {
         text: "We sincerely apologize for your experience. Please contact us so we can make this right.",
       });
 
-      const result = await generateText({
+      const result = await mockGenerateText({
         model: "mock-model",
         prompt: "Generate a reply to: Poor service, very disappointed",
       });
@@ -311,7 +307,7 @@ describe("AI Tools Integration Tests", () => {
       );
 
       await expect(
-        generateText({
+        mockGenerateText({
           model: "mock-model",
           prompt: "test",
         }),
@@ -321,7 +317,7 @@ describe("AI Tools Integration Tests", () => {
 
   describe("AI Response Quality", () => {
     it("should not generate empty responses", async () => {
-      const result = await generateText({
+      const result = await mockGenerateText({
         model: "mock-model",
         prompt: "5 stars!",
       });
@@ -330,7 +326,7 @@ describe("AI Tools Integration Tests", () => {
     });
 
     it("should generate reasonable length responses", async () => {
-      const result = await generateText({
+      const result = await mockGenerateText({
         model: "mock-model",
         prompt: "Great experience with the team",
       });
@@ -350,7 +346,7 @@ describe("AI Tools Integration Tests", () => {
         })(),
       });
 
-      const result = streamText({
+      const result = mockStreamText({
         model: "mock-model",
         prompt: "test",
       });

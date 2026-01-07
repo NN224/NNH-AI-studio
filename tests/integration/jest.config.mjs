@@ -2,14 +2,18 @@
  * Jest Configuration for Integration Tests
  */
 
-const nextJest = require("next/jest.js");
-const path = require("path");
+import nextJest from "next/jest.js";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const createJestConfig = nextJest({
   dir: path.join(__dirname, "../.."),
 });
 
-module.exports = createJestConfig({
+export default createJestConfig({
   displayName: "Integration Tests",
   rootDir: path.join(__dirname, "../.."),
   testEnvironment: "node",

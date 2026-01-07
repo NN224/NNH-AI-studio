@@ -25,7 +25,7 @@
     "rebuild": "pnpm run clean && pnpm run build",
     "test": "jest --passWithNoTests",
     "test:unit": "jest tests/unit",
-    "test:integration": "jest --config tests/integration/jest.config.js --testTimeout=120000 --forceExit --runInBand",
+    "test:integration": "jest --config tests/integration/jest.config.mjs --testTimeout=120000 --forceExit --runInBand",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "test:e2e": "playwright test",
