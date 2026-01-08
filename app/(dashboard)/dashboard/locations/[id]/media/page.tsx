@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { db } from "@/lib/db";
 import { locations } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
@@ -20,6 +21,7 @@ interface MediaPageProps {
 
 export default async function MediaPage({ params }: MediaPageProps) {
   const { id } = await params;
+  const t = await getTranslations("media");
 
   const location = await db.query.locations.findFirst({
     where: eq(locations.id, id),
@@ -45,9 +47,11 @@ export default async function MediaPage({ params }: MediaPageProps) {
             <ImageIcon className="h-5 w-5" />
           </div>
           <div>
-            <h2 className="text-lg font-semibold text-white">Photo Gallery</h2>
+            <h2 className="text-lg font-semibold text-white">
+              {t("photo_gallery")}
+            </h2>
             <p className="text-sm text-zinc-500">
-              Manage photos for {location.locationName}
+              {t("manage_photos_for", { name: location.locationName })}
             </p>
           </div>
         </div>
@@ -55,12 +59,12 @@ export default async function MediaPage({ params }: MediaPageProps) {
         <MediaUploader
           locationId={location.id}
           category="ADDITIONAL"
-          title="Upload Photo"
-          description="Add a new photo to your gallery"
+          title={t("upload_photo")}
+          description={t("add_new_photo")}
           trigger={
             <Button className="gap-2">
               <UploadCloud className="h-4 w-4" />
-              Upload Photo
+              {t("upload_photo")}
             </Button>
           }
         />
