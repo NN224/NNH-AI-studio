@@ -1,4 +1,18 @@
 {
+  "metadata": {
+    "login_title": "تسجيل الدخول - NNH AI Studio",
+    "login_description": "الوصول إلى لوحة تحكم SEO المحلية مع رؤى مدعومة بالذكاء الاصطناعي",
+    "signup_title": "إنشاء حساب - NNH AI Studio",
+    "signup_description": "أنشئ حسابك وابدأ بتحسين SEO المحلي باستخدام الذكاء الاصطناعي",
+    "forgot_password_title": "نسيت كلمة المرور - NNH AI Studio",
+    "forgot_password_description": "أعد تعيين كلمة المرور لاستعادة الوصول إلى حسابك",
+    "reset_password_title": "تعيين كلمة مرور جديدة - NNH AI Studio",
+    "reset_password_description": "أنشئ كلمة مرور جديدة لحسابك",
+    "pricing_title": "الأسعار - خطط بسيطة وشفافة | NNH AI Studio",
+    "pricing_description": "اختر الخطة المثالية لعملك المحلي. ابدأ مجاناً، قم بالترقية في أي وقت. إدارة المراجعات ومراقبة السمعة بالذكاء الاصطناعي.",
+    "changelog_title": "سجل التغييرات | NNH AI Studio",
+    "changelog_description": "اطلع على الجديد في NNH AI Studio. أحدث الميزات والتحسينات والإصلاحات."
+  },
   "about": {
     "back": "رجوع",
     "hero_title": "حول NNH AI Studio",

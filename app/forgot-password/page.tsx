@@ -1,11 +1,15 @@
-import { Metadata } from "next";
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { AuthLayout } from "@/components/auth/auth-layout";
 import { ForgotPasswordForm } from "@/components/auth/forgot-password-form";
 
-export const metadata: Metadata = {
-  title: "Forgot Password - NNH AI Studio",
-  description: "Reset your password to regain access to your account",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("metadata");
+  return {
+    title: t("forgot_password_title"),
+    description: t("forgot_password_description"),
+  };
+}
 
 export default function ForgotPasswordPage() {
   return (

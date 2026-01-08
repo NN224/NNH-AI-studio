@@ -1,4 +1,18 @@
 {
+  "metadata": {
+    "login_title": "Sign In - NNH AI Studio",
+    "login_description": "Access your Local SEO dashboard with AI-powered insights",
+    "signup_title": "Sign Up - NNH AI Studio",
+    "signup_description": "Create your account and start optimizing your local SEO with AI",
+    "forgot_password_title": "Forgot Password - NNH AI Studio",
+    "forgot_password_description": "Reset your password to regain access to your account",
+    "reset_password_title": "Set New Password - NNH AI Studio",
+    "reset_password_description": "Create a new password for your account",
+    "pricing_title": "Pricing - Simple, Transparent Plans | NNH AI Studio",
+    "pricing_description": "Choose the perfect plan for your local business. Start free, upgrade anytime. AI-powered review management and reputation monitoring.",
+    "changelog_title": "Changelog | NNH AI Studio",
+    "changelog_description": "See what's new in NNH AI Studio. Latest features, improvements, and fixes."
+  },
   "about": {
     "back": "Back",
     "hero_title": "About NNH AI Studio",
