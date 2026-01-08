@@ -32,30 +32,36 @@ import {
 } from "./auth-components";
 import { useTranslations } from "next-intl";
 
-// Schemas
-const loginSchema = z.object({
-  email: z.string().email("Please enter a valid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
-});
-
-const signupSchema = z
-  .object({
-    fullName: z.string().min(2, "Name must be at least 2 characters"),
-    email: z.string().email("Please enter a valid email address"),
-    password: z
-      .string()
-      .min(8, "Password must be at least 8 characters")
-      .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
-      .regex(/[0-9]/, "Password must contain at least one number"),
-    confirmPassword: z.string(),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords don't match",
-    path: ["confirmPassword"],
+// Schema factories with translations
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function createLoginSchema(t: any) {
+  return z.object({
+    email: z.string().email(t("validation_email_invalid")),
+    password: z.string().min(6, t("validation_password_min_6")),
   });
+}
 
-type LoginFormData = z.infer<typeof loginSchema>;
-type SignupFormData = z.infer<typeof signupSchema>;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function createSignupSchema(t: any) {
+  return z
+    .object({
+      fullName: z.string().min(2, t("validation_name_min_2")),
+      email: z.string().email(t("validation_email_invalid")),
+      password: z
+        .string()
+        .min(8, t("validation_password_min_8"))
+        .regex(/[A-Z]/, t("validation_password_uppercase"))
+        .regex(/[0-9]/, t("validation_password_number")),
+      confirmPassword: z.string(),
+    })
+    .refine((data) => data.password === data.confirmPassword, {
+      message: t("validation_passwords_dont_match"),
+      path: ["confirmPassword"],
+    });
+}
+
+type LoginFormData = z.infer<ReturnType<typeof createLoginSchema>>;
+type SignupFormData = z.infer<ReturnType<typeof createSignupSchema>>;
 type RouterInstance = ReturnType<typeof useRouter>;
 
 export function LoginForm({
@@ -170,6 +176,8 @@ function SignInForm({
     showSuccessToast: false,
     showErrorToast: false,
   });
+
+  const loginSchema = createLoginSchema(t);
 
   const {
     register,
@@ -380,6 +388,8 @@ function SignUpForm({
     showSuccessToast: false,
     showErrorToast: false,
   });
+
+  const signupSchema = createSignupSchema(t);
 
   const {
     register,
