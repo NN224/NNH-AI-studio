@@ -68,65 +68,80 @@ interface Plan {
   icon: React.ElementType;
 }
 
-const plans: Plan[] = [
-  {
-    id: "free",
-    name: "Free",
-    description: "Perfect for single-location businesses testing the waters.",
-    price: 0,
-    period: "/month",
-    features: [
-      { text: "1 Location", included: true },
-      { text: "Manual Sync", included: true },
-      { text: "Basic Reputation Monitoring", included: true },
-      { text: "AI Auto-Replies", included: false },
-      { text: "Daily Auto-Sync", included: false },
-      { text: "Advanced Analytics", included: false },
-    ],
-    cta: "Get Started",
-    variant: "outline",
-    icon: Shield,
-  },
-  {
-    id: "starter",
-    name: "Starter",
-    description: "Automate your single location with powerful AI.",
-    price: 19,
-    period: "/month",
-    stripePriceId: STRIPE_PRICES.starter,
-    features: [
-      { text: "1 Location", included: true },
-      { text: "Daily Auto-Sync", included: true },
-      { text: "Unlimited AI Replies", included: true, highlight: true },
-      { text: "Basic Analytics", included: true },
-      { text: "Email Support", included: true },
-      { text: "Advanced Insights", included: false },
-    ],
-    cta: "Subscribe",
-    variant: "default",
-    icon: Zap,
-  },
-  {
-    id: "growth",
-    name: "Growth",
-    description: "Best value for growing businesses. Maximize your visibility.",
-    price: 49,
-    period: "/month",
-    stripePriceId: STRIPE_PRICES.growth,
-    features: [
-      { text: "Up to 3 Locations", included: true, highlight: true },
-      { text: "Real-time Sync", included: true },
-      { text: "Unlimited AI Replies & Posts", included: true, highlight: true },
-      { text: "Advanced Insights", included: true },
-      { text: "Priority Support", included: true },
-      { text: "Competitor Tracking", included: true },
-    ],
-    cta: "Subscribe",
-    variant: "highlight",
-    popular: true,
-    icon: Sparkles,
-  },
-];
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function getPlans(t: any): Plan[] {
+  return [
+    {
+      id: "free",
+      name: t("plan_free"),
+      description: t("plan_free_description"),
+      price: 0,
+      period: t("per_month"),
+      features: [
+        { text: t("feature_1_location"), included: true },
+        { text: t("feature_manual_sync"), included: true },
+        { text: t("feature_basic_reputation"), included: true },
+        { text: t("feature_ai_auto_replies"), included: false },
+        { text: t("feature_daily_auto_sync"), included: false },
+        { text: t("feature_advanced_analytics"), included: false },
+      ],
+      cta: t("cta_get_started"),
+      variant: "outline",
+      icon: Shield,
+    },
+    {
+      id: "starter",
+      name: t("plan_starter"),
+      description: t("plan_starter_description"),
+      price: 19,
+      period: t("per_month"),
+      stripePriceId: STRIPE_PRICES.starter,
+      features: [
+        { text: t("feature_1_location"), included: true },
+        { text: t("feature_daily_auto_sync"), included: true },
+        {
+          text: t("feature_unlimited_ai_replies"),
+          included: true,
+          highlight: true,
+        },
+        { text: t("feature_basic_analytics"), included: true },
+        { text: t("feature_email_support"), included: true },
+        { text: t("feature_advanced_insights"), included: false },
+      ],
+      cta: t("cta_subscribe"),
+      variant: "default",
+      icon: Zap,
+    },
+    {
+      id: "growth",
+      name: t("plan_growth"),
+      description: t("plan_growth_description"),
+      price: 49,
+      period: t("per_month"),
+      stripePriceId: STRIPE_PRICES.growth,
+      features: [
+        {
+          text: t("feature_up_to_3_locations"),
+          included: true,
+          highlight: true,
+        },
+        { text: t("feature_realtime_sync"), included: true },
+        {
+          text: t("feature_unlimited_ai_posts"),
+          included: true,
+          highlight: true,
+        },
+        { text: t("feature_advanced_insights"), included: true },
+        { text: t("feature_priority_support"), included: true },
+        { text: t("feature_competitor_tracking"), included: true },
+      ],
+      cta: t("cta_subscribe"),
+      variant: "highlight",
+      popular: true,
+      icon: Sparkles,
+    },
+  ];
+}
 
 // ============================================================================
 // Animation Variants
@@ -171,6 +186,8 @@ interface PricingCardProps {
   onSubscribe: (priceId: string) => void;
   isLoading: boolean;
   loadingPlanId: string | null;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  t: any;
 }
 
 function PricingCard({
@@ -178,6 +195,7 @@ function PricingCard({
   onSubscribe,
   isLoading,
   loadingPlanId,
+  t,
 }: PricingCardProps) {
   const isCurrentLoading = loadingPlanId === plan.id;
   const isPopular = plan.popular;
@@ -195,7 +213,7 @@ function PricingCard({
         {isPopular && (
           <div className="absolute -top-3 left-1/2 -translate-x-1/2">
             <Badge className="bg-primary hover:bg-primary text-primary-foreground px-3 py-1 text-xs font-semibold">
-              Most Popular
+              {t("most_popular")}
             </Badge>
           </div>
         )}
@@ -220,7 +238,7 @@ function PricingCard({
         <CardContent className="flex-grow">
           <div className="mb-6">
             <span className="text-4xl font-bold">
-              {plan.price === 0 ? "Free" : `$${plan.price}`}
+              {plan.price === 0 ? t("price_free") : `$${plan.price}`}
             </span>
             {plan.price > 0 && (
               <span className="text-muted-foreground text-sm">
@@ -296,7 +314,7 @@ function PricingCard({
             {isCurrentLoading ? (
               <>
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                Processing...
+                {t("processing")}
               </>
             ) : (
               plan.cta
@@ -311,54 +329,36 @@ function PricingCard({
 // ============================================================================
 // Feature Highlights Section
 // ============================================================================
-const highlights = [
+interface Highlight {
+  icon: React.ElementType;
+  titleKey: string;
+  descriptionKey: string;
+}
+
+const highlights: Highlight[] = [
   {
     icon: MessageSquare,
-    title: "AI-Powered Replies",
-    description: "Generate personalized review responses in seconds",
+    titleKey: "highlight_ai_replies_title",
+    descriptionKey: "highlight_ai_replies_desc",
   },
   {
     icon: RefreshCw,
-    title: "Auto-Sync",
-    description: "Keep your business profile always up-to-date",
+    titleKey: "highlight_auto_sync_title",
+    descriptionKey: "highlight_auto_sync_desc",
   },
   {
     icon: BarChart3,
-    title: "Smart Analytics",
-    description: "Track your reputation and growth metrics",
+    titleKey: "highlight_analytics_title",
+    descriptionKey: "highlight_analytics_desc",
   },
   {
     icon: Clock,
-    title: "24/7 Monitoring",
-    description: "Never miss a review or mention again",
+    titleKey: "highlight_monitoring_title",
+    descriptionKey: "highlight_monitoring_desc",
   },
 ];
 
-// ============================================================================
-// FAQ Data
-// ============================================================================
-const faqs = [
-  {
-    question: "Can I switch plans anytime?",
-    answer:
-      "Yes! Upgrade or downgrade whenever you want. Changes take effect immediately with prorated billing.",
-  },
-  {
-    question: "What payment methods do you accept?",
-    answer:
-      "We accept all major credit cards (Visa, Mastercard, American Express) via Stripe's secure payment processing.",
-  },
-  {
-    question: "Is there a contract or commitment?",
-    answer:
-      "No contracts! All plans are month-to-month. Cancel anytime with no penalties.",
-  },
-  {
-    question: "What happens if I exceed my location limit?",
-    answer:
-      "You'll need to upgrade to a higher plan. We'll notify you when you're approaching your limit.",
-  },
-];
+// FAQ keys are defined in the translation files (faq_q1-4, faq_a1-4)
 
 // ============================================================================
 // Main Pricing Content Component
@@ -369,6 +369,8 @@ export function PricingContent() {
   const [isPending, startTransition] = useTransition();
   const [loadingPlanId, setLoadingPlanId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const plans = getPlans(t);
 
   const handleSubscribe = async (planId: string) => {
     const plan = plans.find((p) => p.id === planId);
@@ -468,6 +470,7 @@ export function PricingContent() {
               onSubscribe={handleSubscribe}
               isLoading={isPending}
               loadingPlanId={loadingPlanId}
+              t={t}
             />
           ))}
         </motion.div>
@@ -495,9 +498,9 @@ export function PricingContent() {
                 <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto mb-4">
                   <item.icon className="w-6 h-6" />
                 </div>
-                <h3 className="font-semibold mb-2">{item.title}</h3>
+                <h3 className="font-semibold mb-2">{t(item.titleKey)}</h3>
                 <p className="text-sm text-muted-foreground">
-                  {item.description}
+                  {t(item.descriptionKey)}
                 </p>
               </motion.div>
             ))}
@@ -516,18 +519,18 @@ export function PricingContent() {
             {t("faq_title")}
           </h2>
           <div className="space-y-4">
-            {faqs.map((faq, index) => (
+            {[1, 2, 3, 4].map((num) => (
               <motion.div
-                key={index}
+                key={num}
                 className="p-5 rounded-xl border bg-card"
                 initial={{ opacity: 0, y: 10 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ delay: index * 0.1 }}
+                transition={{ delay: (num - 1) * 0.1 }}
               >
-                <h3 className="font-medium mb-2">{t(`faq_q${index + 1}`)}</h3>
+                <h3 className="font-medium mb-2">{t(`faq_q${num}`)}</h3>
                 <p className="text-sm text-muted-foreground">
-                  {t(`faq_a${index + 1}`)}
+                  {t(`faq_a${num}`)}
                 </p>
               </motion.div>
             ))}

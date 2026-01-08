@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/card";
 import { Home, RefreshCw, AlertTriangle } from "lucide-react";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 
 export default function Error({
   error,
@@ -20,6 +21,8 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useTranslations("errors");
+
   useEffect(() => {
     // Always log the full error for debugging (goes to Sentry in production)
     console.error("Application error", error);
@@ -28,7 +31,7 @@ export default function Error({
   // Security: Sanitize error messages in production
   const isProduction = process.env.NODE_ENV === "production";
   const displayMessage = isProduction
-    ? "An unexpected system error occurred. Our team has been notified."
+    ? t("system_error_occurred")
     : error.message;
 
   return (
@@ -52,10 +55,10 @@ export default function Error({
               <AlertTriangle className="w-8 h-8 text-destructive" />
             </div>
             <CardTitle className="text-2xl font-bold text-foreground">
-              Something Went Wrong
+              {t("something_went_wrong")}
             </CardTitle>
             <CardDescription className="text-muted-foreground">
-              An unexpected error occurred. Please try again.
+              {t("unexpected_error")}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -79,12 +82,12 @@ export default function Error({
                 className="gap-2 gradient-orange"
               >
                 <RefreshCw className="w-5 h-5" />
-                Try Again
+                {t("try_again")}
               </Button>
               <Button asChild variant="outline" size="lg" className="gap-2">
                 <Link href="/home">
                   <Home className="w-5 h-5" />
-                  Go to Home
+                  {t("go_to_home")}
                 </Link>
               </Button>
             </div>
