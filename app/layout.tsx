@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import type React from "react";
 import { Inter } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getMessages } from "next-intl/server";
 import { Providers } from "./providers";
 import { cn } from "@/lib/utils";
-import { getLocale } from "next-intl/server";
 import { isRTL, type Locale } from "@/lib/i18n/locale";
 import "./globals.css";
 
@@ -92,6 +93,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const locale = (await getLocale()) as Locale;
+  const messages = await getMessages();
   const dir = isRTL(locale) ? "rtl" : "ltr";
 
   return (
@@ -111,7 +113,9 @@ export default async function RootLayout({
           showSpinner={false}
           shadow="0 0 10px #F97316, 0 0 5px #F97316"
         />
-        <Providers>{children}</Providers>
+        <NextIntlClientProvider locale={locale} messages={messages}>
+          <Providers>{children}</Providers>
+        </NextIntlClientProvider>
       </body>
     </html>
   );
