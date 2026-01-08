@@ -1,7 +1,16 @@
 "use client";
 
-import { Star, Sparkles, PenLine, Edit3, Check, ChevronDown, ChevronUp } from "lucide-react";
+import {
+  Star,
+  Sparkles,
+  PenLine,
+  Edit3,
+  Check,
+  ChevronDown,
+  ChevronUp,
+} from "lucide-react";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -61,8 +70,9 @@ export function ReviewCardNew({
   onWriteReply,
   onEditReply,
 }: ReviewCardNewProps) {
+  const t = useTranslations("review_card");
   const [showReply, setShowReply] = useState(false);
-  
+
   const initials = review.reviewerName
     .split(" ")
     .map((n) => n[0])
@@ -88,7 +98,7 @@ export function ReviewCardNew({
         className={cn(
           "flex items-start gap-3 transition-all",
           selectable && "cursor-pointer",
-          isSelected && "bg-primary/5"
+          isSelected && "bg-primary/5",
         )}
         onClick={selectable ? handleCardClick : undefined}
       >
@@ -97,12 +107,14 @@ export function ReviewCardNew({
           <div onClick={(e) => e.stopPropagation()} className="pt-0.5">
             <Checkbox
               checked={isSelected}
-              onCheckedChange={(checked) => onSelectionChange?.(checked as boolean)}
+              onCheckedChange={(checked) =>
+                onSelectionChange?.(checked as boolean)
+              }
               className={cn(
                 "h-4 w-4 border-2",
                 isSelected
                   ? "border-primary bg-primary text-primary-foreground"
-                  : "border-zinc-600 bg-zinc-900"
+                  : "border-zinc-600 bg-zinc-900",
               )}
             />
           </div>
@@ -114,7 +126,7 @@ export function ReviewCardNew({
             src={review.reviewerPhotoUrl ?? undefined}
             alt={review.reviewerName}
             onError={(e) => {
-              e.currentTarget.style.display = 'none';
+              e.currentTarget.style.display = "none";
             }}
           />
           <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white text-xs font-semibold">
@@ -138,7 +150,7 @@ export function ReviewCardNew({
                       "w-3 h-3",
                       i < review.starRating
                         ? "fill-amber-400 text-amber-400"
-                        : "fill-zinc-700 text-zinc-700"
+                        : "fill-zinc-700 text-zinc-700",
                     )}
                   />
                 ))}
@@ -151,19 +163,19 @@ export function ReviewCardNew({
             {/* Status Badge */}
             {!review.isReplied ? (
               <span className="px-1.5 py-0.5 bg-red-500/20 text-red-400 text-[9px] font-medium rounded flex-shrink-0">
-                Needs Reply
+                {t("needs_reply")}
               </span>
             ) : (
               <span className="flex items-center gap-0.5 text-emerald-400 text-[9px] flex-shrink-0">
                 <Check className="w-2.5 h-2.5" />
-                Replied
+                {t("replied")}
               </span>
             )}
           </div>
 
           {/* Comment (truncated) */}
           <p className="text-zinc-300 text-xs line-clamp-2 mb-2">
-            {review.comment || "No comment provided"}
+            {review.comment || t("no_comment")}
           </p>
 
           {/* Collapsible Reply */}
@@ -175,8 +187,12 @@ export function ReviewCardNew({
               }}
               className="flex items-center gap-1 text-zinc-500 text-[10px] hover:text-zinc-300 transition-colors mb-2"
             >
-              {showReply ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-              {showReply ? "Hide your reply" : "View your reply"}
+              {showReply ? (
+                <ChevronUp className="w-3 h-3" />
+              ) : (
+                <ChevronDown className="w-3 h-3" />
+              )}
+              {showReply ? t("hide_reply") : t("view_reply")}
             </button>
           )}
 
@@ -198,7 +214,7 @@ export function ReviewCardNew({
                 className="h-7 px-2.5 text-[10px] bg-primary hover:bg-primary/80 text-white"
               >
                 <Sparkles className="w-3 h-3 mr-1" />
-                AI Reply
+                {t("ai_reply")}
               </Button>
               <Button
                 size="sm"
@@ -209,7 +225,7 @@ export function ReviewCardNew({
                 }}
                 className="h-7 px-2.5 text-[10px] border-white/10 text-zinc-300"
               >
-                Manual
+                {t("manual")}
               </Button>
             </div>
           )}
@@ -227,7 +243,7 @@ export function ReviewCardNew({
         "relative transition-all",
         isUrgent && "border-red-500/30",
         selectable && "cursor-pointer hover:border-primary/50",
-        isSelected && "border-primary bg-primary/5 ring-1 ring-primary/30"
+        isSelected && "border-primary bg-primary/5 ring-1 ring-primary/30",
       )}
       onClick={selectable ? handleCardClick : undefined}
     >
@@ -240,12 +256,14 @@ export function ReviewCardNew({
           >
             <Checkbox
               checked={isSelected}
-              onCheckedChange={(checked) => onSelectionChange?.(checked as boolean)}
+              onCheckedChange={(checked) =>
+                onSelectionChange?.(checked as boolean)
+              }
               className={cn(
                 "h-5 w-5 border-2",
                 isSelected
                   ? "border-primary bg-primary text-primary-foreground"
-                  : "border-zinc-600 bg-zinc-900"
+                  : "border-zinc-600 bg-zinc-900",
               )}
             />
           </div>
@@ -261,19 +279,21 @@ export function ReviewCardNew({
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75"></span>
               <span className="relative inline-flex h-2 w-2 rounded-full bg-red-500"></span>
             </span>
-            URGENT
+            {t("urgent")}
           </Badge>
         )}
 
         {/* Header: Avatar, Name, Stars, Time */}
-        <div className={cn("flex items-start gap-3 mb-3", selectable && "ml-7")}>
+        <div
+          className={cn("flex items-start gap-3 mb-3", selectable && "ml-7")}
+        >
           <Avatar className="h-10 w-10 sm:h-12 sm:w-12">
             <AvatarImage
               src={review.reviewerPhotoUrl ?? undefined}
               alt={review.reviewerName}
               onError={(e) => {
                 // Hide image on error, fallback will show
-                e.currentTarget.style.display = 'none';
+                e.currentTarget.style.display = "none";
               }}
             />
             <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white font-semibold">
@@ -301,7 +321,7 @@ export function ReviewCardNew({
                       "h-4 w-4",
                       i < review.starRating
                         ? "fill-yellow-400 text-yellow-400"
-                        : "fill-muted text-muted"
+                        : "fill-muted text-muted",
                     )}
                   />
                 ))}
@@ -318,7 +338,7 @@ export function ReviewCardNew({
             </p>
           ) : (
             <p className="text-sm italic text-muted-foreground">
-              No comment provided
+              {t("no_comment")}
             </p>
           )}
         </div>
@@ -327,11 +347,9 @@ export function ReviewCardNew({
         {review.reply && (
           <div className="mb-4 rounded-lg bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/30 p-3">
             <p className="text-xs font-medium text-blue-700 dark:text-blue-400 mb-1">
-              Your Reply
+              {t("your_reply")}
             </p>
-            <p className="text-sm text-foreground">
-              {review.reply}
-            </p>
+            <p className="text-sm text-foreground">{review.reply}</p>
           </div>
         )}
 
@@ -350,7 +368,7 @@ export function ReviewCardNew({
               className="flex-1 bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white shadow-md hover:shadow-lg transition-all gap-2"
             >
               <Sparkles className="h-4 w-4" />
-              Generate AI Reply
+              {t("generate_ai_reply")}
             </Button>
             <Button
               onClick={() => onWriteReply?.(review)}
@@ -358,14 +376,14 @@ export function ReviewCardNew({
               className="flex-1 gap-2"
             >
               <PenLine className="h-4 w-4" />
-              Write Reply
+              {t("write_reply")}
             </Button>
           </div>
         ) : (
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-green-600 dark:text-green-400">
               <div className="h-2 w-2 rounded-full bg-green-600 dark:bg-green-400"></div>
-              <span className="text-sm font-medium">Replied</span>
+              <span className="text-sm font-medium">{t("replied")}</span>
             </div>
             <Button
               onClick={() => onEditReply?.(review)}
@@ -374,7 +392,7 @@ export function ReviewCardNew({
               className="gap-2"
             >
               <Edit3 className="h-3.5 w-3.5" />
-              Edit Reply
+              {t("edit_reply")}
             </Button>
           </div>
         )}

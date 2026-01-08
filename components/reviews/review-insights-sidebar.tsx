@@ -1,6 +1,7 @@
 "use client";
 
 import { TrendingUp, TrendingDown } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 export interface ReviewTopic {
@@ -29,6 +30,7 @@ export function ReviewInsightsSidebar({
   helpingTopics,
   isLoadingTopics,
 }: ReviewInsightsSidebarProps) {
+  const t = useTranslations("review_insights");
   const totalReviews = Object.values(ratingDistribution).reduce(
     (a, b) => a + b,
     0,
@@ -44,7 +46,7 @@ export function ReviewInsightsSidebar({
       {/* Rating Distribution */}
       <div className="bg-zinc-900/30 border border-white/10 rounded-xl p-4">
         <h4 className="text-white text-sm font-semibold mb-3">
-          Rating Distribution
+          {t("rating_distribution")}
         </h4>
 
         <div className="space-y-2">
@@ -86,7 +88,7 @@ export function ReviewInsightsSidebar({
         <div className="bg-gradient-to-br from-red-500/5 to-zinc-900 border border-red-500/20 rounded-xl p-4">
           <h4 className="text-white text-sm font-semibold mb-3 flex items-center gap-2">
             <TrendingDown className="w-4 h-4 text-red-400" />
-            What&apos;s Hurting You
+            {t("whats_hurting")}
           </h4>
           <div className="space-y-2.5">
             {[1, 2, 3].map((i) => (
@@ -107,7 +109,7 @@ export function ReviewInsightsSidebar({
         <div className="bg-gradient-to-br from-red-500/5 to-zinc-900 border border-red-500/20 rounded-xl p-4">
           <h4 className="text-white text-sm font-semibold mb-3 flex items-center gap-2">
             <TrendingDown className="w-4 h-4 text-red-400" />
-            What&apos;s Hurting You
+            {t("whats_hurting")}
           </h4>
 
           <div className="space-y-2.5">
@@ -125,7 +127,7 @@ export function ReviewInsightsSidebar({
                       : "text-amber-400",
                   )}
                 >
-                  {topic.count} mentions
+                  {t("n_mentions", { count: topic.count })}
                 </span>
               </div>
             ))}
@@ -138,7 +140,7 @@ export function ReviewInsightsSidebar({
         <div className="bg-gradient-to-br from-emerald-500/5 to-zinc-900 border border-emerald-500/20 rounded-xl p-4">
           <h4 className="text-white text-sm font-semibold mb-3 flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-emerald-400" />
-            What&apos;s Helping You
+            {t("whats_helping")}
           </h4>
           <div className="space-y-2.5">
             {[1, 2, 3].map((i) => (
@@ -159,7 +161,7 @@ export function ReviewInsightsSidebar({
         <div className="bg-gradient-to-br from-emerald-500/5 to-zinc-900 border border-emerald-500/20 rounded-xl p-4">
           <h4 className="text-white text-sm font-semibold mb-3 flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-emerald-400" />
-            What&apos;s Helping You
+            {t("whats_helping")}
           </h4>
 
           <div className="space-y-2.5">
@@ -170,7 +172,7 @@ export function ReviewInsightsSidebar({
                   <span className="text-zinc-300 text-xs">{topic.name}</span>
                 </div>
                 <span className="text-emerald-400 text-[10px] font-medium">
-                  {topic.count} mentions
+                  {t("n_mentions", { count: topic.count })}
                 </span>
               </div>
             ))}
