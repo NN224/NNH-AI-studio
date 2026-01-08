@@ -11,11 +11,24 @@ import {
 } from "@/components/ui/card";
 import { Home, ArrowLeft } from "lucide-react";
 import Image from "next/image";
-import { useTranslations } from "next-intl";
+
+// Note: not-found pages may render outside the provider context in some cases,
+// so we use hardcoded strings to ensure they always work
+const notFoundStrings = {
+  page_not_found: "Page Not Found",
+  page_not_found_description:
+    "The page you're looking for doesn't exist or has been moved.",
+  go_to_home: "Go to Home",
+  go_back: "Go Back",
+  quick_links: "Quick Links",
+  navigate_to_common_pages: "Navigate to common pages",
+  link_dashboard: "Dashboard",
+  link_locations: "Locations",
+  link_analytics: "Analytics",
+  link_settings: "Settings",
+};
 
 export default function RootNotFound() {
-  const t = useTranslations("errors");
-
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-6">
       <div className="max-w-2xl w-full text-center space-y-8">
@@ -34,10 +47,10 @@ export default function RootNotFound() {
         <div className="space-y-4">
           <h1 className="text-9xl font-bold gradient-text-orange">404</h1>
           <h2 className="text-3xl font-bold text-foreground">
-            {t("page_not_found")}
+            {notFoundStrings.page_not_found}
           </h2>
           <p className="text-xl text-muted-foreground max-w-md mx-auto">
-            {t("page_not_found_description")}
+            {notFoundStrings.page_not_found_description}
           </p>
         </div>
 
@@ -46,7 +59,7 @@ export default function RootNotFound() {
           <Button asChild size="lg" className="gap-2 gradient-orange">
             <Link href="/">
               <Home className="w-5 h-5" />
-              {t("go_to_home")}
+              {notFoundStrings.go_to_home}
             </Link>
           </Button>
           <Button
@@ -56,15 +69,19 @@ export default function RootNotFound() {
             onClick={() => window.history.back()}
           >
             <ArrowLeft className="w-5 h-5" />
-            {t("go_back")}
+            {notFoundStrings.go_back}
           </Button>
         </div>
 
         {/* Quick Links */}
         <Card className="border border-primary/20 glass mt-8">
           <CardHeader>
-            <CardTitle className="text-lg">{t("quick_links")}</CardTitle>
-            <CardDescription>{t("navigate_to_common_pages")}</CardDescription>
+            <CardTitle className="text-lg">
+              {notFoundStrings.quick_links}
+            </CardTitle>
+            <CardDescription>
+              {notFoundStrings.navigate_to_common_pages}
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -72,25 +89,25 @@ export default function RootNotFound() {
                 href="/dashboard"
                 className="text-sm text-muted-foreground hover:text-primary transition-colors"
               >
-                {t("link_dashboard")}
+                {notFoundStrings.link_dashboard}
               </Link>
               <Link
                 href="/dashboard/locations"
                 className="text-sm text-muted-foreground hover:text-primary transition-colors"
               >
-                {t("link_locations")}
+                {notFoundStrings.link_locations}
               </Link>
               <Link
                 href="/dashboard/analytics"
                 className="text-sm text-muted-foreground hover:text-primary transition-colors"
               >
-                {t("link_analytics")}
+                {notFoundStrings.link_analytics}
               </Link>
               <Link
                 href="/dashboard/settings"
                 className="text-sm text-muted-foreground hover:text-primary transition-colors"
               >
-                {t("link_settings")}
+                {notFoundStrings.link_settings}
               </Link>
             </div>
           </CardContent>

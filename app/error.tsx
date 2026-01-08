@@ -12,7 +12,17 @@ import {
 } from "@/components/ui/card";
 import { Home, RefreshCw, AlertTriangle } from "lucide-react";
 import Image from "next/image";
-import { useTranslations } from "next-intl";
+
+// Note: Error boundaries render outside the provider context,
+// so we use hardcoded strings instead of useTranslations
+const errorStrings = {
+  something_went_wrong: "Something went wrong",
+  unexpected_error:
+    "An unexpected error occurred. Our team has been notified and is working on it.",
+  system_error_occurred: "A system error occurred. Please try again.",
+  try_again: "Try Again",
+  go_to_home: "Go to Home",
+};
 
 export default function Error({
   error,
@@ -21,8 +31,6 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  const t = useTranslations("errors");
-
   useEffect(() => {
     // Always log the full error for debugging (goes to Sentry in production)
     console.error("Application error", error);
@@ -31,7 +39,7 @@ export default function Error({
   // Security: Sanitize error messages in production
   const isProduction = process.env.NODE_ENV === "production";
   const displayMessage = isProduction
-    ? t("system_error_occurred")
+    ? errorStrings.system_error_occurred
     : error.message;
 
   return (
@@ -55,10 +63,10 @@ export default function Error({
               <AlertTriangle className="w-8 h-8 text-destructive" />
             </div>
             <CardTitle className="text-2xl font-bold text-foreground">
-              {t("something_went_wrong")}
+              {errorStrings.something_went_wrong}
             </CardTitle>
             <CardDescription className="text-muted-foreground">
-              {t("unexpected_error")}
+              {errorStrings.unexpected_error}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -82,12 +90,12 @@ export default function Error({
                 className="gap-2 gradient-orange"
               >
                 <RefreshCw className="w-5 h-5" />
-                {t("try_again")}
+                {errorStrings.try_again}
               </Button>
               <Button asChild variant="outline" size="lg" className="gap-2">
-                <Link href="/home">
+                <Link href="/">
                   <Home className="w-5 h-5" />
-                  {t("go_to_home")}
+                  {errorStrings.go_to_home}
                 </Link>
               </Button>
             </div>
