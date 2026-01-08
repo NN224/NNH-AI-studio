@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   Settings,
   RefreshCw,
@@ -208,6 +209,7 @@ function StarRule({
   disabled,
   recommended,
 }: StarRuleProps) {
+  const t = useTranslations("settings");
   return (
     <div className="p-3 rounded-lg bg-zinc-800/50 border border-white/5">
       <div className="flex items-center justify-between mb-3">
@@ -233,7 +235,7 @@ function StarRule({
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="text-[10px] text-zinc-500 uppercase tracking-wider mb-1 block">
-            Action
+            {t("action")}
           </label>
           <Select
             value={rule.action}
@@ -246,8 +248,8 @@ function StarRule({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="auto">Auto Reply</SelectItem>
-              <SelectItem value="manual">Manual Review</SelectItem>
+              <SelectItem value="auto">{t("auto_reply")}</SelectItem>
+              <SelectItem value="manual">{t("manual_review")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -256,7 +258,7 @@ function StarRule({
           <>
             <div>
               <label className="text-[10px] text-zinc-500 uppercase tracking-wider mb-1 block">
-                Tone
+                {t("tone")}
               </label>
               <Select
                 value={rule.tone || "friendly"}
@@ -269,16 +271,18 @@ function StarRule({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="friendly">Friendly</SelectItem>
-                  <SelectItem value="professional">Professional</SelectItem>
-                  <SelectItem value="empathetic">Empathetic</SelectItem>
+                  <SelectItem value="friendly">{t("friendly")}</SelectItem>
+                  <SelectItem value="professional">
+                    {t("professional")}
+                  </SelectItem>
+                  <SelectItem value="empathetic">{t("empathetic")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="col-span-2">
               <label className="text-[10px] text-zinc-500 uppercase tracking-wider mb-1 block">
-                Delay
+                {t("delay")}
               </label>
               <Select
                 value={rule.delay || "immediate"}
@@ -291,10 +295,10 @@ function StarRule({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="immediate">Immediate</SelectItem>
-                  <SelectItem value="1h">After 1 hour</SelectItem>
-                  <SelectItem value="2h">After 2 hours</SelectItem>
-                  <SelectItem value="4h">After 4 hours</SelectItem>
+                  <SelectItem value="immediate">{t("immediate")}</SelectItem>
+                  <SelectItem value="1h">{t("after_1_hour")}</SelectItem>
+                  <SelectItem value="2h">{t("after_2_hours")}</SelectItem>
+                  <SelectItem value="4h">{t("after_4_hours")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -312,7 +316,7 @@ function StarRule({
                 className="rounded border-white/20 bg-zinc-800 text-primary focus:ring-primary"
               />
               <span className="text-xs text-zinc-400">
-                Dashboard notification
+                {t("dashboard_notification")}
               </span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
@@ -325,7 +329,9 @@ function StarRule({
                 disabled={disabled}
                 className="rounded border-white/20 bg-zinc-800 text-primary focus:ring-primary"
               />
-              <span className="text-xs text-zinc-400">Email notification</span>
+              <span className="text-xs text-zinc-400">
+                {t("email_notification")}
+              </span>
             </label>
           </div>
         )}
@@ -341,6 +347,7 @@ function StarRule({
 export default function SettingsPage() {
   const params = useParams();
   const router = useRouter();
+  const t = useTranslations("settings");
   const locationId = params.id as string;
 
   const [location, setLocation] = useState<LocationData | null>(null);
@@ -465,7 +472,7 @@ export default function SettingsPage() {
           // Notification preferences may not exist yet
         }
       } catch {
-        toast.error("Failed to load data");
+        toast.error(t("failed_to_load"));
       } finally {
         setIsLoading(false);
       }
@@ -485,10 +492,10 @@ export default function SettingsPage() {
         },
       });
 
-      if (!result.success) throw new Error(result.error || "Failed to save");
-      toast.success("Auto-reply settings saved!");
+      if (!result.success) throw new Error(result.error || t("failed_to_save"));
+      toast.success(t("auto_reply_saved"));
     } catch {
-      toast.error("Failed to save settings");
+      toast.error(t("failed_to_save"));
     } finally {
       setIsSaving(false);
     }
@@ -504,10 +511,10 @@ export default function SettingsPage() {
         settings: autonomousSettings,
       });
 
-      if (!result.success) throw new Error(result.error || "Failed to save");
-      toast.success("AI Agent settings saved!");
+      if (!result.success) throw new Error(result.error || t("failed_to_save"));
+      toast.success(t("ai_agent_saved"));
     } catch {
-      toast.error("Failed to save settings");
+      toast.error(t("failed_to_save"));
     } finally {
       setIsSaving(false);
     }
@@ -522,10 +529,10 @@ export default function SettingsPage() {
         ...notificationPrefs,
       });
 
-      if (!result.success) throw new Error(result.error || "Failed to save");
-      toast.success("Notification settings saved!");
+      if (!result.success) throw new Error(result.error || t("failed_to_save"));
+      toast.success(t("notifications_saved"));
     } catch {
-      toast.error("Failed to save settings");
+      toast.error(t("failed_to_save"));
     } finally {
       setIsSaving(false);
     }
@@ -536,8 +543,8 @@ export default function SettingsPage() {
     setIsSyncing(true);
     try {
       const result = await syncLocationAction({ locationId });
-      if (!result.success) throw new Error(result.error || "Sync failed");
-      toast.success("Sync completed successfully!");
+      if (!result.success) throw new Error(result.error || t("sync_failed"));
+      toast.success(t("sync_completed"));
       // Refresh location data using Server Action
       const refreshResult = await getLocationAction({ locationId });
       if (refreshResult.success && refreshResult.data?.location) {
@@ -552,7 +559,7 @@ export default function SettingsPage() {
         });
       }
     } catch {
-      toast.error("Sync failed");
+      toast.error(t("sync_failed"));
     } finally {
       setIsSyncing(false);
     }
@@ -563,11 +570,12 @@ export default function SettingsPage() {
     setIsDeleting(true);
     try {
       const result = await deleteLocationAction({ locationId });
-      if (!result.success) throw new Error(result.error || "Failed to remove");
-      toast.success("Location removed successfully");
+      if (!result.success)
+        throw new Error(result.error || t("failed_to_remove"));
+      toast.success(t("location_removed"));
       router.push("/dashboard/locations");
     } catch {
-      toast.error("Failed to remove location");
+      toast.error(t("failed_to_remove"));
     } finally {
       setIsDeleting(false);
     }
@@ -581,7 +589,7 @@ export default function SettingsPage() {
       {/* Header */}
       <SectionHeader
         icon={Settings}
-        title="Location Settings"
+        title={t("location_settings")}
         description={location.locationName}
       />
 
@@ -590,9 +598,9 @@ export default function SettingsPage() {
       ═══════════════════════════════════════════════════════ */}
       <SettingsSection
         icon={Sparkles}
-        title="Brand Voice & Tone"
-        description="Configure how AI responds on behalf of your business"
-        badge={brandDNA ? "Configured" : "Not Set"}
+        title={t("brand_voice_tone")}
+        description={t("brand_voice_tone_desc")}
+        badge={brandDNA ? t("configured") : t("not_configured")}
         badgeVariant={brandDNA ? "success" : "warning"}
         collapsible
         defaultOpen={true}
@@ -611,9 +619,9 @@ export default function SettingsPage() {
       ═══════════════════════════════════════════════════════ */}
       <SettingsSection
         icon={Zap}
-        title="Auto-Reply to Reviews"
-        description="AI automatically responds based on star rating"
-        badge={autoReplyEnabled ? "Active" : "Inactive"}
+        title={t("auto_reply_reviews")}
+        description={t("auto_reply_reviews_desc")}
+        badge={autoReplyEnabled ? t("active") : t("inactive")}
         badgeVariant={autoReplyEnabled ? "success" : "default"}
         collapsible
         defaultOpen={true}
@@ -621,10 +629,8 @@ export default function SettingsPage() {
         {/* Main Toggle */}
         <div className="flex items-center justify-between p-3 rounded-lg bg-zinc-800/30 border border-white/5">
           <div>
-            <p className="text-sm text-white">Enable Auto-Reply</p>
-            <p className="text-xs text-zinc-500">
-              AI will respond to reviews based on rules below
-            </p>
+            <p className="text-sm text-white">{t("enable_auto_reply")}</p>
+            <p className="text-xs text-zinc-500">{t("auto_reply_hint")}</p>
           </div>
           <Switch
             checked={autoReplyEnabled}
@@ -641,7 +647,7 @@ export default function SettingsPage() {
         >
           <StarRule
             stars={5}
-            label="5 Stars"
+            label={t("five_stars")}
             rule={
               autoReplyRules?.rules?.fiveStar || {
                 action: "auto",
@@ -660,7 +666,7 @@ export default function SettingsPage() {
 
           <StarRule
             stars={4}
-            label="4 Stars"
+            label={t("four_stars")}
             rule={
               autoReplyRules?.rules?.fourStar || {
                 action: "auto",
@@ -679,7 +685,7 @@ export default function SettingsPage() {
 
           <StarRule
             stars={3}
-            label="3 Stars"
+            label={t("three_stars")}
             rule={
               autoReplyRules?.rules?.threeStar || {
                 action: "manual",
@@ -693,12 +699,12 @@ export default function SettingsPage() {
               })
             }
             disabled={!autoReplyEnabled}
-            recommended="Recommended: Manual review"
+            recommended={t("recommended_manual")}
           />
 
           <StarRule
             stars={1}
-            label="1-2 Stars (Negative)"
+            label={t("negative_stars")}
             rule={
               autoReplyRules?.rules?.negative || {
                 action: "manual",
@@ -713,7 +719,7 @@ export default function SettingsPage() {
               })
             }
             disabled={!autoReplyEnabled}
-            recommended="⚠️ Recommended: Manual review"
+            recommended={t("recommended_manual_warning")}
           />
         </div>
 
@@ -722,11 +728,11 @@ export default function SettingsPage() {
           <Button
             onClick={handleSaveAutoReply}
             isLoading={isSaving}
-            loadingText="Saving..."
+            loadingText={t("saving")}
             size="sm"
             className="bg-primary hover:bg-primary/90"
           >
-            Save Auto-Reply Settings
+            {t("save_auto_reply_settings")}
           </Button>
         </div>
       </SettingsSection>
@@ -736,9 +742,9 @@ export default function SettingsPage() {
       ═══════════════════════════════════════════════════════ */}
       <SettingsSection
         icon={Bot}
-        title="AI Agent (24/7)"
-        description="AI monitors your business and suggests actions automatically"
-        badge={autonomousEnabled ? "Active" : "Inactive"}
+        title={t("ai_agent_247")}
+        description={t("ai_agent_desc")}
+        badge={autonomousEnabled ? t("active") : t("inactive")}
         badgeVariant={autonomousEnabled ? "success" : "default"}
         collapsible
         defaultOpen={false}
@@ -746,10 +752,8 @@ export default function SettingsPage() {
         {/* Main Toggle */}
         <div className="flex items-center justify-between p-3 rounded-lg bg-zinc-800/30 border border-white/5">
           <div>
-            <p className="text-sm text-white">Enable AI Agent</p>
-            <p className="text-xs text-zinc-500">
-              Monitors, analyzes, predicts, and suggests actions
-            </p>
+            <p className="text-sm text-white">{t("enable_ai_agent")}</p>
+            <p className="text-xs text-zinc-500">{t("ai_agent_hint")}</p>
           </div>
           <Switch
             checked={autonomousEnabled}
@@ -767,8 +771,10 @@ export default function SettingsPage() {
           <div className="p-3 rounded-lg bg-zinc-800/50 border border-white/5 space-y-3">
             <label className="flex items-center justify-between cursor-pointer">
               <div>
-                <p className="text-sm text-white">Rating Monitoring</p>
-                <p className="text-xs text-zinc-500">Alert when rating drops</p>
+                <p className="text-sm text-white">{t("rating_monitoring")}</p>
+                <p className="text-xs text-zinc-500">
+                  {t("rating_monitoring_desc")}
+                </p>
               </div>
               <Switch
                 checked={autonomousSettings.monitorRatings}
@@ -784,9 +790,9 @@ export default function SettingsPage() {
 
             <label className="flex items-center justify-between cursor-pointer">
               <div>
-                <p className="text-sm text-white">Create Tickets</p>
+                <p className="text-sm text-white">{t("create_tickets")}</p>
                 <p className="text-xs text-zinc-500">
-                  Auto-create tickets for recurring issues
+                  {t("create_tickets_desc")}
                 </p>
               </div>
               <Switch
@@ -803,9 +809,9 @@ export default function SettingsPage() {
 
             <label className="flex items-center justify-between cursor-pointer">
               <div>
-                <p className="text-sm text-white">Anomaly Alerts</p>
+                <p className="text-sm text-white">{t("anomaly_alerts")}</p>
                 <p className="text-xs text-zinc-500">
-                  Notify when unusual patterns detected
+                  {t("anomaly_alerts_desc")}
                 </p>
               </div>
               <Switch
@@ -822,7 +828,7 @@ export default function SettingsPage() {
 
             <div>
               <label className="text-xs text-zinc-500 mb-1 block">
-                Daily Action Limit
+                {t("daily_action_limit")}
               </label>
               <Select
                 value={String(autonomousSettings.maxActionsPerDay)}
@@ -838,10 +844,18 @@ export default function SettingsPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="5">5 actions</SelectItem>
-                  <SelectItem value="10">10 actions</SelectItem>
-                  <SelectItem value="20">20 actions</SelectItem>
-                  <SelectItem value="50">50 actions</SelectItem>
+                  <SelectItem value="5">
+                    {t("n_actions", { count: 5 })}
+                  </SelectItem>
+                  <SelectItem value="10">
+                    {t("n_actions", { count: 10 })}
+                  </SelectItem>
+                  <SelectItem value="20">
+                    {t("n_actions", { count: 20 })}
+                  </SelectItem>
+                  <SelectItem value="50">
+                    {t("n_actions", { count: 50 })}
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -853,11 +867,11 @@ export default function SettingsPage() {
           <Button
             onClick={handleSaveAutonomous}
             isLoading={isSaving}
-            loadingText="Saving..."
+            loadingText={t("saving")}
             size="sm"
             className="bg-primary hover:bg-primary/90"
           >
-            Save Agent Settings
+            {t("save_agent_settings")}
           </Button>
         </div>
       </SettingsSection>
@@ -867,22 +881,22 @@ export default function SettingsPage() {
       ═══════════════════════════════════════════════════════ */}
       <SettingsSection
         icon={Bell}
-        title="Notifications"
-        description="Control how you receive alerts"
+        title={t("notifications")}
+        description={t("control_alerts")}
         collapsible
         defaultOpen={false}
       >
         {/* Channels */}
         <div className="p-3 rounded-lg bg-zinc-800/50 border border-white/5 space-y-3">
           <p className="text-xs text-zinc-500 uppercase tracking-wider">
-            Channels
+            {t("channels")}
           </p>
 
           <label className="flex items-center justify-between cursor-pointer">
             <div className="flex items-center gap-2">
               <Bell className="h-4 w-4 text-zinc-400" />
               <span className="text-sm text-white">
-                Dashboard Notifications
+                {t("dashboard_notifications")}
               </span>
             </div>
             <Switch
@@ -896,7 +910,7 @@ export default function SettingsPage() {
           <label className="flex items-center justify-between cursor-pointer">
             <div className="flex items-center gap-2">
               <Mail className="h-4 w-4 text-zinc-400" />
-              <span className="text-sm text-white">Email</span>
+              <span className="text-sm text-white">{t("email")}</span>
             </div>
             <Switch
               checked={notificationPrefs.emailEnabled}
@@ -910,15 +924,15 @@ export default function SettingsPage() {
         {/* Priorities */}
         <div className="p-3 rounded-lg bg-zinc-800/50 border border-white/5 space-y-3">
           <p className="text-xs text-zinc-500 uppercase tracking-wider">
-            Priorities
+            {t("priorities")}
           </p>
 
           <label className="flex items-center justify-between cursor-pointer">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-red-500" />
-              <span className="text-sm text-white">Urgent</span>
+              <span className="text-sm text-white">{t("urgent")}</span>
               <span className="text-xs text-zinc-500">
-                (negative review, sharp drop)
+                {t("negative_review_sharp_drop")}
               </span>
             </div>
             <Switch
@@ -932,8 +946,10 @@ export default function SettingsPage() {
           <label className="flex items-center justify-between cursor-pointer">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-amber-500" />
-              <span className="text-sm text-white">Important</span>
-              <span className="text-xs text-zinc-500">(changes, warnings)</span>
+              <span className="text-sm text-white">{t("important")}</span>
+              <span className="text-xs text-zinc-500">
+                {t("changes_warnings")}
+              </span>
             </div>
             <Switch
               checked={notificationPrefs.importantEnabled}
@@ -949,9 +965,9 @@ export default function SettingsPage() {
           <label className="flex items-center justify-between cursor-pointer">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              <span className="text-sm text-white">Opportunities</span>
+              <span className="text-sm text-white">{t("opportunities")}</span>
               <span className="text-xs text-zinc-500">
-                (positive review, competitive edge)
+                {t("positive_review_edge")}
               </span>
             </div>
             <Switch
@@ -968,7 +984,7 @@ export default function SettingsPage() {
           <label className="flex items-center justify-between cursor-pointer">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-zinc-500" />
-              <span className="text-sm text-white">General Info</span>
+              <span className="text-sm text-white">{t("general_info")}</span>
             </div>
             <Switch
               checked={notificationPrefs.infoEnabled}
@@ -985,9 +1001,9 @@ export default function SettingsPage() {
             <div className="flex items-center gap-2">
               <Clock className="h-4 w-4 text-zinc-400" />
               <div>
-                <p className="text-sm text-white">Quiet Hours</p>
+                <p className="text-sm text-white">{t("quiet_hours")}</p>
                 <p className="text-xs text-zinc-500">
-                  Pause emails during specific times
+                  {t("pause_emails_hint")}
                 </p>
               </div>
             </div>
@@ -1004,7 +1020,7 @@ export default function SettingsPage() {
 
           {notificationPrefs.quietHoursEnabled && (
             <div className="flex items-center gap-2 ml-6">
-              <span className="text-xs text-zinc-500">From</span>
+              <span className="text-xs text-zinc-500">{t("from")}</span>
               <input
                 type="time"
                 value={notificationPrefs.quietHoursStart}
@@ -1016,7 +1032,7 @@ export default function SettingsPage() {
                 }
                 className="bg-zinc-900 border border-white/10 rounded px-2 py-1 text-xs text-white"
               />
-              <span className="text-xs text-zinc-500">to</span>
+              <span className="text-xs text-zinc-500">{t("to")}</span>
               <input
                 type="time"
                 value={notificationPrefs.quietHoursEnd}
@@ -1038,9 +1054,9 @@ export default function SettingsPage() {
             <div className="flex items-center gap-2">
               <Mail className="h-4 w-4 text-zinc-400" />
               <div>
-                <p className="text-sm text-white">Daily Digest</p>
+                <p className="text-sm text-white">{t("daily_digest")}</p>
                 <p className="text-xs text-zinc-500">
-                  Summary email every morning at 9 AM
+                  {t("summary_email_9am")}
                 </p>
               </div>
             </div>
@@ -1061,11 +1077,11 @@ export default function SettingsPage() {
           <Button
             onClick={handleSaveNotifications}
             isLoading={isSaving}
-            loadingText="Saving..."
+            loadingText={t("saving")}
             size="sm"
             className="bg-primary hover:bg-primary/90"
           >
-            Save Notification Settings
+            {t("save_notification_settings")}
           </Button>
         </div>
       </SettingsSection>
@@ -1075,20 +1091,22 @@ export default function SettingsPage() {
       ═══════════════════════════════════════════════════════ */}
       <SettingsSection
         icon={RefreshCw}
-        title="Sync"
+        title={t("sync")}
         description={
           location.lastSyncAt
-            ? `Last sync: ${new Date(location.lastSyncAt).toLocaleDateString(
-                "en-US",
-                {
-                  month: "short",
-                  day: "numeric",
-                  year: "numeric",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                },
-              )}`
-            : "Not synced yet"
+            ? t("last_sync", {
+                date: new Date(location.lastSyncAt).toLocaleDateString(
+                  "en-US",
+                  {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  },
+                ),
+              })
+            : t("not_synced_yet")
         }
         collapsible
         defaultOpen={false}
@@ -1096,12 +1114,12 @@ export default function SettingsPage() {
         <Button
           onClick={handleSync}
           isLoading={isSyncing}
-          loadingText="Syncing..."
+          loadingText={t("saving")}
           variant="outline"
           className="w-full border-primary/30 text-primary hover:bg-primary/10"
         >
           <RefreshCw className="h-4 w-4 mr-2" />
-          Sync Now
+          {t("sync_now")}
         </Button>
       </SettingsSection>
 
@@ -1114,10 +1132,10 @@ export default function SettingsPage() {
             <Trash2 className="h-5 w-5 text-red-400" />
           </div>
           <div>
-            <h3 className="text-sm font-medium text-red-400">Danger Zone</h3>
-            <p className="text-xs text-zinc-500">
-              Remove this location from NNH AI Studio
-            </p>
+            <h3 className="text-sm font-medium text-red-400">
+              {t("danger_zone")}
+            </h3>
+            <p className="text-xs text-zinc-500">{t("danger_zone_desc")}</p>
           </div>
         </div>
 
@@ -1127,33 +1145,33 @@ export default function SettingsPage() {
               variant="outline"
               className="w-full border-red-500/30 text-red-400 hover:bg-red-500/10"
             >
-              Remove Location
+              {t("remove_location")}
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent className="bg-zinc-900 border-zinc-800">
             <AlertDialogHeader>
               <AlertDialogTitle className="flex items-center gap-2 text-white">
                 <AlertTriangle className="h-5 w-5 text-red-400" />
-                Remove Location
+                {t("remove_location_confirm_title")}
               </AlertDialogTitle>
               <AlertDialogDescription className="text-zinc-400">
-                Are you sure you want to remove{" "}
+                {t("remove_location_confirm_desc")}{" "}
                 <strong className="text-white">{location.locationName}</strong>?
                 <br />
                 <br />
-                This will delete:
+                {t("remove_location_warning")}
                 <ul className="list-disc list-inside mt-2 space-y-1">
-                  <li>All AI settings and Brand DNA</li>
-                  <li>Saved reviews and analytics</li>
-                  <li>Auto-reply configuration</li>
+                  <li>{t("remove_warning_ai")}</li>
+                  <li>{t("remove_warning_reviews")}</li>
+                  <li>{t("remove_warning_config")}</li>
                 </ul>
                 <br />
-                Your Google Business account will not be affected.
+                {t("remove_warning_google")}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel className="bg-zinc-800 border-zinc-700 text-white hover:bg-zinc-700">
-                Cancel
+                {t("cancel")}
               </AlertDialogCancel>
               <AlertDialogAction
                 onClick={handleRemoveLocation}
@@ -1163,10 +1181,10 @@ export default function SettingsPage() {
                 {isDeleting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                    Removing...
+                    {t("removing")}
                   </>
                 ) : (
-                  "Yes, Remove Location"
+                  t("yes_remove_location")
                 )}
               </AlertDialogAction>
             </AlertDialogFooter>
