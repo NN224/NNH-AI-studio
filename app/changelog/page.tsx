@@ -1,13 +1,16 @@
-import { Metadata } from "next";
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { ChangelogLayout, TimelineItem } from "@/components/changelog";
 import { changelogData } from "@/config/changelog";
 import "./changelog.css";
 
-export const metadata: Metadata = {
-  title: "Changelog | NNH AI Studio",
-  description:
-    "See what's new in NNH AI Studio. Latest features, improvements, and fixes.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("metadata");
+  return {
+    title: t("changelog_title"),
+    description: t("changelog_description"),
+  };
+}
 
 export default function ChangelogPage() {
   return (
