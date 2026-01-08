@@ -23,6 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import {
   SectionHeader,
@@ -107,6 +108,7 @@ function AttributeItem({
   isModified,
   onChange,
 }: AttributeItemProps) {
+  const t = useTranslations("attributes");
   const [showOptions, setShowOptions] = useState(false);
 
   return (
@@ -141,7 +143,7 @@ function AttributeItem({
         </div>
         {isModified && (
           <Badge className="bg-primary/20 text-primary border-0 text-[10px]">
-            Changed
+            {t("changed")}
           </Badge>
         )}
       </div>
@@ -162,10 +164,10 @@ function AttributeItem({
             onValueChange={(v) => onChange(v === "__not_set__" ? "" : v)}
           >
             <SelectTrigger className="w-[160px] h-9 bg-zinc-800/50 border-zinc-700 text-sm">
-              <SelectValue placeholder="Select..." />
+              <SelectValue placeholder={t("select")} />
             </SelectTrigger>
             <SelectContent className="bg-zinc-900 border-zinc-700">
-              <SelectItem value="__not_set__">Not set</SelectItem>
+              <SelectItem value="__not_set__">{t("not_set")}</SelectItem>
               {metadata.valueMetadata
                 .filter((opt) => opt.value && String(opt.value) !== "")
                 .map((opt) => (
@@ -185,7 +187,9 @@ function AttributeItem({
                 size="sm"
                 className="h-9 border-zinc-700 bg-zinc-800/50 gap-2"
               >
-                <span>{(value as string[]).length} selected</span>
+                <span>
+                  {t("n_selected", { count: (value as string[]).length })}
+                </span>
                 <ChevronDown className="h-3.5 w-3.5" />
               </Button>
             </PopoverTrigger>
@@ -236,7 +240,7 @@ function AttributeItem({
             type="url"
             value={value as string}
             onChange={(e) => onChange(e.target.value)}
-            placeholder="Enter URL..."
+            placeholder={t("enter_url")}
             className="w-[200px] h-9 bg-zinc-800/50 border-zinc-700 text-sm"
           />
         )}
@@ -364,6 +368,7 @@ function AttributeGroupCard({
 export default function AttributesPage() {
   const params = useParams();
   const locationId = params.id as string;
+  const t = useTranslations("attributes");
 
   // State
   const [location, setLocation] = useState<{
@@ -574,8 +579,8 @@ export default function AttributesPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <SectionHeader
           icon={Tags}
-          title="Business Attributes"
-          description="Amenities, services, and features your business offers"
+          title={t("business_attributes")}
+          description={t("business_attributes_desc")}
         />
 
         {/* Save Button (sticky on changes) */}
@@ -587,7 +592,7 @@ export default function AttributesPage() {
               className="border-zinc-700"
             >
               <X className="h-4 w-4 mr-2" />
-              Discard
+              {t("discard")}
             </Button>
             <Button
               onClick={handleSave}
@@ -596,8 +601,9 @@ export default function AttributesPage() {
               className="bg-primary text-black hover:bg-primary/90"
             >
               <Save className="h-4 w-4 mr-2" />
-              Save {modifiedAttributes.size} Change
-              {modifiedAttributes.size > 1 ? "s" : ""}
+              {modifiedAttributes.size > 1
+                ? t("save_n_changes_plural", { count: modifiedAttributes.size })
+                : t("save_n_changes", { count: modifiedAttributes.size })}
             </Button>
           </div>
         )}
@@ -608,15 +614,15 @@ export default function AttributesPage() {
         <div className="grid grid-cols-3 gap-4">
           <div className="p-4 rounded-xl border border-white/10 bg-zinc-900/50">
             <p className="text-2xl font-bold text-white">{stats.total}</p>
-            <p className="text-xs text-zinc-500">Total Attributes</p>
+            <p className="text-xs text-zinc-500">{t("total_attributes")}</p>
           </div>
           <div className="p-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5">
             <p className="text-2xl font-bold text-emerald-400">{stats.set}</p>
-            <p className="text-xs text-zinc-500">Configured</p>
+            <p className="text-xs text-zinc-500">{t("configured")}</p>
           </div>
           <div className="p-4 rounded-xl border border-amber-500/20 bg-amber-500/5">
             <p className="text-2xl font-bold text-amber-400">{stats.missing}</p>
-            <p className="text-xs text-zinc-500">Missing</p>
+            <p className="text-xs text-zinc-500">{t("missing")}</p>
           </div>
         </div>
       )}
@@ -629,7 +635,7 @@ export default function AttributesPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
             <Input
               type="search"
-              placeholder="Search attributes..."
+              placeholder={t("search_attributes")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-10 bg-zinc-900/50 border-white/10"
@@ -639,9 +645,9 @@ export default function AttributesPage() {
           {/* Filter Tabs */}
           <div className="flex gap-1 p-1 bg-zinc-900/50 border border-white/10 rounded-lg">
             {[
-              { key: "all", label: "All", count: stats.total },
-              { key: "set", label: "Set", count: stats.set },
-              { key: "missing", label: "Missing", count: stats.missing },
+              { key: "all", label: t("all"), count: stats.total },
+              { key: "set", label: t("set"), count: stats.set },
+              { key: "missing", label: t("missing"), count: stats.missing },
             ].map((tab) => (
               <button
                 key={tab.key}
@@ -664,7 +670,7 @@ export default function AttributesPage() {
       {isFetching ? (
         <div className="flex flex-col items-center justify-center py-20">
           <Loader2 className="h-10 w-10 animate-spin text-primary mb-4" />
-          <p className="text-sm text-zinc-400">Loading attributes...</p>
+          <p className="text-sm text-zinc-400">{t("loading_attributes")}</p>
         </div>
       ) : fetchError ? (
         <Card>
@@ -677,7 +683,7 @@ export default function AttributesPage() {
               className="border-zinc-700"
             >
               <RefreshCw className="h-4 w-4 mr-2" />
-              Retry
+              {t("retry")}
             </Button>
           </div>
         </Card>
@@ -685,23 +691,26 @@ export default function AttributesPage() {
         <Card>
           <EmptyState
             icon={AlertCircle}
-            title="No Category Set"
-            description="Set a primary category in the Profile tab to configure attributes."
+            title={t("no_category_set")}
+            description={t("no_category_set_desc")}
           />
         </Card>
       ) : filteredGroups.length === 0 ? (
         <Card>
           <EmptyState
             icon={searchQuery ? Search : Tags}
-            title={searchQuery ? "No Results" : "No Attributes"}
+            title={searchQuery ? t("no_results") : t("no_attributes")}
             description={
               searchQuery
-                ? `No attributes match "${searchQuery}"`
-                : "No attributes available for this category."
+                ? t("no_attributes_match", { query: searchQuery })
+                : t("no_attributes_available")
             }
             action={
               searchQuery
-                ? { label: "Clear Search", onClick: () => setSearchQuery("") }
+                ? {
+                    label: t("clear_search"),
+                    onClick: () => setSearchQuery(""),
+                  }
                 : undefined
             }
           />
@@ -728,12 +737,11 @@ export default function AttributesPage() {
             <Tags className="h-5 w-5 text-blue-400" />
           </div>
           <div>
-            <h4 className="font-medium text-white">Why Attributes Matter</h4>
+            <h4 className="font-medium text-white">
+              {t("why_attributes_matter")}
+            </h4>
             <p className="text-xs text-zinc-400 mt-1">
-              Business attributes help customers find you when searching for
-              specific amenities like "restaurants with WiFi" or "wheelchair
-              accessible stores". Keep them updated to improve your visibility
-              in Google Search and Maps.
+              {t("why_attributes_matter_desc")}
             </p>
           </div>
         </div>
