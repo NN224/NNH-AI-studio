@@ -5401,5 +5401,50 @@
     "needs_reply": "يحتاج رد",
     "all_caught_up": "تم الرد على الكل!",
     "recovery_actions": "إجراءات التعافي"
+  },
+  "review_card": {
+    "needs_reply": "يحتاج رد",
+    "replied": "تم الرد",
+    "no_comment": "لم يتم تقديم تعليق",
+    "hide_reply": "إخفاء ردك",
+    "view_reply": "عرض ردك",
+    "ai_reply": "رد بالذكاء الاصطناعي",
+    "manual": "يدوي",
+    "urgent": "عاجل",
+    "your_reply": "ردك",
+    "generate_ai_reply": "إنشاء رد بالذكاء الاصطناعي",
+    "write_reply": "كتابة رد",
+    "edit_reply": "تعديل الرد"
+  },
+  "rating_recovery": {
+    "excellent": "ممتاز",
+    "good": "جيد",
+    "average": "متوسط",
+    "below_average": "أقل من المتوسط",
+    "needs_work": "يحتاج تحسين",
+    "this_month": "هذا الشهر",
+    "rating_great": "تقييمك رائع!",
+    "rating_needs_recovery": "تقييمك يحتاج تحسين",
+    "above_average_desc": "أنت {stars} نجوم فوق متوسط الصناعة. استمر!",
+    "below_average_desc": "أنت {stars} نجوم تحت متوسط الصناعة. لنصلح ذلك.",
+    "now": "الآن",
+    "goal": "الهدف",
+    "possible": "ممكن",
+    "total_reviews": "إجمالي المراجعات",
+    "reply_rate": "معدل الرد",
+    "needs_reply": "يحتاج رد",
+    "recovery_progress": "تقدم التعافي",
+    "actions_available": "{count} إجراء متاح",
+    "all_caught_up": "تم الرد على الكل!"
+  },
+  "selected_reviews": {
+    "n_selected": "{count} محدد",
+    "clear_all": "مسح الكل"
+  },
+  "review_insights": {
+    "rating_distribution": "توزيع التقييمات",
+    "whats_hurting": "ما يؤثر سلباً",
+    "whats_helping": "ما يساعدك",
+    "n_mentions": "{count} إشارة"
   }
 }

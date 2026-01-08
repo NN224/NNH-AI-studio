@@ -1,6 +1,7 @@
 "use client";
 
 import { TrendingDown, TrendingUp } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 interface RatingRecoveryHeroProps {
@@ -28,6 +29,7 @@ export function RatingRecoveryHero({
   ratingChange = 0,
   ratingDistribution: _ratingDistribution,
 }: RatingRecoveryHeroProps) {
+  const t = useTranslations("rating_recovery");
   const industryAverage = 4.0;
   const ratingDiff = industryAverage - currentRating;
   const isAboveAverage = currentRating >= industryAverage;
@@ -42,11 +44,13 @@ export function RatingRecoveryHero({
 
   // Rating status
   const getStatus = () => {
-    if (currentRating >= 4.5) return { label: "Excellent", color: "emerald" };
-    if (currentRating >= 4.0) return { label: "Good", color: "emerald" };
-    if (currentRating >= 3.5) return { label: "Average", color: "amber" };
-    if (currentRating >= 3.0) return { label: "Below Average", color: "amber" };
-    return { label: "Needs Work", color: "red" };
+    if (currentRating >= 4.5)
+      return { label: t("excellent"), color: "emerald" };
+    if (currentRating >= 4.0) return { label: t("good"), color: "emerald" };
+    if (currentRating >= 3.5) return { label: t("average"), color: "amber" };
+    if (currentRating >= 3.0)
+      return { label: t("below_average"), color: "amber" };
+    return { label: t("needs_work"), color: "red" };
   };
 
   const status = getStatus();
@@ -177,34 +181,22 @@ export function RatingRecoveryHero({
                     )}
                     <span>
                       {ratingChange > 0 ? "+" : ""}
-                      {ratingChange.toFixed(1)} this month
+                      {ratingChange.toFixed(1)} {t("this_month")}
                     </span>
                   </div>
                 )}
               </div>
               <h2 className="text-xl font-bold text-white mb-1">
                 {isAboveAverage
-                  ? "Your Rating is Great!"
-                  : "Your Rating Needs Recovery"}
+                  ? t("rating_great")
+                  : t("rating_needs_recovery")}
               </h2>
               <p className="text-zinc-400 text-sm">
-                {isAboveAverage ? (
-                  <>
-                    You&apos;re{" "}
-                    <span className="text-emerald-400 font-semibold">
-                      {(currentRating - industryAverage).toFixed(1)} stars
-                    </span>{" "}
-                    above industry average. Keep it up!
-                  </>
-                ) : (
-                  <>
-                    You&apos;re{" "}
-                    <span className="text-amber-400 font-semibold">
-                      {ratingDiff.toFixed(1)} stars
-                    </span>{" "}
-                    below industry average. Let&apos;s fix that.
-                  </>
-                )}
+                {isAboveAverage
+                  ? t("above_average_desc", {
+                      stars: (currentRating - industryAverage).toFixed(1),
+                    })
+                  : t("below_average_desc", { stars: ratingDiff.toFixed(1) })}
               </p>
             </div>
           </div>
@@ -214,7 +206,7 @@ export function RatingRecoveryHero({
             <div className="flex items-center gap-4 px-6">
               <div className="text-center">
                 <p className="text-zinc-500 text-[10px] uppercase tracking-wider mb-1">
-                  Now
+                  {t("now")}
                 </p>
                 <p className="text-2xl font-bold text-amber-400">
                   {currentRating.toFixed(1)}
@@ -237,13 +229,13 @@ export function RatingRecoveryHero({
                   />
                 </svg>
                 <span className="text-emerald-400 text-[10px] font-medium">
-                  +{ratingDiff.toFixed(1)} possible
+                  +{ratingDiff.toFixed(1)} {t("possible")}
                 </span>
               </div>
 
               <div className="text-center">
                 <p className="text-zinc-500 text-[10px] uppercase tracking-wider mb-1">
-                  Goal
+                  {t("goal")}
                 </p>
                 <p className="text-2xl font-bold text-emerald-400">
                   {goalRating.toFixed(1)}
@@ -256,13 +248,13 @@ export function RatingRecoveryHero({
           <div className="grid grid-cols-3 gap-3">
             <div className="bg-zinc-900/50 rounded-xl p-3 text-center min-w-[80px]">
               <p className="text-2xl font-bold text-white">{totalReviews}</p>
-              <p className="text-zinc-500 text-[10px]">Total Reviews</p>
+              <p className="text-zinc-500 text-[10px]">{t("total_reviews")}</p>
             </div>
             <div className="bg-zinc-900/50 rounded-xl p-3 text-center min-w-[80px]">
               <p className="text-2xl font-bold text-emerald-400">
                 {replyRate}%
               </p>
-              <p className="text-zinc-500 text-[10px]">Reply Rate</p>
+              <p className="text-zinc-500 text-[10px]">{t("reply_rate")}</p>
             </div>
             <div className="bg-zinc-900/50 rounded-xl p-3 text-center min-w-[80px]">
               <p
@@ -273,7 +265,7 @@ export function RatingRecoveryHero({
               >
                 {pendingCount}
               </p>
-              <p className="text-zinc-500 text-[10px]">Needs Reply</p>
+              <p className="text-zinc-500 text-[10px]">{t("needs_reply")}</p>
             </div>
           </div>
         </div>
@@ -283,12 +275,12 @@ export function RatingRecoveryHero({
           <div className="bg-zinc-900/50 rounded-xl p-3">
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-white font-medium text-sm">
-                Recovery Progress
+                {t("recovery_progress")}
               </h3>
               <span className="text-emerald-400 text-xs font-medium">
                 {pendingCount > 0
-                  ? `${pendingCount} action${pendingCount > 1 ? "s" : ""} available`
-                  : "All caught up!"}
+                  ? t("actions_available", { count: pendingCount })
+                  : t("all_caught_up")}
               </span>
             </div>
 

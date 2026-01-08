@@ -5401,5 +5401,50 @@
     "needs_reply": "Needs Reply",
     "all_caught_up": "All Caught Up!",
     "recovery_actions": "Recovery Actions"
+  },
+  "review_card": {
+    "needs_reply": "Needs Reply",
+    "replied": "Replied",
+    "no_comment": "No comment provided",
+    "hide_reply": "Hide your reply",
+    "view_reply": "View your reply",
+    "ai_reply": "AI Reply",
+    "manual": "Manual",
+    "urgent": "URGENT",
+    "your_reply": "Your Reply",
+    "generate_ai_reply": "Generate AI Reply",
+    "write_reply": "Write Reply",
+    "edit_reply": "Edit Reply"
+  },
+  "rating_recovery": {
+    "excellent": "Excellent",
+    "good": "Good",
+    "average": "Average",
+    "below_average": "Below Average",
+    "needs_work": "Needs Work",
+    "this_month": "this month",
+    "rating_great": "Your Rating is Great!",
+    "rating_needs_recovery": "Your Rating Needs Recovery",
+    "above_average_desc": "You're {stars} stars above industry average. Keep it up!",
+    "below_average_desc": "You're {stars} stars below industry average. Let's fix that.",
+    "now": "Now",
+    "goal": "Goal",
+    "possible": "possible",
+    "total_reviews": "Total Reviews",
+    "reply_rate": "Reply Rate",
+    "needs_reply": "Needs Reply",
+    "recovery_progress": "Recovery Progress",
+    "actions_available": "{count} action(s) available",
+    "all_caught_up": "All caught up!"
+  },
+  "selected_reviews": {
+    "n_selected": "{count} selected",
+    "clear_all": "Clear all"
+  },
+  "review_insights": {
+    "rating_distribution": "Rating Distribution",
+    "whats_hurting": "What's Hurting You",
+    "whats_helping": "What's Helping You",
+    "n_mentions": "{count} mentions"
   }
 }
