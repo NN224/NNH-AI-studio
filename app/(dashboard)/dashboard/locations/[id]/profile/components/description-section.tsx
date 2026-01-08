@@ -16,6 +16,7 @@ import { SectionWrapper } from "./section-wrapper";
 import { generateDescription } from "@/app/actions/ai-description";
 import type { ProfileData } from "../hooks/use-profile-data";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 
 // ============================================================================
 // Constants
@@ -29,19 +30,19 @@ const TONE_OPTIONS = [
     value: "professional" as const,
     label: "Professional",
     description: "Formal & trustworthy",
-    icon: "💼"
+    icon: "💼",
   },
   {
     value: "friendly" as const,
     label: "Friendly",
     description: "Warm & welcoming",
-    icon: "😊"
+    icon: "😊",
   },
   {
     value: "luxury" as const,
     label: "Luxury",
     description: "Elegant & premium",
-    icon: "✨"
+    icon: "✨",
   },
 ];
 
@@ -56,7 +57,13 @@ interface DescriptionSectionProps {
   isUpdating: boolean;
 }
 
-export function DescriptionSection({ data, locationId, onUpdate, isUpdating }: DescriptionSectionProps) {
+export function DescriptionSection({
+  data,
+  locationId,
+  onUpdate,
+  isUpdating,
+}: DescriptionSectionProps) {
+  const t = useTranslations("profile");
   const [isEditing, setIsEditing] = useState(false);
   const [description, setDescription] = useState(data.description || "");
   const [isGenerating, setIsGenerating] = useState(false);
@@ -68,24 +75,27 @@ export function DescriptionSection({ data, locationId, onUpdate, isUpdating }: D
 
   // Calculate completion
   const hasDescription = !!data.description;
-  const isLongEnough = (data.description?.length || 0) >= RECOMMENDED_MIN_LENGTH;
+  const isLongEnough =
+    (data.description?.length || 0) >= RECOMMENDED_MIN_LENGTH;
   const isComplete = hasDescription && isLongEnough;
   const percentage = !hasDescription ? 0 : isLongEnough ? 100 : 50;
 
   // Handle AI generation
-  const handleGenerate = async (tone: "professional" | "friendly" | "luxury") => {
+  const handleGenerate = async (
+    tone: "professional" | "friendly" | "luxury",
+  ) => {
     setIsGenerating(true);
     try {
       const result = await generateDescription({ locationId, tone });
       if (result.success && result.data?.description) {
         setDescription(result.data.description);
-        toast.success(`Generated ${tone} description`);
+        toast.success(t("description_generated", { tone: t(`tone_${tone}`) }));
       } else {
-        toast.error(result.error || "Failed to generate description");
+        toast.error(result.error || t("failed_to_generate_description"));
       }
     } catch (error) {
       console.error("Generate description error:", error);
-      toast.error("Failed to generate description");
+      toast.error(t("failed_to_generate_description"));
     } finally {
       setIsGenerating(false);
     }
@@ -110,8 +120,12 @@ export function DescriptionSection({ data, locationId, onUpdate, isUpdating }: D
 
   return (
     <SectionWrapper
-      title="Business Description"
-      subtitle={hasDescription ? `${data.description!.length} characters` : "Not set"}
+      title={t("business_description")}
+      subtitle={
+        hasDescription
+          ? t("characters_count", { count: data.description!.length })
+          : t("not_set")
+      }
       icon={FileText}
       isComplete={isComplete}
       percentage={percentage}
@@ -124,7 +138,9 @@ export function DescriptionSection({ data, locationId, onUpdate, isUpdating }: D
         <div className="space-y-3">
           {/* AI Generate Button */}
           <div className="flex items-center justify-between">
-            <Label className="text-xs text-muted-foreground">Description</Label>
+            <Label className="text-xs text-muted-foreground">
+              {t("description")}
+            </Label>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -136,17 +152,20 @@ export function DescriptionSection({ data, locationId, onUpdate, isUpdating }: D
                   {isGenerating ? (
                     <>
                       <Loader2 className="w-3 h-3 mr-1.5 animate-spin" />
-                      Generating...
+                      {t("generating")}
                     </>
                   ) : (
                     <>
                       <Wand2 className="w-3 h-3 mr-1.5" />
-                      Generate with AI
+                      {t("generate_with_ai")}
                     </>
                   )}
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48 bg-zinc-900 border-zinc-700">
+              <DropdownMenuContent
+                align="end"
+                className="w-48 bg-zinc-900 border-zinc-700"
+              >
                 {TONE_OPTIONS.map((tone) => (
                   <DropdownMenuItem
                     key={tone.value}
@@ -156,7 +175,9 @@ export function DescriptionSection({ data, locationId, onUpdate, isUpdating }: D
                     <span className="mr-2">{tone.icon}</span>
                     <div className="flex-1">
                       <p className="text-sm font-medium">{tone.label}</p>
-                      <p className="text-[10px] text-zinc-500">{tone.description}</p>
+                      <p className="text-[10px] text-zinc-500">
+                        {tone.description}
+                      </p>
                     </div>
                   </DropdownMenuItem>
                 ))}
@@ -168,11 +189,11 @@ export function DescriptionSection({ data, locationId, onUpdate, isUpdating }: D
           <Textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Tell customers what makes your business unique..."
+            placeholder={t("description_placeholder")}
             rows={6}
             className={cn(
               "bg-zinc-900 border-white/10 resize-none",
-              isOverLimit && "border-destructive"
+              isOverLimit && "border-destructive",
             )}
             dir="auto"
             disabled={isGenerating}
@@ -183,14 +204,16 @@ export function DescriptionSection({ data, locationId, onUpdate, isUpdating }: D
             <span className="text-[10px] text-muted-foreground">
               {charCount < RECOMMENDED_MIN_LENGTH && charCount > 0 && (
                 <span className="text-warning">
-                  Add {RECOMMENDED_MIN_LENGTH - charCount} more characters for best results
+                  {t("add_more_characters", {
+                    count: RECOMMENDED_MIN_LENGTH - charCount,
+                  })}
                 </span>
               )}
             </span>
             <span
               className={cn(
                 "text-[10px]",
-                isOverLimit ? "text-destructive" : "text-muted-foreground"
+                isOverLimit ? "text-destructive" : "text-muted-foreground",
               )}
             >
               {charCount}/{MAX_DESCRIPTION_LENGTH}
@@ -204,9 +227,11 @@ export function DescriptionSection({ data, locationId, onUpdate, isUpdating }: D
                 <Sparkles className="w-3.5 h-3.5 text-purple-400" />
               </div>
               <div className="flex-1">
-                <p className="text-foreground text-xs font-medium mb-0.5">SEO Tips</p>
+                <p className="text-foreground text-xs font-medium mb-0.5">
+                  {t("seo_tips")}
+                </p>
                 <p className="text-muted-foreground text-[10px]">
-                  Include your services, location, and what makes you unique. AI uses your reviews to optimize for local search.
+                  {t("seo_tips_description")}
                 </p>
               </div>
             </div>
@@ -226,11 +251,14 @@ export function DescriptionSection({ data, locationId, onUpdate, isUpdating }: D
 
           {/* Character Count */}
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>📝 {data.description!.length}/{MAX_DESCRIPTION_LENGTH} characters</span>
+            <span>
+              📝 {data.description!.length}/{MAX_DESCRIPTION_LENGTH}{" "}
+              {t("characters")}
+            </span>
             {!isLongEnough && (
               <span className="text-warning flex items-center gap-1">
                 <AlertCircle className="w-3 h-3" />
-                Add more details for better SEO
+                {t("add_more_details_for_seo")}
               </span>
             )}
           </div>
@@ -243,9 +271,11 @@ export function DescriptionSection({ data, locationId, onUpdate, isUpdating }: D
                   <Sparkles className="w-4 h-4 text-purple-400" />
                 </div>
                 <div className="flex-1">
-                  <p className="text-foreground text-xs font-medium mb-1">AI Suggestion</p>
+                  <p className="text-foreground text-xs font-medium mb-1">
+                    {t("ai_suggestion")}
+                  </p>
                   <p className="text-muted-foreground text-[10px]">
-                    Your description could be more detailed. Use AI to generate an optimized version.
+                    {t("ai_suggestion_description")}
                   </p>
                 </div>
                 <Button
@@ -254,7 +284,7 @@ export function DescriptionSection({ data, locationId, onUpdate, isUpdating }: D
                   className="bg-purple-500 hover:bg-purple-600 text-white text-xs"
                 >
                   <Wand2 className="w-3.5 h-3.5 mr-1" />
-                  Improve
+                  {t("improve")}
                 </Button>
               </div>
             </div>
@@ -265,9 +295,11 @@ export function DescriptionSection({ data, locationId, onUpdate, isUpdating }: D
         <div className="flex items-center gap-4 py-4">
           <AlertCircle className="h-5 w-5 text-warning shrink-0" />
           <div className="flex-1">
-            <p className="text-sm text-foreground font-medium">No description added</p>
+            <p className="text-sm text-foreground font-medium">
+              {t("no_description_added")}
+            </p>
             <p className="text-xs text-muted-foreground">
-              Add a description to improve your local SEO and help customers find you
+              {t("no_description_hint")}
             </p>
           </div>
         </div>

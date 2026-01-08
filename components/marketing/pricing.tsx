@@ -3,65 +3,7 @@
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { Check, Sparkles, Building2, Rocket, ArrowRight } from "lucide-react";
-
-const plans = [
-  {
-    name: "Starter",
-    description: "Perfect for single-location businesses",
-    price: "49",
-    period: "/month",
-    icon: Rocket,
-    features: [
-      "1 Google Business Profile",
-      "AI Review Responses",
-      "Basic Analytics",
-      "Weekly Rank Tracking",
-      "Email Support",
-    ],
-    cta: "Start Free Trial",
-    ctaLink: "/signup?plan=starter",
-    highlighted: false,
-  },
-  {
-    name: "Professional",
-    description: "For growing multi-location brands",
-    price: "149",
-    period: "/month",
-    icon: Sparkles,
-    features: [
-      "Up to 10 Locations",
-      "Everything in Starter",
-      "Competitor Tracking",
-      "Daily Rank Tracking",
-      "Bulk Post Scheduling",
-      "Priority Support",
-      "API Access",
-    ],
-    cta: "Start Free Trial",
-    ctaLink: "/signup?plan=professional",
-    highlighted: true,
-    badge: "Most Popular",
-  },
-  {
-    name: "Enterprise",
-    description: "For large organizations & agencies",
-    price: "Custom",
-    period: "",
-    icon: Building2,
-    features: [
-      "Unlimited Locations",
-      "Everything in Professional",
-      "White-label Reports",
-      "Dedicated Account Manager",
-      "Custom Integrations",
-      "SLA Guarantee",
-      "On-boarding Training",
-    ],
-    cta: "Contact Sales",
-    ctaLink: "/contact?inquiry=enterprise",
-    highlighted: false,
-  },
-];
+import { useTranslations } from "next-intl";
 
 const fadeInUp = {
   hidden: { opacity: 0, y: 30 },
@@ -80,6 +22,67 @@ const staggerContainer = {
 };
 
 export function Pricing() {
+  const t = useTranslations("landing");
+
+  const plans = [
+    {
+      name: t("pricing_starter"),
+      description: t("pricing_starter_desc"),
+      price: "49",
+      period: t("pricing_per_month"),
+      icon: Rocket,
+      features: [
+        t("pricing_starter_f1"),
+        t("pricing_starter_f2"),
+        t("pricing_starter_f3"),
+        t("pricing_starter_f4"),
+        t("pricing_starter_f5"),
+      ],
+      cta: t("start_free_trial"),
+      ctaLink: "/signup?plan=starter",
+      highlighted: false,
+    },
+    {
+      name: t("pricing_pro"),
+      description: t("pricing_pro_desc"),
+      price: "149",
+      period: t("pricing_per_month"),
+      icon: Sparkles,
+      features: [
+        t("pricing_pro_f1"),
+        t("pricing_pro_f2"),
+        t("pricing_pro_f3"),
+        t("pricing_pro_f4"),
+        t("pricing_pro_f5"),
+        t("pricing_pro_f6"),
+        t("pricing_pro_f7"),
+      ],
+      cta: t("start_free_trial"),
+      ctaLink: "/signup?plan=professional",
+      highlighted: true,
+      badge: t("pricing_most_popular"),
+    },
+    {
+      name: t("pricing_enterprise"),
+      description: t("pricing_enterprise_desc"),
+      price: t("pricing_custom"),
+      period: "",
+      icon: Building2,
+      features: [
+        t("pricing_enterprise_f1"),
+        t("pricing_enterprise_f2"),
+        t("pricing_enterprise_f3"),
+        t("pricing_enterprise_f4"),
+        t("pricing_enterprise_f5"),
+        t("pricing_enterprise_f6"),
+        t("pricing_enterprise_f7"),
+      ],
+      cta: t("pricing_contact_sales"),
+      ctaLink: "/contact?inquiry=enterprise",
+      highlighted: false,
+    },
+  ];
+
   return (
     <section id="pricing" className="relative z-10 py-24">
       <div className="max-w-6xl mx-auto px-6">
@@ -92,13 +95,16 @@ export function Pricing() {
           className="text-center mb-16"
         >
           <span className="inline-block px-3 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-4">
-            Pricing
+            {t("pricing_badge")}
           </span>
           <h2 className="text-3xl md:text-4xl font-semibold text-white tracking-tight mb-4">
-            Simple, transparent <span className="text-zinc-500">pricing</span>
+            {t("pricing_title")}{" "}
+            <span className="text-zinc-500">
+              {t("pricing_title_highlight")}
+            </span>
           </h2>
           <p className="text-zinc-400 max-w-xl mx-auto">
-            Start free for 7 days. No credit card required. Cancel anytime.
+            {t("pricing_description")}
           </p>
         </motion.div>
 
@@ -195,14 +201,12 @@ export function Pricing() {
           transition={{ duration: 0.6, delay: 0.4 }}
           className="text-center mt-12 space-y-4"
         >
-          <p className="text-xs text-zinc-600">
-            All plans include SSL encryption, GDPR compliance, and 99.9% uptime SLA.
-          </p>
+          <p className="text-xs text-zinc-600">{t("pricing_note")}</p>
           <Link
             href="/pricing"
             className="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-primary transition-colors group"
           >
-            Compare all plans & features
+            {t("pricing_compare_plans")}
             <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
           </Link>
         </motion.div>

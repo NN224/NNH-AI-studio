@@ -1,7 +1,17 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Clock, Sun, Moon, Calendar, AlertCircle, Plus, X, Copy, ChevronDown } from "lucide-react";
+import {
+  Clock,
+  Sun,
+  Moon,
+  Calendar,
+  AlertCircle,
+  Plus,
+  X,
+  Copy,
+  ChevronDown,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
@@ -19,8 +29,14 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { SectionWrapper } from "./section-wrapper";
-import type { ProfileData, RegularHours, SpecialHour, TimePeriod } from "../hooks/use-profile-data";
+import type {
+  ProfileData,
+  RegularHours,
+  SpecialHour,
+  TimePeriod,
+} from "../hooks/use-profile-data";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 
 // ============================================================================
 // Constants
@@ -45,7 +61,10 @@ const TIME_OPTIONS = Array.from({ length: 48 }, (_, i) => {
   };
 });
 
-const CLOSE_TIME_OPTIONS = [...TIME_OPTIONS, { value: "24:00", label: "24:00" }];
+const CLOSE_TIME_OPTIONS = [
+  ...TIME_OPTIONS,
+  { value: "24:00", label: "24:00" },
+];
 
 const TEMPLATES = [
   {
@@ -104,23 +123,48 @@ function formatTime(time: TimePeriod | null | undefined): string {
   return `${hour}:${m.toString().padStart(2, "0")} ${ampm}`;
 }
 
-function formatDate(date: { year: number; month: number; day: number }): string {
-  return new Date(date.year, date.month - 1, date.day).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-  });
+function formatDate(date: {
+  year: number;
+  month: number;
+  day: number;
+}): string {
+  return new Date(date.year, date.month - 1, date.day).toLocaleDateString(
+    "en-US",
+    {
+      month: "short",
+      day: "numeric",
+    },
+  );
 }
 
 function isToday(day: string): boolean {
-  const days = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+  const days = [
+    "SUNDAY",
+    "MONDAY",
+    "TUESDAY",
+    "WEDNESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "SATURDAY",
+  ];
   return days[new Date().getDay()] === day;
 }
 
-function getCurrentStatus(regularHours: RegularHours | null): { isOpen: boolean; text: string } | null {
+function getCurrentStatus(
+  regularHours: RegularHours | null,
+): { isOpen: boolean; text: string } | null {
   if (!regularHours?.periods?.length) return null;
 
   const now = new Date();
-  const days = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+  const days = [
+    "SUNDAY",
+    "MONDAY",
+    "TUESDAY",
+    "WEDNESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "SATURDAY",
+  ];
   const today = days[now.getDay()];
   const currentMinutes = now.getHours() * 60 + now.getMinutes();
 
@@ -149,7 +193,9 @@ function getCurrentStatus(regularHours: RegularHours | null): { isOpen: boolean;
 }
 
 // Convert API format to internal schedule
-function periodsToSchedule(periods?: RegularHours["periods"]): Record<string, DaySchedule> {
+function periodsToSchedule(
+  periods?: RegularHours["periods"],
+): Record<string, DaySchedule> {
   const schedule: Record<string, DaySchedule> = {};
   DAYS.forEach((day) => {
     schedule[day.value] = { isOpen: false, periods: [] };
@@ -177,7 +223,9 @@ function periodsToSchedule(periods?: RegularHours["periods"]): Record<string, Da
 }
 
 // Convert internal schedule to API format
-function scheduleToPeriods(schedule: Record<string, DaySchedule>): RegularHours["periods"] {
+function scheduleToPeriods(
+  schedule: Record<string, DaySchedule>,
+): RegularHours["periods"] {
   const periods: NonNullable<RegularHours["periods"]> = [];
 
   DAYS.forEach((day) => {
@@ -200,7 +248,9 @@ function scheduleToPeriods(schedule: Record<string, DaySchedule>): RegularHours[
 }
 
 // Convert special hours to internal format
-function specialHoursToInternal(specialHours?: SpecialHour[] | null): SpecialDay[] {
+function specialHoursToInternal(
+  specialHours?: SpecialHour[] | null,
+): SpecialDay[] {
   if (!specialHours) return [];
   return specialHours.map((sh, index) => ({
     id: `special-${index}`,
@@ -247,7 +297,11 @@ function TimeSelect({
       </SelectTrigger>
       <SelectContent className="max-h-[200px] bg-zinc-900 border-zinc-700">
         {options.map((opt) => (
-          <SelectItem key={opt.value} value={opt.value} className="text-zinc-300 text-xs">
+          <SelectItem
+            key={opt.value}
+            value={opt.value}
+            className="text-zinc-300 text-xs"
+          >
             {opt.label}
           </SelectItem>
         ))}
@@ -266,13 +320,18 @@ interface HoursSectionProps {
   isUpdating: boolean;
 }
 
-export function HoursSection({ data, onUpdate, isUpdating }: HoursSectionProps) {
+export function HoursSection({
+  data,
+  onUpdate,
+  isUpdating,
+}: HoursSectionProps) {
+  const t = useTranslations("profile");
   const [isEditing, setIsEditing] = useState(false);
   const [schedule, setSchedule] = useState<Record<string, DaySchedule>>(() =>
-    periodsToSchedule(data.regularHours?.periods)
+    periodsToSchedule(data.regularHours?.periods),
   );
   const [specialDays, setSpecialDays] = useState<SpecialDay[]>(() =>
-    specialHoursToInternal(data.specialHours)
+    specialHoursToInternal(data.specialHours),
   );
   const [specialHoursOpen, setSpecialHoursOpen] = useState(false);
 
@@ -284,7 +343,8 @@ export function HoursSection({ data, onUpdate, isUpdating }: HoursSectionProps) 
     }
   }, [isEditing, data.regularHours, data.specialHours]);
 
-  const hasHours = data.regularHours?.periods && data.regularHours.periods.length > 0;
+  const hasHours =
+    data.regularHours?.periods && data.regularHours.periods.length > 0;
   const hasSpecialHours = data.specialHours && data.specialHours.length > 0;
   const currentStatus = getCurrentStatus(data.regularHours);
 
@@ -297,17 +357,26 @@ export function HoursSection({ data, onUpdate, isUpdating }: HoursSectionProps) 
       ...prev,
       [dayValue]: {
         isOpen: !prev[dayValue].isOpen,
-        periods: prev[dayValue].isOpen ? [] : [{ open: "09:00", close: "17:00" }],
+        periods: prev[dayValue].isOpen
+          ? []
+          : [{ open: "09:00", close: "17:00" }],
       },
     }));
   };
 
-  const updatePeriod = (dayValue: string, periodIndex: number, field: "open" | "close", value: string) => {
+  const updatePeriod = (
+    dayValue: string,
+    periodIndex: number,
+    field: "open" | "close",
+    value: string,
+  ) => {
     setSchedule((prev) => ({
       ...prev,
       [dayValue]: {
         ...prev[dayValue],
-        periods: prev[dayValue].periods.map((p, i) => (i === periodIndex ? { ...p, [field]: value } : p)),
+        periods: prev[dayValue].periods.map((p, i) =>
+          i === periodIndex ? { ...p, [field]: value } : p,
+        ),
       },
     }));
   };
@@ -324,7 +393,9 @@ export function HoursSection({ data, onUpdate, isUpdating }: HoursSectionProps) 
 
   const removePeriod = (dayValue: string, periodIndex: number) => {
     setSchedule((prev) => {
-      const newPeriods = prev[dayValue].periods.filter((_, i) => i !== periodIndex);
+      const newPeriods = prev[dayValue].periods.filter(
+        (_, i) => i !== periodIndex,
+      );
       return {
         ...prev,
         [dayValue]: { isOpen: newPeriods.length > 0, periods: newPeriods },
@@ -339,17 +410,20 @@ export function HoursSection({ data, onUpdate, isUpdating }: HoursSectionProps) 
       const newSchedule = { ...prev };
       DAYS.forEach((day) => {
         if (day.value !== sourceDayValue) {
-          newSchedule[day.value] = { isOpen: true, periods: source.periods.map((p) => ({ ...p })) };
+          newSchedule[day.value] = {
+            isOpen: true,
+            periods: source.periods.map((p) => ({ ...p })),
+          };
         }
       });
       return newSchedule;
     });
-    toast.success("Copied to all days");
+    toast.success(t("hours_copied_to_all"));
   };
 
   const applyTemplate = (template: (typeof TEMPLATES)[0]) => {
     setSchedule(template.schedule);
-    toast.success(`Applied ${template.name}`);
+    toast.success(t("template_applied", { name: template.name }));
   };
 
   // Special hours operations
@@ -357,7 +431,13 @@ export function HoursSection({ data, onUpdate, isUpdating }: HoursSectionProps) 
     const today = new Date().toISOString().split("T")[0];
     setSpecialDays((prev) => [
       ...prev,
-      { id: `special-${Date.now()}`, date: today, isClosed: false, openTime: "09:00", closeTime: "17:00" },
+      {
+        id: `special-${Date.now()}`,
+        date: today,
+        isClosed: false,
+        openTime: "09:00",
+        closeTime: "17:00",
+      },
     ]);
   };
 
@@ -366,7 +446,9 @@ export function HoursSection({ data, onUpdate, isUpdating }: HoursSectionProps) 
   };
 
   const updateSpecialDay = (id: string, updates: Partial<SpecialDay>) => {
-    setSpecialDays((prev) => prev.map((d) => (d.id === id ? { ...d, ...updates } : d)));
+    setSpecialDays((prev) =>
+      prev.map((d) => (d.id === id ? { ...d, ...updates } : d)),
+    );
   };
 
   // Save
@@ -391,8 +473,14 @@ export function HoursSection({ data, onUpdate, isUpdating }: HoursSectionProps) 
 
   return (
     <SectionWrapper
-      title="Business Hours"
-      subtitle={currentStatus ? (currentStatus.isOpen ? "Open now" : "Closed") : "Not set"}
+      title={t("business_hours")}
+      subtitle={
+        currentStatus
+          ? currentStatus.isOpen
+            ? t("open_now")
+            : t("closed")
+          : t("not_set")
+      }
       icon={Clock}
       isComplete={isComplete}
       percentage={percentage}
@@ -407,11 +495,18 @@ export function HoursSection({ data, onUpdate, isUpdating }: HoursSectionProps) 
             <span
               className={cn(
                 "w-2 h-2 rounded-full",
-                currentStatus.isOpen ? "bg-emerald-500 animate-pulse" : "bg-zinc-500"
+                currentStatus.isOpen
+                  ? "bg-emerald-500 animate-pulse"
+                  : "bg-zinc-500",
               )}
             />
-            <span className={cn("text-xs", currentStatus.isOpen ? "text-emerald-400" : "text-zinc-400")}>
-              {currentStatus.isOpen ? "Open" : "Closed"}
+            <span
+              className={cn(
+                "text-xs",
+                currentStatus.isOpen ? "text-emerald-400" : "text-zinc-400",
+              )}
+            >
+              {currentStatus.isOpen ? t("open") : t("closed")}
             </span>
           </div>
         )
@@ -440,7 +535,9 @@ export function HoursSection({ data, onUpdate, isUpdating }: HoursSectionProps) 
                   key={day.value}
                   className={cn(
                     "rounded-lg border p-2 transition-colors",
-                    daySchedule.isOpen ? "bg-zinc-800/50 border-zinc-700/50" : "bg-zinc-900/50 border-zinc-800/50"
+                    daySchedule.isOpen
+                      ? "bg-zinc-800/50 border-zinc-700/50"
+                      : "bg-zinc-900/50 border-zinc-800/50",
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -451,7 +548,10 @@ export function HoursSection({ data, onUpdate, isUpdating }: HoursSectionProps) 
                         className="data-[state=checked]:bg-primary scale-75"
                       />
                       <span
-                        className={cn("text-xs font-medium w-8", daySchedule.isOpen ? "text-white" : "text-zinc-500")}
+                        className={cn(
+                          "text-xs font-medium w-8",
+                          daySchedule.isOpen ? "text-white" : "text-zinc-500",
+                        )}
                       >
                         {day.label}
                       </span>
@@ -463,13 +563,17 @@ export function HoursSection({ data, onUpdate, isUpdating }: HoursSectionProps) 
                           <div key={idx} className="flex items-center gap-0.5">
                             <TimeSelect
                               value={period.open}
-                              onChange={(v) => updatePeriod(day.value, idx, "open", v)}
+                              onChange={(v) =>
+                                updatePeriod(day.value, idx, "open", v)
+                              }
                               options={TIME_OPTIONS}
                             />
                             <span className="text-zinc-600 text-[10px]">-</span>
                             <TimeSelect
                               value={period.close}
-                              onChange={(v) => updatePeriod(day.value, idx, "close", v)}
+                              onChange={(v) =>
+                                updatePeriod(day.value, idx, "close", v)
+                              }
                               options={CLOSE_TIME_OPTIONS}
                             />
                             {daySchedule.periods.length > 1 && (
@@ -485,20 +589,22 @@ export function HoursSection({ data, onUpdate, isUpdating }: HoursSectionProps) 
                         <button
                           onClick={() => addPeriod(day.value)}
                           className="p-1 text-zinc-500 hover:text-white hover:bg-zinc-700/50 rounded"
-                          title="Add time slot"
+                          title={t("add_time_slot")}
                         >
                           <Plus className="h-3 w-3" />
                         </button>
                         <button
                           onClick={() => copyToAllDays(day.value)}
                           className="p-1 text-zinc-500 hover:text-white hover:bg-zinc-700/50 rounded"
-                          title="Copy to all days"
+                          title={t("copy_to_all_days")}
                         >
                           <Copy className="h-3 w-3" />
                         </button>
                       </div>
                     ) : (
-                      <span className="text-[10px] text-zinc-500">Closed</span>
+                      <span className="text-[10px] text-zinc-500">
+                        {t("closed")}
+                      </span>
                     )}
                   </div>
                 </div>
@@ -507,47 +613,81 @@ export function HoursSection({ data, onUpdate, isUpdating }: HoursSectionProps) 
           </div>
 
           {/* Special Hours */}
-          <Collapsible open={specialHoursOpen} onOpenChange={setSpecialHoursOpen}>
+          <Collapsible
+            open={specialHoursOpen}
+            onOpenChange={setSpecialHoursOpen}
+          >
             <CollapsibleTrigger asChild>
               <button className="w-full flex items-center justify-between p-2 bg-orange-950/30 border border-orange-500/20 rounded-lg hover:border-orange-500/40 transition-colors">
                 <div className="flex items-center gap-2">
                   <Calendar className="h-3.5 w-3.5 text-orange-400" />
-                  <span className="text-xs font-medium text-orange-200">Special Hours</span>
+                  <span className="text-xs font-medium text-orange-200">
+                    {t("special_hours")}
+                  </span>
                   {specialDays.length > 0 && (
                     <span className="text-[10px] bg-orange-500/20 text-orange-300 px-1.5 py-0.5 rounded">
                       {specialDays.length}
                     </span>
                   )}
                 </div>
-                <ChevronDown className={cn("h-3.5 w-3.5 text-orange-400 transition-transform", specialHoursOpen && "rotate-180")} />
+                <ChevronDown
+                  className={cn(
+                    "h-3.5 w-3.5 text-orange-400 transition-transform",
+                    specialHoursOpen && "rotate-180",
+                  )}
+                />
               </button>
             </CollapsibleTrigger>
             <CollapsibleContent className="mt-2 space-y-2">
               {specialDays.map((sd) => (
-                <div key={sd.id} className="p-2 bg-zinc-800/30 border border-zinc-700/50 rounded-lg space-y-2">
+                <div
+                  key={sd.id}
+                  className="p-2 bg-zinc-800/30 border border-zinc-700/50 rounded-lg space-y-2"
+                >
                   <div className="flex items-center justify-between">
                     <Input
                       type="date"
                       value={sd.date}
-                      onChange={(e) => updateSpecialDay(sd.id, { date: e.target.value })}
+                      onChange={(e) =>
+                        updateSpecialDay(sd.id, { date: e.target.value })
+                      }
                       className="w-[130px] h-7 bg-zinc-800/50 border-zinc-700 text-white text-xs"
                     />
-                    <button onClick={() => removeSpecialDay(sd.id)} className="p-1 text-zinc-500 hover:text-red-400">
+                    <button
+                      onClick={() => removeSpecialDay(sd.id)}
+                      className="p-1 text-zinc-500 hover:text-red-400"
+                    >
                       <X className="h-3.5 w-3.5" />
                     </button>
                   </div>
                   <div className="flex items-center gap-2">
                     <Switch
                       checked={!sd.isClosed}
-                      onCheckedChange={(checked) => updateSpecialDay(sd.id, { isClosed: !checked })}
+                      onCheckedChange={(checked) =>
+                        updateSpecialDay(sd.id, { isClosed: !checked })
+                      }
                       className="data-[state=checked]:bg-orange-500 scale-75"
                     />
-                    <span className="text-[10px] text-zinc-400">{sd.isClosed ? "Closed" : "Open"}</span>
+                    <span className="text-[10px] text-zinc-400">
+                      {sd.isClosed ? t("closed") : t("open")}
+                    </span>
                     {!sd.isClosed && (
                       <div className="flex items-center gap-0.5 ml-auto">
-                        <TimeSelect value={sd.openTime} onChange={(v) => updateSpecialDay(sd.id, { openTime: v })} options={TIME_OPTIONS} />
+                        <TimeSelect
+                          value={sd.openTime}
+                          onChange={(v) =>
+                            updateSpecialDay(sd.id, { openTime: v })
+                          }
+                          options={TIME_OPTIONS}
+                        />
                         <span className="text-zinc-600 text-[10px]">-</span>
-                        <TimeSelect value={sd.closeTime} onChange={(v) => updateSpecialDay(sd.id, { closeTime: v })} options={CLOSE_TIME_OPTIONS} />
+                        <TimeSelect
+                          value={sd.closeTime}
+                          onChange={(v) =>
+                            updateSpecialDay(sd.id, { closeTime: v })
+                          }
+                          options={CLOSE_TIME_OPTIONS}
+                        />
                       </div>
                     )}
                   </div>
@@ -560,7 +700,7 @@ export function HoursSection({ data, onUpdate, isUpdating }: HoursSectionProps) 
                 className="w-full border-dashed border-zinc-700 text-zinc-400 hover:text-white text-xs h-8"
               >
                 <Plus className="h-3.5 w-3.5 mr-1" />
-                Add Special Date
+                {t("add_special_date")}
               </Button>
             </CollapsibleContent>
           </Collapsible>
@@ -575,15 +715,28 @@ export function HoursSection({ data, onUpdate, isUpdating }: HoursSectionProps) 
             <div
               className={cn(
                 "flex items-center gap-3 p-3 rounded-lg",
-                currentStatus.isOpen ? "bg-emerald-500/10 border border-emerald-500/20" : "bg-muted"
+                currentStatus.isOpen
+                  ? "bg-emerald-500/10 border border-emerald-500/20"
+                  : "bg-muted",
               )}
             >
-              {currentStatus.isOpen ? <Sun className="h-5 w-5 text-emerald-400" /> : <Moon className="h-5 w-5 text-zinc-400" />}
+              {currentStatus.isOpen ? (
+                <Sun className="h-5 w-5 text-emerald-400" />
+              ) : (
+                <Moon className="h-5 w-5 text-zinc-400" />
+              )}
               <div>
-                <p className={cn("text-sm font-medium", currentStatus.isOpen ? "text-emerald-400" : "text-zinc-400")}>
-                  {currentStatus.isOpen ? "Open Now" : "Currently Closed"}
+                <p
+                  className={cn(
+                    "text-sm font-medium",
+                    currentStatus.isOpen ? "text-emerald-400" : "text-zinc-400",
+                  )}
+                >
+                  {currentStatus.isOpen ? t("open_now") : t("currently_closed")}
                 </p>
-                <p className="text-xs text-muted-foreground">{currentStatus.text}</p>
+                <p className="text-xs text-muted-foreground">
+                  {currentStatus.text}
+                </p>
               </div>
             </div>
           )}
@@ -591,19 +744,36 @@ export function HoursSection({ data, onUpdate, isUpdating }: HoursSectionProps) 
           {/* Weekly Schedule */}
           <div className="grid grid-cols-7 gap-1">
             {DAYS.map((day) => {
-              const periods = data.regularHours?.periods?.filter((p) => p.openDay === day.value) || [];
+              const periods =
+                data.regularHours?.periods?.filter(
+                  (p) => p.openDay === day.value,
+                ) || [];
               const isClosed = periods.length === 0;
-              const is24Hours = periods.some((p) => !p.openTime?.hours && p.closeTime?.hours === 24);
+              const is24Hours = periods.some(
+                (p) => !p.openTime?.hours && p.closeTime?.hours === 24,
+              );
               const today = isToday(day.value);
 
               return (
                 <div
                   key={day.value}
-                  className={cn("text-center p-2 rounded-lg", today ? "bg-primary/10 border border-primary/20" : "bg-muted/50")}
+                  className={cn(
+                    "text-center p-2 rounded-lg",
+                    today
+                      ? "bg-primary/10 border border-primary/20"
+                      : "bg-muted/50",
+                  )}
                 >
-                  <p className={cn("text-[10px] font-medium mb-1", today ? "text-primary" : "text-muted-foreground")}>{day.label}</p>
+                  <p
+                    className={cn(
+                      "text-[10px] font-medium mb-1",
+                      today ? "text-primary" : "text-muted-foreground",
+                    )}
+                  >
+                    {day.label}
+                  </p>
                   {isClosed ? (
-                    <p className="text-[10px] text-zinc-500">Closed</p>
+                    <p className="text-[10px] text-zinc-500">{t("closed")}</p>
                   ) : is24Hours ? (
                     <p className="text-[10px] text-emerald-400">24h</p>
                   ) : (
@@ -627,19 +797,32 @@ export function HoursSection({ data, onUpdate, isUpdating }: HoursSectionProps) 
             <div className="mt-3 pt-3 border-t border-white/5">
               <div className="flex items-center gap-2 mb-2">
                 <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
-                <span className="text-xs text-muted-foreground">Special Hours</span>
+                <span className="text-xs text-muted-foreground">
+                  {t("special_hours")}
+                </span>
               </div>
               <div className="flex flex-wrap gap-2">
                 {data.specialHours!.slice(0, 3).map((special, i) => (
                   <div
                     key={i}
-                    className={cn("px-2 py-1 rounded text-[10px]", special.isClosed ? "bg-red-500/10 text-red-400" : "bg-muted text-foreground")}
+                    className={cn(
+                      "px-2 py-1 rounded text-[10px]",
+                      special.isClosed
+                        ? "bg-red-500/10 text-red-400"
+                        : "bg-muted text-foreground",
+                    )}
                   >
                     {formatDate(special.startDate)}
-                    {special.isClosed ? " - Closed" : ` - ${formatTime(special.openTime)}-${formatTime(special.closeTime)}`}
+                    {special.isClosed
+                      ? " - Closed"
+                      : ` - ${formatTime(special.openTime)}-${formatTime(special.closeTime)}`}
                   </div>
                 ))}
-                {data.specialHours!.length > 3 && <span className="text-[10px] text-muted-foreground">+{data.specialHours!.length - 3} more</span>}
+                {data.specialHours!.length > 3 && (
+                  <span className="text-[10px] text-muted-foreground">
+                    +{data.specialHours!.length - 3} more
+                  </span>
+                )}
               </div>
             </div>
           )}
@@ -648,8 +831,12 @@ export function HoursSection({ data, onUpdate, isUpdating }: HoursSectionProps) 
         <div className="flex items-center gap-4 py-4">
           <AlertCircle className="h-5 w-5 text-warning shrink-0" />
           <div className="flex-1">
-            <p className="text-sm text-foreground font-medium">No hours set</p>
-            <p className="text-xs text-muted-foreground">Add your business hours so customers know when you&apos;re open</p>
+            <p className="text-sm text-foreground font-medium">
+              {t("no_hours_set")}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {t("no_hours_set_hint")}
+            </p>
           </div>
         </div>
       )}

@@ -20,6 +20,7 @@ import {
   MessageSquare,
   RefreshCw,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -363,6 +364,7 @@ const faqs = [
 // Main Pricing Content Component
 // ============================================================================
 export function PricingContent() {
+  const t = useTranslations("pricing_page");
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [loadingPlanId, setLoadingPlanId] = useState<string | null>(null);
@@ -387,11 +389,11 @@ export function PricingContent() {
           if (result.error === "Unauthorized") {
             router.push(`/login?redirect=/pricing&plan=${planId}`);
           } else {
-            setError(result.error || "Something went wrong. Please try again.");
+            setError(result.error || t("something_went_wrong"));
           }
         }
       } catch {
-        setError("Something went wrong. Please try again.");
+        setError(t("something_went_wrong"));
       } finally {
         setLoadingPlanId(null);
       }
@@ -410,14 +412,14 @@ export function PricingContent() {
               width={28}
               height={28}
             />
-            <span className="font-semibold">NNH AI Studio</span>
+            <span className="font-semibold">{t("nnh_ai_studio")}</span>
           </Link>
           <Link
             href="/"
             className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors text-sm"
           >
             <ArrowLeft className="w-4 h-4" />
-            Back to Home
+            {t("back_to_home")}
           </Link>
         </div>
       </header>
@@ -430,14 +432,13 @@ export function PricingContent() {
           transition={{ duration: 0.5 }}
         >
           <Badge variant="secondary" className="mb-4">
-            Simple Pricing
+            {t("simple_pricing")}
           </Badge>
           <h1 className="text-4xl md:text-5xl font-bold tracking-tight mb-4">
-            Choose Your Plan
+            {t("choose_your_plan")}
           </h1>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Start free, upgrade when you&apos;re ready. All plans include our
-            core reputation monitoring features.
+            {t("pricing_description")}
           </p>
         </motion.div>
       </section>
@@ -512,7 +513,7 @@ export function PricingContent() {
           viewport={{ once: true }}
         >
           <h2 className="text-2xl font-bold text-center mb-8">
-            Frequently Asked Questions
+            {t("faq_title")}
           </h2>
           <div className="space-y-4">
             {faqs.map((faq, index) => (
@@ -524,8 +525,10 @@ export function PricingContent() {
                 viewport={{ once: true }}
                 transition={{ delay: index * 0.1 }}
               >
-                <h3 className="font-medium mb-2">{faq.question}</h3>
-                <p className="text-sm text-muted-foreground">{faq.answer}</p>
+                <h3 className="font-medium mb-2">{t(`faq_q${index + 1}`)}</h3>
+                <p className="text-sm text-muted-foreground">
+                  {t(`faq_a${index + 1}`)}
+                </p>
               </motion.div>
             ))}
           </div>
@@ -545,22 +548,22 @@ export function PricingContent() {
               <Building2 className="w-8 h-8 text-muted-foreground" />
             </div>
             <h2 className="text-2xl md:text-3xl font-bold mb-4">
-              Enterprise / Agency
+              {t("enterprise_title")}
             </h2>
             <p className="text-muted-foreground max-w-xl mx-auto mb-8">
-              Managing more than 3 locations? Need custom integrations,
-              white-label reports, or dedicated support? Let&apos;s build a plan
-              that fits your needs.
+              {t("enterprise_description")}
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Button size="lg" asChild>
                 <a href="mailto:enterprise@nnh-ai.studio">
-                  Contact Sales
+                  {t("contact_sales")}
                   <ArrowRight className="w-4 h-4 ml-2" />
                 </a>
               </Button>
               <Button size="lg" variant="outline" asChild>
-                <Link href="/contact?inquiry=enterprise">Schedule a Demo</Link>
+                <Link href="/contact?inquiry=enterprise">
+                  {t("schedule_demo")}
+                </Link>
               </Button>
             </div>
           </motion.div>
@@ -571,33 +574,33 @@ export function PricingContent() {
       <footer className="border-t py-8">
         <div className="max-w-6xl mx-auto px-6 flex flex-col sm:flex-row justify-between items-center gap-4 text-sm text-muted-foreground">
           <span>
-            &copy; {new Date().getFullYear()} NNH AI Studio. All rights
-            reserved.
+            &copy; {new Date().getFullYear()} {t("nnh_ai_studio")}.{" "}
+            {t("all_rights_reserved")}
           </span>
           <div className="flex gap-6">
             <Link
               href="/features"
               className="hover:text-foreground transition-colors"
             >
-              Features
+              {t("features")}
             </Link>
             <Link
               href="/contact"
               className="hover:text-foreground transition-colors"
             >
-              Contact
+              {t("contact")}
             </Link>
             <Link
               href="/privacy"
               className="hover:text-foreground transition-colors"
             >
-              Privacy
+              {t("privacy")}
             </Link>
             <Link
               href="/terms"
               className="hover:text-foreground transition-colors"
             >
-              Terms
+              {t("terms")}
             </Link>
           </div>
         </div>

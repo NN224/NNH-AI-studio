@@ -3,15 +3,7 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { 
-  Menu, 
-  LogOut, 
-  Search,
-  Bell,
-  Star,
-  X,
-  Settings
-} from "lucide-react";
+import { Menu, LogOut, Search, Bell, Star, X, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -40,16 +32,27 @@ import {
 import { MobileSidebarContent } from "./app-sidebar";
 import { createClient } from "@/lib/supabase/client";
 import { BetaBadge } from "./beta-banner";
+import { useTranslations } from "next-intl";
 
 // Search Command Dialog
-function SearchCommand({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+function SearchCommand({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const t = useTranslations("header");
   const [query, setQuery] = useState("");
   interface SearchResult {
     id: string;
     name: string;
     type: "location" | "review";
   }
-  const [results, setResults] = useState<{ locations: SearchResult[]; reviews: SearchResult[] }>({ locations: [], reviews: [] });
+  const [results, setResults] = useState<{
+    locations: SearchResult[];
+    reviews: SearchResult[];
+  }>({ locations: [], reviews: [] });
   const [isSearching, setIsSearching] = useState(false);
 
   useEffect(() => {
@@ -62,8 +65,10 @@ function SearchCommand({ open, onOpenChange }: { open: boolean; onOpenChange: (o
       setIsSearching(true);
       try {
         const supabase = createClient();
-        const { data: { user } } = await supabase.auth.getUser();
-        
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+
         if (user) {
           // Search locations
           const { data: locations } = await supabase
@@ -73,12 +78,19 @@ function SearchCommand({ open, onOpenChange }: { open: boolean; onOpenChange: (o
             .limit(5);
 
           setResults({
-            locations: (locations || []).map((loc: { id: string; location_name: string; address: unknown; average_rating: unknown }) => ({
-              id: loc.id,
-              name: loc.location_name,
-              type: "location" as const,
-            })),
-            reviews: []
+            locations: (locations || []).map(
+              (loc: {
+                id: string;
+                location_name: string;
+                address: unknown;
+                average_rating: unknown;
+              }) => ({
+                id: loc.id,
+                name: loc.location_name,
+                type: "location" as const,
+              }),
+            ),
+            reviews: [],
           });
         }
       } catch (error) {
@@ -95,9 +107,9 @@ function SearchCommand({ open, onOpenChange }: { open: boolean; onOpenChange: (o
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[500px] p-0 gap-0 bg-zinc-900 border-white/10">
         <DialogHeader className="sr-only">
-          <DialogTitle>Search</DialogTitle>
+          <DialogTitle>{t("search")}</DialogTitle>
         </DialogHeader>
-        
+
         {/* Search Input */}
         <div className="flex items-center border-b border-white/10 px-4">
           <Search className="h-4 w-4 text-zinc-500" />
@@ -105,12 +117,15 @@ function SearchCommand({ open, onOpenChange }: { open: boolean; onOpenChange: (o
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search locations..."
+            placeholder={t("search_locations")}
             className="flex-1 bg-transparent px-3 py-4 text-sm text-white placeholder-zinc-500 focus:outline-none"
             autoFocus
           />
           {query && (
-            <button onClick={() => setQuery("")} className="text-zinc-500 hover:text-white">
+            <button
+              onClick={() => setQuery("")}
+              className="text-zinc-500 hover:text-white"
+            >
               <X className="h-4 w-4" />
             </button>
           )}
@@ -120,16 +135,16 @@ function SearchCommand({ open, onOpenChange }: { open: boolean; onOpenChange: (o
         <div className="max-h-[300px] overflow-y-auto p-2">
           {isSearching ? (
             <div className="flex items-center justify-center py-8 text-zinc-500 text-sm">
-              Searching...
+              {t("searching")}
             </div>
           ) : query && results.locations.length === 0 ? (
             <div className="flex items-center justify-center py-8 text-zinc-500 text-sm">
-              No results found
+              {t("no_results")}
             </div>
           ) : results.locations.length > 0 ? (
             <div className="space-y-1">
               <p className="px-2 py-1.5 text-[10px] font-medium text-zinc-500 uppercase tracking-wider">
-                Locations
+                {t("locations")}
               </p>
               {results.locations.map((location) => (
                 <Link
@@ -151,9 +166,13 @@ function SearchCommand({ open, onOpenChange }: { open: boolean; onOpenChange: (o
             </div>
           ) : !query ? (
             <div className="py-8 text-center">
-              <p className="text-sm text-zinc-500">Start typing to search...</p>
+              <p className="text-sm text-zinc-500">{t("start_typing")}</p>
               <p className="text-xs text-zinc-600 mt-1">
-                Press <kbd className="px-1.5 py-0.5 bg-zinc-800 rounded text-[10px] font-mono">⌘K</kbd> anytime
+                {t("press_shortcut")}{" "}
+                <kbd className="px-1.5 py-0.5 bg-zinc-800 rounded text-[10px] font-mono">
+                  ⌘K
+                </kbd>{" "}
+                {t("anytime")}
               </p>
             </div>
           ) : null}
@@ -165,6 +184,7 @@ function SearchCommand({ open, onOpenChange }: { open: boolean; onOpenChange: (o
 
 // Notifications Dropdown
 function NotificationsDropdown() {
+  const t = useTranslations("header");
   const [unreadCount, setUnreadCount] = useState(0);
   interface ReviewNotification {
     id: string;
@@ -179,34 +199,50 @@ function NotificationsDropdown() {
     async function fetchNotifications() {
       try {
         const supabase = createClient();
-        const { data: { user } } = await supabase.auth.getUser();
-        
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+
         if (user) {
           // Get reviews from last 7 days
           const sevenDaysAgo = new Date();
           sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-          
+
           const { data: reviews, count } = await supabase
             .from("reviews")
-            .select(`
+            .select(
+              `
               id, 
               reviewer_name, 
               star_rating, 
               comment,
               created_at,
               location:locations(location_name)
-            `, { count: "exact" })
+            `,
+              { count: "exact" },
+            )
             .gte("created_at", sevenDaysAgo.toISOString())
             .order("created_at", { ascending: false })
             .limit(5);
 
-          setRecentReviews((reviews || []).map((r: { id: string; reviewer_name: string; star_rating: number; comment: string | null; created_at: string; location: { location_name: string }[] | null }) => ({
-            id: r.id,
-            reviewerName: r.reviewer_name,
-            comment: r.comment,
-            rating: r.star_rating,
-            reviewDate: new Date(r.created_at),
-          })));
+          setRecentReviews(
+            (reviews || []).map(
+              (r: {
+                id: string;
+                reviewer_name: string;
+                star_rating: number;
+                comment: string | null;
+                created_at: string;
+                location: { location_name: string }[] | null;
+              }) => ({
+                id: r.id,
+                reviewerName: r.reviewer_name,
+                comment: r.comment,
+                rating: r.star_rating,
+                reviewDate: new Date(r.created_at),
+              }),
+            ),
+          );
           setUnreadCount(count || 0);
         }
       } catch (error) {
@@ -220,9 +256,9 @@ function NotificationsDropdown() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button 
-          variant="ghost" 
-          size="icon" 
+        <Button
+          variant="ghost"
+          size="icon"
           className="relative h-10 w-10 rounded-full text-zinc-400 hover:text-white hover:bg-white/10 transition-all"
         >
           <Bell className="h-5 w-5" />
@@ -235,17 +271,19 @@ function NotificationsDropdown() {
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-80" align="end">
         <DropdownMenuLabel className="flex items-center justify-between">
-          <span>Notifications</span>
+          <span>{t("notifications")}</span>
           {unreadCount > 0 && (
-            <span className="text-xs text-zinc-500">{unreadCount} new this week</span>
+            <span className="text-xs text-zinc-500">
+              {t("new_this_week", { count: unreadCount })}
+            </span>
           )}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        
+
         {recentReviews.length === 0 ? (
           <div className="py-6 text-center">
             <Bell className="h-8 w-8 text-zinc-600 mx-auto mb-2" />
-            <p className="text-sm text-zinc-500">No new notifications</p>
+            <p className="text-sm text-zinc-500">{t("no_notifications")}</p>
           </div>
         ) : (
           <div className="max-h-[300px] overflow-y-auto">
@@ -255,14 +293,16 @@ function NotificationsDropdown() {
                   href="/dashboard/locations"
                   className="flex items-start gap-3 p-3 cursor-pointer"
                 >
-                  <div className={cn(
-                    "w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium shrink-0",
-                    review.rating >= 4 
-                      ? "bg-green-500/10 text-green-400" 
-                      : review.rating >= 3 
-                        ? "bg-yellow-500/10 text-yellow-400"
-                        : "bg-red-500/10 text-red-400"
-                  )}>
+                  <div
+                    className={cn(
+                      "w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium shrink-0",
+                      review.rating >= 4
+                        ? "bg-green-500/10 text-green-400"
+                        : review.rating >= 3
+                          ? "bg-yellow-500/10 text-yellow-400"
+                          : "bg-red-500/10 text-red-400",
+                    )}
+                  >
                     {review.rating}★
                   </div>
                   <div className="flex-1 min-w-0">
@@ -283,11 +323,14 @@ function NotificationsDropdown() {
             ))}
           </div>
         )}
-        
+
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link href="/dashboard/locations" className="w-full text-center text-sm text-primary cursor-pointer">
-            View locations
+          <Link
+            href="/dashboard/locations"
+            className="w-full text-center text-sm text-primary cursor-pointer"
+          >
+            {t("view_locations")}
           </Link>
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -306,7 +349,13 @@ interface HeaderProps {
   onSidebarToggle?: () => void;
 }
 
-export function Header({ user, onSignOut, sidebarCollapsed, onSidebarToggle }: HeaderProps) {
+export function Header({
+  user,
+  onSignOut,
+  sidebarCollapsed,
+  onSidebarToggle,
+}: HeaderProps) {
+  const t = useTranslations("header");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
@@ -324,8 +373,13 @@ export function Header({ user, onSignOut, sidebarCollapsed, onSidebarToggle }: H
   }, []);
 
   const initials = user.name
-    ? user.name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
-    : user.email?.charAt(0).toUpperCase() ?? "U";
+    ? user.name
+        .split(" ")
+        .map((n) => n[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2)
+    : (user.email?.charAt(0).toUpperCase() ?? "U");
 
   return (
     <>
@@ -336,7 +390,7 @@ export function Header({ user, onSignOut, sidebarCollapsed, onSidebarToggle }: H
           "shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]",
           "px-4 md:px-6 transition-all duration-300",
           sidebarCollapsed ? "left-0" : "left-64",
-          "max-lg:left-0"
+          "max-lg:left-0",
         )}
       >
         <div className="flex items-center gap-3">
@@ -346,10 +400,12 @@ export function Header({ user, onSignOut, sidebarCollapsed, onSidebarToggle }: H
             size="icon"
             onClick={onSidebarToggle}
             className="hidden lg:flex h-9 w-9 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-all"
-            title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={
+              sidebarCollapsed ? t("expand_sidebar") : t("collapse_sidebar")
+            }
           >
             <Menu className="h-5 w-5" />
-            <span className="sr-only">Toggle sidebar</span>
+            <span className="sr-only">{t("toggle_sidebar")}</span>
           </Button>
 
           {/* Mobile Menu Trigger */}
@@ -357,20 +413,29 @@ export function Header({ user, onSignOut, sidebarCollapsed, onSidebarToggle }: H
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="lg:hidden h-9 w-9">
                 <Menu className="h-5 w-5" />
-                <span className="sr-only">Toggle menu</span>
+                <span className="sr-only">{t("toggle_menu")}</span>
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="w-72 p-4">
               <SheetHeader>
                 <SheetTitle className="flex items-center gap-2 text-left">
-                  <Image src="/nnh-logo.png" alt="NNH AI Studio" width={28} height={28} className="w-7 h-7" />
+                  <Image
+                    src="/nnh-logo.png"
+                    alt="NNH AI Studio"
+                    width={28}
+                    height={28}
+                    className="w-7 h-7"
+                  />
                   NNH AI Studio
                 </SheetTitle>
                 <SheetDescription className="sr-only">
-                  Main navigation menu for accessing dashboard pages
+                  {t("nav_description")}
                 </SheetDescription>
               </SheetHeader>
-              <MobileSidebarContent onNavigate={() => setMobileMenuOpen(false)} userEmail={user.email} />
+              <MobileSidebarContent
+                onNavigate={() => setMobileMenuOpen(false)}
+                userEmail={user.email}
+              />
             </SheetContent>
           </Sheet>
 
@@ -381,11 +446,11 @@ export function Header({ user, onSignOut, sidebarCollapsed, onSidebarToggle }: H
               "hidden sm:flex items-center gap-2 h-9 px-3 rounded-lg",
               "bg-white/5 border border-white/10 hover:border-white/20",
               "text-zinc-400 hover:text-white transition-all",
-              "min-w-[200px] md:min-w-[280px]"
+              "min-w-[200px] md:min-w-[280px]",
             )}
           >
             <Search className="h-4 w-4" />
-            <span className="text-sm">Search...</span>
+            <span className="text-sm">{t("search_placeholder")}</span>
             <kbd className="ml-auto px-1.5 py-0.5 text-[10px] font-mono bg-zinc-800 rounded border border-white/10">
               ⌘K
             </kbd>
@@ -413,9 +478,15 @@ export function Header({ user, onSignOut, sidebarCollapsed, onSidebarToggle }: H
           {/* User Menu */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="relative h-9 w-9 rounded-lg hover:bg-white/10 transition-all">
+              <Button
+                variant="ghost"
+                className="relative h-9 w-9 rounded-lg hover:bg-white/10 transition-all"
+              >
                 <Avatar className="h-8 w-8">
-                  <AvatarImage src={user.avatarUrl ?? undefined} alt={user.name ?? "User"} />
+                  <AvatarImage
+                    src={user.avatarUrl ?? undefined}
+                    alt={user.name ?? "User"}
+                  />
                   <AvatarFallback className="bg-primary/20 text-primary text-xs font-semibold">
                     {initials}
                   </AvatarFallback>
@@ -426,7 +497,9 @@ export function Header({ user, onSignOut, sidebarCollapsed, onSidebarToggle }: H
               <DropdownMenuLabel className="font-normal">
                 <div className="flex flex-col space-y-1">
                   {user.name && (
-                    <p className="text-sm font-semibold leading-none">{user.name}</p>
+                    <p className="text-sm font-semibold leading-none">
+                      {user.name}
+                    </p>
                   )}
                   <p className="text-xs leading-none text-muted-foreground">
                     {user.email}
@@ -435,9 +508,12 @@ export function Header({ user, onSignOut, sidebarCollapsed, onSidebarToggle }: H
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
-                <Link href="/dashboard/settings" className="flex cursor-pointer items-center">
+                <Link
+                  href="/dashboard/settings"
+                  className="flex cursor-pointer items-center"
+                >
                   <Settings className="mr-2 h-4 w-4" />
-                  Settings
+                  {t("settings")}
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
@@ -446,7 +522,7 @@ export function Header({ user, onSignOut, sidebarCollapsed, onSidebarToggle }: H
                 className="cursor-pointer text-destructive focus:text-destructive"
               >
                 <LogOut className="mr-2 h-4 w-4" />
-                Sign out
+                {t("sign_out")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

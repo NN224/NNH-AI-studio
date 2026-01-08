@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import { RefreshCw, Star, Search } from "lucide-react";
 import { cva } from "class-variance-authority";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -49,23 +50,34 @@ const statusBadgeVariants = cva(
   {
     variants: {
       status: {
-        synced: "bg-green-500/10 text-green-600 dark:text-green-400 border border-green-500/30",
-        pending: "bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 border border-yellow-500/30",
-        syncing: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/30",
+        synced:
+          "bg-green-500/10 text-green-600 dark:text-green-400 border border-green-500/30",
+        pending:
+          "bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 border border-yellow-500/30",
+        syncing:
+          "bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/30",
       },
     },
     defaultVariants: {
       status: "synced",
     },
-  }
+  },
 );
 
-function StatusBadge({ isSyncing, lastSyncAt }: { isSyncing: boolean | null; lastSyncAt: Date | null }) {
+function StatusBadge({
+  isSyncing,
+  lastSyncAt,
+}: {
+  isSyncing: boolean | null;
+  lastSyncAt: Date | null;
+}) {
+  const t = useTranslations("dashboard");
+
   if (isSyncing) {
     return (
       <span className={statusBadgeVariants({ status: "syncing" })}>
         <RefreshCw className="h-3 w-3 animate-spin" />
-        Syncing
+        {t("syncing")}
       </span>
     );
   }
@@ -73,14 +85,14 @@ function StatusBadge({ isSyncing, lastSyncAt }: { isSyncing: boolean | null; las
   if (!lastSyncAt) {
     return (
       <span className={statusBadgeVariants({ status: "pending" })}>
-        Pending
+        {t("pending")}
       </span>
     );
   }
 
   return (
     <span className={statusBadgeVariants({ status: "synced" })}>
-      Synced
+      {t("synced")}
     </span>
   );
 }
@@ -103,7 +115,11 @@ function formatAddress(address: Address | null): string {
   return parts.length > 0 ? parts.join(", ") : "—";
 }
 
-function LocationsEmptyState({ hasGoogleAccount }: { hasGoogleAccount: boolean }) {
+function LocationsEmptyState({
+  hasGoogleAccount,
+}: {
+  hasGoogleAccount: boolean;
+}) {
   const handleDisconnect = async () => {
     try {
       await disconnectGoogleAction();
@@ -115,7 +131,10 @@ function LocationsEmptyState({ hasGoogleAccount }: { hasGoogleAccount: boolean }
   };
 
   const handleContactSupport = () => {
-    window.open("mailto:support@nnh.ai?subject=Google Business Profile Issue", "_blank");
+    window.open(
+      "mailto:support@nnh.ai?subject=Google Business Profile Issue",
+      "_blank",
+    );
   };
 
   return (
@@ -134,6 +153,7 @@ export function LocationsClient({
   hasGoogleAccount,
   error: initialError,
 }: LocationsClientProps) {
+  const t = useTranslations("dashboard");
   const [searchQuery, setSearchQuery] = useState("");
 
   // Show initial error as toast
@@ -150,7 +170,7 @@ export function LocationsClient({
       (location) =>
         location.locationName.toLowerCase().includes(query) ||
         location.storeCode?.toLowerCase().includes(query) ||
-        location.primaryCategory?.toLowerCase().includes(query)
+        location.primaryCategory?.toLowerCase().includes(query),
     );
   }, [initialLocations, searchQuery]);
 
@@ -158,9 +178,9 @@ export function LocationsClient({
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Locations</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{t("locations")}</h1>
         <p className="text-sm text-muted-foreground">
-          Manage your Google Business Profile locations
+          {t("manage_your_google_business")}
         </p>
       </div>
 
@@ -170,7 +190,7 @@ export function LocationsClient({
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             type="search"
-            placeholder="Search locations..."
+            placeholder={t("search_locations")}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9"
@@ -184,16 +204,18 @@ export function LocationsClient({
       ) : filteredLocations.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border bg-muted/10 p-12 text-center">
           <Search className="h-8 w-8 text-muted-foreground" />
-          <h3 className="mt-4 text-lg font-semibold">No Results Found</h3>
+          <h3 className="mt-4 text-lg font-semibold">
+            {t("no_results_found")}
+          </h3>
           <p className="mt-2 text-sm text-muted-foreground">
-            No locations match "{searchQuery}"
+            {t("no_locations_match", { query: searchQuery })}
           </p>
           <Button
             variant="outline"
             onClick={() => setSearchQuery("")}
             className="mt-4"
           >
-            Clear Search
+            {t("clear_search")}
           </Button>
         </div>
       ) : (
@@ -201,11 +223,17 @@ export function LocationsClient({
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/50">
-                <TableHead className="font-semibold">Name</TableHead>
-                <TableHead className="font-semibold">Address</TableHead>
-                <TableHead className="font-semibold text-center">Rating</TableHead>
-                <TableHead className="font-semibold text-center">Reviews</TableHead>
-                <TableHead className="font-semibold text-right">Status</TableHead>
+                <TableHead className="font-semibold">{t("name")}</TableHead>
+                <TableHead className="font-semibold">{t("address")}</TableHead>
+                <TableHead className="font-semibold text-center">
+                  {t("rating")}
+                </TableHead>
+                <TableHead className="font-semibold text-center">
+                  {t("reviews")}
+                </TableHead>
+                <TableHead className="font-semibold text-right">
+                  {t("status")}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -213,10 +241,12 @@ export function LocationsClient({
                 <TableRow key={location.id} className="hover:bg-muted/30">
                   <TableCell>
                     <div className="flex flex-col">
-                      <span className="font-medium">{location.locationName}</span>
+                      <span className="font-medium">
+                        {location.locationName}
+                      </span>
                       {location.storeCode && (
                         <span className="text-xs text-muted-foreground">
-                          Code: {location.storeCode}
+                          {t("code_label", { code: location.storeCode })}
                         </span>
                       )}
                     </div>
@@ -230,14 +260,18 @@ export function LocationsClient({
                     {location.averageRating ? (
                       <div className="flex items-center justify-center gap-1">
                         <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                        <span className="font-medium">{location.averageRating}</span>
+                        <span className="font-medium">
+                          {location.averageRating}
+                        </span>
                       </div>
                     ) : (
                       <span className="text-muted-foreground">—</span>
                     )}
                   </TableCell>
                   <TableCell className="text-center">
-                    <span className="font-medium">{location.totalReviewCount ?? 0}</span>
+                    <span className="font-medium">
+                      {location.totalReviewCount ?? 0}
+                    </span>
                   </TableCell>
                   <TableCell className="text-right">
                     <StatusBadge
@@ -256,19 +290,24 @@ export function LocationsClient({
       {filteredLocations.length > 0 && (
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span>
-            Showing {filteredLocations.length} of {initialLocations.length} location
-            {initialLocations.length !== 1 ? "s" : ""}
+            {t("showing_count", {
+              shown: filteredLocations.length,
+              total: initialLocations.length,
+            })}
           </span>
           {initialLocations[0]?.lastSyncAt && (
             <span>
-              Last synced:{" "}
-              {new Date(initialLocations[0].lastSyncAt).toLocaleDateString("en-US", {
-                month: "short",
-                day: "numeric",
-                year: "numeric",
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
+              {t("last_synced")}{" "}
+              {new Date(initialLocations[0].lastSyncAt).toLocaleDateString(
+                "en-US",
+                {
+                  month: "short",
+                  day: "numeric",
+                  year: "numeric",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                },
+              )}
             </span>
           )}
         </div>

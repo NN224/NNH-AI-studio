@@ -7,9 +7,11 @@ import { cn } from "@/lib/utils";
 interface TabSwitcherProps {
   activeTab: "signin" | "signup";
   setActiveTab: (tab: "signin" | "signup") => void;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  t: any;
 }
 
-export function TabSwitcher({ activeTab, setActiveTab }: TabSwitcherProps) {
+export function TabSwitcher({ activeTab, setActiveTab, t }: TabSwitcherProps) {
   return (
     <div className="flex p-1 mb-8 bg-zinc-900/50 border border-zinc-800 rounded-lg w-full">
       <button
@@ -18,10 +20,10 @@ export function TabSwitcher({ activeTab, setActiveTab }: TabSwitcherProps) {
           "flex-1 transition-all duration-200 text-xs font-medium rounded-md py-1.5",
           activeTab === "signin"
             ? "bg-zinc-800 text-white shadow-sm"
-            : "text-zinc-500 hover:text-zinc-300"
+            : "text-zinc-500 hover:text-zinc-300",
         )}
       >
-        Sign In
+        {t("tab_sign_in")}
       </button>
       <button
         onClick={() => setActiveTab("signup")}
@@ -29,10 +31,10 @@ export function TabSwitcher({ activeTab, setActiveTab }: TabSwitcherProps) {
           "flex-1 transition-all duration-200 text-xs font-medium rounded-md py-1.5",
           activeTab === "signup"
             ? "bg-zinc-800 text-white shadow-sm"
-            : "text-zinc-500 hover:text-zinc-300"
+            : "text-zinc-500 hover:text-zinc-300",
         )}
       >
-        Sign Up
+        {t("tab_sign_up")}
       </button>
     </div>
   );
@@ -40,9 +42,11 @@ export function TabSwitcher({ activeTab, setActiveTab }: TabSwitcherProps) {
 
 interface PasswordStrengthProps {
   password: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  t: any;
 }
 
-export function PasswordStrength({ password }: PasswordStrengthProps) {
+export function PasswordStrength({ password, t }: PasswordStrengthProps) {
   const calculateStrength = (pass: string) => {
     let strength = 0;
     if (pass.length > 7) strength++;
@@ -54,7 +58,12 @@ export function PasswordStrength({ password }: PasswordStrengthProps) {
 
   const strength = calculateStrength(password);
   const colors = ["bg-red-500", "bg-yellow-500", "bg-yellow-500", "bg-primary"];
-  const labels = ["Weak", "Fair", "Good", "Strong"];
+  const labels = [
+    t("password_weak"),
+    t("password_fair"),
+    t("password_good"),
+    t("password_strong"),
+  ];
 
   return (
     <div className="pt-2 space-y-1">
@@ -64,27 +73,32 @@ export function PasswordStrength({ password }: PasswordStrengthProps) {
             key={index}
             className={cn(
               "flex-1 rounded-full transition-all duration-300",
-              index < strength ? colors[strength - 1] : "bg-zinc-800"
+              index < strength ? colors[strength - 1] : "bg-zinc-800",
             )}
           />
         ))}
       </div>
       {password && (
-        <p 
+        <p
           className={cn(
             "text-[10px] text-right transition-colors",
-            strength === 4 ? "text-primary" : 
-            strength === 3 ? "text-yellow-500" : 
-            strength === 2 ? "text-yellow-500" :
-            strength === 1 ? "text-red-500" : "text-zinc-500"
+            strength === 4
+              ? "text-primary"
+              : strength === 3
+                ? "text-yellow-500"
+                : strength === 2
+                  ? "text-yellow-500"
+                  : strength === 1
+                    ? "text-red-500"
+                    : "text-zinc-500",
           )}
         >
-          {strength > 0 ? labels[strength - 1] : "Must contain 8+ chars"}
+          {strength > 0 ? labels[strength - 1] : t("password_requirement")}
         </p>
       )}
       {!password && (
         <p className="text-[10px] text-zinc-500 text-right">
-          Must contain 8+ chars
+          {t("password_requirement")}
         </p>
       )}
     </div>
@@ -97,10 +111,10 @@ interface SuccessOverlayProps {
   message?: string;
 }
 
-export function SuccessOverlay({ 
-  show, 
+export function SuccessOverlay({
+  show,
   title = "Welcome Aboard!",
-  message = "Redirecting you to the dashboard..."
+  message = "Redirecting you to the dashboard...",
 }: SuccessOverlayProps) {
   return (
     <AnimatePresence>
@@ -123,10 +137,10 @@ export function SuccessOverlay({
             </div>
             <h3 className="text-xl font-semibold text-white mb-2">{title}</h3>
             <p className="text-sm text-zinc-400 mb-6">{message}</p>
-            
+
             {/* Animated Progress Bar */}
             <div className="w-full bg-zinc-800 h-1 rounded-full overflow-hidden">
-              <motion.div 
+              <motion.div
                 className="bg-primary h-full"
                 initial={{ width: 0 }}
                 animate={{ width: "100%" }}
@@ -150,14 +164,14 @@ interface LoadingButtonProps {
   disabled?: boolean;
 }
 
-export function LoadingButton({ 
-  isLoading, 
-  children, 
+export function LoadingButton({
+  isLoading,
+  children,
   loadingText = "Loading...",
   className,
   type = "submit",
   onClick,
-  disabled
+  disabled,
 }: LoadingButtonProps) {
   return (
     <button
@@ -168,7 +182,7 @@ export function LoadingButton({
         "group w-full bg-primary hover:bg-primary/90 text-white text-sm font-medium h-10 rounded-md transition-all flex items-center justify-center gap-2",
         "shadow-[0_0_15px_rgba(255,107,0,0.3)] hover:shadow-[0_0_20px_rgba(255,107,0,0.5)]",
         "disabled:opacity-50 disabled:cursor-not-allowed",
-        className
+        className,
       )}
     >
       {isLoading ? (

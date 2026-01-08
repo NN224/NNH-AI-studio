@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { Plus, Loader2, Target, Globe, Sparkles } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,9 +37,10 @@ export function AddKeywordDialog({
   onOpenChange,
   locations,
 }: AddKeywordDialogProps) {
+  const t = useTranslations("rank_tracker");
   const [term, setTerm] = useState("");
   const [selectedLocation, setSelectedLocation] = useState<string>(
-    locations[0]?.id || ""
+    locations[0]?.id || "",
   );
 
   const { execute, isPending } = useServerAction(addKeyword, {
@@ -88,11 +90,10 @@ export function AddKeywordDialog({
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-500/10">
                 <Target className="h-4 w-4 text-orange-400" />
               </div>
-              Track New Keyword
+              {t("track_new_keyword")}
             </DialogTitle>
             <DialogDescription className="text-zinc-400">
-              Enter a search term to monitor its Google ranking for your
-              business.
+              {t("track_new_keyword_desc")}
             </DialogDescription>
           </DialogHeader>
 
@@ -101,7 +102,7 @@ export function AddKeywordDialog({
             {locations.length > 0 && (
               <div className="space-y-2">
                 <Label htmlFor="location" className="text-zinc-300">
-                  Location
+                  {t("location")}
                 </Label>
                 <Select
                   value={selectedLocation}
@@ -113,7 +114,7 @@ export function AddKeywordDialog({
                     className="bg-zinc-800 border-zinc-700"
                   >
                     <Globe className="h-4 w-4 mr-2 text-zinc-500" />
-                    <SelectValue placeholder="Select location" />
+                    <SelectValue placeholder={t("select_location")} />
                   </SelectTrigger>
                   <SelectContent>
                     {locations.map((loc) => (
@@ -129,20 +130,18 @@ export function AddKeywordDialog({
             {/* Keyword Input */}
             <div className="space-y-2">
               <Label htmlFor="keyword" className="text-zinc-300">
-                Search Term
+                {t("search_term")}
               </Label>
               <Input
                 id="keyword"
-                placeholder="e.g., Best Pizza in Dubai"
+                placeholder={t("search_term_placeholder")}
                 value={term}
                 onChange={(e) => setTerm(e.target.value)}
                 disabled={isPending}
                 maxLength={200}
                 className="bg-zinc-800 border-zinc-700 focus:border-orange-500/50"
               />
-              <p className="text-xs text-zinc-500">
-                Enter the exact keyword you want to track (max 200 characters)
-              </p>
+              <p className="text-xs text-zinc-500">{t("search_term_hint")}</p>
             </div>
 
             {/* Tips */}
@@ -150,11 +149,11 @@ export function AddKeywordDialog({
               <div className="flex items-start gap-2">
                 <Sparkles className="h-4 w-4 text-blue-400 mt-0.5" />
                 <div className="text-xs text-blue-300">
-                  <p className="font-medium mb-1">Pro Tips:</p>
+                  <p className="font-medium mb-1">{t("pro_tips")}</p>
                   <ul className="list-disc list-inside space-y-0.5 text-blue-300/80">
-                    <li>Include your city/area for local rankings</li>
-                    <li>Track variations of your main keywords</li>
-                    <li>Monitor competitor brand names</li>
+                    <li>{t("pro_tip_1")}</li>
+                    <li>{t("pro_tip_2")}</li>
+                    <li>{t("pro_tip_3")}</li>
                   </ul>
                 </div>
               </div>
@@ -169,7 +168,7 @@ export function AddKeywordDialog({
               disabled={isPending}
               className="bg-zinc-800 border-zinc-700 hover:bg-zinc-700"
             >
-              Cancel
+              {t("cancel")}
             </Button>
             <Button
               type="submit"
@@ -179,12 +178,12 @@ export function AddKeywordDialog({
               {isPending ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Checking Rank...
+                  {t("checking_rank")}
                 </>
               ) : (
                 <>
                   <Plus className="h-4 w-4" />
-                  Start Tracking
+                  {t("start_tracking")}
                 </>
               )}
             </Button>

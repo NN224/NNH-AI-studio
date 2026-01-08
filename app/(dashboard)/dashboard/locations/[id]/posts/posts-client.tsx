@@ -20,6 +20,7 @@ import {
   DollarSign,
   Loader2,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -115,32 +116,32 @@ interface PostsClientProps {
 const POST_TYPE_CONFIG: Record<
   PostType,
   {
-    label: string;
+    labelKey: string;
     color: string;
     bgColor: string;
     icon: React.ComponentType<{ className?: string }>;
   }
 > = {
   STANDARD: {
-    label: "Update",
+    labelKey: "type_update",
     color: "text-blue-400",
     bgColor: "bg-blue-500/20",
     icon: FileText,
   },
   EVENT: {
-    label: "Event",
+    labelKey: "type_event",
     color: "text-purple-400",
     bgColor: "bg-purple-500/20",
     icon: Calendar,
   },
   OFFER: {
-    label: "Offer",
+    labelKey: "type_offer",
     color: "text-amber-400",
     bgColor: "bg-amber-500/20",
     icon: DollarSign,
   },
   ALERT: {
-    label: "Alert",
+    labelKey: "type_alert",
     color: "text-red-400",
     bgColor: "bg-red-500/20",
     icon: AlertCircle,
@@ -149,30 +150,30 @@ const POST_TYPE_CONFIG: Record<
 
 const POST_STATE_CONFIG: Record<
   PostState,
-  { label: string; color: string; bgColor: string }
+  { labelKey: string; color: string; bgColor: string }
 > = {
   LIVE: {
-    label: "Live",
+    labelKey: "state_live",
     color: "text-emerald-400",
     bgColor: "bg-emerald-500/20",
   },
   SCHEDULED: {
-    label: "Scheduled",
+    labelKey: "state_scheduled",
     color: "text-amber-400",
     bgColor: "bg-amber-500/20",
   },
   EXPIRED: {
-    label: "Expired",
+    labelKey: "state_expired",
     color: "text-zinc-400",
     bgColor: "bg-zinc-500/20",
   },
   REJECTED: {
-    label: "Rejected",
+    labelKey: "state_rejected",
     color: "text-red-400",
     bgColor: "bg-red-500/20",
   },
   PROCESSING: {
-    label: "Processing",
+    labelKey: "state_processing",
     color: "text-blue-400",
     bgColor: "bg-blue-500/20",
   },
@@ -195,30 +196,31 @@ function StatsCards({
   totalViews: number;
   isLoading: boolean;
 }) {
+  const t = useTranslations("posts");
   const stats = [
     {
-      label: "Total Posts",
+      labelKey: "total_posts",
       value: totalPosts,
       icon: Newspaper,
       color: "text-zinc-400",
       bgColor: "bg-zinc-800",
     },
     {
-      label: "Published",
+      labelKey: "published",
       value: livePosts,
       icon: CheckCircle,
       color: "text-emerald-400",
       bgColor: "bg-emerald-500/20",
     },
     {
-      label: "Scheduled",
+      labelKey: "scheduled",
       value: scheduledPosts,
       icon: Clock,
       color: "text-amber-400",
       bgColor: "bg-amber-500/20",
     },
     {
-      label: "Total Views",
+      labelKey: "total_views",
       value: totalViews,
       icon: Eye,
       color: "text-blue-400",
@@ -232,7 +234,7 @@ function StatsCards({
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
       {stats.map((stat) => (
         <div
-          key={stat.label}
+          key={stat.labelKey}
           className="bg-zinc-900/50 border border-white/10 rounded-xl p-4"
         >
           <div className="flex items-center gap-3">
@@ -252,7 +254,7 @@ function StatsCards({
                   {stat.format ? stat.format(stat.value) : stat.value}
                 </p>
               )}
-              <p className="text-xs text-zinc-500">{stat.label}</p>
+              <p className="text-xs text-zinc-500">{t(stat.labelKey)}</p>
             </div>
           </div>
         </div>
@@ -274,6 +276,7 @@ function PostCard({
   onDelete?: (id: string) => void;
   priority?: boolean;
 }) {
+  const t = useTranslations("posts");
   const typeConfig =
     POST_TYPE_CONFIG[post.topicType] || POST_TYPE_CONFIG.STANDARD;
   const stateConfig = POST_STATE_CONFIG[post.state] || POST_STATE_CONFIG.LIVE;
@@ -323,7 +326,7 @@ function PostCard({
               typeConfig.color,
             )}
           >
-            {typeConfig.label}
+            {t(typeConfig.labelKey)}
           </span>
         </div>
 
@@ -341,7 +344,7 @@ function PostCard({
             <Clock className="w-3 h-3 text-amber-400" />
           )}
           <span className={cn("text-[10px] font-semibold", stateConfig.color)}>
-            {stateConfig.label}
+            {t(stateConfig.labelKey)}
           </span>
         </div>
       </div>
@@ -412,14 +415,14 @@ function PostCard({
                       rel="noopener noreferrer"
                     >
                       <ExternalLink className="w-4 h-4 mr-2" />
-                      View on Google
+                      {t("view_on_google")}
                     </a>
                   </DropdownMenuItem>
                 )}
                 {post.state === "EXPIRED" && (
                   <DropdownMenuItem>
                     <Edit className="w-4 h-4 mr-2" />
-                    Repost
+                    {t("repost")}
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem
@@ -427,7 +430,7 @@ function PostCard({
                   onClick={() => onDelete?.(post.id)}
                 >
                   <Trash2 className="w-4 h-4 mr-2" />
-                  Delete
+                  {t("delete")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -443,15 +446,17 @@ function PostCard({
 // ============================================================================
 
 function EmptyState() {
+  const t = useTranslations("posts");
   return (
     <div className="flex flex-col items-center justify-center py-16 text-center">
       <div className="mb-4 rounded-full bg-zinc-800 p-4">
         <Newspaper className="h-8 w-8 text-zinc-500" />
       </div>
-      <h3 className="text-lg font-semibold text-white mb-2">No Posts Yet</h3>
+      <h3 className="text-lg font-semibold text-white mb-2">
+        {t("no_posts_yet")}
+      </h3>
       <p className="text-sm text-zinc-400 max-w-md mb-6">
-        Create your first Google post to share updates, offers, and events with
-        your customers. Posts appear directly on your Google Business Profile.
+        {t("no_posts_hint")}
       </p>
     </div>
   );
@@ -462,6 +467,7 @@ function EmptyState() {
 // ============================================================================
 
 export function PostsClient({ location }: PostsClientProps) {
+  const t = useTranslations("posts");
   const [posts, setPosts] = useState<LocalPost[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -596,7 +602,7 @@ export function PostsClient({ location }: PostsClientProps) {
     return (
       <Alert variant="destructive">
         <AlertCircle className="h-4 w-4" />
-        <AlertTitle>Error</AlertTitle>
+        <AlertTitle>{t("error")}</AlertTitle>
         <AlertDescription>{error}</AlertDescription>
       </Alert>
     );
@@ -632,10 +638,10 @@ export function PostsClient({ location }: PostsClientProps) {
               <Newspaper className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-white">Google Posts</h2>
-              <p className="text-sm text-zinc-500">
-                Share updates, offers & events with customers
-              </p>
+              <h2 className="text-lg font-semibold text-white">
+                {t("google_posts")}
+              </h2>
+              <p className="text-sm text-zinc-500">{t("google_posts_desc")}</p>
             </div>
           </div>
 
@@ -659,15 +665,19 @@ export function PostsClient({ location }: PostsClientProps) {
         <div className="flex flex-wrap items-center gap-2">
           <Filter className="h-4 w-4 text-zinc-500" />
           {[
-            { value: "all", label: "All", count: totalCount },
-            { value: "STANDARD", label: "Updates" },
-            { value: "EVENT", label: "Events" },
-            { value: "OFFER", label: "Offers" },
-            { value: "ALERT", label: "Alerts" },
-            { value: "LIVE", label: "Live", count: stats.live },
-            { value: "SCHEDULED", label: "Scheduled", count: stats.scheduled },
-            { value: "EXPIRED", label: "Expired" },
-            { value: "REJECTED", label: "Rejected" },
+            { value: "all", labelKey: "filter_all", count: totalCount },
+            { value: "STANDARD", labelKey: "filter_updates" },
+            { value: "EVENT", labelKey: "filter_events" },
+            { value: "OFFER", labelKey: "filter_offers" },
+            { value: "ALERT", labelKey: "filter_alerts" },
+            { value: "LIVE", labelKey: "filter_live", count: stats.live },
+            {
+              value: "SCHEDULED",
+              labelKey: "filter_scheduled",
+              count: stats.scheduled,
+            },
+            { value: "EXPIRED", labelKey: "filter_expired" },
+            { value: "REJECTED", labelKey: "filter_rejected" },
           ].map((item) => (
             <Button
               key={item.value}
@@ -681,7 +691,7 @@ export function PostsClient({ location }: PostsClientProps) {
                   : "border-white/10 text-zinc-400 hover:text-white",
               )}
             >
-              {item.label}
+              {t(item.labelKey)}
               {item.count !== undefined && (
                 <span className="ml-1.5 text-xs opacity-70">
                   ({item.count})
@@ -733,13 +743,13 @@ export function PostsClient({ location }: PostsClientProps) {
                   {isLoadingMore ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Loading...
+                      {t("loading")}
                     </>
                   ) : (
                     <>
-                      Load More Posts
+                      {t("load_more_posts")}
                       <span className="ml-2 text-xs text-zinc-500">
-                        ({posts.length} of {filteredCount})
+                        ({posts.length} / {filteredCount})
                       </span>
                     </>
                   )}

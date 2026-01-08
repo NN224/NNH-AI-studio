@@ -21,35 +21,36 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useTranslations } from "next-intl";
 
 // ============================================================================
 // Shared Nav Items
 // ============================================================================
 
 interface NavItem {
-  title: string;
+  titleKey: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
 }
 
 const navItems: NavItem[] = [
   {
-    title: "Locations",
+    titleKey: "locations",
     href: "/dashboard/locations",
     icon: MapPin,
   },
   {
-    title: "Analytics",
+    titleKey: "analytics",
     href: "/dashboard/analytics",
     icon: BarChart3,
   },
   {
-    title: "Rank Tracker",
+    titleKey: "rank_tracker",
     href: "/dashboard/rank-tracker",
     icon: Target,
   },
   {
-    title: "Settings",
+    titleKey: "settings",
     href: "/dashboard/settings",
     icon: Settings,
   },
@@ -58,7 +59,7 @@ const navItems: NavItem[] = [
 // Single link to Admin Panel (has its own sidebar)
 const ownerNavItems: NavItem[] = [
   {
-    title: "Admin Panel",
+    titleKey: "admin_panel",
     href: "/dashboard/owner",
     icon: Activity,
   },
@@ -74,7 +75,12 @@ interface AppSidebarProps {
   userEmail?: string | null;
 }
 
-export function AppSidebar({ isCollapsed, onToggle, userEmail }: AppSidebarProps) {
+export function AppSidebar({
+  isCollapsed,
+  onToggle,
+  userEmail,
+}: AppSidebarProps) {
+  const t = useTranslations("sidebar");
   const pathname = usePathname();
   const isOwner = isOwnerEmail(userEmail);
 
@@ -92,7 +98,7 @@ export function AppSidebar({ isCollapsed, onToggle, userEmail }: AppSidebarProps
       <aside
         className={cn(
           "fixed left-0 top-8 z-[70] h-[calc(100vh-2rem)] border-r border-border bg-background transition-all duration-300 shadow-xl",
-          isCollapsed ? "w-16" : "w-64"
+          isCollapsed ? "w-16" : "w-64",
         )}
       >
         <div className="flex h-full flex-col">
@@ -100,11 +106,14 @@ export function AppSidebar({ isCollapsed, onToggle, userEmail }: AppSidebarProps
           <div
             className={cn(
               "flex h-16 items-center border-b border-border px-4",
-              isCollapsed ? "justify-center" : "justify-between"
+              isCollapsed ? "justify-center" : "justify-between",
             )}
           >
             {!isCollapsed && (
-              <Link href="/dashboard/locations" className="flex items-center gap-2">
+              <Link
+                href="/dashboard/locations"
+                className="flex items-center gap-2"
+              >
                 <Image
                   src="/nnh-logo.png"
                   alt="NNH AI Studio"
@@ -144,12 +153,12 @@ export function AppSidebar({ isCollapsed, onToggle, userEmail }: AppSidebarProps
                       : "text-muted-foreground hover:bg-accent hover:text-foreground",
                     isCollapsed
                       ? "justify-center px-2 py-2 w-full"
-                      : "gap-3 px-3 py-2"
+                      : "gap-3 px-3 py-2",
                   )}
-                  title={isCollapsed ? item.title : undefined}
+                  title={isCollapsed ? t(item.titleKey) : undefined}
                 >
                   <item.icon className="h-5 w-5 shrink-0" />
-                  {!isCollapsed && <span>{item.title}</span>}
+                  {!isCollapsed && <span>{t(item.titleKey)}</span>}
                 </Link>
               );
             })}
@@ -157,13 +166,15 @@ export function AppSidebar({ isCollapsed, onToggle, userEmail }: AppSidebarProps
             {/* Owner Tools - Only visible to owner */}
             {isOwner && (
               <>
-                <div className={cn(
-                  "my-3 border-t border-border",
-                  isCollapsed ? "mx-2" : "mx-1"
-                )} />
+                <div
+                  className={cn(
+                    "my-3 border-t border-border",
+                    isCollapsed ? "mx-2" : "mx-1",
+                  )}
+                />
                 {!isCollapsed && (
                   <span className="px-3 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                    Owner Tools
+                    {t("owner_tools")}
                   </span>
                 )}
                 {ownerNavItems.map((item) => {
@@ -180,12 +191,12 @@ export function AppSidebar({ isCollapsed, onToggle, userEmail }: AppSidebarProps
                           : "text-muted-foreground hover:bg-accent hover:text-foreground",
                         isCollapsed
                           ? "justify-center px-2 py-2 w-full"
-                          : "gap-3 px-3 py-2"
+                          : "gap-3 px-3 py-2",
                       )}
-                      title={isCollapsed ? item.title : undefined}
+                      title={isCollapsed ? t(item.titleKey) : undefined}
                     >
                       <item.icon className="h-5 w-5 shrink-0" />
-                      {!isCollapsed && <span>{item.title}</span>}
+                      {!isCollapsed && <span>{t(item.titleKey)}</span>}
                     </Link>
                   );
                 })}
@@ -206,7 +217,7 @@ export function AppSidebar({ isCollapsed, onToggle, userEmail }: AppSidebarProps
               ) : (
                 <>
                   <ChevronLeft className="h-4 w-4" />
-                  <span className="ml-2">Collapse</span>
+                  <span className="ml-2">{t("collapse")}</span>
                 </>
               )}
             </Button>
@@ -226,7 +237,11 @@ interface FloatingSidebarProps {
   userEmail?: string | null;
 }
 
-export function FloatingSidebar({ onOpenSidebar, userEmail }: FloatingSidebarProps) {
+export function FloatingSidebar({
+  onOpenSidebar,
+  userEmail,
+}: FloatingSidebarProps) {
+  const t = useTranslations("sidebar");
   const pathname = usePathname();
   const isOwner = isOwnerEmail(userEmail);
 
@@ -253,14 +268,14 @@ export function FloatingSidebar({ onOpenSidebar, userEmail }: FloatingSidebarPro
                     "h-10 w-10 rounded-full grid place-items-center transition-all",
                     active
                       ? "bg-orange-500/20 text-orange-400 shadow-lg shadow-orange-500/25 border border-orange-500/50"
-                      : "text-zinc-400 hover:text-orange-400 hover:bg-orange-500/10"
+                      : "text-zinc-400 hover:text-orange-400 hover:bg-orange-500/10",
                   )}
                 >
                   <Icon className="h-5 w-5" />
                 </Link>
               </TooltipTrigger>
               <TooltipContent side="right" className="ml-2">
-                {item.title}
+                {t(item.titleKey)}
               </TooltipContent>
             </Tooltip>
           );
@@ -283,14 +298,14 @@ export function FloatingSidebar({ onOpenSidebar, userEmail }: FloatingSidebarPro
                         "h-10 w-10 rounded-full grid place-items-center transition-all",
                         active
                           ? "bg-orange-500/20 text-orange-400 shadow-lg shadow-orange-500/25 border border-orange-500/50"
-                          : "text-zinc-400 hover:text-orange-400 hover:bg-orange-500/10"
+                          : "text-zinc-400 hover:text-orange-400 hover:bg-orange-500/10",
                       )}
                     >
                       <Icon className="h-5 w-5" />
                     </Link>
                   </TooltipTrigger>
                   <TooltipContent side="right" className="ml-2">
-                    {item.title}
+                    {t(item.titleKey)}
                   </TooltipContent>
                 </Tooltip>
               );
@@ -309,14 +324,14 @@ export function FloatingSidebar({ onOpenSidebar, userEmail }: FloatingSidebarPro
                   size="icon"
                   className={cn(
                     "h-10 w-10 rounded-full grid place-items-center transition-all",
-                    "text-zinc-400 hover:text-orange-400 hover:bg-orange-500/10"
+                    "text-zinc-400 hover:text-orange-400 hover:bg-orange-500/10",
                   )}
                 >
                   <ChevronRight className="h-4 w-4" />
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="right" className="ml-2">
-                Open Sidebar
+                {t("open_sidebar")}
               </TooltipContent>
             </Tooltip>
           </div>
@@ -335,7 +350,11 @@ interface MobileSidebarContentProps {
   userEmail?: string | null;
 }
 
-export function MobileSidebarContent({ onNavigate, userEmail }: MobileSidebarContentProps) {
+export function MobileSidebarContent({
+  onNavigate,
+  userEmail,
+}: MobileSidebarContentProps) {
+  const t = useTranslations("sidebar");
   const pathname = usePathname();
   const isOwner = isOwnerEmail(userEmail);
 
@@ -355,11 +374,11 @@ export function MobileSidebarContent({ onNavigate, userEmail }: MobileSidebarCon
               "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
               isActive
                 ? "bg-foreground text-background"
-                : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                : "text-muted-foreground hover:bg-accent hover:text-foreground",
             )}
           >
             <item.icon className="h-5 w-5" />
-            <span>{item.title}</span>
+            <span>{t(item.titleKey)}</span>
           </Link>
         );
       })}
@@ -369,7 +388,7 @@ export function MobileSidebarContent({ onNavigate, userEmail }: MobileSidebarCon
         <>
           <div className="my-3 mx-1 border-t border-border" />
           <span className="px-3 py-1 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-            Owner Tools
+            {t("owner_tools")}
           </span>
           {ownerNavItems.map((item) => {
             const isActive = pathname.startsWith(item.href);
@@ -383,11 +402,11 @@ export function MobileSidebarContent({ onNavigate, userEmail }: MobileSidebarCon
                   "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                   isActive
                     ? "bg-orange-500/20 text-orange-400"
-                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                    : "text-muted-foreground hover:bg-accent hover:text-foreground",
                 )}
               >
                 <item.icon className="h-5 w-5" />
-                <span>{item.title}</span>
+                <span>{t(item.titleKey)}</span>
               </Link>
             );
           })}

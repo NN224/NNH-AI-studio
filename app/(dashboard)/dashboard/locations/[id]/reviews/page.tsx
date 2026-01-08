@@ -11,6 +11,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { EmptyState, PageSkeleton } from "@/components/locations/shared";
 import { Input } from "@/components/ui/input";
@@ -297,6 +298,7 @@ function useInfiniteReviews(
 // ============================================================================
 
 export default function LocationReviewsPage() {
+  const t = useTranslations("reviews_page");
   const params = useParams();
   const locationId = params.id as string;
 
@@ -472,7 +474,7 @@ export default function LocationReviewsPage() {
   };
 
   const handleReplySuccess = () => {
-    toast.success("Reply posted successfully!");
+    toast.success(t("reply_posted"));
     refresh();
   };
 
@@ -481,9 +483,9 @@ export default function LocationReviewsPage() {
       const result = await toggleAutoReplyAction(locationId, false);
       if (result.success) {
         setAutoReplySettings((prev) => ({ ...prev, enabled: false }));
-        toast.info("Auto-reply disabled");
+        toast.info(t("auto_reply_disabled"));
       } else {
-        toast.error(result.error || "Failed to disable auto-reply");
+        toast.error(result.error || t("failed_disable_auto_reply"));
       }
     } else {
       setSettingsOpen(true);
@@ -500,12 +502,10 @@ export default function LocationReviewsPage() {
     if (result.success) {
       setAutoReplySettings(settings);
       toast.success(
-        settings.enabled
-          ? "Auto-reply enabled successfully!"
-          : "Settings saved successfully!",
+        settings.enabled ? t("auto_reply_enabled") : t("settings_saved"),
       );
     } else {
-      toast.error(result.error || "Failed to save settings");
+      toast.error(result.error || t("failed_save_settings"));
     }
   };
 
@@ -522,7 +522,7 @@ export default function LocationReviewsPage() {
 
   const handleAskAIAboutSelected = () => {
     if (selectedReviews.length === 0) {
-      toast.error("Please select at least one review");
+      toast.error(t("select_at_least_one"));
       return;
     }
 
@@ -530,7 +530,7 @@ export default function LocationReviewsPage() {
     const reviewSummary = selectedReviews
       .map(
         (r) =>
-          `- ${r.reviewerName} (${r.starRating}★): "${r.comment?.slice(0, 100) || "No comment"}..."`,
+          `- ${r.reviewerName} (${r.starRating}★): "${r.comment?.slice(0, 100) || t("no_comment")}..."`,
       )
       .join("\n");
 
@@ -549,7 +549,7 @@ ${reviewSummary}`;
 
   const handleBatchGenerateReplies = async () => {
     if (selectedReviews.length === 0) {
-      toast.error("Please select at least one review");
+      toast.error(t("select_at_least_one"));
       return;
     }
 
@@ -559,7 +559,7 @@ ${reviewSummary}`;
       .map((r) => r.id);
 
     if (unrepliedReviewIds.length === 0) {
-      toast.info("All selected reviews already have replies");
+      toast.info(t("all_have_replies"));
       return;
     }
 
@@ -580,11 +580,11 @@ ${reviewSummary}`;
           refresh();
         }, 3000);
       } else {
-        toast.error(result.error || "Failed to start batch reply generation");
+        toast.error(result.error || t("failed_batch_reply"));
       }
     } catch (error) {
       console.error("Batch reply error:", error);
-      toast.error("Failed to generate replies");
+      toast.error(t("failed_generate_replies"));
     } finally {
       setIsBatchGenerating(false);
     }
@@ -696,9 +696,9 @@ ${reviewSummary}`;
         pageType: "reviews",
         data: contextData,
         suggestedActions: [
-          "Generate reply for negative reviews",
-          "Analyze sentiment trends",
-          "Identify recurring complaints",
+          t("suggested_generate_reply"),
+          t("suggested_analyze_sentiment"),
+          t("suggested_identify_complaints"),
         ],
       }}
     >
@@ -736,7 +736,7 @@ ${reviewSummary}`;
               } else if (action.id === "maintain-replies") {
                 // Open AI chat with a tip about response time
                 openAgent();
-                toast.info("Ask me for tips on improving response time!");
+                toast.info(t("ask_tips_response_time"));
               } else if (action.id === "enable-auto-reply") {
                 // Open auto-reply settings
                 setSettingsOpen(true);
@@ -755,24 +755,26 @@ ${reviewSummary}`;
               {/* Header with filters */}
               <div className="px-4 py-3 border-b border-white/5 flex items-center justify-between flex-wrap gap-3">
                 <div className="flex items-center gap-3">
-                  <h3 className="text-white font-semibold">All Reviews</h3>
+                  <h3 className="text-white font-semibold">
+                    {t("all_reviews")}
+                  </h3>
 
                   {/* Filter Pills */}
                   <div
                     className="flex bg-zinc-800/50 rounded-lg p-0.5"
                     role="tablist"
-                    aria-label="Review filters"
+                    aria-label={t("review_filters")}
                   >
                     {(["all", "pending", "replied", "negative"] as const).map(
                       (f) => {
                         const label =
                           f === "all"
-                            ? "All reviews"
+                            ? t("filter_all_label")
                             : f === "pending"
-                              ? "Pending reviews"
+                              ? t("filter_pending_label")
                               : f === "replied"
-                                ? "Replied reviews"
-                                : "Negative reviews (1-2 stars)";
+                                ? t("filter_replied_label")
+                                : t("filter_negative_label");
                         return (
                           <button
                             key={f}
@@ -794,12 +796,12 @@ ${reviewSummary}`;
                               />
                             )}
                             {f === "all"
-                              ? "All"
+                              ? t("all")
                               : f === "pending"
-                                ? "Pending"
+                                ? t("pending")
                                 : f === "replied"
-                                  ? "Replied"
-                                  : "1-2 ⭐"}
+                                  ? t("replied")
+                                  : t("negative_stars")}
                           </button>
                         );
                       },
@@ -821,7 +823,7 @@ ${reviewSummary}`;
                     )}
                   >
                     <CheckSquare className="w-3.5 h-3.5" />
-                    Select
+                    {t("select")}
                   </Button>
 
                   {/* Search */}
@@ -829,7 +831,7 @@ ${reviewSummary}`;
                     <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
                     <Input
                       type="text"
-                      placeholder="Search..."
+                      placeholder={t("search")}
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       className="w-32 bg-zinc-800/50 border-white/10 rounded-lg pl-8 pr-3 py-1.5 text-[11px] text-white placeholder-zinc-500"
@@ -853,7 +855,7 @@ ${reviewSummary}`;
                       className="text-xs bg-primary hover:bg-primary/80"
                     >
                       <MessageSquare className="w-3.5 h-3.5 mr-1" />
-                      Ask AI about these reviews
+                      {t("ask_ai_about")}
                     </Button>
                     <Button
                       size="sm"
@@ -865,10 +867,10 @@ ${reviewSummary}`;
                       {isBatchGenerating ? (
                         <>
                           <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />
-                          Generating...
+                          {t("generating")}
                         </>
                       ) : (
-                        "Generate replies for all"
+                        t("generate_replies_all")
                       )}
                     </Button>
                   </div>
@@ -884,7 +886,9 @@ ${reviewSummary}`;
                       <div className="flex items-center gap-3 text-red-400">
                         <AlertCircle className="h-5 w-5 flex-shrink-0" />
                         <div>
-                          <p className="font-medium">Failed to load reviews</p>
+                          <p className="font-medium">
+                            {t("failed_load_reviews")}
+                          </p>
                           <p className="text-sm text-red-400/70">{error}</p>
                         </div>
                       </div>
@@ -895,7 +899,7 @@ ${reviewSummary}`;
                         className="border-red-500/30 text-red-400 hover:bg-red-500/10"
                       >
                         <RefreshCw className="h-4 w-4 mr-2" />
-                        Retry
+                        {t("retry")}
                       </Button>
                     </div>
                   </div>
@@ -909,13 +913,15 @@ ${reviewSummary}`;
                     loadingIndicator={
                       <div className="flex items-center justify-center gap-2 py-4 text-zinc-400">
                         <Loader2 className="h-4 w-4 animate-spin" />
-                        <span className="text-sm">Loading more reviews...</span>
+                        <span className="text-sm">{t("loading_more")}</span>
                       </div>
                     }
                     endMessage={
                       reviews.length > 20 ? (
                         <span>
-                          You&apos;ve seen all {stats?.totalCount} reviews
+                          {t("seen_all_reviews", {
+                            count: stats?.totalCount ?? reviews.length,
+                          })}
                         </span>
                       ) : undefined
                     }
@@ -968,11 +974,11 @@ ${reviewSummary}`;
                   <div className="p-8">
                     <EmptyState
                       icon={MessageSquare}
-                      title="No Reviews Found"
+                      title={t("no_reviews_found")}
                       description={
                         debouncedSearch || filter !== "all"
-                          ? "Try adjusting your search or filter criteria."
-                          : "When customers leave reviews, they'll appear here."
+                          ? t("adjust_filters")
+                          : t("reviews_appear_here")
                       }
                     />
                   </div>

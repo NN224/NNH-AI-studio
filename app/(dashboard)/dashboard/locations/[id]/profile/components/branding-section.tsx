@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { SectionWrapper } from "./section-wrapper";
 import { MediaUploader } from "@/components/locations/media-uploader";
 import type { ProfileData } from "../hooks/use-profile-data";
+import { useTranslations } from "next-intl";
 
 // ============================================================================
 // Component
@@ -17,6 +18,7 @@ interface BrandingSectionProps {
 }
 
 export function BrandingSection({ data, locationId }: BrandingSectionProps) {
+  const t = useTranslations("profile");
   const hasLogo = !!data.metadata?.logoUrl;
   const hasCover = !!data.metadata?.coverUrl;
 
@@ -34,8 +36,8 @@ export function BrandingSection({ data, locationId }: BrandingSectionProps) {
 
   return (
     <SectionWrapper
-      title="Branding & Photos"
-      subtitle={`${completedFields}/2 images uploaded`}
+      title={t("branding_photos")}
+      subtitle={t("images_uploaded", { completed: completedFields, total: 2 })}
       icon={ImageIcon}
       isComplete={isComplete}
       percentage={percentage}
@@ -44,7 +46,7 @@ export function BrandingSection({ data, locationId }: BrandingSectionProps) {
           {data.metadata?.logoUrl && (
             <Image
               src={data.metadata.logoUrl}
-              alt="Logo"
+              alt={t("logo")}
               width={24}
               height={24}
               className="w-6 h-6 rounded border-2 border-card object-cover"
@@ -53,7 +55,7 @@ export function BrandingSection({ data, locationId }: BrandingSectionProps) {
           {data.metadata?.coverUrl && (
             <Image
               src={data.metadata.coverUrl}
-              alt="Cover"
+              alt={t("cover")}
               width={24}
               height={24}
               className="w-6 h-6 rounded border-2 border-card object-cover"
@@ -67,14 +69,14 @@ export function BrandingSection({ data, locationId }: BrandingSectionProps) {
         <div
           className={cn(
             "bg-muted/30 rounded-xl p-4 flex items-center gap-4 group hover:bg-muted/50 transition-colors",
-            !hasLogo && "border border-dashed border-warning/30"
+            !hasLogo && "border border-dashed border-warning/30",
           )}
         >
           <div className="w-16 h-16 rounded-xl overflow-hidden border border-white/10 bg-muted flex items-center justify-center shrink-0">
             {data.metadata?.logoUrl ? (
               <Image
                 src={data.metadata.logoUrl}
-                alt="Logo"
+                alt={t("logo")}
                 width={64}
                 height={64}
                 className="object-cover w-full h-full"
@@ -91,17 +93,19 @@ export function BrandingSection({ data, locationId }: BrandingSectionProps) {
                 <AlertCircle className="h-4 w-4 text-warning" />
               )}
               <span className="text-sm font-medium text-foreground">
-                {hasLogo ? "Logo Uploaded" : "Logo Missing"}
+                {hasLogo ? t("logo_uploaded") : t("logo_missing")}
               </span>
             </div>
-            <p className="text-xs text-muted-foreground">Square, min 250×250px</p>
+            <p className="text-xs text-muted-foreground">
+              {t("logo_requirements")}
+            </p>
           </div>
           <MediaUploader
             locationId={locationId}
             category="LOGO"
             currentImageUrl={data.metadata?.logoUrl}
-            title="Upload Logo"
-            description="Upload your business logo"
+            title={t("upload_logo")}
+            description={t("upload_logo_description")}
             aspectRatio="square"
             minWidth={250}
             minHeight={250}
@@ -117,14 +121,14 @@ export function BrandingSection({ data, locationId }: BrandingSectionProps) {
         <div
           className={cn(
             "bg-muted/30 rounded-xl p-4 flex items-center gap-4 group hover:bg-muted/50 transition-colors",
-            !hasCover && "border border-dashed border-warning/30"
+            !hasCover && "border border-dashed border-warning/30",
           )}
         >
           <div className="w-24 h-16 rounded-lg overflow-hidden border border-white/10 bg-muted flex items-center justify-center shrink-0">
             {data.metadata?.coverUrl ? (
               <Image
                 src={data.metadata.coverUrl}
-                alt="Cover"
+                alt={t("cover")}
                 width={96}
                 height={64}
                 className="object-cover w-full h-full"
@@ -141,17 +145,19 @@ export function BrandingSection({ data, locationId }: BrandingSectionProps) {
                 <AlertCircle className="h-4 w-4 text-warning" />
               )}
               <span className="text-sm font-medium text-foreground">
-                {hasCover ? "Cover Set" : "Cover Missing"}
+                {hasCover ? t("cover_set") : t("cover_missing")}
               </span>
             </div>
-            <p className="text-xs text-muted-foreground">16:9, min 1080×608px</p>
+            <p className="text-xs text-muted-foreground">
+              {t("cover_requirements")}
+            </p>
           </div>
           <MediaUploader
             locationId={locationId}
             category="COVER"
             currentImageUrl={data.metadata?.coverUrl}
-            title="Upload Cover"
-            description="Upload a cover photo for your business"
+            title={t("upload_cover")}
+            description={t("upload_cover_description")}
             aspectRatio="video"
             minWidth={1080}
             minHeight={608}

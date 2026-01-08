@@ -3,12 +3,15 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { useTranslations } from "next-intl";
 
 interface ChangelogLayoutProps {
   children: React.ReactNode;
 }
 
 export function ChangelogLayout({ children }: ChangelogLayoutProps) {
+  const t = useTranslations("changelog");
+
   return (
     <div className="min-h-screen bg-[#0c0c0c] text-[#a0a0a0]">
       {/* Header */}
@@ -19,7 +22,7 @@ export function ChangelogLayout({ children }: ChangelogLayoutProps) {
             className="inline-flex items-center gap-2 text-sm text-[#666] hover:text-white transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
-            Home
+            {t("home")}
           </Link>
           <Button
             asChild
@@ -27,7 +30,7 @@ export function ChangelogLayout({ children }: ChangelogLayoutProps) {
             variant="outline"
             className="border-[#222] text-[#a0a0a0] hover:text-white hover:bg-[#1a1a1a]"
           >
-            <Link href="/signup">Get Started</Link>
+            <Link href="/signup">{t("get_started")}</Link>
           </Button>
         </div>
       </header>
@@ -47,7 +50,7 @@ export function ChangelogLayout({ children }: ChangelogLayoutProps) {
             href="/"
             className="text-xs text-[#333] hover:text-[#666] transition font-mono"
           >
-            // Built with ❤️ in Dubai
+            {t("built_in_dubai")}
           </Link>
         </div>
       </footer>

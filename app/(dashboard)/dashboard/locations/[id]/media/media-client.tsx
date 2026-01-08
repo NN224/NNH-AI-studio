@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback, useRef } from "react";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, ImageIcon, Loader2, Filter } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -168,6 +169,7 @@ function useInfiniteMedia(locationId: string, category: string) {
 // ============================================================================
 
 export function MediaClient({ location }: MediaClientProps) {
+  const t = useTranslations("media");
   const [selectedCategory, setSelectedCategory] = useState("all");
 
   const {
@@ -185,7 +187,7 @@ export function MediaClient({ location }: MediaClientProps) {
     return (
       <Alert variant="destructive">
         <AlertCircle className="h-4 w-4" />
-        <AlertTitle>Error</AlertTitle>
+        <AlertTitle>{t("error")}</AlertTitle>
         <AlertDescription>{error}</AlertDescription>
       </Alert>
     );
@@ -222,7 +224,7 @@ export function MediaClient({ location }: MediaClientProps) {
                 : "border-white/10 text-zinc-400 hover:text-white",
             )}
           >
-            All ({totalCount})
+            {t("all")} ({totalCount})
           </Button>
           {categories.map((cat) => (
             <Button
@@ -251,12 +253,12 @@ export function MediaClient({ location }: MediaClientProps) {
           loadingIndicator={
             <div className="flex items-center justify-center gap-2 py-4 text-zinc-400">
               <Loader2 className="h-4 w-4 animate-spin" />
-              <span className="text-sm">Loading more photos...</span>
+              <span className="text-sm">{t("loading_more_photos")}</span>
             </div>
           }
           endMessage={
             mediaItems.length > 20 ? (
-              <span>You&apos;ve seen all {totalCount} photos</span>
+              <span>{t("seen_all_photos", { count: totalCount })}</span>
             ) : undefined
           }
         >
@@ -300,12 +302,14 @@ export function MediaClient({ location }: MediaClientProps) {
             <ImageIcon className="h-8 w-8 text-zinc-500" />
           </div>
           <h3 className="text-lg font-semibold text-white mb-2">
-            No Photos Yet
+            {t("no_photos_yet")}
           </h3>
           <p className="text-sm text-zinc-400 max-w-md">
             {selectedCategory !== "all"
-              ? `No ${selectedCategory.replace(/_/g, " ").toLowerCase()} photos found. Try selecting a different category.`
-              : "Upload photos to showcase your business. Photos help customers understand what you offer."}
+              ? t("no_category_photos", {
+                  category: selectedCategory.replace(/_/g, " ").toLowerCase(),
+                })
+              : t("upload_photos_hint")}
           </p>
         </div>
       )}

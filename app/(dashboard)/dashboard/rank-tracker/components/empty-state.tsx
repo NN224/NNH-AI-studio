@@ -13,6 +13,7 @@ import {
   ChevronRight,
   Search,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
@@ -32,6 +33,7 @@ const demoKeywords = [
 ];
 
 export function EmptyState({ hasLocations, onAddKeyword }: EmptyStateProps) {
+  const t = useTranslations("rank_tracker");
   const [activeDemo, setActiveDemo] = useState(0);
 
   useEffect(() => {
@@ -56,13 +58,15 @@ export function EmptyState({ hasLocations, onAddKeyword }: EmptyStateProps) {
               <Globe className="h-10 w-10 text-orange-400" />
             </div>
           </div>
-          <h2 className="text-xl font-bold text-white mb-2">Connect Your Business</h2>
+          <h2 className="text-xl font-bold text-white mb-2">
+            {t("connect_your_business")}
+          </h2>
           <p className="text-zinc-400 mb-6">
-            Link your Google Business Profile to start tracking your search rankings.
+            {t("connect_your_business_desc")}
           </p>
           <Button asChild className="gap-2 bg-orange-500 hover:bg-orange-600">
             <Link href="/dashboard/locations">
-              Go to Locations
+              {t("go_to_locations")}
               <ArrowRight className="h-4 w-4" />
             </Link>
           </Button>
@@ -83,27 +87,26 @@ export function EmptyState({ hasLocations, onAddKeyword }: EmptyStateProps) {
         >
           <Badge className="mb-4 bg-orange-500/10 text-orange-400 border-orange-500/20">
             <Search className="h-3 w-3 mr-1" />
-            SEO Tracking
+            {t("seo_tracking")}
           </Badge>
 
           <h1 className="text-3xl font-bold text-white mb-3">
-            Track Your Google Rankings
+            {t("track_google_rankings")}
           </h1>
-          
+
           <p className="text-lg text-zinc-400 mb-6">
-            See exactly where your business appears when customers search on Google. 
-            Monitor your position and climb higher.
+            {t("track_google_rankings_desc")}
           </p>
 
           {/* Feature list */}
           <div className="space-y-3 mb-8">
             {[
-              { icon: Eye, text: "Real-time position tracking" },
-              { icon: TrendingUp, text: "Monitor ranking changes over time" },
-              { icon: Trophy, text: "Get alerts when you reach top positions" },
+              { icon: Eye, textKey: "feature_realtime_tracking" },
+              { icon: TrendingUp, textKey: "feature_monitor_changes" },
+              { icon: Trophy, textKey: "feature_top_position_alerts" },
             ].map((feature, i) => (
               <motion.div
-                key={feature.text}
+                key={feature.textKey}
                 initial={{ opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.2 + i * 0.1 }}
@@ -112,7 +115,7 @@ export function EmptyState({ hasLocations, onAddKeyword }: EmptyStateProps) {
                 <div className="w-8 h-8 rounded-lg bg-orange-500/10 flex items-center justify-center">
                   <feature.icon className="h-4 w-4 text-orange-400" />
                 </div>
-                <span className="text-zinc-300">{feature.text}</span>
+                <span className="text-zinc-300">{t(feature.textKey)}</span>
               </motion.div>
             ))}
           </div>
@@ -123,7 +126,7 @@ export function EmptyState({ hasLocations, onAddKeyword }: EmptyStateProps) {
             className="gap-2 bg-orange-500 hover:bg-orange-600 shadow-lg shadow-orange-500/25"
           >
             <Plus className="h-5 w-5" />
-            Add Your First Keyword
+            {t("add_first_keyword")}
             <ChevronRight className="h-4 w-4" />
           </Button>
         </motion.div>
@@ -140,10 +143,15 @@ export function EmptyState({ hasLocations, onAddKeyword }: EmptyStateProps) {
           <div className="rounded-2xl bg-zinc-900 border border-zinc-800 overflow-hidden shadow-2xl">
             {/* Header */}
             <div className="px-4 py-3 border-b border-zinc-800 flex items-center justify-between">
-              <span className="text-sm font-medium text-white">Your Rankings</span>
-              <Badge variant="outline" className="text-green-400 border-green-500/30 bg-green-500/10 text-xs">
+              <span className="text-sm font-medium text-white">
+                {t("your_rankings")}
+              </span>
+              <Badge
+                variant="outline"
+                className="text-green-400 border-green-500/30 bg-green-500/10 text-xs"
+              >
                 <span className="w-1.5 h-1.5 rounded-full bg-green-400 mr-1.5 animate-pulse" />
-                Live
+                {t("live")}
               </Badge>
             </div>
 
@@ -156,28 +164,37 @@ export function EmptyState({ hasLocations, onAddKeyword }: EmptyStateProps) {
                     "flex items-center gap-3 p-3 rounded-lg transition-all",
                     i === activeDemo
                       ? "bg-orange-500/10 border border-orange-500/30"
-                      : "border border-transparent"
+                      : "border border-transparent",
                   )}
                 >
                   {/* Rank */}
-                  <div className={cn(
-                    "w-10 h-10 rounded-lg flex items-center justify-center text-sm font-bold",
-                    kw.rank === 1 ? "bg-amber-500/20 text-amber-400" :
-                    kw.rank <= 3 ? "bg-amber-500/10 text-amber-400" :
-                    kw.rank <= 10 ? "bg-green-500/10 text-green-400" :
-                    "bg-zinc-800 text-zinc-400"
-                  )}>
+                  <div
+                    className={cn(
+                      "w-10 h-10 rounded-lg flex items-center justify-center text-sm font-bold",
+                      kw.rank === 1
+                        ? "bg-amber-500/20 text-amber-400"
+                        : kw.rank <= 3
+                          ? "bg-amber-500/10 text-amber-400"
+                          : kw.rank <= 10
+                            ? "bg-green-500/10 text-green-400"
+                            : "bg-zinc-800 text-zinc-400",
+                    )}
+                  >
                     #{kw.rank}
                   </div>
-                  
+
                   {/* Term */}
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-white truncate">{kw.term}</p>
                   </div>
 
                   {/* Trend */}
-                  {kw.trend === "up" && <TrendingUp className="h-4 w-4 text-green-400" />}
-                  {kw.trend === "down" && <TrendingUp className="h-4 w-4 text-red-400 rotate-180" />}
+                  {kw.trend === "up" && (
+                    <TrendingUp className="h-4 w-4 text-green-400" />
+                  )}
+                  {kw.trend === "down" && (
+                    <TrendingUp className="h-4 w-4 text-red-400 rotate-180" />
+                  )}
                 </div>
               ))}
             </div>
@@ -185,8 +202,10 @@ export function EmptyState({ hasLocations, onAddKeyword }: EmptyStateProps) {
             {/* Footer */}
             <div className="px-4 py-3 border-t border-zinc-800 bg-zinc-900/50">
               <div className="flex items-center justify-between text-xs text-zinc-500">
-                <span>Updated just now</span>
-                <span className="text-green-400">2 in Top 3</span>
+                <span>{t("updated_just_now")}</span>
+                <span className="text-green-400">
+                  {t("in_top_3", { count: 2 })}
+                </span>
               </div>
             </div>
           </div>

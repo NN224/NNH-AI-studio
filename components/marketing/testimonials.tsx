@@ -2,42 +2,7 @@
 
 import { motion } from "framer-motion";
 import { Star, Quote } from "lucide-react";
-
-const testimonials = [
-  {
-    name: "Sarah Chen",
-    role: "Marketing Director",
-    company: "Multi-Brand Hospitality Group",
-    avatar: "SC",
-    rating: 5,
-    quote:
-      "We went from managing 47 locations manually to having everything automated. Our local rankings improved by 340% in just 3 months.",
-    metric: "340%",
-    metricLabel: "Ranking Improvement",
-  },
-  {
-    name: "Marcus Johnson",
-    role: "CEO",
-    company: "Regional Auto Dealerships",
-    avatar: "MJ",
-    rating: 5,
-    quote:
-      "The AI-generated review responses are indistinguishable from human ones. We've saved 20+ hours per week and our response rate is now 100%.",
-    metric: "20hrs",
-    metricLabel: "Saved Weekly",
-  },
-  {
-    name: "Emily Rodriguez",
-    role: "Digital Marketing Lead",
-    company: "Healthcare Network",
-    avatar: "ER",
-    rating: 5,
-    quote:
-      "Finally, a platform that understands multi-location businesses. The competitor insights alone have helped us capture 3x more local search traffic.",
-    metric: "3x",
-    metricLabel: "More Traffic",
-  },
-];
+import { useTranslations } from "next-intl";
 
 const fadeInUp = {
   hidden: { opacity: 0, y: 30 },
@@ -56,6 +21,41 @@ const staggerContainer = {
 };
 
 export function Testimonials() {
+  const t = useTranslations("landing");
+
+  const testimonials = [
+    {
+      name: "Sarah Chen",
+      role: t("testimonial_1_role"),
+      company: t("testimonial_1_company"),
+      avatar: "SC",
+      rating: 5,
+      quote: t("testimonial_1_quote"),
+      metric: "340%",
+      metricLabel: t("testimonial_1_metric"),
+    },
+    {
+      name: "Marcus Johnson",
+      role: t("testimonial_2_role"),
+      company: t("testimonial_2_company"),
+      avatar: "MJ",
+      rating: 5,
+      quote: t("testimonial_2_quote"),
+      metric: "20hrs",
+      metricLabel: t("testimonial_2_metric"),
+    },
+    {
+      name: "Emily Rodriguez",
+      role: t("testimonial_3_role"),
+      company: t("testimonial_3_company"),
+      avatar: "ER",
+      rating: 5,
+      quote: t("testimonial_3_quote"),
+      metric: "3x",
+      metricLabel: t("testimonial_3_metric"),
+    },
+  ];
+
   return (
     <section id="testimonials" className="relative z-10 py-24">
       <div className="max-w-6xl mx-auto px-6">
@@ -68,13 +68,16 @@ export function Testimonials() {
           className="text-center mb-16"
         >
           <span className="inline-block px-3 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-4">
-            Testimonials
+            {t("testimonials_badge")}
           </span>
           <h2 className="text-3xl md:text-4xl font-semibold text-white tracking-tight mb-4">
-            Loved by <span className="text-zinc-500">growth teams</span>
+            {t("testimonials_title")}{" "}
+            <span className="text-zinc-500">
+              {t("testimonials_title_highlight")}
+            </span>
           </h2>
           <p className="text-zinc-400 max-w-xl mx-auto">
-            See why hundreds of multi-location brands trust NNH AI Studio to dominate local search.
+            {t("testimonials_description")}
           </p>
         </motion.div>
 
@@ -160,16 +163,19 @@ export function Testimonials() {
               ))}
             </div>
             <span className="text-sm text-zinc-400">
-              <span className="text-white font-medium">4.9/5</span> on G2
+              <span className="text-white font-medium">4.9/5</span>{" "}
+              {t("testimonials_on_g2")}
             </span>
           </div>
           <div className="h-4 w-px bg-zinc-800" />
           <div className="text-sm text-zinc-400">
-            <span className="text-white font-medium">500+</span> businesses served
+            <span className="text-white font-medium">500+</span>{" "}
+            {t("testimonials_businesses_served")}
           </div>
           <div className="h-4 w-px bg-zinc-800" />
           <div className="text-sm text-zinc-400">
-            <span className="text-white font-medium">10,000+</span> locations managed
+            <span className="text-white font-medium">10,000+</span>{" "}
+            {t("testimonials_locations_managed")}
           </div>
         </motion.div>
       </div>

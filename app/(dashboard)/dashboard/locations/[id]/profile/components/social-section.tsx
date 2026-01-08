@@ -14,9 +14,13 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SectionWrapper } from "./section-wrapper";
-import { SocialProfilesEditor, type SocialProfiles } from "@/components/locations/social-profiles-editor";
+import {
+  SocialProfilesEditor,
+  type SocialProfiles,
+} from "@/components/locations/social-profiles-editor";
 import type { ProfileData } from "../hooks/use-profile-data";
 import { sanitizeUrl } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 
 // ============================================================================
 // Platform Config (for view mode display)
@@ -24,13 +28,33 @@ import { sanitizeUrl } from "@/lib/utils";
 
 const socialPlatforms = [
   { key: "facebook", name: "Facebook", Icon: Facebook, color: "bg-[#1877F2]" },
-  { key: "instagram", name: "Instagram", Icon: Instagram, color: "bg-gradient-to-br from-[#833AB4] via-[#FD1D1D] to-[#F77737]" },
-  { key: "twitter", name: "X", Icon: Twitter, color: "bg-black border border-white/20" },
+  {
+    key: "instagram",
+    name: "Instagram",
+    Icon: Instagram,
+    color: "bg-gradient-to-br from-[#833AB4] via-[#FD1D1D] to-[#F77737]",
+  },
+  {
+    key: "twitter",
+    name: "X",
+    Icon: Twitter,
+    color: "bg-black border border-white/20",
+  },
   { key: "youtube", name: "YouTube", Icon: Youtube, color: "bg-[#FF0000]" },
   { key: "linkedin", name: "LinkedIn", Icon: Linkedin, color: "bg-[#0A66C2]" },
   { key: "pinterest", name: "Pinterest", Icon: PinIcon, color: "bg-[#E60023]" },
-  { key: "tiktok", name: "TikTok", Icon: Music2, color: "bg-black border border-white/20" },
-  { key: "whatsapp", name: "WhatsApp", Icon: MessageCircle, color: "bg-[#25D366]" },
+  {
+    key: "tiktok",
+    name: "TikTok",
+    Icon: Music2,
+    color: "bg-black border border-white/20",
+  },
+  {
+    key: "whatsapp",
+    name: "WhatsApp",
+    Icon: MessageCircle,
+    color: "bg-[#25D366]",
+  },
 ] as const;
 
 // ============================================================================
@@ -44,9 +68,17 @@ interface SocialSectionProps {
   isUpdating: boolean;
 }
 
-export function SocialSection({ data, locationId, onUpdate, isUpdating }: SocialSectionProps) {
+export function SocialSection({
+  data,
+  locationId,
+  onUpdate,
+  isUpdating,
+}: SocialSectionProps) {
+  const t = useTranslations("profile");
   const [isEditing, setIsEditing] = useState(false);
-  const [localProfiles, setLocalProfiles] = useState<SocialProfiles>(data.socialProfiles || {});
+  const [localProfiles, setLocalProfiles] = useState<SocialProfiles>(
+    data.socialProfiles || {},
+  );
 
   // Reset local state when data changes
   useEffect(() => {
@@ -77,8 +109,11 @@ export function SocialSection({ data, locationId, onUpdate, isUpdating }: Social
 
   return (
     <SectionWrapper
-      title="Social Profiles"
-      subtitle={`${connectedCount}/${totalPlatforms} connected`}
+      title={t("social_profiles")}
+      subtitle={t("profiles_connected", {
+        connected: connectedCount,
+        total: totalPlatforms,
+      })}
       icon={Link2}
       isComplete={isComplete}
       percentage={percentage}
@@ -90,10 +125,18 @@ export function SocialSection({ data, locationId, onUpdate, isUpdating }: Social
       preview={
         <div className="flex -space-x-1">
           {socialPlatforms.slice(0, 4).map(({ key, Icon, color }) => {
-            const hasProfile = !!(socialProfiles as Record<string, string | null | undefined>)?.[key];
+            const hasProfile = !!(
+              socialProfiles as Record<string, string | null | undefined>
+            )?.[key];
             if (!hasProfile) return null;
             return (
-              <div key={key} className={cn("w-5 h-5 rounded flex items-center justify-center", color)}>
+              <div
+                key={key}
+                className={cn(
+                  "w-5 h-5 rounded flex items-center justify-center",
+                  color,
+                )}
+              >
                 <Icon className="w-3 h-3 text-white" />
               </div>
             );
@@ -116,11 +159,13 @@ export function SocialSection({ data, locationId, onUpdate, isUpdating }: Social
 
           {/* Tips */}
           <div className="rounded-lg bg-zinc-800/30 p-3">
-            <h4 className="text-xs font-medium text-zinc-300 mb-1.5">💡 Why add social profiles?</h4>
+            <h4 className="text-xs font-medium text-zinc-300 mb-1.5">
+              {t("why_add_social_profiles")}
+            </h4>
             <ul className="text-[10px] text-zinc-500 space-y-0.5">
-              <li>• Increases brand visibility on Google Search & Maps</li>
-              <li>• Your latest posts may appear on your listing</li>
-              <li>• Builds trust with potential customers</li>
+              <li>{t("social_tip_1")}</li>
+              <li>{t("social_tip_2")}</li>
+              <li>{t("social_tip_3")}</li>
             </ul>
           </div>
         </div>
@@ -129,7 +174,9 @@ export function SocialSection({ data, locationId, onUpdate, isUpdating }: Social
       {/* View Mode Content */}
       <div className="grid grid-cols-4 gap-2">
         {socialPlatforms.map(({ key, name, Icon, color }) => {
-          const url = (socialProfiles as Record<string, string | null | undefined>)?.[key];
+          const url = (
+            socialProfiles as Record<string, string | null | undefined>
+          )?.[key];
           const safeUrl = sanitizeUrl(url);
           const hasProfile = !!safeUrl;
 
@@ -138,14 +185,16 @@ export function SocialSection({ data, locationId, onUpdate, isUpdating }: Social
               key={key}
               className={cn(
                 "p-2 rounded-lg flex items-center gap-2 transition-colors",
-                hasProfile ? "bg-muted/30" : "bg-muted/10 border border-dashed border-muted-foreground/20"
+                hasProfile
+                  ? "bg-muted/30"
+                  : "bg-muted/10 border border-dashed border-muted-foreground/20",
               )}
             >
               <div
                 className={cn(
                   "w-7 h-7 rounded flex items-center justify-center flex-shrink-0",
                   color,
-                  !hasProfile && "opacity-40"
+                  !hasProfile && "opacity-40",
                 )}
               >
                 <Icon className="w-4 h-4 text-white" />
@@ -154,13 +203,18 @@ export function SocialSection({ data, locationId, onUpdate, isUpdating }: Social
                 <p
                   className={cn(
                     "text-[10px] font-medium truncate",
-                    hasProfile ? "text-foreground" : "text-muted-foreground"
+                    hasProfile ? "text-foreground" : "text-muted-foreground",
                   )}
                 >
                   {name}
                 </p>
-                <p className={cn("text-[9px]", hasProfile ? "text-success" : "text-muted-foreground")}>
-                  {hasProfile ? "Connected" : "Not set"}
+                <p
+                  className={cn(
+                    "text-[9px]",
+                    hasProfile ? "text-success" : "text-muted-foreground",
+                  )}
+                >
+                  {hasProfile ? t("connected") : t("not_set")}
                 </p>
               </div>
             </div>

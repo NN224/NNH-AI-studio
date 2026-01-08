@@ -8,6 +8,7 @@ import { SectionWrapper, InfoRow } from "./section-wrapper";
 import { CategorySearch } from "@/components/locations/category-search";
 import type { ProfileData } from "../hooks/use-profile-data";
 import { sanitizeUrl } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 
 // ============================================================================
 // Types
@@ -28,7 +29,12 @@ interface CategoryOption {
 // Component
 // ============================================================================
 
-export function BasicInfoSection({ data, onUpdate, isUpdating }: BasicInfoSectionProps) {
+export function BasicInfoSection({
+  data,
+  onUpdate,
+  isUpdating,
+}: BasicInfoSectionProps) {
+  const t = useTranslations("profile");
   const [isEditing, setIsEditing] = useState(false);
 
   // Form state
@@ -36,12 +42,15 @@ export function BasicInfoSection({ data, onUpdate, isUpdating }: BasicInfoSectio
   const [website, setWebsite] = useState(data.websiteUrl || "");
   const [primaryCategory, setPrimaryCategory] = useState<CategoryOption | null>(
     data.primaryCategory && data.primaryCategoryId
-      ? { displayName: data.primaryCategory, categoryId: data.primaryCategoryId }
-      : null
+      ? {
+          displayName: data.primaryCategory,
+          categoryId: data.primaryCategoryId,
+        }
+      : null,
   );
-  const [additionalCategories, setAdditionalCategories] = useState<CategoryOption[]>(
-    data.additionalCategories || []
-  );
+  const [additionalCategories, setAdditionalCategories] = useState<
+    CategoryOption[]
+  >(data.additionalCategories || []);
 
   // Reset form when data changes
   useEffect(() => {
@@ -49,8 +58,11 @@ export function BasicInfoSection({ data, onUpdate, isUpdating }: BasicInfoSectio
     setWebsite(data.websiteUrl || "");
     setPrimaryCategory(
       data.primaryCategory && data.primaryCategoryId
-        ? { displayName: data.primaryCategory, categoryId: data.primaryCategoryId }
-        : null
+        ? {
+            displayName: data.primaryCategory,
+            categoryId: data.primaryCategoryId,
+          }
+        : null,
     );
     setAdditionalCategories(data.additionalCategories || []);
   }, [data]);
@@ -73,7 +85,8 @@ export function BasicInfoSection({ data, onUpdate, isUpdating }: BasicInfoSectio
       websiteUrl: website || null,
       primaryCategory: primaryCategory?.displayName || null,
       primaryCategoryId: primaryCategory?.categoryId || null,
-      additionalCategories: additionalCategories.length > 0 ? additionalCategories : null,
+      additionalCategories:
+        additionalCategories.length > 0 ? additionalCategories : null,
     });
     if (success) {
       setIsEditing(false);
@@ -86,8 +99,11 @@ export function BasicInfoSection({ data, onUpdate, isUpdating }: BasicInfoSectio
     setWebsite(data.websiteUrl || "");
     setPrimaryCategory(
       data.primaryCategory && data.primaryCategoryId
-        ? { displayName: data.primaryCategory, categoryId: data.primaryCategoryId }
-        : null
+        ? {
+            displayName: data.primaryCategory,
+            categoryId: data.primaryCategoryId,
+          }
+        : null,
     );
     setAdditionalCategories(data.additionalCategories || []);
     setIsEditing(false);
@@ -97,8 +113,11 @@ export function BasicInfoSection({ data, onUpdate, isUpdating }: BasicInfoSectio
 
   return (
     <SectionWrapper
-      title="Basic Information"
-      subtitle={`${completedFields}/${fields.length} fields complete`}
+      title={t("basic_information")}
+      subtitle={t("fields_complete", {
+        completed: completedFields,
+        total: fields.length,
+      })}
       icon={Building2}
       isComplete={isComplete}
       percentage={percentage}
@@ -111,20 +130,24 @@ export function BasicInfoSection({ data, onUpdate, isUpdating }: BasicInfoSectio
         <div className="space-y-4">
           {/* Business Name - Read only */}
           <div>
-            <Label className="text-xs text-muted-foreground">Business Name</Label>
+            <Label className="text-xs text-muted-foreground">
+              {t("business_name")}
+            </Label>
             <Input
               value={data.locationName}
               disabled
               className="bg-muted/50 border-white/10 text-muted-foreground"
             />
             <p className="text-[10px] text-muted-foreground mt-1">
-              Business name cannot be changed here. Update it in Google Business Profile.
+              {t("business_name_readonly_hint")}
             </p>
           </div>
 
           {/* Primary Category */}
           <div>
-            <Label className="text-xs text-muted-foreground">Primary Category</Label>
+            <Label className="text-xs text-muted-foreground">
+              {t("primary_category")}
+            </Label>
             <CategorySearch
               value={primaryCategory}
               onChange={setPrimaryCategory}
@@ -134,11 +157,18 @@ export function BasicInfoSection({ data, onUpdate, isUpdating }: BasicInfoSectio
 
           {/* Additional Categories */}
           <div>
-            <Label className="text-xs text-muted-foreground">Additional Categories</Label>
+            <Label className="text-xs text-muted-foreground">
+              {t("additional_categories")}
+            </Label>
             <CategorySearch
               value={null}
               onChange={(cat) => {
-                if (cat && !additionalCategories.find((c) => c.categoryId === cat.categoryId)) {
+                if (
+                  cat &&
+                  !additionalCategories.find(
+                    (c) => c.categoryId === cat.categoryId,
+                  )
+                ) {
                   setAdditionalCategories([...additionalCategories, cat]);
                 }
               }}
@@ -154,7 +184,11 @@ export function BasicInfoSection({ data, onUpdate, isUpdating }: BasicInfoSectio
                     {cat.displayName}
                     <button
                       onClick={() =>
-                        setAdditionalCategories(additionalCategories.filter((c) => c.categoryId !== cat.categoryId))
+                        setAdditionalCategories(
+                          additionalCategories.filter(
+                            (c) => c.categoryId !== cat.categoryId,
+                          ),
+                        )
                       }
                       className="text-muted-foreground hover:text-foreground"
                     >
@@ -168,7 +202,9 @@ export function BasicInfoSection({ data, onUpdate, isUpdating }: BasicInfoSectio
 
           {/* Phone */}
           <div>
-            <Label className="text-xs text-muted-foreground">Phone Number</Label>
+            <Label className="text-xs text-muted-foreground">
+              {t("phone_number")}
+            </Label>
             <div className="relative">
               <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
@@ -183,7 +219,9 @@ export function BasicInfoSection({ data, onUpdate, isUpdating }: BasicInfoSectio
 
           {/* Website */}
           <div>
-            <Label className="text-xs text-muted-foreground">Website</Label>
+            <Label className="text-xs text-muted-foreground">
+              {t("website")}
+            </Label>
             <div className="relative">
               <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
@@ -200,29 +238,38 @@ export function BasicInfoSection({ data, onUpdate, isUpdating }: BasicInfoSectio
     >
       {/* View Mode Content */}
       <div className="space-y-1">
-        <InfoRow label="Business Name" value={data.locationName} isComplete={!!data.locationName} />
         <InfoRow
-          label="Category"
+          label={t("business_name")}
+          value={data.locationName}
+          isComplete={!!data.locationName}
+        />
+        <InfoRow
+          label={t("category")}
           value={
             <div className="flex items-center gap-1">
               <Tag className="w-3 h-3 text-muted-foreground" />
-              {data.primaryCategory || "Not set"}
+              {data.primaryCategory || t("not_set")}
             </div>
           }
           isComplete={!!data.primaryCategory}
         />
         {data.additionalCategories && data.additionalCategories.length > 0 && (
           <InfoRow
-            label="Additional Categories"
-            value={data.additionalCategories.map((c) => c.displayName).join(", ")}
+            label={t("additional_categories")}
+            value={data.additionalCategories
+              .map((c) => c.displayName)
+              .join(", ")}
             isComplete
           />
         )}
         <InfoRow
-          label="Phone"
+          label={t("phone")}
           value={
             data.phone ? (
-              <a href={`tel:${data.phone}`} className="text-primary hover:underline">
+              <a
+                href={`tel:${data.phone}`}
+                className="text-primary hover:underline"
+              >
                 {data.phone}
               </a>
             ) : null
@@ -230,7 +277,7 @@ export function BasicInfoSection({ data, onUpdate, isUpdating }: BasicInfoSectio
           isComplete={!!data.phone}
         />
         <InfoRow
-          label="Website"
+          label={t("website")}
           value={
             safeWebsiteUrl ? (
               <a

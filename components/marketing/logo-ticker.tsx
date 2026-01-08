@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { useTranslations } from "next-intl";
 
 // Integration platform logos as text (like in the original HTML)
 const logos = [
@@ -15,6 +16,8 @@ const logos = [
 ];
 
 export function LogoTicker() {
+  const t = useTranslations("landing");
+
   return (
     <section className="relative z-10 py-16 border-y border-zinc-900 overflow-hidden">
       <div className="max-w-6xl mx-auto px-6">
@@ -25,7 +28,7 @@ export function LogoTicker() {
           transition={{ duration: 0.5 }}
           className="text-xs text-zinc-600 font-medium mb-8 uppercase tracking-widest text-center"
         >
-          Syncs with 50+ directories including
+          {t("logo_ticker_text")}
         </motion.p>
       </div>
 

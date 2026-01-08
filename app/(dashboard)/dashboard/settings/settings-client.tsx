@@ -16,6 +16,7 @@ import {
   Mail,
   Clock,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { GoogleConnectionCard } from "@/components/settings/google-connection-card";
 import { createClient } from "@/lib/supabase/client";
@@ -60,19 +61,20 @@ type TabId = "profile" | "security" | "notifications" | "billing" | "connected";
 
 interface NavItem {
   id: TabId;
-  label: string;
+  labelKey: string;
   icon: React.ElementType;
 }
 
 const navItems: NavItem[] = [
-  { id: "profile", label: "Profile", icon: User },
-  { id: "security", label: "Security", icon: Lock },
-  { id: "notifications", label: "Notifications", icon: Bell },
-  { id: "billing", label: "Billing", icon: CreditCard },
-  { id: "connected", label: "Connected Accounts", icon: Link2 },
+  { id: "profile", labelKey: "profile", icon: User },
+  { id: "security", labelKey: "security", icon: Lock },
+  { id: "notifications", labelKey: "notifications", icon: Bell },
+  { id: "billing", labelKey: "billing", icon: CreditCard },
+  { id: "connected", labelKey: "connected_accounts", icon: Link2 },
 ];
 
 export function SettingsClient() {
+  const t = useTranslations("settings");
   const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState<TabId>("connected"); // Default to connected tab if error
   const [isLoading, setIsLoading] = useState(true);
@@ -452,7 +454,7 @@ export function SettingsClient() {
       {/* Header */}
       <header className="h-14 border-b border-white/5 flex items-center px-6 bg-zinc-950/50 backdrop-blur-xl shrink-0">
         <h1 className="text-lg font-medium text-white tracking-tight">
-          Settings
+          {t("settings_title")}
         </h1>
       </header>
 
@@ -466,13 +468,13 @@ export function SettingsClient() {
             <AlertCircle className="h-4 w-4" />
             <AlertTitle>
               {tokenExpiredError
-                ? "Google Token Expired"
-                : "Google Business Profile Disconnected"}
+                ? t("google_token_expired")
+                : t("google_disconnected")}
             </AlertTitle>
             <AlertDescription>
               {tokenExpiredError
-                ? "Your Google authentication has expired. Please reconnect your account below to continue using the dashboard."
-                : "Your Google Business Profile connection has been disconnected. Please reconnect your account below to continue using the dashboard."}
+                ? t("google_token_expired_desc")
+                : t("google_disconnected_desc")}
             </AlertDescription>
           </Alert>
         </div>
@@ -548,7 +550,7 @@ export function SettingsClient() {
                             : "opacity-70 group-hover:opacity-100",
                         )}
                       />
-                      {item.label}
+                      {t(item.labelKey)}
                     </button>
                   );
                 })}
@@ -568,10 +570,10 @@ export function SettingsClient() {
               <section id="profile" className="space-y-5">
                 <div>
                   <h2 className="text-lg font-medium text-white tracking-tight">
-                    Profile
+                    {t("profile")}
                   </h2>
                   <p className="text-sm text-zinc-500 mt-0.5">
-                    Manage your public profile and personal details.
+                    {t("profile_desc")}
                   </p>
                 </div>
 
@@ -602,10 +604,10 @@ export function SettingsClient() {
                   </div>
                   <div className="flex-1">
                     <h3 className="text-sm font-medium text-white mb-1">
-                      Profile Photo
+                      {t("profile_photo")}
                     </h3>
                     <p className="text-xs text-zinc-500 mb-2">
-                      JPG, PNG or GIF. Max 2MB.
+                      {t("photo_format_hint")}
                     </p>
                     <div className="flex items-center gap-2">
                       <input
@@ -621,7 +623,7 @@ export function SettingsClient() {
                         className="px-3 py-1.5 text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-white rounded-md transition-colors flex items-center gap-1.5"
                       >
                         <Camera className="w-3 h-3" />
-                        {avatarUrl ? "Change" : "Upload"}
+                        {avatarUrl ? t("change") : t("upload")}
                       </button>
                       {avatarUrl && (
                         <button
@@ -629,7 +631,7 @@ export function SettingsClient() {
                           className="px-3 py-1.5 text-xs font-medium text-zinc-400 hover:text-red-400 rounded-md transition-colors flex items-center gap-1.5"
                         >
                           <X className="w-3 h-3" />
-                          Remove
+                          {t("remove")}
                         </button>
                       )}
                     </div>
@@ -639,7 +641,7 @@ export function SettingsClient() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-[11px] font-medium text-zinc-400 mb-1.5 uppercase tracking-wider">
-                      First Name
+                      {t("first_name")}
                     </label>
                     <input
                       type="text"
@@ -653,7 +655,7 @@ export function SettingsClient() {
                   </div>
                   <div>
                     <label className="block text-[11px] font-medium text-zinc-400 mb-1.5 uppercase tracking-wider">
-                      Last Name
+                      {t("last_name")}
                     </label>
                     <input
                       type="text"
@@ -667,7 +669,7 @@ export function SettingsClient() {
                   </div>
                   <div className="md:col-span-2">
                     <label className="block text-[11px] font-medium text-zinc-400 mb-1.5 uppercase tracking-wider">
-                      Email Address
+                      {t("email_address")}
                     </label>
                     <div className="relative">
                       <input
@@ -682,12 +684,12 @@ export function SettingsClient() {
                       </div>
                     </div>
                     <p className="mt-1 text-[11px] text-zinc-600">
-                      Email is managed via your authentication provider.
+                      {t("email_managed_hint")}
                     </p>
                   </div>
                   <div>
                     <label className="block text-[11px] font-medium text-zinc-400 mb-1.5 uppercase tracking-wider">
-                      Phone Number
+                      {t("phone_number")}
                     </label>
                     <input
                       type="tel"
@@ -701,7 +703,7 @@ export function SettingsClient() {
                   </div>
                   <div>
                     <label className="block text-[11px] font-medium text-zinc-400 mb-1.5 uppercase tracking-wider">
-                      Company / Business
+                      {t("company_business")}
                     </label>
                     <input
                       type="text"
@@ -725,10 +727,10 @@ export function SettingsClient() {
                     {saveSuccess ? (
                       <>
                         <Check className="h-4 w-4" />
-                        Saved!
+                        {t("saved")}
                       </>
                     ) : (
-                      "Save Changes"
+                      t("save_changes")
                     )}
                   </Button>
                 </div>
@@ -743,10 +745,10 @@ export function SettingsClient() {
               >
                 <div>
                   <h2 className="text-lg font-medium text-white tracking-tight">
-                    Security
+                    {t("security")}
                   </h2>
                   <p className="text-sm text-zinc-500 mt-0.5">
-                    Update your password and security settings.
+                    {t("security_desc")}
                   </p>
                 </div>
 
@@ -754,7 +756,7 @@ export function SettingsClient() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-[11px] font-medium text-zinc-400 mb-1.5">
-                        New Password
+                        {t("new_password")}
                       </label>
                       <input
                         type="password"
@@ -767,7 +769,7 @@ export function SettingsClient() {
                     </div>
                     <div>
                       <label className="block text-[11px] font-medium text-zinc-400 mb-1.5">
-                        Confirm New Password
+                        {t("confirm_password")}
                       </label>
                       <input
                         type="password"
@@ -796,7 +798,7 @@ export function SettingsClient() {
                       {isUpdatingPassword && (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       )}
-                      Update Password
+                      {t("update_password")}
                     </button>
                   </div>
                 </div>
@@ -811,10 +813,10 @@ export function SettingsClient() {
               >
                 <div>
                   <h2 className="text-lg font-medium text-white tracking-tight">
-                    Notifications
+                    {t("notifications")}
                   </h2>
                   <p className="text-sm text-zinc-500 mt-0.5">
-                    Configure how you receive alerts across all locations.
+                    {t("notifications_desc")}
                   </p>
                 </div>
 
@@ -822,16 +824,16 @@ export function SettingsClient() {
                 <div className="bg-zinc-900/30 rounded-xl border border-white/5 p-5 space-y-4">
                   <h3 className="text-sm font-medium text-white flex items-center gap-2">
                     <Bell className="w-4 h-4" />
-                    Notification Channels
+                    {t("notification_channels")}
                   </h3>
 
                   <div className="flex items-center justify-between p-3 rounded-lg bg-zinc-900/50 border border-white/5">
                     <div>
                       <h4 className="text-sm font-medium text-white">
-                        In-App Notifications
+                        {t("in_app_notifications")}
                       </h4>
                       <p className="text-xs text-zinc-500">
-                        See alerts in your dashboard
+                        {t("in_app_notifications_desc")}
                       </p>
                     </div>
                     <Switch
@@ -850,10 +852,10 @@ export function SettingsClient() {
                       <Mail className="w-4 h-4 text-zinc-400" />
                       <div>
                         <h4 className="text-sm font-medium text-white">
-                          Email Notifications
+                          {t("email_notifications")}
                         </h4>
                         <p className="text-xs text-zinc-500">
-                          Receive alerts via email
+                          {t("email_notifications_desc")}
                         </p>
                       </div>
                     </div>
@@ -872,10 +874,10 @@ export function SettingsClient() {
                 {/* Priority Settings */}
                 <div className="bg-zinc-900/30 rounded-xl border border-white/5 p-5 space-y-4">
                   <h3 className="text-sm font-medium text-white">
-                    Priority Settings
+                    {t("priority_settings")}
                   </h3>
                   <p className="text-xs text-zinc-500 mb-3">
-                    Choose which priority levels you want to receive
+                    {t("priority_settings_desc")}
                   </p>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -884,10 +886,10 @@ export function SettingsClient() {
                         <span className="w-2.5 h-2.5 rounded-full bg-red-500"></span>
                         <div>
                           <h4 className="text-sm font-medium text-white">
-                            Urgent
+                            {t("urgent")}
                           </h4>
                           <p className="text-xs text-zinc-500">
-                            Negative reviews, issues
+                            {t("urgent_desc")}
                           </p>
                         </div>
                       </div>
@@ -907,10 +909,10 @@ export function SettingsClient() {
                         <span className="w-2.5 h-2.5 rounded-full bg-yellow-500"></span>
                         <div>
                           <h4 className="text-sm font-medium text-white">
-                            Important
+                            {t("important")}
                           </h4>
                           <p className="text-xs text-zinc-500">
-                            Rating changes, actions
+                            {t("important_desc")}
                           </p>
                         </div>
                       </div>
@@ -930,10 +932,10 @@ export function SettingsClient() {
                         <span className="w-2.5 h-2.5 rounded-full bg-green-500"></span>
                         <div>
                           <h4 className="text-sm font-medium text-white">
-                            Opportunities
+                            {t("opportunities")}
                           </h4>
                           <p className="text-xs text-zinc-500">
-                            Positive trends, wins
+                            {t("opportunities_desc")}
                           </p>
                         </div>
                       </div>
@@ -953,10 +955,10 @@ export function SettingsClient() {
                         <span className="w-2.5 h-2.5 rounded-full bg-zinc-500"></span>
                         <div>
                           <h4 className="text-sm font-medium text-white">
-                            Info
+                            {t("info")}
                           </h4>
                           <p className="text-xs text-zinc-500">
-                            General updates
+                            {t("info_desc")}
                           </p>
                         </div>
                       </div>
@@ -980,10 +982,10 @@ export function SettingsClient() {
                       <Clock className="w-4 h-4 text-zinc-400" />
                       <div>
                         <h3 className="text-sm font-medium text-white">
-                          Quiet Hours
+                          {t("quiet_hours")}
                         </h3>
                         <p className="text-xs text-zinc-500">
-                          Pause email notifications during specific hours
+                          {t("quiet_hours_desc")}
                         </p>
                       </div>
                     </div>
@@ -1002,7 +1004,7 @@ export function SettingsClient() {
                     <div className="flex items-center gap-3 pt-2">
                       <div>
                         <label className="block text-xs text-zinc-500 mb-1">
-                          From
+                          {t("from")}
                         </label>
                         <input
                           type="time"
@@ -1019,7 +1021,7 @@ export function SettingsClient() {
                       <span className="text-zinc-500 mt-5">→</span>
                       <div>
                         <label className="block text-xs text-zinc-500 mb-1">
-                          To
+                          {t("to")}
                         </label>
                         <input
                           type="time"
@@ -1044,10 +1046,10 @@ export function SettingsClient() {
                       <Mail className="w-4 h-4 text-zinc-400" />
                       <div>
                         <h3 className="text-sm font-medium text-white">
-                          Daily Digest
+                          {t("daily_digest")}
                         </h3>
                         <p className="text-xs text-zinc-500">
-                          Receive a daily summary email at 9:00 AM
+                          {t("daily_digest_desc")}
                         </p>
                       </div>
                     </div>
@@ -1071,7 +1073,7 @@ export function SettingsClient() {
                     loadingText="Saving..."
                     className="shadow-[0_0_15px_rgba(255,107,0,0.3)]"
                   >
-                    Save Notification Settings
+                    {t("save_notification_settings")}
                   </Button>
                 </div>
               </section>
@@ -1086,14 +1088,14 @@ export function SettingsClient() {
                 <div className="flex items-center justify-between">
                   <div>
                     <h2 className="text-lg font-medium text-white tracking-tight">
-                      Billing
+                      {t("billing")}
                     </h2>
                     <p className="text-sm text-zinc-500 mt-0.5">
-                      Manage your subscription and payment methods.
+                      {t("billing_desc")}
                     </p>
                   </div>
                   <span className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider bg-primary/10 text-primary border border-primary/20 rounded-md">
-                    Coming Soon
+                    {t("coming_soon")}
                   </span>
                 </div>
 
@@ -1103,21 +1105,21 @@ export function SettingsClient() {
                     <div>
                       <div className="flex items-center gap-2 mb-1">
                         <span className="text-xs font-semibold text-zinc-400 tracking-wider uppercase">
-                          Current Plan
+                          {t("current_plan")}
                         </span>
                         <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-green-500/10 text-green-400 border border-green-500/20">
                           BETA
                         </span>
                       </div>
                       <h3 className="text-2xl font-medium text-white">
-                        Free
+                        {t("free")}
                         <span className="text-base text-zinc-500 font-normal">
                           {" "}
-                          during beta
+                          {t("during_beta")}
                         </span>
                       </h3>
                       <p className="text-sm text-zinc-500 mt-0.5">
-                        Full access to all features
+                        {t("full_access")}
                       </p>
                     </div>
                   </div>
@@ -1133,10 +1135,10 @@ export function SettingsClient() {
               >
                 <div>
                   <h2 className="text-lg font-medium text-white tracking-tight">
-                    Connected Accounts
+                    {t("connected_accounts")}
                   </h2>
                   <p className="text-sm text-zinc-500 mt-0.5">
-                    Manage external services connected to your account.
+                    {t("connected_accounts_desc")}
                   </p>
                 </div>
 

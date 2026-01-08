@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { MapPin, Globe } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   Select,
   SelectContent,
@@ -22,15 +23,21 @@ interface AnalyticsClientProps {
   initialLocationId?: string;
 }
 
-export function AnalyticsClient({ locations, initialLocationId }: AnalyticsClientProps) {
+export function AnalyticsClient({
+  locations,
+  initialLocationId,
+}: AnalyticsClientProps) {
+  const t = useTranslations("dashboard");
   const [selectedLocation, setSelectedLocation] = useState<string>(
-    initialLocationId || locations[0]?.id || ""
+    initialLocationId || locations[0]?.id || "",
   );
 
   if (locations.length === 0) {
     return (
       <div className="text-center py-12">
-        <p className="text-muted-foreground">No locations found. Please add a location first.</p>
+        <p className="text-muted-foreground">
+          {t("no_locations_found_please")}
+        </p>
       </div>
     );
   }
@@ -41,14 +48,16 @@ export function AnalyticsClient({ locations, initialLocationId }: AnalyticsClien
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-bold tracking-tight">Analytics</h1>
+            <h1 className="text-3xl font-bold tracking-tight">
+              {t("analytics")}
+            </h1>
             <Badge variant="secondary" className="gap-1.5 px-2.5 py-1">
               <Globe className="h-3.5 w-3.5" />
-              Overview
+              {t("overview")}
             </Badge>
           </div>
           <p className="text-muted-foreground mt-1">
-            Track your AI Agent performance and optimize its effectiveness
+            {t("track_your_ai_agent")}
           </p>
         </div>
 
@@ -56,7 +65,7 @@ export function AnalyticsClient({ locations, initialLocationId }: AnalyticsClien
         <Select value={selectedLocation} onValueChange={setSelectedLocation}>
           <SelectTrigger className="w-full sm:w-[200px]">
             <MapPin className="h-4 w-4 mr-2" />
-            <SelectValue placeholder="Select location" />
+            <SelectValue placeholder={t("select_location")} />
           </SelectTrigger>
           <SelectContent>
             {locations.map((location) => (
