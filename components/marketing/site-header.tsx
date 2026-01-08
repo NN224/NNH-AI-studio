@@ -7,29 +7,33 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, Menu, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
-
-const navLinks = [
-  { href: "/features", label: "Features" },
-  { href: "/pricing", label: "Pricing" },
-  { href: "/#how-it-works", label: "How it Works" },
-  { href: "/#testimonials", label: "Testimonials" },
-];
+import { useTranslations } from "next-intl";
 
 export function SiteHeader() {
+  const t = useTranslations("landing");
   const [user, setUser] = useState<User | null>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
+  const navLinks = [
+    { href: "/features", label: t("nav_features") },
+    { href: "/pricing", label: t("nav_pricing") },
+    { href: "/#how-it-works", label: t("nav_how_it_works") },
+    { href: "/#testimonials", label: t("nav_testimonials") },
+  ];
+
   useEffect(() => {
     const supabase = createClient();
-    
+
     // Get initial user
     supabase.auth.getUser().then(({ data: { user } }) => {
       setUser(user);
     });
 
     // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
     });
 
@@ -82,8 +86,16 @@ export function SiteHeader() {
         <div className="max-w-6xl mx-auto px-6 h-full flex items-center justify-between">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2.5 z-10">
-            <Image src="/nnh-logo.png" alt="NNH AI Studio" width={28} height={28} className="w-7 h-7" />
-            <span className="text-white font-medium tracking-tight text-sm">NNH AI Studio</span>
+            <Image
+              src="/nnh-logo.png"
+              alt="NNH AI Studio"
+              width={28}
+              height={28}
+              className="w-7 h-7"
+            />
+            <span className="text-white font-medium tracking-tight text-sm">
+              NNH AI Studio
+            </span>
           </Link>
 
           {/* Desktop Navigation Links */}
@@ -106,7 +118,7 @@ export function SiteHeader() {
                 href="/dashboard"
                 className="group relative px-4 py-1.5 rounded-full bg-zinc-100 hover:bg-white text-black text-xs font-medium transition-all shadow-[0_0_10px_rgba(255,255,255,0.1)] hover:shadow-[0_0_15px_rgba(255,255,255,0.2)] flex items-center gap-1.5"
               >
-                <span>Dashboard</span>
+                <span>{t("nav_dashboard")}</span>
                 <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform text-zinc-600" />
               </Link>
             ) : (
@@ -115,13 +127,13 @@ export function SiteHeader() {
                   href="/login"
                   className="text-xs text-zinc-400 hover:text-white transition-colors font-medium"
                 >
-                  Log in
+                  {t("nav_login")}
                 </Link>
                 <Link
                   href="/signup"
                   className="group relative px-4 py-1.5 rounded-full bg-zinc-100 hover:bg-white text-black text-xs font-medium transition-all shadow-[0_0_10px_rgba(255,255,255,0.1)] hover:shadow-[0_0_15px_rgba(255,255,255,0.2)] flex items-center gap-1.5"
                 >
-                  <span>Start Free</span>
+                  <span>{t("nav_start_free")}</span>
                   <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform text-zinc-600" />
                 </Link>
               </>
@@ -134,7 +146,11 @@ export function SiteHeader() {
             className="md:hidden z-10 p-2 -mr-2 text-zinc-400 hover:text-white transition-colors"
             aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
           >
-            {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {isMobileMenuOpen ? (
+              <X className="w-5 h-5" />
+            ) : (
+              <Menu className="w-5 h-5" />
+            )}
           </button>
         </div>
       </motion.nav>
@@ -150,11 +166,11 @@ export function SiteHeader() {
             className="fixed inset-0 z-40 md:hidden"
           >
             {/* Backdrop */}
-            <div 
+            <div
               className="absolute inset-0 bg-black/80 backdrop-blur-sm"
               onClick={() => setIsMobileMenuOpen(false)}
             />
-            
+
             {/* Menu Content */}
             <motion.div
               initial={{ opacity: 0, y: -20 }}
@@ -174,16 +190,16 @@ export function SiteHeader() {
                     {link.label}
                   </Link>
                 ))}
-                
+
                 <div className="h-px bg-zinc-800 my-2" />
-                
+
                 {user ? (
                   <Link
                     href="/dashboard"
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="w-full py-3 rounded-full bg-zinc-100 hover:bg-white text-black text-sm font-medium transition-all text-center"
                   >
-                    Go to Dashboard
+                    {t("nav_go_to_dashboard")}
                   </Link>
                 ) : (
                   <div className="flex flex-col gap-3">
@@ -192,14 +208,14 @@ export function SiteHeader() {
                       onClick={() => setIsMobileMenuOpen(false)}
                       className="w-full py-3 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-300 text-sm font-medium transition-all text-center hover:bg-zinc-800"
                     >
-                      Log in
+                      {t("nav_login")}
                     </Link>
                     <Link
                       href="/signup"
                       onClick={() => setIsMobileMenuOpen(false)}
                       className="w-full py-3 rounded-full bg-primary hover:bg-primary/90 text-white text-sm font-medium transition-all text-center"
                     >
-                      Start Free Trial
+                      {t("start_free_trial")}
                     </Link>
                   </div>
                 )}

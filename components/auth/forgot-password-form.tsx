@@ -13,6 +13,7 @@ import Link from "next/link";
 import { forgotPasswordAction } from "@/app/actions/auth";
 import { useServerAction } from "@/hooks/use-server-action";
 import { LoadingButton } from "./auth-components";
+import { useTranslations } from "next-intl";
 
 const forgotPasswordSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
@@ -21,10 +22,15 @@ const forgotPasswordSchema = z.object({
 type ForgotPasswordFormData = z.infer<typeof forgotPasswordSchema>;
 
 export function ForgotPasswordForm() {
+  const t = useTranslations("auth");
   const [emailSent, setEmailSent] = useState(false);
   const [submittedEmail, setSubmittedEmail] = useState("");
 
-  const { execute, isPending, error: actionError } = useServerAction(forgotPasswordAction, {
+  const {
+    execute,
+    isPending,
+    error: actionError,
+  } = useServerAction(forgotPasswordAction, {
     onSuccess: () => {
       setEmailSent(true);
     },
@@ -50,7 +56,13 @@ export function ForgotPasswordForm() {
       {/* Header */}
       <div className="mb-10 text-center lg:text-left">
         <div className="flex lg:justify-start gap-2 mb-6 items-center justify-center">
-          <Image src="/nnh-logo.png" alt="NNH AI Studio" width={32} height={32} className="w-8 h-8" />
+          <Image
+            src="/nnh-logo.png"
+            alt="NNH AI Studio"
+            width={32}
+            height={32}
+            className="w-8 h-8"
+          />
           <span className="text-white font-semibold tracking-tight text-lg">
             NNH AI Studio
           </span>
@@ -58,7 +70,7 @@ export function ForgotPasswordForm() {
       </div>
 
       {emailSent ? (
-        <EmailSentSuccess email={submittedEmail} />
+        <EmailSentSuccess email={submittedEmail} t={t} />
       ) : (
         <ForgotPasswordFormContent
           register={register}
@@ -67,13 +79,14 @@ export function ForgotPasswordForm() {
           errors={errors}
           actionError={actionError}
           isPending={isPending}
+          t={t}
         />
       )}
 
       {/* Footer */}
       <div className="mt-8 text-center">
         <p className="text-[10px] text-zinc-600">
-          © 2025 NNH AI Studio. Secured by Supabase.
+          © 2025 NNH AI Studio. {t("secured_by_supabase")}
         </p>
       </div>
     </>
@@ -87,13 +100,20 @@ function ForgotPasswordFormContent({
   errors,
   actionError,
   isPending,
+  t,
 }: {
   register: ReturnType<typeof useForm<ForgotPasswordFormData>>["register"];
-  handleSubmit: ReturnType<typeof useForm<ForgotPasswordFormData>>["handleSubmit"];
+  handleSubmit: ReturnType<
+    typeof useForm<ForgotPasswordFormData>
+  >["handleSubmit"];
   onSubmit: (data: ForgotPasswordFormData) => Promise<void>;
-  errors: ReturnType<typeof useForm<ForgotPasswordFormData>>["formState"]["errors"];
+  errors: ReturnType<
+    typeof useForm<ForgotPasswordFormData>
+  >["formState"]["errors"];
   actionError: string | null | undefined;
   isPending: boolean;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  t: any;
 }) {
   return (
     <motion.div
@@ -104,11 +124,9 @@ function ForgotPasswordFormContent({
     >
       <div className="space-y-1 text-center lg:text-left">
         <h1 className="text-2xl tracking-tight text-white font-semibold">
-          Reset your password
+          {t("reset_password_title")}
         </h1>
-        <p className="text-sm text-zinc-500">
-          Enter your email and we'll send you a reset link
-        </p>
+        <p className="text-sm text-zinc-500">{t("reset_password_desc")}</p>
       </div>
 
       {/* Error Message */}
@@ -126,7 +144,7 @@ function ForgotPasswordFormContent({
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="space-y-1">
           <Label htmlFor="email" className="text-xs font-medium text-zinc-400">
-            Email
+            {t("email")}
           </Label>
           <div className="relative">
             <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
@@ -143,8 +161,8 @@ function ForgotPasswordFormContent({
           )}
         </div>
 
-        <LoadingButton isLoading={isPending} loadingText="Sending...">
-          Send Reset Link
+        <LoadingButton isLoading={isPending} loadingText={t("sending")}>
+          {t("send_reset_link")}
         </LoadingButton>
       </form>
 
@@ -154,13 +172,14 @@ function ForgotPasswordFormContent({
         className="flex items-center justify-center gap-2 text-sm text-zinc-400 hover:text-white transition-colors"
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to Sign In
+        {t("back_to_sign_in")}
       </Link>
     </motion.div>
   );
 }
 
-function EmailSentSuccess({ email }: { email: string }) {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function EmailSentSuccess({ email, t }: { email: string; t: any }) {
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
@@ -171,20 +190,19 @@ function EmailSentSuccess({ email }: { email: string }) {
       <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-green-500/10">
         <Check className="h-8 w-8 text-green-500" />
       </div>
-      <h2 className="mb-2 text-xl font-bold text-white">Check your email</h2>
+      <h2 className="mb-2 text-xl font-bold text-white">
+        {t("check_your_email")}
+      </h2>
       <p className="mb-2 text-sm text-zinc-400">
-        If an account exists for <span className="text-white">{email}</span>,
-        you will receive a password reset link shortly.
+        {t("reset_link_sent", { email })}
       </p>
-      <p className="mb-6 text-xs text-zinc-500">
-        Don't see it? Check your spam folder.
-      </p>
+      <p className="mb-6 text-xs text-zinc-500">{t("check_spam")}</p>
       <Link
         href="/login"
         className="inline-flex items-center gap-2 text-sm text-primary hover:text-primary/80 transition-colors"
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to Sign In
+        {t("back_to_sign_in")}
       </Link>
     </motion.div>
   );

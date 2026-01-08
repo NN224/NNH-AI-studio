@@ -10,6 +10,7 @@ import {
   Clock,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useTranslations } from "next-intl";
 // TODO: Replace with new Server Actions-based chart components
 // import {
 //   ReviewsTrendChart,
@@ -54,16 +55,20 @@ interface TrendIndicatorProps {
   suffix?: string;
 }
 
-function TrendIndicator({ change, suffix = "from last month" }: TrendIndicatorProps) {
+function TrendIndicator({ change, suffix }: TrendIndicatorProps) {
+  const t = useTranslations("dashboard");
   const isPositive = change > 0;
   const isNeutral = change === 0;
   const absChange = Math.abs(change).toFixed(1);
+  const suffixText = suffix || t("from_last_month");
 
   if (isNeutral) {
     return (
       <div className="flex items-center gap-1 text-xs text-muted-foreground">
         <Minus className="h-3 w-3" />
-        <span>No change {suffix}</span>
+        <span>
+          {t("no_change")} {suffixText}
+        </span>
       </div>
     );
   }
@@ -72,7 +77,9 @@ function TrendIndicator({ change, suffix = "from last month" }: TrendIndicatorPr
     <div
       className={cn(
         "flex items-center gap-1 text-xs",
-        isPositive ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"
+        isPositive
+          ? "text-green-600 dark:text-green-400"
+          : "text-red-600 dark:text-red-400",
       )}
     >
       {isPositive ? (
@@ -82,7 +89,7 @@ function TrendIndicator({ change, suffix = "from last month" }: TrendIndicatorPr
       )}
       <span>
         {isPositive ? "+" : "-"}
-        {absChange}% {suffix}
+        {absChange}% {suffixText}
       </span>
     </div>
   );
@@ -131,15 +138,17 @@ export function DashboardClient({
   ratingDistribution,
   dailyReviews: _dailyReviews,
 }: DashboardClientProps) {
+  const t = useTranslations("dashboard");
+
   // Calculate trends
   const reviewsTrend = calculatePercentageChange(
     stats.totalReviews,
-    stats.previousMonthReviews
+    stats.previousMonthReviews,
   );
 
   const ratingTrend = calculatePercentageChange(
     stats.averageRating,
-    stats.previousMonthAverageRating
+    stats.previousMonthAverageRating,
   );
 
   // Calculate response rate
@@ -152,39 +161,42 @@ export function DashboardClient({
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
+        <h1 className="text-2xl font-bold tracking-tight">
+          {t("dashboard_title")}
+        </h1>
         <p className="text-sm text-muted-foreground">
-          Overview of your Google Business reviews performance
+          {t("dashboard_overview")}
         </p>
       </div>
 
       {/* Stats Grid */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          title="Total Reviews"
+          title={t("total_reviews")}
           value={stats.totalReviews.toLocaleString()}
           icon={<MessageSquare className="h-4 w-4" />}
           trend={reviewsTrend}
-          trendSuffix="from last month"
         />
         <StatCard
-          title="Average Rating"
+          title={t("average_rating")}
           value={stats.averageRating.toFixed(1)}
           icon={<Star className="h-4 w-4" />}
           trend={ratingTrend}
-          trendSuffix="from last month"
         />
         <StatCard
-          title="Response Rate"
+          title={t("response_rate")}
           value={`${responseRate}%`}
           icon={<CheckCircle2 className="h-4 w-4" />}
-          description={`${stats.repliedCount} of ${stats.totalReviews} replied`}
+          description={t("replied_count", {
+            replied: stats.repliedCount,
+            total: stats.totalReviews,
+          })}
         />
         <StatCard
-          title="Pending Replies"
+          title={t("pending_replies")}
           value={stats.unrepliedCount}
           icon={<Clock className="h-4 w-4" />}
-          description="Reviews awaiting your response"
+          description={t("reviews_awaiting_your_response")}
         />
       </div>
 
@@ -194,16 +206,16 @@ export function DashboardClient({
         <Card>
           <CardHeader>
             <CardTitle className="text-base font-semibold">
-              Reviews Over Time
+              {t("reviews_over_time")}
             </CardTitle>
             <p className="text-sm text-muted-foreground">
-              Daily review count for the last 30 days
+              {t("daily_review_count")}
             </p>
           </CardHeader>
           <CardContent>
             {/* TODO: Replace with new Server Actions-based chart component */}
             <div className="flex h-[200px] items-center justify-center text-sm text-muted-foreground">
-              Chart component will be rebuilt with Server Actions
+              {t("chart_placeholder")}
             </div>
             {/* <ReviewsTrendChart data={dailyReviews} /> */}
           </CardContent>
@@ -213,16 +225,16 @@ export function DashboardClient({
         <Card>
           <CardHeader>
             <CardTitle className="text-base font-semibold">
-              Rating Distribution
+              {t("rating_distribution")}
             </CardTitle>
             <p className="text-sm text-muted-foreground">
-              Breakdown of reviews by star rating
+              {t("rating_breakdown")}
             </p>
           </CardHeader>
           <CardContent>
             {/* TODO: Replace with new Server Actions-based chart component */}
             <div className="flex h-[200px] items-center justify-center text-sm text-muted-foreground">
-              Chart component will be rebuilt with Server Actions
+              {t("chart_placeholder")}
             </div>
             {/* <RatingDistributionChart data={ratingDistribution} /> */}
           </CardContent>
@@ -233,7 +245,7 @@ export function DashboardClient({
       <Card>
         <CardHeader>
           <CardTitle className="text-base font-semibold">
-            Quick Summary
+            {t("quick_summary")}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -242,7 +254,9 @@ export function DashboardClient({
               <div className="text-3xl font-bold text-green-600 dark:text-green-400">
                 {ratingDistribution.find((r) => r.rating === 5)?.count ?? 0}
               </div>
-              <p className="text-sm text-muted-foreground">5-Star Reviews</p>
+              <p className="text-sm text-muted-foreground">
+                {t("5star_reviews")}
+              </p>
             </div>
             <div className="rounded-lg bg-muted/50 p-4 text-center">
               <div className="text-3xl font-bold text-yellow-600 dark:text-yellow-400">
@@ -250,7 +264,9 @@ export function DashboardClient({
                   .filter((r) => r.rating >= 3 && r.rating <= 4)
                   .reduce((sum, r) => sum + r.count, 0)}
               </div>
-              <p className="text-sm text-muted-foreground">3-4 Star Reviews</p>
+              <p className="text-sm text-muted-foreground">
+                {t("34_star_reviews")}
+              </p>
             </div>
             <div className="rounded-lg bg-muted/50 p-4 text-center">
               <div className="text-3xl font-bold text-red-600 dark:text-red-400">
@@ -258,7 +274,9 @@ export function DashboardClient({
                   .filter((r) => r.rating <= 2)
                   .reduce((sum, r) => sum + r.count, 0)}
               </div>
-              <p className="text-sm text-muted-foreground">1-2 Star Reviews</p>
+              <p className="text-sm text-muted-foreground">
+                {t("12_star_reviews")}
+              </p>
             </div>
           </div>
         </CardContent>

@@ -12,6 +12,7 @@ import {
   ArrowUpRight,
   ArrowRight,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 const fadeInUp = {
   hidden: { opacity: 0, y: 30 },
@@ -30,8 +31,13 @@ const staggerContainer = {
 };
 
 export function FeatureGrid() {
+  const t = useTranslations("landing");
+
   return (
-    <section id="features" className="max-w-6xl mx-auto px-6 py-20 relative z-10">
+    <section
+      id="features"
+      className="max-w-6xl mx-auto px-6 py-20 relative z-10"
+    >
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -41,18 +47,18 @@ export function FeatureGrid() {
       >
         <div>
           <h2 className="text-3xl md:text-4xl font-semibold text-white tracking-tight mb-4">
-            Complete <span className="text-zinc-600">Local Dominance</span>
+            {t("features_title")}{" "}
+            <span className="text-zinc-600">
+              {t("features_title_highlight")}
+            </span>
           </h2>
-          <p className="text-zinc-400 max-w-xl">
-            Everything you need to rank higher on maps, manage reputation, and spy on
-            competitors.
-          </p>
+          <p className="text-zinc-400 max-w-xl">{t("features_description")}</p>
         </div>
         <Link
           href="/features"
           className="inline-flex items-center gap-2 text-sm text-zinc-400 hover:text-primary transition-colors group"
         >
-          View all features
+          {t("features_view_all")}
           <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
         </Link>
       </motion.div>
@@ -76,25 +82,24 @@ export function FeatureGrid() {
                 <Zap className="w-5 h-5" />
               </div>
               <h3 className="text-xl font-medium text-white mb-2">
-                Real-time Rank Tracking
+                {t("feature_rank_title")}
               </h3>
               <p className="text-sm text-zinc-500 leading-relaxed mb-6">
-                Track your GMB rankings across different geocoordinates. See exactly
-                how you rank for "coffee shop near me" from every street corner.
+                {t("feature_rank_desc")}
               </p>
 
               <div className="space-y-3">
                 <div className="flex items-center gap-2 text-xs text-zinc-400">
                   <Check className="w-3.5 h-3.5 text-primary" />
-                  <span>Hyper-local grid tracking (10x10)</span>
+                  <span>{t("feature_rank_f1")}</span>
                 </div>
                 <div className="flex items-center gap-2 text-xs text-zinc-400">
                   <Check className="w-3.5 h-3.5 text-primary" />
-                  <span>Daily position updates</span>
+                  <span>{t("feature_rank_f2")}</span>
                 </div>
                 <div className="flex items-center gap-2 text-xs text-zinc-400">
                   <Check className="w-3.5 h-3.5 text-primary" />
-                  <span>Competitor movement alerts</span>
+                  <span>{t("feature_rank_f3")}</span>
                 </div>
               </div>
             </div>
@@ -124,7 +129,7 @@ export function FeatureGrid() {
               <div className="absolute bottom-4 left-4 right-4 h-8 bg-zinc-800/80 backdrop-blur rounded flex items-center px-3 gap-2 border border-zinc-700/50">
                 <div className="w-2 h-2 bg-green-500 rounded-full" />
                 <span className="text-[10px] text-zinc-300 font-mono">
-                  Rank #1 • 0.3 miles away
+                  {t("feature_rank_status")}
                 </span>
               </div>
             </div>
@@ -142,30 +147,32 @@ export function FeatureGrid() {
           <div className="w-10 h-10 rounded-lg bg-zinc-800 border border-zinc-700 flex items-center justify-center mb-4 text-zinc-300">
             <MessageSquare className="w-5 h-5" />
           </div>
-          <h3 className="text-lg font-medium text-white mb-2">Auto-Reply AI</h3>
-          <p className="text-sm text-zinc-500 mb-8">
-            Generate human-like responses to Google reviews instantly.
-          </p>
+          <h3 className="text-lg font-medium text-white mb-2">
+            {t("feature_ai_title")}
+          </h3>
+          <p className="text-sm text-zinc-500 mb-8">{t("feature_ai_desc")}</p>
 
           {/* Chat UI */}
           <div className="space-y-3">
             <div className="bg-zinc-900 border border-zinc-800 p-3 rounded-lg rounded-tl-none ml-0 w-[90%]">
               <div className="flex gap-1 mb-1">
                 {[...Array(5)].map((_, i) => (
-                  <Star key={i} className="w-2.5 h-2.5 text-orange-400 fill-orange-400" />
+                  <Star
+                    key={i}
+                    className="w-2.5 h-2.5 text-orange-400 fill-orange-400"
+                  />
                 ))}
               </div>
               <p className="text-[10px] text-zinc-400">
-                Great service, but parking was tough.
+                {t("feature_ai_review")}
               </p>
             </div>
             <div className="bg-primary/10 border border-primary/20 p-3 rounded-lg rounded-tr-none ml-auto w-[90%] relative">
               <div className="absolute -top-2 right-2 px-1.5 py-0.5 bg-primary text-white text-[8px] rounded uppercase font-bold tracking-wider">
-                AI Generated
+                {t("feature_ai_badge")}
               </div>
               <p className="text-[10px] text-zinc-300">
-                Thanks for the feedback! We're actually expanding our parking lot
-                next month...
+                {t("feature_ai_response")}
               </p>
             </div>
           </div>
@@ -180,11 +187,11 @@ export function FeatureGrid() {
             <div className="w-8 h-8 rounded bg-zinc-800 flex items-center justify-center text-zinc-400">
               <FolderSync className="w-4 h-4" />
             </div>
-            <h3 className="text-base font-medium text-white">Multi-Sync</h3>
+            <h3 className="text-base font-medium text-white">
+              {t("feature_sync_title")}
+            </h3>
           </div>
-          <p className="text-xs text-zinc-500 mb-4">
-            Update hours & photos across 50+ directories in one click.
-          </p>
+          <p className="text-xs text-zinc-500 mb-4">{t("feature_sync_desc")}</p>
           <div className="flex -space-x-2 overflow-hidden">
             {["G", "F", "Y", "B"].map((letter, i) => (
               <div
@@ -206,11 +213,11 @@ export function FeatureGrid() {
             <div className="w-8 h-8 rounded bg-zinc-800 flex items-center justify-center text-zinc-400">
               <ShieldCheck className="w-4 h-4" />
             </div>
-            <h3 className="text-base font-medium text-white">Spam Fighting</h3>
+            <h3 className="text-base font-medium text-white">
+              {t("feature_spam_title")}
+            </h3>
           </div>
-          <p className="text-xs text-zinc-500">
-            Automatically flag fake listings in your area to boost your own ranking.
-          </p>
+          <p className="text-xs text-zinc-500">{t("feature_spam_desc")}</p>
         </motion.div>
 
         {/* Stats Card */}
@@ -223,9 +230,7 @@ export function FeatureGrid() {
             <div className="text-4xl font-semibold text-white tracking-tighter mb-1">
               3x
             </div>
-            <p className="text-xs text-zinc-400">
-              More leads for businesses using NNH AI Studio.
-            </p>
+            <p className="text-xs text-zinc-400">{t("feature_3x_desc")}</p>
           </div>
         </motion.div>
       </motion.div>

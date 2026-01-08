@@ -11,11 +11,26 @@ import { createBrowserClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Chrome, Mail, Lock, ArrowRight, Eye, EyeOff, User, Check } from "lucide-react";
+import {
+  Chrome,
+  Mail,
+  Lock,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  User,
+  Check,
+} from "lucide-react";
 import Link from "next/link";
 import { loginAction, signupAction } from "@/app/actions/auth";
 import { useServerAction } from "@/hooks/use-server-action";
-import { TabSwitcher, PasswordStrength, SuccessOverlay, LoadingButton } from "./auth-components";
+import {
+  TabSwitcher,
+  PasswordStrength,
+  SuccessOverlay,
+  LoadingButton,
+} from "./auth-components";
+import { useTranslations } from "next-intl";
 
 // Schemas
 const loginSchema = z.object({
@@ -43,7 +58,12 @@ type LoginFormData = z.infer<typeof loginSchema>;
 type SignupFormData = z.infer<typeof signupSchema>;
 type RouterInstance = ReturnType<typeof useRouter>;
 
-export function LoginForm({ defaultTab = "signin" }: { defaultTab?: "signin" | "signup" }) {
+export function LoginForm({
+  defaultTab = "signin",
+}: {
+  defaultTab?: "signin" | "signup";
+}) {
+  const t = useTranslations("auth");
   const [activeTab, setActiveTab] = useState<"signin" | "signup">(defaultTab);
   const [showSuccess, setShowSuccess] = useState(false);
   const [signupSuccess, setSignupSuccess] = useState(false);
@@ -51,7 +71,7 @@ export function LoginForm({ defaultTab = "signin" }: { defaultTab?: "signin" | "
 
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
   );
 
   return (
@@ -59,7 +79,13 @@ export function LoginForm({ defaultTab = "signin" }: { defaultTab?: "signin" | "
       {/* Header */}
       <div className="mb-10 text-center lg:text-left">
         <div className="flex lg:justify-start gap-2 mb-6 items-center justify-center">
-          <Image src="/nnh-logo.png" alt="NNH AI Studio" width={32} height={32} className="w-8 h-8" />
+          <Image
+            src="/nnh-logo.png"
+            alt="NNH AI Studio"
+            width={32}
+            height={32}
+            className="w-8 h-8"
+          />
           <span className="text-white font-semibold tracking-tight text-lg">
             NNH AI Studio
           </span>
@@ -67,26 +93,28 @@ export function LoginForm({ defaultTab = "signin" }: { defaultTab?: "signin" | "
       </div>
 
       {/* Tab Switcher */}
-      <TabSwitcher activeTab={activeTab} setActiveTab={setActiveTab} />
+      <TabSwitcher activeTab={activeTab} setActiveTab={setActiveTab} t={t} />
 
       {/* Forms with Animation */}
       <AnimatePresence mode="wait">
         {activeTab === "signin" ? (
-          <SignInForm 
-            key="signin" 
+          <SignInForm
+            key="signin"
             setShowSuccess={setShowSuccess}
             router={router}
             supabase={supabase}
             onSwitchToSignup={() => setActiveTab("signup")}
+            t={t}
           />
         ) : signupSuccess ? (
-          <SignUpSuccess key="signup-success" />
+          <SignUpSuccess key="signup-success" t={t} />
         ) : (
-          <SignUpForm 
-            key="signup" 
+          <SignUpForm
+            key="signup"
             setSignupSuccess={setSignupSuccess}
             supabase={supabase}
             onSwitchToSignin={() => setActiveTab("signin")}
+            t={t}
           />
         )}
       </AnimatePresence>
@@ -94,38 +122,45 @@ export function LoginForm({ defaultTab = "signin" }: { defaultTab?: "signin" | "
       {/* Footer */}
       <div className="mt-8 text-center">
         <p className="text-[10px] text-zinc-600">
-          © 2025 NNH AI Studio. Secured by Supabase.
+          © 2025 NNH AI Studio. {t("secured_by_supabase")}
         </p>
       </div>
 
       {/* Success Overlay for Sign In */}
-      <SuccessOverlay 
-        show={showSuccess} 
-        title="Welcome Back!"
-        message="Redirecting you to the dashboard..."
+      <SuccessOverlay
+        show={showSuccess}
+        title={t("welcome_back")}
+        message={t("redirecting_to_dashboard")}
       />
     </>
   );
 }
 
 // Sign In Form Component
-function SignInForm({ 
-  setShowSuccess, 
+function SignInForm({
+  setShowSuccess,
   router,
   supabase,
   onSwitchToSignup,
-}: { 
+  t,
+}: {
   setShowSuccess: (show: boolean) => void;
   router: RouterInstance;
   supabase: SupabaseClient;
   onSwitchToSignup: () => void;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  t: any;
 }) {
   const [showPassword, setShowPassword] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
 
   // Use Safe Action hook
-  const { execute, isPending, error: actionError } = useServerAction(loginAction, {
+  const {
+    execute,
+    isPending,
+    error: actionError,
+  } = useServerAction(loginAction, {
     onSuccess: () => {
       setShowSuccess(true);
       setTimeout(() => {
@@ -173,11 +208,9 @@ function SignInForm({
     >
       <div className="space-y-1 text-center lg:text-left">
         <h1 className="text-2xl tracking-tight text-white font-semibold">
-          Welcome back
+          {t("welcome_back_title")}
         </h1>
-        <p className="text-sm text-zinc-500">
-          Enter your credentials to access your dashboard
-        </p>
+        <p className="text-sm text-zinc-500">{t("enter_credentials")}</p>
       </div>
 
       {/* Error Message */}
@@ -202,7 +235,7 @@ function SignInForm({
         ) : (
           <Chrome className="h-4 w-4" />
         )}
-        Continue with Google
+        {t("continue_with_google")}
       </button>
 
       {/* Divider */}
@@ -211,7 +244,9 @@ function SignInForm({
           <span className="w-full border-t border-zinc-800" />
         </div>
         <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-black px-2 text-zinc-600">Or continue with</span>
+          <span className="bg-black px-2 text-zinc-600">
+            {t("or_continue_with")}
+          </span>
         </div>
       </div>
 
@@ -219,7 +254,7 @@ function SignInForm({
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="space-y-1">
           <Label htmlFor="email" className="text-xs font-medium text-zinc-400">
-            Email
+            {t("email")}
           </Label>
           <div className="relative">
             <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
@@ -238,14 +273,17 @@ function SignInForm({
 
         <div className="space-y-1">
           <div className="flex items-center justify-between">
-            <Label htmlFor="password" className="text-xs font-medium text-zinc-400">
-              Password
+            <Label
+              htmlFor="password"
+              className="text-xs font-medium text-zinc-400"
+            >
+              {t("password")}
             </Label>
             <Link
               href="/forgot-password"
               className="text-xs text-primary hover:text-primary/80 transition-colors"
             >
-              Forgot password?
+              {t("forgot_password")}
             </Link>
           </div>
           <div className="relative">
@@ -282,14 +320,17 @@ function SignInForm({
             onChange={(e) => setRememberMe(e.target.checked)}
             className="w-4 h-4 rounded border-zinc-700 bg-zinc-900 text-primary focus:ring-primary focus:ring-offset-0"
           />
-          <label htmlFor="remember" className="text-xs text-zinc-500 select-none cursor-pointer">
-            Remember me for 30 days
+          <label
+            htmlFor="remember"
+            className="text-xs text-zinc-500 select-none cursor-pointer"
+          >
+            {t("remember_me")}
           </label>
         </div>
 
-        <LoadingButton isLoading={isPending} loadingText="Signing in...">
+        <LoadingButton isLoading={isPending} loadingText={t("signing_in")}>
           <>
-            Sign In
+            {t("sign_in")}
             <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
           </>
         </LoadingButton>
@@ -297,12 +338,12 @@ function SignInForm({
 
       {/* Sign Up Link */}
       <p className="text-center text-sm text-zinc-400">
-        Don't have an account?{" "}
+        {t("dont_have_account")}{" "}
         <button
           onClick={onSwitchToSignup}
           className="font-medium text-primary hover:text-primary/80 transition-colors"
         >
-          Sign up
+          {t("sign_up")}
         </button>
       </p>
     </motion.div>
@@ -310,14 +351,17 @@ function SignInForm({
 }
 
 // Sign Up Form Component
-function SignUpForm({ 
+function SignUpForm({
   setSignupSuccess,
   supabase,
   onSwitchToSignin,
-}: { 
+  t,
+}: {
   setSignupSuccess: (success: boolean) => void;
   supabase: SupabaseClient;
   onSwitchToSignin: () => void;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  t: any;
 }) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -325,7 +369,11 @@ function SignUpForm({
   const [acceptTerms, setAcceptTerms] = useState(false);
 
   // Use Safe Action hook for signup
-  const { execute, isPending, error: actionError } = useServerAction(signupAction, {
+  const {
+    execute,
+    isPending,
+    error: actionError,
+  } = useServerAction(signupAction, {
     onSuccess: () => {
       setSignupSuccess(true);
     },
@@ -380,11 +428,9 @@ function SignUpForm({
     >
       <div className="space-y-1 text-center lg:text-left">
         <h1 className="text-2xl tracking-tight text-white font-semibold">
-          Create an account
+          {t("create_account_title")}
         </h1>
-        <p className="text-sm text-zinc-500">
-          Start optimizing your local presence with AI
-        </p>
+        <p className="text-sm text-zinc-500">{t("start_optimizing")}</p>
       </div>
 
       {/* Error Message */}
@@ -409,7 +455,7 @@ function SignUpForm({
         ) : (
           <Chrome className="h-4 w-4" />
         )}
-        Sign up with Google
+        {t("sign_up_with_google")}
       </button>
 
       {/* Divider */}
@@ -418,15 +464,20 @@ function SignUpForm({
           <span className="w-full border-t border-zinc-800" />
         </div>
         <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-black px-2 text-zinc-600">Or sign up with</span>
+          <span className="bg-black px-2 text-zinc-600">
+            {t("or_sign_up_with")}
+          </span>
         </div>
       </div>
 
       {/* Sign Up Form */}
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="space-y-1">
-          <Label htmlFor="fullName" className="text-xs font-medium text-zinc-400">
-            Full Name
+          <Label
+            htmlFor="fullName"
+            className="text-xs font-medium text-zinc-400"
+          >
+            {t("full_name")}
           </Label>
           <div className="relative">
             <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
@@ -444,8 +495,11 @@ function SignUpForm({
         </div>
 
         <div className="space-y-1">
-          <Label htmlFor="signup-email" className="text-xs font-medium text-zinc-400">
-            Work Email
+          <Label
+            htmlFor="signup-email"
+            className="text-xs font-medium text-zinc-400"
+          >
+            {t("work_email")}
           </Label>
           <div className="relative">
             <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
@@ -463,8 +517,11 @@ function SignUpForm({
         </div>
 
         <div className="space-y-1">
-          <Label htmlFor="signup-password" className="text-xs font-medium text-zinc-400">
-            Password
+          <Label
+            htmlFor="signup-password"
+            className="text-xs font-medium text-zinc-400"
+          >
+            {t("password")}
           </Label>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
@@ -491,12 +548,15 @@ function SignUpForm({
             <p className="text-xs text-red-400">{errors.password.message}</p>
           )}
           {/* Password Strength Indicator */}
-          <PasswordStrength password={password} />
+          <PasswordStrength password={password} t={t} />
         </div>
 
         <div className="space-y-1">
-          <Label htmlFor="confirmPassword" className="text-xs font-medium text-zinc-400">
-            Confirm Password
+          <Label
+            htmlFor="confirmPassword"
+            className="text-xs font-medium text-zinc-400"
+          >
+            {t("confirm_password")}
           </Label>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
@@ -534,25 +594,34 @@ function SignUpForm({
             onChange={(e) => setAcceptTerms(e.target.checked)}
             className="w-4 h-4 mt-0.5 rounded border-zinc-700 bg-zinc-900 text-primary focus:ring-primary focus:ring-offset-0"
           />
-          <label htmlFor="terms" className="text-xs text-zinc-500 leading-tight">
-            I agree to the{" "}
-            <Link href="/terms" className="text-zinc-300 hover:text-white underline decoration-zinc-600">
-              Terms of Service
+          <label
+            htmlFor="terms"
+            className="text-xs text-zinc-500 leading-tight"
+          >
+            {t("agree_to")}{" "}
+            <Link
+              href="/terms"
+              className="text-zinc-300 hover:text-white underline decoration-zinc-600"
+            >
+              {t("terms_of_service")}
             </Link>{" "}
-            and{" "}
-            <Link href="/privacy" className="text-zinc-300 hover:text-white underline decoration-zinc-600">
-              Privacy Policy
+            {t("and")}{" "}
+            <Link
+              href="/privacy"
+              className="text-zinc-300 hover:text-white underline decoration-zinc-600"
+            >
+              {t("privacy_policy")}
             </Link>
           </label>
         </div>
 
-        <LoadingButton 
-          isLoading={isPending} 
-          loadingText="Creating account..."
+        <LoadingButton
+          isLoading={isPending}
+          loadingText={t("creating_account")}
           disabled={!acceptTerms}
         >
           <>
-            Create Account
+            {t("create_account")}
             <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
           </>
         </LoadingButton>
@@ -560,12 +629,12 @@ function SignUpForm({
 
       {/* Sign In Link */}
       <p className="text-center text-sm text-zinc-400">
-        Already have an account?{" "}
+        {t("already_have_account")}{" "}
         <button
           onClick={onSwitchToSignin}
           className="font-medium text-primary hover:text-primary/80 transition-colors"
         >
-          Sign in
+          {t("sign_in")}
         </button>
       </p>
     </motion.div>
@@ -573,7 +642,8 @@ function SignUpForm({
 }
 
 // Sign Up Success Component
-function SignUpSuccess() {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function SignUpSuccess({ t }: { t: any }) {
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
@@ -584,17 +654,16 @@ function SignUpSuccess() {
       <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-green-500/10">
         <Check className="h-8 w-8 text-green-500" />
       </div>
-      <h2 className="mb-2 text-xl font-bold text-white">Check your email</h2>
-      <p className="mb-6 text-sm text-zinc-400">
-        We've sent a confirmation link to your email address. 
-        Please click the link to verify your account.
-      </p>
-      <Link 
+      <h2 className="mb-2 text-xl font-bold text-white">
+        {t("check_your_email")}
+      </h2>
+      <p className="mb-6 text-sm text-zinc-400">{t("confirmation_sent")}</p>
+      <Link
         href="/login"
         className="inline-flex items-center gap-2 text-sm text-primary hover:text-primary/80 transition-colors"
       >
         <ArrowRight className="h-4 w-4 rotate-180" />
-        Back to Sign In
+        {t("back_to_sign_in")}
       </Link>
     </motion.div>
   );

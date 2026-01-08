@@ -1,7 +1,14 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { MapPinOff, ExternalLink, LogOut, Settings, Plug, ArrowRight } from "lucide-react";
+import {
+  MapPinOff,
+  ExternalLink,
+  LogOut,
+  Settings,
+  Plug,
+  ArrowRight,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -12,6 +19,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 
 interface EmptyLocationsStateProps {
   hasGoogleAccount: boolean;
@@ -28,6 +36,8 @@ export function EmptyLocationsState({
   onContinue,
   showContinueOption = false,
 }: EmptyLocationsStateProps) {
+  const t = useTranslations("locations");
+
   // State: No Google Account Connected
   if (!hasGoogleAccount) {
     return (
@@ -45,12 +55,10 @@ export function EmptyLocationsState({
             </div>
 
             <CardTitle className="text-xl font-semibold tracking-tight">
-              Connect Google Business
+              {t("empty_connect_title")}
             </CardTitle>
             <CardDescription className="text-sm text-muted-foreground">
-              Connect your Google Business Profile to import and manage all your
-              locations in one place. Get AI-powered insights and respond to
-              reviews effortlessly.
+              {t("empty_connect_description")}
             </CardDescription>
           </CardHeader>
 
@@ -58,7 +66,7 @@ export function EmptyLocationsState({
             <Button className="w-full" size="lg" asChild>
               <Link href="/dashboard/settings?tab=integrations">
                 <Settings className="mr-2 h-4 w-4" />
-                Go to Settings
+                {t("empty_go_to_settings")}
               </Link>
             </Button>
           </CardFooter>
@@ -83,12 +91,10 @@ export function EmptyLocationsState({
           </div>
 
           <CardTitle className="text-xl font-semibold tracking-tight">
-            No Verified Business Found
+            {t("empty_no_verified_title")}
           </CardTitle>
           <CardDescription className="text-center text-sm text-muted-foreground">
-            We successfully connected to your Google Account, but we
-            couldn&apos;t find any verified business profiles. This usually
-            happens if your profile is pending verification.
+            {t("empty_no_verified_description")}
           </CardDescription>
         </CardHeader>
 
@@ -102,7 +108,7 @@ export function EmptyLocationsState({
                 rel="noopener noreferrer"
               >
                 <ExternalLink className="mr-2 h-4 w-4" />
-                Create New Profile on Google
+                {t("empty_create_profile")}
               </a>
             </Button>
 
@@ -114,7 +120,7 @@ export function EmptyLocationsState({
               onClick={onDisconnect}
             >
               <LogOut className="mr-2 h-4 w-4" />
-              Connect Different Account
+              {t("empty_connect_different")}
             </Button>
           </div>
         </CardContent>
@@ -127,7 +133,7 @@ export function EmptyLocationsState({
               className="w-full text-muted-foreground hover:text-foreground"
               onClick={onContinue}
             >
-              Continue to Dashboard
+              {t("empty_continue_dashboard")}
               <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           )}
@@ -137,7 +143,7 @@ export function EmptyLocationsState({
             onClick={onContactSupport}
             className="text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground"
           >
-            Contact Support
+            {t("empty_contact_support")}
           </button>
         </CardFooter>
       </Card>

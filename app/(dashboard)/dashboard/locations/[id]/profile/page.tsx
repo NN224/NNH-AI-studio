@@ -2,6 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { ContextProvider } from "@/components/agent/context-provider";
 import {
   ProfileScoreHero,
@@ -43,6 +44,7 @@ function ProfileSkeleton() {
 // ============================================================================
 
 export default function ProfilePage() {
+  const t = useTranslations("profile");
   const params = useParams();
   const locationId = params.id as string;
 
@@ -98,7 +100,9 @@ export default function ProfilePage() {
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground mx-auto mb-2" />
-          <p className="text-sm text-muted-foreground">Loading profile...</p>
+          <p className="text-sm text-muted-foreground">
+            {t("loading_profile")}
+          </p>
         </div>
       </div>
     );
@@ -123,9 +127,9 @@ export default function ProfilePage() {
         pageType: "locations",
         data: contextData,
         suggestedActions: [
-          "Optimize business description",
-          "Check NAP consistency",
-          "Suggest missing attributes",
+          t("action_optimize_description"),
+          t("action_check_nap"),
+          t("action_suggest_attributes"),
         ],
       }}
     >

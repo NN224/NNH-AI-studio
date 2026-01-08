@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { createPostAction } from "@/app/actions/posts";
+import { useTranslations } from "next-intl";
 import {
   Dialog,
   DialogContent,
@@ -100,6 +101,7 @@ export function CreatePostModal({
   onSuccess,
   trigger,
 }: CreatePostModalProps) {
+  const t = useTranslations("create_post");
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [mobileTab, setMobileTab] = useState<"edit" | "preview">("edit");
@@ -177,7 +179,7 @@ export function CreatePostModal({
 
       // Show toast for critical errors
       if (errors.length > 0) {
-        toast.error("Some files don't meet Google requirements", {
+        toast.error(t("files_dont_meet_requirements"), {
           description: errors[0],
         });
       }
@@ -210,16 +212,16 @@ export function CreatePostModal({
         offerDetails: watch("offer.couponCode"),
       });
       setValue("summary", content);
-      toast.success("Content generated!");
+      toast.success(t("content_generated"));
     } catch {
-      toast.error("Failed to generate content");
+      toast.error(t("failed_generate_content"));
     }
   };
 
   // Handle AI improve
   const handleAIImprove = async () => {
     if (!summary) {
-      toast.error("Write some content first");
+      toast.error(t("write_content_first"));
       return;
     }
     try {
@@ -229,9 +231,9 @@ export function CreatePostModal({
         tone: aiTone,
       });
       setValue("summary", improved);
-      toast.success("Content improved!");
+      toast.success(t("content_improved"));
     } catch {
-      toast.error("Failed to improve content");
+      toast.error(t("failed_improve_content"));
     }
   };
 
@@ -255,14 +257,14 @@ export function CreatePostModal({
       incrementUsage(template.id);
     }
 
-    toast.success(`Template "${template.name}" loaded`);
+    toast.success(t("template_loaded", { name: template.name }));
   };
 
   // Handle save as template
   const handleSaveAsTemplate = async () => {
     const templateName = watch("templateName");
     if (!templateName) {
-      toast.error("Enter a template name");
+      toast.error(t("enter_template_name"));
       return;
     }
 
@@ -282,7 +284,7 @@ export function CreatePostModal({
       setValue("saveAsTemplate", false);
       setValue("templateName", "");
     } catch {
-      toast.error("Failed to save template");
+      toast.error(t("failed_save_template"));
     }
   };
 
@@ -344,16 +346,12 @@ export function CreatePostModal({
         await handleSaveAsTemplate();
       }
 
-      toast.success(
-        scheduledAt
-          ? "Post scheduled successfully"
-          : "Post published successfully",
-      );
+      toast.success(scheduledAt ? t("post_scheduled") : t("post_published"));
       setOpen(false);
       onSuccess?.();
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Failed to create post",
+        error instanceof Error ? error.message : t("failed_create_post"),
       );
     } finally {
       setIsSubmitting(false);
@@ -366,7 +364,7 @@ export function CreatePostModal({
         {trigger || (
           <Button className="gap-2">
             <Plus className="h-4 w-4" />
-            Create Post
+            {t("create_post")}
           </Button>
         )}
       </DialogTrigger>
@@ -374,10 +372,8 @@ export function CreatePostModal({
       <DialogContent className="sm:max-w-5xl w-[95vw] h-[85vh] p-0 overflow-hidden flex flex-col bg-zinc-900 border-zinc-800">
         {/* Header */}
         <DialogHeader className="px-6 py-4 border-b border-zinc-800 shrink-0">
-          <DialogTitle>Create New Post</DialogTitle>
-          <DialogDescription>
-            Share an update with your customers on Google Business Profile
-          </DialogDescription>
+          <DialogTitle>{t("create_new_post")}</DialogTitle>
+          <DialogDescription>{t("share_update_desc")}</DialogDescription>
         </DialogHeader>
 
         <form
@@ -393,11 +389,11 @@ export function CreatePostModal({
               <TabsList className="w-full rounded-none bg-transparent">
                 <TabsTrigger value="edit" className="flex-1 gap-2">
                   <Edit3 className="w-4 h-4" />
-                  Edit
+                  {t("edit")}
                 </TabsTrigger>
                 <TabsTrigger value="preview" className="flex-1 gap-2">
                   <Eye className="w-4 h-4" />
-                  Preview
+                  {t("preview")}
                 </TabsTrigger>
               </TabsList>
             </Tabs>
@@ -415,7 +411,7 @@ export function CreatePostModal({
               {/* Post Type Selection - Compact Horizontal */}
               <div>
                 <Label className="mb-2 block text-xs text-zinc-400">
-                  Post Type
+                  {t("post_type")}
                 </Label>
                 <div className="flex gap-2">
                   {(["STANDARD", "EVENT", "OFFER"] as PostTopicType[]).map(
@@ -449,12 +445,12 @@ export function CreatePostModal({
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <Label className="text-xs text-zinc-400">
-                    Photos/Videos (Optional)
+                    {t("photos_videos")}
                   </Label>
                   {isValidatingMedia && (
                     <span className="flex items-center gap-1 text-xs text-zinc-500">
                       <Loader2 className="w-3 h-3 animate-spin" />
-                      Validating...
+                      {t("validating")}
                     </span>
                   )}
                 </div>
@@ -498,7 +494,9 @@ export function CreatePostModal({
               {/* Post Content with AI */}
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <Label className="text-xs text-zinc-400">Post Content</Label>
+                  <Label className="text-xs text-zinc-400">
+                    {t("post_content")}
+                  </Label>
                   <div className="flex items-center gap-2">
                     {/* AI Tone Selector */}
                     <Select
@@ -526,24 +524,24 @@ export function CreatePostModal({
                           size="sm"
                           className="gap-1.5 text-primary"
                           isLoading={isGenerating}
-                          loadingText="AI"
+                          loadingText={t("ai")}
                         >
                           <Sparkles className="w-3.5 h-3.5" />
-                          AI
+                          {t("ai")}
                           <ChevronDown className="w-3 h-3" />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onClick={handleAIGenerate}>
                           <Wand2 className="w-4 h-4 mr-2" />
-                          Generate from DNA
+                          {t("generate_from_dna")}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={handleAIImprove}
                           disabled={!summary}
                         >
                           <RefreshCw className="w-4 h-4 mr-2" />
-                          Improve my text
+                          {t("improve_my_text")}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -572,10 +570,10 @@ export function CreatePostModal({
                 <div className="space-y-4 p-4 bg-purple-500/5 border border-purple-500/20 rounded-xl">
                   <h4 className="font-medium text-purple-400 flex items-center gap-2">
                     <Calendar className="w-4 h-4" />
-                    Event Details
+                    {t("event_details")}
                   </h4>
                   <div>
-                    <Label className="mb-2 block">Event Title</Label>
+                    <Label className="mb-2 block">{t("event_title")}</Label>
                     <Input
                       {...form.register("eventTitle")}
                       placeholder="e.g., Grand Opening Celebration"
@@ -589,7 +587,7 @@ export function CreatePostModal({
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <Label className="mb-2 block">Start Date</Label>
+                      <Label className="mb-2 block">{t("start_date")}</Label>
                       <Input
                         type="date"
                         {...form.register("eventSchedule.startDate")}
@@ -598,7 +596,7 @@ export function CreatePostModal({
                     </div>
                     <div>
                       <Label className="mb-2 block">
-                        Start Time (Optional)
+                        {t("start_time_optional")}
                       </Label>
                       <Input
                         type="time"
@@ -609,7 +607,9 @@ export function CreatePostModal({
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <Label className="mb-2 block">End Date (Optional)</Label>
+                      <Label className="mb-2 block">
+                        {t("end_date_optional")}
+                      </Label>
                       <Input
                         type="date"
                         {...form.register("eventSchedule.endDate")}
@@ -617,7 +617,9 @@ export function CreatePostModal({
                       />
                     </div>
                     <div>
-                      <Label className="mb-2 block">End Time (Optional)</Label>
+                      <Label className="mb-2 block">
+                        {t("end_time_optional")}
+                      </Label>
                       <Input
                         type="time"
                         {...form.register("eventSchedule.endTime")}
@@ -633,10 +635,12 @@ export function CreatePostModal({
                 <div className="space-y-4 p-4 bg-green-500/5 border border-green-500/20 rounded-xl">
                   <h4 className="font-medium text-green-400 flex items-center gap-2">
                     <Tag className="w-4 h-4" />
-                    Offer Details
+                    {t("offer_details")}
                   </h4>
                   <div>
-                    <Label className="mb-2 block">Coupon Code (Optional)</Label>
+                    <Label className="mb-2 block">
+                      {t("coupon_code_optional")}
+                    </Label>
                     <Input
                       {...form.register("offer.couponCode")}
                       placeholder="e.g., SAVE20"
@@ -645,7 +649,7 @@ export function CreatePostModal({
                   </div>
                   <div>
                     <Label className="mb-2 block">
-                      Redemption URL (Optional)
+                      {t("redemption_url_optional")}
                     </Label>
                     <Input
                       {...form.register("offer.redeemOnlineUrl")}
@@ -655,12 +659,12 @@ export function CreatePostModal({
                   </div>
                   <div>
                     <Label className="mb-2 block">
-                      Terms & Conditions (Optional)
+                      {t("terms_conditions_optional")}
                     </Label>
                     <Textarea
                       {...form.register("offer.termsConditions")}
                       rows={2}
-                      placeholder="Any restrictions or terms..."
+                      placeholder={t("any_restrictions")}
                       className="bg-zinc-800/50 border-white/10 resize-none"
                     />
                   </div>
@@ -669,7 +673,9 @@ export function CreatePostModal({
 
               {/* Call to Action */}
               <div>
-                <Label className="mb-3 block">Call to Action (Optional)</Label>
+                <Label className="mb-3 block">
+                  {t("call_to_action_optional")}
+                </Label>
                 <div className="flex gap-3">
                   <Select
                     value={ctaType}
@@ -703,37 +709,41 @@ export function CreatePostModal({
 
               {/* Templates */}
               <div>
-                <Label className="mb-3 block">Templates</Label>
+                <Label className="mb-3 block">{t("templates")}</Label>
                 <div className="flex gap-2">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button type="button" variant="outline" className="gap-2">
                         <FolderOpen className="w-4 h-4" />
-                        Load Template
+                        {t("load_template")}
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start" className="w-56">
-                      <DropdownMenuLabel>Default Templates</DropdownMenuLabel>
-                      {DEFAULT_TEMPLATES.map((t) => (
+                      <DropdownMenuLabel>
+                        {t("default_templates")}
+                      </DropdownMenuLabel>
+                      {DEFAULT_TEMPLATES.map((tmpl) => (
                         <DropdownMenuItem
-                          key={t.id}
-                          onClick={() => handleLoadTemplate(t)}
+                          key={tmpl.id}
+                          onClick={() => handleLoadTemplate(tmpl)}
                         >
-                          <span className="mr-2">{t.icon}</span>
-                          {t.name}
+                          <span className="mr-2">{tmpl.icon}</span>
+                          {tmpl.name}
                         </DropdownMenuItem>
                       ))}
                       {templates.length > 0 && (
                         <>
                           <DropdownMenuSeparator />
-                          <DropdownMenuLabel>Your Templates</DropdownMenuLabel>
-                          {templates.map((t) => (
+                          <DropdownMenuLabel>
+                            {t("your_templates")}
+                          </DropdownMenuLabel>
+                          {templates.map((tmpl) => (
                             <DropdownMenuItem
-                              key={t.id}
-                              onClick={() => handleLoadTemplate(t)}
+                              key={tmpl.id}
+                              onClick={() => handleLoadTemplate(tmpl)}
                             >
-                              <span className="mr-2">{t.icon}</span>
-                              {t.name}
+                              <span className="mr-2">{tmpl.icon}</span>
+                              {tmpl.name}
                             </DropdownMenuItem>
                           ))}
                         </>
@@ -753,7 +763,7 @@ export function CreatePostModal({
                       htmlFor="saveAsTemplate"
                       className="text-sm text-zinc-400 cursor-pointer"
                     >
-                      Save as template
+                      {t("save_as_template")}
                     </label>
                   </div>
                 </div>
@@ -781,7 +791,7 @@ export function CreatePostModal({
                       htmlFor="publishNow"
                       className="text-sm cursor-pointer"
                     >
-                      Publish Now
+                      {t("publish_now")}
                     </label>
                   </div>
                   <div className="flex items-center gap-3">
@@ -796,7 +806,7 @@ export function CreatePostModal({
                       htmlFor="scheduleFor"
                       className="text-sm cursor-pointer"
                     >
-                      Schedule for later
+                      {t("schedule_for_later")}
                     </label>
                   </div>
                 </div>
@@ -1110,7 +1120,7 @@ export function CreatePostModal({
               variant="ghost"
               onClick={() => setOpen(false)}
             >
-              Cancel
+              {t("cancel")}
             </Button>
             <Button
               type="submit"
@@ -1121,17 +1131,17 @@ export function CreatePostModal({
               }
               isLoading={isSubmitting}
               loadingText={
-                scheduleMode === "scheduled" ? "Scheduling..." : "Publishing..."
+                scheduleMode === "scheduled" ? t("scheduling") : t("publishing")
               }
               className="min-w-[120px]"
             >
               {scheduleMode === "scheduled" ? (
                 <>
                   <Clock className="w-4 h-4 mr-2" />
-                  Schedule
+                  {t("schedule")}
                 </>
               ) : (
-                "Publish Now"
+                t("publish_now")
               )}
             </Button>
           </div>

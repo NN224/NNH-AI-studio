@@ -15,6 +15,7 @@ import {
   Medal,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -57,27 +58,28 @@ export function KeywordRow({
   isSelected,
   onToggleSelect,
 }: KeywordRowProps) {
+  const t = useTranslations("keyword_row");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   const { execute: executeRefresh, isPending: isRefreshing } = useServerAction(
     refreshKeywordRank,
     {
       successMessage: (data) =>
-        `Rank updated! Position: #${data.rank ?? ">100"}`,
+        t("rank_updated", { position: data.rank ?? ">100" }),
       showErrorToast: true,
-    }
+    },
   );
 
   const { execute: executeDelete, isPending: isDeleting } = useServerAction(
     deleteKeyword,
     {
-      successMessage: "Keyword removed successfully",
+      successMessage: t("keyword_removed"),
       showErrorToast: true,
       onSuccess: () => {
         setDeleteDialogOpen(false);
         window.location.reload();
       },
-    }
+    },
   );
 
   const handleRefresh = () => {
@@ -96,8 +98,8 @@ export function KeywordRow({
 
   // Format last check date
   const lastCheckText = keyword.lastCheck
-    ? formatRelativeTime(new Date(keyword.lastCheck))
-    : "Never";
+    ? formatRelativeTime(new Date(keyword.lastCheck), t)
+    : t("never");
 
   // Get rank badge styling
   const getRankStyle = (rank: number | null) => {
@@ -144,7 +146,7 @@ export function KeywordRow({
         transition={{ delay: index * 0.02 }}
         className={cn(
           "grid grid-cols-12 gap-4 px-4 py-3 items-center transition-colors hover:bg-zinc-800/30",
-          isSelected && "bg-orange-500/5"
+          isSelected && "bg-orange-500/5",
         )}
       >
         {/* Checkbox */}
@@ -177,7 +179,7 @@ export function KeywordRow({
                   <MiniSparkline data={keyword.history} />
                 </TooltipTrigger>
                 <TooltipContent>
-                  <p>7-day trend</p>
+                  <p>{t("seven_day_trend")}</p>
                 </TooltipContent>
               </Tooltip>
             )}
@@ -201,7 +203,7 @@ export function KeywordRow({
               className={cn(
                 "flex items-center gap-1 px-2 py-1 rounded-md text-sm",
                 rankStyle.bg,
-                rankStyle.text
+                rankStyle.text,
               )}
             >
               {rankStyle.icon && <rankStyle.icon className="h-3 w-3" />}
@@ -221,8 +223,8 @@ export function KeywordRow({
                 change > 0
                   ? "text-green-400"
                   : change < 0
-                  ? "text-red-400"
-                  : "text-zinc-500"
+                    ? "text-red-400"
+                    : "text-zinc-500",
               )}
             >
               {change > 0 ? (
@@ -268,7 +270,7 @@ export function KeywordRow({
                 />
               </Button>
             </TooltipTrigger>
-            <TooltipContent>Check Live Rank</TooltipContent>
+            <TooltipContent>{t("check_live_rank")}</TooltipContent>
           </Tooltip>
 
           <DropdownMenu>
@@ -288,12 +290,12 @@ export function KeywordRow({
                   const query = encodeURIComponent(keyword.term);
                   window.open(
                     `https://www.google.com/search?q=${query}`,
-                    "_blank"
+                    "_blank",
                   );
                 }}
               >
                 <ExternalLink className="h-4 w-4 mr-2" />
-                Search on Google
+                {t("search_on_google")}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
@@ -301,7 +303,7 @@ export function KeywordRow({
                 className="text-red-400 focus:text-red-400 focus:bg-red-500/10"
               >
                 <Trash2 className="h-4 w-4 mr-2" />
-                Delete Keyword
+                {t("delete_keyword")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -312,10 +314,9 @@ export function KeywordRow({
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent className="bg-zinc-900 border-zinc-800">
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Keyword?</AlertDialogTitle>
+            <AlertDialogTitle>{t("delete_keyword_title")}</AlertDialogTitle>
             <AlertDialogDescription className="text-zinc-400">
-              Are you sure you want to stop tracking &quot;{keyword.term}&quot;?
-              This will also delete all ranking history.
+              {t("delete_keyword_desc", { term: keyword.term })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -323,14 +324,14 @@ export function KeywordRow({
               disabled={isDeleting}
               className="bg-zinc-800 border-zinc-700 hover:bg-zinc-700"
             >
-              Cancel
+              {t("cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
               disabled={isDeleting}
               className="bg-red-600 hover:bg-red-700"
             >
-              {isDeleting ? "Deleting..." : "Delete"}
+              {isDeleting ? t("deleting") : t("delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -340,17 +341,18 @@ export function KeywordRow({
 }
 
 // Helper function for relative time
-function formatRelativeTime(date: Date): string {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function formatRelativeTime(date: Date, t: any): string {
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
   const diffMins = Math.floor(diffMs / 60000);
   const diffHours = Math.floor(diffMs / 3600000);
   const diffDays = Math.floor(diffMs / 86400000);
 
-  if (diffMins < 1) return "Just now";
-  if (diffMins < 60) return `${diffMins}m ago`;
-  if (diffHours < 24) return `${diffHours}h ago`;
-  if (diffDays < 7) return `${diffDays}d ago`;
+  if (diffMins < 1) return t("just_now");
+  if (diffMins < 60) return t("minutes_ago", { count: diffMins });
+  if (diffHours < 24) return t("hours_ago", { count: diffHours });
+  if (diffDays < 7) return t("days_ago", { count: diffDays });
 
   return date.toLocaleDateString("en-US", {
     month: "short",

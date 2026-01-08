@@ -14,6 +14,7 @@ import Link from "next/link";
 import { updatePasswordAction } from "@/app/actions/auth";
 import { useServerAction } from "@/hooks/use-server-action";
 import { LoadingButton, PasswordStrength } from "./auth-components";
+import { useTranslations } from "next-intl";
 
 const resetPasswordSchema = z
   .object({
@@ -32,10 +33,15 @@ const resetPasswordSchema = z
 type ResetPasswordFormData = z.infer<typeof resetPasswordSchema>;
 
 export function ResetPasswordForm() {
+  const t = useTranslations("auth");
   const [passwordReset, setPasswordReset] = useState(false);
   const router = useRouter();
 
-  const { execute, isPending, error: actionError } = useServerAction(updatePasswordAction, {
+  const {
+    execute,
+    isPending,
+    error: actionError,
+  } = useServerAction(updatePasswordAction, {
     onSuccess: () => {
       setPasswordReset(true);
       setTimeout(() => {
@@ -66,7 +72,13 @@ export function ResetPasswordForm() {
       {/* Header */}
       <div className="mb-10 text-center lg:text-left">
         <div className="flex lg:justify-start gap-2 mb-6 items-center justify-center">
-          <Image src="/nnh-logo.png" alt="NNH AI Studio" width={32} height={32} className="w-8 h-8" />
+          <Image
+            src="/nnh-logo.png"
+            alt="NNH AI Studio"
+            width={32}
+            height={32}
+            className="w-8 h-8"
+          />
           <span className="text-white font-semibold tracking-tight text-lg">
             NNH AI Studio
           </span>
@@ -74,7 +86,7 @@ export function ResetPasswordForm() {
       </div>
 
       {passwordReset ? (
-        <PasswordResetSuccess />
+        <PasswordResetSuccess t={t} />
       ) : (
         <ResetPasswordFormContent
           register={register}
@@ -84,13 +96,14 @@ export function ResetPasswordForm() {
           actionError={actionError}
           isPending={isPending}
           password={password}
+          t={t}
         />
       )}
 
       {/* Footer */}
       <div className="mt-8 text-center">
         <p className="text-[10px] text-zinc-600">
-          © 2025 NNH AI Studio. Secured by Supabase.
+          © 2025 NNH AI Studio. {t("secured_by_supabase")}
         </p>
       </div>
     </>
@@ -105,14 +118,21 @@ function ResetPasswordFormContent({
   actionError,
   isPending,
   password,
+  t,
 }: {
   register: ReturnType<typeof useForm<ResetPasswordFormData>>["register"];
-  handleSubmit: ReturnType<typeof useForm<ResetPasswordFormData>>["handleSubmit"];
+  handleSubmit: ReturnType<
+    typeof useForm<ResetPasswordFormData>
+  >["handleSubmit"];
   onSubmit: (data: ResetPasswordFormData) => Promise<void>;
-  errors: ReturnType<typeof useForm<ResetPasswordFormData>>["formState"]["errors"];
+  errors: ReturnType<
+    typeof useForm<ResetPasswordFormData>
+  >["formState"]["errors"];
   actionError: string | null | undefined;
   isPending: boolean;
   password: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  t: any;
 }) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -126,11 +146,9 @@ function ResetPasswordFormContent({
     >
       <div className="space-y-1 text-center lg:text-left">
         <h1 className="text-2xl tracking-tight text-white font-semibold">
-          Set new password
+          {t("set_new_password")}
         </h1>
-        <p className="text-sm text-zinc-500">
-          Create a strong password for your account
-        </p>
+        <p className="text-sm text-zinc-500">{t("create_strong_password")}</p>
       </div>
 
       {/* Error Message */}
@@ -147,8 +165,11 @@ function ResetPasswordFormContent({
       {/* Form */}
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="space-y-1">
-          <Label htmlFor="password" className="text-xs font-medium text-zinc-400">
-            New Password
+          <Label
+            htmlFor="password"
+            className="text-xs font-medium text-zinc-400"
+          >
+            {t("new_password")}
           </Label>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
@@ -175,12 +196,15 @@ function ResetPasswordFormContent({
             <p className="text-xs text-red-400">{errors.password.message}</p>
           )}
           {/* Password Strength Indicator */}
-          <PasswordStrength password={password} />
+          <PasswordStrength password={password} t={t} />
         </div>
 
         <div className="space-y-1">
-          <Label htmlFor="confirmPassword" className="text-xs font-medium text-zinc-400">
-            Confirm Password
+          <Label
+            htmlFor="confirmPassword"
+            className="text-xs font-medium text-zinc-400"
+          >
+            {t("confirm_password")}
           </Label>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
@@ -204,13 +228,15 @@ function ResetPasswordFormContent({
             </button>
           </div>
           {errors.confirmPassword && (
-            <p className="text-xs text-red-400">{errors.confirmPassword.message}</p>
+            <p className="text-xs text-red-400">
+              {errors.confirmPassword.message}
+            </p>
           )}
         </div>
 
-        <LoadingButton isLoading={isPending} loadingText="Updating...">
+        <LoadingButton isLoading={isPending} loadingText={t("updating")}>
           <>
-            Update Password
+            {t("update_password")}
             <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
           </>
         </LoadingButton>
@@ -219,7 +245,8 @@ function ResetPasswordFormContent({
   );
 }
 
-function PasswordResetSuccess() {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function PasswordResetSuccess({ t }: { t: any }) {
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
@@ -230,16 +257,17 @@ function PasswordResetSuccess() {
       <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-green-500/10">
         <Check className="h-8 w-8 text-green-500" />
       </div>
-      <h2 className="mb-2 text-xl font-bold text-white">Password updated!</h2>
+      <h2 className="mb-2 text-xl font-bold text-white">
+        {t("password_updated")}
+      </h2>
       <p className="mb-6 text-sm text-zinc-400">
-        Your password has been reset successfully.
-        Redirecting you to sign in...
+        {t("password_reset_success")}
       </p>
       <Link
         href="/login"
         className="inline-flex items-center gap-2 text-sm text-primary hover:text-primary/80 transition-colors"
       >
-        Sign In Now
+        {t("sign_in_now")}
         <ArrowRight className="h-4 w-4" />
       </Link>
     </motion.div>

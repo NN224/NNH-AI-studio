@@ -7,46 +7,21 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-
-const faqs = [
-  {
-    question: "How does NNH AI Studio connect to my Google Business Profile?",
-    answer:
-      "We use OAuth 2.0, the same secure authentication that Google recommends. You simply click 'Connect' and authorize access through Google's official flow. We never see or store your Google password, and you can revoke access at any time from your Google account settings.",
-  },
-  {
-    question: "Can I manage multiple locations with one account?",
-    answer:
-      "Absolutely! NNH AI Studio is built specifically for multi-location businesses. Whether you have 5 locations or 500, you can manage them all from a single dashboard. Our bulk editing tools let you update hours, photos, and descriptions across all locations simultaneously.",
-  },
-  {
-    question: "How does the AI review response feature work?",
-    answer:
-      "Our AI analyzes each review's sentiment, context, and specific mentions to generate personalized responses. You can set the tone (professional, friendly, apologetic) and customize templates. Every response goes through your approval before posting, so you're always in control.",
-  },
-  {
-    question: "What's included in the free trial?",
-    answer:
-      "The 7-day free trial includes full access to all features: unlimited locations, AI review responses, competitor tracking, and rank monitoring. No credit card required to start. After the trial, you can choose a plan that fits your needs or downgrade to our limited free tier.",
-  },
-  {
-    question: "How accurate is the rank tracking?",
-    answer:
-      "We use a hyper-local grid system that checks your rankings from multiple geographic points around each location. This gives you a true picture of how you appear to local searchers. Rankings are updated daily, and you can track unlimited keywords per location.",
-  },
-  {
-    question: "Do you offer an API for enterprise integrations?",
-    answer:
-      "Yes, our Enterprise plan includes full API access with comprehensive documentation. You can integrate NNH AI Studio data into your existing dashboards, CRM systems, or custom reporting tools. We also offer white-label solutions for agencies.",
-  },
-  {
-    question: "What happens to my data if I cancel?",
-    answer:
-      "Your data remains accessible for 30 days after cancellation, giving you time to export reports and historical data. After that, we securely delete all your information from our servers. We never sell or share your business data with third parties.",
-  },
-];
+import { useTranslations } from "next-intl";
 
 export function FAQ() {
+  const t = useTranslations("landing");
+
+  const faqs = [
+    { question: t("faq_q1"), answer: t("faq_a1") },
+    { question: t("faq_q2"), answer: t("faq_a2") },
+    { question: t("faq_q3"), answer: t("faq_a3") },
+    { question: t("faq_q4"), answer: t("faq_a4") },
+    { question: t("faq_q5"), answer: t("faq_a5") },
+    { question: t("faq_q6"), answer: t("faq_a6") },
+    { question: t("faq_q7"), answer: t("faq_a7") },
+  ];
+
   return (
     <section id="faq" className="relative z-10 py-24">
       <div className="max-w-3xl mx-auto px-6">
@@ -59,14 +34,13 @@ export function FAQ() {
           className="text-center mb-12"
         >
           <span className="inline-block px-3 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-4">
-            FAQ
+            {t("faq_badge")}
           </span>
           <h2 className="text-3xl md:text-4xl font-semibold text-white tracking-tight mb-4">
-            Frequently asked <span className="text-zinc-500">questions</span>
+            {t("faq_title")}{" "}
+            <span className="text-zinc-500">{t("faq_title_highlight")}</span>
           </h2>
-          <p className="text-zinc-400">
-            Everything you need to know about NNH AI Studio.
-          </p>
+          <p className="text-zinc-400">{t("faq_description")}</p>
         </motion.div>
 
         {/* Accordion */}
@@ -99,13 +73,13 @@ export function FAQ() {
           className="mt-12 p-6 rounded-2xl bg-zinc-900/30 border border-zinc-800 text-center"
         >
           <p className="text-sm text-zinc-400 mb-3">
-            Still have questions?
+            {t("faq_still_questions")}
           </p>
           <a
             href="mailto:support@nnh.ae"
             className="text-sm text-primary hover:text-primary/80 transition-colors font-medium"
           >
-            Contact our support team →
+            {t("faq_contact_support")}
           </a>
         </motion.div>
       </div>

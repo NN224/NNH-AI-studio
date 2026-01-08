@@ -2,33 +2,7 @@
 
 import { motion } from "framer-motion";
 import { TrendingUp, MapPin, MessageSquare, Star } from "lucide-react";
-
-const stats = [
-  {
-    icon: MapPin,
-    value: "10,000+",
-    label: "Locations Managed",
-    color: "text-blue-400",
-  },
-  {
-    icon: MessageSquare,
-    value: "2M+",
-    label: "Reviews Responded",
-    color: "text-green-400",
-  },
-  {
-    icon: TrendingUp,
-    value: "340%",
-    label: "Avg. Ranking Boost",
-    color: "text-primary",
-  },
-  {
-    icon: Star,
-    value: "4.9/5",
-    label: "Customer Rating",
-    color: "text-orange-400",
-  },
-];
+import { useTranslations } from "next-intl";
 
 const fadeInUp = {
   hidden: { opacity: 0, y: 20 },
@@ -47,6 +21,35 @@ const staggerContainer = {
 };
 
 export function StatsSection() {
+  const t = useTranslations("landing");
+
+  const stats = [
+    {
+      icon: MapPin,
+      value: "10,000+",
+      label: t("stats_locations_managed"),
+      color: "text-blue-400",
+    },
+    {
+      icon: MessageSquare,
+      value: "2M+",
+      label: t("stats_reviews_responded"),
+      color: "text-green-400",
+    },
+    {
+      icon: TrendingUp,
+      value: "340%",
+      label: t("stats_ranking_boost"),
+      color: "text-primary",
+    },
+    {
+      icon: Star,
+      value: "4.9/5",
+      label: t("stats_customer_rating"),
+      color: "text-orange-400",
+    },
+  ];
+
   return (
     <section className="relative z-10 py-16 border-y border-zinc-900 bg-zinc-950/50">
       <div className="max-w-6xl mx-auto px-6">

@@ -21,43 +21,100 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 
-const sidebarItems = [
+interface SidebarItem {
+  titleKey: string;
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+interface SidebarSection {
+  titleKey: string;
+  items: SidebarItem[];
+}
+
+const sidebarItems: SidebarSection[] = [
   {
-    title: "Overview",
+    titleKey: "overview",
     items: [
-      { title: "Dashboard", href: "/dashboard/owner", icon: LayoutDashboard },
-      { title: "System Health", href: "/dashboard/owner/health", icon: Zap },
+      {
+        titleKey: "dashboard",
+        href: "/dashboard/owner",
+        icon: LayoutDashboard,
+      },
+      { titleKey: "system_health", href: "/dashboard/owner/health", icon: Zap },
     ],
   },
   {
-    title: "Diagnostics",
+    titleKey: "diagnostics",
     items: [
-      { title: "Google Tests", href: "/dashboard/owner/diagnostics/google", icon: Globe },
-      { title: "AI Tests", href: "/dashboard/owner/diagnostics/ai", icon: Bot },
-      { title: "Database Tests", href: "/dashboard/owner/diagnostics/database", icon: Database },
-      { title: "Sync Tests", href: "/dashboard/owner/diagnostics/sync", icon: RefreshCw },
-      { title: "Security Tests", href: "/dashboard/owner/diagnostics/security", icon: Shield },
-      { title: "Performance", href: "/dashboard/owner/diagnostics/performance", icon: Activity },
-      { title: "Enhanced", href: "/dashboard/owner/diagnostics/enhanced", icon: HardDrive },
+      {
+        titleKey: "google_tests",
+        href: "/dashboard/owner/diagnostics/google",
+        icon: Globe,
+      },
+      {
+        titleKey: "ai_tests",
+        href: "/dashboard/owner/diagnostics/ai",
+        icon: Bot,
+      },
+      {
+        titleKey: "database_tests",
+        href: "/dashboard/owner/diagnostics/database",
+        icon: Database,
+      },
+      {
+        titleKey: "sync_tests",
+        href: "/dashboard/owner/diagnostics/sync",
+        icon: RefreshCw,
+      },
+      {
+        titleKey: "security_tests",
+        href: "/dashboard/owner/diagnostics/security",
+        icon: Shield,
+      },
+      {
+        titleKey: "performance",
+        href: "/dashboard/owner/diagnostics/performance",
+        icon: Activity,
+      },
+      {
+        titleKey: "enhanced",
+        href: "/dashboard/owner/diagnostics/enhanced",
+        icon: HardDrive,
+      },
     ],
   },
   {
-    title: "Data",
+    titleKey: "data",
     items: [
-      { title: "Data Integrity", href: "/dashboard/owner/data", icon: Database },
-      { title: "Integrations", href: "/dashboard/owner/integrations", icon: Package },
+      {
+        titleKey: "data_integrity",
+        href: "/dashboard/owner/data",
+        icon: Database,
+      },
+      {
+        titleKey: "integrations",
+        href: "/dashboard/owner/integrations",
+        icon: Package,
+      },
     ],
   },
   {
-    title: "System",
+    titleKey: "system",
     items: [
-      { title: "Error Logs", href: "/dashboard/owner/errors", icon: Bug },
+      { titleKey: "error_logs", href: "/dashboard/owner/errors", icon: Bug },
     ],
   },
 ];
 
-export default function OwnerLayout({ children }: { children: React.ReactNode }) {
+export default function OwnerLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const t = useTranslations("owner");
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
 
@@ -67,7 +124,7 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
       <aside
         className={cn(
           "border-r bg-zinc-950/50 transition-all duration-300 flex flex-col",
-          collapsed ? "w-16" : "w-64"
+          collapsed ? "w-16" : "w-64",
         )}
       >
         {/* Header */}
@@ -78,8 +135,10 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
                 <Shield className="h-4 w-4 text-primary-foreground" />
               </div>
               <div>
-                <h2 className="text-sm font-semibold">Admin Panel</h2>
-                <p className="text-[10px] text-muted-foreground">Owner Only</p>
+                <h2 className="text-sm font-semibold">{t("admin_panel")}</h2>
+                <p className="text-[10px] text-muted-foreground">
+                  {t("owner_only")}
+                </p>
               </div>
             </div>
           )}
@@ -104,7 +163,7 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
               <div key={i}>
                 {!collapsed && (
                   <h3 className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    {section.title}
+                    {t(section.titleKey)}
                   </h3>
                 )}
                 <div className="space-y-1">
@@ -116,13 +175,18 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
                           variant={isActive ? "secondary" : "ghost"}
                           className={cn(
                             "w-full justify-start gap-3",
-                            collapsed && "justify-center px-2"
+                            collapsed && "justify-center px-2",
                           )}
                           size="sm"
                         >
-                          <item.icon className={cn("h-4 w-4 shrink-0", isActive && "text-primary")} />
+                          <item.icon
+                            className={cn(
+                              "h-4 w-4 shrink-0",
+                              isActive && "text-primary",
+                            )}
+                          />
                           {!collapsed && (
-                            <span className="truncate">{item.title}</span>
+                            <span className="truncate">{t(item.titleKey)}</span>
                           )}
                         </Button>
                       </Link>
@@ -139,7 +203,7 @@ export default function OwnerLayout({ children }: { children: React.ReactNode })
           <div className="border-t p-4">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <div className="h-2 w-2 rounded-full bg-green-500" />
-              <span>System Online</span>
+              <span>{t("system_online")}</span>
             </div>
           </div>
         )}

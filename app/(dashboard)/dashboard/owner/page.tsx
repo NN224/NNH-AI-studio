@@ -2,7 +2,13 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import {
   checkSystemHealthAction,
@@ -31,6 +37,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 
 interface DashboardStats {
   systemHealth: SimpleSystemHealthResult | null;
@@ -39,6 +46,7 @@ interface DashboardStats {
 }
 
 export default function OwnerDashboard() {
+  const t = useTranslations("owner");
   const [stats, setStats] = useState<DashboardStats>({
     systemHealth: null,
     integrations: null,
@@ -90,20 +98,45 @@ export default function OwnerDashboard() {
   };
 
   const getHealthBadge = (score: number) => {
-    if (score >= 90) return { variant: "default" as const, text: "Healthy" };
-    if (score >= 70) return { variant: "secondary" as const, text: "Warning" };
-    return { variant: "destructive" as const, text: "Critical" };
+    if (score >= 90) return { variant: "default" as const, textKey: "healthy" };
+    if (score >= 70)
+      return { variant: "secondary" as const, textKey: "warning" };
+    return { variant: "destructive" as const, textKey: "critical" };
   };
 
   const quickActions = [
-    { title: "System Health", href: "/dashboard/owner/health", icon: Activity, color: "text-blue-500" },
-    { title: "Data Integrity", href: "/dashboard/owner/data", icon: Database, color: "text-green-500" },
-    { title: "Google Tests", href: "/dashboard/owner/diagnostics/google", icon: Globe, color: "text-purple-500" },
-    { title: "AI Tests", href: "/dashboard/owner/diagnostics/ai", icon: Zap, color: "text-orange-500" },
+    {
+      titleKey: "system_health",
+      href: "/dashboard/owner/health",
+      icon: Activity,
+      color: "text-blue-500",
+    },
+    {
+      titleKey: "data_integrity",
+      href: "/dashboard/owner/data",
+      icon: Database,
+      color: "text-green-500",
+    },
+    {
+      titleKey: "google_tests",
+      href: "/dashboard/owner/diagnostics/google",
+      icon: Globe,
+      color: "text-purple-500",
+    },
+    {
+      titleKey: "ai_tests",
+      href: "/dashboard/owner/diagnostics/ai",
+      icon: Zap,
+      color: "text-orange-500",
+    },
   ];
 
   const externalLinks = [
-    { title: "Supabase", href: "https://supabase.com/dashboard", icon: Database },
+    {
+      title: "Supabase",
+      href: "https://supabase.com/dashboard",
+      icon: Database,
+    },
     { title: "Vercel", href: "https://vercel.com/dashboard", icon: Server },
     { title: "Inngest", href: "https://app.inngest.com", icon: Zap },
     { title: "Upstash", href: "https://console.upstash.com", icon: Globe },
@@ -114,7 +147,7 @@ export default function OwnerDashboard() {
       <div className="flex items-center justify-center h-full">
         <div className="text-center space-y-4">
           <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
-          <p className="text-muted-foreground">Loading dashboard...</p>
+          <p className="text-muted-foreground">{t("loading_dashboard")}</p>
         </div>
       </div>
     );
@@ -125,12 +158,16 @@ export default function OwnerDashboard() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Admin Dashboard</h1>
-          <p className="text-muted-foreground">System overview and quick actions</p>
+          <h1 className="text-3xl font-bold tracking-tight">
+            {t("admin_dashboard")}
+          </h1>
+          <p className="text-muted-foreground">{t("system_overview_desc")}</p>
         </div>
         <Button onClick={fetchAllStats} variant="outline" disabled={loading}>
-          <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />
-          Refresh All
+          <RefreshCw
+            className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`}
+          />
+          {t("refresh_all")}
         </Button>
       </div>
 
@@ -139,17 +176,19 @@ export default function OwnerDashboard() {
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle>Overall System Health</CardTitle>
-              <CardDescription>Combined health score from all checks</CardDescription>
+              <CardTitle>{t("overall_system_health")}</CardTitle>
+              <CardDescription>{t("combined_health_score")}</CardDescription>
             </div>
             <Badge variant={getHealthBadge(overallHealth).variant}>
-              {getHealthBadge(overallHealth).text}
+              {t(getHealthBadge(overallHealth).textKey)}
             </Badge>
           </div>
         </CardHeader>
         <CardContent>
           <div className="flex items-center gap-6">
-            <div className={`text-5xl font-bold ${getHealthColor(overallHealth)}`}>
+            <div
+              className={`text-5xl font-bold ${getHealthColor(overallHealth)}`}
+            >
               {overallHealth}%
             </div>
             <Progress value={overallHealth} className="flex-1 h-3" />
@@ -163,7 +202,9 @@ export default function OwnerDashboard() {
         <Card>
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-medium">System</CardTitle>
+              <CardTitle className="text-sm font-medium">
+                {t("system")}
+              </CardTitle>
               <Activity className="h-4 w-4 text-muted-foreground" />
             </div>
           </CardHeader>
@@ -175,11 +216,11 @@ export default function OwnerDashboard() {
                 <AlertCircle className="h-5 w-5 text-red-500" />
               )}
               <span className="text-2xl font-bold">
-                {stats.systemHealth?.dbConnected ? "Online" : "Offline"}
+                {stats.systemHealth?.dbConnected ? t("online") : t("offline")}
               </span>
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              DB Latency: {stats.systemHealth?.dbLatency || 0}ms
+              {t("db_latency", { ms: stats.systemHealth?.dbLatency || 0 })}
             </p>
           </CardContent>
         </Card>
@@ -188,16 +229,23 @@ export default function OwnerDashboard() {
         <Card>
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-medium">Integrations</CardTitle>
+              <CardTitle className="text-sm font-medium">
+                {t("integrations")}
+              </CardTitle>
               <Package className="h-4 w-4 text-muted-foreground" />
             </div>
           </CardHeader>
           <CardContent>
-            <div className={`text-2xl font-bold ${getHealthColor(stats.integrations?.score || 0)}`}>
+            <div
+              className={`text-2xl font-bold ${getHealthColor(stats.integrations?.score || 0)}`}
+            >
               {stats.integrations?.score || 0}%
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              {stats.integrations?.summary.online || 0}/{stats.integrations?.summary.total || 0} online
+              {t("integrations_online", {
+                online: stats.integrations?.summary.online || 0,
+                total: stats.integrations?.summary.total || 0,
+              })}
             </p>
           </CardContent>
         </Card>
@@ -206,16 +254,20 @@ export default function OwnerDashboard() {
         <Card>
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-medium">Data</CardTitle>
+              <CardTitle className="text-sm font-medium">{t("data")}</CardTitle>
               <Database className="h-4 w-4 text-muted-foreground" />
             </div>
           </CardHeader>
           <CardContent>
-            <div className={`text-2xl font-bold ${getHealthColor(stats.dataIntegrity?.score || 0)}`}>
+            <div
+              className={`text-2xl font-bold ${getHealthColor(stats.dataIntegrity?.score || 0)}`}
+            >
               {stats.dataIntegrity?.score || 0}%
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              {stats.dataIntegrity?.totalIssues || 0} issues found
+              {t("issues_found", {
+                count: stats.dataIntegrity?.totalIssues || 0,
+              })}
             </p>
           </CardContent>
         </Card>
@@ -224,7 +276,9 @@ export default function OwnerDashboard() {
         <Card>
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-medium">Reviews</CardTitle>
+              <CardTitle className="text-sm font-medium">
+                {t("reviews")}
+              </CardTitle>
               <TrendingUp className="h-4 w-4 text-muted-foreground" />
             </div>
           </CardHeader>
@@ -233,7 +287,7 @@ export default function OwnerDashboard() {
               {stats.dataIntegrity?.stats.totalReviews || 0}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              Total synced reviews
+              {t("total_synced_reviews")}
             </p>
           </CardContent>
         </Card>
@@ -244,16 +298,19 @@ export default function OwnerDashboard() {
         {/* Quick Actions */}
         <Card>
           <CardHeader>
-            <CardTitle>Quick Actions</CardTitle>
-            <CardDescription>Jump to common admin tasks</CardDescription>
+            <CardTitle>{t("quick_actions")}</CardTitle>
+            <CardDescription>{t("quick_actions_desc")}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 gap-3">
               {quickActions.map((action, i) => (
                 <Link key={i} href={action.href}>
-                  <Button variant="outline" className="w-full h-20 flex-col gap-2 hover:border-primary">
+                  <Button
+                    variant="outline"
+                    className="w-full h-20 flex-col gap-2 hover:border-primary"
+                  >
                     <action.icon className={`h-5 w-5 ${action.color}`} />
-                    <span className="text-xs">{action.title}</span>
+                    <span className="text-xs">{t(action.titleKey)}</span>
                   </Button>
                 </Link>
               ))}
@@ -264,14 +321,22 @@ export default function OwnerDashboard() {
         {/* External Links */}
         <Card>
           <CardHeader>
-            <CardTitle>External Services</CardTitle>
-            <CardDescription>Quick access to external dashboards</CardDescription>
+            <CardTitle>{t("external_services")}</CardTitle>
+            <CardDescription>{t("external_services_desc")}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 gap-3">
               {externalLinks.map((link, i) => (
-                <a key={i} href={link.href} target="_blank" rel="noopener noreferrer">
-                  <Button variant="outline" className="w-full h-12 justify-between">
+                <a
+                  key={i}
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Button
+                    variant="outline"
+                    className="w-full h-12 justify-between"
+                  >
                     <div className="flex items-center gap-2">
                       <link.icon className="h-4 w-4" />
                       <span className="text-sm">{link.title}</span>
@@ -291,17 +356,21 @@ export default function OwnerDashboard() {
           <CardHeader>
             <div className="flex items-center gap-2">
               <AlertCircle className="h-5 w-5 text-yellow-500" />
-              <CardTitle className="text-yellow-500">Data Issues Detected</CardTitle>
+              <CardTitle className="text-yellow-500">
+                {t("data_issues_detected")}
+              </CardTitle>
             </div>
           </CardHeader>
           <CardContent>
             <div className="flex items-center justify-between">
               <p className="text-sm text-muted-foreground">
-                {stats.dataIntegrity?.totalIssues} data integrity issues found
+                {t("data_integrity_issues", {
+                  count: stats.dataIntegrity?.totalIssues || 0,
+                })}
               </p>
               <Link href="/dashboard/owner/data">
                 <Button variant="outline" size="sm">
-                  View Issues
+                  {t("view_issues")}
                 </Button>
               </Link>
             </div>
@@ -312,40 +381,62 @@ export default function OwnerDashboard() {
       {/* Stats Summary */}
       <Card>
         <CardHeader>
-          <CardTitle>Database Statistics</CardTitle>
-          <CardDescription>Current data counts</CardDescription>
+          <CardTitle>{t("database_statistics")}</CardTitle>
+          <CardDescription>{t("current_data_counts")}</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
             <div className="text-center p-3 rounded-lg bg-muted/50">
               <Users className="h-5 w-5 mx-auto mb-2 text-muted-foreground" />
-              <div className="text-xl font-bold">{stats.dataIntegrity?.stats.totalProfiles || 0}</div>
-              <div className="text-xs text-muted-foreground">Users</div>
+              <div className="text-xl font-bold">
+                {stats.dataIntegrity?.stats.totalProfiles || 0}
+              </div>
+              <div className="text-xs text-muted-foreground">{t("users")}</div>
             </div>
             <div className="text-center p-3 rounded-lg bg-muted/50">
               <Globe className="h-5 w-5 mx-auto mb-2 text-muted-foreground" />
-              <div className="text-xl font-bold">{stats.dataIntegrity?.stats.totalAccounts || 0}</div>
-              <div className="text-xs text-muted-foreground">Google Accounts</div>
+              <div className="text-xl font-bold">
+                {stats.dataIntegrity?.stats.totalAccounts || 0}
+              </div>
+              <div className="text-xs text-muted-foreground">
+                {t("google_accounts")}
+              </div>
             </div>
             <div className="text-center p-3 rounded-lg bg-muted/50">
               <Database className="h-5 w-5 mx-auto mb-2 text-muted-foreground" />
-              <div className="text-xl font-bold">{stats.dataIntegrity?.stats.totalLocations || 0}</div>
-              <div className="text-xs text-muted-foreground">Locations</div>
+              <div className="text-xl font-bold">
+                {stats.dataIntegrity?.stats.totalLocations || 0}
+              </div>
+              <div className="text-xs text-muted-foreground">
+                {t("locations")}
+              </div>
             </div>
             <div className="text-center p-3 rounded-lg bg-muted/50">
               <TrendingUp className="h-5 w-5 mx-auto mb-2 text-muted-foreground" />
-              <div className="text-xl font-bold">{stats.dataIntegrity?.stats.totalReviews || 0}</div>
-              <div className="text-xs text-muted-foreground">Reviews</div>
+              <div className="text-xl font-bold">
+                {stats.dataIntegrity?.stats.totalReviews || 0}
+              </div>
+              <div className="text-xs text-muted-foreground">
+                {t("reviews")}
+              </div>
             </div>
             <div className="text-center p-3 rounded-lg bg-muted/50">
               <Shield className="h-5 w-5 mx-auto mb-2 text-muted-foreground" />
-              <div className="text-xl font-bold">{stats.dataIntegrity?.stats.totalBrandDna || 0}</div>
-              <div className="text-xs text-muted-foreground">Brand DNA</div>
+              <div className="text-xl font-bold">
+                {stats.dataIntegrity?.stats.totalBrandDna || 0}
+              </div>
+              <div className="text-xs text-muted-foreground">
+                {t("brand_dna")}
+              </div>
             </div>
             <div className="text-center p-3 rounded-lg bg-muted/50">
               <Code2 className="h-5 w-5 mx-auto mb-2 text-muted-foreground" />
-              <div className="text-xl font-bold">{stats.dataIntegrity?.stats.totalKB || 0}</div>
-              <div className="text-xs text-muted-foreground">KB Entries</div>
+              <div className="text-xl font-bold">
+                {stats.dataIntegrity?.stats.totalKB || 0}
+              </div>
+              <div className="text-xs text-muted-foreground">
+                {t("kb_entries")}
+              </div>
             </div>
           </div>
         </CardContent>

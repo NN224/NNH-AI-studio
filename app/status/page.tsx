@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Activity, ArrowLeft, ChevronDown, ChevronRight } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 interface ServiceHealth {
   name: string;
@@ -19,22 +20,16 @@ interface HealthData {
   services: ServiceHealth[];
 }
 
-const statusConfig = {
+const statusColors = {
   operational: {
-    label: "All Systems Operational",
-    shortLabel: "Operational",
     color: "text-blue-400",
     barColor: "bg-blue-500",
   },
   degraded: {
-    label: "Partial System Outage",
-    shortLabel: "Degraded",
     color: "text-yellow-400",
     barColor: "bg-yellow-500",
   },
   down: {
-    label: "Major System Outage",
-    shortLabel: "Down",
     color: "text-red-400",
     barColor: "bg-red-500",
   },
@@ -86,15 +81,23 @@ function ServiceRow({
   expanded = false,
   onToggle,
   hasChildren = false,
+  t,
 }: {
   name: string;
   status: "operational" | "degraded" | "down";
   expanded?: boolean;
   onToggle?: () => void;
   hasChildren?: boolean;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  t: any;
 }) {
-  const config = statusConfig[status];
+  const colors = statusColors[status];
   const bars = generateUptimeBars(status);
+  const statusLabels = {
+    operational: t("status_operational"),
+    degraded: t("status_degraded"),
+    down: t("status_down"),
+  };
 
   return (
     <div className="border-b border-white/5 last:border-b-0">
@@ -116,8 +119,8 @@ function ServiceRow({
             )}
             <span className="text-white font-medium">{name}</span>
           </div>
-          <span className={cn("text-sm", config.color)}>
-            {config.shortLabel}
+          <span className={cn("text-sm", colors.color)}>
+            {statusLabels[status]}
           </span>
         </div>
 
@@ -129,7 +132,7 @@ function ServiceRow({
               className={cn(
                 "flex-1 rounded-[1px] transition-all hover:opacity-80",
                 "h-full",
-                statusConfig[barStatus].barColor,
+                statusColors[barStatus].barColor,
               )}
             />
           ))}
@@ -137,8 +140,8 @@ function ServiceRow({
 
         {/* Labels */}
         <div className="flex justify-between mt-2 text-xs text-zinc-600">
-          <span>90 days ago</span>
-          <span>Today</span>
+          <span>{t("days_ago")}</span>
+          <span>{t("today")}</span>
         </div>
       </div>
     </div>
@@ -146,8 +149,24 @@ function ServiceRow({
 }
 
 export default function StatusPage() {
+  const t = useTranslations("status");
   const [healthData, setHealthData] = useState<HealthData | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const statusConfig = {
+    operational: {
+      label: t("all_systems_operational"),
+      color: "text-blue-400",
+    },
+    degraded: {
+      label: t("partial_outage"),
+      color: "text-yellow-400",
+    },
+    down: {
+      label: t("major_outage"),
+      color: "text-red-400",
+    },
+  };
 
   useEffect(() => {
     async function fetchStatus() {
@@ -199,7 +218,7 @@ export default function StatusPage() {
               <div className="w-5 h-5 bg-white rounded flex items-center justify-center">
                 <Activity className="w-3 h-3 text-black" strokeWidth={2.5} />
               </div>
-              <span className="text-white font-semibold">Status</span>
+              <span className="text-white font-semibold">{t("title")}</span>
             </div>
           </div>
         </div>
@@ -231,7 +250,7 @@ export default function StatusPage() {
                 </h1>
               </div>
               <p className="text-zinc-600 text-sm">
-                As of{" "}
+                {t("as_of")}{" "}
                 {new Date().toLocaleDateString("en-US", {
                   month: "long",
                   day: "numeric",
@@ -245,7 +264,7 @@ export default function StatusPage() {
             {/* Current Status Section */}
             <div className="mb-16">
               <h2 className="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-6">
-                Current Status
+                {t("current_status")}
               </h2>
 
               <div className="space-y-0">
@@ -255,17 +274,42 @@ export default function StatusPage() {
                       key={index}
                       name={service.name}
                       status={service.status}
+                      t={t}
                     />
                   ))
                 ) : (
                   // Default services if no health data
                   <>
-                    <ServiceRow name="Web Application" status="operational" />
-                    <ServiceRow name="API Services" status="operational" />
-                    <ServiceRow name="Database" status="operational" />
-                    <ServiceRow name="Authentication" status="operational" />
-                    <ServiceRow name="Background Jobs" status="operational" />
-                    <ServiceRow name="File Storage" status="operational" />
+                    <ServiceRow
+                      name={t("service_web_app")}
+                      status="operational"
+                      t={t}
+                    />
+                    <ServiceRow
+                      name={t("service_api")}
+                      status="operational"
+                      t={t}
+                    />
+                    <ServiceRow
+                      name={t("service_database")}
+                      status="operational"
+                      t={t}
+                    />
+                    <ServiceRow
+                      name={t("service_auth")}
+                      status="operational"
+                      t={t}
+                    />
+                    <ServiceRow
+                      name={t("service_jobs")}
+                      status="operational"
+                      t={t}
+                    />
+                    <ServiceRow
+                      name={t("service_storage")}
+                      status="operational"
+                      t={t}
+                    />
                   </>
                 )}
               </div>
@@ -274,7 +318,7 @@ export default function StatusPage() {
             {/* Past Incidents */}
             <div>
               <h2 className="text-xs font-medium text-zinc-500 uppercase tracking-wider mb-6">
-                Past Incidents
+                {t("past_incidents")}
               </h2>
 
               <div className="space-y-8">
@@ -287,7 +331,7 @@ export default function StatusPage() {
                     })}
                   </h3>
                   <p className="text-zinc-600 text-sm">
-                    No incidents reported today.
+                    {t("no_incidents_today")}
                   </p>
                 </div>
 
@@ -298,9 +342,7 @@ export default function StatusPage() {
                       { month: "long", day: "numeric", year: "numeric" },
                     )}
                   </h3>
-                  <p className="text-zinc-600 text-sm">
-                    No incidents reported.
-                  </p>
+                  <p className="text-zinc-600 text-sm">{t("no_incidents")}</p>
                 </div>
 
                 <div>
@@ -310,9 +352,7 @@ export default function StatusPage() {
                       { month: "long", day: "numeric", year: "numeric" },
                     )}
                   </h3>
-                  <p className="text-zinc-600 text-sm">
-                    No incidents reported.
-                  </p>
+                  <p className="text-zinc-600 text-sm">{t("no_incidents")}</p>
                 </div>
               </div>
             </div>
@@ -332,13 +372,13 @@ export default function StatusPage() {
               href="/dashboard"
               className="hover:text-white transition-colors"
             >
-              Dashboard
+              {t("dashboard")}
             </Link>
             <Link
               href="/changelog"
               className="hover:text-white transition-colors"
             >
-              Changelog
+              {t("changelog")}
             </Link>
           </div>
         </div>

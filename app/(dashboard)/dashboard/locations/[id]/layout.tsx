@@ -18,6 +18,7 @@ import {
   Tags,
   Newspaper,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { LocationSyncButton } from "@/components/layout/location-sync-button";
 import { AgentInterface } from "@/components/agent/agent-interface";
 import { BetaBadge } from "@/components/layout/beta-banner";
@@ -26,6 +27,7 @@ import { getLocationAction } from "@/app/actions/locations";
 
 // Compact Footer for Location Layout
 function CompactFooter() {
+  const t = useTranslations("location_layout");
   return (
     <div className="shrink-0 px-4 py-2 border-t border-white/5 flex items-center justify-between text-[10px] text-zinc-500">
       <div className="flex items-center gap-3">
@@ -37,10 +39,10 @@ function CompactFooter() {
         </Link>
         <span>•</span>
         <Link href="/privacy" className="hover:text-zinc-300 transition-colors">
-          Privacy
+          {t("privacy")}
         </Link>
         <Link href="/terms" className="hover:text-zinc-300 transition-colors">
-          Terms
+          {t("terms")}
         </Link>
       </div>
       <Link
@@ -51,7 +53,7 @@ function CompactFooter() {
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
           <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
         </span>
-        All systems normal
+        {t("all_systems_normal")}
       </Link>
     </div>
   );
@@ -82,7 +84,7 @@ interface LocationBasicInfo {
 
 interface TabItem {
   id: string;
-  label: string;
+  labelKey: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
 }
@@ -91,43 +93,43 @@ function getTabsForLocation(locationId: string): TabItem[] {
   return [
     {
       id: "overview",
-      label: "Overview",
+      labelKey: "tab_overview",
       href: `/dashboard/locations/${locationId}`,
       icon: Building2,
     },
     {
       id: "profile",
-      label: "Profile",
+      labelKey: "tab_profile",
       href: `/dashboard/locations/${locationId}/profile`,
       icon: User,
     },
     {
       id: "reviews",
-      label: "Reviews",
+      labelKey: "tab_reviews",
       href: `/dashboard/locations/${locationId}/reviews`,
       icon: MessageSquare,
     },
     {
       id: "attributes",
-      label: "Attributes",
+      labelKey: "tab_attributes",
       href: `/dashboard/locations/${locationId}/attributes`,
       icon: Tags,
     },
     {
       id: "media",
-      label: "Media",
+      labelKey: "tab_media",
       href: `/dashboard/locations/${locationId}/media`,
       icon: ImageIcon,
     },
     {
       id: "posts",
-      label: "Posts",
+      labelKey: "tab_posts",
       href: `/dashboard/locations/${locationId}/posts`,
       icon: Newspaper,
     },
     {
       id: "settings",
-      label: "Settings",
+      labelKey: "tab_settings",
       href: `/dashboard/locations/${locationId}/settings`,
       icon: Settings,
     },
@@ -160,6 +162,7 @@ interface LocationHeaderProps {
 }
 
 function LocationHeader({ location }: LocationHeaderProps) {
+  const t = useTranslations("location_layout");
   const router = useRouter();
 
   if (!location) {
@@ -170,7 +173,7 @@ function LocationHeader({ location }: LocationHeaderProps) {
           className="flex items-center gap-2 text-zinc-500 hover:text-white transition-colors group"
         >
           <ArrowLeft className="h-4 w-4 group-hover:text-white transition-colors" />
-          <span className="text-sm font-medium">Locations</span>
+          <span className="text-sm font-medium">{t("locations")}</span>
         </button>
         <div className="h-6 w-px bg-white/10" />
         <div className="flex items-center gap-3">
@@ -196,7 +199,7 @@ function LocationHeader({ location }: LocationHeaderProps) {
         className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-primary/20 border border-white/10 hover:border-primary/30 text-white transition-all group"
       >
         <ArrowLeft className="h-5 w-5 group-hover:-translate-x-1 transition-transform" />
-        <span className="text-sm font-semibold">Back to Locations</span>
+        <span className="text-sm font-semibold">{t("back_to_locations")}</span>
       </button>
 
       <div className="h-6 w-px bg-white/10" />
@@ -263,6 +266,7 @@ function TabsNavigation({
   tabs: TabItem[];
   activeTab: string;
 }) {
+  const t = useTranslations("location_layout");
   return (
     <nav className="flex items-center justify-center gap-1 overflow-x-auto scrollbar-hide">
       {tabs.map((tab) => {
@@ -281,7 +285,7 @@ function TabsNavigation({
             )}
           >
             <Icon className="h-4 w-4" />
-            <span>{tab.label}</span>
+            <span>{t(tab.labelKey)}</span>
 
             {isActive && (
               <motion.div

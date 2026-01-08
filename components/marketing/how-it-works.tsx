@@ -2,33 +2,7 @@
 
 import { motion } from "framer-motion";
 import { Link2, BarChart3, Rocket, ArrowRight } from "lucide-react";
-
-const steps = [
-  {
-    number: "01",
-    icon: Link2,
-    title: "Connect",
-    description:
-      "Link your Google Business Profile in seconds. We'll automatically sync all your locations.",
-    color: "from-blue-500 to-cyan-500",
-  },
-  {
-    number: "02",
-    icon: BarChart3,
-    title: "Analyze",
-    description:
-      "Our AI scans competitors, audits your listings, and identifies ranking opportunities.",
-    color: "from-primary to-orange-400",
-  },
-  {
-    number: "03",
-    icon: Rocket,
-    title: "Grow",
-    description:
-      "Watch your local rankings climb while we automate reviews, posts, and profile optimization.",
-    color: "from-green-500 to-emerald-500",
-  },
-];
+import { useTranslations } from "next-intl";
 
 const fadeInUp = {
   hidden: { opacity: 0, y: 30 },
@@ -47,6 +21,32 @@ const staggerContainer = {
 };
 
 export function HowItWorks() {
+  const t = useTranslations("landing");
+
+  const steps = [
+    {
+      number: "01",
+      icon: Link2,
+      title: t("hiw_step1_title"),
+      description: t("hiw_step1_desc"),
+      color: "from-blue-500 to-cyan-500",
+    },
+    {
+      number: "02",
+      icon: BarChart3,
+      title: t("hiw_step2_title"),
+      description: t("hiw_step2_desc"),
+      color: "from-primary to-orange-400",
+    },
+    {
+      number: "03",
+      icon: Rocket,
+      title: t("hiw_step3_title"),
+      description: t("hiw_step3_desc"),
+      color: "from-green-500 to-emerald-500",
+    },
+  ];
+
   return (
     <section id="how-it-works" className="relative z-10 py-24">
       <div className="max-w-6xl mx-auto px-6">
@@ -59,14 +59,14 @@ export function HowItWorks() {
           className="text-center mb-16"
         >
           <span className="inline-block px-3 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-4">
-            How it works
+            {t("hiw_badge")}
           </span>
           <h2 className="text-3xl md:text-4xl font-semibold text-white tracking-tight mb-4">
-            Get started in <span className="text-zinc-500">3 simple steps</span>
+            {t("hiw_title")}{" "}
+            <span className="text-zinc-500">{t("hiw_title_highlight")}</span>
           </h2>
           <p className="text-zinc-400 max-w-xl mx-auto">
-            No complex setup. No technical expertise needed. Just connect and let our
-            AI do the heavy lifting.
+            {t("hiw_description")}
           </p>
         </motion.div>
 
@@ -119,7 +119,9 @@ export function HowItWorks() {
                 </div>
 
                 {/* Content */}
-                <h3 className="text-lg font-medium text-white mb-2">{step.title}</h3>
+                <h3 className="text-lg font-medium text-white mb-2">
+                  {step.title}
+                </h3>
                 <p className="text-sm text-zinc-500 leading-relaxed">
                   {step.description}
                 </p>
@@ -137,7 +139,8 @@ export function HowItWorks() {
           className="text-center mt-12"
         >
           <p className="text-sm text-zinc-500 mb-4">
-            Average setup time: <span className="text-white font-medium">2 minutes</span>
+            {t("hiw_setup_time")}{" "}
+            <span className="text-white font-medium">{t("hiw_2_minutes")}</span>
           </p>
         </motion.div>
       </div>

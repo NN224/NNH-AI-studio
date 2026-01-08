@@ -1,13 +1,26 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { MapPin, ExternalLink, AlertCircle, Search, Plus, X, Loader2 } from "lucide-react";
+import {
+  MapPin,
+  ExternalLink,
+  AlertCircle,
+  Search,
+  Plus,
+  X,
+  Loader2,
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { SectionWrapper, InfoRow } from "./section-wrapper";
-import type { ProfileData, ServiceAreaBusiness, ServiceAreaPlace } from "../hooks/use-profile-data";
+import type {
+  ProfileData,
+  ServiceAreaBusiness,
+  ServiceAreaPlace,
+} from "../hooks/use-profile-data";
 import { sanitizeUrl } from "@/lib/utils";
 import { useDebouncedCallback } from "use-debounce";
 import { searchPlacesAction } from "@/app/actions/search";
+import { useTranslations } from "next-intl";
 
 // ============================================================================
 // Types
@@ -24,12 +37,36 @@ interface PlaceSuggestion {
 // ============================================================================
 
 const suggestedAreas: PlaceSuggestion[] = [
-  { placeId: "ChIJRcbZaklDXz4RYlEphFBu5r0", placeName: "Dubai", description: "Dubai, UAE" },
-  { placeId: "ChIJoQ8Q6NxDXz4R1qbCLQNa-U0", placeName: "Abu Dhabi", description: "Abu Dhabi, UAE" },
-  { placeId: "ChIJP3CjrC5XXz4Rc-fBdLKFcJM", placeName: "Sharjah", description: "Sharjah, UAE" },
-  { placeId: "ChIJ7aYz8iemXj4RfCcGBYBLChs", placeName: "Ajman", description: "Ajman, UAE" },
-  { placeId: "ChIJv6wp6VjuXj4REHiDmCqmOvQ", placeName: "Ras Al Khaimah", description: "Ras Al Khaimah, UAE" },
-  { placeId: "ChIJjX7u91puXj4R4I2uMKQPAIQ", placeName: "Fujairah", description: "Fujairah, UAE" },
+  {
+    placeId: "ChIJRcbZaklDXz4RYlEphFBu5r0",
+    placeName: "Dubai",
+    description: "Dubai, UAE",
+  },
+  {
+    placeId: "ChIJoQ8Q6NxDXz4R1qbCLQNa-U0",
+    placeName: "Abu Dhabi",
+    description: "Abu Dhabi, UAE",
+  },
+  {
+    placeId: "ChIJP3CjrC5XXz4Rc-fBdLKFcJM",
+    placeName: "Sharjah",
+    description: "Sharjah, UAE",
+  },
+  {
+    placeId: "ChIJ7aYz8iemXj4RfCcGBYBLChs",
+    placeName: "Ajman",
+    description: "Ajman, UAE",
+  },
+  {
+    placeId: "ChIJv6wp6VjuXj4REHiDmCqmOvQ",
+    placeName: "Ras Al Khaimah",
+    description: "Ras Al Khaimah, UAE",
+  },
+  {
+    placeId: "ChIJjX7u91puXj4R4I2uMKQPAIQ",
+    placeName: "Fujairah",
+    description: "Fujairah, UAE",
+  },
 ];
 
 // ============================================================================
@@ -56,7 +93,9 @@ function formatAddress(address: ProfileData["address"]): string {
   return parts.join(", ");
 }
 
-function getServiceAreaDescription(serviceArea: ProfileData["serviceArea"]): string {
+function getServiceAreaDescription(
+  serviceArea: ProfileData["serviceArea"],
+): string {
   if (!serviceArea) return "";
 
   if (serviceArea.businessType === "CUSTOMER_LOCATION_ONLY") {
@@ -69,7 +108,10 @@ function getServiceAreaDescription(serviceArea: ProfileData["serviceArea"]): str
 
   const places = serviceArea.places?.places;
   if (places?.length) {
-    return places.map((p) => p.placeName).filter(Boolean).join(", ");
+    return places
+      .map((p) => p.placeName)
+      .filter(Boolean)
+      .join(", ");
   }
 
   return "";
@@ -103,7 +145,12 @@ interface LocationSectionProps {
   isUpdating: boolean;
 }
 
-export function LocationSection({ data, onUpdate, isUpdating }: LocationSectionProps) {
+export function LocationSection({
+  data,
+  onUpdate,
+  isUpdating,
+}: LocationSectionProps) {
+  const t = useTranslations("profile");
   const [isEditing, setIsEditing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearching, setIsSearching] = useState(false);
@@ -162,7 +209,7 @@ export function LocationSection({ data, onUpdate, isUpdating }: LocationSectionP
         const filtered = suggestedAreas.filter(
           (area) =>
             area.placeName.toLowerCase().includes(query.toLowerCase()) ||
-            area.description.toLowerCase().includes(query.toLowerCase())
+            area.description.toLowerCase().includes(query.toLowerCase()),
         );
         setSearchResults(filtered);
       }
@@ -171,7 +218,7 @@ export function LocationSection({ data, onUpdate, isUpdating }: LocationSectionP
       const filtered = suggestedAreas.filter(
         (area) =>
           area.placeName.toLowerCase().includes(query.toLowerCase()) ||
-          area.description.toLowerCase().includes(query.toLowerCase())
+          area.description.toLowerCase().includes(query.toLowerCase()),
       );
       setSearchResults(filtered);
     } finally {
@@ -188,7 +235,10 @@ export function LocationSection({ data, onUpdate, isUpdating }: LocationSectionP
   // Add place
   const handleAddPlace = (place: PlaceSuggestion) => {
     if (!selectedPlaces.some((p) => p.placeId === place.placeId)) {
-      setSelectedPlaces([...selectedPlaces, { placeName: place.placeName, placeId: place.placeId }]);
+      setSelectedPlaces([
+        ...selectedPlaces,
+        { placeName: place.placeName, placeId: place.placeId },
+      ]);
     }
     setSearchQuery("");
     setSearchResults([]);
@@ -227,13 +277,13 @@ export function LocationSection({ data, onUpdate, isUpdating }: LocationSectionP
 
   // Filter out already selected from suggestions
   const availableSuggestions = suggestedAreas.filter(
-    (area) => !selectedPlaces.some((p) => p.placeId === area.placeId)
+    (area) => !selectedPlaces.some((p) => p.placeId === area.placeId),
   );
 
   return (
     <SectionWrapper
-      title="Location & Service Area"
-      subtitle={formattedAddress || "Not configured"}
+      title={t("location_service_area")}
+      subtitle={formattedAddress || t("not_configured")}
       icon={MapPin}
       isComplete={isComplete}
       percentage={percentage}
@@ -247,11 +297,14 @@ export function LocationSection({ data, onUpdate, isUpdating }: LocationSectionP
           {/* Address Info (Read-Only) */}
           {hasAddress && (
             <div className="p-3 bg-muted/30 rounded-lg border border-white/5">
-              <p className="text-[10px] text-muted-foreground mb-1">Address (synced from Google)</p>
+              <p className="text-[10px] text-muted-foreground mb-1">
+                {t("address_synced_from_google")}
+              </p>
               <p className="text-sm text-foreground">{formattedAddress}</p>
               {data.latitude && data.longitude && (
                 <p className="text-[10px] text-muted-foreground mt-1">
-                  {parseFloat(data.latitude).toFixed(6)}, {parseFloat(data.longitude).toFixed(6)}
+                  {parseFloat(data.latitude).toFixed(6)},{" "}
+                  {parseFloat(data.longitude).toFixed(6)}
                 </p>
               )}
             </div>
@@ -259,7 +312,9 @@ export function LocationSection({ data, onUpdate, isUpdating }: LocationSectionP
 
           {/* Service Area Editor */}
           <div className="space-y-3">
-            <p className="text-xs font-medium text-foreground">Service Areas</p>
+            <p className="text-xs font-medium text-foreground">
+              {t("service_areas")}
+            </p>
 
             {/* Search Input */}
             <div className="relative">
@@ -267,7 +322,7 @@ export function LocationSection({ data, onUpdate, isUpdating }: LocationSectionP
               <Input
                 value={searchQuery}
                 onChange={(e) => handleSearchChange(e.target.value)}
-                placeholder="Search area..."
+                placeholder={t("search_area")}
                 className="bg-zinc-900 border-white/10 pl-10"
               />
               {isSearching && (
@@ -286,8 +341,12 @@ export function LocationSection({ data, onUpdate, isUpdating }: LocationSectionP
                   >
                     <Plus className="h-3.5 w-3.5 text-primary shrink-0" />
                     <div className="min-w-0">
-                      <p className="text-xs text-white truncate">{result.placeName}</p>
-                      <p className="text-[10px] text-zinc-500 truncate">{result.description}</p>
+                      <p className="text-xs text-white truncate">
+                        {result.placeName}
+                      </p>
+                      <p className="text-[10px] text-zinc-500 truncate">
+                        {result.description}
+                      </p>
                     </div>
                   </button>
                 ))}
@@ -320,7 +379,9 @@ export function LocationSection({ data, onUpdate, isUpdating }: LocationSectionP
                   >
                     <div className="flex items-center gap-2">
                       <MapPin className="h-3.5 w-3.5 text-primary" />
-                      <span className="text-xs text-white">{place.placeName}</span>
+                      <span className="text-xs text-white">
+                        {place.placeName}
+                      </span>
                     </div>
                     <button
                       onClick={() => handleRemovePlace(place.placeId!)}
@@ -334,7 +395,9 @@ export function LocationSection({ data, onUpdate, isUpdating }: LocationSectionP
             ) : (
               <div className="text-center py-4 border border-dashed border-zinc-700 rounded-lg">
                 <MapPin className="h-5 w-5 text-zinc-600 mx-auto mb-1" />
-                <p className="text-[10px] text-zinc-500">No service areas selected</p>
+                <p className="text-[10px] text-zinc-500">
+                  {t("no_service_areas_selected")}
+                </p>
               </div>
             )}
           </div>
@@ -365,21 +428,27 @@ export function LocationSection({ data, onUpdate, isUpdating }: LocationSectionP
               <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                 <span className="flex items-center gap-2 text-white text-xs font-medium">
                   <ExternalLink className="h-3 w-3" />
-                  Open in Google Maps
+                  {t("open_in_google_maps")}
                 </span>
               </div>
             </a>
           )}
 
           {/* Info Rows */}
-          <InfoRow label="Address" value={formattedAddress} isComplete={!!formattedAddress} />
+          <InfoRow
+            label={t("address")}
+            value={formattedAddress}
+            isComplete={!!formattedAddress}
+          />
 
           {data.address?.regionCode && (
             <InfoRow
-              label="Region"
+              label={t("region")}
               value={
                 <span className="flex items-center gap-2">
-                  <span className="text-base">{getRegionFlag(data.address.regionCode)}</span>
+                  <span className="text-base">
+                    {getRegionFlag(data.address.regionCode)}
+                  </span>
                   {data.address.regionCode}
                 </span>
               }
@@ -389,15 +458,15 @@ export function LocationSection({ data, onUpdate, isUpdating }: LocationSectionP
 
           {data.latitude && data.longitude && (
             <InfoRow
-              label="Coordinates"
+              label={t("coordinates")}
               value={`${parseFloat(data.latitude).toFixed(6)}, ${parseFloat(data.longitude).toFixed(6)}`}
               isComplete
             />
           )}
 
           <InfoRow
-            label="Service Area"
-            value={serviceAreaDesc || "Not configured"}
+            label={t("service_area")}
+            value={serviceAreaDesc || t("not_configured")}
             isComplete={!!data.serviceArea}
           />
         </div>
@@ -406,9 +475,11 @@ export function LocationSection({ data, onUpdate, isUpdating }: LocationSectionP
         <div className="flex items-center gap-4 py-4">
           <AlertCircle className="h-5 w-5 text-warning shrink-0" />
           <div className="flex-1">
-            <p className="text-sm text-foreground font-medium">No address configured</p>
+            <p className="text-sm text-foreground font-medium">
+              {t("no_address_configured")}
+            </p>
             <p className="text-xs text-muted-foreground">
-              Address is synced from Google Business Profile
+              {t("address_synced_from_google")}
             </p>
           </div>
         </div>

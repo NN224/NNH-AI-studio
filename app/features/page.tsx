@@ -1,4 +1,5 @@
-import { Metadata } from "next";
+"use client";
+
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -18,134 +19,127 @@ import {
   Check,
   ArrowLeft,
 } from "lucide-react";
-
-export const metadata: Metadata = {
-  title: "Features - AI-Powered Local SEO Tools",
-  description:
-    "Discover all NNH AI Studio features: AI review responses, rank tracking, competitor analysis, multi-location management, and more.",
-  keywords: [
-    "Local SEO features",
-    "AI review response",
-    "Google Business Profile management",
-    "Rank tracking",
-    "Competitor analysis",
-  ],
-};
-
-const mainFeatures = [
-  {
-    icon: Zap,
-    title: "Real-time Rank Tracking",
-    description:
-      "Track your Google Maps rankings from multiple geographic points. See exactly how you rank for local searches from every corner of your service area.",
-    benefits: [
-      "Hyper-local 10x10 grid tracking",
-      "Daily position updates",
-      "Historical rank data",
-      "Competitor movement alerts",
-    ],
-    color: "bg-primary/10 text-primary",
-  },
-  {
-    icon: MessageSquare,
-    title: "AI Review Responses",
-    description:
-      "Generate human-like, personalized responses to customer reviews in seconds. Maintain your brand voice while saving hours every week.",
-    benefits: [
-      "Context-aware responses",
-      "Custom tone settings",
-      "Multi-language support",
-      "One-click publishing",
-    ],
-    color: "bg-blue-500/10 text-blue-400",
-  },
-  {
-    icon: BarChart3,
-    title: "Competitor Intelligence",
-    description:
-      "Monitor your competitors' rankings, reviews, and profile changes. Stay ahead with actionable insights and alerts.",
-    benefits: [
-      "Track unlimited competitors",
-      "Review sentiment analysis",
-      "Ranking comparisons",
-      "Strategy recommendations",
-    ],
-    color: "bg-green-500/10 text-green-400",
-  },
-  {
-    icon: MapPin,
-    title: "Multi-Location Management",
-    description:
-      "Manage all your business locations from one dashboard. Bulk edit hours, photos, and descriptions across 100+ locations instantly.",
-    benefits: [
-      "Centralized dashboard",
-      "Bulk editing tools",
-      "Location groups",
-      "Role-based access",
-    ],
-    color: "bg-purple-500/10 text-purple-400",
-  },
-];
-
-const additionalFeatures = [
-  {
-    icon: Star,
-    title: "Review Monitoring",
-    description: "Get instant alerts for new reviews across all platforms.",
-  },
-  {
-    icon: Camera,
-    title: "Photo Management",
-    description: "Upload, organize, and optimize photos for all locations.",
-  },
-  {
-    icon: Calendar,
-    title: "Post Scheduling",
-    description: "Schedule Google Posts weeks in advance with AI suggestions.",
-  },
-  {
-    icon: TrendingUp,
-    title: "Analytics Dashboard",
-    description: "Track views, clicks, calls, and direction requests.",
-  },
-  {
-    icon: Bell,
-    title: "Smart Alerts",
-    description: "Get notified of profile changes, new reviews, and rank drops.",
-  },
-  {
-    icon: Users,
-    title: "Team Collaboration",
-    description: "Invite team members with customizable permissions.",
-  },
-  {
-    icon: Shield,
-    title: "Spam Protection",
-    description: "Automatically detect and flag fake competitor listings.",
-  },
-  {
-    icon: Clock,
-    title: "Hours Management",
-    description: "Update business hours across all locations in one click.",
-  },
-];
+import { useTranslations } from "next-intl";
 
 export default function FeaturesPage() {
+  const t = useTranslations("features");
+
+  const mainFeatures = [
+    {
+      icon: Zap,
+      title: t("main_rank_title"),
+      description: t("main_rank_desc"),
+      benefits: [
+        t("main_rank_b1"),
+        t("main_rank_b2"),
+        t("main_rank_b3"),
+        t("main_rank_b4"),
+      ],
+      color: "bg-primary/10 text-primary",
+    },
+    {
+      icon: MessageSquare,
+      title: t("main_ai_title"),
+      description: t("main_ai_desc"),
+      benefits: [
+        t("main_ai_b1"),
+        t("main_ai_b2"),
+        t("main_ai_b3"),
+        t("main_ai_b4"),
+      ],
+      color: "bg-blue-500/10 text-blue-400",
+    },
+    {
+      icon: BarChart3,
+      title: t("main_competitor_title"),
+      description: t("main_competitor_desc"),
+      benefits: [
+        t("main_competitor_b1"),
+        t("main_competitor_b2"),
+        t("main_competitor_b3"),
+        t("main_competitor_b4"),
+      ],
+      color: "bg-green-500/10 text-green-400",
+    },
+    {
+      icon: MapPin,
+      title: t("main_multiloc_title"),
+      description: t("main_multiloc_desc"),
+      benefits: [
+        t("main_multiloc_b1"),
+        t("main_multiloc_b2"),
+        t("main_multiloc_b3"),
+        t("main_multiloc_b4"),
+      ],
+      color: "bg-purple-500/10 text-purple-400",
+    },
+  ];
+
+  const additionalFeatures = [
+    {
+      icon: Star,
+      title: t("add_review_title"),
+      description: t("add_review_desc"),
+    },
+    {
+      icon: Camera,
+      title: t("add_photo_title"),
+      description: t("add_photo_desc"),
+    },
+    {
+      icon: Calendar,
+      title: t("add_post_title"),
+      description: t("add_post_desc"),
+    },
+    {
+      icon: TrendingUp,
+      title: t("add_analytics_title"),
+      description: t("add_analytics_desc"),
+    },
+    {
+      icon: Bell,
+      title: t("add_alerts_title"),
+      description: t("add_alerts_desc"),
+    },
+    {
+      icon: Users,
+      title: t("add_team_title"),
+      description: t("add_team_desc"),
+    },
+    {
+      icon: Shield,
+      title: t("add_spam_title"),
+      description: t("add_spam_desc"),
+    },
+    {
+      icon: Clock,
+      title: t("add_hours_title"),
+      description: t("add_hours_desc"),
+    },
+  ];
+
   return (
     <div className="min-h-screen bg-[#020202] text-zinc-300">
       {/* Header */}
       <header className="border-b border-zinc-900">
         <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
-            <Image src="/nnh-logo.png" alt="NNH AI Studio" width={24} height={24} />
-            <span className="text-white font-medium text-sm">NNH AI Studio</span>
+            <Image
+              src="/nnh-logo.png"
+              alt="NNH AI Studio"
+              width={24}
+              height={24}
+            />
+            <span className="text-white font-medium text-sm">
+              NNH AI Studio
+            </span>
           </Link>
           <Link
             href="/"
             className="flex items-center gap-2 text-zinc-500 hover:text-white transition-colors text-sm"
           >
             <ArrowLeft className="w-4 h-4" />
-            Back
+            {t("back")}
           </Link>
         </div>
       </header>
@@ -153,32 +147,31 @@ export default function FeaturesPage() {
       {/* Hero */}
       <section className="max-w-6xl mx-auto px-6 py-20 text-center">
         <span className="inline-block px-3 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-[11px] font-medium text-zinc-400 uppercase tracking-wider mb-6">
-          Features
+          {t("badge")}
         </span>
         <h1 className="text-4xl md:text-5xl font-semibold text-white mb-6 tracking-tight">
-          Everything you need to
+          {t("hero_title_line1")}
           <br />
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-orange-300">
-            dominate local search
+            {t("hero_title_line2")}
           </span>
         </h1>
         <p className="text-lg text-zinc-400 max-w-2xl mx-auto mb-10">
-          Powerful AI tools designed for multi-location businesses. Save time,
-          improve rankings, and grow your local presence.
+          {t("hero_description")}
         </p>
         <div className="flex justify-center gap-4">
           <Link
             href="/signup"
             className="h-11 px-7 rounded-full bg-primary hover:bg-primary/90 text-white text-sm font-medium transition-all shadow-[0_0_20px_rgba(255,107,0,0.3)] inline-flex items-center gap-2"
           >
-            Start Free Trial
+            {t("cta_trial")}
             <ArrowRight className="w-4 h-4" />
           </Link>
           <Link
             href="/pricing"
             className="h-11 px-7 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white text-sm font-medium transition-all inline-flex items-center"
           >
-            View Pricing
+            {t("cta_pricing")}
           </Link>
         </div>
       </section>
@@ -221,7 +214,7 @@ export default function FeaturesPage() {
       {/* Additional Features Grid */}
       <section className="max-w-6xl mx-auto px-6 pb-20">
         <h2 className="text-2xl font-semibold text-white mb-8 text-center">
-          And much more...
+          {t("more_title")}
         </h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {additionalFeatures.map((feature) => (
@@ -243,16 +236,14 @@ export default function FeaturesPage() {
       <section className="max-w-4xl mx-auto px-6 pb-20 text-center">
         <div className="p-10 rounded-2xl bg-gradient-to-b from-primary/10 to-zinc-900/50 border border-primary/20">
           <h2 className="text-2xl font-semibold text-white mb-4">
-            Ready to get started?
+            {t("cta_ready_title")}
           </h2>
-          <p className="text-zinc-400 mb-8">
-            Try all features free for 7 days. No credit card required.
-          </p>
+          <p className="text-zinc-400 mb-8">{t("cta_ready_desc")}</p>
           <Link
             href="/signup"
             className="h-11 px-8 rounded-full bg-white text-black hover:bg-zinc-200 text-sm font-medium transition-all inline-flex items-center gap-2"
           >
-            Start Free Trial
+            {t("cta_trial")}
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
@@ -263,14 +254,23 @@ export default function FeaturesPage() {
         <div className="max-w-6xl mx-auto px-6 flex justify-between items-center text-xs text-zinc-600">
           <span>© {new Date().getFullYear()} NNH AI Studio</span>
           <div className="flex gap-6">
-            <Link href="/pricing" className="hover:text-white transition-colors">
-              Pricing
+            <Link
+              href="/pricing"
+              className="hover:text-white transition-colors"
+            >
+              {t("footer_pricing")}
             </Link>
-            <Link href="/contact" className="hover:text-white transition-colors">
-              Contact
+            <Link
+              href="/contact"
+              className="hover:text-white transition-colors"
+            >
+              {t("footer_contact")}
             </Link>
-            <Link href="/privacy" className="hover:text-white transition-colors">
-              Privacy
+            <Link
+              href="/privacy"
+              className="hover:text-white transition-colors"
+            >
+              {t("footer_privacy")}
             </Link>
           </div>
         </div>

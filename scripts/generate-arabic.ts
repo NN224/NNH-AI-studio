@@ -32,7 +32,7 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 const CONFIG = {
   inputFile: "messages/en.json",
   outputFile: "messages/ar.json",
-  model: "gemini-1.5-flash",
+  model: "gemini-2.0-flash",
   /** Number of keys to translate per batch. Adjust based on API limits. */
   batchSize: 20,
   /** Delay between batches in milliseconds. Adjust for rate limiting. */
@@ -54,7 +54,7 @@ interface JsonObject {
 
 function flattenJson(
   obj: JsonObject,
-  prefix: string = ""
+  prefix: string = "",
 ): Record<string, string> {
   const result: Record<string, string> = {};
 
@@ -63,7 +63,11 @@ function flattenJson(
 
     if (typeof value === "string") {
       result[newKey] = value;
-    } else if (typeof value === "object" && value !== null && !Array.isArray(value)) {
+    } else if (
+      typeof value === "object" &&
+      value !== null &&
+      !Array.isArray(value)
+    ) {
       Object.assign(result, flattenJson(value as JsonObject, newKey));
     }
   }
@@ -107,7 +111,7 @@ function chunkArray<T>(array: T[], size: number): T[][] {
 async function translateBatch(
   genAI: GoogleGenerativeAI,
   entries: [string, string][],
-  batchNum: number
+  batchNum: number,
 ): Promise<Record<string, string>> {
   const model = genAI.getGenerativeModel({ model: CONFIG.model });
 
@@ -147,7 +151,7 @@ Return the translated JSON (same keys, translated values):`;
   try {
     const result = await model.generateContent(prompt);
     const response = result.response.text();
-    
+
     // Clean up the response - remove markdown code blocks if present
     let cleanResponse = response.trim();
     if (cleanResponse.startsWith("```json")) {
@@ -164,8 +168,12 @@ Return the translated JSON (same keys, translated values):`;
     return translated;
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);
-    console.error(`\n   ⚠️  Batch ${batchNum} translation error: ${errorMessage}`);
-    console.error(`   ⚠️  Keeping ${entries.length} keys unchanged (fallback to English)`);
+    console.error(
+      `\n   ⚠️  Batch ${batchNum} translation error: ${errorMessage}`,
+    );
+    console.error(
+      `   ⚠️  Keeping ${entries.length} keys unchanged (fallback to English)`,
+    );
     // Return original values on error
     return Object.fromEntries(entries);
   }
@@ -176,15 +184,25 @@ Return the translated JSON (same keys, translated values):`;
 // ═══════════════════════════════════════════════════════════════════════════
 
 async function main() {
-  console.log("\n╔══════════════════════════════════════════════════════════════╗");
-  console.log("║   🌍 NNH AI Studio - Arabic Translation Generator            ║");
-  console.log("╚══════════════════════════════════════════════════════════════╝\n");
+  console.log(
+    "\n╔══════════════════════════════════════════════════════════════╗",
+  );
+  console.log(
+    "║   🌍 NNH AI Studio - Arabic Translation Generator            ║",
+  );
+  console.log(
+    "╚══════════════════════════════════════════════════════════════╝\n",
+  );
 
   // Check for API key - use single, well-documented environment variable
   const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
   if (!apiKey) {
-    console.error("❌ Error: GOOGLE_GENERATIVE_AI_API_KEY environment variable is required");
-    console.log("   Set it with: export GOOGLE_GENERATIVE_AI_API_KEY=your-api-key");
+    console.error(
+      "❌ Error: GOOGLE_GENERATIVE_AI_API_KEY environment variable is required",
+    );
+    console.log(
+      "   Set it with: export GOOGLE_GENERATIVE_AI_API_KEY=AIzaSyAYgUJKwqttzLs942gY18R3OcqVZk-svqs",
+    );
     process.exit(1);
   }
 
@@ -199,7 +217,9 @@ async function main() {
   }
 
   console.log(`📖 Reading ${CONFIG.inputFile}...`);
-  const sourceJson = JSON.parse(fs.readFileSync(inputPath, "utf-8")) as JsonObject;
+  const sourceJson = JSON.parse(
+    fs.readFileSync(inputPath, "utf-8"),
+  ) as JsonObject;
 
   // Flatten the JSON for easier processing
   console.log("🔄 Flattening JSON structure...");
@@ -211,7 +231,9 @@ async function main() {
   const entries = Object.entries(flatSource);
   const batches = chunkArray(entries, CONFIG.batchSize);
 
-  console.log(`🌍 Translating to Arabic (${batches.length} batches, ${CONFIG.batchSize} keys/batch)...\n`);
+  console.log(
+    `🌍 Translating to Arabic (${batches.length} batches, ${CONFIG.batchSize} keys/batch)...\n`,
+  );
 
   const translatedFlat: Record<string, string> = {};
   let processedKeys = 0;
@@ -220,16 +242,19 @@ async function main() {
   for (let i = 0; i < batches.length; i++) {
     const batch = batches[i];
     const batchNum = i + 1;
-    
-    process.stdout.write(`   Batch ${batchNum}/${batches.length} (${batch.length} keys)... `);
-    
+
+    process.stdout.write(
+      `   Batch ${batchNum}/${batches.length} (${batch.length} keys)... `,
+    );
+
     try {
       const translated = await translateBatch(genAI, batch, batchNum);
       Object.assign(translatedFlat, translated);
       processedKeys += batch.length;
       console.log(`✅`);
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       console.log(`❌ Error: ${errorMessage}`);
       failedBatches++;
       // Keep original values on error
@@ -240,7 +265,9 @@ async function main() {
 
     // Rate limiting - configurable delay between batches
     if (i < batches.length - 1) {
-      await new Promise(resolve => setTimeout(resolve, CONFIG.rateLimitDelayMs));
+      await new Promise((resolve) =>
+        setTimeout(resolve, CONFIG.rateLimitDelayMs),
+      );
     }
   }
 
@@ -250,16 +277,24 @@ async function main() {
 
   // Write output file
   const outputPath = path.join(process.cwd(), CONFIG.outputFile);
-  fs.writeFileSync(outputPath, JSON.stringify(translatedJson, null, 2), "utf-8");
+  fs.writeFileSync(
+    outputPath,
+    JSON.stringify(translatedJson, null, 2),
+    "utf-8",
+  );
 
   console.log(`\n✅ Successfully generated ${CONFIG.outputFile}`);
   console.log(`   Translated ${processedKeys}/${totalKeys} keys`);
   if (failedBatches > 0) {
-    console.log(`   ⚠️  ${failedBatches} batch(es) failed and used English fallback`);
+    console.log(
+      `   ⚠️  ${failedBatches} batch(es) failed and used English fallback`,
+    );
   }
   console.log("");
 
-  console.log("═══════════════════════════════════════════════════════════════\n");
+  console.log(
+    "═══════════════════════════════════════════════════════════════\n",
+  );
 }
 
 // Run the script

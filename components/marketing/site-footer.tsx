@@ -4,32 +4,34 @@ import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { Mail } from "lucide-react";
-
-const footerLinks = {
-  product: [
-    { label: "Features", href: "/features" },
-    { label: "Pricing", href: "/pricing" },
-    { label: "How it Works", href: "/#how-it-works" },
-    { label: "Testimonials", href: "/#testimonials" },
-  ],
-  resources: [
-    { label: "FAQ", href: "/#faq" },
-    { label: "Changelog", href: "/changelog" },
-    { label: "Status", href: "/status" },
-    { label: "Support", href: "mailto:support@nnh.ae" },
-  ],
-  company: [
-    { label: "About", href: "/about" },
-    { label: "Contact", href: "/contact" },
-  ],
-  legal: [
-    { label: "Privacy", href: "/privacy" },
-    { label: "Terms", href: "/terms" },
-  ],
-};
+import { useTranslations } from "next-intl";
 
 export function SiteFooter() {
+  const t = useTranslations("landing");
   const currentYear = new Date().getFullYear();
+
+  const footerLinks = {
+    product: [
+      { label: t("nav_features"), href: "/features" },
+      { label: t("nav_pricing"), href: "/pricing" },
+      { label: t("nav_how_it_works"), href: "/#how-it-works" },
+      { label: t("nav_testimonials"), href: "/#testimonials" },
+    ],
+    resources: [
+      { label: t("footer_faq"), href: "/#faq" },
+      { label: t("footer_changelog"), href: "/changelog" },
+      { label: t("footer_status"), href: "/status" },
+      { label: t("footer_support"), href: "mailto:support@nnh.ae" },
+    ],
+    company: [
+      { label: t("footer_about"), href: "/about" },
+      { label: t("footer_contact"), href: "/contact" },
+    ],
+    legal: [
+      { label: t("footer_privacy"), href: "/privacy" },
+      { label: t("footer_terms"), href: "/terms" },
+    ],
+  };
 
   return (
     <footer className="border-t border-zinc-900 bg-[#020202] pt-16 pb-12 text-sm relative z-10">
@@ -44,11 +46,19 @@ export function SiteFooter() {
           {/* Brand */}
           <div className="col-span-2 md:col-span-1">
             <Link href="/" className="flex items-center gap-2 mb-4">
-              <Image src="/nnh-logo.png" alt="NNH AI Studio" width={28} height={28} className="w-7 h-7" />
-              <span className="text-white font-medium tracking-tight">NNH AI Studio</span>
+              <Image
+                src="/nnh-logo.png"
+                alt="NNH AI Studio"
+                width={28}
+                height={28}
+                className="w-7 h-7"
+              />
+              <span className="text-white font-medium tracking-tight">
+                NNH AI Studio
+              </span>
             </Link>
             <p className="text-xs text-zinc-500 max-w-xs mb-6">
-              Manage your Google Business Profile with AI-powered tools.
+              {t("footer_brand_desc")}
             </p>
             <a
               href="mailto:support@nnh.ae"
@@ -61,7 +71,9 @@ export function SiteFooter() {
 
           {/* Product Links */}
           <div>
-            <h4 className="font-medium text-white mb-4">Product</h4>
+            <h4 className="font-medium text-white mb-4">
+              {t("footer_product")}
+            </h4>
             <ul className="space-y-2.5 text-zinc-500">
               {footerLinks.product.map((link) => (
                 <li key={link.label}>
@@ -78,7 +90,9 @@ export function SiteFooter() {
 
           {/* Resources Links */}
           <div>
-            <h4 className="font-medium text-white mb-4">Resources</h4>
+            <h4 className="font-medium text-white mb-4">
+              {t("footer_resources")}
+            </h4>
             <ul className="space-y-2.5 text-zinc-500">
               {footerLinks.resources.map((link) => (
                 <li key={link.label}>
@@ -95,7 +109,9 @@ export function SiteFooter() {
 
           {/* Company Links */}
           <div>
-            <h4 className="font-medium text-white mb-4">Company</h4>
+            <h4 className="font-medium text-white mb-4">
+              {t("footer_company")}
+            </h4>
             <ul className="space-y-2.5 text-zinc-500">
               {footerLinks.company.map((link) => (
                 <li key={link.label}>
@@ -112,7 +128,7 @@ export function SiteFooter() {
 
           {/* Legal Links */}
           <div>
-            <h4 className="font-medium text-white mb-4">Legal</h4>
+            <h4 className="font-medium text-white mb-4">{t("footer_legal")}</h4>
             <ul className="space-y-2.5 text-zinc-500">
               {footerLinks.legal.map((link) => (
                 <li key={link.label}>
@@ -131,9 +147,9 @@ export function SiteFooter() {
         {/* Bottom Bar */}
         <div className="border-t border-zinc-900 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
           <p className="text-xs text-zinc-600">
-            © {currentYear} NNH AI Studio. All rights reserved.
+            © {currentYear} NNH AI Studio. {t("footer_all_rights_reserved")}
           </p>
-          <Link 
+          <Link
             href="/status"
             className="flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900 border border-zinc-800 hover:border-zinc-700 transition-colors"
           >
@@ -142,7 +158,7 @@ export function SiteFooter() {
               <div className="relative w-full h-full bg-green-500 rounded-full" />
             </div>
             <span className="text-[10px] font-mono text-zinc-400">
-              All systems operational
+              {t("footer_all_systems_operational")}
             </span>
           </Link>
         </div>

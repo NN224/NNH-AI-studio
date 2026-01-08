@@ -10,6 +10,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 
 interface ReviewFiltersProps {
   activeTab: "all" | "pending" | "replied" | "negative";
@@ -42,16 +43,22 @@ export function ReviewFilters({
   counts,
   hideAutoReply = false,
 }: ReviewFiltersProps) {
+  const t = useTranslations("review_filters");
   const showAutoReply = !hideAutoReply && onAutoReplyToggle;
   return (
     <div className="space-y-4">
       {/* Tabs and Auto-Reply Toggle */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         {/* Tabs */}
-        <Tabs value={activeTab} onValueChange={(value) => onTabChange(value as "all" | "pending" | "replied" | "negative")}>
+        <Tabs
+          value={activeTab}
+          onValueChange={(value) =>
+            onTabChange(value as "all" | "pending" | "replied" | "negative")
+          }
+        >
           <TabsList className="grid w-full grid-cols-4 lg:w-auto">
             <TabsTrigger value="all" className="gap-2">
-              All
+              {t("all")}
               {counts?.all !== undefined && (
                 <Badge variant="secondary" className="ml-1 text-xs">
                   {counts.all}
@@ -59,7 +66,7 @@ export function ReviewFilters({
               )}
             </TabsTrigger>
             <TabsTrigger value="pending" className="gap-2">
-              Pending
+              {t("pending")}
               {counts?.pending !== undefined && counts.pending > 0 && (
                 <Badge variant="destructive" className="ml-1 text-xs">
                   {counts.pending}
@@ -67,7 +74,7 @@ export function ReviewFilters({
               )}
             </TabsTrigger>
             <TabsTrigger value="replied" className="gap-2">
-              Replied
+              {t("replied")}
               {counts?.replied !== undefined && (
                 <Badge variant="secondary" className="ml-1 text-xs">
                   {counts.replied}
@@ -75,7 +82,7 @@ export function ReviewFilters({
               )}
             </TabsTrigger>
             <TabsTrigger value="negative" className="gap-2">
-              Negative
+              {t("negative")}
               {counts?.negative !== undefined && counts.negative > 0 && (
                 <Badge variant="destructive" className="ml-1 text-xs">
                   {counts.negative}
@@ -99,7 +106,8 @@ export function ReviewFilters({
                       "gap-2 transition-all",
                       autoReplyEnabled &&
                         "bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white shadow-md",
-                      (autoReplyDisabled || isLoadingSettings) && "opacity-50 cursor-not-allowed"
+                      (autoReplyDisabled || isLoadingSettings) &&
+                        "opacity-50 cursor-not-allowed",
                     )}
                   >
                     {isLoadingSettings ? (
@@ -108,17 +116,17 @@ export function ReviewFilters({
                       <Zap
                         className={cn(
                           "h-4 w-4",
-                          autoReplyEnabled && "fill-yellow-300 text-yellow-300"
+                          autoReplyEnabled && "fill-yellow-300 text-yellow-300",
                         )}
                       />
                     )}
-                    Auto-Reply: {autoReplyEnabled ? "ON" : "OFF"}
+                    {t("auto_reply")}: {autoReplyEnabled ? t("on") : t("off")}
                   </Button>
                 </div>
               </TooltipTrigger>
               {autoReplyDisabled && (
                 <TooltipContent>
-                  <p>Select a specific location to configure auto-reply</p>
+                  <p>{t("select_location_hint")}</p>
                 </TooltipContent>
               )}
             </Tooltip>
@@ -131,7 +139,7 @@ export function ReviewFilters({
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           type="text"
-          placeholder="Search reviews..."
+          placeholder={t("search_placeholder")}
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           className="pl-9"
