@@ -8,6 +8,7 @@ import { ArrowRight, Menu, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 import { useTranslations } from "next-intl";
+import { LanguageSwitcherCompact } from "@/components/ui/language-switcher";
 
 export function SiteHeader() {
   const t = useTranslations("landing");
@@ -112,7 +113,10 @@ export function SiteHeader() {
           </div>
 
           {/* Desktop Auth Buttons */}
-          <div className="hidden md:flex items-center gap-4">
+          <div className="hidden md:flex items-center gap-3">
+            {/* Language Switcher */}
+            <LanguageSwitcherCompact />
+
             {user ? (
               <Link
                 href="/dashboard"
@@ -190,6 +194,14 @@ export function SiteHeader() {
                     {link.label}
                   </Link>
                 ))}
+
+                {/* Language Switcher - Mobile */}
+                <div className="flex items-center justify-between py-2">
+                  <span className="text-base text-zinc-300 font-medium">
+                    {t("nav_language")}
+                  </span>
+                  <LanguageSwitcherCompact />
+                </div>
 
                 <div className="h-px bg-zinc-800 my-2" />
 

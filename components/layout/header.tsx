@@ -33,6 +33,7 @@ import { MobileSidebarContent } from "./app-sidebar";
 import { createClient } from "@/lib/supabase/client";
 import { BetaBadge } from "./beta-banner";
 import { useTranslations } from "next-intl";
+import { LanguageSwitcherMenuItem } from "@/components/ui/language-switcher";
 
 // Search Command Dialog
 function SearchCommand({
@@ -516,6 +517,7 @@ export function Header({
                   {t("settings")}
                 </Link>
               </DropdownMenuItem>
+              <LanguageSwitcherMenuItem />
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={onSignOut}

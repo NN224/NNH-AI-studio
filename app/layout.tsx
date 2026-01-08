@@ -4,6 +4,8 @@ import { Inter } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
 import { Providers } from "./providers";
 import { cn } from "@/lib/utils";
+import { getLocale } from "next-intl/server";
+import { isRTL, type Locale } from "@/lib/i18n/locale";
 import "./globals.css";
 
 const inter = Inter({
@@ -84,13 +86,21 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const locale = (await getLocale()) as Locale;
+  const dir = isRTL(locale) ? "rtl" : "ltr";
+
   return (
-    <html lang="en" className={inter.variable} suppressHydrationWarning>
+    <html
+      lang={locale}
+      dir={dir}
+      className={inter.variable}
+      suppressHydrationWarning
+    >
       <body
         className={cn("min-h-screen bg-background font-sans antialiased")}
         suppressHydrationWarning
