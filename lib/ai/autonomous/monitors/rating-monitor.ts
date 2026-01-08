@@ -9,7 +9,7 @@
 
 import { db } from "@/lib/db";
 import { reviews, type Location } from "@/lib/db/schema";
-import { eq, and, gte, lte, avg, count } from "drizzle-orm";
+import { eq, and, avg, count, sql } from "drizzle-orm";
 import type { SuggestedAction } from "../index";
 
 interface RatingMonitorResult {
@@ -29,8 +29,10 @@ interface RatingMonitorResult {
 async function getAverageRating(
   locationId: string,
   startDate: Date,
-  endDate: Date
+  endDate: Date,
 ): Promise<{ average: number | null; count: number }> {
+  // Use SQL template literals with ISO strings to avoid Date serialization issues
+  // in Next.js standalone production builds where postgres.js doesn't handle Date objects correctly
   const result = await db
     .select({
       average: avg(reviews.starRating),
@@ -40,9 +42,9 @@ async function getAverageRating(
     .where(
       and(
         eq(reviews.locationId, locationId),
-        gte(reviews.createdAt, startDate),
-        lte(reviews.createdAt, endDate)
-      )
+        sql`${reviews.createdAt} >= ${startDate.toISOString()}::timestamp`,
+        sql`${reviews.createdAt} <= ${endDate.toISOString()}::timestamp`,
+      ),
     );
 
   return {
@@ -55,7 +57,7 @@ async function getAverageRating(
  * Run the rating monitor for a location
  */
 export async function runRatingMonitor(
-  location: Location
+  location: Location,
 ): Promise<RatingMonitorResult> {
   const result: RatingMonitorResult = {
     suggestedActions: [],
@@ -81,8 +83,16 @@ export async function runRatingMonitor(
   previousPeriodEnd.setDate(previousPeriodEnd.getDate() - 7);
 
   // Get metrics for both periods
-  const currentMetrics = await getAverageRating(location.id, currentPeriodStart, now);
-  const previousMetrics = await getAverageRating(location.id, previousPeriodStart, previousPeriodEnd);
+  const currentMetrics = await getAverageRating(
+    location.id,
+    currentPeriodStart,
+    now,
+  );
+  const previousMetrics = await getAverageRating(
+    location.id,
+    previousPeriodStart,
+    previousPeriodEnd,
+  );
 
   result.metrics.currentRating = currentMetrics.average;
   result.metrics.previousRating = previousMetrics.average;
@@ -91,7 +101,8 @@ export async function runRatingMonitor(
 
   // Calculate rating change
   if (currentMetrics.average !== null && previousMetrics.average !== null) {
-    result.metrics.ratingChange = currentMetrics.average - previousMetrics.average;
+    result.metrics.ratingChange =
+      currentMetrics.average - previousMetrics.average;
   }
 
   // Check for significant rating drop (more than 0.3 stars)
@@ -111,7 +122,10 @@ export async function runRatingMonitor(
   }
 
   // Check for review surge (more than 3x normal volume)
-  if (previousMetrics.count > 0 && currentMetrics.count >= previousMetrics.count * 3) {
+  if (
+    previousMetrics.count > 0 &&
+    currentMetrics.count >= previousMetrics.count * 3
+  ) {
     const isPositiveSurge = (currentMetrics.average ?? 0) >= 4;
 
     result.suggestedActions.push({
@@ -120,7 +134,9 @@ export async function runRatingMonitor(
         alertType: isPositiveSurge ? "review_surge_positive" : "review_surge",
         currentCount: currentMetrics.count,
         previousCount: previousMetrics.count,
-        changePercent: Math.round((currentMetrics.count / previousMetrics.count - 1) * 100),
+        changePercent: Math.round(
+          (currentMetrics.count / previousMetrics.count - 1) * 100,
+        ),
         averageRating: currentMetrics.average?.toFixed(2),
       },
       reasoning: `Review volume increased by ${Math.round((currentMetrics.count / previousMetrics.count - 1) * 100)}% (${previousMetrics.count} → ${currentMetrics.count} reviews). ${isPositiveSurge ? "This is positive momentum!" : "Monitor for potential issues."}`,
@@ -129,7 +145,11 @@ export async function runRatingMonitor(
   }
 
   // Check for low rating period (average below 3.5 with enough samples)
-  if (currentMetrics.average !== null && currentMetrics.average < 3.5 && currentMetrics.count >= 5) {
+  if (
+    currentMetrics.average !== null &&
+    currentMetrics.average < 3.5 &&
+    currentMetrics.count >= 5
+  ) {
     result.suggestedActions.push({
       type: "send_alert",
       data: {

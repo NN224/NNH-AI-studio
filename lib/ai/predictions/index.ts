@@ -17,7 +17,7 @@ import {
   type Prediction,
   type HistoricalMetric,
 } from "@/lib/db/schema";
-import { eq, and, gte, lte, desc, sql, avg, count } from "drizzle-orm";
+import { eq, and, desc, sql, avg, count } from "drizzle-orm";
 
 // Types
 export type PredictionType =
@@ -95,14 +95,16 @@ export async function recordDailyMetrics(locationId: string): Promise<{
   const yesterday = new Date(today);
   yesterday.setDate(yesterday.getDate() - 1);
 
+  // Use SQL template literals with ISO strings to avoid Date serialization issues
+  // in Next.js standalone production builds
   const reviewCountResult = await db
     .select({ count: count() })
     .from(reviews)
     .where(
       and(
         eq(reviews.locationId, locationId),
-        gte(reviews.createdAt, yesterday)
-      )
+        sql`${reviews.createdAt} >= ${yesterday.toISOString()}::timestamp`,
+      ),
     );
 
   metricsToRecord.push({
@@ -149,11 +151,13 @@ export async function recordDailyMetrics(locationId: string): Promise<{
 export async function getHistoricalMetrics(
   locationId: string,
   metricType: MetricType,
-  days: number = 30
+  days: number = 30,
 ): Promise<HistoricalMetric[]> {
   const startDate = new Date();
   startDate.setDate(startDate.getDate() - days);
 
+  // Use SQL template literals with ISO strings to avoid Date serialization issues
+  // in Next.js standalone production builds
   return db
     .select()
     .from(historicalMetrics)
@@ -161,8 +165,8 @@ export async function getHistoricalMetrics(
       and(
         eq(historicalMetrics.locationId, locationId),
         eq(historicalMetrics.metricType, metricType),
-        gte(historicalMetrics.recordedDate, startDate)
-      )
+        sql`${historicalMetrics.recordedDate} >= ${startDate.toISOString()}::timestamp`,
+      ),
     )
     .orderBy(desc(historicalMetrics.recordedDate));
 }
@@ -194,7 +198,8 @@ function calculateTrend(values: number[]): {
 
   // Calculate volatility (standard deviation)
   const mean = sumY / n;
-  const variance = values.reduce((sum, v) => sum + Math.pow(v - mean, 2), 0) / n;
+  const variance =
+    values.reduce((sum, v) => sum + Math.pow(v - mean, 2), 0) / n;
   const volatility = Math.sqrt(variance);
 
   return {
@@ -209,7 +214,7 @@ function calculateTrend(values: number[]): {
  */
 export async function predictRating(
   locationId: string,
-  timeframe: Timeframe = "14d"
+  timeframe: Timeframe = "14d",
 ): Promise<PredictionResult | null> {
   const metrics = await getHistoricalMetrics(locationId, "daily_rating", 60);
 
@@ -255,6 +260,7 @@ export async function predictRating(
   }
 
   // Factor 3: Recent negative reviews
+  const oneWeekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   const recentReviews = await db
     .select({ count: count() })
     .from(reviews)
@@ -262,8 +268,8 @@ export async function predictRating(
       and(
         eq(reviews.locationId, locationId),
         eq(reviews.priority, "urgent"),
-        gte(reviews.createdAt, new Date(Date.now() - 7 * 24 * 60 * 60 * 1000))
-      )
+        sql`${reviews.createdAt} >= ${oneWeekAgo.toISOString()}::timestamp`,
+      ),
     );
 
   if ((recentReviews[0]?.count ?? 0) >= 3) {
@@ -318,7 +324,7 @@ export async function predictRating(
  */
 export async function predictReviewVolume(
   locationId: string,
-  timeframe: Timeframe = "14d"
+  timeframe: Timeframe = "14d",
 ): Promise<PredictionResult | null> {
   const metrics = await getHistoricalMetrics(locationId, "daily_reviews", 60);
 
@@ -356,8 +362,8 @@ export async function predictReviewVolume(
     predictedDailyAvg > currentValue * 1.5
       ? "review_surge"
       : predictedDailyAvg < currentValue * 0.5
-      ? "review_decline"
-      : "seasonal_pattern";
+        ? "review_decline"
+        : "seasonal_pattern";
 
   const suggestedActions: SuggestedAction[] = [];
 
@@ -391,7 +397,7 @@ export async function predictReviewVolume(
  */
 export async function savePrediction(
   locationId: string,
-  result: PredictionResult
+  result: PredictionResult,
 ): Promise<Prediction> {
   const targetDate = new Date();
   targetDate.setDate(targetDate.getDate() + parseInt(result.timeframe));
@@ -447,7 +453,7 @@ export async function generatePredictions(locationId: string): Promise<{
  * Get active predictions for a location
  */
 export async function getActivePredictions(
-  locationId: string
+  locationId: string,
 ): Promise<Prediction[]> {
   return db
     .select()
@@ -455,8 +461,8 @@ export async function getActivePredictions(
     .where(
       and(
         eq(predictions.locationId, locationId),
-        eq(predictions.isActive, true)
-      )
+        eq(predictions.isActive, true),
+      ),
     )
     .orderBy(desc(predictions.createdAt));
 }
@@ -471,15 +477,17 @@ export async function evaluatePredictions(): Promise<{
   const now = new Date();
 
   // Get predictions that have reached their target date
+  // Use SQL template literals with ISO strings to avoid Date serialization issues
+  // in Next.js standalone production builds
   const maturedPredictions = await db
     .select()
     .from(predictions)
     .where(
       and(
         eq(predictions.isActive, true),
-        lte(predictions.targetDate, now),
-        sql`${predictions.evaluatedAt} IS NULL`
-      )
+        sql`${predictions.targetDate} <= ${now.toISOString()}::timestamp`,
+        sql`${predictions.evaluatedAt} IS NULL`,
+      ),
     );
 
   let accurate = 0;
@@ -502,7 +510,8 @@ export async function evaluatePredictions(): Promise<{
 
     if (actualValue !== null) {
       // Calculate accuracy
-      const predicted = prediction.predictedValue ?? prediction.currentValue ?? actualValue;
+      const predicted =
+        prediction.predictedValue ?? prediction.currentValue ?? actualValue;
       const accuracy = 1 - Math.abs(actualValue - predicted) / 5;
       const wasAccurate =
         (prediction.predictionType === "rating_drop" &&
@@ -538,7 +547,7 @@ export async function evaluatePredictions(): Promise<{
  */
 export async function dismissPrediction(
   predictionId: string,
-  userId: string
+  userId: string,
 ): Promise<boolean> {
   await db
     .update(predictions)
