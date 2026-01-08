@@ -9,7 +9,7 @@
 
 import { db } from "@/lib/db";
 import { reviews, type Location, type Review } from "@/lib/db/schema";
-import { eq, and, desc, gte } from "drizzle-orm";
+import { eq, and, desc, sql } from "drizzle-orm";
 import { generateText } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
 import type { SuggestedAction, AutonomousSettings } from "../index";
@@ -28,6 +28,8 @@ async function getUnprocessedReviews(locationId: string): Promise<Review[]> {
   const oneDayAgo = new Date();
   oneDayAgo.setDate(oneDayAgo.getDate() - 1);
 
+  // Use SQL template literals with ISO strings to avoid Date serialization issues
+  // in Next.js standalone production builds
   return db
     .select()
     .from(reviews)
@@ -35,8 +37,8 @@ async function getUnprocessedReviews(locationId: string): Promise<Review[]> {
       and(
         eq(reviews.locationId, locationId),
         eq(reviews.isReplied, false),
-        gte(reviews.createdAt, oneDayAgo)
-      )
+        sql`${reviews.createdAt} >= ${oneDayAgo.toISOString()}::timestamp`,
+      ),
     )
     .orderBy(desc(reviews.starRating)); // Process low ratings first
 }
@@ -46,7 +48,7 @@ async function getUnprocessedReviews(locationId: string): Promise<Review[]> {
  */
 async function generateReplySuggestion(
   review: Review,
-  location: Location
+  location: Location,
 ): Promise<{ reply: string; confidence: number }> {
   const isPositive = (review.starRating ?? 0) >= 4;
   const isNegative = (review.starRating ?? 0) <= 2;
@@ -94,7 +96,7 @@ Reply:`;
  */
 export async function runReviewMonitor(
   location: Location,
-  settings: AutonomousSettings
+  settings: AutonomousSettings,
 ): Promise<ReviewMonitorResult> {
   const result: ReviewMonitorResult = {
     suggestedActions: [],
@@ -120,8 +122,8 @@ export async function runReviewMonitor(
   const shouldAutoReply = isPositive
     ? settings.autoReplyPositive
     : isNegative
-    ? settings.autoReplyNegative
-    : false;
+      ? settings.autoReplyNegative
+      : false;
 
   if (shouldAutoReply || !isPositive) {
     // Generate reply suggestion

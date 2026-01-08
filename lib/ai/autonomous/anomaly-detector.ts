@@ -10,11 +10,16 @@
 
 import { db } from "@/lib/db";
 import { reviews, reviewPatterns } from "@/lib/db/schema";
-import { eq, and, gte, count, avg } from "drizzle-orm";
+import { eq, and, count, avg, sql } from "drizzle-orm";
 
 // Must match anomalyTypeEnum and anomalySeverityEnum in schema
 export interface AnomalyResult {
-  type: "rating_drop" | "review_surge" | "negative_trend" | "competitor_change" | "response_delay";
+  type:
+    | "rating_drop"
+    | "review_surge"
+    | "negative_trend"
+    | "competitor_change"
+    | "response_delay";
   severity: "critical" | "warning" | "info";
   description: string;
   detectedValue: number;
@@ -33,7 +38,7 @@ interface TimeSeriesPoint {
 function _calculateStdDev(values: number[]): number {
   if (values.length < 2) return 0;
   const mean = values.reduce((a, b) => a + b, 0) / values.length;
-  const squaredDiffs = values.map(v => Math.pow(v - mean, 2));
+  const squaredDiffs = values.map((v) => Math.pow(v - mean, 2));
   return Math.sqrt(squaredDiffs.reduce((a, b) => a + b, 0) / values.length);
 }
 
@@ -50,11 +55,13 @@ function _calculateZScore(value: number, mean: number, stdDev: number): number {
  */
 async function getDailyReviewCounts(
   locationId: string,
-  days: number
+  days: number,
 ): Promise<TimeSeriesPoint[]> {
   const startDate = new Date();
   startDate.setDate(startDate.getDate() - days);
 
+  // Use SQL template literals with ISO strings to avoid Date serialization issues
+  // in Next.js standalone production builds
   const result = await db
     .select({
       count: count(),
@@ -63,8 +70,8 @@ async function getDailyReviewCounts(
     .where(
       and(
         eq(reviews.locationId, locationId),
-        gte(reviews.createdAt, startDate)
-      )
+        sql`${reviews.createdAt} >= ${startDate.toISOString()}::timestamp`,
+      ),
     );
 
   // For simplicity, return total count divided by days as average
@@ -77,7 +84,7 @@ async function getDailyReviewCounts(
  */
 async function getDailyRatings(
   locationId: string,
-  days: number
+  days: number,
 ): Promise<{ current: number | null; historical: number[] }> {
   const now = new Date();
 
@@ -91,33 +98,36 @@ async function getDailyRatings(
   const historicalEnd = new Date(now);
   historicalEnd.setDate(historicalEnd.getDate() - 3);
 
-  // Get current average
+  // Get current average - use SQL template literals with ISO strings
   const currentResult = await db
     .select({ average: avg(reviews.starRating) })
     .from(reviews)
     .where(
       and(
         eq(reviews.locationId, locationId),
-        gte(reviews.createdAt, currentStart)
-      )
+        sql`${reviews.createdAt} >= ${currentStart.toISOString()}::timestamp`,
+      ),
     );
 
-  // Get historical average - using SQL for date comparisons
-  const { sql } = await import("drizzle-orm");
+  // Get historical average - use SQL template literals with ISO strings
   const historicalResult = await db
     .select({ average: avg(reviews.starRating) })
     .from(reviews)
     .where(
       and(
         eq(reviews.locationId, locationId),
-        sql`${reviews.createdAt} >= ${historicalStart}`,
-        sql`${reviews.createdAt} <= ${historicalEnd}`
-      )
+        sql`${reviews.createdAt} >= ${historicalStart.toISOString()}::timestamp`,
+        sql`${reviews.createdAt} <= ${historicalEnd.toISOString()}::timestamp`,
+      ),
     );
 
   return {
-    current: currentResult[0]?.average ? Number(currentResult[0].average) : null,
-    historical: historicalResult[0]?.average ? [Number(historicalResult[0].average)] : [],
+    current: currentResult[0]?.average
+      ? Number(currentResult[0].average)
+      : null,
+    historical: historicalResult[0]?.average
+      ? [Number(historicalResult[0].average)]
+      : [],
   };
 }
 
@@ -132,8 +142,8 @@ async function getUnaddressedComplaints(locationId: string): Promise<number> {
       and(
         eq(reviewPatterns.locationId, locationId),
         eq(reviewPatterns.patternType, "complaint"),
-        eq(reviewPatterns.isAddressed, false)
-      )
+        eq(reviewPatterns.isAddressed, false),
+      ),
     );
 
   return result[0]?.count ?? 0;
@@ -142,17 +152,21 @@ async function getUnaddressedComplaints(locationId: string): Promise<number> {
 /**
  * Main anomaly detection function
  */
-export async function checkForAnomalies(locationId: string): Promise<AnomalyResult[]> {
+export async function checkForAnomalies(
+  locationId: string,
+): Promise<AnomalyResult[]> {
   const anomalies: AnomalyResult[] = [];
 
   // 1. Check for rating drops
   const ratings = await getDailyRatings(locationId, 30);
   if (ratings.current !== null && ratings.historical.length > 0) {
-    const historicalAvg = ratings.historical.reduce((a, b) => a + b, 0) / ratings.historical.length;
+    const historicalAvg =
+      ratings.historical.reduce((a, b) => a + b, 0) / ratings.historical.length;
     const ratingDrop = historicalAvg - ratings.current;
 
     if (ratingDrop > 0.5) {
-      const severity: "critical" | "warning" | "info" = ratingDrop > 1 ? "critical" : "warning";
+      const severity: "critical" | "warning" | "info" =
+        ratingDrop > 1 ? "critical" : "warning";
       anomalies.push({
         type: "rating_drop",
         severity,
@@ -177,8 +191,8 @@ export async function checkForAnomalies(locationId: string): Promise<AnomalyResu
       .where(
         and(
           eq(reviews.locationId, locationId),
-          gte(reviews.createdAt, oneDayAgo)
-        )
+          sql`${reviews.createdAt} >= ${oneDayAgo.toISOString()}::timestamp`,
+        ),
       );
 
     const recentCount = recentResult[0]?.count ?? 0;
@@ -214,17 +228,15 @@ export async function checkForAnomalies(locationId: string): Promise<AnomalyResu
   const oneWeekAgo = new Date();
   oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
 
-  // Use SQL template for date comparison
-  const { sql } = await import("drizzle-orm");
   const negativeReviewsResult = await db
     .select({ count: count() })
     .from(reviews)
     .where(
       and(
         eq(reviews.locationId, locationId),
-        sql`${reviews.reviewDate} >= ${oneWeekAgo}`,
-        eq(reviews.priority, "urgent")
-      )
+        sql`${reviews.reviewDate} >= ${oneWeekAgo.toISOString()}::timestamp`,
+        eq(reviews.priority, "urgent"),
+      ),
     );
 
   const negativeCount = negativeReviewsResult[0]?.count ?? 0;
