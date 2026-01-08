@@ -17,6 +17,7 @@ import {
   XCircle,
   AlertCircle,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -111,28 +112,35 @@ function calculateHealthScore(location: LocationData): {
 // Health Badge Component
 // ============================================================================
 
-function HealthBadge({ status, score }: { status: HealthStatus; score: number }) {
+function HealthBadge({
+  status,
+  score,
+}: {
+  status: HealthStatus;
+  score: number;
+}) {
+  const t = useTranslations("locations");
   const config = {
     good: {
       bg: "bg-emerald-500/10",
       border: "border-emerald-500/30",
       text: "text-emerald-400",
       icon: CheckCircle2,
-      label: "Good",
+      label: t("good"),
     },
     fair: {
       bg: "bg-amber-500/10",
       border: "border-amber-500/30",
       text: "text-amber-400",
       icon: AlertCircle,
-      label: "Fair",
+      label: t("fair"),
     },
     critical: {
       bg: "bg-red-500/10",
       border: "border-red-500/30",
       text: "text-red-400",
       icon: XCircle,
-      label: "Critical",
+      label: t("critical"),
     },
   };
 
@@ -144,7 +152,7 @@ function HealthBadge({ status, score }: { status: HealthStatus; score: number })
         "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium border",
         bg,
         border,
-        text
+        text,
       )}
     >
       <Icon className="h-3 w-3" />
@@ -158,7 +166,14 @@ function HealthBadge({ status, score }: { status: HealthStatus; score: number })
 // Location Card - Grid View
 // ============================================================================
 
-function LocationGridCard({ location, priority = false }: { location: LocationWithHealth; priority?: boolean }) {
+function LocationGridCard({
+  location,
+  priority = false,
+}: {
+  location: LocationWithHealth;
+  priority?: boolean;
+}) {
+  const t = useTranslations("locations");
   const logoUrl = location.metadata?.logoUrl;
   const coverUrl = location.metadata?.coverUrl;
 
@@ -227,16 +242,19 @@ function LocationGridCard({ location, priority = false }: { location: LocationWi
                 </span>
               </div>
             ) : (
-              <span className="text-xs text-zinc-500">No rating</span>
+              <span className="text-xs text-zinc-500">{t("no_rating")}</span>
             )}
             <span className="text-zinc-600">•</span>
             <span className="text-sm text-zinc-400">
-              {location.totalReviewCount ?? 0} reviews
+              {t("n_reviews", { count: location.totalReviewCount ?? 0 })}
             </span>
           </div>
 
           {/* Health Status */}
-          <HealthBadge status={location.healthStatus} score={location.healthScore} />
+          <HealthBadge
+            status={location.healthStatus}
+            score={location.healthScore}
+          />
         </div>
 
         {/* Hover Arrow */}
@@ -253,6 +271,7 @@ function LocationGridCard({ location, priority = false }: { location: LocationWi
 // ============================================================================
 
 function LocationListRow({ location }: { location: LocationWithHealth }) {
+  const t = useTranslations("locations");
   const logoUrl = location.metadata?.logoUrl;
 
   return (
@@ -284,7 +303,7 @@ function LocationListRow({ location }: { location: LocationWithHealth }) {
             {location.locationName}
           </h3>
           <p className="text-xs text-zinc-500 truncate">
-            {location.primaryCategory || "Uncategorized"}
+            {location.primaryCategory || t("uncategorized")}
           </p>
         </div>
 
@@ -307,12 +326,15 @@ function LocationListRow({ location }: { location: LocationWithHealth }) {
           <span className="text-sm text-zinc-400">
             {location.totalReviewCount ?? 0}
           </span>
-          <p className="text-[10px] text-zinc-600">reviews</p>
+          <p className="text-[10px] text-zinc-600">{t("reviews")}</p>
         </div>
 
         {/* Health */}
         <div className="shrink-0">
-          <HealthBadge status={location.healthStatus} score={location.healthScore} />
+          <HealthBadge
+            status={location.healthStatus}
+            score={location.healthScore}
+          />
         </div>
 
         {/* Arrow */}
@@ -327,6 +349,7 @@ function LocationListRow({ location }: { location: LocationWithHealth }) {
 // ============================================================================
 
 function AttentionCard({ location }: { location: LocationWithHealth }) {
+  const t = useTranslations("locations");
   const logoUrl = location.metadata?.logoUrl;
   const mainIssue = location.issues[0];
 
@@ -338,14 +361,20 @@ function AttentionCard({ location }: { location: LocationWithHealth }) {
           "relative overflow-hidden rounded-xl border p-4 transition-all",
           location.healthStatus === "critical"
             ? "border-red-500/30 bg-red-500/5 hover:border-red-500/50"
-            : "border-amber-500/30 bg-amber-500/5 hover:border-amber-500/50"
+            : "border-amber-500/30 bg-amber-500/5 hover:border-amber-500/50",
         )}
       >
         <div className="flex items-start gap-3">
           {/* Logo */}
           <div className="shrink-0 h-10 w-10 rounded-lg bg-zinc-800 overflow-hidden border border-white/10">
             {logoUrl ? (
-              <Image src={logoUrl} alt="" width={40} height={40} className="object-cover" />
+              <Image
+                src={logoUrl}
+                alt=""
+                width={40}
+                height={40}
+                className="object-cover"
+              />
             ) : (
               <div className="h-full w-full flex items-center justify-center">
                 <Building2 className="h-4 w-4 text-zinc-600" />
@@ -356,7 +385,9 @@ function AttentionCard({ location }: { location: LocationWithHealth }) {
           {/* Info */}
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <h4 className="font-medium text-white truncate">{location.locationName}</h4>
+              <h4 className="font-medium text-white truncate">
+                {location.locationName}
+              </h4>
               {location.averageRating && (
                 <div className="flex items-center gap-0.5">
                   <Star className="h-3 w-3 text-amber-400 fill-amber-400" />
@@ -369,7 +400,9 @@ function AttentionCard({ location }: { location: LocationWithHealth }) {
             <p
               className={cn(
                 "text-xs mt-1",
-                location.healthStatus === "critical" ? "text-red-400" : "text-amber-400"
+                location.healthStatus === "critical"
+                  ? "text-red-400"
+                  : "text-amber-400",
               )}
             >
               {mainIssue}
@@ -384,10 +417,10 @@ function AttentionCard({ location }: { location: LocationWithHealth }) {
               "shrink-0 text-xs",
               location.healthStatus === "critical"
                 ? "text-red-400 hover:text-red-300 hover:bg-red-500/10"
-                : "text-amber-400 hover:text-amber-300 hover:bg-amber-500/10"
+                : "text-amber-400 hover:text-amber-300 hover:bg-amber-500/10",
             )}
           >
-            Fix Now
+            {t("fix_now")}
             <ChevronRight className="h-3 w-3 ml-1" />
           </Button>
         </div>
@@ -407,10 +440,11 @@ function ViewToggle({
   view: ViewMode;
   onChange: (view: ViewMode) => void;
 }) {
+  const t = useTranslations("locations");
   const views: { id: ViewMode; icon: typeof LayoutGrid; label: string }[] = [
-    { id: "grid", icon: LayoutGrid, label: "Grid" },
-    { id: "list", icon: List, label: "List" },
-    { id: "map", icon: Map, label: "Map" },
+    { id: "grid", icon: LayoutGrid, label: t("grid") },
+    { id: "list", icon: List, label: t("list") },
+    { id: "map", icon: Map, label: t("map") },
   ];
 
   return (
@@ -423,7 +457,7 @@ function ViewToggle({
             "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all",
             view === id
               ? "bg-primary text-black"
-              : "text-zinc-400 hover:text-white hover:bg-white/5"
+              : "text-zinc-400 hover:text-white hover:bg-white/5",
           )}
         >
           <Icon className="h-3.5 w-3.5" />
@@ -443,9 +477,8 @@ interface LocationsPageContentProps {
   hasGoogleAccount: boolean;
 }
 
-export function LocationsPageContent({
-  locations,
-}: LocationsPageContentProps) {
+export function LocationsPageContent({ locations }: LocationsPageContentProps) {
+  const t = useTranslations("locations");
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
 
@@ -469,7 +502,7 @@ export function LocationsPageContent({
     return locationsWithHealth.filter(
       (loc) =>
         loc.locationName.toLowerCase().includes(query) ||
-        loc.primaryCategory?.toLowerCase().includes(query)
+        loc.primaryCategory?.toLowerCase().includes(query),
     );
   }, [locationsWithHealth, searchQuery]);
 
@@ -487,15 +520,17 @@ export function LocationsPageContent({
     const withRating = locations.filter((l) => l.averageRating);
     const avgRating =
       withRating.length > 0
-        ? withRating.reduce((sum, loc) => sum + parseFloat(loc.averageRating!), 0) /
-          withRating.length
+        ? withRating.reduce(
+            (sum, loc) => sum + parseFloat(loc.averageRating!),
+            0,
+          ) / withRating.length
         : 0;
     const totalReviews = locations.reduce(
       (sum, loc) => sum + (loc.totalReviewCount ?? 0),
-      0
+      0,
     );
     const attentionCount = locationsWithHealth.filter(
-      (loc) => loc.healthStatus !== "good"
+      (loc) => loc.healthStatus !== "good",
     ).length;
 
     return { total, avgRating, totalReviews, attentionCount };
@@ -506,9 +541,11 @@ export function LocationsPageContent({
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-white">Locations</h1>
+          <h1 className="text-2xl font-bold text-white">{t("locations")}</h1>
           <p className="text-sm text-zinc-500">
-            Manage your {stats.total} business location{stats.total !== 1 ? "s" : ""}
+            {stats.total !== 1
+              ? t("manage_n_locations_plural", { count: stats.total })
+              : t("manage_n_locations", { count: stats.total })}
           </p>
         </div>
       </div>
@@ -523,7 +560,7 @@ export function LocationsPageContent({
             <div className="flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 text-amber-400" />
               <h2 className="text-sm font-medium text-white">
-                Needs Attention ({needsAttention.length})
+                {t("needs_attention")} ({needsAttention.length})
               </h2>
             </div>
           </div>
@@ -539,7 +576,7 @@ export function LocationsPageContent({
       <section>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-4">
           <h2 className="text-sm font-medium text-zinc-400">
-            All Locations ({filteredLocations.length})
+            {t("all_locations")} ({filteredLocations.length})
           </h2>
 
           <div className="flex items-center gap-3">
@@ -548,7 +585,7 @@ export function LocationsPageContent({
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
               <Input
                 type="search"
-                placeholder="Search locations..."
+                placeholder={t("search_locations")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-9 bg-zinc-900/50 border-white/10 text-white placeholder:text-zinc-500"
@@ -571,16 +608,18 @@ export function LocationsPageContent({
               className="flex flex-col items-center justify-center py-16 text-center"
             >
               <Search className="h-10 w-10 text-zinc-600 mb-4" />
-              <h3 className="text-lg font-medium text-white">No Results</h3>
+              <h3 className="text-lg font-medium text-white">
+                {t("no_results")}
+              </h3>
               <p className="text-sm text-zinc-500 mt-1">
-                No locations match "{searchQuery}"
+                {t("no_locations_match", { query: searchQuery })}
               </p>
               <Button
                 variant="ghost"
                 onClick={() => setSearchQuery("")}
                 className="mt-4 text-primary"
               >
-                Clear Search
+                {t("clear_search")}
               </Button>
             </motion.div>
           ) : viewMode === "grid" ? (
@@ -592,7 +631,11 @@ export function LocationsPageContent({
               className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
             >
               {filteredLocations.map((location, index) => (
-                <LocationGridCard key={location.id} location={location} priority={index < 4} />
+                <LocationGridCard
+                  key={location.id}
+                  location={location}
+                  priority={index < 4}
+                />
               ))}
             </motion.div>
           ) : viewMode === "list" ? (
@@ -617,7 +660,7 @@ export function LocationsPageContent({
             >
               <div className="text-center">
                 <Map className="h-12 w-12 text-zinc-600 mx-auto mb-3" />
-                <p className="text-zinc-500">Map view coming soon</p>
+                <p className="text-zinc-500">{t("map_coming_soon")}</p>
               </div>
             </motion.div>
           )}
