@@ -1068,7 +1068,19 @@
     "see_what": "See what",
     "home": "Home",
     "get_started": "Get Started",
-    "built_in_dubai": "// Built with ❤️ in Dubai"
+    "built_in_dubai": "// Built with ❤️ in Dubai",
+    "version_label": "Version:",
+    "codename_label": "Codename:",
+    "released_label": "Released:",
+    "status_label": "Status:",
+    "current": "Current",
+    "type_feat": "feat",
+    "type_improve": "improve",
+    "type_fix": "fix",
+    "type_breaking": "breaking",
+    "new_features": "{count, plural, =1 {new feature} other {new features}}",
+    "improvements": "{count, plural, =1 {improvement} other {improvements}}",
+    "bug_fixes": "{count, plural, =1 {bug fix} other {bug fixes}}"
   },
   "components": {
     "admin": {

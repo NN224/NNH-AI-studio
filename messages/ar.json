@@ -1068,7 +1068,19 @@
     "see_what": "اطلع على",
     "home": "الرئيسية",
     "get_started": "ابدأ الآن",
-    "built_in_dubai": "// صُنع بحب في دبي"
+    "built_in_dubai": "// صُنع بحب في دبي",
+    "version_label": "الإصدار:",
+    "codename_label": "الاسم الرمزي:",
+    "released_label": "تاريخ الإصدار:",
+    "status_label": "الحالة:",
+    "current": "الحالي",
+    "type_feat": "جديد",
+    "type_improve": "تحسين",
+    "type_fix": "إصلاح",
+    "type_breaking": "تغيير جذري",
+    "new_features": "{count, plural, =1 {ميزة جديدة} other {ميزات جديدة}}",
+    "improvements": "{count, plural, =1 {تحسين} other {تحسينات}}",
+    "bug_fixes": "{count, plural, =1 {إصلاح خطأ} other {إصلاحات أخطاء}}"
   },
   "components": {
     "admin": {
