@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useMemo, useCallback } from "react";
+import { useTranslations } from "next-intl";
 import {
   Check,
   Loader2,
@@ -78,13 +79,10 @@ const groupIcons: Record<string, React.ReactNode> = {
   "Health & safety": <Sparkles className="h-4 w-4" />,
 };
 
-// Tips
-const attributesTips = {
-  best: [
-    "Fill all relevant attributes",
-    "Update seasonally (e.g., outdoor seating)",
-  ],
-  risks: ["Missing attributes = lower ranking"],
+// Tips - keys for translation
+const attributesTipsKeys = {
+  best: ["attr_tip_fill_all", "attr_tip_update_seasonal"],
+  risks: ["attr_tip_missing_ranking"],
 };
 
 interface AttributesEditSheetProps {
@@ -96,7 +94,13 @@ interface AttributesEditSheetProps {
 }
 
 // Tips Bubble Component
-function TipsBubble({ tips }: { tips: { best: string[]; risks: string[] } }) {
+function TipsBubble({
+  tipKeys,
+  t,
+}: {
+  tipKeys: { best: string[]; risks: string[] };
+  t: (key: string) => string;
+}) {
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -116,23 +120,23 @@ function TipsBubble({ tips }: { tips: { best: string[]; risks: string[] } }) {
         <div className="space-y-2">
           <div className="space-y-1">
             <p className="text-[10px] font-semibold text-emerald-400 uppercase">
-              Best Practices
+              {t("attr_best_practices")}
             </p>
-            {tips.best.map((tip, i) => (
+            {tipKeys.best.map((tipKey, i) => (
               <div key={i} className="flex items-start gap-1.5">
                 <CheckCircle2 className="h-3 w-3 text-emerald-400 mt-0.5 shrink-0" />
-                <p className="text-xs text-zinc-300">{tip}</p>
+                <p className="text-xs text-zinc-300">{t(tipKey)}</p>
               </div>
             ))}
           </div>
           <div className="space-y-1">
             <p className="text-[10px] font-semibold text-amber-400 uppercase">
-              Avoid
+              {t("attr_avoid")}
             </p>
-            {tips.risks.map((tip, i) => (
+            {tipKeys.risks.map((tipKey, i) => (
               <div key={i} className="flex items-start gap-1.5">
                 <AlertTriangle className="h-3 w-3 text-amber-400 mt-0.5 shrink-0" />
-                <p className="text-xs text-zinc-300">{tip}</p>
+                <p className="text-xs text-zinc-300">{t(tipKey)}</p>
               </div>
             ))}
           </div>
@@ -149,6 +153,7 @@ export function AttributesEditSheet({
   categoryId,
   regionCode = "AE",
 }: AttributesEditSheetProps) {
+  const t = useTranslations("businessInfo");
   const [groups, setGroups] = useState<AttributeGroup[]>([]);
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
   const [modifiedAttributes, setModifiedAttributes] = useState<
@@ -171,7 +176,7 @@ export function AttributesEditSheet({
   const { execute: executeUpdate, isPending: isUpdating } = useServerAction(
     updateLocationAttributes,
     {
-      successMessage: "Attributes updated!",
+      successMessage: t("attr_updated"),
     },
   );
 
@@ -359,18 +364,18 @@ export function AttributesEditSheet({
         <SheetHeader>
           <div className="flex items-center gap-2">
             <Settings2 className="h-5 w-5 text-orange-500" />
-            <SheetTitle className="text-white">Business Attributes</SheetTitle>
-            <TipsBubble tips={attributesTips} />
+            <SheetTitle className="text-white">{t("attr_title")}</SheetTitle>
+            <TipsBubble tipKeys={attributesTipsKeys} t={t} />
           </div>
           <SheetDescription className="text-zinc-400">
-            {stats.set} of {stats.total} attributes configured
+            {t("attr_configured", { set: stats.set, total: stats.total })}
           </SheetDescription>
         </SheetHeader>
 
         {/* Progress Bar */}
         <div className="mt-4 mb-6">
           <div className="flex items-center justify-between text-xs mb-2">
-            <span className="text-zinc-500">Completion</span>
+            <span className="text-zinc-500">{t("attr_completion")}</span>
             <span className="text-orange-500 font-medium">
               {stats.total > 0
                 ? Math.round((stats.set / stats.total) * 100)
@@ -391,9 +396,13 @@ export function AttributesEditSheet({
         {/* Tabs */}
         <div className="flex gap-1 p-1 bg-zinc-800/50 rounded-lg mb-4">
           {[
-            { key: "all", label: "All", count: stats.total },
-            { key: "set", label: "Set", count: stats.set },
-            { key: "missing", label: "Missing", count: stats.missing },
+            { key: "all", label: t("attr_tab_all"), count: stats.total },
+            { key: "set", label: t("attr_tab_set"), count: stats.set },
+            {
+              key: "missing",
+              label: t("attr_tab_missing"),
+              count: stats.missing,
+            },
           ].map((tab) => (
             <button
               key={tab.key}
@@ -415,7 +424,7 @@ export function AttributesEditSheet({
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-500" />
           <Input
             type="search"
-            placeholder="Search attributes..."
+            placeholder={t("attr_search_placeholder")}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-10 bg-zinc-800/50 border-zinc-700 text-white"
@@ -427,7 +436,7 @@ export function AttributesEditSheet({
           {isFetching ? (
             <div className="flex flex-col items-center justify-center py-12">
               <Loader2 className="h-8 w-8 animate-spin text-orange-500 mb-4" />
-              <p className="text-sm text-zinc-400">Loading attributes...</p>
+              <p className="text-sm text-zinc-400">{t("attr_loading")}</p>
             </div>
           ) : fetchError ? (
             <div className="flex flex-col items-center justify-center py-12">
@@ -439,21 +448,21 @@ export function AttributesEditSheet({
                 className="border-zinc-700"
               >
                 <RefreshCw className="h-4 w-4 mr-2" />
-                Retry
+                {t("retry")}
               </Button>
             </div>
           ) : !categoryId ? (
             <div className="flex flex-col items-center justify-center py-12">
               <AlertCircle className="h-12 w-12 text-amber-400 mb-4" />
-              <p className="text-sm text-zinc-400">No category set</p>
+              <p className="text-sm text-zinc-400">{t("attr_no_category")}</p>
               <p className="text-xs text-zinc-500 mt-2">
-                Set a primary category first
+                {t("attr_set_category_first")}
               </p>
             </div>
           ) : filteredGroups.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12">
               <Sparkles className="h-12 w-12 text-zinc-600 mb-4" />
-              <p className="text-sm text-zinc-400">No attributes found</p>
+              <p className="text-sm text-zinc-400">{t("attr_not_found")}</p>
             </div>
           ) : (
             filteredGroups.map((group) => (
@@ -510,6 +519,7 @@ export function AttributesEditSheet({
                             newValue,
                           )
                         }
+                        t={t}
                       />
                     ))}
                   </div>
@@ -527,18 +537,18 @@ export function AttributesEditSheet({
             onClick={() => onOpenChange(false)}
             className="flex-1 border-zinc-700 text-zinc-300 hover:bg-zinc-800"
           >
-            Cancel
+            {t("cancel")}
           </Button>
           <Button
             onClick={handleSave}
             isLoading={isUpdating}
-            loadingText="Saving..."
+            loadingText={t("saving")}
             className="flex-1 bg-orange-500 text-black hover:bg-orange-400"
           >
             <Save className="h-4 w-4 mr-2" />
             {modifiedAttributes.size > 0
-              ? `Save ${modifiedAttributes.size} Change${modifiedAttributes.size > 1 ? "s" : ""}`
-              : "Done"}
+              ? t("attr_save_changes", { count: modifiedAttributes.size })
+              : t("attr_done")}
           </Button>
         </SheetFooter>
       </SheetContent>
@@ -558,6 +568,7 @@ export function AttributesSummary({
   regionCode?: string;
   onManageClick: () => void;
 }) {
+  const t = useTranslations("businessInfo");
   const [stats, setStats] = useState({ total: 0, set: 0 });
   const [sampleAttributes, setSampleAttributes] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -629,9 +640,7 @@ export function AttributesSummary({
       <div className="bg-[#0A0A0A] border border-white/10 rounded-xl p-5">
         <div className="flex items-center gap-3 text-zinc-500">
           <AlertCircle className="h-5 w-5" />
-          <p className="text-sm">
-            Set a primary category to configure attributes
-          </p>
+          <p className="text-sm">{t("attr_set_category_to_configure")}</p>
         </div>
       </div>
     );
@@ -645,7 +654,7 @@ export function AttributesSummary({
       <div className="flex items-center gap-3 mb-4">
         <CheckCircle2 className="h-5 w-5 text-orange-500" />
         <span className="text-white font-medium">
-          {stats.set} attributes active
+          {t("attr_active", { count: stats.set })}
         </span>
       </div>
 
@@ -660,7 +669,7 @@ export function AttributesSummary({
         ))}
         {stats.set > 3 && (
           <span className="px-3 py-1.5 text-xs text-orange-500 border border-orange-500/30 rounded-lg border-dashed">
-            +{stats.set - 3} more
+            {t("attr_more", { count: stats.set - 3 })}
           </span>
         )}
       </div>
@@ -675,6 +684,7 @@ interface CompactAttributeItemProps {
   isSet: boolean;
   isModified: boolean;
   onChange: (value: boolean | string | string[]) => void;
+  t: (key: string, params?: Record<string, number>) => string;
 }
 
 function CompactAttributeItem({
@@ -683,6 +693,7 @@ function CompactAttributeItem({
   isSet,
   isModified,
   onChange,
+  t,
 }: CompactAttributeItemProps) {
   const [showOptions, setShowOptions] = useState(false);
 
@@ -738,11 +749,11 @@ function CompactAttributeItem({
               onValueChange={(v) => onChange(v === "__not_set__" ? "" : v)}
             >
               <SelectTrigger className="w-[140px] h-8 bg-zinc-800/50 border-zinc-700 text-xs">
-                <SelectValue placeholder="Select..." />
+                <SelectValue placeholder={t("attr_select")} />
               </SelectTrigger>
               <SelectContent className="bg-zinc-900 border-zinc-700">
                 <SelectItem value="__not_set__" className="text-xs">
-                  Not set
+                  {t("attr_not_set")}
                 </SelectItem>
                 {metadata.valueMetadata
                   .filter((opt) => opt.value && String(opt.value) !== "")
@@ -767,7 +778,7 @@ function CompactAttributeItem({
                   size="sm"
                   className="h-8 text-xs border-zinc-700 bg-zinc-800/50"
                 >
-                  {(value as string[]).length} selected
+                  {t("attr_selected", { count: (value as string[]).length })}
                 </Button>
               </PopoverTrigger>
               <PopoverContent
@@ -817,7 +828,7 @@ function CompactAttributeItem({
               type="url"
               value={value as string}
               onChange={(e) => onChange(e.target.value)}
-              placeholder="URL..."
+              placeholder={t("attr_url_placeholder")}
               className="w-[140px] h-8 bg-zinc-800/50 border-zinc-700 text-xs"
             />
           )}

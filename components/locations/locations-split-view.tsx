@@ -1,8 +1,17 @@
 "use client";
 
 import { useState, useMemo, useCallback } from "react";
+import { useTranslations } from "next-intl";
 import { motion } from "framer-motion";
-import { Search, MapPin, List, Map as MapIcon, Star, MessageSquare, TrendingUp } from "lucide-react";
+import {
+  Search,
+  MapPin,
+  List,
+  Map as MapIcon,
+  Star,
+  MessageSquare,
+  TrendingUp,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -30,37 +39,49 @@ interface RegularHours {
 }
 
 // Get Open/Closed status
-function getOpenStatus(regularHours: RegularHours | null | undefined): { isOpen: boolean; text: string } | null {
+function getOpenStatus(
+  regularHours: RegularHours | null | undefined,
+  t: (key: string, values?: Record<string, string | number>) => string,
+): { isOpen: boolean; text: string } | null {
   if (!regularHours?.periods?.length) return null;
 
   const now = new Date();
-  const days = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+  const days = [
+    "SUNDAY",
+    "MONDAY",
+    "TUESDAY",
+    "WEDNESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "SATURDAY",
+  ];
   const today = days[now.getDay()];
   const currentMinutes = now.getHours() * 60 + now.getMinutes();
 
   const todayPeriods = regularHours.periods.filter((p) => p.openDay === today);
-  if (todayPeriods.length === 0) return { isOpen: false, text: "Closed today" };
+  if (todayPeriods.length === 0)
+    return { isOpen: false, text: t("closed_today") };
 
   for (const period of todayPeriods) {
     const openHours = period.openTime?.hours ?? 0;
     const openMinutes = period.openTime?.minutes ?? 0;
     const closeHours = period.closeTime?.hours ?? 24;
     const closeMinutes = period.closeTime?.minutes ?? 0;
-    
+
     const openTime = openHours * 60 + openMinutes;
     const closeTime = closeHours * 60 + closeMinutes;
 
     if (openHours === 0 && closeHours === 24) {
-      return { isOpen: true, text: "Open 24h" };
+      return { isOpen: true, text: t("open_24h") };
     }
 
     if (currentMinutes >= openTime && currentMinutes < closeTime) {
-      const closeFormatted = `${closeHours > 12 ? closeHours - 12 : closeHours}:${closeMinutes.toString().padStart(2, '0')} ${closeHours >= 12 ? 'PM' : 'AM'}`;
-      return { isOpen: true, text: `Closes ${closeFormatted}` };
+      const closeFormatted = `${closeHours > 12 ? closeHours - 12 : closeHours}:${closeMinutes.toString().padStart(2, "0")} ${closeHours >= 12 ? "PM" : "AM"}`;
+      return { isOpen: true, text: t("closes_at", { time: closeFormatted }) };
     }
   }
 
-  return { isOpen: false, text: "Closed" };
+  return { isOpen: false, text: t("closed") };
 }
 
 interface Address {
@@ -68,28 +89,42 @@ interface Address {
   locality?: string | null;
 }
 
-function formatAddress(address: Address | null | undefined, serviceArea?: ServiceArea): string {
+function formatAddress(
+  address: Address | null | undefined,
+  serviceArea: ServiceArea | undefined,
+  t: (key: string, values?: Record<string, string | number>) => string,
+): string {
   // Service Area Business (no physical address)
   if (serviceArea && !address) {
     if (serviceArea.businessType === "CUSTOMER_LOCATION_ONLY") {
       const places = serviceArea.places?.placeInfos;
       if (places?.length) {
-        return `Serves: ${places.map((p) => p.placeName).join(", ")}`;
+        return t("serves_areas", {
+          areas: places.map((p) => p.placeName).join(", "),
+        });
       }
-      return "Service Area Business";
+      return t("service_area_business");
     }
   }
-  
-  if (!address) return "No address";
+
+  if (!address) return t("no_address");
   const parts: string[] = [];
   if (address.addressLines?.[0]) parts.push(address.addressLines[0]);
   if (address.locality) parts.push(address.locality);
-  return parts.length > 0 ? parts.join(", ") : "No address";
+  return parts.length > 0 ? parts.join(", ") : t("no_address");
 }
 
 // Expanded Location Card for Split View - Pro Card Design
-function LocationDetailCard({ location }: { location: LocationData }) {
-  const rating = location.averageRating ? parseFloat(location.averageRating) : 0;
+function LocationDetailCard({
+  location,
+  t,
+}: {
+  location: LocationData;
+  t: (key: string, values?: Record<string, string | number>) => string;
+}) {
+  const rating = location.averageRating
+    ? parseFloat(location.averageRating)
+    : 0;
   const profileScore = calculateProfileScore({
     locationName: location.locationName,
     primaryCategory: location.primaryCategory ?? null,
@@ -105,16 +140,40 @@ function LocationDetailCard({ location }: { location: LocationData }) {
     metadata: location.metadata ?? null,
   });
   const scoreColors = getScoreColors(profileScore.percentage);
-  const openStatus = getOpenStatus(location.regularHours);
+  const openStatus = getOpenStatus(location.regularHours, t);
   const pendingReviews = location.pendingReviewsCount ?? 0;
 
   // Status indicator based on pending reviews and rating
   const getStatusIndicator = () => {
-    if (pendingReviews > 5) return { color: "bg-red-500", glow: "shadow-red-500/50", label: `${pendingReviews} pending` };
-    if (pendingReviews > 0) return { color: "bg-amber-500", glow: "shadow-amber-500/50", label: `${pendingReviews} pending` };
-    if (rating >= 4.5) return { color: "bg-emerald-500", glow: "shadow-emerald-500/50", label: "All good" };
-    if (rating >= 4.0) return { color: "bg-green-500", glow: "shadow-green-500/50", label: "Good" };
-    return { color: "bg-amber-500", glow: "shadow-amber-500/50", label: "Needs attention" };
+    if (pendingReviews > 5)
+      return {
+        color: "bg-red-500",
+        glow: "shadow-red-500/50",
+        label: t("pending_count", { count: pendingReviews }),
+      };
+    if (pendingReviews > 0)
+      return {
+        color: "bg-amber-500",
+        glow: "shadow-amber-500/50",
+        label: t("pending_count", { count: pendingReviews }),
+      };
+    if (rating >= 4.5)
+      return {
+        color: "bg-emerald-500",
+        glow: "shadow-emerald-500/50",
+        label: t("status_all_good"),
+      };
+    if (rating >= 4.0)
+      return {
+        color: "bg-green-500",
+        glow: "shadow-green-500/50",
+        label: t("status_good"),
+      };
+    return {
+      color: "bg-amber-500",
+      glow: "shadow-amber-500/50",
+      label: t("status_needs_attention"),
+    };
   };
 
   const status = getStatusIndicator();
@@ -127,7 +186,10 @@ function LocationDetailCard({ location }: { location: LocationData }) {
   };
 
   return (
-    <Link href={`/dashboard/locations/${location.id}`} className="block h-full group">
+    <Link
+      href={`/dashboard/locations/${location.id}`}
+      className="block h-full group"
+    >
       <div className="h-full rounded-xl border border-white/10 bg-zinc-900/80 overflow-hidden hover:border-primary/50 transition-all duration-300 flex flex-col">
         {/* Cover Image with Dark Overlay */}
         <div className="relative h-36 bg-gradient-to-br from-zinc-800 to-zinc-900 flex-shrink-0 overflow-hidden">
@@ -144,14 +206,16 @@ function LocationDetailCard({ location }: { location: LocationData }) {
           )}
           {/* Darker gradient overlay */}
           <div className="absolute inset-0 bg-gradient-to-t from-zinc-900 via-zinc-900/60 to-zinc-900/30" />
-          
+
           {/* Status Glowing Dot - Top Right */}
           <div className="absolute top-3 right-3 flex items-center gap-2">
-            <span className={cn(
-              "h-2.5 w-2.5 rounded-full shadow-lg animate-pulse",
-              status.color,
-              status.glow
-            )} />
+            <span
+              className={cn(
+                "h-2.5 w-2.5 rounded-full shadow-lg animate-pulse",
+                status.color,
+                status.glow,
+              )}
+            />
             <span className="text-[10px] font-medium text-white/90 bg-black/40 backdrop-blur-sm px-2 py-0.5 rounded-full">
               {status.label}
             </span>
@@ -169,7 +233,7 @@ function LocationDetailCard({ location }: { location: LocationData }) {
               }}
             >
               <MessageSquare className="h-4 w-4 mr-1.5" />
-              Reviews
+              {t("reviews")}
             </Button>
             <Button
               variant="ghost"
@@ -182,7 +246,7 @@ function LocationDetailCard({ location }: { location: LocationData }) {
               }}
             >
               <TrendingUp className="h-4 w-4 mr-1.5" />
-              Analytics
+              {t("analytics")}
             </Button>
           </div>
 
@@ -214,39 +278,61 @@ function LocationDetailCard({ location }: { location: LocationData }) {
               {location.locationName}
             </h3>
             {location.primaryCategory && (
-              <span className="text-[11px] text-zinc-500">{location.primaryCategory}</span>
+              <span className="text-[11px] text-zinc-500">
+                {location.primaryCategory}
+              </span>
             )}
           </div>
 
           {/* Rating & Reviews - Compact */}
           <div className="flex items-center gap-3 mb-2">
             <div className="flex items-center gap-1">
-              <Star className={cn("h-3.5 w-3.5 fill-current", getRatingColor(rating))} />
-              <span className={cn("text-sm font-semibold", getRatingColor(rating))}>
+              <Star
+                className={cn(
+                  "h-3.5 w-3.5 fill-current",
+                  getRatingColor(rating),
+                )}
+              />
+              <span
+                className={cn("text-sm font-semibold", getRatingColor(rating))}
+              >
                 {rating > 0 ? rating.toFixed(1) : "—"}
               </span>
             </div>
             <span className="text-zinc-600">·</span>
-            <span className="text-xs text-zinc-400">{location.totalReviewCount ?? 0} reviews</span>
+            <span className="text-xs text-zinc-400">
+              {t("reviews_count", { count: location.totalReviewCount ?? 0 })}
+            </span>
           </div>
 
           {/* Address - Single Line */}
           <div className="flex items-center gap-1.5 mb-2 text-zinc-400">
             <MapPin className="h-3 w-3 flex-shrink-0" />
-            <span className="text-xs truncate">{formatAddress(location.address, (location as LocationData & { serviceArea?: ServiceArea }).serviceArea)}</span>
+            <span className="text-xs truncate">
+              {formatAddress(
+                location.address,
+                (location as LocationData & { serviceArea?: ServiceArea })
+                  .serviceArea,
+                t,
+              )}
+            </span>
           </div>
 
           {/* Open Status - Compact */}
           {openStatus && (
             <div className="flex items-center gap-1.5 mb-3">
-              <span className={cn(
-                "h-1.5 w-1.5 rounded-full",
-                openStatus.isOpen ? "bg-emerald-500" : "bg-red-500"
-              )} />
-              <span className={cn(
-                "text-xs",
-                openStatus.isOpen ? "text-emerald-400" : "text-zinc-500"
-              )}>
+              <span
+                className={cn(
+                  "h-1.5 w-1.5 rounded-full",
+                  openStatus.isOpen ? "bg-emerald-500" : "bg-red-500",
+                )}
+              />
+              <span
+                className={cn(
+                  "text-xs",
+                  openStatus.isOpen ? "text-emerald-400" : "text-zinc-500",
+                )}
+              >
                 {openStatus.text}
               </span>
             </div>
@@ -255,8 +341,12 @@ function LocationDetailCard({ location }: { location: LocationData }) {
           {/* Profile Score Bar - Minimal */}
           <div className="mt-auto">
             <div className="flex items-center justify-between mb-1">
-              <span className="text-[10px] text-zinc-500">Profile Score</span>
-              <span className={cn("text-[10px] font-semibold", scoreColors.text)}>
+              <span className="text-[10px] text-zinc-500">
+                {t("profile_score")}
+              </span>
+              <span
+                className={cn("text-[10px] font-semibold", scoreColors.text)}
+              >
                 {profileScore.percentage}%
               </span>
             </div>
@@ -275,13 +365,18 @@ function LocationDetailCard({ location }: { location: LocationData }) {
   );
 }
 
-export function LocationsSplitView({ 
-  locations, 
-  searchQuery, 
-  onSearchChange 
+export function LocationsSplitView({
+  locations,
+  searchQuery,
+  onSearchChange,
 }: LocationsSplitViewProps) {
-  const [selectedLocationId, setSelectedLocationId] = useState<string | null>(null);
-  const [hoveredLocationId, setHoveredLocationId] = useState<string | null>(null);
+  const t = useTranslations("locations");
+  const [selectedLocationId, setSelectedLocationId] = useState<string | null>(
+    null,
+  );
+  const [hoveredLocationId, setHoveredLocationId] = useState<string | null>(
+    null,
+  );
   const [viewMode, setViewMode] = useState<"list" | "map">("list");
 
   const filteredLocations = useMemo(() => {
@@ -291,7 +386,7 @@ export function LocationsSplitView({
       (location) =>
         location.locationName.toLowerCase().includes(query) ||
         location.storeCode?.toLowerCase().includes(query) ||
-        location.primaryCategory?.toLowerCase().includes(query)
+        location.primaryCategory?.toLowerCase().includes(query),
     );
   }, [locations, searchQuery]);
 
@@ -315,7 +410,7 @@ export function LocationsSplitView({
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
           <Input
             type="search"
-            placeholder="Search locations..."
+            placeholder={t("search_locations")}
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             className="h-10 border-white/10 bg-zinc-900/50 pl-10 text-white placeholder:text-zinc-500 focus-visible:border-primary focus-visible:ring-primary/50"
@@ -331,11 +426,11 @@ export function LocationsSplitView({
               "h-8 px-3 gap-1.5",
               viewMode === "list"
                 ? "bg-primary/20 text-primary"
-                : "text-zinc-400 hover:text-white hover:bg-white/5"
+                : "text-zinc-400 hover:text-white hover:bg-white/5",
             )}
           >
             <List className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">List</span>
+            <span className="hidden sm:inline">{t("view_list")}</span>
           </Button>
           <Button
             variant="ghost"
@@ -345,11 +440,11 @@ export function LocationsSplitView({
               "h-8 px-3 gap-1.5",
               viewMode === "map"
                 ? "bg-primary/20 text-primary"
-                : "text-zinc-400 hover:text-white hover:bg-white/5"
+                : "text-zinc-400 hover:text-white hover:bg-white/5",
             )}
           >
             <MapIcon className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Map</span>
+            <span className="hidden sm:inline">{t("view_map")}</span>
           </Button>
         </div>
       </div>
@@ -364,16 +459,18 @@ export function LocationsSplitView({
                 {filteredLocations.length === 0 ? (
                   <div className="col-span-full flex flex-col items-center justify-center py-12 text-center">
                     <MapPin className="h-12 w-12 text-zinc-600 mb-4" />
-                    <h3 className="text-lg font-semibold text-white mb-2">No Results Found</h3>
+                    <h3 className="text-lg font-semibold text-white mb-2">
+                      {t("no_results")}
+                    </h3>
                     <p className="text-sm text-zinc-400 mb-4">
-                      No locations match &quot;{searchQuery}&quot;
+                      {t("no_results_match", { query: searchQuery })}
                     </p>
                     <Button
                       variant="outline"
                       onClick={() => onSearchChange("")}
                       className="border-white/10 text-zinc-300 hover:bg-white/5"
                     >
-                      Clear Search
+                      {t("clear_search")}
                     </Button>
                   </div>
                 ) : (
@@ -385,10 +482,11 @@ export function LocationsSplitView({
                       onMouseLeave={() => handleLocationHover(null)}
                       className={cn(
                         "transition-all duration-200 rounded-xl",
-                        selectedLocationId === location.id && "ring-2 ring-primary ring-offset-2 ring-offset-zinc-950"
+                        selectedLocationId === location.id &&
+                          "ring-2 ring-primary ring-offset-2 ring-offset-zinc-950",
                       )}
                     >
-                      <LocationDetailCard location={location} />
+                      <LocationDetailCard location={location} t={t} />
                     </div>
                   ))
                 )}
@@ -413,7 +511,10 @@ export function LocationsSplitView({
       {/* Footer */}
       <div className="flex-shrink-0 mt-3 flex items-center justify-between text-xs text-zinc-500">
         <span>
-          Showing {filteredLocations.length} of {locations.length} location{locations.length !== 1 ? "s" : ""}
+          {t("showing_locations", {
+            count: filteredLocations.length,
+            total: locations.length,
+          })}
         </span>
         <div className="flex items-center gap-3">
           <span className="flex items-center gap-1.5">

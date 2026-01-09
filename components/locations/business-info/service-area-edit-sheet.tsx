@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import {
   Sheet,
   SheetContent,
@@ -109,6 +110,7 @@ export function ServiceAreaEditSheet({
   onSave,
   isSaving = false,
 }: ServiceAreaEditSheetProps) {
+  const t = useTranslations("businessInfo");
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearching, setIsSearching] = useState(false);
   const [searchResults, setSearchResults] = useState<PlaceSuggestion[]>([]);
@@ -229,17 +231,18 @@ export function ServiceAreaEditSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="bg-zinc-900 border-zinc-800 w-full sm:max-w-lg overflow-y-auto">
         <SheetHeader>
-          <SheetTitle className="text-white">Service area</SheetTitle>
+          <SheetTitle className="text-white">
+            {t("service_area_title")}
+          </SheetTitle>
           <SheetDescription className="text-zinc-400">
-            Let customers know where your business provides deliveries or
-            services.{" "}
+            {t("service_area_subtitle")}{" "}
             <a
               href="https://support.google.com/business/answer/9157481"
               target="_blank"
               rel="noopener noreferrer"
               className="text-blue-400 hover:underline"
             >
-              Learn more
+              {t("learn_more")}
             </a>
           </SheetDescription>
         </SheetHeader>
@@ -251,7 +254,7 @@ export function ServiceAreaEditSheet({
             <Input
               value={searchQuery}
               onChange={(e) => handleSearchChange(e.target.value)}
-              placeholder="Search area"
+              placeholder={t("search_area")}
               className="bg-zinc-800 border-zinc-700 text-white pl-10 h-12"
             />
             {isSearching && (
@@ -283,7 +286,9 @@ export function ServiceAreaEditSheet({
           {/* Suggested Areas */}
           {!searchQuery && availableSuggestions.length > 0 && (
             <div className="space-y-3">
-              <p className="text-sm text-zinc-500">Suggested service areas</p>
+              <p className="text-sm text-zinc-500">
+                {t("suggested_service_areas")}
+              </p>
               <div className="flex flex-wrap gap-2">
                 {availableSuggestions.slice(0, 4).map((area) => (
                   <button
@@ -301,7 +306,9 @@ export function ServiceAreaEditSheet({
 
           {/* Selected Areas */}
           <div className="space-y-3">
-            <p className="text-sm text-zinc-500">Selected service areas</p>
+            <p className="text-sm text-zinc-500">
+              {t("selected_service_areas")}
+            </p>
             {selectedPlaces.length > 0 ? (
               <div className="space-y-2">
                 {selectedPlaces.map((place) => (
@@ -327,9 +334,7 @@ export function ServiceAreaEditSheet({
             ) : (
               <div className="text-center py-6 border border-dashed border-zinc-700 rounded-xl">
                 <MapPin className="h-6 w-6 text-zinc-600 mx-auto mb-2" />
-                <p className="text-sm text-zinc-500">
-                  No service areas selected
-                </p>
+                <p className="text-sm text-zinc-500">{t("no_service_areas")}</p>
               </div>
             )}
           </div>
@@ -339,17 +344,17 @@ export function ServiceAreaEditSheet({
           <Button
             onClick={handleSave}
             isLoading={isSaving}
-            loadingText="Saving..."
+            loadingText={t("saving")}
             className="bg-blue-500 hover:bg-blue-600 text-white"
           >
-            Save
+            {t("save")}
           </Button>
           <Button
             variant="outline"
             onClick={() => onOpenChange(false)}
             className="border-zinc-600 text-zinc-300 hover:bg-zinc-800"
           >
-            Cancel
+            {t("cancel")}
           </Button>
         </SheetFooter>
       </SheetContent>

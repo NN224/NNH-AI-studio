@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { FileText, Loader2, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,7 @@ export function DescriptionEditSheet({
   onSave,
   isSaving = false,
 }: DescriptionEditSheetProps) {
+  const t = useTranslations("businessInfo");
   const [localDescription, setLocalDescription] = useState(description);
 
   // Reset state when sheet opens
@@ -59,11 +61,11 @@ export function DescriptionEditSheet({
   };
 
   const getCharCountMessage = () => {
-    if (charCount === 0) return "Add a description to improve your local SEO";
-    if (charCount < 50) return "⚠️ Too short - aim for at least 50 characters";
-    if (charCount <= 700) return "✓ Good length";
-    if (charCount <= 740) return "⚠️ Getting close to the limit";
-    return "⚠️ Almost at maximum length";
+    if (charCount === 0) return t("desc_add_description");
+    if (charCount < 50) return t("desc_too_short");
+    if (charCount <= 700) return t("desc_good_length");
+    if (charCount <= 740) return t("desc_close_to_limit");
+    return t("desc_almost_max");
   };
 
   return (
@@ -72,10 +74,10 @@ export function DescriptionEditSheet({
         <SheetHeader>
           <SheetTitle className="text-white flex items-center gap-2">
             <FileText className="h-5 w-5 text-zinc-400" />
-            Business Description
+            {t("desc_title")}
           </SheetTitle>
           <SheetDescription className="text-zinc-400">
-            Tell customers about your business
+            {t("desc_subtitle")}
           </SheetDescription>
         </SheetHeader>
 
@@ -92,7 +94,7 @@ export function DescriptionEditSheet({
           {/* Description Textarea */}
           <div className="space-y-2">
             <Textarea
-              placeholder="Describe what makes your business special, the services you offer, and why customers should choose you..."
+              placeholder={t("desc_placeholder")}
               value={localDescription}
               onChange={(e) => setLocalDescription(e.target.value)}
               className={cn(
@@ -114,13 +116,13 @@ export function DescriptionEditSheet({
           {/* Tips */}
           <div className="rounded-lg bg-zinc-800/30 p-4">
             <h4 className="text-sm font-medium text-zinc-300 mb-2">
-              💡 Tips for a great description
+              {t("desc_tips_title")}
             </h4>
             <ul className="text-sm text-zinc-500 space-y-1">
-              <li>• Include your main products or services</li>
-              <li>• Mention what makes you unique</li>
-              <li>• Add your location for local SEO</li>
-              <li>• Include a call-to-action</li>
+              <li>• {t("desc_tip_products")}</li>
+              <li>• {t("desc_tip_unique")}</li>
+              <li>• {t("desc_tip_location")}</li>
+              <li>• {t("desc_tip_cta")}</li>
             </ul>
           </div>
         </div>
@@ -131,17 +133,17 @@ export function DescriptionEditSheet({
             onClick={() => onOpenChange(false)}
             className="flex-1 border-zinc-700 text-zinc-300 hover:bg-zinc-800"
           >
-            Cancel
+            {t("cancel")}
           </Button>
           <Button
             onClick={handleSave}
             disabled={!hasChanges}
             isLoading={isSaving}
-            loadingText="Saving..."
+            loadingText={t("saving")}
             className="flex-1 bg-primary text-white hover:bg-primary/90"
           >
             <Save className="h-4 w-4 mr-2" />
-            Save Changes
+            {t("save_changes")}
           </Button>
         </SheetFooter>
       </SheetContent>

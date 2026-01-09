@@ -863,7 +863,7 @@ export function BrandDNAEditor({
                                         question: e.target.value,
                                       })
                                     }
-                                    placeholder="Question"
+                                    placeholder={t("question")}
                                   />
                                   <Textarea
                                     value={editingEntry.answer}
@@ -873,7 +873,7 @@ export function BrandDNAEditor({
                                         answer: e.target.value,
                                       })
                                     }
-                                    placeholder="Answer"
+                                    placeholder={t("answer")}
                                     rows={2}
                                   />
                                   <div className="flex justify-end gap-2">

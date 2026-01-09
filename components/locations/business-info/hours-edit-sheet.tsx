@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import {
   Clock,
   Loader2,
@@ -47,15 +48,15 @@ import {
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
-// Days of the week
+// Days of the week - translation keys
 const DAYS = [
-  { value: "MONDAY", label: "Mon", fullLabel: "Monday" },
-  { value: "TUESDAY", label: "Tue", fullLabel: "Tuesday" },
-  { value: "WEDNESDAY", label: "Wed", fullLabel: "Wednesday" },
-  { value: "THURSDAY", label: "Thu", fullLabel: "Thursday" },
-  { value: "FRIDAY", label: "Fri", fullLabel: "Friday" },
-  { value: "SATURDAY", label: "Sat", fullLabel: "Saturday" },
-  { value: "SUNDAY", label: "Sun", fullLabel: "Sunday" },
+  { value: "MONDAY", labelKey: "day_mon" },
+  { value: "TUESDAY", labelKey: "day_tue" },
+  { value: "WEDNESDAY", labelKey: "day_wed" },
+  { value: "THURSDAY", labelKey: "day_thu" },
+  { value: "FRIDAY", labelKey: "day_fri" },
+  { value: "SATURDAY", labelKey: "day_sat" },
+  { value: "SUNDAY", labelKey: "day_sun" },
 ];
 
 // Generate time options (00:00 to 23:30 in 30-min intervals)
@@ -74,11 +75,11 @@ const CLOSE_TIME_OPTIONS = [
   { value: "24:00", label: "24:00" },
 ];
 
-// Templates
+// Templates - with translation keys
 const TEMPLATES = [
   {
-    name: "Standard 9-5",
-    description: "Mon-Fri: 9AM-5PM",
+    nameKey: "template_standard",
+    descKey: "template_standard_desc",
     schedule: {
       MONDAY: { isOpen: true, periods: [{ open: "09:00", close: "17:00" }] },
       TUESDAY: { isOpen: true, periods: [{ open: "09:00", close: "17:00" }] },
@@ -90,8 +91,8 @@ const TEMPLATES = [
     },
   },
   {
-    name: "Extended Hours",
-    description: "Mon-Sat: 8AM-9PM",
+    nameKey: "template_extended",
+    descKey: "template_extended_desc",
     schedule: {
       MONDAY: { isOpen: true, periods: [{ open: "08:00", close: "21:00" }] },
       TUESDAY: { isOpen: true, periods: [{ open: "08:00", close: "21:00" }] },
@@ -103,8 +104,8 @@ const TEMPLATES = [
     },
   },
   {
-    name: "24/7",
-    description: "Open all week",
+    nameKey: "template_247",
+    descKey: "template_247_desc",
     schedule: {
       MONDAY: { isOpen: true, periods: [{ open: "00:00", close: "24:00" }] },
       TUESDAY: { isOpen: true, periods: [{ open: "00:00", close: "24:00" }] },
@@ -116,8 +117,8 @@ const TEMPLATES = [
     },
   },
   {
-    name: "Restaurant",
-    description: "Lunch & dinner shifts",
+    nameKey: "template_restaurant",
+    descKey: "template_restaurant_desc",
     schedule: {
       MONDAY: {
         isOpen: true,
@@ -166,13 +167,10 @@ const TEMPLATES = [
   },
 ];
 
-// Tips for hours
-const hoursTips = {
-  best: [
-    "Keep hours accurate and up-to-date",
-    "Add special hours for holidays",
-  ],
-  risks: ["Inaccurate hours = negative reviews"],
+// Tips for hours - translation keys
+const hoursTipsKeys = {
+  best: ["hours_tip_accurate", "hours_tip_special"],
+  risks: ["hours_tip_inaccurate"],
 };
 
 // Types
@@ -222,7 +220,13 @@ interface HoursEditSheetProps {
 }
 
 // Tips Bubble Component
-function TipsBubble({ tips }: { tips: { best: string[]; risks: string[] } }) {
+function TipsBubble({
+  tipKeys,
+  t,
+}: {
+  tipKeys: { best: string[]; risks: string[] };
+  t: (key: string) => string;
+}) {
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -242,23 +246,23 @@ function TipsBubble({ tips }: { tips: { best: string[]; risks: string[] } }) {
         <div className="space-y-2">
           <div className="space-y-1">
             <p className="text-[10px] font-semibold text-emerald-400 uppercase">
-              Best Practices
+              {t("best_practices")}
             </p>
-            {tips.best.map((tip, i) => (
+            {tipKeys.best.map((tipKey, i) => (
               <div key={i} className="flex items-start gap-1.5">
                 <CheckCircle2 className="h-3 w-3 text-emerald-400 mt-0.5 shrink-0" />
-                <p className="text-xs text-zinc-300">{tip}</p>
+                <p className="text-xs text-zinc-300">{t(tipKey)}</p>
               </div>
             ))}
           </div>
           <div className="space-y-1">
             <p className="text-[10px] font-semibold text-amber-400 uppercase">
-              Avoid
+              {t("avoid")}
             </p>
-            {tips.risks.map((tip, i) => (
+            {tipKeys.risks.map((tipKey, i) => (
               <div key={i} className="flex items-start gap-1.5">
                 <AlertTriangle className="h-3 w-3 text-amber-400 mt-0.5 shrink-0" />
-                <p className="text-xs text-zinc-300">{tip}</p>
+                <p className="text-xs text-zinc-300">{t(tipKey)}</p>
               </div>
             ))}
           </div>
@@ -409,6 +413,7 @@ export function HoursEditSheet({
   onSave,
   isSaving = false,
 }: HoursEditSheetProps) {
+  const t = useTranslations("businessInfo");
   const [schedule, setSchedule] = useState<Record<string, DaySchedule>>(() =>
     periodsToSchedule(hours?.periods),
   );
@@ -514,13 +519,13 @@ export function HoursEditSheet({
       });
       return newSchedule;
     });
-    toast.success("Hours copied to all days");
+    toast.success(t("hours_copied"));
   };
 
   const applyTemplate = (template: (typeof TEMPLATES)[0]) => {
     setSchedule(template.schedule);
     setTemplatesOpen(false);
-    toast.success(`Applied "${template.name}" template`);
+    toast.success(t("template_applied", { name: t(template.nameKey) }));
   };
 
   // Special hours operations
@@ -556,11 +561,11 @@ export function HoursEditSheet({
         <SheetHeader>
           <div className="flex items-center gap-2">
             <Clock className="h-5 w-5 text-orange-500" />
-            <SheetTitle className="text-white">Business Hours</SheetTitle>
-            <TipsBubble tips={hoursTips} />
+            <SheetTitle className="text-white">{t("hours_title")}</SheetTitle>
+            <TipsBubble tipKeys={hoursTipsKeys} t={t} />
           </div>
           <SheetDescription className="text-zinc-400">
-            Set your regular operating hours and special dates
+            {t("hours_subtitle")}
           </SheetDescription>
         </SheetHeader>
 
@@ -572,7 +577,7 @@ export function HoursEditSheet({
                 <div className="flex items-center gap-2">
                   <Copy className="h-4 w-4 text-zinc-400" />
                   <span className="text-sm font-medium text-zinc-300">
-                    Quick Templates
+                    {t("quick_templates")}
                   </span>
                 </div>
                 <ChevronDown
@@ -587,15 +592,15 @@ export function HoursEditSheet({
               <div className="grid grid-cols-2 gap-2">
                 {TEMPLATES.map((template) => (
                   <button
-                    key={template.name}
+                    key={template.nameKey}
                     onClick={() => applyTemplate(template)}
                     className="p-3 text-left bg-zinc-800/30 border border-zinc-700/30 rounded-lg hover:bg-zinc-800/60 hover:border-orange-500/30 transition-colors"
                   >
                     <p className="text-sm font-medium text-white">
-                      {template.name}
+                      {t(template.nameKey)}
                     </p>
                     <p className="text-xs text-zinc-500 mt-0.5">
-                      {template.description}
+                      {t(template.descKey)}
                     </p>
                   </button>
                 ))}
@@ -608,7 +613,7 @@ export function HoursEditSheet({
             <div className="flex items-center gap-2 px-1">
               <CalendarDays className="h-4 w-4 text-zinc-500" />
               <h3 className="text-sm font-medium text-zinc-300">
-                Regular Hours
+                {t("regular_hours")}
               </h3>
             </div>
 
@@ -639,7 +644,7 @@ export function HoursEditSheet({
                             daySchedule.isOpen ? "text-white" : "text-zinc-500",
                           )}
                         >
-                          {day.label}
+                          {t(day.labelKey)}
                         </span>
                       </div>
 
@@ -687,19 +692,21 @@ export function HoursEditSheet({
                                 onClick={() => addPeriod(day.value)}
                                 className="w-full text-left text-xs text-zinc-300 hover:bg-zinc-800 px-2 py-1.5 rounded"
                               >
-                                Add time slot
+                                {t("add_time_slot")}
                               </button>
                               <button
                                 onClick={() => copyToAllDays(day.value)}
                                 className="w-full text-left text-xs text-zinc-300 hover:bg-zinc-800 px-2 py-1.5 rounded"
                               >
-                                Copy to all days
+                                {t("copy_to_all_days")}
                               </button>
                             </PopoverContent>
                           </Popover>
                         </div>
                       ) : (
-                        <span className="text-xs text-zinc-500">Closed</span>
+                        <span className="text-xs text-zinc-500">
+                          {t("closed")}
+                        </span>
                       )}
                     </div>
                   </div>
@@ -718,7 +725,7 @@ export function HoursEditSheet({
                 <div className="flex items-center gap-2">
                   <Calendar className="h-4 w-4 text-orange-400" />
                   <span className="text-sm font-medium text-orange-200">
-                    Special Hours
+                    {t("special_hours")}
                   </span>
                   {localSpecialDays.length > 0 && (
                     <span className="text-xs bg-orange-500/20 text-orange-300 px-1.5 py-0.5 rounded">
@@ -736,7 +743,7 @@ export function HoursEditSheet({
             </CollapsibleTrigger>
             <CollapsibleContent className="mt-3 space-y-3">
               <p className="text-xs text-zinc-500 px-1">
-                Set different hours for holidays, events, or special dates.
+                {t("special_hours_description")}
               </p>
 
               {localSpecialDays.map((specialDay) => (
@@ -775,7 +782,7 @@ export function HoursEditSheet({
                         className="data-[state=checked]:bg-orange-500 scale-90"
                       />
                       <span className="text-xs text-zinc-400">
-                        {specialDay.isClosed ? "Closed" : "Open"}
+                        {specialDay.isClosed ? t("closed") : t("open")}
                       </span>
                     </div>
 
@@ -801,7 +808,7 @@ export function HoursEditSheet({
                   </div>
 
                   <Input
-                    placeholder="Label (e.g., Christmas Day)"
+                    placeholder={t("special_hours_label_placeholder")}
                     value={specialDay.label}
                     onChange={(e) =>
                       updateSpecialDay(specialDay.id, { label: e.target.value })
@@ -818,7 +825,7 @@ export function HoursEditSheet({
                 className="w-full border-dashed border-zinc-700 text-zinc-400 hover:text-white hover:border-orange-500/50 hover:bg-orange-500/5"
               >
                 <Plus className="h-4 w-4 mr-2" />
-                Add Special Date
+                {t("add_special_date")}
               </Button>
             </CollapsibleContent>
           </Collapsible>
@@ -830,17 +837,17 @@ export function HoursEditSheet({
             onClick={() => onOpenChange(false)}
             className="flex-1 border-zinc-700 text-zinc-300 hover:bg-zinc-800"
           >
-            Cancel
+            {t("cancel")}
           </Button>
           <Button
             onClick={handleSave}
             disabled={!hasChanges}
             isLoading={isSaving}
-            loadingText="Saving..."
+            loadingText={t("saving")}
             className="flex-1 bg-orange-500 text-black hover:bg-orange-400"
           >
             <Save className="h-4 w-4 mr-2" />
-            Save Changes
+            {t("save_changes")}
           </Button>
         </SheetFooter>
       </SheetContent>

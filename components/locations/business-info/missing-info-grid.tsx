@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import {
   Phone,
@@ -26,47 +27,50 @@ interface MissingInfoGridProps {
   onAction: (targetId: string) => void;
 }
 
-// Map field names to their icons and actions
-const fieldConfig: Record<string, { icon: React.ReactNode; action: string; id: string }> = {
-  "Phone Number": { 
-    icon: <Phone className="h-4 w-4" />, 
-    action: "Add phone",
-    id: "contact"
+// Map field names to their icons and action keys (for translation)
+const fieldConfig: Record<
+  string,
+  { icon: React.ReactNode; actionKey: string; id: string }
+> = {
+  "Phone Number": {
+    icon: <Phone className="h-4 w-4" />,
+    actionKey: "action_add_phone",
+    id: "contact",
   },
-  "Website URL": { 
-    icon: <Globe className="h-4 w-4" />, 
-    action: "Add website",
-    id: "contact"
+  "Website URL": {
+    icon: <Globe className="h-4 w-4" />,
+    actionKey: "action_add_website",
+    id: "contact",
   },
-  "Business Hours": { 
-    icon: <Clock className="h-4 w-4" />, 
-    action: "Set hours",
-    id: "hours"
+  "Business Hours": {
+    icon: <Clock className="h-4 w-4" />,
+    actionKey: "action_set_hours",
+    id: "hours",
   },
-  "Description": { 
-    icon: <FileText className="h-4 w-4" />, 
-    action: "Add description",
-    id: "description"
+  Description: {
+    icon: <FileText className="h-4 w-4" />,
+    actionKey: "action_add_description",
+    id: "description",
   },
-  "Description (too short)": { 
-    icon: <FileText className="h-4 w-4" />, 
-    action: "Expand description",
-    id: "description"
+  "Description (too short)": {
+    icon: <FileText className="h-4 w-4" />,
+    actionKey: "action_expand_description",
+    id: "description",
   },
-  "Logo": { 
-    icon: <ImageIcon className="h-4 w-4" />, 
-    action: "Upload logo",
-    id: "media"
+  Logo: {
+    icon: <ImageIcon className="h-4 w-4" />,
+    actionKey: "action_upload_logo",
+    id: "media",
   },
-  "Cover Photo": { 
-    icon: <ImageIcon className="h-4 w-4" />, 
-    action: "Upload cover",
-    id: "media"
+  "Cover Photo": {
+    icon: <ImageIcon className="h-4 w-4" />,
+    actionKey: "action_upload_cover",
+    id: "media",
   },
-  "Social Profiles": { 
-    icon: <Share2 className="h-4 w-4" />, 
-    action: "Add social links",
-    id: "social"
+  "Social Profiles": {
+    icon: <Share2 className="h-4 w-4" />,
+    actionKey: "action_add_social",
+    id: "social",
   },
 };
 
@@ -75,26 +79,31 @@ const fieldWeights: Record<string, number> = {
   "Phone Number": 10,
   "Website URL": 8,
   "Business Hours": 10,
-  "Description": 8,
+  Description: 8,
   "Description (too short)": 4,
-  "Logo": 15,
+  Logo: 15,
   "Cover Photo": 15,
   "Business Name": 10,
-  "Category": 12,
-  "Address": 12,
+  Category: 12,
+  Address: 12,
 };
 
-export function MissingInfoGrid({ missingFields, onAction }: MissingInfoGridProps) {
+export function MissingInfoGrid({
+  missingFields,
+  onAction,
+}: MissingInfoGridProps) {
+  const t = useTranslations("businessInfo");
+
   if (missingFields.length === 0) return null;
 
   // Filter to only actionable fields
-  const actionableFields = missingFields.filter(field => fieldConfig[field]);
+  const actionableFields = missingFields.filter((field) => fieldConfig[field]);
 
   if (actionableFields.length === 0) return null;
 
   const totalPotentialPoints = actionableFields.reduce(
     (sum, field) => sum + (fieldWeights[field] || 5),
-    0
+    0,
   );
 
   return (
@@ -110,9 +119,14 @@ export function MissingInfoGrid({ missingFields, onAction }: MissingInfoGridProp
             <Plus className="h-5 w-5 text-amber-400" />
           </div>
           <div>
-            <h3 className="text-base font-semibold text-white">Missing Information</h3>
+            <h3 className="text-base font-semibold text-white">
+              {t("missing_info_title")}
+            </h3>
             <p className="text-xs text-zinc-500">
-              {actionableFields.length} item{actionableFields.length > 1 ? 's' : ''} · +{totalPotentialPoints} potential points
+              {t("missing_info_subtitle", {
+                count: actionableFields.length,
+                points: totalPotentialPoints,
+              })}
             </p>
           </div>
         </div>
@@ -122,7 +136,7 @@ export function MissingInfoGrid({ missingFields, onAction }: MissingInfoGridProp
         {actionableFields.map((field, index) => {
           const config = fieldConfig[field];
           const weight = fieldWeights[field] || 5;
-          
+
           return (
             <motion.button
               key={field}
@@ -134,7 +148,7 @@ export function MissingInfoGrid({ missingFields, onAction }: MissingInfoGridProp
                 "group relative flex flex-col items-start gap-2 rounded-xl p-4",
                 "bg-zinc-900/80 border border-white/5",
                 "hover:border-amber-500/30 hover:bg-zinc-900",
-                "transition-all duration-200"
+                "transition-all duration-200",
               )}
             >
               {/* Points Badge */}
@@ -149,7 +163,7 @@ export function MissingInfoGrid({ missingFields, onAction }: MissingInfoGridProp
 
               {/* Field Name */}
               <span className="text-sm font-medium text-zinc-300 group-hover:text-white transition-colors">
-                {config.action}
+                {t(config.actionKey)}
               </span>
 
               {/* Arrow indicator */}
