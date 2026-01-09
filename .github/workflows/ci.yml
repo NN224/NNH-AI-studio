@@ -308,10 +308,10 @@ jobs:
 
       - name: 🚀 Deploy to Railway
         run: |
-            npm install -g @railway/cli
-            railway up --service ${{ secrets.RAILWAY_SERVICE_ID }} --detach
-            env:
-            RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          npm install -g @railway/cli
+          railway up --service ${{ secrets.RAILWAY_SERVICE_ID }} --detach
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
 
       - name: ✅ Deployment Status
         run: |
