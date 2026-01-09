@@ -2,7 +2,15 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Edit2, Trash2, Save, X, BookOpen, MessageCircle } from "lucide-react";
+import {
+  Plus,
+  Edit2,
+  Trash2,
+  Save,
+  X,
+  BookOpen,
+  MessageCircle,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,6 +31,7 @@ import {
   updateKnowledgeEntry,
   deleteKnowledgeEntry,
 } from "@/app/actions/knowledge-base";
+import { useTranslations } from "next-intl";
 
 interface KnowledgeEntry {
   id: string;
@@ -44,6 +53,7 @@ export function KnowledgeBaseManager({
   dnaId,
   entries,
 }: KnowledgeBaseManagerProps) {
+  const t = useTranslations("knowledgeBase");
   const router = useRouter();
   const { toast } = useToast();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -65,8 +75,8 @@ export function KnowledgeBaseManager({
   const handleAdd = async () => {
     if (!formData.question.trim() || !formData.answer.trim()) {
       toast({
-        title: "Validation Error",
-        description: "Question and answer are required",
+        title: t("validation_error"),
+        description: t("question_answer_required"),
         variant: "destructive",
       });
       return;
@@ -83,23 +93,23 @@ export function KnowledgeBaseManager({
 
       if (result.success) {
         toast({
-          title: "Success",
-          description: result.data?.message || "Entry added successfully",
+          title: t("success"),
+          description: result.data?.message || t("entry_added"),
         });
         setIsAddDialogOpen(false);
         resetForm();
         router.refresh();
       } else {
         toast({
-          title: "Error",
-          description: result.error || "Failed to add entry",
+          title: t("error"),
+          description: result.error || t("failed_to_add"),
           variant: "destructive",
         });
       }
     } catch {
       toast({
-        title: "Error",
-        description: "An unexpected error occurred",
+        title: t("error"),
+        description: t("unexpected_error"),
         variant: "destructive",
       });
     } finally {
@@ -110,8 +120,8 @@ export function KnowledgeBaseManager({
   const handleUpdate = async () => {
     if (!editingEntry || !formData.question.trim() || !formData.answer.trim()) {
       toast({
-        title: "Validation Error",
-        description: "Question and answer are required",
+        title: t("validation_error"),
+        description: t("question_answer_required"),
         variant: "destructive",
       });
       return;
@@ -128,22 +138,22 @@ export function KnowledgeBaseManager({
 
       if (result.success) {
         toast({
-          title: "Success",
-          description: result.data?.message || "Entry updated successfully",
+          title: t("success"),
+          description: result.data?.message || t("entry_updated"),
         });
         resetForm();
         router.refresh();
       } else {
         toast({
-          title: "Error",
-          description: result.error || "Failed to update entry",
+          title: t("error"),
+          description: result.error || t("failed_to_update"),
           variant: "destructive",
         });
       }
     } catch {
       toast({
-        title: "Error",
-        description: "An unexpected error occurred",
+        title: t("error"),
+        description: t("unexpected_error"),
         variant: "destructive",
       });
     } finally {
@@ -152,7 +162,7 @@ export function KnowledgeBaseManager({
   };
 
   const handleDelete = async (entryId: string) => {
-    if (!confirm("Are you sure you want to delete this entry?")) {
+    if (!confirm(t("confirm_delete"))) {
       return;
     }
 
@@ -162,21 +172,21 @@ export function KnowledgeBaseManager({
 
       if (result.success) {
         toast({
-          title: "Success",
-          description: result.data?.message || "Entry deleted successfully",
+          title: t("success"),
+          description: result.data?.message || t("entry_deleted"),
         });
         router.refresh();
       } else {
         toast({
-          title: "Error",
-          description: result.error || "Failed to delete entry",
+          title: t("error"),
+          description: result.error || t("failed_to_delete"),
           variant: "destructive",
         });
       }
     } catch {
       toast({
-        title: "Error",
-        description: "An unexpected error occurred",
+        title: t("error"),
+        description: t("unexpected_error"),
         variant: "destructive",
       });
     } finally {
@@ -198,14 +208,17 @@ export function KnowledgeBaseManager({
   };
 
   // Group entries by category
-  const groupedEntries = entries.reduce((acc, entry) => {
-    const category = entry.category || "General";
-    if (!acc[category]) {
-      acc[category] = [];
-    }
-    acc[category].push(entry);
-    return acc;
-  }, {} as Record<string, KnowledgeEntry[]>);
+  const groupedEntries = entries.reduce(
+    (acc, entry) => {
+      const category = entry.category || "General";
+      if (!acc[category]) {
+        acc[category] = [];
+      }
+      acc[category].push(entry);
+      return acc;
+    },
+    {} as Record<string, KnowledgeEntry[]>,
+  );
 
   return (
     <div className="space-y-6">
@@ -216,9 +229,10 @@ export function KnowledgeBaseManager({
             <BookOpen className="size-5 text-blue-600 dark:text-blue-400" />
           </div>
           <div>
-            <h3 className="text-lg font-semibold">Knowledge Base</h3>
+            <h3 className="text-lg font-semibold">{t("title")}</h3>
             <p className="text-sm text-muted-foreground">
-              {entries.length} {entries.length === 1 ? "entry" : "entries"}
+              {entries.length}{" "}
+              {entries.length === 1 ? t("entry") : t("entries")}
             </p>
           </div>
         </div>
@@ -227,23 +241,23 @@ export function KnowledgeBaseManager({
           <DialogTrigger asChild>
             <Button>
               <Plus className="mr-2 size-4" />
-              Add Entry
+              {t("add_entry")}
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
-              <DialogTitle>Add Knowledge Entry</DialogTitle>
+              <DialogTitle>{t("add_knowledge_entry")}</DialogTitle>
               <DialogDescription>
-                Add a new FAQ entry that the AI agent can use to answer customer questions
+                {t("add_entry_description")}
               </DialogDescription>
             </DialogHeader>
 
             <div className="space-y-4">
               <div>
-                <Label htmlFor="add-category">Category (optional)</Label>
+                <Label htmlFor="add-category">{t("category_optional")}</Label>
                 <Input
                   id="add-category"
-                  placeholder="e.g., hours, contact, services"
+                  placeholder={t("placeholder_category")}
                   value={formData.category}
                   onChange={(e) =>
                     setFormData({ ...formData, category: e.target.value })
@@ -252,10 +266,10 @@ export function KnowledgeBaseManager({
               </div>
 
               <div>
-                <Label htmlFor="add-question">Question *</Label>
+                <Label htmlFor="add-question">{t("question_required")}</Label>
                 <Input
                   id="add-question"
-                  placeholder="What are your opening hours?"
+                  placeholder={t("placeholder_question")}
                   value={formData.question}
                   onChange={(e) =>
                     setFormData({ ...formData, question: e.target.value })
@@ -264,10 +278,10 @@ export function KnowledgeBaseManager({
               </div>
 
               <div>
-                <Label htmlFor="add-answer">Answer *</Label>
+                <Label htmlFor="add-answer">{t("answer_required")}</Label>
                 <Textarea
                   id="add-answer"
-                  placeholder="We're open Monday-Friday 9am-5pm..."
+                  placeholder={t("placeholder_answer")}
                   rows={4}
                   value={formData.answer}
                   onChange={(e) =>
@@ -285,10 +299,10 @@ export function KnowledgeBaseManager({
                   }}
                   disabled={isSubmitting}
                 >
-                  Cancel
+                  {t("cancel")}
                 </Button>
                 <Button onClick={handleAdd} disabled={isSubmitting}>
-                  {isSubmitting ? "Adding..." : "Add Entry"}
+                  {isSubmitting ? t("adding") : t("add_entry")}
                 </Button>
               </div>
             </div>
@@ -303,16 +317,15 @@ export function KnowledgeBaseManager({
             <div className="flex size-16 items-center justify-center rounded-full bg-muted">
               <MessageCircle className="size-8 text-muted-foreground" />
             </div>
-            <h3 className="mt-4 text-lg font-semibold">No knowledge entries yet</h3>
+            <h3 className="mt-4 text-lg font-semibold">
+              {t("no_entries_yet")}
+            </h3>
             <p className="mt-2 text-sm text-muted-foreground">
-              Add FAQ entries to help your AI agent answer customer questions accurately
+              {t("no_entries_description")}
             </p>
-            <Button
-              className="mt-4"
-              onClick={() => setIsAddDialogOpen(true)}
-            >
+            <Button className="mt-4" onClick={() => setIsAddDialogOpen(true)}>
               <Plus className="mr-2 size-4" />
-              Add First Entry
+              {t("add_first_entry")}
             </Button>
           </div>
         </Card>
@@ -323,7 +336,8 @@ export function KnowledgeBaseManager({
               <div className="mb-3 flex items-center gap-2">
                 <Badge variant="secondary">{category}</Badge>
                 <span className="text-sm text-muted-foreground">
-                  {categoryEntries.length} {categoryEntries.length === 1 ? "entry" : "entries"}
+                  {categoryEntries.length}{" "}
+                  {categoryEntries.length === 1 ? t("entry") : t("entries")}
                 </span>
               </div>
 
@@ -336,21 +350,27 @@ export function KnowledgeBaseManager({
                     {editingEntry?.id === entry.id ? (
                       <div className="space-y-3">
                         <Input
-                          placeholder="Category (optional)"
+                          placeholder={t("placeholder_category")}
                           value={formData.category}
                           onChange={(e) =>
-                            setFormData({ ...formData, category: e.target.value })
+                            setFormData({
+                              ...formData,
+                              category: e.target.value,
+                            })
                           }
                         />
                         <Input
-                          placeholder="Question"
+                          placeholder={t("question")}
                           value={formData.question}
                           onChange={(e) =>
-                            setFormData({ ...formData, question: e.target.value })
+                            setFormData({
+                              ...formData,
+                              question: e.target.value,
+                            })
                           }
                         />
                         <Textarea
-                          placeholder="Answer"
+                          placeholder={t("answer")}
                           rows={3}
                           value={formData.answer}
                           onChange={(e) =>
@@ -365,7 +385,7 @@ export function KnowledgeBaseManager({
                             disabled={isSubmitting}
                           >
                             <X className="mr-1 size-3" />
-                            Cancel
+                            {t("cancel")}
                           </Button>
                           <Button
                             size="sm"
@@ -373,7 +393,7 @@ export function KnowledgeBaseManager({
                             disabled={isSubmitting}
                           >
                             <Save className="mr-1 size-3" />
-                            {isSubmitting ? "Saving..." : "Save"}
+                            {isSubmitting ? t("saving") : t("save")}
                           </Button>
                         </div>
                       </div>
@@ -408,9 +428,15 @@ export function KnowledgeBaseManager({
                         </div>
 
                         <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                          <span>Used {entry.usageCount} times</span>
+                          <span>
+                            {t("used_times", { count: entry.usageCount })}
+                          </span>
                           <span>•</span>
-                          <span>Confidence: {(entry.confidenceScore * 100).toFixed(0)}%</span>
+                          <span>
+                            {t("confidence", {
+                              score: (entry.confidenceScore * 100).toFixed(0),
+                            })}
+                          </span>
                         </div>
                       </div>
                     )}

@@ -8,6 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useTranslations } from "next-intl";
 
 interface Location {
   id: string;
@@ -25,14 +26,18 @@ export function LocationSelectorWrapper({
   locations,
   children,
   triggerWidth = "350px",
-  label = "Select Location:",
+  label,
 }: LocationSelectorWrapperProps) {
-  const [selectedLocationId, setSelectedLocationId] = useState<string>(locations[0]?.id || "");
+  const t = useTranslations("common");
+  const [selectedLocationId, setSelectedLocationId] = useState<string>(
+    locations[0]?.id || "",
+  );
+  const displayLabel = label ?? t("select_location");
 
   if (locations.length === 0) {
     return (
       <div className="text-center py-12">
-        <p className="text-muted-foreground">No locations found.</p>
+        <p className="text-muted-foreground">{t("no_locations_found")}</p>
       </div>
     );
   }
@@ -41,10 +46,13 @@ export function LocationSelectorWrapper({
     <div className="space-y-6">
       {/* Location Selector */}
       <div className="flex items-center gap-4">
-        <label className="text-sm font-medium">{label}</label>
-        <Select value={selectedLocationId} onValueChange={setSelectedLocationId}>
+        <label className="text-sm font-medium">{displayLabel}</label>
+        <Select
+          value={selectedLocationId}
+          onValueChange={setSelectedLocationId}
+        >
           <SelectTrigger style={{ width: triggerWidth }}>
-            <SelectValue placeholder="Select a location" />
+            <SelectValue placeholder={t("select_a_location")} />
           </SelectTrigger>
           <SelectContent>
             {locations.map((location) => (

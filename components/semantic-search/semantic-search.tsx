@@ -4,13 +4,20 @@ import { useState, useCallback, useEffect } from "react";
 import { Search, FileText, Database, Loader2, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 
 interface SemanticSearchResult {
   id: string;
@@ -48,10 +55,13 @@ interface SemanticSearchProps {
 }
 
 export function SemanticSearch({ locationId }: SemanticSearchProps) {
+  const t = useTranslations("semanticSearch");
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SemanticSearchResult[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [searchType, setSearchType] = useState<"reviews" | "knowledge-base">("reviews");
+  const [searchType, setSearchType] = useState<"reviews" | "knowledge-base">(
+    "reviews",
+  );
   const [threshold, setThreshold] = useState([0.7]);
   const [limit, setLimit] = useState([10]);
   const [useCache, setUseCache] = useState(true);
@@ -94,9 +104,12 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
 
   const fetchStats = useCallback(async () => {
     try {
-      const response = await fetch(`/api/semantic-search?locationId=${locationId}`, {
-        method: "PUT",
-      });
+      const response = await fetch(
+        `/api/semantic-search?locationId=${locationId}`,
+        {
+          method: "PUT",
+        },
+      );
       const data = await response.json();
 
       if (!response.ok) {
@@ -109,38 +122,45 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
     }
   }, [locationId]);
 
-  const generateEmbeddings = useCallback(async (type: "reviews" | "knowledge-base") => {
-    setIsGeneratingEmbeddings(true);
+  const generateEmbeddings = useCallback(
+    async (type: "reviews" | "knowledge-base") => {
+      setIsGeneratingEmbeddings(true);
 
-    try {
-      const response = await fetch("/api/semantic-search", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          locationId,
-          type,
-          batchSize: 5,
-        }),
-      });
+      try {
+        const response = await fetch("/api/semantic-search", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            locationId,
+            type,
+            batchSize: 5,
+          }),
+        });
 
-      const data = await response.json();
+        const data = await response.json();
 
-      if (!response.ok) {
-        throw new Error(data.error || "Failed to generate embeddings");
+        if (!response.ok) {
+          throw new Error(data.error || "Failed to generate embeddings");
+        }
+
+        toast.success(data.message);
+        // Refresh stats after generating embeddings
+        await fetchStats();
+      } catch (error) {
+        console.error("Embedding generation error:", error);
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "Failed to generate embeddings",
+        );
+      } finally {
+        setIsGeneratingEmbeddings(false);
       }
-
-      toast.success(data.message);
-      // Refresh stats after generating embeddings
-      await fetchStats();
-    } catch (error) {
-      console.error("Embedding generation error:", error);
-      toast.error(error instanceof Error ? error.message : "Failed to generate embeddings");
-    } finally {
-      setIsGeneratingEmbeddings(false);
-    }
-  }, [locationId, fetchStats]);
+    },
+    [locationId, fetchStats],
+  );
 
   // Fetch stats on mount
   useEffect(() => {
@@ -149,7 +169,10 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
 
   const renderStars = (rating: number) => {
     return Array.from({ length: 5 }, (_, i) => (
-      <span key={i} className={i < rating ? "text-yellow-400" : "text-gray-300"}>
+      <span
+        key={i}
+        className={i < rating ? "text-yellow-400" : "text-gray-300"}
+      >
         ★
       </span>
     ));
@@ -166,7 +189,9 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
                   <span className="font-medium">{result.reviewerName}</span>
                   {result.rating && renderStars(result.rating)}
                   <Badge variant="secondary">
-                    {(result.similarityScore * 100).toFixed(1)}% match
+                    {t("percent_match", {
+                      score: (result.similarityScore * 100).toFixed(1),
+                    })}
                   </Badge>
                 </div>
                 <p className="text-sm text-gray-600 mb-2">{result.text}</p>
@@ -189,10 +214,14 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
                 <div className="flex items-center gap-2 mb-2">
                   <Badge variant="outline">{result.category}</Badge>
                   <Badge variant="secondary">
-                    {(result.similarityScore * 100).toFixed(1)}% match
+                    {t("percent_match", {
+                      score: (result.similarityScore * 100).toFixed(1),
+                    })}
                   </Badge>
                   {result.usageCount && (
-                    <Badge variant="outline">Used {result.usageCount} times</Badge>
+                    <Badge variant="outline">
+                      {t("used_times", { count: result.usageCount })}
+                    </Badge>
                   )}
                 </div>
                 <h4 className="font-medium mb-2">{result.question}</h4>
@@ -209,15 +238,13 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-2xl font-bold">Semantic Search</h2>
-          <p className="text-gray-600">
-            Search through reviews and knowledge base using AI-powered semantic understanding
-          </p>
+          <h2 className="text-2xl font-bold">{t("title")}</h2>
+          <p className="text-gray-600">{t("description")}</p>
         </div>
         {fromCache && (
           <Badge variant="secondary" className="flex items-center gap-1">
             <Database className="w-3 h-3" />
-            From Cache
+            {t("from_cache")}
           </Badge>
         )}
       </div>
@@ -228,26 +255,27 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Database className="w-5 h-5" />
-              Embedding Statistics
+              {t("embedding_stats")}
             </CardTitle>
-            <CardDescription>
-              Current status of vector embeddings for semantic search
-            </CardDescription>
+            <CardDescription>{t("embedding_stats_desc")}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div>
                 <h4 className="font-medium mb-2 flex items-center gap-2">
                   <FileText className="w-4 h-4" />
-                  Reviews
+                  {t("reviews")}
                 </h4>
                 <div className="space-y-1 text-sm">
-                  <p>Total: {stats.reviews?.total ?? 0}</p>
+                  <p>
+                    {t("total")}: {stats.reviews?.total ?? 0}
+                  </p>
                   <p className="text-green-600">
-                    With embeddings: {stats.reviews?.withEmbeddings ?? 0}
+                    {t("with_embeddings")}: {stats.reviews?.withEmbeddings ?? 0}
                   </p>
                   <p className="text-orange-600">
-                    Without embeddings: {stats.reviews?.withoutEmbeddings ?? 0}
+                    {t("without_embeddings")}:{" "}
+                    {stats.reviews?.withoutEmbeddings ?? 0}
                   </p>
                 </div>
                 {(stats.reviews?.withoutEmbeddings ?? 0) > 0 && (
@@ -261,7 +289,7 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
                     {isGeneratingEmbeddings ? (
                       <Loader2 className="w-3 h-3 animate-spin" />
                     ) : (
-                      "Generate"
+                      t("generate")
                     )}
                   </Button>
                 )}
@@ -270,15 +298,19 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
               <div>
                 <h4 className="font-medium mb-2 flex items-center gap-2">
                   <Database className="w-4 h-4" />
-                  Knowledge Base
+                  {t("knowledge")}
                 </h4>
                 <div className="space-y-1 text-sm">
-                  <p>Total: {stats.knowledgeBase?.total ?? 0}</p>
+                  <p>
+                    {t("total")}: {stats.knowledgeBase?.total ?? 0}
+                  </p>
                   <p className="text-green-600">
-                    With embeddings: {stats.knowledgeBase?.withEmbeddings ?? 0}
+                    {t("with_embeddings")}:{" "}
+                    {stats.knowledgeBase?.withEmbeddings ?? 0}
                   </p>
                   <p className="text-orange-600">
-                    Without embeddings: {stats.knowledgeBase?.withoutEmbeddings ?? 0}
+                    {t("without_embeddings")}:{" "}
+                    {stats.knowledgeBase?.withoutEmbeddings ?? 0}
                   </p>
                 </div>
                 {(stats.knowledgeBase?.withoutEmbeddings ?? 0) > 0 && (
@@ -292,7 +324,7 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
                     {isGeneratingEmbeddings ? (
                       <Loader2 className="w-3 h-3 animate-spin" />
                     ) : (
-                      "Generate"
+                      t("generate")
                     )}
                   </Button>
                 )}
@@ -301,12 +333,18 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
               <div>
                 <h4 className="font-medium mb-2 flex items-center gap-2">
                   <Database className="w-4 h-4" />
-                  Cache
+                  {t("cache")}
                 </h4>
                 <div className="space-y-1 text-sm">
-                  <p>Total: {stats.cache?.total ?? 0}</p>
-                  <p className="text-green-600">Active: {stats.cache?.active ?? 0}</p>
-                  <p className="text-red-600">Expired: {stats.cache?.expired ?? 0}</p>
+                  <p>
+                    {t("total")}: {stats.cache?.total ?? 0}
+                  </p>
+                  <p className="text-green-600">
+                    {t("active")}: {stats.cache?.active ?? 0}
+                  </p>
+                  <p className="text-red-600">
+                    {t("expired")}: {stats.cache?.expired ?? 0}
+                  </p>
                 </div>
               </div>
             </div>
@@ -317,13 +355,13 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
       {/* Search Controls */}
       <Card>
         <CardHeader>
-          <CardTitle>Search Configuration</CardTitle>
+          <CardTitle>{t("search_configuration")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex gap-4">
             <div className="flex-1">
               <Input
-                placeholder="Enter your search query..."
+                placeholder={t("placeholder_query")}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyPress={(e) => e.key === "Enter" && performSearch()}
@@ -340,24 +378,31 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
               ) : (
                 <Search className="w-4 h-4" />
               )}
-              Search
+              {t("search")}
             </Button>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
-              <Label className="text-sm font-medium">Search Type</Label>
-              <Tabs value={searchType} onValueChange={(value) => setSearchType(value as "reviews" | "knowledge-base")}>
+              <Label className="text-sm font-medium">{t("search_type")}</Label>
+              <Tabs
+                value={searchType}
+                onValueChange={(value) =>
+                  setSearchType(value as "reviews" | "knowledge-base")
+                }
+              >
                 <TabsList className="grid w-full grid-cols-2">
-                  <TabsTrigger value="reviews">Reviews</TabsTrigger>
-                  <TabsTrigger value="knowledge-base">Knowledge</TabsTrigger>
+                  <TabsTrigger value="reviews">{t("reviews")}</TabsTrigger>
+                  <TabsTrigger value="knowledge-base">
+                    {t("knowledge")}
+                  </TabsTrigger>
                 </TabsList>
               </Tabs>
             </div>
 
             <div>
               <Label className="text-sm font-medium">
-                Similarity Threshold: {threshold[0].toFixed(2)}
+                {t("similarity_threshold")}: {threshold[0].toFixed(2)}
               </Label>
               <Slider
                 value={threshold}
@@ -370,7 +415,9 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
             </div>
 
             <div>
-              <Label className="text-sm font-medium">Results Limit: {limit[0]}</Label>
+              <Label className="text-sm font-medium">
+                {t("results_limit")}: {limit[0]}
+              </Label>
               <Slider
                 value={limit}
                 onValueChange={setLimit}
@@ -388,7 +435,7 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
                 onCheckedChange={setUseCache}
               />
               <Label htmlFor="use-cache" className="text-sm font-medium">
-                Use Cache
+                {t("use_cache")}
               </Label>
             </div>
           </div>
@@ -401,15 +448,15 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Search className="w-5 h-5" />
-              Search Results ({results.length})
+              {t("search_results", { count: results.length })}
             </CardTitle>
             <CardDescription>
-              {searchType === "reviews" ? "Customer reviews" : "Knowledge base entries"} matching your query
+              {searchType === "reviews"
+                ? t("customer_reviews_matching")
+                : t("knowledge_entries_matching")}
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            {results.map(renderResult)}
-          </CardContent>
+          <CardContent>{results.map(renderResult)}</CardContent>
         </Card>
       )}
 
@@ -418,10 +465,10 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
           <CardContent className="pt-6">
             <div className="text-center py-8">
               <AlertCircle className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">No results found</h3>
-              <p className="text-gray-600">
-                Try adjusting your search query or lowering the similarity threshold.
-              </p>
+              <h3 className="text-lg font-medium text-gray-900 mb-2">
+                {t("no_results")}
+              </h3>
+              <p className="text-gray-600">{t("try_adjusting")}</p>
             </div>
           </CardContent>
         </Card>
