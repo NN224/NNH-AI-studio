@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useEffect, useCallback, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   AlertCircle,
@@ -20,7 +21,10 @@ import { AIInsightsBanner } from "./ai-insights-banner";
 import { CommandCenterCard } from "./command-center-card";
 import { LocationsMap } from "./locations-map";
 import { disconnectGoogleAction } from "@/app/actions/auth";
-import { triggerGlobalSync } from "@/app/actions/sync-enhanced";
+import {
+  triggerGlobalSync,
+  checkSyncStatus,
+} from "@/app/actions/sync-enhanced";
 import type { LocationData } from "./location-card";
 import Link from "next/link";
 
@@ -56,9 +60,60 @@ export function LocationsContainer({
   isSyncing: initialIsSyncing = false,
 }: LocationsContainerProps) {
   const t = useTranslations("locations");
+  const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<"list" | "map">("list");
   const [isSyncing, setIsSyncing] = useState(initialIsSyncing);
+  const pollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Sync state with prop changes (covers SSR revalidation)
+  useEffect(() => {
+    setIsSyncing(initialIsSyncing);
+  }, [initialIsSyncing]);
+
+  // Poll for sync status while syncing - auto-refresh when complete
+  useEffect(() => {
+    // Clear any existing interval
+    if (pollIntervalRef.current) {
+      clearInterval(pollIntervalRef.current);
+      pollIntervalRef.current = null;
+    }
+
+    // Only poll if we're currently syncing
+    if (!isSyncing) return;
+
+    const pollSyncStatus = async () => {
+      try {
+        const result = await checkSyncStatus();
+        if (result?.data && !result.data.isSyncing) {
+          // Sync completed - refresh the page to get fresh data
+          setIsSyncing(false);
+          router.refresh();
+
+          // Show success toast if we got locations
+          if (result.data.locationsCount > 0) {
+            toast.success(t("sync_completed"));
+          }
+        }
+      } catch (err) {
+        console.error("Failed to check sync status:", err);
+      }
+    };
+
+    // Start polling every 3 seconds
+    pollIntervalRef.current = setInterval(pollSyncStatus, 3000);
+
+    // Also check immediately
+    pollSyncStatus();
+
+    // Cleanup on unmount or when isSyncing changes
+    return () => {
+      if (pollIntervalRef.current) {
+        clearInterval(pollIntervalRef.current);
+        pollIntervalRef.current = null;
+      }
+    };
+  }, [isSyncing, router, t]);
 
   // Show error toast on mount if there's an error
   useEffect(() => {
