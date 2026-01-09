@@ -6,7 +6,6 @@ import { cn } from "@/lib/utils";
 import {
   Phone,
   Globe,
-  Loader2,
   Save,
   Building2,
   Tag,

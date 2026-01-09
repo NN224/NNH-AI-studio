@@ -116,7 +116,7 @@ export function GetReviewLinkDialog({
     } finally {
       setIsDownloading(false);
     }
-  }, [locationName]);
+  }, [locationName, t]);
 
   const handlePrint = useCallback(() => {
     if (!posterRef.current) return;
@@ -135,14 +135,14 @@ export function GetReviewLinkDialog({
           <title>Review Poster - ${locationName}</title>
           <style>
             * { margin: 0; padding: 0; box-sizing: border-box; }
-            body { 
-              display: flex; 
-              justify-content: center; 
-              align-items: center; 
+            body {
+              display: flex;
+              justify-content: center;
+              align-items: center;
               min-height: 100vh;
               background: #f5f5f5;
             }
-            @media print { 
+            @media print {
               body { background: white; }
             }
           </style>
@@ -150,10 +150,10 @@ export function GetReviewLinkDialog({
         <body>
           ${posterHtml}
           <script>
-            window.onload = () => { 
+            window.onload = () => {
               setTimeout(() => {
-                window.print(); 
-                window.close(); 
+                window.print();
+                window.close();
               }, 500);
             }
           </script>
@@ -161,7 +161,7 @@ export function GetReviewLinkDialog({
       </html>
     `);
     printWindow.document.close();
-  }, [locationName]);
+  }, [locationName, t]);
 
   if (!reviewLink) {
     return (

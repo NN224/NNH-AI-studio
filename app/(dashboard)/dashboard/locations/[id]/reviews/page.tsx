@@ -26,7 +26,6 @@ import { InfiniteList } from "@/components/ui/infinite-list";
 import {
   getLocationSettingsAction,
   saveLocationSettingsAction,
-  toggleAutoReplyAction,
 } from "@/app/actions/location-settings";
 import type { LocationSettings } from "@/lib/db/schema";
 import { ContextProvider } from "@/components/agent/context-provider";
@@ -309,7 +308,7 @@ export default function LocationReviewsPage() {
   >("all");
   const [aiReplyDialogOpen, setAiReplyDialogOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [isLoadingSettings, setIsLoadingSettings] = useState(true);
+  const [, setIsLoadingSettings] = useState(true);
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedReview, setSelectedReview] = useState<{
     id: string;
@@ -476,20 +475,6 @@ export default function LocationReviewsPage() {
   const handleReplySuccess = () => {
     toast.success(t("reply_posted"));
     refresh();
-  };
-
-  const handleAutoReplyToggle = async () => {
-    if (autoReplySettings.enabled) {
-      const result = await toggleAutoReplyAction(locationId, false);
-      if (result.success) {
-        setAutoReplySettings((prev) => ({ ...prev, enabled: false }));
-        toast.info(t("auto_reply_disabled"));
-      } else {
-        toast.error(result.error || t("failed_disable_auto_reply"));
-      }
-    } else {
-      setSettingsOpen(true);
-    }
   };
 
   const handleSaveSettings = async (settings: AutoReplySettingsFormValues) => {

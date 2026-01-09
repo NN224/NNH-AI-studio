@@ -186,7 +186,7 @@ export function CreatePostModal({
     };
 
     validateFiles();
-  }, [uploadProps.files]);
+  }, [uploadProps.files, t]);
 
   // Reset form when modal closes
   useEffect(() => {

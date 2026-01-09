@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Share2, Loader2, Save, Info } from "lucide-react";
+import { Share2, Save, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
