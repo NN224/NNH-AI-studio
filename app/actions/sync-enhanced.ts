@@ -315,6 +315,7 @@ export const checkSyncStatus = createSafeAction(
       .where(
         and(
           eq(googleAccounts.profileId, ctx.user.id),
+          // Security: JSONB field access on column reference, no user input
           sql`(${locations.metadata}->>'logoUrl') IS NOT NULL OR (${locations.metadata}->>'coverUrl') IS NOT NULL`,
         ),
       );
@@ -329,6 +330,7 @@ export const checkSyncStatus = createSafeAction(
           eq(googleAccounts.profileId, ctx.user.id),
           and(
             isNotNull(locations.socialProfiles),
+            // Security: JSONB type cast on column reference, no user input
             ne(sql`${locations.socialProfiles}::text`, "{}"),
           ),
         ),

@@ -18,6 +18,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
+import { getEmbeddingStatsAction } from "@/app/actions/embeddings";
 
 interface SemanticSearchResult {
   id: string;
@@ -104,19 +105,15 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
 
   const fetchStats = useCallback(async () => {
     try {
-      const response = await fetch(
-        `/api/semantic-search?locationId=${locationId}`,
-        {
-          method: "PUT",
-        },
-      );
-      const data = await response.json();
+      const result = await getEmbeddingStatsAction({ locationId });
 
-      if (!response.ok) {
-        throw new Error(data.error || "Failed to fetch stats");
+      if (!result.success) {
+        throw new Error(result.error || "Failed to fetch stats");
       }
 
-      setStats(data.data);
+      if (result.data) {
+        setStats(result.data);
+      }
     } catch (error) {
       console.error("Stats error:", error);
     }

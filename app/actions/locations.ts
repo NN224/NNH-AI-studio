@@ -69,7 +69,11 @@ export const getLocationsAction = createSafeAction(
 
       // If no Google account, return empty array (not an error - user just needs to connect)
       if (googleAccount.length === 0) {
-        const _duration = Date.now() - startTime;
+        console.warn("✅ [Get Locations] No Google account", {
+          userId: user.id,
+          duration: `${Date.now() - startTime}ms`,
+          requestId,
+        });
 
         return {
           locations: [],
@@ -109,7 +113,12 @@ export const getLocationsAction = createSafeAction(
         } | null,
       }));
 
-      const _duration = Date.now() - startTime;
+      console.warn("✅ [Get Locations] Success", {
+        userId: user.id,
+        locationCount: typedLocations.length,
+        duration: `${Date.now() - startTime}ms`,
+        requestId,
+      });
 
       return {
         locations: typedLocations,
@@ -118,12 +127,10 @@ export const getLocationsAction = createSafeAction(
           typedLocations.length === 0 && account.status === "connected",
       };
     } catch (error) {
-      const _duration = Date.now() - startTime;
       console.error("❌ [Get Locations] Failed", {
         userId: user.id,
         error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
-        duration: `${_duration}ms`,
+        duration: `${Date.now() - startTime}ms`,
         requestId,
       });
       throw new Error("Failed to fetch locations");
@@ -159,7 +166,11 @@ export const getOrSyncLocationsAction = createSafeAction(
         .where(eq(googleAccounts.profileId, user.id));
 
       if (googleUserAccounts.length === 0) {
-        const _duration = Date.now() - startTime;
+        console.warn("✅ [Get Or Sync Locations] No Google account", {
+          userId: user.id,
+          duration: `${Date.now() - startTime}ms`,
+          requestId,
+        });
 
         return {
           locations: [],
@@ -289,7 +300,12 @@ export const getOrSyncLocationsAction = createSafeAction(
           ),
         );
 
-        const _duration = Date.now();
+        console.warn("✅ [Get Or Sync Locations] Triggering sync", {
+          userId: user.id,
+          accountCount: connectedAccounts.length,
+          duration: `${Date.now() - startTime}ms`,
+          requestId,
+        });
 
         // Return immediately with isSyncing flag
         return {
@@ -369,12 +385,17 @@ export const getOrSyncLocationsAction = createSafeAction(
         pendingReviewsCount: pendingMap.get(loc.id) ?? 0,
       }));
 
-      const _duration = Date.now() - startTime;
-
       // Determine hasGoogleAccount based on any connected accounts
       const hasConnected = googleUserAccounts.some(
         (a) => a.status === "connected",
       );
+
+      console.warn("✅ [Get Or Sync Locations] Success", {
+        userId: user.id,
+        locationCount: typedLocations.length,
+        duration: `${Date.now() - startTime}ms`,
+        requestId,
+      });
 
       return {
         locations: typedLocations,
@@ -382,12 +403,10 @@ export const getOrSyncLocationsAction = createSafeAction(
         isSyncing: false,
       };
     } catch (error) {
-      const _duration = Date.now() - startTime;
       console.error("❌ [Get Or Sync Locations] Failed", {
         userId: user.id,
         error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
-        duration: `${_duration}ms`,
+        duration: `${Date.now() - startTime}ms`,
         requestId,
       });
       throw new Error("Failed to fetch locations");
@@ -538,6 +557,12 @@ export const updateLocation = createSafeAction(
     const { db, user, requestId, helpers } = ctx;
     const startTime = Date.now();
 
+    console.warn("✏️ [Update Location] Starting", {
+      requestId,
+      userId: user.id,
+      locationId: input.locationId,
+    });
+
     try {
       // Step 1: Verify ownership using helper
       if (!(await helpers.verifyLocationOwnership(input.locationId))) {
@@ -586,7 +611,12 @@ export const updateLocation = createSafeAction(
       revalidatePath(`/dashboard/locations/${input.locationId}`);
       revalidatePath("/dashboard");
 
-      const _duration = Date.now() - startTime;
+      console.warn("✅ [Update Location] Success", {
+        userId: user.id,
+        locationId: input.locationId,
+        duration: `${Date.now() - startTime}ms`,
+        requestId,
+      });
 
       return {
         success: true,
@@ -598,7 +628,7 @@ export const updateLocation = createSafeAction(
         userId: user.id,
         locationId: input.locationId,
         error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
+        duration: `${Date.now() - startTime}ms`,
         requestId,
       });
       throw error;
@@ -624,6 +654,12 @@ export const syncLocationToGoogle = createSafeAction(
   async (input, ctx) => {
     const { db, user, requestId, helpers } = ctx;
     const startTime = Date.now();
+
+    console.warn("✏️ [Sync Location to Google] Starting", {
+      requestId,
+      userId: user.id,
+      locationId: input.locationId,
+    });
 
     try {
       // Step 1: Verify ownership using helper
@@ -876,7 +912,13 @@ export const syncLocationToGoogle = createSafeAction(
       revalidatePath("/dashboard/locations");
       revalidatePath(`/dashboard/locations/${input.locationId}`);
 
-      const _duration = Date.now() - startTime;
+      console.warn("✅ [Sync Location to Google] Success", {
+        userId: user.id,
+        locationId: input.locationId,
+        syncedFields: updateMaskFields,
+        duration: `${Date.now() - startTime}ms`,
+        requestId,
+      });
 
       return {
         success: true,
@@ -889,7 +931,7 @@ export const syncLocationToGoogle = createSafeAction(
         userId: user.id,
         locationId: input.locationId,
         error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
+        duration: `${Date.now() - startTime}ms`,
         requestId,
       });
       throw error;

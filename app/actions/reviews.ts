@@ -179,8 +179,14 @@ async function getValidAccessToken(
  * Includes full ownership verification chain: User → GoogleAccount → Location → Review
  */
 export const postReply = createSafeAction(replySchema, async (input, ctx) => {
-  const { user, db } = ctx;
+  const { user, db, requestId } = ctx;
   const startTime = Date.now();
+
+  console.warn("✏️ [Post Reply] Starting", {
+    requestId,
+    userId: user.id,
+    reviewId: input.reviewId,
+  });
 
   try {
     // Step 1: Get review and verify it exists
@@ -321,18 +327,22 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
 
     revalidatePath(`/dashboard/locations/${review[0].locationId}/reviews`);
 
-    const _duration = Date.now() - startTime;
+    console.warn("✅ [Post Reply] Success", {
+      userId: user.id,
+      reviewId: input.reviewId,
+      duration: `${Date.now() - startTime}ms`,
+      requestId,
+    });
 
     return { success: true };
   } catch (error) {
-    const _duration = Date.now() - startTime;
     console.error("❌ [Post Reply] Failed", {
       timestamp: new Date().toISOString(),
       userId: user.id,
       reviewId: input.reviewId,
-      duration: `${_duration}ms`,
+      duration: `${Date.now() - startTime}ms`,
       error: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? error.stack : undefined,
+      requestId,
     });
     throw error;
   }
@@ -345,8 +355,14 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
 export const fetchAndSyncReviews = createSafeAction(
   syncReviewsSchema,
   async (input, ctx) => {
-    const { user, db } = ctx;
+    const { user, db, requestId } = ctx;
     const startTime = Date.now();
+
+    console.warn("✏️ [Sync Reviews] Starting", {
+      requestId,
+      userId: user.id,
+      locationId: input.locationId,
+    });
 
     try {
       // Step 1: Get location and verify it exists
@@ -525,18 +541,23 @@ export const fetchAndSyncReviews = createSafeAction(
 
       revalidatePath(`/dashboard/locations/${input.locationId}/reviews`);
 
-      const _duration = Date.now() - startTime;
+      console.warn("✅ [Sync Reviews] Success", {
+        userId: user.id,
+        locationId: input.locationId,
+        syncedCount,
+        duration: `${Date.now() - startTime}ms`,
+        requestId,
+      });
 
       return { syncedCount };
     } catch (error) {
-      const _duration = Date.now() - startTime;
       console.error("❌ [Sync Reviews] Failed", {
         timestamp: new Date().toISOString(),
         userId: user.id,
         locationId: input.locationId,
-        duration: `${_duration}ms`,
+        duration: `${Date.now() - startTime}ms`,
         error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
+        requestId,
       });
       throw error;
     }
@@ -550,8 +571,14 @@ export const fetchAndSyncReviews = createSafeAction(
 export const saveAutoReplySettings = createSafeAction(
   saveSettingsSchema,
   async (input, ctx) => {
-    const { user, db } = ctx;
+    const { user, db, requestId } = ctx;
     const startTime = Date.now();
+
+    console.warn("✏️ [Auto Reply Settings] Starting", {
+      requestId,
+      userId: user.id,
+      locationId: input.locationId,
+    });
 
     try {
       // Step 1: Get location
@@ -600,18 +627,22 @@ export const saveAutoReplySettings = createSafeAction(
 
       revalidatePath(`/dashboard/locations/${input.locationId}/reviews`);
 
-      const _duration = Date.now() - startTime;
+      console.warn("✅ [Auto Reply Settings] Success", {
+        userId: user.id,
+        locationId: input.locationId,
+        duration: `${Date.now() - startTime}ms`,
+        requestId,
+      });
 
       return { success: true };
     } catch (error) {
-      const _duration = Date.now() - startTime;
       console.error("❌ [Auto Reply Settings] Failed", {
         timestamp: new Date().toISOString(),
         userId: user.id,
         locationId: input.locationId,
-        duration: `${_duration}ms`,
+        duration: `${Date.now() - startTime}ms`,
         error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
+        requestId,
       });
       throw error;
     }
@@ -641,8 +672,6 @@ export const getReviewsAction = createSafeAction(
         .where(eq(googleAccounts.profileId, ctx.user.id));
 
       if (userAccounts.length === 0) {
-        const _duration = Date.now() - startTime;
-
         return {
           success: true,
           reviews: [],
@@ -672,8 +701,6 @@ export const getReviewsAction = createSafeAction(
       }
 
       if (userLocations.length === 0) {
-        const _duration = Date.now() - startTime;
-
         return {
           success: true,
           reviews: [],
@@ -759,8 +786,6 @@ export const getReviewsAction = createSafeAction(
         .limit(limit)
         .offset(offset);
 
-      const _duration = Date.now() - startTime;
-
       return {
         success: true,
         reviews: userReviews,
@@ -775,12 +800,10 @@ export const getReviewsAction = createSafeAction(
         hasLocations: true,
       };
     } catch (error) {
-      const _duration = Date.now() - startTime;
       console.error("❌ [Get Reviews] Failed", {
         userId: ctx.user.id,
         error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
-        duration: `${_duration}ms`,
+        duration: `${Date.now() - startTime}ms`,
         requestId: ctx.requestId,
       });
       throw error;
@@ -806,8 +829,6 @@ export const getLocationsForSyncAction = createSafeAction(
         .where(eq(googleAccounts.profileId, ctx.user.id));
 
       if (userAccounts.length === 0) {
-        const _duration = Date.now() - startTime;
-
         return { locations: [] };
       }
       const activeAccounts =
@@ -829,16 +850,12 @@ export const getLocationsForSyncAction = createSafeAction(
         userLocations = userLocations.concat(rows);
       }
 
-      const _duration = Date.now() - startTime;
-
       return { locations: userLocations };
     } catch (error) {
-      const _duration = Date.now() - startTime;
       console.error("❌ [Get Locations For Sync] Failed", {
         userId: ctx.user.id,
         error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
-        duration: `${_duration}ms`,
+        duration: `${Date.now() - startTime}ms`,
         requestId: ctx.requestId,
       });
       return { locations: [] };
@@ -867,8 +884,6 @@ export const getReviewStatsAction = createSafeAction(
         .where(eq(googleAccounts.profileId, ctx.user.id));
 
       if (userAccounts.length === 0) {
-        const _duration = Date.now() - startTime;
-
         return {
           stats: {
             totalReviews: 0,
@@ -896,8 +911,6 @@ export const getReviewStatsAction = createSafeAction(
       }
 
       if (userLocations.length === 0) {
-        const _duration = Date.now() - startTime;
-
         return {
           stats: {
             totalReviews: 0,
@@ -951,8 +964,6 @@ export const getReviewStatsAction = createSafeAction(
       const repliedPercentage =
         totalReviews > 0 ? Math.round((repliedCount / totalReviews) * 100) : 0;
 
-      const _duration = Date.now() - startTime;
-
       return {
         stats: {
           totalReviews,
@@ -964,13 +975,11 @@ export const getReviewStatsAction = createSafeAction(
         },
       };
     } catch (error) {
-      const _duration = Date.now() - startTime;
       console.error("❌ [Get Review Stats] Failed", {
         userId: ctx.user.id,
         locationId,
         error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
-        duration: `${_duration}ms`,
+        duration: `${Date.now() - startTime}ms`,
         requestId: ctx.requestId,
       });
       throw new Error("Failed to fetch statistics");

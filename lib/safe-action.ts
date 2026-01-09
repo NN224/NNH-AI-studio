@@ -36,9 +36,11 @@ export type ActionContext = {
       refreshToken: string;
       tokenExpiresAt: Date | null;
     } | null>;
-    triggerEvent: <T extends keyof import("@/lib/inngest/client").InngestEvents>(
+    triggerEvent: <
+      T extends keyof import("@/lib/inngest/client").InngestEvents,
+    >(
       event: T,
-      data: import("@/lib/inngest/client").InngestEvents[T]["data"]
+      data: import("@/lib/inngest/client").InngestEvents[T]["data"],
     ) => Promise<void>;
   };
 };
@@ -46,11 +48,13 @@ export type ActionContext = {
 // --- Helpers ---
 
 function generateRequestId(): string {
-  return `req_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+  return `req_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`;
 }
 
 function createHelpers(user: User): ActionContext["helpers"] {
-  const verifyAccountOwnership = async (accountId: string): Promise<boolean> => {
+  const verifyAccountOwnership = async (
+    accountId: string,
+  ): Promise<boolean> => {
     const account = await db
       .select({ profileId: googleAccounts.profileId })
       .from(googleAccounts)
@@ -69,6 +73,7 @@ function createHelpers(user: User): ActionContext["helpers"] {
         .where(eq(locations.id, locationId))
         .limit(1);
       if (location.length === 0) return false;
+      if (!location[0].accountId) return false; // ✅ Fix: Check for null/undefined accountId
       return verifyAccountOwnership(location[0].accountId);
     },
 
@@ -95,14 +100,16 @@ function createHelpers(user: User): ActionContext["helpers"] {
       return account[0] || null;
     },
 
-    async triggerEvent<T extends keyof import("@/lib/inngest/client").InngestEvents>(
+    async triggerEvent<
+      T extends keyof import("@/lib/inngest/client").InngestEvents,
+    >(
       event: T,
-      data: import("@/lib/inngest/client").InngestEvents[T]["data"]
+      data: import("@/lib/inngest/client").InngestEvents[T]["data"],
     ): Promise<void> {
       const { inngest } = await import("@/lib/inngest/client");
       // @ts-expect-error - Dynamic import typing handling
       await inngest.send({ name: event, data });
-    }
+    },
   };
 }
 
@@ -122,7 +129,7 @@ function createHelpers(user: User): ActionContext["helpers"] {
  */
 export function createSafeAction<TInput extends z.ZodTypeAny, TOutput>(
   schema: TInput,
-  handler: (input: z.infer<TInput>, ctx: ActionContext) => Promise<TOutput>
+  handler: (input: z.infer<TInput>, ctx: ActionContext) => Promise<TOutput>,
 ): (input: z.infer<TInput>) => Promise<ActionState<TOutput>> {
   return async (input: z.infer<TInput>): Promise<ActionState<TOutput>> => {
     const requestId = generateRequestId();
@@ -130,7 +137,10 @@ export function createSafeAction<TInput extends z.ZodTypeAny, TOutput>(
 
     try {
       const supabase = createClient();
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
 
       if (authError || !user) {
         return { success: false, error: "Unauthorized", requestId, timestamp };
@@ -141,9 +151,12 @@ export function createSafeAction<TInput extends z.ZodTypeAny, TOutput>(
         return {
           success: false,
           error: "Invalid input",
-          fieldErrors: validation.error.flatten().fieldErrors as Record<string, string[]>,
+          fieldErrors: validation.error.flatten().fieldErrors as Record<
+            string,
+            string[]
+          >,
           requestId,
-          timestamp
+          timestamp,
         };
       }
 
@@ -158,7 +171,6 @@ export function createSafeAction<TInput extends z.ZodTypeAny, TOutput>(
       const data = await handler(validation.data, ctx);
 
       return { success: true, data, requestId, timestamp };
-
     } catch (error) {
       console.error(`[Action Error ${requestId}]:`, error);
       return handleServerError<TOutput>(error, requestId);
@@ -182,7 +194,10 @@ export type PublicActionContext = {
  */
 export function createPublicAction<TInput extends z.ZodTypeAny, TOutput>(
   schema: TInput,
-  handler: (input: z.infer<TInput>, ctx: PublicActionContext) => Promise<TOutput>
+  handler: (
+    input: z.infer<TInput>,
+    ctx: PublicActionContext,
+  ) => Promise<TOutput>,
 ) {
   return async (input: z.infer<TInput>): Promise<ActionState<TOutput>> => {
     const requestId = generateRequestId();
@@ -194,7 +209,10 @@ export function createPublicAction<TInput extends z.ZodTypeAny, TOutput>(
         return {
           success: false,
           error: "Invalid input",
-          fieldErrors: validation.error.flatten().fieldErrors as Record<string, string[]>,
+          fieldErrors: validation.error.flatten().fieldErrors as Record<
+            string,
+            string[]
+          >,
           requestId,
           timestamp,
         };
@@ -214,7 +232,10 @@ export function createPublicAction<TInput extends z.ZodTypeAny, TOutput>(
 }
 
 // --- Error Handler Utility ---
-function handleServerError<TOutput>(error: unknown, requestId: string): ActionState<TOutput> {
+function handleServerError<TOutput>(
+  error: unknown,
+  requestId: string,
+): ActionState<TOutput> {
   const timestamp = new Date();
 
   // Handle Database Errors (Postgres/Supabase)
@@ -236,10 +257,10 @@ function handleServerError<TOutput>(error: unknown, requestId: string): ActionSt
 
     // Supabase-specific error codes
     const supabaseErrorMessages: Record<string, string> = {
-      "PGRST116": "The requested resource was not found.",
-      "PGRST301": "JWT expired. Please log in again.",
-      "PGRST202": "Schema cache expired.",
-      "PGRST204": "Relationship not found.",
+      PGRST116: "The requested resource was not found.",
+      PGRST301: "JWT expired. Please log in again.",
+      PGRST202: "Schema cache expired.",
+      PGRST204: "Relationship not found.",
     };
 
     const errorMessage =
@@ -289,17 +310,14 @@ export const createEnhancedAction = createSafeAction;
  *
  * @throws {Error} If SUPABASE_SERVICE_ROLE_KEY is not defined in environment variables
  */
-export function createServiceRoleAction<
-  TInput extends z.ZodTypeAny,
-  TOutput
->(
+export function createServiceRoleAction<TInput extends z.ZodTypeAny, TOutput>(
   schema: TInput,
   handler: (
     input: z.infer<TInput>,
     ctx: ActionContext & {
-      serviceSupabase: ReturnType<typeof createServiceRoleClient>
-    }
-  ) => Promise<TOutput>
+      serviceSupabase: ReturnType<typeof createServiceRoleClient>;
+    },
+  ) => Promise<TOutput>,
 ) {
   // Reuse the base Safe Action logic (user auth + Zod validation)
   return createSafeAction(schema, async (data, ctx) => {

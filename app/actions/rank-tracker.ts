@@ -151,11 +151,11 @@ function extractDomain(websiteUrl: string | null | undefined): string | null {
 export const addKeyword = createSafeAction(
   addKeywordSchema,
   async (input, ctx) => {
-    const { user, db } = ctx;
+    const { user, db, requestId } = ctx;
     const startTime = Date.now();
 
-    console.warn("\n➕ [Add Keyword] Starting", {
-      timestamp: new Date().toISOString(),
+    console.warn("➕ [Add Keyword] Starting", {
+      requestId,
       userId: user.id,
       locationId: input.locationId,
       term: input.term,
@@ -211,11 +211,11 @@ export const addKeyword = createSafeAction(
 
       revalidatePath(`/dashboard/locations/${input.locationId}/rank-tracker`);
 
-      const duration = Date.now() - startTime;
       console.warn("✅ [Add Keyword] Success", {
+        requestId,
         userId: user.id,
         keywordId: newKeyword.id,
-        duration: `${duration}ms`,
+        duration: `${Date.now() - startTime}ms`,
       });
 
       // Attempt to fetch rank immediately (optional, to avoid showing zero)
@@ -239,12 +239,11 @@ export const addKeyword = createSafeAction(
 
       return { keywordId: newKeyword.id };
     } catch (error) {
-      const duration = Date.now() - startTime;
       console.error("❌ [Add Keyword] Failed", {
+        requestId,
         userId: user.id,
-        duration: `${duration}ms`,
+        duration: `${Date.now() - startTime}ms`,
         error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
       });
       throw error;
     }
@@ -328,11 +327,11 @@ async function refreshKeywordRankInternal(
 export const refreshKeywordRank = createSafeAction(
   refreshKeywordRankSchema,
   async (input, ctx) => {
-    const { user, db } = ctx;
+    const { user, db, requestId } = ctx;
     const startTime = Date.now();
 
-    console.warn("\n🔄 [Refresh Rank] Starting", {
-      timestamp: new Date().toISOString(),
+    console.warn("🔄 [Refresh Rank] Starting", {
+      requestId,
       userId: user.id,
       keywordId: input.keywordId,
       locationId: input.locationId,
@@ -348,23 +347,22 @@ export const refreshKeywordRank = createSafeAction(
 
       revalidatePath(`/dashboard/locations/${input.locationId}/rank-tracker`);
 
-      const duration = Date.now() - startTime;
       console.warn("✅ [Refresh Rank] Success", {
+        requestId,
         userId: user.id,
         keywordId: input.keywordId,
         rank: result.rank,
-        duration: `${duration}ms`,
+        duration: `${Date.now() - startTime}ms`,
       });
 
       return { rank: result.rank ?? null };
     } catch (error) {
-      const duration = Date.now() - startTime;
       console.error("❌ [Refresh Rank] Failed", {
+        requestId,
         userId: user.id,
         keywordId: input.keywordId,
-        duration: `${duration}ms`,
+        duration: `${Date.now() - startTime}ms`,
         error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
       });
       throw error;
     }
@@ -377,11 +375,11 @@ export const refreshKeywordRank = createSafeAction(
 export const deleteKeyword = createSafeAction(
   deleteKeywordSchema,
   async (input, ctx) => {
-    const { user, db } = ctx;
+    const { user, db, requestId } = ctx;
     const startTime = Date.now();
 
-    console.warn("\n🗑️ [Delete Keyword] Starting", {
-      timestamp: new Date().toISOString(),
+    console.warn("🗑️ [Delete Keyword] Starting", {
+      requestId,
       userId: user.id,
       keywordId: input.keywordId,
       locationId: input.locationId,
@@ -431,22 +429,21 @@ export const deleteKeyword = createSafeAction(
 
       revalidatePath(`/dashboard/locations/${input.locationId}/rank-tracker`);
 
-      const duration = Date.now() - startTime;
       console.warn("✅ [Delete Keyword] Success", {
+        requestId,
         userId: user.id,
         keywordId: input.keywordId,
-        duration: `${duration}ms`,
+        duration: `${Date.now() - startTime}ms`,
       });
 
       return { success: true };
     } catch (error) {
-      const duration = Date.now() - startTime;
       console.error("❌ [Delete Keyword] Failed", {
+        requestId,
         userId: user.id,
         keywordId: input.keywordId,
-        duration: `${duration}ms`,
+        duration: `${Date.now() - startTime}ms`,
         error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
       });
       throw error;
     }

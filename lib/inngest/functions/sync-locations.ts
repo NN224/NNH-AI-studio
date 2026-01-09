@@ -333,7 +333,10 @@ export const syncLocations = inngest.createFunction(
           logger.info(`Google accounts response: ${JSON.stringify(accounts)}`);
 
           if (!accounts || accounts.length === 0) {
-            logger.warn(`No business accounts found for ${accountId}`);
+            logger.warn(`⚠️ [Sync Locations] No business accounts found`, {
+              accountId,
+              hint: "User may not have a Google Business Profile linked",
+            });
             return [];
           }
 
