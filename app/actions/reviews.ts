@@ -189,7 +189,13 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
   });
 
   try {
-    // Step 1: Get review and verify it exists
+    // Step 1: Verify ownership using centralized helper
+    const isOwner = await ctx.helpers.verifyReviewOwnership(input.reviewId);
+    if (!isOwner) {
+      throw new Error("Review not found or permission denied");
+    }
+
+    // Step 2: Get review data needed for the API call
     const review = await db
       .select({
         id: reviews.id,
@@ -207,7 +213,7 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
       throw new Error("Review not found");
     }
 
-    // Step 2: Get location
+    // Step 3: Get location data
     const location = await db
       .select({
         googleLocationId: locations.googleLocationId,
@@ -224,7 +230,7 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
       throw new Error("Location not found");
     }
 
-    // Step 3: Get Google account and verify ownership
+    // Step 4: Get Google account data (ownership already verified)
     const googleAccount = await db
       .select({
         id: googleAccounts.id,
@@ -233,28 +239,21 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
         refreshToken: googleAccounts.refreshToken,
         tokenExpiresAt: googleAccounts.tokenExpiresAt,
         status: googleAccounts.status,
-        profileId: googleAccounts.profileId,
       })
       .from(googleAccounts)
-      .where(
-        and(
-          eq(googleAccounts.id, location[0].accountId),
-          eq(googleAccounts.profileId, user.id), // ✅ Ownership verification
-        ),
-      )
+      .where(eq(googleAccounts.id, location[0].accountId))
       .limit(1);
 
     if (googleAccount.length === 0) {
-      console.error("❌ [Post Reply] Unauthorized or no Google account", {
-        userId: user.id,
+      console.error("❌ [Post Reply] Google account not found", {
         accountId: location[0].accountId,
       });
-      throw new Error("You don't have permission to reply to this review");
+      throw new Error("Google account not found");
     }
 
     const account = googleAccount[0];
 
-    // Step 4: Check account status
+    // Step 5: Check account status
     if (account.status === "disconnected" || account.status === "expired") {
       console.error("❌ [Post Reply] Account disconnected/expired", {
         accountId: account.id,
@@ -265,7 +264,7 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
       );
     }
 
-    // Step 5: Get valid access token (refresh if needed)
+    // Step 6: Get valid access token (refresh if needed)
     const accessToken = await getValidAccessToken(db, account);
 
     if (!accessToken) {
@@ -279,7 +278,7 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
       throw new Error("Token expired. Please reconnect your Google account");
     }
 
-    // Step 6: Post reply to Google API
+    // Step 7: Post reply to Google API
     const mybusiness = createMyBusinessClient(accessToken);
 
     try {
@@ -316,7 +315,7 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
       throw new Error(`Failed to post reply to Google: ${errorMessage}`);
     }
 
-    // Step 7: Update database
+    // Step 8: Update database
     await db
       .update(reviews)
       .set({

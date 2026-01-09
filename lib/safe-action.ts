@@ -4,7 +4,7 @@ import { createClient, createServiceRoleClient } from "@/lib/supabase/server";
 import type { User } from "@supabase/supabase-js";
 import { db } from "@/lib/db";
 import { eq } from "drizzle-orm";
-import { googleAccounts, locations } from "@/lib/db/schema";
+import { googleAccounts, locations, reviews } from "@/lib/db/schema";
 
 /**
  * Enhanced Action State
@@ -29,6 +29,7 @@ export type ActionContext = {
   helpers: {
     verifyAccountOwnership: (accountId: string) => Promise<boolean>;
     verifyLocationOwnership: (locationId: string) => Promise<boolean>;
+    verifyReviewOwnership: (reviewId: string) => Promise<boolean>;
     getUserGoogleAccount: () => Promise<{ id: string; email: string } | null>;
     getFullGoogleAccount: () => Promise<{
       id: string;
@@ -63,18 +64,32 @@ function createHelpers(user: User): ActionContext["helpers"] {
     return account.length > 0 && account[0].profileId === user.id;
   };
 
+  const verifyLocationOwnership = async (
+    locationId: string,
+  ): Promise<boolean> => {
+    const location = await db
+      .select({ accountId: locations.accountId })
+      .from(locations)
+      .where(eq(locations.id, locationId))
+      .limit(1);
+    if (location.length === 0) return false;
+    if (!location[0].accountId) return false; // ✅ Fix: Check for null/undefined accountId
+    return verifyAccountOwnership(location[0].accountId);
+  };
+
   return {
     verifyAccountOwnership,
+    verifyLocationOwnership,
 
-    async verifyLocationOwnership(locationId: string): Promise<boolean> {
-      const location = await db
-        .select({ accountId: locations.accountId })
-        .from(locations)
-        .where(eq(locations.id, locationId))
+    async verifyReviewOwnership(reviewId: string): Promise<boolean> {
+      const review = await db
+        .select({ locationId: reviews.locationId })
+        .from(reviews)
+        .where(eq(reviews.id, reviewId))
         .limit(1);
-      if (location.length === 0) return false;
-      if (!location[0].accountId) return false; // ✅ Fix: Check for null/undefined accountId
-      return verifyAccountOwnership(location[0].accountId);
+      if (review.length === 0) return false;
+      // Reuse the existing location verification
+      return verifyLocationOwnership(review[0].locationId);
     },
 
     async getUserGoogleAccount() {
