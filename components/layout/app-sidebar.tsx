@@ -9,8 +9,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Activity,
-  BarChart3,
-  Target,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isOwnerEmail } from "@/lib/config/owner";
@@ -38,16 +36,6 @@ const navItems: NavItem[] = [
     titleKey: "locations",
     href: "/dashboard/locations",
     icon: MapPin,
-  },
-  {
-    titleKey: "analytics",
-    href: "/dashboard/analytics",
-    icon: BarChart3,
-  },
-  {
-    titleKey: "rank_tracker",
-    href: "/dashboard/rank-tracker",
-    icon: Target,
   },
   {
     titleKey: "settings",

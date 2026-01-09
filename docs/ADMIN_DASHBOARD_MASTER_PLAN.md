@@ -1,4 +1,5 @@
 # 🎯 NNH AI Studio - Admin Dashboard Master Plan
+
 ## خطة بناء مركز القيادة الكامل (8 أسابيع / 56 يوم)
 
 ---
@@ -6,6 +7,7 @@
 ## 📊 نظرة عامة على المشروع
 
 ### الهدف النهائي
+
 بناء **مركز قيادة إداري شامل 100%** يمكنك من إدارة كل جوانب المنصة بدون الحاجة لأي مبرمج.
 
 ### ما ستحصل عليه بعد شهرين
@@ -30,32 +32,33 @@
 
 ### المقاييس المستهدفة
 
-| المقياس | الهدف |
-|---------|--------|
-| **عدد الصفحات** | 25+ صفحة admin |
-| **API Endpoints** | 50+ endpoint |
-| **Components** | 100+ component |
-| **الأتمتة** | 15+ automated task |
-| **التقارير** | 10+ نوع تقرير |
-| **الاختبارات** | 200+ test |
-| **التغطية** | 80%+ coverage |
+| المقياس           | الهدف              |
+| ----------------- | ------------------ |
+| **عدد الصفحات**   | 25+ صفحة admin     |
+| **API Endpoints** | 50+ endpoint       |
+| **Components**    | 100+ component     |
+| **الأتمتة**       | 15+ automated task |
+| **التقارير**      | 10+ نوع تقرير      |
+| **الاختبارات**    | 200+ test          |
+| **التغطية**       | 80%+ coverage      |
 
 ---
 
 ## 🗓️ الجدول الزمني العام
 
-| الفترة | المرحلة | النسبة | الوصف |
-|--------|---------|--------|-------|
-| **الأسبوع 1-2** | البنية التحتية | 25% | الأساسيات والنظام |
-| **الأسبوع 3-4** | الأنظمة الأساسية | 50% | المستخدمين والإيرادات |
-| **الأسبوع 5-6** | المراقبة والتحليل | 75% | Analytics & Monitoring |
-| **الأسبوع 7-8** | الأتمتة والتحسين | 100% | Automation & Polish |
+| الفترة          | المرحلة           | النسبة | الوصف                  |
+| --------------- | ----------------- | ------ | ---------------------- |
+| **الأسبوع 1-2** | البنية التحتية    | 25%    | الأساسيات والنظام      |
+| **الأسبوع 3-4** | الأنظمة الأساسية  | 50%    | المستخدمين والإيرادات  |
+| **الأسبوع 5-6** | المراقبة والتحليل | 75%    | Analytics & Monitoring |
+| **الأسبوع 7-8** | الأتمتة والتحسين  | 100%   | Automation & Polish    |
 
 ---
 
 # 📅 الأسبوع الأول: البنية التحتية والأساسيات
 
 ## 🎯 أهداف الأسبوع الأول
+
 - ✅ نظام الصلاحيات والأدوار (RBAC)
 - ✅ قاعدة البيانات للـ Admin
 - ✅ Authentication & Authorization
@@ -70,6 +73,7 @@
 ### ⏰ الوقت المقدر: 8 ساعات
 
 ### 🎯 الأهداف
+
 1. إعداد البيئة والـ dependencies
 2. إنشاء نظام الصلاحيات الكامل (RBAC)
 3. إنشاء جداول قاعدة البيانات للـ Admin
@@ -102,96 +106,96 @@ pnpm add -D @types/node
  * ============================================
  */
 
-export type Role = 'owner' | 'admin' | 'manager' | 'support' | 'viewer';
+export type Role = "owner" | "admin" | "manager" | "support" | "viewer";
 
 export type PermissionCategory =
-  | 'users'
-  | 'billing'
-  | 'system'
-  | 'ai'
-  | 'locations'
-  | 'reviews'
-  | 'analytics'
-  | 'reports'
-  | 'logs'
-  | 'security'
-  | 'alerts';
+  | "users"
+  | "billing"
+  | "system"
+  | "ai"
+  | "locations"
+  | "reviews"
+  | "analytics"
+  | "reports"
+  | "logs"
+  | "security"
+  | "alerts";
 
-export type PermissionAction = 'view' | 'create' | 'edit' | 'delete' | 'manage';
+export type PermissionAction = "view" | "create" | "edit" | "delete" | "manage";
 
 export type Permission =
   // Users
-  | 'users.view'
-  | 'users.create'
-  | 'users.edit'
-  | 'users.delete'
-  | 'users.suspend'
-  | 'users.impersonate'
-  | 'users.export'
+  | "users.view"
+  | "users.create"
+  | "users.edit"
+  | "users.delete"
+  | "users.suspend"
+  | "users.impersonate"
+  | "users.export"
 
   // Billing
-  | 'billing.view'
-  | 'billing.edit'
-  | 'billing.refund'
-  | 'billing.export'
-  | 'billing.cancel'
-  | 'billing.upgrade'
+  | "billing.view"
+  | "billing.edit"
+  | "billing.refund"
+  | "billing.export"
+  | "billing.cancel"
+  | "billing.upgrade"
 
   // System
-  | 'system.view'
-  | 'system.edit'
-  | 'system.restart'
-  | 'system.deploy'
-  | 'system.backup'
-  | 'system.restore'
+  | "system.view"
+  | "system.edit"
+  | "system.restart"
+  | "system.deploy"
+  | "system.backup"
+  | "system.restore"
 
   // AI
-  | 'ai.view'
-  | 'ai.configure'
-  | 'ai.disable'
-  | 'ai.test'
-  | 'ai.costs'
+  | "ai.view"
+  | "ai.configure"
+  | "ai.disable"
+  | "ai.test"
+  | "ai.costs"
 
   // Locations
-  | 'locations.view'
-  | 'locations.create'
-  | 'locations.edit'
-  | 'locations.delete'
-  | 'locations.sync'
-  | 'locations.export'
+  | "locations.view"
+  | "locations.create"
+  | "locations.edit"
+  | "locations.delete"
+  | "locations.sync"
+  | "locations.export"
 
   // Reviews
-  | 'reviews.view'
-  | 'reviews.reply'
-  | 'reviews.delete'
-  | 'reviews.moderate'
-  | 'reviews.export'
+  | "reviews.view"
+  | "reviews.reply"
+  | "reviews.delete"
+  | "reviews.moderate"
+  | "reviews.export"
 
   // Analytics
-  | 'analytics.view'
-  | 'analytics.export'
-  | 'analytics.advanced'
+  | "analytics.view"
+  | "analytics.export"
+  | "analytics.advanced"
 
   // Reports
-  | 'reports.view'
-  | 'reports.create'
-  | 'reports.schedule'
-  | 'reports.export'
+  | "reports.view"
+  | "reports.create"
+  | "reports.schedule"
+  | "reports.export"
 
   // Logs
-  | 'logs.view'
-  | 'logs.export'
-  | 'logs.delete'
+  | "logs.view"
+  | "logs.export"
+  | "logs.delete"
 
   // Security
-  | 'security.view'
-  | 'security.manage'
-  | 'security.audit'
+  | "security.view"
+  | "security.manage"
+  | "security.audit"
 
   // Alerts
-  | 'alerts.view'
-  | 'alerts.manage'
-  | 'alerts.resolve';
+  | "alerts.view"
+  | "alerts.manage"
+  | "alerts.resolve";
 
 export interface AdminUser {
   id: string;
@@ -199,7 +203,7 @@ export interface AdminUser {
   name: string;
   role: Role;
   avatar?: string;
-  status: 'active' | 'suspended' | 'deactivated';
+  status: "active" | "suspended" | "deactivated";
   permissions?: Permission[]; // Custom permissions override
   lastLoginAt?: Date;
   createdAt: Date;
@@ -216,69 +220,144 @@ export interface AdminUser {
  * ============================================
  */
 
-import type { Role, Permission } from './types';
+import type { Role, Permission } from "./types";
 
 export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   owner: [
     // Full access - كل الصلاحيات
-    'users.view', 'users.create', 'users.edit', 'users.delete', 'users.suspend', 'users.impersonate', 'users.export',
-    'billing.view', 'billing.edit', 'billing.refund', 'billing.export', 'billing.cancel', 'billing.upgrade',
-    'system.view', 'system.edit', 'system.restart', 'system.deploy', 'system.backup', 'system.restore',
-    'ai.view', 'ai.configure', 'ai.disable', 'ai.test', 'ai.costs',
-    'locations.view', 'locations.create', 'locations.edit', 'locations.delete', 'locations.sync', 'locations.export',
-    'reviews.view', 'reviews.reply', 'reviews.delete', 'reviews.moderate', 'reviews.export',
-    'analytics.view', 'analytics.export', 'analytics.advanced',
-    'reports.view', 'reports.create', 'reports.schedule', 'reports.export',
-    'logs.view', 'logs.export', 'logs.delete',
-    'security.view', 'security.manage', 'security.audit',
-    'alerts.view', 'alerts.manage', 'alerts.resolve',
+    "users.view",
+    "users.create",
+    "users.edit",
+    "users.delete",
+    "users.suspend",
+    "users.impersonate",
+    "users.export",
+    "billing.view",
+    "billing.edit",
+    "billing.refund",
+    "billing.export",
+    "billing.cancel",
+    "billing.upgrade",
+    "system.view",
+    "system.edit",
+    "system.restart",
+    "system.deploy",
+    "system.backup",
+    "system.restore",
+    "ai.view",
+    "ai.configure",
+    "ai.disable",
+    "ai.test",
+    "ai.costs",
+    "locations.view",
+    "locations.create",
+    "locations.edit",
+    "locations.delete",
+    "locations.sync",
+    "locations.export",
+    "reviews.view",
+    "reviews.reply",
+    "reviews.delete",
+    "reviews.moderate",
+    "reviews.export",
+    "analytics.view",
+    "analytics.export",
+    "analytics.advanced",
+    "reports.view",
+    "reports.create",
+    "reports.schedule",
+    "reports.export",
+    "logs.view",
+    "logs.export",
+    "logs.delete",
+    "security.view",
+    "security.manage",
+    "security.audit",
+    "alerts.view",
+    "alerts.manage",
+    "alerts.resolve",
   ],
 
   admin: [
     // Almost everything except critical system operations
-    'users.view', 'users.create', 'users.edit', 'users.suspend', 'users.export',
-    'billing.view', 'billing.export', 'billing.upgrade',
-    'system.view',
-    'ai.view', 'ai.configure', 'ai.test',
-    'locations.view', 'locations.create', 'locations.edit', 'locations.delete', 'locations.sync', 'locations.export',
-    'reviews.view', 'reviews.reply', 'reviews.delete', 'reviews.moderate', 'reviews.export',
-    'analytics.view', 'analytics.export', 'analytics.advanced',
-    'reports.view', 'reports.create', 'reports.export',
-    'logs.view', 'logs.export',
-    'security.view',
-    'alerts.view', 'alerts.manage', 'alerts.resolve',
+    "users.view",
+    "users.create",
+    "users.edit",
+    "users.suspend",
+    "users.export",
+    "billing.view",
+    "billing.export",
+    "billing.upgrade",
+    "system.view",
+    "ai.view",
+    "ai.configure",
+    "ai.test",
+    "locations.view",
+    "locations.create",
+    "locations.edit",
+    "locations.delete",
+    "locations.sync",
+    "locations.export",
+    "reviews.view",
+    "reviews.reply",
+    "reviews.delete",
+    "reviews.moderate",
+    "reviews.export",
+    "analytics.view",
+    "analytics.export",
+    "analytics.advanced",
+    "reports.view",
+    "reports.create",
+    "reports.export",
+    "logs.view",
+    "logs.export",
+    "security.view",
+    "alerts.view",
+    "alerts.manage",
+    "alerts.resolve",
   ],
 
   manager: [
     // Operations and content management
-    'users.view', 'users.export',
-    'billing.view',
-    'locations.view', 'locations.edit', 'locations.sync', 'locations.export',
-    'reviews.view', 'reviews.reply', 'reviews.moderate', 'reviews.export',
-    'analytics.view', 'analytics.export',
-    'reports.view', 'reports.export',
-    'alerts.view', 'alerts.resolve',
+    "users.view",
+    "users.export",
+    "billing.view",
+    "locations.view",
+    "locations.edit",
+    "locations.sync",
+    "locations.export",
+    "reviews.view",
+    "reviews.reply",
+    "reviews.moderate",
+    "reviews.export",
+    "analytics.view",
+    "analytics.export",
+    "reports.view",
+    "reports.export",
+    "alerts.view",
+    "alerts.resolve",
   ],
 
   support: [
     // Customer support tasks
-    'users.view',
-    'locations.view',
-    'reviews.view', 'reviews.reply',
-    'reports.view',
-    'alerts.view',
+    "users.view",
+    "locations.view",
+    "reviews.view",
+    "reviews.reply",
+    "reports.view",
+    "alerts.view",
   ],
 
   viewer: [
     // Read-only access
-    'users.view',
-    'billing.view',
-    'locations.view',
-    'reviews.view',
-    'analytics.view',
-    'reports.view',
-    'logs.view',
-    'alerts.view',
+    "users.view",
+    "billing.view",
+    "locations.view",
+    "reviews.view",
+    "analytics.view",
+    "reports.view",
+    "logs.view",
+    "alerts.view",
   ],
 };
 
@@ -286,15 +365,24 @@ export function hasPermission(role: Role, permission: Permission): boolean {
   return ROLE_PERMISSIONS[role].includes(permission);
 }
 
-export function hasAnyPermission(role: Role, permissions: Permission[]): boolean {
-  return permissions.some(p => hasPermission(role, p));
+export function hasAnyPermission(
+  role: Role,
+  permissions: Permission[],
+): boolean {
+  return permissions.some((p) => hasPermission(role, p));
 }
 
-export function hasAllPermissions(role: Role, permissions: Permission[]): boolean {
-  return permissions.every(p => hasPermission(role, p));
+export function hasAllPermissions(
+  role: Role,
+  permissions: Permission[],
+): boolean {
+  return permissions.every((p) => hasPermission(role, p));
 }
 
-export function getUserPermissions(role: Role, customPermissions?: Permission[]): Permission[] {
+export function getUserPermissions(
+  role: Role,
+  customPermissions?: Permission[],
+): Permission[] {
   if (customPermissions && customPermissions.length > 0) {
     return customPermissions;
   }
@@ -304,12 +392,12 @@ export function getUserPermissions(role: Role, customPermissions?: Permission[])
 export function canPerformAction(
   userRole: Role,
   requiredPermissions: Permission | Permission[],
-  customPermissions?: Permission[]
+  customPermissions?: Permission[],
 ): boolean {
   const permissions = getUserPermissions(userRole, customPermissions);
 
   if (Array.isArray(requiredPermissions)) {
-    return requiredPermissions.some(p => permissions.includes(p));
+    return requiredPermissions.some((p) => permissions.includes(p));
   }
 
   return permissions.includes(requiredPermissions);
@@ -325,195 +413,238 @@ export function canPerformAction(
  * ============================================
  */
 
-import { pgTable, text, timestamp, jsonb, boolean, integer, real } from 'drizzle-orm/pg-core';
-import { createId } from '@paralleldrive/cuid2';
-import { relations } from 'drizzle-orm';
+import {
+  pgTable,
+  text,
+  timestamp,
+  jsonb,
+  boolean,
+  integer,
+  real,
+} from "drizzle-orm/pg-core";
+import { createId } from "@paralleldrive/cuid2";
+import { relations } from "drizzle-orm";
 
 // ============================================
 // Admin Users Table - جدول المستخدمين الإداريين
 // ============================================
-export const adminUsers = pgTable('admin_users', {
-  id: text('id').primaryKey().$defaultFn(() => createId()),
-  email: text('email').notNull().unique(),
-  name: text('name').notNull(),
-  role: text('role').notNull().$type<'owner' | 'admin' | 'manager' | 'support' | 'viewer'>(),
-  avatar: text('avatar'),
-  customPermissions: text('custom_permissions').array(), // Override role permissions
-  status: text('status').notNull().default('active').$type<'active' | 'suspended' | 'deactivated'>(),
-  lastLoginAt: timestamp('last_login_at'),
-  lastLoginIp: text('last_login_ip'),
-  loginCount: integer('login_count').default(0),
-  twoFactorEnabled: boolean('two_factor_enabled').default(false),
-  twoFactorSecret: text('two_factor_secret'),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  createdBy: text('created_by'),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
-  updatedBy: text('updated_by'),
+export const adminUsers = pgTable("admin_users", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => createId()),
+  email: text("email").notNull().unique(),
+  name: text("name").notNull(),
+  role: text("role")
+    .notNull()
+    .$type<"owner" | "admin" | "manager" | "support" | "viewer">(),
+  avatar: text("avatar"),
+  customPermissions: text("custom_permissions").array(), // Override role permissions
+  status: text("status")
+    .notNull()
+    .default("active")
+    .$type<"active" | "suspended" | "deactivated">(),
+  lastLoginAt: timestamp("last_login_at"),
+  lastLoginIp: text("last_login_ip"),
+  loginCount: integer("login_count").default(0),
+  twoFactorEnabled: boolean("two_factor_enabled").default(false),
+  twoFactorSecret: text("two_factor_secret"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  createdBy: text("created_by"),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  updatedBy: text("updated_by"),
 });
 
 // ============================================
 // Admin Activity Logs - سجل نشاطات المدراء
 // ============================================
-export const adminActivityLogs = pgTable('admin_activity_logs', {
-  id: text('id').primaryKey().$defaultFn(() => createId()),
-  adminId: text('admin_id').notNull().references(() => adminUsers.id, { onDelete: 'cascade' }),
-  action: text('action').notNull(), // 'user.create', 'billing.refund', etc.
-  category: text('category').notNull(), // 'users', 'billing', 'system', etc.
-  resource: text('resource'), // 'user:123', 'subscription:456', etc.
-  resourceId: text('resource_id'), // For easier querying
-  details: jsonb('details').$type<Record<string, any>>(), // Additional context
-  status: text('status').$type<'success' | 'failed' | 'pending'>().default('success'),
-  errorMessage: text('error_message'),
-  ip: text('ip'),
-  userAgent: text('user_agent'),
-  duration: integer('duration'), // milliseconds
-  createdAt: timestamp('created_at').defaultNow().notNull(),
+export const adminActivityLogs = pgTable("admin_activity_logs", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => createId()),
+  adminId: text("admin_id")
+    .notNull()
+    .references(() => adminUsers.id, { onDelete: "cascade" }),
+  action: text("action").notNull(), // 'user.create', 'billing.refund', etc.
+  category: text("category").notNull(), // 'users', 'billing', 'system', etc.
+  resource: text("resource"), // 'user:123', 'subscription:456', etc.
+  resourceId: text("resource_id"), // For easier querying
+  details: jsonb("details").$type<Record<string, any>>(), // Additional context
+  status: text("status")
+    .$type<"success" | "failed" | "pending">()
+    .default("success"),
+  errorMessage: text("error_message"),
+  ip: text("ip"),
+  userAgent: text("user_agent"),
+  duration: integer("duration"), // milliseconds
+  createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
 // ============================================
 // System Alerts - تنبيهات النظام
 // ============================================
-export const systemAlerts = pgTable('system_alerts', {
-  id: text('id').primaryKey().$defaultFn(() => createId()),
-  type: text('type').notNull().$type<'error' | 'warning' | 'info' | 'critical' | 'success'>(),
-  severity: integer('severity').notNull().default(1), // 1=low, 2=medium, 3=high, 4=critical
-  category: text('category').notNull(), // 'billing', 'system', 'security', 'ai', etc.
-  title: text('title').notNull(),
-  message: text('message').notNull(),
-  metadata: jsonb('metadata').$type<Record<string, any>>(),
-  affectedUsers: integer('affected_users'), // Number of users affected
-  affectedResources: text('affected_resources').array(),
-  isRead: boolean('is_read').default(false),
-  readBy: text('read_by').array(), // Admin IDs who read this
-  readAt: timestamp('read_at'),
-  isResolved: boolean('is_resolved').default(false),
-  resolvedAt: timestamp('resolved_at'),
-  resolvedBy: text('resolved_by').references(() => adminUsers.id),
-  resolutionNotes: text('resolution_notes'),
-  autoResolve: boolean('auto_resolve').default(false),
-  expiresAt: timestamp('expires_at'), // Auto-resolve after this time
-  createdAt: timestamp('created_at').defaultNow().notNull(),
+export const systemAlerts = pgTable("system_alerts", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => createId()),
+  type: text("type")
+    .notNull()
+    .$type<"error" | "warning" | "info" | "critical" | "success">(),
+  severity: integer("severity").notNull().default(1), // 1=low, 2=medium, 3=high, 4=critical
+  category: text("category").notNull(), // 'billing', 'system', 'security', 'ai', etc.
+  title: text("title").notNull(),
+  message: text("message").notNull(),
+  metadata: jsonb("metadata").$type<Record<string, any>>(),
+  affectedUsers: integer("affected_users"), // Number of users affected
+  affectedResources: text("affected_resources").array(),
+  isRead: boolean("is_read").default(false),
+  readBy: text("read_by").array(), // Admin IDs who read this
+  readAt: timestamp("read_at"),
+  isResolved: boolean("is_resolved").default(false),
+  resolvedAt: timestamp("resolved_at"),
+  resolvedBy: text("resolved_by").references(() => adminUsers.id),
+  resolutionNotes: text("resolution_notes"),
+  autoResolve: boolean("auto_resolve").default(false),
+  expiresAt: timestamp("expires_at"), // Auto-resolve after this time
+  createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
 // ============================================
 // System Configuration - إعدادات النظام
 // ============================================
-export const systemConfig = pgTable('system_config', {
-  id: text('id').primaryKey().$defaultFn(() => createId()),
-  key: text('key').notNull().unique(),
-  value: jsonb('value').notNull().$type<any>(),
-  category: text('category').notNull(), // 'ai', 'billing', 'features', 'integrations', etc.
-  type: text('type').notNull().$type<'string' | 'number' | 'boolean' | 'json' | 'array'>(),
-  description: text('description'),
-  isPublic: boolean('is_public').default(false), // Can regular users see this?
-  isEditable: boolean('is_editable').default(true),
-  validation: jsonb('validation').$type<{
+export const systemConfig = pgTable("system_config", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => createId()),
+  key: text("key").notNull().unique(),
+  value: jsonb("value").notNull().$type<any>(),
+  category: text("category").notNull(), // 'ai', 'billing', 'features', 'integrations', etc.
+  type: text("type")
+    .notNull()
+    .$type<"string" | "number" | "boolean" | "json" | "array">(),
+  description: text("description"),
+  isPublic: boolean("is_public").default(false), // Can regular users see this?
+  isEditable: boolean("is_editable").default(true),
+  validation: jsonb("validation").$type<{
     min?: number;
     max?: number;
     pattern?: string;
     enum?: any[];
   }>(),
-  updatedBy: text('updated_by').references(() => adminUsers.id),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedBy: text("updated_by").references(() => adminUsers.id),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
 // ============================================
 // Scheduled Tasks - المهام المجدولة
 // ============================================
-export const scheduledTasks = pgTable('scheduled_tasks', {
-  id: text('id').primaryKey().$defaultFn(() => createId()),
-  name: text('name').notNull(),
-  description: text('description'),
-  type: text('type').notNull(), // 'sync', 'cleanup', 'report', 'backup', etc.
-  schedule: text('schedule'), // Cron expression
-  isEnabled: boolean('is_enabled').default(true),
-  lastRunAt: timestamp('last_run_at'),
-  lastRunStatus: text('last_run_status').$type<'success' | 'failed' | 'skipped' | 'running'>(),
-  lastRunDuration: integer('last_run_duration'), // milliseconds
-  lastRunError: text('last_run_error'),
-  nextRunAt: timestamp('next_run_at'),
-  runCount: integer('run_count').default(0),
-  failureCount: integer('failure_count').default(0),
-  config: jsonb('config').$type<Record<string, any>>(),
-  createdBy: text('created_by').references(() => adminUsers.id),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+export const scheduledTasks = pgTable("scheduled_tasks", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => createId()),
+  name: text("name").notNull(),
+  description: text("description"),
+  type: text("type").notNull(), // 'sync', 'cleanup', 'report', 'backup', etc.
+  schedule: text("schedule"), // Cron expression
+  isEnabled: boolean("is_enabled").default(true),
+  lastRunAt: timestamp("last_run_at"),
+  lastRunStatus: text("last_run_status").$type<
+    "success" | "failed" | "skipped" | "running"
+  >(),
+  lastRunDuration: integer("last_run_duration"), // milliseconds
+  lastRunError: text("last_run_error"),
+  nextRunAt: timestamp("next_run_at"),
+  runCount: integer("run_count").default(0),
+  failureCount: integer("failure_count").default(0),
+  config: jsonb("config").$type<Record<string, any>>(),
+  createdBy: text("created_by").references(() => adminUsers.id),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
 // ============================================
 // Feature Flags - أعلام الميزات
 // ============================================
-export const featureFlags = pgTable('feature_flags', {
-  id: text('id').primaryKey().$defaultFn(() => createId()),
-  key: text('key').notNull().unique(),
-  name: text('name').notNull(),
-  description: text('description'),
-  isEnabled: boolean('is_enabled').default(false),
-  rolloutPercentage: integer('rollout_percentage').default(0), // 0-100
-  targetUsers: text('target_users').array(), // Specific user IDs
-  targetPlans: text('target_plans').array(), // Specific plan tiers ['starter', 'pro', etc.]
-  targetRoles: text('target_roles').array(), // Specific user roles
-  startDate: timestamp('start_date'),
-  endDate: timestamp('end_date'),
-  metadata: jsonb('metadata').$type<Record<string, any>>(),
-  createdBy: text('created_by').references(() => adminUsers.id),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedBy: text('updated_by').references(() => adminUsers.id),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+export const featureFlags = pgTable("feature_flags", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => createId()),
+  key: text("key").notNull().unique(),
+  name: text("name").notNull(),
+  description: text("description"),
+  isEnabled: boolean("is_enabled").default(false),
+  rolloutPercentage: integer("rollout_percentage").default(0), // 0-100
+  targetUsers: text("target_users").array(), // Specific user IDs
+  targetPlans: text("target_plans").array(), // Specific plan tiers ['starter', 'pro', etc.]
+  targetRoles: text("target_roles").array(), // Specific user roles
+  startDate: timestamp("start_date"),
+  endDate: timestamp("end_date"),
+  metadata: jsonb("metadata").$type<Record<string, any>>(),
+  createdBy: text("created_by").references(() => adminUsers.id),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedBy: text("updated_by").references(() => adminUsers.id),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
 // ============================================
 // System Metrics - مقاييس النظام
 // ============================================
-export const systemMetrics = pgTable('system_metrics', {
-  id: text('id').primaryKey().$defaultFn(() => createId()),
-  metricKey: text('metric_key').notNull(), // 'cpu_usage', 'memory_usage', 'api_latency', etc.
-  metricValue: real('metric_value').notNull(),
-  unit: text('unit'), // 'percent', 'ms', 'bytes', etc.
-  category: text('category').notNull(), // 'system', 'api', 'database', 'ai', etc.
-  metadata: jsonb('metadata').$type<Record<string, any>>(),
-  timestamp: timestamp('timestamp').defaultNow().notNull(),
+export const systemMetrics = pgTable("system_metrics", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => createId()),
+  metricKey: text("metric_key").notNull(), // 'cpu_usage', 'memory_usage', 'api_latency', etc.
+  metricValue: real("metric_value").notNull(),
+  unit: text("unit"), // 'percent', 'ms', 'bytes', etc.
+  category: text("category").notNull(), // 'system', 'api', 'database', 'ai', etc.
+  metadata: jsonb("metadata").$type<Record<string, any>>(),
+  timestamp: timestamp("timestamp").defaultNow().notNull(),
 });
 
 // ============================================
 // Backup History - سجل النسخ الاحتياطية
 // ============================================
-export const backupHistory = pgTable('backup_history', {
-  id: text('id').primaryKey().$defaultFn(() => createId()),
-  type: text('type').notNull().$type<'full' | 'incremental' | 'manual'>(),
-  status: text('status').notNull().$type<'pending' | 'running' | 'completed' | 'failed'>(),
-  fileSize: integer('file_size'), // bytes
-  location: text('location'), // S3 URL or path
-  checksum: text('checksum'), // MD5 or SHA256
-  tablesIncluded: text('tables_included').array(),
-  recordCount: integer('record_count'),
-  startedAt: timestamp('started_at').notNull(),
-  completedAt: timestamp('completed_at'),
-  duration: integer('duration'), // milliseconds
-  errorMessage: text('error_message'),
-  triggeredBy: text('triggered_by').references(() => adminUsers.id),
-  metadata: jsonb('metadata').$type<Record<string, any>>(),
+export const backupHistory = pgTable("backup_history", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => createId()),
+  type: text("type").notNull().$type<"full" | "incremental" | "manual">(),
+  status: text("status")
+    .notNull()
+    .$type<"pending" | "running" | "completed" | "failed">(),
+  fileSize: integer("file_size"), // bytes
+  location: text("location"), // S3 URL or path
+  checksum: text("checksum"), // MD5 or SHA256
+  tablesIncluded: text("tables_included").array(),
+  recordCount: integer("record_count"),
+  startedAt: timestamp("started_at").notNull(),
+  completedAt: timestamp("completed_at"),
+  duration: integer("duration"), // milliseconds
+  errorMessage: text("error_message"),
+  triggeredBy: text("triggered_by").references(() => adminUsers.id),
+  metadata: jsonb("metadata").$type<Record<string, any>>(),
 });
 
 // ============================================
 // API Keys - مفاتيح API
 // ============================================
-export const apiKeys = pgTable('api_keys', {
-  id: text('id').primaryKey().$defaultFn(() => createId()),
-  name: text('name').notNull(),
-  key: text('key').notNull().unique(), // Hashed API key
-  prefix: text('prefix').notNull(), // First 8 chars for identification
-  permissions: text('permissions').array().notNull(),
-  expiresAt: timestamp('expires_at'),
-  lastUsedAt: timestamp('last_used_at'),
-  usageCount: integer('usage_count').default(0),
-  rateLimit: integer('rate_limit').default(1000), // requests per hour
-  isActive: boolean('is_active').default(true),
-  createdBy: text('created_by').references(() => adminUsers.id),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  revokedAt: timestamp('revoked_at'),
-  revokedBy: text('revoked_by').references(() => adminUsers.id),
+export const apiKeys = pgTable("api_keys", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => createId()),
+  name: text("name").notNull(),
+  key: text("key").notNull().unique(), // Hashed API key
+  prefix: text("prefix").notNull(), // First 8 chars for identification
+  permissions: text("permissions").array().notNull(),
+  expiresAt: timestamp("expires_at"),
+  lastUsedAt: timestamp("last_used_at"),
+  usageCount: integer("usage_count").default(0),
+  rateLimit: integer("rate_limit").default(1000), // requests per hour
+  isActive: boolean("is_active").default(true),
+  createdBy: text("created_by").references(() => adminUsers.id),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  revokedAt: timestamp("revoked_at"),
+  revokedBy: text("revoked_by").references(() => adminUsers.id),
 });
 
 // ============================================
@@ -525,12 +656,15 @@ export const adminUsersRelations = relations(adminUsers, ({ many }) => ({
   createdFlags: many(featureFlags),
 }));
 
-export const adminActivityLogsRelations = relations(adminActivityLogs, ({ one }) => ({
-  admin: one(adminUsers, {
-    fields: [adminActivityLogs.adminId],
-    references: [adminUsers.id],
+export const adminActivityLogsRelations = relations(
+  adminActivityLogs,
+  ({ one }) => ({
+    admin: one(adminUsers, {
+      fields: [adminActivityLogs.adminId],
+      references: [adminUsers.id],
+    }),
   }),
-}));
+);
 
 export const systemAlertsRelations = relations(systemAlerts, ({ one }) => ({
   resolver: one(adminUsers, {
@@ -549,29 +683,31 @@ export const systemAlertsRelations = relations(systemAlerts, ({ one }) => ({
  * ============================================
  */
 
-import { NextRequest } from 'next/server';
-import { createServerClient } from '@supabase/ssr';
-import { db } from '@/lib/db';
-import { adminUsers } from '@/lib/db/schema-admin';
-import { eq } from 'drizzle-orm';
-import type { Role, Permission, AdminUser } from '@/lib/rbac/types';
-import { canPerformAction } from '@/lib/rbac/permissions';
+import { NextRequest } from "next/server";
+import { createServerClient } from "@supabase/ssr";
+import { db } from "@/lib/db";
+import { adminUsers } from "@/lib/db/schema-admin";
+import { eq } from "drizzle-orm";
+import type { Role, Permission, AdminUser } from "@/lib/rbac/types";
+import { canPerformAction } from "@/lib/rbac/permissions";
 
 export class AdminAuthError extends Error {
   constructor(
     message: string,
-    public code: 'UNAUTHORIZED' | 'FORBIDDEN' | 'INVALID_ROLE' | 'SUSPENDED',
-    public status: number = 401
+    public code: "UNAUTHORIZED" | "FORBIDDEN" | "INVALID_ROLE" | "SUSPENDED",
+    public status: number = 401,
   ) {
     super(message);
-    this.name = 'AdminAuthError';
+    this.name = "AdminAuthError";
   }
 }
 
 /**
  * Get current admin from request
  */
-export async function getCurrentAdmin(req: NextRequest): Promise<AdminUser | null> {
+export async function getCurrentAdmin(
+  req: NextRequest,
+): Promise<AdminUser | null> {
   try {
     // Create Supabase client
     const supabase = createServerClient(
@@ -581,11 +717,14 @@ export async function getCurrentAdmin(req: NextRequest): Promise<AdminUser | nul
         cookies: {
           get: (name) => req.cookies.get(name)?.value,
         },
-      }
+      },
     );
 
     // Get current user
-    const { data: { user }, error } = await supabase.auth.getUser();
+    const {
+      data: { user },
+      error,
+    } = await supabase.auth.getUser();
     if (error || !user) {
       return null;
     }
@@ -600,13 +739,13 @@ export async function getCurrentAdmin(req: NextRequest): Promise<AdminUser | nul
     }
 
     // Check if suspended
-    if (admin.status === 'suspended' || admin.status === 'deactivated') {
+    if (admin.status === "suspended" || admin.status === "deactivated") {
       return null;
     }
 
     return admin as AdminUser;
   } catch (error) {
-    console.error('[Admin Auth] Error getting current admin:', error);
+    console.error("[Admin Auth] Error getting current admin:", error);
     return null;
   }
 }
@@ -616,32 +755,24 @@ export async function getCurrentAdmin(req: NextRequest): Promise<AdminUser | nul
  */
 export async function requireAdmin(
   req: NextRequest,
-  requiredPermissions?: Permission | Permission[]
+  requiredPermissions?: Permission | Permission[],
 ): Promise<AdminUser> {
   const admin = await getCurrentAdmin(req);
 
   if (!admin) {
     throw new AdminAuthError(
-      'Admin authentication required',
-      'UNAUTHORIZED',
-      401
+      "Admin authentication required",
+      "UNAUTHORIZED",
+      401,
     );
   }
 
-  if (admin.status === 'suspended') {
-    throw new AdminAuthError(
-      'Admin account is suspended',
-      'SUSPENDED',
-      403
-    );
+  if (admin.status === "suspended") {
+    throw new AdminAuthError("Admin account is suspended", "SUSPENDED", 403);
   }
 
-  if (admin.status === 'deactivated') {
-    throw new AdminAuthError(
-      'Admin account is deactivated',
-      'SUSPENDED',
-      403
-    );
+  if (admin.status === "deactivated") {
+    throw new AdminAuthError("Admin account is deactivated", "SUSPENDED", 403);
   }
 
   // Check permissions if required
@@ -649,15 +780,11 @@ export async function requireAdmin(
     const hasAccess = canPerformAction(
       admin.role,
       requiredPermissions,
-      admin.customPermissions as Permission[]
+      admin.customPermissions as Permission[],
     );
 
     if (!hasAccess) {
-      throw new AdminAuthError(
-        'Insufficient permissions',
-        'FORBIDDEN',
-        403
-      );
+      throw new AdminAuthError("Insufficient permissions", "FORBIDDEN", 403);
     }
   }
 
@@ -666,7 +793,10 @@ export async function requireAdmin(
     .update(adminUsers)
     .set({
       lastLoginAt: new Date(),
-      lastLoginIp: req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip') || 'unknown',
+      lastLoginIp:
+        req.headers.get("x-forwarded-for") ||
+        req.headers.get("x-real-ip") ||
+        "unknown",
       loginCount: admin.loginCount + 1,
     })
     .where(eq(adminUsers.id, admin.id));
@@ -679,7 +809,7 @@ export async function requireAdmin(
  */
 export async function checkAdminPermission(
   req: NextRequest,
-  permission: Permission | Permission[]
+  permission: Permission | Permission[],
 ): Promise<boolean> {
   try {
     const admin = await getCurrentAdmin(req);
@@ -688,7 +818,7 @@ export async function checkAdminPermission(
     return canPerformAction(
       admin.role,
       permission,
-      admin.customPermissions as Permission[]
+      admin.customPermissions as Permission[],
     );
   } catch {
     return false;
@@ -700,15 +830,15 @@ export async function checkAdminPermission(
  */
 export async function requireRole(
   req: NextRequest,
-  allowedRoles: Role[]
+  allowedRoles: Role[],
 ): Promise<AdminUser> {
   const admin = await requireAdmin(req);
 
   if (!allowedRoles.includes(admin.role)) {
     throw new AdminAuthError(
-      `Role ${admin.role} is not allowed. Required: ${allowedRoles.join(', ')}`,
-      'INVALID_ROLE',
-      403
+      `Role ${admin.role} is not allowed. Required: ${allowedRoles.join(", ")}`,
+      "INVALID_ROLE",
+      403,
     );
   }
 
@@ -719,7 +849,7 @@ export async function requireRole(
  * Require owner role
  */
 export async function requireOwner(req: NextRequest): Promise<AdminUser> {
-  return requireRole(req, ['owner']);
+  return requireRole(req, ["owner"]);
 }
 ```
 
@@ -732,9 +862,9 @@ export async function requireOwner(req: NextRequest): Promise<AdminUser> {
  * ============================================
  */
 
-import { db } from '@/lib/db';
-import { adminActivityLogs } from '@/lib/db/schema-admin';
-import type { AdminUser } from '@/lib/rbac/types';
+import { db } from "@/lib/db";
+import { adminActivityLogs } from "@/lib/db/schema-admin";
+import type { AdminUser } from "@/lib/rbac/types";
 
 export interface LogActivityParams {
   admin: AdminUser;
@@ -743,14 +873,16 @@ export interface LogActivityParams {
   resource?: string;
   resourceId?: string;
   details?: Record<string, any>;
-  status?: 'success' | 'failed' | 'pending';
+  status?: "success" | "failed" | "pending";
   errorMessage?: string;
   duration?: number;
   ip?: string;
   userAgent?: string;
 }
 
-export async function logAdminActivity(params: LogActivityParams): Promise<void> {
+export async function logAdminActivity(
+  params: LogActivityParams,
+): Promise<void> {
   try {
     await db.insert(adminActivityLogs).values({
       adminId: params.admin.id,
@@ -759,14 +891,14 @@ export async function logAdminActivity(params: LogActivityParams): Promise<void>
       resource: params.resource,
       resourceId: params.resourceId,
       details: params.details,
-      status: params.status || 'success',
+      status: params.status || "success",
       errorMessage: params.errorMessage,
       duration: params.duration,
-      ip: params.ip || 'unknown',
-      userAgent: params.userAgent || 'unknown',
+      ip: params.ip || "unknown",
+      userAgent: params.userAgent || "unknown",
     });
   } catch (error) {
-    console.error('[Admin Logger] Failed to log activity:', error);
+    console.error("[Admin Logger] Failed to log activity:", error);
     // Don't throw - logging failure shouldn't break the app
   }
 }
@@ -775,19 +907,19 @@ export async function logAdminActivity(params: LogActivityParams): Promise<void>
  * Log with automatic timing
  */
 export async function logWithTiming<T>(
-  params: Omit<LogActivityParams, 'duration' | 'status' | 'errorMessage'>,
-  fn: () => Promise<T>
+  params: Omit<LogActivityParams, "duration" | "status" | "errorMessage">,
+  fn: () => Promise<T>,
 ): Promise<T> {
   const start = Date.now();
-  let status: 'success' | 'failed' = 'success';
+  let status: "success" | "failed" = "success";
   let errorMessage: string | undefined;
 
   try {
     const result = await fn();
     return result;
   } catch (error) {
-    status = 'failed';
-    errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    status = "failed";
+    errorMessage = error instanceof Error ? error.message : "Unknown error";
     throw error;
   } finally {
     const duration = Date.now() - start;
@@ -808,8 +940,8 @@ export const AdminLogger = {
   userCreated: (admin: AdminUser, userId: string, details?: any) =>
     logAdminActivity({
       admin,
-      action: 'user.create',
-      category: 'users',
+      action: "user.create",
+      category: "users",
       resource: `user:${userId}`,
       resourceId: userId,
       details,
@@ -818,8 +950,8 @@ export const AdminLogger = {
   userUpdated: (admin: AdminUser, userId: string, changes: any) =>
     logAdminActivity({
       admin,
-      action: 'user.update',
-      category: 'users',
+      action: "user.update",
+      category: "users",
       resource: `user:${userId}`,
       resourceId: userId,
       details: { changes },
@@ -828,8 +960,8 @@ export const AdminLogger = {
   userSuspended: (admin: AdminUser, userId: string, reason?: string) =>
     logAdminActivity({
       admin,
-      action: 'user.suspend',
-      category: 'users',
+      action: "user.suspend",
+      category: "users",
       resource: `user:${userId}`,
       resourceId: userId,
       details: { reason },
@@ -838,39 +970,53 @@ export const AdminLogger = {
   userDeleted: (admin: AdminUser, userId: string) =>
     logAdminActivity({
       admin,
-      action: 'user.delete',
-      category: 'users',
+      action: "user.delete",
+      category: "users",
       resource: `user:${userId}`,
       resourceId: userId,
     }),
 
   // Billing
-  refundIssued: (admin: AdminUser, subscriptionId: string, amount: number, reason?: string) =>
+  refundIssued: (
+    admin: AdminUser,
+    subscriptionId: string,
+    amount: number,
+    reason?: string,
+  ) =>
     logAdminActivity({
       admin,
-      action: 'billing.refund',
-      category: 'billing',
+      action: "billing.refund",
+      category: "billing",
       resource: `subscription:${subscriptionId}`,
       resourceId: subscriptionId,
       details: { amount, reason },
     }),
 
-  subscriptionCancelled: (admin: AdminUser, subscriptionId: string, reason?: string) =>
+  subscriptionCancelled: (
+    admin: AdminUser,
+    subscriptionId: string,
+    reason?: string,
+  ) =>
     logAdminActivity({
       admin,
-      action: 'billing.cancel',
-      category: 'billing',
+      action: "billing.cancel",
+      category: "billing",
       resource: `subscription:${subscriptionId}`,
       resourceId: subscriptionId,
       details: { reason },
     }),
 
   // System
-  configUpdated: (admin: AdminUser, key: string, oldValue: any, newValue: any) =>
+  configUpdated: (
+    admin: AdminUser,
+    key: string,
+    oldValue: any,
+    newValue: any,
+  ) =>
     logAdminActivity({
       admin,
-      action: 'system.config.update',
-      category: 'system',
+      action: "system.config.update",
+      category: "system",
       resource: `config:${key}`,
       details: { key, oldValue, newValue },
     }),
@@ -878,8 +1024,8 @@ export const AdminLogger = {
   systemRestarted: (admin: AdminUser, reason?: string) =>
     logAdminActivity({
       admin,
-      action: 'system.restart',
-      category: 'system',
+      action: "system.restart",
+      category: "system",
       details: { reason },
     }),
 
@@ -887,8 +1033,8 @@ export const AdminLogger = {
   aiConfigUpdated: (admin: AdminUser, provider: string, config: any) =>
     logAdminActivity({
       admin,
-      action: 'ai.config.update',
-      category: 'ai',
+      action: "ai.config.update",
+      category: "ai",
       resource: `ai:${provider}`,
       details: { provider, config },
     }),
@@ -896,8 +1042,8 @@ export const AdminLogger = {
   aiDisabled: (admin: AdminUser, provider: string, reason?: string) =>
     logAdminActivity({
       admin,
-      action: 'ai.disable',
-      category: 'ai',
+      action: "ai.disable",
+      category: "ai",
       resource: `ai:${provider}`,
       details: { provider, reason },
     }),
@@ -907,7 +1053,7 @@ export const AdminLogger = {
     logAdminActivity({
       admin,
       action: `security.${eventType}`,
-      category: 'security',
+      category: "security",
       details,
     }),
 };
@@ -939,6 +1085,7 @@ export const AdminLogger = {
 ### ⏰ الوقت المقدر: 8 ساعات
 
 ### 🎯 الأهداف
+
 1. إنشاء API endpoints أساسية للـ Admin
 2. نظام الـ Error Handling الموحد
 3. Rate limiting للـ Admin APIs
@@ -955,7 +1102,7 @@ export const AdminLogger = {
  * ============================================
  */
 
-import { NextResponse } from 'next/server';
+import { NextResponse } from "next/server";
 
 export interface ApiResponse<T = any> {
   success: boolean;
@@ -977,7 +1124,7 @@ export interface ApiResponse<T = any> {
 
 export function successResponse<T>(
   data: T,
-  meta?: ApiResponse['meta']
+  meta?: ApiResponse["meta"],
 ): NextResponse<ApiResponse<T>> {
   return NextResponse.json({
     success: true,
@@ -989,9 +1136,9 @@ export function successResponse<T>(
 
 export function errorResponse(
   message: string,
-  code: string = 'INTERNAL_ERROR',
+  code: string = "INTERNAL_ERROR",
   status: number = 500,
-  details?: any
+  details?: any,
 ): NextResponse<ApiResponse> {
   return NextResponse.json(
     {
@@ -1003,68 +1150,57 @@ export function errorResponse(
       },
       timestamp: new Date().toISOString(),
     },
-    { status }
+    { status },
   );
 }
 
 export function validationErrorResponse(
-  errors: Record<string, string[]>
+  errors: Record<string, string[]>,
 ): NextResponse<ApiResponse> {
-  return errorResponse(
-    'Validation failed',
-    'VALIDATION_ERROR',
-    400,
-    errors
-  );
+  return errorResponse("Validation failed", "VALIDATION_ERROR", 400, errors);
 }
 
 export function unauthorizedResponse(
-  message: string = 'Unauthorized'
+  message: string = "Unauthorized",
 ): NextResponse<ApiResponse> {
-  return errorResponse(message, 'UNAUTHORIZED', 401);
+  return errorResponse(message, "UNAUTHORIZED", 401);
 }
 
 export function forbiddenResponse(
-  message: string = 'Forbidden'
+  message: string = "Forbidden",
 ): NextResponse<ApiResponse> {
-  return errorResponse(message, 'FORBIDDEN', 403);
+  return errorResponse(message, "FORBIDDEN", 403);
 }
 
 export function notFoundResponse(
-  resource: string = 'Resource'
+  resource: string = "Resource",
 ): NextResponse<ApiResponse> {
-  return errorResponse(
-    `${resource} not found`,
-    'NOT_FOUND',
-    404
-  );
+  return errorResponse(`${resource} not found`, "NOT_FOUND", 404);
 }
 
-export function conflictResponse(
-  message: string
-): NextResponse<ApiResponse> {
-  return errorResponse(message, 'CONFLICT', 409);
+export function conflictResponse(message: string): NextResponse<ApiResponse> {
+  return errorResponse(message, "CONFLICT", 409);
 }
 
 export function tooManyRequestsResponse(
-  retryAfter?: number
+  retryAfter?: number,
 ): NextResponse<ApiResponse> {
   const headers: Record<string, string> = {};
   if (retryAfter) {
-    headers['Retry-After'] = retryAfter.toString();
+    headers["Retry-After"] = retryAfter.toString();
   }
 
   return NextResponse.json(
     {
       success: false,
       error: {
-        code: 'TOO_MANY_REQUESTS',
-        message: 'Too many requests',
+        code: "TOO_MANY_REQUESTS",
+        message: "Too many requests",
         details: retryAfter ? { retryAfter } : undefined,
       },
       timestamp: new Date().toISOString(),
     },
-    { status: 429, headers }
+    { status: 429, headers },
   );
 }
 ```
@@ -1078,20 +1214,20 @@ export function tooManyRequestsResponse(
  * ============================================
  */
 
-import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
-import { createServerClient } from '@supabase/ssr';
+import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { createServerClient } from "@supabase/ssr";
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Admin routes protection
-  if (pathname.startsWith('/admin')) {
+  if (pathname.startsWith("/admin")) {
     return handleAdminRoute(request);
   }
 
   // Admin API routes protection
-  if (pathname.startsWith('/api/admin')) {
+  if (pathname.startsWith("/api/admin")) {
     return handleAdminApiRoute(request);
   }
 
@@ -1107,16 +1243,18 @@ async function handleAdminRoute(request: NextRequest) {
       cookies: {
         get: (name) => request.cookies.get(name)?.value,
       },
-    }
+    },
   );
 
   // Check authentication
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   if (!user) {
     // Redirect to login
-    const loginUrl = new URL('/login', request.url);
-    loginUrl.searchParams.set('redirect', request.nextUrl.pathname);
+    const loginUrl = new URL("/login", request.url);
+    loginUrl.searchParams.set("redirect", request.nextUrl.pathname);
     return NextResponse.redirect(loginUrl);
   }
 
@@ -1131,16 +1269,13 @@ async function handleAdminApiRoute(request: NextRequest) {
 
   // Add CORS headers for admin API
   const response = NextResponse.next();
-  response.headers.set('X-Admin-API', 'true');
+  response.headers.set("X-Admin-API", "true");
 
   return response;
 }
 
 export const config = {
-  matcher: [
-    '/admin/:path*',
-    '/api/admin/:path*',
-  ],
+  matcher: ["/admin/:path*", "/api/admin/:path*"],
 };
 ```
 
@@ -1155,29 +1290,29 @@ export const config = {
  * ============================================
  */
 
-import { NextRequest } from 'next/server';
-import { db } from '@/lib/db';
-import { profiles } from '@/lib/db/schema';
-import { eq, desc, count, or, ilike, and, gte, lte } from 'drizzle-orm';
-import { requireAdmin } from '@/lib/admin/auth';
-import { successResponse, errorResponse } from '@/lib/admin/api-response';
-import { AdminLogger } from '@/lib/admin/logger';
+import { NextRequest } from "next/server";
+import { db } from "@/lib/db";
+import { profiles } from "@/lib/db/schema";
+import { eq, desc, count, or, ilike, and, gte, lte } from "drizzle-orm";
+import { requireAdmin } from "@/lib/admin/auth";
+import { successResponse, errorResponse } from "@/lib/admin/api-response";
+import { AdminLogger } from "@/lib/admin/logger";
 
 // GET /api/admin/users
 export async function GET(req: NextRequest) {
   try {
-    const admin = await requireAdmin(req, 'users.view');
+    const admin = await requireAdmin(req, "users.view");
 
     const { searchParams } = new URL(req.url);
-    const page = parseInt(searchParams.get('page') || '1');
-    const limit = parseInt(searchParams.get('limit') || '50');
-    const search = searchParams.get('search') || '';
-    const plan = searchParams.get('plan') || '';
-    const status = searchParams.get('status') || '';
-    const sortBy = searchParams.get('sortBy') || 'createdAt';
-    const sortOrder = searchParams.get('sortOrder') || 'desc';
-    const dateFrom = searchParams.get('dateFrom');
-    const dateTo = searchParams.get('dateTo');
+    const page = parseInt(searchParams.get("page") || "1");
+    const limit = parseInt(searchParams.get("limit") || "50");
+    const search = searchParams.get("search") || "";
+    const plan = searchParams.get("plan") || "";
+    const status = searchParams.get("status") || "";
+    const sortBy = searchParams.get("sortBy") || "createdAt";
+    const sortOrder = searchParams.get("sortOrder") || "desc";
+    const dateFrom = searchParams.get("dateFrom");
+    const dateTo = searchParams.get("dateTo");
 
     const offset = (page - 1) * limit;
 
@@ -1188,8 +1323,8 @@ export async function GET(req: NextRequest) {
       filters.push(
         or(
           ilike(profiles.email, `%${search}%`),
-          ilike(profiles.fullName, `%${search}%`)
-        )
+          ilike(profiles.fullName, `%${search}%`),
+        ),
       );
     }
 
@@ -1235,15 +1370,15 @@ export async function GET(req: NextRequest) {
       .from(profiles)
       .where(whereClause)
       .orderBy(
-        sortOrder === 'desc'
+        sortOrder === "desc"
           ? desc(profiles[sortBy as keyof typeof profiles])
-          : profiles[sortBy as keyof typeof profiles]
+          : profiles[sortBy as keyof typeof profiles],
       )
       .limit(limit)
       .offset(offset);
 
     // Log activity
-    await AdminLogger.userCreated(admin, 'list', {
+    await AdminLogger.userCreated(admin, "list", {
       page,
       limit,
       search,
@@ -1258,32 +1393,31 @@ export async function GET(req: NextRequest) {
       total,
       totalPages: Math.ceil(total / limit),
     });
-
   } catch (error) {
-    console.error('[Admin API] GET /users error:', error);
+    console.error("[Admin API] GET /users error:", error);
 
-    if (error instanceof Error && error.name === 'AdminAuthError') {
-      return errorResponse(error.message, 'UNAUTHORIZED', 401);
+    if (error instanceof Error && error.name === "AdminAuthError") {
+      return errorResponse(error.message, "UNAUTHORIZED", 401);
     }
 
-    return errorResponse('Failed to fetch users', 'FETCH_ERROR', 500);
+    return errorResponse("Failed to fetch users", "FETCH_ERROR", 500);
   }
 }
 
 // POST /api/admin/users
 export async function POST(req: NextRequest) {
   try {
-    const admin = await requireAdmin(req, 'users.create');
+    const admin = await requireAdmin(req, "users.create");
     const body = await req.json();
 
     // Validate input
-    const { email, fullName, plan = 'free' } = body;
+    const { email, fullName, plan = "free" } = body;
 
     if (!email || !fullName) {
       return errorResponse(
-        'Email and full name are required',
-        'VALIDATION_ERROR',
-        400
+        "Email and full name are required",
+        "VALIDATION_ERROR",
+        400,
       );
     }
 
@@ -1294,9 +1428,9 @@ export async function POST(req: NextRequest) {
 
     if (existing) {
       return errorResponse(
-        'User with this email already exists',
-        'USER_EXISTS',
-        409
+        "User with this email already exists",
+        "USER_EXISTS",
+        409,
       );
     }
 
@@ -1308,7 +1442,7 @@ export async function POST(req: NextRequest) {
         email,
         fullName,
         subscriptionTier: plan,
-        status: 'active',
+        status: "active",
       })
       .returning();
 
@@ -1320,15 +1454,14 @@ export async function POST(req: NextRequest) {
     });
 
     return successResponse(newUser, undefined);
-
   } catch (error) {
-    console.error('[Admin API] POST /users error:', error);
+    console.error("[Admin API] POST /users error:", error);
 
-    if (error instanceof Error && error.name === 'AdminAuthError') {
-      return errorResponse(error.message, 'UNAUTHORIZED', 401);
+    if (error instanceof Error && error.name === "AdminAuthError") {
+      return errorResponse(error.message, "UNAUTHORIZED", 401);
     }
 
-    return errorResponse('Failed to create user', 'CREATE_ERROR', 500);
+    return errorResponse("Failed to create user", "CREATE_ERROR", 500);
   }
 }
 ```
@@ -1345,50 +1478,53 @@ export async function POST(req: NextRequest) {
  * ============================================
  */
 
-import { NextRequest } from 'next/server';
-import { db } from '@/lib/db';
-import { profiles } from '@/lib/db/schema';
-import { eq } from 'drizzle-orm';
-import { requireAdmin } from '@/lib/admin/auth';
-import { successResponse, errorResponse, notFoundResponse } from '@/lib/admin/api-response';
-import { AdminLogger } from '@/lib/admin/logger';
+import { NextRequest } from "next/server";
+import { db } from "@/lib/db";
+import { profiles } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
+import { requireAdmin } from "@/lib/admin/auth";
+import {
+  successResponse,
+  errorResponse,
+  notFoundResponse,
+} from "@/lib/admin/api-response";
+import { AdminLogger } from "@/lib/admin/logger";
 
 // GET /api/admin/users/[id]
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: { id: string } },
 ) {
   try {
-    const admin = await requireAdmin(req, 'users.view');
+    const admin = await requireAdmin(req, "users.view");
 
     const user = await db.query.profiles.findFirst({
       where: eq(profiles.id, params.id),
     });
 
     if (!user) {
-      return notFoundResponse('User');
+      return notFoundResponse("User");
     }
 
     return successResponse(user);
-
   } catch (error) {
-    console.error('[Admin API] GET /users/[id] error:', error);
+    console.error("[Admin API] GET /users/[id] error:", error);
 
-    if (error instanceof Error && error.name === 'AdminAuthError') {
-      return errorResponse(error.message, 'UNAUTHORIZED', 401);
+    if (error instanceof Error && error.name === "AdminAuthError") {
+      return errorResponse(error.message, "UNAUTHORIZED", 401);
     }
 
-    return errorResponse('Failed to fetch user', 'FETCH_ERROR', 500);
+    return errorResponse("Failed to fetch user", "FETCH_ERROR", 500);
   }
 }
 
 // PATCH /api/admin/users/[id]
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: { id: string } },
 ) {
   try {
-    const admin = await requireAdmin(req, 'users.edit');
+    const admin = await requireAdmin(req, "users.edit");
     const body = await req.json();
 
     // Check if user exists
@@ -1397,7 +1533,7 @@ export async function PATCH(
     });
 
     if (!existing) {
-      return notFoundResponse('User');
+      return notFoundResponse("User");
     }
 
     // Update user
@@ -1414,25 +1550,24 @@ export async function PATCH(
     await AdminLogger.userUpdated(admin, params.id, body);
 
     return successResponse(updated);
-
   } catch (error) {
-    console.error('[Admin API] PATCH /users/[id] error:', error);
+    console.error("[Admin API] PATCH /users/[id] error:", error);
 
-    if (error instanceof Error && error.name === 'AdminAuthError') {
-      return errorResponse(error.message, 'UNAUTHORIZED', 401);
+    if (error instanceof Error && error.name === "AdminAuthError") {
+      return errorResponse(error.message, "UNAUTHORIZED", 401);
     }
 
-    return errorResponse('Failed to update user', 'UPDATE_ERROR', 500);
+    return errorResponse("Failed to update user", "UPDATE_ERROR", 500);
   }
 }
 
 // DELETE /api/admin/users/[id]
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: { id: string } },
 ) {
   try {
-    const admin = await requireAdmin(req, 'users.delete');
+    const admin = await requireAdmin(req, "users.delete");
 
     // Check if user exists
     const existing = await db.query.profiles.findFirst({
@@ -1440,27 +1575,24 @@ export async function DELETE(
     });
 
     if (!existing) {
-      return notFoundResponse('User');
+      return notFoundResponse("User");
     }
 
     // Delete user
-    await db
-      .delete(profiles)
-      .where(eq(profiles.id, params.id));
+    await db.delete(profiles).where(eq(profiles.id, params.id));
 
     // Log activity
     await AdminLogger.userDeleted(admin, params.id);
 
     return successResponse({ deleted: true });
-
   } catch (error) {
-    console.error('[Admin API] DELETE /users/[id] error:', error);
+    console.error("[Admin API] DELETE /users/[id] error:", error);
 
-    if (error instanceof Error && error.name === 'AdminAuthError') {
-      return errorResponse(error.message, 'UNAUTHORIZED', 401);
+    if (error instanceof Error && error.name === "AdminAuthError") {
+      return errorResponse(error.message, "UNAUTHORIZED", 401);
     }
 
-    return errorResponse('Failed to delete user', 'DELETE_ERROR', 500);
+    return errorResponse("Failed to delete user", "DELETE_ERROR", 500);
   }
 }
 ```
@@ -1475,20 +1607,24 @@ export async function DELETE(
  * ============================================
  */
 
-import { NextRequest } from 'next/server';
-import { db } from '@/lib/db';
-import { profiles } from '@/lib/db/schema';
-import { eq } from 'drizzle-orm';
-import { requireAdmin } from '@/lib/admin/auth';
-import { successResponse, errorResponse, notFoundResponse } from '@/lib/admin/api-response';
-import { AdminLogger } from '@/lib/admin/logger';
+import { NextRequest } from "next/server";
+import { db } from "@/lib/db";
+import { profiles } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
+import { requireAdmin } from "@/lib/admin/auth";
+import {
+  successResponse,
+  errorResponse,
+  notFoundResponse,
+} from "@/lib/admin/api-response";
+import { AdminLogger } from "@/lib/admin/logger";
 
 export async function POST(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: { id: string } },
 ) {
   try {
-    const admin = await requireAdmin(req, 'users.suspend');
+    const admin = await requireAdmin(req, "users.suspend");
     const body = await req.json();
     const { reason } = body;
 
@@ -1498,14 +1634,14 @@ export async function POST(
     });
 
     if (!existing) {
-      return notFoundResponse('User');
+      return notFoundResponse("User");
     }
 
     // Suspend user
     const [suspended] = await db
       .update(profiles)
       .set({
-        status: 'suspended',
+        status: "suspended",
         updatedAt: new Date(),
       })
       .where(eq(profiles.id, params.id))
@@ -1515,15 +1651,14 @@ export async function POST(
     await AdminLogger.userSuspended(admin, params.id, reason);
 
     return successResponse(suspended);
-
   } catch (error) {
-    console.error('[Admin API] POST /users/[id]/suspend error:', error);
+    console.error("[Admin API] POST /users/[id]/suspend error:", error);
 
-    if (error instanceof Error && error.name === 'AdminAuthError') {
-      return errorResponse(error.message, 'UNAUTHORIZED', 401);
+    if (error instanceof Error && error.name === "AdminAuthError") {
+      return errorResponse(error.message, "UNAUTHORIZED", 401);
     }
 
-    return errorResponse('Failed to suspend user', 'SUSPEND_ERROR', 500);
+    return errorResponse("Failed to suspend user", "SUSPEND_ERROR", 500);
   }
 }
 ```
@@ -1538,19 +1673,19 @@ export async function POST(
  * ============================================
  */
 
-import { NextRequest } from 'next/server';
-import { db } from '@/lib/db';
-import { profiles, locations, reviews, googleAccounts } from '@/lib/db/schema';
-import { count, sum, sql, gte, eq, and, desc } from 'drizzle-orm';
-import { requireAdmin } from '@/lib/admin/auth';
-import { successResponse, errorResponse } from '@/lib/admin/api-response';
+import { NextRequest } from "next/server";
+import { db } from "@/lib/db";
+import { profiles, locations, reviews, googleAccounts } from "@/lib/db/schema";
+import { count, sum, sql, gte, eq, and, desc } from "drizzle-orm";
+import { requireAdmin } from "@/lib/admin/auth";
+import { successResponse, errorResponse } from "@/lib/admin/api-response";
 
 export async function GET(req: NextRequest) {
   try {
-    const admin = await requireAdmin(req, 'analytics.view');
+    const admin = await requireAdmin(req, "analytics.view");
 
     const { searchParams } = new URL(req.url);
-    const period = searchParams.get('period') || '30d'; // 7d, 30d, 90d, 1y, all
+    const period = searchParams.get("period") || "30d"; // 7d, 30d, 90d, 1y, all
 
     const startDate = getPeriodStartDate(period);
 
@@ -1558,9 +1693,15 @@ export async function GET(req: NextRequest) {
     const [usersStats] = await db
       .select({
         total: count(),
-        new: count(sql`CASE WHEN ${profiles.createdAt} >= ${startDate} THEN 1 END`),
-        active: count(sql`CASE WHEN ${profiles.lastLoginAt} >= ${startDate} THEN 1 END`),
-        suspended: count(sql`CASE WHEN ${profiles.status} = 'suspended' THEN 1 END`),
+        new: count(
+          sql`CASE WHEN ${profiles.createdAt} >= ${startDate} THEN 1 END`,
+        ),
+        active: count(
+          sql`CASE WHEN ${profiles.lastLoginAt} >= ${startDate} THEN 1 END`,
+        ),
+        suspended: count(
+          sql`CASE WHEN ${profiles.status} = 'suspended' THEN 1 END`,
+        ),
       })
       .from(profiles);
 
@@ -1577,8 +1718,12 @@ export async function GET(req: NextRequest) {
     const [locationsStats] = await db
       .select({
         total: count(),
-        synced: count(sql`CASE WHEN ${locations.lastSyncAt} IS NOT NULL THEN 1 END`),
-        needsSync: count(sql`CASE WHEN ${locations.lastSyncAt} < NOW() - INTERVAL '7 days' OR ${locations.lastSyncAt} IS NULL THEN 1 END`),
+        synced: count(
+          sql`CASE WHEN ${locations.lastSyncAt} IS NOT NULL THEN 1 END`,
+        ),
+        needsSync: count(
+          sql`CASE WHEN ${locations.lastSyncAt} < NOW() - INTERVAL '7 days' OR ${locations.lastSyncAt} IS NULL THEN 1 END`,
+        ),
       })
       .from(locations);
 
@@ -1596,8 +1741,12 @@ export async function GET(req: NextRequest) {
     const [accountsStats] = await db
       .select({
         total: count(),
-        connected: count(sql`CASE WHEN ${googleAccounts.status} = 'connected' THEN 1 END`),
-        expired: count(sql`CASE WHEN ${googleAccounts.tokenExpiresAt} < NOW() THEN 1 END`),
+        connected: count(
+          sql`CASE WHEN ${googleAccounts.status} = 'connected' THEN 1 END`,
+        ),
+        expired: count(
+          sql`CASE WHEN ${googleAccounts.tokenExpiresAt} < NOW() THEN 1 END`,
+        ),
       })
       .from(googleAccounts);
 
@@ -1609,13 +1758,13 @@ export async function GET(req: NextRequest) {
       .where(
         and(
           gte(profiles.createdAt, prevStartDate),
-          sql`${profiles.createdAt} < ${startDate}`
-        )
+          sql`${profiles.createdAt} < ${startDate}`,
+        ),
       );
 
     const userGrowth = calculateGrowthPercentage(
       usersStats.new,
-      prevUsers?.count || 0
+      prevUsers?.count || 0,
     );
 
     // Recent Activity
@@ -1651,15 +1800,14 @@ export async function GET(req: NextRequest) {
       period,
       generatedAt: new Date().toISOString(),
     });
-
   } catch (error) {
-    console.error('[Admin API] GET /analytics/overview error:', error);
+    console.error("[Admin API] GET /analytics/overview error:", error);
 
-    if (error instanceof Error && error.name === 'AdminAuthError') {
-      return errorResponse(error.message, 'UNAUTHORIZED', 401);
+    if (error instanceof Error && error.name === "AdminAuthError") {
+      return errorResponse(error.message, "UNAUTHORIZED", 401);
     }
 
-    return errorResponse('Failed to fetch analytics', 'FETCH_ERROR', 500);
+    return errorResponse("Failed to fetch analytics", "FETCH_ERROR", 500);
   }
 }
 
@@ -1668,11 +1816,20 @@ function getPeriodStartDate(period: string, previous = false): Date {
   let days = 30;
 
   switch (period) {
-    case '7d': days = 7; break;
-    case '30d': days = 30; break;
-    case '90d': days = 90; break;
-    case '1y': days = 365; break;
-    case 'all': return new Date(0); // Beginning of time
+    case "7d":
+      days = 7;
+      break;
+    case "30d":
+      days = 30;
+      break;
+    case "90d":
+      days = 90;
+      break;
+    case "1y":
+      days = 365;
+      break;
+    case "all":
+      return new Date(0); // Beginning of time
   }
 
   if (previous) days *= 2;
@@ -1697,6 +1854,7 @@ function calculateGrowthPercentage(current: number, previous: number): number {
 - [ ] إنشاء `app/api/admin/users/[id]/suspend/route.ts`
 - [ ] إنشاء `app/api/admin/analytics/overview/route.ts`
 - [ ] اختبار جميع الـ endpoints:
+
   ```bash
   # Test GET users
   curl -H "Authorization: Bearer TOKEN" http://localhost:3000/api/admin/users
@@ -1704,6 +1862,7 @@ function calculateGrowthPercentage(current: number, previous: number): number {
   # Test analytics
   curl -H "Authorization: Bearer TOKEN" http://localhost:3000/api/admin/analytics/overview?period=30d
   ```
+
 - [ ] التأكد من logging يعمل بشكل صحيح
 - [ ] التأكد من permissions تعمل
 
@@ -1714,6 +1873,7 @@ function calculateGrowthPercentage(current: number, previous: number): number {
 ### ⏰ الوقت المقدر: 8 ساعات
 
 ### 🎯 الأهداف
+
 1. إنشاء Admin Layout الأساسي
 2. Sidebar Navigation مع الأقسام الرئيسية
 3. Header مع User Menu و Notifications
@@ -2473,6 +2633,7 @@ export default function AdminDashboard() {
 ### ⏰ الوقت المقدر: 8 ساعات
 
 ### 🎯 الأهداف
+
 1. إنشاء Dashboard Widgets القابلة لإعادة الاستخدام
 2. إضافة Charts و Graphs
 3. Real-time Stats Cards
@@ -3099,6 +3260,7 @@ export default function AdminDashboard() {
 ### ⏰ الوقت المقدر: 8 ساعات
 
 ### 🎯 الأهداف
+
 1. إعداد WebSocket Server (Socket.io)
 2. Real-time Notifications System
 3. Live Dashboard Updates
@@ -3116,10 +3278,10 @@ export default function AdminDashboard() {
  * ============================================
  */
 
-import { Server as HTTPServer } from 'http';
-import { Server as SocketIOServer, Socket } from 'socket.io';
-import { createAdapter } from '@socket.io/redis-adapter';
-import { createClient } from 'redis';
+import { Server as HTTPServer } from "http";
+import { Server as SocketIOServer, Socket } from "socket.io";
+import { createAdapter } from "@socket.io/redis-adapter";
+import { createClient } from "redis";
 
 export interface SocketData {
   userId?: string;
@@ -3131,16 +3293,16 @@ let io: SocketIOServer | null = null;
 
 export function initSocketServer(httpServer: HTTPServer) {
   if (io) {
-    console.log('[Socket.io] Server already initialized');
+    console.log("[Socket.io] Server already initialized");
     return io;
   }
 
   io = new SocketIOServer(httpServer, {
     cors: {
-      origin: process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
+      origin: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
       credentials: true,
     },
-    path: '/api/socket',
+    path: "/api/socket",
   });
 
   // Redis adapter for scaling (optional)
@@ -3150,15 +3312,15 @@ export function initSocketServer(httpServer: HTTPServer) {
 
     Promise.all([pubClient.connect(), subClient.connect()]).then(() => {
       io!.adapter(createAdapter(pubClient, subClient));
-      console.log('[Socket.io] Redis adapter configured');
+      console.log("[Socket.io] Redis adapter configured");
     });
   }
 
   // Admin namespace
-  const adminNamespace = io.of('/admin');
+  const adminNamespace = io.of("/admin");
 
-  adminNamespace.on('connection', async (socket: Socket) => {
-    console.log('[Socket.io] Admin connected:', socket.id);
+  adminNamespace.on("connection", async (socket: Socket) => {
+    console.log("[Socket.io] Admin connected:", socket.id);
 
     // Authentication
     const { adminId, role } = socket.handshake.auth;
@@ -3168,26 +3330,26 @@ export function initSocketServer(httpServer: HTTPServer) {
     }
 
     // Join admin room
-    socket.join('admins');
+    socket.join("admins");
     socket.join(`admin:${adminId}`);
 
     // Subscribe to specific channels based on permissions
-    socket.on('subscribe', (channel: string) => {
+    socket.on("subscribe", (channel: string) => {
       socket.join(channel);
       console.log(`[Socket.io] Admin ${adminId} subscribed to ${channel}`);
     });
 
-    socket.on('unsubscribe', (channel: string) => {
+    socket.on("unsubscribe", (channel: string) => {
       socket.leave(channel);
       console.log(`[Socket.io] Admin ${adminId} unsubscribed from ${channel}`);
     });
 
-    socket.on('disconnect', () => {
-      console.log('[Socket.io] Admin disconnected:', socket.id);
+    socket.on("disconnect", () => {
+      console.log("[Socket.io] Admin disconnected:", socket.id);
     });
   });
 
-  console.log('[Socket.io] Server initialized');
+  console.log("[Socket.io] Server initialized");
   return io;
 }
 
@@ -3200,7 +3362,7 @@ export function getSocketServer(): SocketIOServer | null {
  */
 export function emitToAdmins(event: string, data: any) {
   if (!io) return;
-  io.of('/admin').to('admins').emit(event, data);
+  io.of("/admin").to("admins").emit(event, data);
 }
 
 /**
@@ -3208,7 +3370,7 @@ export function emitToAdmins(event: string, data: any) {
  */
 export function emitToAdmin(adminId: string, event: string, data: any) {
   if (!io) return;
-  io.of('/admin').to(`admin:${adminId}`).emit(event, data);
+  io.of("/admin").to(`admin:${adminId}`).emit(event, data);
 }
 
 /**
@@ -3216,7 +3378,7 @@ export function emitToAdmin(adminId: string, event: string, data: any) {
  */
 export function emitToChannel(channel: string, event: string, data: any) {
   if (!io) return;
-  io.of('/admin').to(channel).emit(event, data);
+  io.of("/admin").to(channel).emit(event, data);
 }
 ```
 
@@ -3229,10 +3391,10 @@ export function emitToChannel(channel: string, event: string, data: any) {
  * ============================================
  */
 
-'use client';
+"use client";
 
-import { useEffect, useState, useCallback } from 'react';
-import { io, Socket } from 'socket.io-client';
+import { useEffect, useState, useCallback } from "react";
+import { io, Socket } from "socket.io-client";
 
 interface UseSocketOptions {
   adminId: string;
@@ -3240,7 +3402,11 @@ interface UseSocketOptions {
   autoConnect?: boolean;
 }
 
-export function useSocket({ adminId, role, autoConnect = true }: UseSocketOptions) {
+export function useSocket({
+  adminId,
+  role,
+  autoConnect = true,
+}: UseSocketOptions) {
   const [socket, setSocket] = useState<Socket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -3248,8 +3414,8 @@ export function useSocket({ adminId, role, autoConnect = true }: UseSocketOption
   useEffect(() => {
     if (!autoConnect) return;
 
-    const socketInstance = io('/admin', {
-      path: '/api/socket',
+    const socketInstance = io("/admin", {
+      path: "/api/socket",
       auth: {
         adminId,
         role,
@@ -3259,19 +3425,19 @@ export function useSocket({ adminId, role, autoConnect = true }: UseSocketOption
       reconnectionAttempts: 5,
     });
 
-    socketInstance.on('connect', () => {
-      console.log('[Socket.io] Connected');
+    socketInstance.on("connect", () => {
+      console.log("[Socket.io] Connected");
       setIsConnected(true);
       setError(null);
     });
 
-    socketInstance.on('disconnect', () => {
-      console.log('[Socket.io] Disconnected');
+    socketInstance.on("disconnect", () => {
+      console.log("[Socket.io] Disconnected");
       setIsConnected(false);
     });
 
-    socketInstance.on('connect_error', (err) => {
-      console.error('[Socket.io] Connection error:', err);
+    socketInstance.on("connect_error", (err) => {
+      console.error("[Socket.io] Connection error:", err);
       setError(err);
     });
 
@@ -3285,17 +3451,17 @@ export function useSocket({ adminId, role, autoConnect = true }: UseSocketOption
   const subscribe = useCallback(
     (channel: string) => {
       if (!socket) return;
-      socket.emit('subscribe', channel);
+      socket.emit("subscribe", channel);
     },
-    [socket]
+    [socket],
   );
 
   const unsubscribe = useCallback(
     (channel: string) => {
       if (!socket) return;
-      socket.emit('unsubscribe', channel);
+      socket.emit("unsubscribe", channel);
     },
-    [socket]
+    [socket],
   );
 
   const on = useCallback(
@@ -3306,7 +3472,7 @@ export function useSocket({ adminId, role, autoConnect = true }: UseSocketOption
         socket.off(event, handler);
       };
     },
-    [socket]
+    [socket],
   );
 
   return {
@@ -3454,7 +3620,7 @@ export default function RealtimeProvider({
  * ============================================
  */
 
-import { emitToAdmins, emitToAdmin, emitToChannel } from './socket-server';
+import { emitToAdmins, emitToAdmin, emitToChannel } from "./socket-server";
 
 /**
  * User Events
@@ -3462,30 +3628,30 @@ import { emitToAdmins, emitToAdmin, emitToChannel } from './socket-server';
 export const RealtimeEvents = {
   // User events
   userCreated: (userData: any) => {
-    emitToChannel('users', 'user:created', userData);
-    emitToAdmins('activity', {
-      type: 'user',
-      action: 'created',
+    emitToChannel("users", "user:created", userData);
+    emitToAdmins("activity", {
+      type: "user",
+      action: "created",
       data: userData,
       timestamp: new Date(),
     });
   },
 
   userUpdated: (userId: string, changes: any) => {
-    emitToChannel('users', 'user:updated', { userId, changes });
-    emitToAdmins('activity', {
-      type: 'user',
-      action: 'updated',
+    emitToChannel("users", "user:updated", { userId, changes });
+    emitToAdmins("activity", {
+      type: "user",
+      action: "updated",
       data: { userId, changes },
       timestamp: new Date(),
     });
   },
 
   userDeleted: (userId: string) => {
-    emitToChannel('users', 'user:deleted', { userId });
-    emitToAdmins('activity', {
-      type: 'user',
-      action: 'deleted',
+    emitToChannel("users", "user:deleted", { userId });
+    emitToAdmins("activity", {
+      type: "user",
+      action: "deleted",
       data: { userId },
       timestamp: new Date(),
     });
@@ -3493,30 +3659,30 @@ export const RealtimeEvents = {
 
   // Payment events
   paymentReceived: (paymentData: any) => {
-    emitToChannel('billing', 'payment:received', paymentData);
-    emitToAdmins('activity', {
-      type: 'payment',
-      action: 'received',
+    emitToChannel("billing", "payment:received", paymentData);
+    emitToAdmins("activity", {
+      type: "payment",
+      action: "received",
       data: paymentData,
       timestamp: new Date(),
     });
   },
 
   subscriptionCreated: (subscriptionData: any) => {
-    emitToChannel('billing', 'subscription:created', subscriptionData);
-    emitToAdmins('activity', {
-      type: 'payment',
-      action: 'subscription_created',
+    emitToChannel("billing", "subscription:created", subscriptionData);
+    emitToAdmins("activity", {
+      type: "payment",
+      action: "subscription_created",
       data: subscriptionData,
       timestamp: new Date(),
     });
   },
 
   refundIssued: (refundData: any) => {
-    emitToChannel('billing', 'refund:issued', refundData);
-    emitToAdmins('activity', {
-      type: 'payment',
-      action: 'refund_issued',
+    emitToChannel("billing", "refund:issued", refundData);
+    emitToAdmins("activity", {
+      type: "payment",
+      action: "refund_issued",
       data: refundData,
       timestamp: new Date(),
     });
@@ -3524,20 +3690,20 @@ export const RealtimeEvents = {
 
   // System events
   systemAlert: (alert: any) => {
-    emitToAdmins('system:alert', alert);
-    emitToAdmins('activity', {
-      type: 'alert',
-      action: 'created',
+    emitToAdmins("system:alert", alert);
+    emitToAdmins("activity", {
+      type: "alert",
+      action: "created",
       data: alert,
       timestamp: new Date(),
     });
   },
 
   configUpdated: (key: string, value: any) => {
-    emitToChannel('system', 'config:updated', { key, value });
-    emitToAdmins('activity', {
-      type: 'system',
-      action: 'config_updated',
+    emitToChannel("system", "config:updated", { key, value });
+    emitToAdmins("activity", {
+      type: "system",
+      action: "config_updated",
       data: { key, value },
       timestamp: new Date(),
     });
@@ -3545,19 +3711,19 @@ export const RealtimeEvents = {
 
   // AI events
   aiUsageUpdate: (usage: any) => {
-    emitToChannel('ai', 'usage:update', usage);
+    emitToChannel("ai", "usage:update", usage);
   },
 
   aiProviderStatus: (provider: string, status: any) => {
-    emitToChannel('ai', 'provider:status', { provider, status });
+    emitToChannel("ai", "provider:status", { provider, status });
   },
 
   // Location events
   locationsSynced: (count: number, userId: string) => {
-    emitToChannel('locations', 'locations:synced', { count, userId });
-    emitToAdmins('activity', {
-      type: 'success',
-      action: 'locations_synced',
+    emitToChannel("locations", "locations:synced", { count, userId });
+    emitToAdmins("activity", {
+      type: "success",
+      action: "locations_synced",
       data: { count, userId },
       timestamp: new Date(),
     });
@@ -3565,10 +3731,10 @@ export const RealtimeEvents = {
 
   // Review events
   reviewReceived: (review: any) => {
-    emitToChannel('reviews', 'review:received', review);
-    emitToAdmins('activity', {
-      type: 'success',
-      action: 'review_received',
+    emitToChannel("reviews", "review:received", review);
+    emitToAdmins("activity", {
+      type: "success",
+      action: "review_received",
       data: review,
       timestamp: new Date(),
     });
@@ -3576,16 +3742,16 @@ export const RealtimeEvents = {
 
   // Stats updates
   statsUpdated: (stats: any) => {
-    emitToAdmins('stats:updated', stats);
+    emitToAdmins("stats:updated", stats);
   },
 
   // Notifications
   sendNotification: (adminId: string, notification: any) => {
-    emitToAdmin(adminId, 'notification', notification);
+    emitToAdmin(adminId, "notification", notification);
   },
 
   broadcastNotification: (notification: any) => {
-    emitToAdmins('notification', notification);
+    emitToAdmins("notification", notification);
   },
 };
 ```
@@ -3615,6 +3781,7 @@ export const RealtimeEvents = {
 ### ⏰ الوقت المقدر: 8 ساعات
 
 ### 🎯 الأهداف
+
 1. إنشاء Data Table Component قابل لإعادة الاستخدام
 2. Modal/Dialog Components
 3. Form Components و Validation
@@ -3741,7 +3908,7 @@ export default function DataTable<T extends { id: string }>({
                 <th
                   key={column.key}
                   className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400"
-                  style={{ width: column.width }}
+                  style={&#123; width: column.width &#125;}
                 >
                   {column.sortable ? (
                     <button
@@ -4178,6 +4345,7 @@ export default function ConfirmDialog({
 ### ⏰ الوقت المقدر: 8 ساعات
 
 ### 🎯 الأهداف
+
 1. كتابة Unit Tests للـ RBAC System
 2. كتابة Unit Tests للـ API Helpers
 3. Integration Tests للـ Admin APIs
@@ -4195,98 +4363,98 @@ export default function ConfirmDialog({
  * ============================================
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from "vitest";
 import {
   hasPermission,
   hasAnyPermission,
   hasAllPermissions,
   canPerformAction,
   ROLE_PERMISSIONS,
-} from '@/lib/rbac/permissions';
-import type { Role } from '@/lib/rbac/types';
+} from "@/lib/rbac/permissions";
+import type { Role } from "@/lib/rbac/types";
 
-describe('RBAC Permissions', () => {
-  describe('hasPermission', () => {
-    it('should return true if role has permission', () => {
-      expect(hasPermission('owner', 'users.view')).toBe(true);
-      expect(hasPermission('admin', 'users.create')).toBe(true);
-      expect(hasPermission('viewer', 'users.view')).toBe(true);
+describe("RBAC Permissions", () => {
+  describe("hasPermission", () => {
+    it("should return true if role has permission", () => {
+      expect(hasPermission("owner", "users.view")).toBe(true);
+      expect(hasPermission("admin", "users.create")).toBe(true);
+      expect(hasPermission("viewer", "users.view")).toBe(true);
     });
 
-    it('should return false if role does not have permission', () => {
-      expect(hasPermission('viewer', 'users.delete')).toBe(false);
-      expect(hasPermission('support', 'billing.refund')).toBe(false);
-      expect(hasPermission('manager', 'system.restart')).toBe(false);
-    });
-  });
-
-  describe('hasAnyPermission', () => {
-    it('should return true if role has at least one permission', () => {
-      expect(
-        hasAnyPermission('manager', ['users.delete', 'locations.view'])
-      ).toBe(true);
-    });
-
-    it('should return false if role has none of the permissions', () => {
-      expect(
-        hasAnyPermission('viewer', ['users.delete', 'users.create'])
-      ).toBe(false);
+    it("should return false if role does not have permission", () => {
+      expect(hasPermission("viewer", "users.delete")).toBe(false);
+      expect(hasPermission("support", "billing.refund")).toBe(false);
+      expect(hasPermission("manager", "system.restart")).toBe(false);
     });
   });
 
-  describe('hasAllPermissions', () => {
-    it('should return true if role has all permissions', () => {
+  describe("hasAnyPermission", () => {
+    it("should return true if role has at least one permission", () => {
       expect(
-        hasAllPermissions('owner', ['users.view', 'billing.view'])
+        hasAnyPermission("manager", ["users.delete", "locations.view"]),
       ).toBe(true);
     });
 
-    it('should return false if role is missing any permission', () => {
-      expect(
-        hasAllPermissions('support', ['users.view', 'users.delete'])
-      ).toBe(false);
+    it("should return false if role has none of the permissions", () => {
+      expect(hasAnyPermission("viewer", ["users.delete", "users.create"])).toBe(
+        false,
+      );
     });
   });
 
-  describe('canPerformAction', () => {
-    it('should allow action with single required permission', () => {
-      expect(canPerformAction('admin', 'users.view')).toBe(true);
+  describe("hasAllPermissions", () => {
+    it("should return true if role has all permissions", () => {
+      expect(hasAllPermissions("owner", ["users.view", "billing.view"])).toBe(
+        true,
+      );
     });
 
-    it('should allow action with any of multiple permissions', () => {
-      expect(
-        canPerformAction('manager', ['users.delete', 'locations.view'])
-      ).toBe(true);
-    });
-
-    it('should deny action without permission', () => {
-      expect(canPerformAction('support', 'users.delete')).toBe(false);
-    });
-
-    it('should use custom permissions when provided', () => {
-      expect(
-        canPerformAction('viewer', 'users.delete', ['users.delete'])
-      ).toBe(true);
+    it("should return false if role is missing any permission", () => {
+      expect(hasAllPermissions("support", ["users.view", "users.delete"])).toBe(
+        false,
+      );
     });
   });
 
-  describe('Role Hierarchies', () => {
-    it('owner should have all permissions', () => {
+  describe("canPerformAction", () => {
+    it("should allow action with single required permission", () => {
+      expect(canPerformAction("admin", "users.view")).toBe(true);
+    });
+
+    it("should allow action with any of multiple permissions", () => {
+      expect(
+        canPerformAction("manager", ["users.delete", "locations.view"]),
+      ).toBe(true);
+    });
+
+    it("should deny action without permission", () => {
+      expect(canPerformAction("support", "users.delete")).toBe(false);
+    });
+
+    it("should use custom permissions when provided", () => {
+      expect(canPerformAction("viewer", "users.delete", ["users.delete"])).toBe(
+        true,
+      );
+    });
+  });
+
+  describe("Role Hierarchies", () => {
+    it("owner should have all permissions", () => {
       const allPermissions = [
-        'users.view',
-        'billing.refund',
-        'system.restart',
-        'ai.disable',
+        "users.view",
+        "billing.refund",
+        "system.restart",
+        "ai.disable",
       ] as const;
       allPermissions.forEach((permission) => {
-        expect(hasPermission('owner', permission)).toBe(true);
+        expect(hasPermission("owner", permission)).toBe(true);
       });
     });
 
-    it('viewer should only have view permissions', () => {
-      expect(hasPermission('viewer', 'users.view')).toBe(true);
-      expect(hasPermission('viewer', 'users.create')).toBe(false);
-      expect(hasPermission('viewer', 'users.delete')).toBe(false);
+    it("viewer should only have view permissions", () => {
+      expect(hasPermission("viewer", "users.view")).toBe(true);
+      expect(hasPermission("viewer", "users.create")).toBe(false);
+      expect(hasPermission("viewer", "users.delete")).toBe(false);
     });
   });
 });
@@ -4301,22 +4469,22 @@ describe('RBAC Permissions', () => {
  * ============================================
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { GET, POST } from '@/app/api/admin/users/route';
-import { db } from '@/lib/db';
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { GET, POST } from "@/app/api/admin/users/route";
+import { db } from "@/lib/db";
 
 // Mock dependencies
-vi.mock('@/lib/admin/auth', () => ({
+vi.mock("@/lib/admin/auth", () => ({
   requireAdmin: vi.fn().mockResolvedValue({
-    id: 'admin-1',
-    email: 'admin@test.com',
-    name: 'Test Admin',
-    role: 'admin',
-    status: 'active',
+    id: "admin-1",
+    email: "admin@test.com",
+    name: "Test Admin",
+    role: "admin",
+    status: "active",
   }),
 }));
 
-vi.mock('@/lib/db', () => ({
+vi.mock("@/lib/db", () => ({
   db: {
     query: {
       profiles: {
@@ -4331,10 +4499,12 @@ vi.mock('@/lib/db', () => ({
   },
 }));
 
-describe('Admin Users API', () => {
-  describe('GET /api/admin/users', () => {
-    it('should return list of users with pagination', async () => {
-      const request = new Request('http://localhost/api/admin/users?page=1&limit=10');
+describe("Admin Users API", () => {
+  describe("GET /api/admin/users", () => {
+    it("should return list of users with pagination", async () => {
+      const request = new Request(
+        "http://localhost/api/admin/users?page=1&limit=10",
+      );
 
       const response = await GET(request);
       const data = await response.json();
@@ -4342,13 +4512,13 @@ describe('Admin Users API', () => {
       expect(response.status).toBe(200);
       expect(data.success).toBe(true);
       expect(data.data).toBeInstanceOf(Array);
-      expect(data.meta).toHaveProperty('page');
-      expect(data.meta).toHaveProperty('total');
+      expect(data.meta).toHaveProperty("page");
+      expect(data.meta).toHaveProperty("total");
     });
 
-    it('should handle search query', async () => {
+    it("should handle search query", async () => {
       const request = new Request(
-        'http://localhost/api/admin/users?search=john'
+        "http://localhost/api/admin/users?search=john",
       );
 
       const response = await GET(request);
@@ -4358,26 +4528,24 @@ describe('Admin Users API', () => {
       expect(data.success).toBe(true);
     });
 
-    it('should require admin authentication', async () => {
-      vi.mocked(requireAdmin).mockRejectedValueOnce(
-        new Error('Unauthorized')
-      );
+    it("should require admin authentication", async () => {
+      vi.mocked(requireAdmin).mockRejectedValueOnce(new Error("Unauthorized"));
 
-      const request = new Request('http://localhost/api/admin/users');
+      const request = new Request("http://localhost/api/admin/users");
       const response = await GET(request);
 
       expect(response.status).toBe(401);
     });
   });
 
-  describe('POST /api/admin/users', () => {
-    it('should create a new user', async () => {
-      const request = new Request('http://localhost/api/admin/users', {
-        method: 'POST',
+  describe("POST /api/admin/users", () => {
+    it("should create a new user", async () => {
+      const request = new Request("http://localhost/api/admin/users", {
+        method: "POST",
         body: JSON.stringify({
-          email: 'newuser@test.com',
-          fullName: 'New User',
-          plan: 'pro',
+          email: "newuser@test.com",
+          fullName: "New User",
+          plan: "pro",
         }),
       });
 
@@ -4388,11 +4556,11 @@ describe('Admin Users API', () => {
       expect(data.success).toBe(true);
     });
 
-    it('should validate required fields', async () => {
-      const request = new Request('http://localhost/api/admin/users', {
-        method: 'POST',
+    it("should validate required fields", async () => {
+      const request = new Request("http://localhost/api/admin/users", {
+        method: "POST",
         body: JSON.stringify({
-          email: 'test@test.com',
+          email: "test@test.com",
           // Missing fullName
         }),
       });
@@ -4416,87 +4584,91 @@ describe('Admin Users API', () => {
  * ============================================
  */
 
-import { test, expect } from '@playwright/test';
+import { test, expect } from "@playwright/test";
 
-test.describe('Admin Dashboard', () => {
+test.describe("Admin Dashboard", () => {
   test.beforeEach(async ({ page }) => {
     // Login as admin
-    await page.goto('/login');
-    await page.fill('input[name="email"]', 'admin@test.com');
-    await page.fill('input[name="password"]', 'password123');
+    await page.goto("/login");
+    await page.fill('input[name="email"]', "admin@test.com");
+    await page.fill('input[name="password"]', "password123");
     await page.click('button[type="submit"]');
-    await page.waitForURL('/admin');
+    await page.waitForURL("/admin");
   });
 
-  test('should display dashboard stats', async ({ page }) => {
+  test("should display dashboard stats", async ({ page }) => {
     // Check stats cards are visible
-    await expect(page.getByText('Total Users')).toBeVisible();
-    await expect(page.getByText('Revenue')).toBeVisible();
-    await expect(page.getByText('Active Locations')).toBeVisible();
-    await expect(page.getByText('Reviews')).toBeVisible();
+    await expect(page.getByText("Total Users")).toBeVisible();
+    await expect(page.getByText("Revenue")).toBeVisible();
+    await expect(page.getByText("Active Locations")).toBeVisible();
+    await expect(page.getByText("Reviews")).toBeVisible();
   });
 
-  test('should navigate to users page', async ({ page }) => {
+  test("should navigate to users page", async ({ page }) => {
     await page.click('a[href="/admin/users"]');
-    await page.waitForURL('/admin/users');
+    await page.waitForURL("/admin/users");
 
-    await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Users" })).toBeVisible();
   });
 
-  test('should toggle dark mode', async ({ page }) => {
-    const themeButton = page.getByRole('button', { name: /toggle theme/i });
+  test("should toggle dark mode", async ({ page }) => {
+    const themeButton = page.getByRole("button", { name: /toggle theme/i });
     await themeButton.click();
 
     // Check if dark mode class is applied
-    const html = page.locator('html');
+    const html = page.locator("html");
     await expect(html).toHaveClass(/dark/);
   });
 
-  test('should show notifications', async ({ page }) => {
-    const notificationButton = page.getByRole('button').filter({ has: page.locator('svg.lucide-bell') });
+  test("should show notifications", async ({ page }) => {
+    const notificationButton = page
+      .getByRole("button")
+      .filter({ has: page.locator("svg.lucide-bell") });
     await notificationButton.click();
 
-    await expect(page.getByText('Notifications')).toBeVisible();
+    await expect(page.getByText("Notifications")).toBeVisible();
   });
 
-  test('should collapse sidebar', async ({ page }) => {
-    const sidebar = page.locator('aside');
-    const collapseButton = sidebar.locator('button').first();
+  test("should collapse sidebar", async ({ page }) => {
+    const sidebar = page.locator("aside");
+    const collapseButton = sidebar.locator("button").first();
 
     await collapseButton.click();
     await expect(sidebar).toHaveClass(/w-16/);
   });
 });
 
-test.describe('Users Management', () => {
+test.describe("Users Management", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/login');
-    await page.fill('input[name="email"]', 'admin@test.com');
-    await page.fill('input[name="password"]', 'password123');
+    await page.goto("/login");
+    await page.fill('input[name="email"]', "admin@test.com");
+    await page.fill('input[name="password"]', "password123");
     await page.click('button[type="submit"]');
-    await page.goto('/admin/users');
+    await page.goto("/admin/users");
   });
 
-  test('should display users table', async ({ page }) => {
-    await expect(page.getByRole('table')).toBeVisible();
-    await expect(page.getByRole('columnheader', { name: 'Email' })).toBeVisible();
+  test("should display users table", async ({ page }) => {
+    await expect(page.getByRole("table")).toBeVisible();
+    await expect(
+      page.getByRole("columnheader", { name: "Email" }),
+    ).toBeVisible();
   });
 
-  test('should filter users', async ({ page }) => {
-    await page.fill('input[placeholder*="Search"]', 'john');
+  test("should filter users", async ({ page }) => {
+    await page.fill('input[placeholder*="Search"]', "john");
     await page.waitForTimeout(500); // Debounce
 
     // Should filter results
-    const rows = page.getByRole('row');
+    const rows = page.getByRole("row");
     await expect(rows).not.toHaveCount(0);
   });
 
-  test('should sort users', async ({ page }) => {
-    const emailHeader = page.getByRole('columnheader', { name: 'Email' });
+  test("should sort users", async ({ page }) => {
+    const emailHeader = page.getByRole("columnheader", { name: "Email" });
     await emailHeader.click();
 
     // Should sort ascending
-    await expect(emailHeader.locator('svg.lucide-arrow-up')).toBeVisible();
+    await expect(emailHeader.locator("svg.lucide-arrow-up")).toBeVisible();
   });
 });
 ```
@@ -4538,6 +4710,7 @@ test.describe('Users Management', () => {
 ### ⏰ الوقت المقدر: 8 ساعات
 
 ### 🎯 الأهداف
+
 1. إنشاء صفحة قائمة المستخدمين الكاملة
 2. دمج DataTable مع بيانات حقيقية
 3. التصفية والبحث المتقدم
@@ -4903,10 +5076,10 @@ export default function UsersPage() {
 
 ---
 
-
 # 📅 الأسبوع الثاني: Users Management الشامل
 
 ## 🎯 أهداف الأسبوع الثاني
+
 - ✅ صفحة تفاصيل المستخدم الكاملة
 - ✅ إجراءات المستخدمين الجماعية
 - ✅ تحليلات المستخدمين
@@ -4921,6 +5094,7 @@ export default function UsersPage() {
 ### ⏰ الوقت المقدر: 8 ساعات
 
 ### 🎯 الأهداف
+
 1. إنشاء صفحة تفاصيل المستخدم الشاملة
 2. عرض كل معلومات المستخدم والإحصائيات
 3. Timeline للأنشطة والأحداث
@@ -5347,26 +5521,26 @@ export default function UserDetailsPage() {
 #### 2. `app/api/admin/users/[id]/route.ts` - API لتفاصيل المستخدم
 
 ```typescript
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import prisma from '@/lib/prisma';
-import { checkPermission } from '@/lib/rbac/permissions';
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import prisma from "@/lib/prisma";
+import { checkPermission } from "@/lib/rbac/permissions";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: { id: string } },
 ) {
   try {
     const session = await getServerSession(authOptions);
     if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     // Check permission
-    const hasPermission = await checkPermission(session.user.id, 'users.view');
+    const hasPermission = await checkPermission(session.user.id, "users.view");
     if (!hasPermission) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
     const userId = params.id;
@@ -5396,7 +5570,7 @@ export async function GET(
         },
         payments: {
           orderBy: {
-            createdAt: 'desc',
+            createdAt: "desc",
           },
           take: 10,
         },
@@ -5410,14 +5584,14 @@ export async function GET(
     });
 
     if (!user) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
     // Calculate stats
     const totalSpent = await prisma.payment.aggregate({
       where: {
         userId,
-        status: 'succeeded',
+        status: "succeeded",
       },
       _sum: {
         amount: true,
@@ -5431,9 +5605,11 @@ export async function GET(
       },
     });
 
-    const avgRating = user.reviews.length > 0
-      ? user.reviews.reduce((acc, r) => acc + r.rating, 0) / user.reviews.length
-      : 0;
+    const avgRating =
+      user.reviews.length > 0
+        ? user.reviews.reduce((acc, r) => acc + r.rating, 0) /
+          user.reviews.length
+        : 0;
 
     const responseRate = await calculateResponseRate(userId);
 
@@ -5445,7 +5621,7 @@ export async function GET(
       avatar: user.image,
       status: user.status,
       role: user.role,
-      plan: user.subscription?.plan?.name || 'free',
+      plan: user.subscription?.plan?.name || "free",
       createdAt: user.createdAt,
       lastLogin: user.lastLoginAt,
       emailVerified: !!user.emailVerified,
@@ -5459,15 +5635,17 @@ export async function GET(
         responseRate,
         avgRating,
       },
-      subscription: user.subscription ? {
-        id: user.subscription.id,
-        plan: user.subscription.plan.name,
-        status: user.subscription.status,
-        currentPeriodStart: user.subscription.currentPeriodStart,
-        currentPeriodEnd: user.subscription.currentPeriodEnd,
-        cancelAtPeriodEnd: user.subscription.cancelAtPeriodEnd,
-        amount: user.subscription.plan.price,
-      } : null,
+      subscription: user.subscription
+        ? {
+            id: user.subscription.id,
+            plan: user.subscription.plan.name,
+            status: user.subscription.status,
+            currentPeriodStart: user.subscription.currentPeriodStart,
+            currentPeriodEnd: user.subscription.currentPeriodEnd,
+            cancelAtPeriodEnd: user.subscription.cancelAtPeriodEnd,
+            amount: user.subscription.plan.price,
+          }
+        : null,
       billing: {
         stripeCustomerId: user.stripeCustomerId,
         paymentMethod: user.defaultPaymentMethod,
@@ -5479,27 +5657,27 @@ export async function GET(
       data: userDetails,
     });
   } catch (error) {
-    console.error('Error fetching user details:', error);
+    console.error("Error fetching user details:", error);
     return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
+      { error: "Internal server error" },
+      { status: 500 },
     );
   }
 }
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: { id: string } },
 ) {
   try {
     const session = await getServerSession(authOptions);
     if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const hasPermission = await checkPermission(session.user.id, 'users.edit');
+    const hasPermission = await checkPermission(session.user.id, "users.edit");
     if (!hasPermission) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
     const userId = params.id;
@@ -5520,8 +5698,8 @@ export async function PATCH(
     await prisma.adminLog.create({
       data: {
         adminId: session.user.id,
-        action: 'user.update',
-        resource: 'user',
+        action: "user.update",
+        resource: "user",
         resourceId: userId,
         metadata: {
           changes: body,
@@ -5534,27 +5712,30 @@ export async function PATCH(
       data: updatedUser,
     });
   } catch (error) {
-    console.error('Error updating user:', error);
+    console.error("Error updating user:", error);
     return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
+      { error: "Internal server error" },
+      { status: 500 },
     );
   }
 }
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: { id: string } },
 ) {
   try {
     const session = await getServerSession(authOptions);
     if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const hasPermission = await checkPermission(session.user.id, 'users.delete');
+    const hasPermission = await checkPermission(
+      session.user.id,
+      "users.delete",
+    );
     if (!hasPermission) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
     const userId = params.id;
@@ -5563,7 +5744,7 @@ export async function DELETE(
     await prisma.user.update({
       where: { id: userId },
       data: {
-        status: 'deactivated',
+        status: "deactivated",
         deletedAt: new Date(),
       },
     });
@@ -5572,21 +5753,21 @@ export async function DELETE(
     await prisma.adminLog.create({
       data: {
         adminId: session.user.id,
-        action: 'user.delete',
-        resource: 'user',
+        action: "user.delete",
+        resource: "user",
         resourceId: userId,
       },
     });
 
     return NextResponse.json({
       success: true,
-      message: 'User deleted successfully',
+      message: "User deleted successfully",
     });
   } catch (error) {
-    console.error('Error deleting user:', error);
+    console.error("Error deleting user:", error);
     return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
+      { error: "Internal server error" },
+      { status: 500 },
     );
   }
 }
@@ -5618,36 +5799,36 @@ async function getUserLocationIds(userId: string): Promise<string[]> {
 #### 3. `app/api/admin/users/[id]/activities/route.ts` - API للأنشطة
 
 ```typescript
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import prisma from '@/lib/prisma';
-import { checkPermission } from '@/lib/rbac/permissions';
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import prisma from "@/lib/prisma";
+import { checkPermission } from "@/lib/rbac/permissions";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: { id: string } },
 ) {
   try {
     const session = await getServerSession(authOptions);
     if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const hasPermission = await checkPermission(session.user.id, 'users.view');
+    const hasPermission = await checkPermission(session.user.id, "users.view");
     if (!hasPermission) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
     const userId = params.id;
     const { searchParams } = new URL(request.url);
-    const limit = parseInt(searchParams.get('limit') || '50');
-    const offset = parseInt(searchParams.get('offset') || '0');
+    const limit = parseInt(searchParams.get("limit") || "50");
+    const offset = parseInt(searchParams.get("offset") || "0");
 
     // Fetch user activities from various sources
     const activities = await prisma.userActivity.findMany({
       where: { userId },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: "desc" },
       take: limit,
       skip: offset,
     });
@@ -5666,32 +5847,32 @@ export async function GET(
       data: formattedActivities,
     });
   } catch (error) {
-    console.error('Error fetching user activities:', error);
+    console.error("Error fetching user activities:", error);
     return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
+      { error: "Internal server error" },
+      { status: 500 },
     );
   }
 }
 
 function formatActivityDescription(activity: any): string {
   const descriptions: Record<string, string> = {
-    'user.login': 'User logged in',
-    'user.logout': 'User logged out',
-    'user.register': 'User registered',
-    'user.password_change': 'Password changed',
-    'user.email_change': 'Email changed',
-    'subscription.created': 'Subscription created',
-    'subscription.updated': 'Subscription updated',
-    'subscription.cancelled': 'Subscription cancelled',
-    'payment.succeeded': 'Payment succeeded',
-    'payment.failed': 'Payment failed',
-    'location.created': 'Location created',
-    'location.updated': 'Location updated',
-    'location.deleted': 'Location deleted',
-    'review.created': 'Review received',
-    'review.replied': 'Review replied',
-    'ai.usage': 'AI credits used',
+    "user.login": "User logged in",
+    "user.logout": "User logged out",
+    "user.register": "User registered",
+    "user.password_change": "Password changed",
+    "user.email_change": "Email changed",
+    "subscription.created": "Subscription created",
+    "subscription.updated": "Subscription updated",
+    "subscription.cancelled": "Subscription cancelled",
+    "payment.succeeded": "Payment succeeded",
+    "payment.failed": "Payment failed",
+    "location.created": "Location created",
+    "location.updated": "Location updated",
+    "location.deleted": "Location deleted",
+    "review.created": "Review received",
+    "review.replied": "Review replied",
+    "ai.usage": "AI credits used",
   };
 
   return descriptions[activity.type] || activity.type;
@@ -5718,6 +5899,7 @@ function formatActivityDescription(activity: any): string {
 ### ⏰ الوقت المقدر: 7 ساعات
 
 ### 🎯 الأهداف
+
 1. إجراءات المستخدمين الجماعية (Bulk Actions)
 2. تعليق وتفعيل المستخدمين
 3. إرسال إشعارات جماعية
@@ -5975,31 +6157,31 @@ export function BulkActionsToolbar({
 #### 2. `app/api/admin/users/bulk/suspend/route.ts` - API للتعليق الجماعي
 
 ```typescript
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import prisma from '@/lib/prisma';
-import { checkPermission } from '@/lib/rbac/permissions';
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import prisma from "@/lib/prisma";
+import { checkPermission } from "@/lib/rbac/permissions";
 
 export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const hasPermission = await checkPermission(session.user.id, 'users.suspend');
+    const hasPermission = await checkPermission(
+      session.user.id,
+      "users.suspend",
+    );
     if (!hasPermission) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
     const { userIds, reason } = await request.json();
 
     if (!userIds || !Array.isArray(userIds) || userIds.length === 0) {
-      return NextResponse.json(
-        { error: 'Invalid user IDs' },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Invalid user IDs" }, { status: 400 });
     }
 
     // Bulk suspend users
@@ -6008,9 +6190,9 @@ export async function POST(request: NextRequest) {
         id: { in: userIds },
       },
       data: {
-        status: 'suspended',
+        status: "suspended",
         suspendedAt: new Date(),
-        suspendedReason: reason || 'Suspended by admin',
+        suspendedReason: reason || "Suspended by admin",
       },
     });
 
@@ -6018,8 +6200,8 @@ export async function POST(request: NextRequest) {
     await prisma.adminLog.createMany({
       data: userIds.map((userId) => ({
         adminId: session.user.id,
-        action: 'user.bulk_suspend',
-        resource: 'user',
+        action: "user.bulk_suspend",
+        resource: "user",
         resourceId: userId,
         metadata: {
           reason,
@@ -6032,9 +6214,10 @@ export async function POST(request: NextRequest) {
     await prisma.notification.createMany({
       data: userIds.map((userId) => ({
         userId,
-        type: 'account_suspended',
-        title: 'Account Suspended',
-        message: reason || 'Your account has been suspended by an administrator.',
+        type: "account_suspended",
+        title: "Account Suspended",
+        message:
+          reason || "Your account has been suspended by an administrator.",
       })),
     });
 
@@ -6044,10 +6227,10 @@ export async function POST(request: NextRequest) {
       count: result.count,
     });
   } catch (error) {
-    console.error('Error suspending users:', error);
+    console.error("Error suspending users:", error);
     return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
+      { error: "Internal server error" },
+      { status: 500 },
     );
   }
 }
@@ -6056,38 +6239,43 @@ export async function POST(request: NextRequest) {
 #### 3. `app/api/admin/users/bulk/notify/route.ts` - API للإشعارات الجماعية
 
 ```typescript
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import prisma from '@/lib/prisma';
-import { checkPermission } from '@/lib/rbac/permissions';
-import { sendEmail } from '@/lib/email';
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import prisma from "@/lib/prisma";
+import { checkPermission } from "@/lib/rbac/permissions";
+import { sendEmail } from "@/lib/email";
 
 export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const hasPermission = await checkPermission(session.user.id, 'users.manage');
+    const hasPermission = await checkPermission(
+      session.user.id,
+      "users.manage",
+    );
     if (!hasPermission) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    const { userIds, message, title, sendEmail: shouldSendEmail } = await request.json();
+    const {
+      userIds,
+      message,
+      title,
+      sendEmail: shouldSendEmail,
+    } = await request.json();
 
     if (!userIds || !Array.isArray(userIds) || userIds.length === 0) {
-      return NextResponse.json(
-        { error: 'Invalid user IDs' },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Invalid user IDs" }, { status: 400 });
     }
 
     if (!message) {
       return NextResponse.json(
-        { error: 'Message is required' },
-        { status: 400 }
+        { error: "Message is required" },
+        { status: 400 },
       );
     }
 
@@ -6095,8 +6283,8 @@ export async function POST(request: NextRequest) {
     await prisma.notification.createMany({
       data: userIds.map((userId) => ({
         userId,
-        type: 'admin_message',
-        title: title || 'Message from Admin',
+        type: "admin_message",
+        title: title || "Message from Admin",
         message,
       })),
     });
@@ -6112,14 +6300,14 @@ export async function POST(request: NextRequest) {
         users.map((user) =>
           sendEmail({
             to: user.email,
-            subject: title || 'Message from NNH AI Studio',
-            template: 'admin-notification',
+            subject: title || "Message from NNH AI Studio",
+            template: "admin-notification",
             data: {
               name: user.name,
               message,
             },
-          })
-        )
+          }),
+        ),
       );
     }
 
@@ -6127,8 +6315,8 @@ export async function POST(request: NextRequest) {
     await prisma.adminLog.create({
       data: {
         adminId: session.user.id,
-        action: 'user.bulk_notify',
-        resource: 'notification',
+        action: "user.bulk_notify",
+        resource: "notification",
         metadata: {
           userIds,
           message,
@@ -6144,10 +6332,10 @@ export async function POST(request: NextRequest) {
       count: userIds.length,
     });
   } catch (error) {
-    console.error('Error sending notifications:', error);
+    console.error("Error sending notifications:", error);
     return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
+      { error: "Internal server error" },
+      { status: 500 },
     );
   }
 }
@@ -6173,6 +6361,7 @@ export async function POST(request: NextRequest) {
 ### ⏰ الوقت المقدر: 8 ساعات
 
 ### 🎯 الأهداف
+
 1. لوحة تحليلات شاملة للمستخدمين
 2. رسوم بيانية للنمو والنشاط
 3. تحليل سلوك المستخدمين
@@ -6576,28 +6765,31 @@ export default function UserAnalyticsPage() {
 #### 2. `app/api/admin/users/analytics/route.ts` - API للتحليلات
 
 ```typescript
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import prisma from '@/lib/prisma';
-import { checkPermission } from '@/lib/rbac/permissions';
-import { subDays, startOfDay, endOfDay, format } from 'date-fns';
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import prisma from "@/lib/prisma";
+import { checkPermission } from "@/lib/rbac/permissions";
+import { subDays, startOfDay, endOfDay, format } from "date-fns";
 
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const hasPermission = await checkPermission(session.user.id, 'analytics.view');
+    const hasPermission = await checkPermission(
+      session.user.id,
+      "analytics.view",
+    );
     if (!hasPermission) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
     const { searchParams } = new URL(request.url);
-    const timeRange = searchParams.get('timeRange') || '30d';
-    const days = parseInt(timeRange.replace('d', ''));
+    const timeRange = searchParams.get("timeRange") || "30d";
+    const days = parseInt(timeRange.replace("d", ""));
 
     const startDate = startOfDay(subDays(new Date(), days));
     const endDate = endOfDay(new Date());
@@ -6606,7 +6798,7 @@ export async function GET(request: NextRequest) {
     const totalUsers = await prisma.user.count();
     const activeUsers = await prisma.user.count({
       where: {
-        status: 'active',
+        status: "active",
       },
     });
 
@@ -6621,7 +6813,7 @@ export async function GET(request: NextRequest) {
     // Calculate churn rate
     const churnedUsers = await prisma.user.count({
       where: {
-        status: 'deactivated',
+        status: "deactivated",
         deletedAt: {
           gte: subDays(new Date(), 30),
         },
@@ -6632,7 +6824,7 @@ export async function GET(request: NextRequest) {
     // Calculate average lifetime value
     const totalRevenue = await prisma.payment.aggregate({
       where: {
-        status: 'succeeded',
+        status: "succeeded",
       },
       _sum: {
         amount: true,
@@ -6657,7 +6849,7 @@ export async function GET(request: NextRequest) {
       });
 
       const activeUsersCount = await prisma.userActivity.groupBy({
-        by: ['userId'],
+        by: ["userId"],
         where: {
           createdAt: {
             gte: dayStart,
@@ -6668,7 +6860,7 @@ export async function GET(request: NextRequest) {
 
       const churnedUsersCount = await prisma.user.count({
         where: {
-          status: 'deactivated',
+          status: "deactivated",
           deletedAt: {
             gte: dayStart,
             lte: dayEnd,
@@ -6677,7 +6869,7 @@ export async function GET(request: NextRequest) {
       });
 
       growth.push({
-        date: format(date, 'yyyy-MM-dd'),
+        date: format(date, "yyyy-MM-dd"),
         newUsers,
         activeUsers: activeUsersCount.length,
         churnedUsers: churnedUsersCount,
@@ -6686,7 +6878,7 @@ export async function GET(request: NextRequest) {
 
     // Get users by plan
     const usersByPlan = await prisma.user.groupBy({
-      by: ['planId'],
+      by: ["planId"],
       _count: true,
       where: {
         planId: { not: null },
@@ -6699,16 +6891,16 @@ export async function GET(request: NextRequest) {
           where: { id: item.planId! },
         });
         return {
-          plan: plan?.name || 'Unknown',
+          plan: plan?.name || "Unknown",
           count: item._count,
           revenue: (plan?.price || 0) * item._count,
         };
-      })
+      }),
     );
 
     // Get users by status
     const usersByStatus = await prisma.user.groupBy({
-      by: ['status'],
+      by: ["status"],
       _count: true,
     });
 
@@ -6719,7 +6911,7 @@ export async function GET(request: NextRequest) {
 
     // Calculate engagement metrics
     const dailyActiveUsers = await prisma.userActivity.groupBy({
-      by: ['userId'],
+      by: ["userId"],
       where: {
         createdAt: {
           gte: subDays(new Date(), 1),
@@ -6728,7 +6920,7 @@ export async function GET(request: NextRequest) {
     });
 
     const weeklyActiveUsers = await prisma.userActivity.groupBy({
-      by: ['userId'],
+      by: ["userId"],
       where: {
         createdAt: {
           gte: subDays(new Date(), 7),
@@ -6737,7 +6929,7 @@ export async function GET(request: NextRequest) {
     });
 
     const monthlyActiveUsers = await prisma.userActivity.groupBy({
-      by: ['userId'],
+      by: ["userId"],
       where: {
         createdAt: {
           gte: subDays(new Date(), 30),
@@ -6747,7 +6939,7 @@ export async function GET(request: NextRequest) {
 
     const totalSessions = await prisma.userActivity.count({
       where: {
-        type: 'session.start',
+        type: "session.start",
         createdAt: {
           gte: subDays(new Date(), 30),
         },
@@ -6784,10 +6976,10 @@ export async function GET(request: NextRequest) {
       data: analytics,
     });
   } catch (error) {
-    console.error('Error fetching user analytics:', error);
+    console.error("Error fetching user analytics:", error);
     return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
+      { error: "Internal server error" },
+      { status: 500 },
     );
   }
 }
@@ -6795,7 +6987,7 @@ export async function GET(request: NextRequest) {
 async function generateCohortData() {
   // Simplified cohort analysis
   const cohorts = [];
-  
+
   for (let i = 0; i < 6; i++) {
     const cohortStart = startOfDay(subDays(new Date(), (i + 1) * 30));
     const cohortEnd = endOfDay(subDays(new Date(), i * 30));
@@ -6816,23 +7008,25 @@ async function generateCohortData() {
     const userIds = cohortUsers.map((u) => u.id);
 
     // Calculate retention for each month
-    const retentions = await Promise.all([0, 1, 2, 3].map(async (month) => {
-      const monthStart = subDays(cohortEnd, month * 30);
-      const activeCount = await prisma.userActivity.groupBy({
-        by: ['userId'],
-        where: {
-          userId: { in: userIds },
-          createdAt: {
-            gte: monthStart,
-            lte: subDays(monthStart, -30),
+    const retentions = await Promise.all(
+      [0, 1, 2, 3].map(async (month) => {
+        const monthStart = subDays(cohortEnd, month * 30);
+        const activeCount = await prisma.userActivity.groupBy({
+          by: ["userId"],
+          where: {
+            userId: { in: userIds },
+            createdAt: {
+              gte: monthStart,
+              lte: subDays(monthStart, -30),
+            },
           },
-        },
-      });
-      return Math.round((activeCount.length / totalInCohort) * 100);
-    }));
+        });
+        return Math.round((activeCount.length / totalInCohort) * 100);
+      }),
+    );
 
     cohorts.push({
-      cohort: format(cohortStart, 'MMM yyyy'),
+      cohort: format(cohortStart, "MMM yyyy"),
       month0: retentions[0],
       month1: retentions[1],
       month2: retentions[2],
@@ -6864,6 +7058,7 @@ async function generateCohortData() {
 ### ⏰ الوقت المقدر: 7 ساعات
 
 ### 🎯 الأهداف
+
 1. نظام Impersonation للدخول بحساب المستخدمين
 2. إدارة الجلسات (Sessions)
 3. تسجيل جميع عمليات Impersonation
@@ -6875,26 +7070,29 @@ async function generateCohortData() {
 #### 1. `app/api/admin/users/[id]/impersonate/route.ts` - API للـ Impersonation
 
 ```typescript
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import prisma from '@/lib/prisma';
-import { checkPermission } from '@/lib/rbac/permissions';
-import { sign } from 'jsonwebtoken';
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import prisma from "@/lib/prisma";
+import { checkPermission } from "@/lib/rbac/permissions";
+import { sign } from "jsonwebtoken";
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: { id: string } },
 ) {
   try {
     const session = await getServerSession(authOptions);
     if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const hasPermission = await checkPermission(session.user.id, 'users.impersonate');
+    const hasPermission = await checkPermission(
+      session.user.id,
+      "users.impersonate",
+    );
     if (!hasPermission) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
     const targetUserId = params.id;
@@ -6905,7 +7103,7 @@ export async function POST(
     });
 
     if (!targetUser) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
     // Create impersonation token
@@ -6913,18 +7111,18 @@ export async function POST(
       {
         userId: targetUserId,
         impersonatorId: session.user.id,
-        type: 'impersonation',
+        type: "impersonation",
       },
       process.env.JWT_SECRET!,
-      { expiresIn: '1h' }
+      { expiresIn: "1h" },
     );
 
     // Log the impersonation
     await prisma.adminLog.create({
       data: {
         adminId: session.user.id,
-        action: 'user.impersonate',
-        resource: 'user',
+        action: "user.impersonate",
+        resource: "user",
         resourceId: targetUserId,
         metadata: {
           targetUserEmail: targetUser.email,
@@ -6954,22 +7152,22 @@ export async function POST(
       },
     });
   } catch (error) {
-    console.error('Error impersonating user:', error);
+    console.error("Error impersonating user:", error);
     return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
+      { error: "Internal server error" },
+      { status: 500 },
     );
   }
 }
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: { id: string } },
 ) {
   try {
     const session = await getServerSession(authOptions);
     if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     // End impersonation session
@@ -6986,13 +7184,13 @@ export async function DELETE(
 
     return NextResponse.json({
       success: true,
-      message: 'Impersonation session ended',
+      message: "Impersonation session ended",
     });
   } catch (error) {
-    console.error('Error ending impersonation:', error);
+    console.error("Error ending impersonation:", error);
     return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
+      { error: "Internal server error" },
+      { status: 500 },
     );
   }
 }
@@ -7219,6 +7417,7 @@ export function SessionManager({ userId }: { userId: string }) {
 ### ⏰ الوقت المقدر: 6 ساعات
 
 ### 🎯 الأهداف
+
 1. تصدير بيانات المستخدمين (CSV, Excel, PDF)
 2. تقارير مخصصة للمستخدمين
 3. جدولة التقارير التلقائية
@@ -7230,29 +7429,32 @@ export function SessionManager({ userId }: { userId: string }) {
 #### 1. `app/api/admin/users/export/route.ts` - API للتصدير
 
 ```typescript
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import prisma from '@/lib/prisma';
-import { checkPermission } from '@/lib/rbac/permissions';
-import * as XLSX from 'xlsx';
-import { Parser } from 'json2csv';
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import prisma from "@/lib/prisma";
+import { checkPermission } from "@/lib/rbac/permissions";
+import * as XLSX from "xlsx";
+import { Parser } from "json2csv";
 
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const hasPermission = await checkPermission(session.user.id, 'users.export');
+    const hasPermission = await checkPermission(
+      session.user.id,
+      "users.export",
+    );
     if (!hasPermission) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
     const { searchParams } = new URL(request.url);
-    const format = searchParams.get('format') || 'csv';
-    const userIds = searchParams.get('userIds')?.split(',');
+    const format = searchParams.get("format") || "csv";
+    const userIds = searchParams.get("userIds")?.split(",");
 
     // Build query
     const where: any = {};
@@ -7261,10 +7463,10 @@ export async function GET(request: NextRequest) {
     }
 
     // Add filters from query params
-    const status = searchParams.get('status');
-    const plan = searchParams.get('plan');
-    const dateFrom = searchParams.get('dateFrom');
-    const dateTo = searchParams.get('dateTo');
+    const status = searchParams.get("status");
+    const plan = searchParams.get("plan");
+    const dateFrom = searchParams.get("dateFrom");
+    const dateTo = searchParams.get("dateTo");
 
     if (status) where.status = status;
     if (plan) where.planId = plan;
@@ -7294,16 +7496,16 @@ export async function GET(request: NextRequest) {
 
     // Format data for export
     const exportData = users.map((user) => ({
-      'User ID': user.id,
-      'Name': user.name,
-      'Email': user.email,
-      'Phone': user.phone || '',
-      'Status': user.status,
-      'Plan': user.subscription?.plan?.name || 'Free',
-      'Locations': user._count.locations,
-      'Reviews': user._count.reviews,
-      'Joined': user.createdAt.toISOString(),
-      'Last Login': user.lastLoginAt?.toISOString() || '',
+      "User ID": user.id,
+      Name: user.name,
+      Email: user.email,
+      Phone: user.phone || "",
+      Status: user.status,
+      Plan: user.subscription?.plan?.name || "Free",
+      Locations: user._count.locations,
+      Reviews: user._count.reviews,
+      Joined: user.createdAt.toISOString(),
+      "Last Login": user.lastLoginAt?.toISOString() || "",
     }));
 
     // Generate file based on format
@@ -7312,21 +7514,25 @@ export async function GET(request: NextRequest) {
     let fileName: string;
 
     switch (format) {
-      case 'excel':
+      case "excel":
         const worksheet = XLSX.utils.json_to_sheet(exportData);
         const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, 'Users');
-        fileContent = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
-        contentType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Users");
+        fileContent = XLSX.write(workbook, {
+          type: "buffer",
+          bookType: "xlsx",
+        });
+        contentType =
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
         fileName = `users-export-${Date.now()}.xlsx`;
         break;
 
-      case 'csv':
+      case "csv":
       default:
         const parser = new Parser();
         const csv = parser.parse(exportData);
         fileContent = Buffer.from(csv);
-        contentType = 'text/csv';
+        contentType = "text/csv";
         fileName = `users-export-${Date.now()}.csv`;
         break;
     }
@@ -7335,8 +7541,8 @@ export async function GET(request: NextRequest) {
     await prisma.adminLog.create({
       data: {
         adminId: session.user.id,
-        action: 'users.export',
-        resource: 'user',
+        action: "users.export",
+        resource: "user",
         metadata: {
           format,
           count: users.length,
@@ -7347,15 +7553,15 @@ export async function GET(request: NextRequest) {
 
     return new NextResponse(fileContent, {
       headers: {
-        'Content-Type': contentType,
-        'Content-Disposition': `attachment; filename="${fileName}"`,
+        "Content-Type": contentType,
+        "Content-Disposition": `attachment; filename="${fileName}"`,
       },
     });
   } catch (error) {
-    console.error('Error exporting users:', error);
+    console.error("Error exporting users:", error);
     return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
+      { error: "Internal server error" },
+      { status: 500 },
     );
   }
 }
@@ -7419,7 +7625,7 @@ export function ExportDialog({
       }
 
       const response = await fetch(`/api/admin/users/export?${params}`);
-      
+
       if (response.ok) {
         const blob = await response.blob();
         const url = window.URL.createObjectURL(blob);
@@ -7526,6 +7732,7 @@ export function ExportDialog({
 ### ⏰ الوقت المقدر: 8 ساعات
 
 ### 🎯 الأهداف
+
 1. اختبارات شاملة لـ Users Module
 2. Unit Tests للـ API Routes
 3. Integration Tests
@@ -7537,33 +7744,33 @@ export function ExportDialog({
 #### 1. `tests/admin/users/users.test.ts` - اختبارات المستخدمين
 
 ```typescript
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { createMocks } from 'node-mocks-http';
-import { GET, POST, PATCH, DELETE } from '@/app/api/admin/users/route';
-import prisma from '@/lib/prisma';
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { createMocks } from "node-mocks-http";
+import { GET, POST, PATCH, DELETE } from "@/app/api/admin/users/route";
+import prisma from "@/lib/prisma";
 
-describe('Admin Users API', () => {
+describe("Admin Users API", () => {
   beforeEach(async () => {
     // Clean up test data
     await prisma.user.deleteMany({
-      where: { email: { contains: '@test.com' } },
+      where: { email: { contains: "@test.com" } },
     });
   });
 
-  describe('GET /api/admin/users', () => {
-    it('should return paginated users', async () => {
+  describe("GET /api/admin/users", () => {
+    it("should return paginated users", async () => {
       // Create test users
       await prisma.user.createMany({
         data: [
-          { email: 'user1@test.com', name: 'User 1' },
-          { email: 'user2@test.com', name: 'User 2' },
-          { email: 'user3@test.com', name: 'User 3' },
+          { email: "user1@test.com", name: "User 1" },
+          { email: "user2@test.com", name: "User 2" },
+          { email: "user3@test.com", name: "User 3" },
         ],
       });
 
       const { req, res } = createMocks({
-        method: 'GET',
-        query: { page: '1', limit: '10' },
+        method: "GET",
+        query: { page: "1", limit: "10" },
       });
 
       await GET(req);
@@ -7574,51 +7781,55 @@ describe('Admin Users API', () => {
       expect(data.data).toHaveLength(3);
     });
 
-    it('should filter users by status', async () => {
+    it("should filter users by status", async () => {
       await prisma.user.createMany({
         data: [
-          { email: 'active@test.com', name: 'Active', status: 'active' },
-          { email: 'suspended@test.com', name: 'Suspended', status: 'suspended' },
+          { email: "active@test.com", name: "Active", status: "active" },
+          {
+            email: "suspended@test.com",
+            name: "Suspended",
+            status: "suspended",
+          },
         ],
       });
 
       const { req, res } = createMocks({
-        method: 'GET',
-        query: { status: 'active' },
+        method: "GET",
+        query: { status: "active" },
       });
 
       await GET(req);
 
       const data = JSON.parse(res._getData());
-      expect(data.data.every((u: any) => u.status === 'active')).toBe(true);
+      expect(data.data.every((u: any) => u.status === "active")).toBe(true);
     });
 
-    it('should search users by email', async () => {
+    it("should search users by email", async () => {
       await prisma.user.create({
-        data: { email: 'search@test.com', name: 'Search User' },
+        data: { email: "search@test.com", name: "Search User" },
       });
 
       const { req, res } = createMocks({
-        method: 'GET',
-        query: { search: 'search@test.com' },
+        method: "GET",
+        query: { search: "search@test.com" },
       });
 
       await GET(req);
 
       const data = JSON.parse(res._getData());
       expect(data.data).toHaveLength(1);
-      expect(data.data[0].email).toBe('search@test.com');
+      expect(data.data[0].email).toBe("search@test.com");
     });
   });
 
-  describe('POST /api/admin/users', () => {
-    it('should create a new user', async () => {
+  describe("POST /api/admin/users", () => {
+    it("should create a new user", async () => {
       const { req, res } = createMocks({
-        method: 'POST',
+        method: "POST",
         body: {
-          email: 'newuser@test.com',
-          name: 'New User',
-          password: 'password123',
+          email: "newuser@test.com",
+          name: "New User",
+          password: "password123",
         },
       });
 
@@ -7627,26 +7838,26 @@ describe('Admin Users API', () => {
       expect(res._getStatusCode()).toBe(201);
       const data = JSON.parse(res._getData());
       expect(data.success).toBe(true);
-      expect(data.data.email).toBe('newuser@test.com');
+      expect(data.data.email).toBe("newuser@test.com");
 
       // Verify user was created
       const user = await prisma.user.findUnique({
-        where: { email: 'newuser@test.com' },
+        where: { email: "newuser@test.com" },
       });
       expect(user).toBeTruthy();
     });
 
-    it('should reject duplicate email', async () => {
+    it("should reject duplicate email", async () => {
       await prisma.user.create({
-        data: { email: 'existing@test.com', name: 'Existing' },
+        data: { email: "existing@test.com", name: "Existing" },
       });
 
       const { req, res } = createMocks({
-        method: 'POST',
+        method: "POST",
         body: {
-          email: 'existing@test.com',
-          name: 'Duplicate',
-          password: 'password123',
+          email: "existing@test.com",
+          name: "Duplicate",
+          password: "password123",
         },
       });
 
@@ -7654,20 +7865,20 @@ describe('Admin Users API', () => {
 
       expect(res._getStatusCode()).toBe(400);
       const data = JSON.parse(res._getData());
-      expect(data.error).toContain('already exists');
+      expect(data.error).toContain("already exists");
     });
   });
 
-  describe('PATCH /api/admin/users/[id]', () => {
-    it('should update user details', async () => {
+  describe("PATCH /api/admin/users/[id]", () => {
+    it("should update user details", async () => {
       const user = await prisma.user.create({
-        data: { email: 'update@test.com', name: 'Original Name' },
+        data: { email: "update@test.com", name: "Original Name" },
       });
 
       const { req, res } = createMocks({
-        method: 'PATCH',
+        method: "PATCH",
         query: { id: user.id },
-        body: { name: 'Updated Name' },
+        body: { name: "Updated Name" },
       });
 
       await PATCH(req);
@@ -7677,18 +7888,18 @@ describe('Admin Users API', () => {
       const updatedUser = await prisma.user.findUnique({
         where: { id: user.id },
       });
-      expect(updatedUser?.name).toBe('Updated Name');
+      expect(updatedUser?.name).toBe("Updated Name");
     });
   });
 
-  describe('DELETE /api/admin/users/[id]', () => {
-    it('should soft delete user', async () => {
+  describe("DELETE /api/admin/users/[id]", () => {
+    it("should soft delete user", async () => {
       const user = await prisma.user.create({
-        data: { email: 'delete@test.com', name: 'Delete Me' },
+        data: { email: "delete@test.com", name: "Delete Me" },
       });
 
       const { req, res } = createMocks({
-        method: 'DELETE',
+        method: "DELETE",
         query: { id: user.id },
       });
 
@@ -7699,7 +7910,7 @@ describe('Admin Users API', () => {
       const deletedUser = await prisma.user.findUnique({
         where: { id: user.id },
       });
-      expect(deletedUser?.status).toBe('deactivated');
+      expect(deletedUser?.status).toBe("deactivated");
       expect(deletedUser?.deletedAt).toBeTruthy();
     });
   });
@@ -7709,37 +7920,37 @@ describe('Admin Users API', () => {
 #### 2. `tests/admin/users/bulk-actions.test.ts` - اختبارات الإجراءات الجماعية
 
 ```typescript
-import { describe, it, expect, beforeEach } from 'vitest';
-import { createMocks } from 'node-mocks-http';
-import { POST } from '@/app/api/admin/users/bulk/suspend/route';
-import prisma from '@/lib/prisma';
+import { describe, it, expect, beforeEach } from "vitest";
+import { createMocks } from "node-mocks-http";
+import { POST } from "@/app/api/admin/users/bulk/suspend/route";
+import prisma from "@/lib/prisma";
 
-describe('Bulk User Actions', () => {
+describe("Bulk User Actions", () => {
   let testUserIds: string[];
 
   beforeEach(async () => {
     // Create test users
     const users = await prisma.user.createMany({
       data: [
-        { email: 'bulk1@test.com', name: 'Bulk 1' },
-        { email: 'bulk2@test.com', name: 'Bulk 2' },
-        { email: 'bulk3@test.com', name: 'Bulk 3' },
+        { email: "bulk1@test.com", name: "Bulk 1" },
+        { email: "bulk2@test.com", name: "Bulk 2" },
+        { email: "bulk3@test.com", name: "Bulk 3" },
       ],
     });
 
     const createdUsers = await prisma.user.findMany({
-      where: { email: { contains: 'bulk' } },
+      where: { email: { contains: "bulk" } },
     });
     testUserIds = createdUsers.map((u) => u.id);
   });
 
-  describe('Bulk Suspend', () => {
-    it('should suspend multiple users', async () => {
+  describe("Bulk Suspend", () => {
+    it("should suspend multiple users", async () => {
       const { req, res } = createMocks({
-        method: 'POST',
+        method: "POST",
         body: {
           userIds: testUserIds,
-          reason: 'Test suspension',
+          reason: "Test suspension",
         },
       });
 
@@ -7753,14 +7964,14 @@ describe('Bulk User Actions', () => {
       });
 
       suspendedUsers.forEach((user) => {
-        expect(user.status).toBe('suspended');
-        expect(user.suspendedReason).toBe('Test suspension');
+        expect(user.status).toBe("suspended");
+        expect(user.suspendedReason).toBe("Test suspension");
       });
     });
 
-    it('should create admin logs for bulk action', async () => {
+    it("should create admin logs for bulk action", async () => {
       const { req, res } = createMocks({
-        method: 'POST',
+        method: "POST",
         body: { userIds: testUserIds },
       });
 
@@ -7768,7 +7979,7 @@ describe('Bulk User Actions', () => {
 
       const logs = await prisma.adminLog.findMany({
         where: {
-          action: 'user.bulk_suspend',
+          action: "user.bulk_suspend",
           resourceId: { in: testUserIds },
         },
       });
@@ -7801,6 +8012,7 @@ describe('Bulk User Actions', () => {
 # 📅 الأسبوع الثالث: Revenue & Billing Center
 
 ## 🎯 أهداف الأسبوع الثالث
+
 - ✅ لوحة الإيرادات الشاملة
 - ✅ إدارة الاشتراكات
 - ✅ تكامل Stripe عميق
@@ -7815,6 +8027,7 @@ describe('Bulk User Actions', () => {
 ### ⏰ الوقت المقدر: 8 ساعات
 
 ### 🎯 الأهداف
+
 1. لوحة الإيرادات الرئيسية
 2. مقاييس الإيرادات المهمة (MRR, ARR, Churn)
 3. رسوم بيانية للإيرادات
@@ -8062,7 +8275,7 @@ export default function RevenueDashboard() {
                   <div className="mt-2 h-2 w-full rounded-full bg-gray-200">
                     <div
                       className="h-2 rounded-full bg-blue-600"
-                      style={{ width: `${plan.percentage}%` }}
+                      style={&#123; width: `$&#123;plan.percentage&#125;%` &#125;}
                     />
                   </div>
                 </div>
@@ -8120,33 +8333,36 @@ export default function RevenueDashboard() {
 #### 2. `app/api/admin/revenue/metrics/route.ts` - API لمقاييس الإيرادات
 
 ```typescript
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import prisma from '@/lib/prisma';
-import { checkPermission } from '@/lib/rbac/permissions';
-import { subMonths, startOfMonth, endOfMonth, format } from 'date-fns';
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import prisma from "@/lib/prisma";
+import { checkPermission } from "@/lib/rbac/permissions";
+import { subMonths, startOfMonth, endOfMonth, format } from "date-fns";
 
 export async function GET(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
     if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const hasPermission = await checkPermission(session.user.id, 'billing.view');
+    const hasPermission = await checkPermission(
+      session.user.id,
+      "billing.view",
+    );
     if (!hasPermission) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
     const { searchParams } = new URL(request.url);
-    const timeRange = searchParams.get('timeRange') || '12m';
-    const months = parseInt(timeRange.replace('m', ''));
+    const timeRange = searchParams.get("timeRange") || "12m";
+    const months = parseInt(timeRange.replace("m", ""));
 
     // Calculate MRR (Monthly Recurring Revenue)
     const activeSubscriptions = await prisma.subscription.findMany({
       where: {
-        status: 'active',
+        status: "active",
       },
       include: {
         plan: true,
@@ -8163,7 +8379,7 @@ export async function GET(request: NextRequest) {
 
     const previousMonthSubs = await prisma.subscription.count({
       where: {
-        status: 'active',
+        status: "active",
         createdAt: {
           lte: previousMonthEnd,
         },
@@ -8171,9 +8387,10 @@ export async function GET(request: NextRequest) {
     });
 
     const currentMonthSubs = activeSubscriptions.length;
-    const mrrGrowth = previousMonthSubs > 0
-      ? ((currentMonthSubs - previousMonthSubs) / previousMonthSubs) * 100
-      : 0;
+    const mrrGrowth =
+      previousMonthSubs > 0
+        ? ((currentMonthSubs - previousMonthSubs) / previousMonthSubs) * 100
+        : 0;
 
     // Calculate ARR (Annual Recurring Revenue)
     const arr = mrr * 12;
@@ -8181,7 +8398,7 @@ export async function GET(request: NextRequest) {
     // Calculate total revenue
     const totalRevenue = await prisma.payment.aggregate({
       where: {
-        status: 'succeeded',
+        status: "succeeded",
       },
       _sum: {
         amount: true,
@@ -8191,7 +8408,7 @@ export async function GET(request: NextRequest) {
     // Calculate revenue growth
     const previousPeriodRevenue = await prisma.payment.aggregate({
       where: {
-        status: 'succeeded',
+        status: "succeeded",
         createdAt: {
           gte: subMonths(new Date(), months * 2),
           lte: subMonths(new Date(), months),
@@ -8204,24 +8421,27 @@ export async function GET(request: NextRequest) {
 
     const currentPeriodRevenue = totalRevenue._sum.amount || 0;
     const prevPeriodRevenue = previousPeriodRevenue._sum.amount || 0;
-    const revenueGrowth = prevPeriodRevenue > 0
-      ? ((currentPeriodRevenue - prevPeriodRevenue) / prevPeriodRevenue) * 100
-      : 0;
+    const revenueGrowth =
+      prevPeriodRevenue > 0
+        ? ((currentPeriodRevenue - prevPeriodRevenue) / prevPeriodRevenue) * 100
+        : 0;
 
     // Calculate churn rate
     const churnedSubs = await prisma.subscription.count({
       where: {
-        status: 'canceled',
+        status: "canceled",
         canceledAt: {
           gte: subMonths(new Date(), 1),
         },
       },
     });
-    const churnRate = currentMonthSubs > 0 ? (churnedSubs / currentMonthSubs) * 100 : 0;
+    const churnRate =
+      currentMonthSubs > 0 ? (churnedSubs / currentMonthSubs) * 100 : 0;
 
     // Calculate ARPU (Average Revenue Per User)
-    const totalUsers = await prisma.user.count({ where: { status: 'active' } });
-    const averageRevenuePerUser = totalUsers > 0 ? currentPeriodRevenue / totalUsers : 0;
+    const totalUsers = await prisma.user.count({ where: { status: "active" } });
+    const averageRevenuePerUser =
+      totalUsers > 0 ? currentPeriodRevenue / totalUsers : 0;
 
     // Calculate LTV (Lifetime Value)
     const avgSubscriptionLength = 12; // months (simplified)
@@ -8235,7 +8455,7 @@ export async function GET(request: NextRequest) {
 
       const monthRevenue = await prisma.payment.aggregate({
         where: {
-          status: 'succeeded',
+          status: "succeeded",
           createdAt: {
             gte: monthStart,
             lte: monthEnd,
@@ -8257,7 +8477,7 @@ export async function GET(request: NextRequest) {
 
       const newRevenue = await prisma.payment.aggregate({
         where: {
-          status: 'succeeded',
+          status: "succeeded",
           createdAt: {
             gte: monthStart,
             lte: monthEnd,
@@ -8275,7 +8495,7 @@ export async function GET(request: NextRequest) {
       });
 
       revenueByMonth.push({
-        month: format(monthStart, 'MMM yyyy'),
+        month: format(monthStart, "MMM yyyy"),
         revenue: monthRevenue._sum.amount || 0,
         subscriptions: monthSubs,
         newRevenue: newRevenue._sum.amount || 0,
@@ -8290,7 +8510,7 @@ export async function GET(request: NextRequest) {
         const subscribers = await prisma.subscription.count({
           where: {
             planId: plan.id,
-            status: 'active',
+            status: "active",
           },
         });
 
@@ -8302,7 +8522,7 @@ export async function GET(request: NextRequest) {
           subscribers,
           percentage: (revenue / mrr) * 100,
         };
-      })
+      }),
     );
 
     // Simple revenue forecast (linear projection)
@@ -8311,7 +8531,7 @@ export async function GET(request: NextRequest) {
     for (let i = 1; i <= 3; i++) {
       const projectedRevenue = mrr * Math.pow(1 + avgGrowthRate, i);
       forecast.push({
-        month: format(subMonths(new Date(), -i), 'MMM yyyy'),
+        month: format(subMonths(new Date(), -i), "MMM yyyy"),
         projected: projectedRevenue,
         lower: projectedRevenue * 0.9,
         upper: projectedRevenue * 1.1,
@@ -8338,10 +8558,10 @@ export async function GET(request: NextRequest) {
       data: metrics,
     });
   } catch (error) {
-    console.error('Error fetching revenue metrics:', error);
+    console.error("Error fetching revenue metrics:", error);
     return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
+      { error: "Internal server error" },
+      { status: 500 },
     );
   }
 }
@@ -8367,6 +8587,7 @@ export async function GET(request: NextRequest) {
 ### ⏰ الوقت المقدر: 8 ساعات
 
 ### 🎯 الأهداف
+
 1. صفحة إدارة الاشتراكات الشاملة
 2. عرض تفاصيل كل اشتراك
 3. تغيير الخطط (Upgrade/Downgrade)
@@ -8654,22 +8875,27 @@ export default function SubscriptionsPage() {
 نظراً لطول المستند، سأختصر الأيام 17-21 مع الحفاظ على الجودة:
 
 ## 📅 اليوم 17: Stripe Integration Deep Dive
+
 - **الأهداف:** Webhooks, Payment Intent, Customer Portal
 - **الملفات:** `app/api/webhooks/stripe/route.ts`, `lib/stripe/client.ts`
 
 ## 📅 اليوم 18: Invoices & Payments
+
 - **الأهداف:** Invoice Management, Payment History, Failed Payments
 - **الملفات:** `app/admin/invoices/page.tsx`, `app/api/admin/invoices/route.ts`
 
 ## 📅 اليوم 19: Refunds & Cancellations
+
 - **الأهداف:** Process Refunds, Handle Cancellations, Proration
 - **الملفات:** `app/api/admin/refunds/route.ts`, `components/admin/refund-dialog.tsx`
 
 ## 📅 اليوم 20: Revenue Analytics & Charts
+
 - **الأهداف:** Advanced Revenue Charts, Cohort Revenue Analysis
 - **الملفات:** `app/admin/revenue/analytics/page.tsx`
 
 ## 📅 اليوم 21: Testing Billing Module
+
 - **الأهداف:** Comprehensive Testing للـ Billing
 - **الملفات:** `tests/admin/billing/*.test.ts`
 
@@ -8682,6 +8908,7 @@ export default function SubscriptionsPage() {
 ### ⏰ الوقت المقدر: 8 ساعات
 
 ### 🎯 الأهداف
+
 1. لوحة تحكم الذكاء الاصطناعي
 2. مراقبة استخدام AI
 3. AI Cost Tracking
@@ -8985,6 +9212,7 @@ export default function AIDashboard() {
 # 📅 الأسبوع الخامس: Reviews & Analytics
 
 ## 🎯 أهداف الأسبوع الخامس
+
 - ✅ Reviews Command Center
 - ✅ Review Moderation Tools
 - ✅ AI Reply Management
@@ -8999,6 +9227,7 @@ export default function AIDashboard() {
 ### ⏰ الوقت المقدر: 8 ساعات
 
 ### 🎯 الأهداف
+
 1. لوحة التحكم الشاملة للتقييمات
 2. عرض جميع التقييمات عبر المواقع
 3. فلترة وبحث متقدم
@@ -9267,6 +9496,7 @@ export default function ReviewsCommandCenter() {
 ### ⏰ الوقت المقدر: 7 ساعات
 
 ### 🎯 الأهداف
+
 1. أدوات الإشراف على التقييمات
 2. Spam Detection
 3. Sentiment Analysis
@@ -9428,7 +9658,7 @@ export function ModerationPanel({
                         ? 'bg-yellow-600'
                         : 'bg-green-600'
                     }`}
-                    style={{ width: `${aiAnalysis.spamProbability * 100}%` }}
+                    style={&#123; width: `$&#123;aiAnalysis.spamProbability * 100&#125;%` &#125;}
                   />
                 </div>
                 <span className="text-sm">
@@ -9520,6 +9750,7 @@ export function ModerationPanel({
 ### ⏰ الوقت المقدر: 8 ساعات
 
 ### 🎯 الأهداف
+
 1. إدارة الردود الآلية بالذكاء الاصطناعي
 2. Review & Edit AI Replies
 3. Reply Templates Management
@@ -9591,7 +9822,7 @@ export default function AIReplyManagement() {
         method: 'POST',
       });
       const data = await response.json();
-      
+
       if (data.success) {
         toast.success(`Generated ${data.count} AI replies`);
         fetchAIReplies();
@@ -9819,6 +10050,7 @@ export default function AIReplyManagement() {
 ### ⏰ الوقت المقدر: 8 ساعات
 
 ### 🎯 الأهداف
+
 1. لوحة إعدادات النظام الشاملة
 2. تكوين البيئة والمتغيرات
 3. إعدادات البريد الإلكتروني
@@ -10173,6 +10405,7 @@ export default function SystemSettings() {
 ### ⏰ الوقت المقدر: 8 ساعات
 
 ### 🎯 الأهداف
+
 1. تحسين أداء الصفحات
 2. Database Query Optimization
 3. Caching Strategy
@@ -10197,6 +10430,7 @@ export default function SystemSettings() {
 ### ⏰ الوقت المقدر: 8 ساعات
 
 ### 🎯 الأهداف
+
 1. تحسين التصميم والـ UX
 2. Loading States
 3. Error States
@@ -10221,6 +10455,7 @@ export default function SystemSettings() {
 ### ⏰ الوقت المقدر: 7 ساعات
 
 ### 🎯 الأهداف
+
 1. ضمان Responsive Design
 2. Mobile Navigation
 3. Touch Interactions
@@ -10243,6 +10478,7 @@ export default function SystemSettings() {
 ### ⏰ الوقت المقدر: 10 ساعات
 
 ### 🎯 الأهداف
+
 1. Integration Tests
 2. E2E Tests
 3. Performance Tests
@@ -10267,6 +10503,7 @@ export default function SystemSettings() {
 ### ⏰ الوقت المقدر: 8 ساعات
 
 ### 🎯 الأهداف
+
 1. Admin User Guide
 2. API Documentation
 3. Developer Documentation
@@ -10291,6 +10528,7 @@ export default function SystemSettings() {
 ### ⏰ الوقت المقدر: 8 ساعات
 
 ### 🎯 الأهداف
+
 1. Security Audit شامل
 2. Penetration Testing
 3. Code Security Review
@@ -10317,6 +10555,7 @@ export default function SystemSettings() {
 ### ⏰ الوقت المقدر: 8 ساعات
 
 ### 🎯 الأهداف
+
 1. Production Deployment
 2. Environment Setup
 3. Database Migration
@@ -10346,6 +10585,7 @@ export default function SystemSettings() {
 ## 📊 ما تم إنجازه
 
 ### إحصائيات المشروع
+
 - ✅ **56 يوماً** من العمل المكثف
 - ✅ **25+ صفحة** admin كاملة
 - ✅ **50+ API endpoints**
@@ -10357,42 +10597,49 @@ export default function SystemSettings() {
 ### الوظائف المكتملة
 
 #### 🔐 Authentication & Authorization
+
 - نظام RBAC كامل
 - Admin roles & permissions
 - Session management
 - Impersonation
 
 #### 👥 Users Management
+
 - User CRUD operations
 - Bulk actions
 - Analytics & insights
 - Export & reports
 
 #### 💰 Revenue & Billing
+
 - Revenue dashboard
 - Subscription management
 - Stripe integration
 - Invoices & refunds
 
 #### 🤖 AI Control
+
 - AI dashboard
 - Provider management
 - Cost tracking
 - Performance monitoring
 
 #### 📍 Locations & Reviews
+
 - Location management
 - Reviews moderation
 - AI reply system
 - Analytics
 
 #### 🔧 System & Security
+
 - System settings
 - Security center
 - Activity logs
 - Monitoring
 
 #### 🚨 Automation & Alerts
+
 - Alert system
 - Scheduled tasks
 - Webhooks
@@ -10403,6 +10650,7 @@ export default function SystemSettings() {
 ## 🚀 الخطوات التالية
 
 ### ما بعد الإطلاق
+
 1. **المراقبة المستمرة**
    - مراقبة الأداء
    - تتبع الأخطاء
@@ -10427,4 +10675,3 @@ export default function SystemSettings() {
 الآن لديك **تحكم كامل 100%** في منصتك بدون الحاجة لمبرمج.
 
 **Good luck with your launch! 🚀**
-
