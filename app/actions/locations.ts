@@ -1,4 +1,3 @@
-// app/actions/locations.ts
 "use server";
 
 import { revalidatePath } from "next/cache";
@@ -7,43 +6,7 @@ import { z } from "zod";
 import { googleAccounts, locations, reviews } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
 import { inngest } from "@/lib/inngest/client";
-import { getOAuth2Client } from "@/lib/google/auth";
-
-/**
- * Refresh Google access token using refresh token
- */
-async function refreshAccessToken(
-  dbClient: typeof import("@/lib/db").db,
-  accountId: string,
-  refreshToken: string,
-): Promise<string | null> {
-  try {
-    const oauth2Client = getOAuth2Client();
-    oauth2Client.setCredentials({ refresh_token: refreshToken });
-
-    const { credentials } = await oauth2Client.refreshAccessToken();
-
-    if (!credentials.access_token) {
-      return null;
-    }
-
-    // Update token in database
-    await dbClient
-      .update(googleAccounts)
-      .set({
-        accessToken: credentials.access_token,
-        tokenExpiresAt: credentials.expiry_date
-          ? new Date(credentials.expiry_date)
-          : null,
-        updatedAt: new Date(),
-      })
-      .where(eq(googleAccounts.id, accountId));
-
-    return credentials.access_token;
-  } catch {
-    return null;
-  }
-}
+import { getValidAccessToken } from "@/lib/google/api-client";
 
 /**
  * Get all locations for the current user (Safe Action)
@@ -185,8 +148,10 @@ export const getOrSyncLocationsAction = createSafeAction(
         connectedAccounts.length > 0 ? connectedAccounts : googleUserAccounts;
 
       // Fetch existing locations across all accounts
+      // OPTIMIZATION: Use single query instead of loop (N+1 fix)
       let userLocations = [] as Array<{
         id: string;
+        accountId: string; // Added to map back to account
         locationName: string;
         storeCode: string | null;
         address: unknown;
@@ -208,10 +173,13 @@ export const getOrSyncLocationsAction = createSafeAction(
         socialProfiles: unknown;
       }>;
 
-      for (const acc of activeAccounts) {
-        const rows = await db
+      const activeAccountIds = activeAccounts.map((a) => a.id);
+
+      if (activeAccountIds.length > 0) {
+        userLocations = await db
           .select({
             id: locations.id,
+            accountId: locations.accountId,
             locationName: locations.locationName,
             storeCode: locations.storeCode,
             address: locations.address,
@@ -233,86 +201,70 @@ export const getOrSyncLocationsAction = createSafeAction(
             socialProfiles: locations.socialProfiles,
           })
           .from(locations)
-          .where(eq(locations.accountId, acc.id))
+          .where(inArray(locations.accountId, activeAccountIds))
           .orderBy(locations.locationName);
-        userLocations = userLocations.concat(rows);
       }
 
-      // AUTO-SYNC: If no locations found, trigger background sync via Inngest
+      // AUTO-SYNC LOGIC FIX: Check per-account basis
+      // Identify accounts that have NO locations locally
+      const accountsWithLocations = new Set(userLocations.map((l) => l.accountId));
+      const accountsNeedingSync = connectedAccounts.filter(
+        (acc) => !accountsWithLocations.has(acc.id)
+      );
+
       // Smart Sync Detection: Avoid infinite loop by checking if sync was actually attempted
-      if (userLocations.length === 0 && connectedAccounts.length > 0) {
+      if (accountsNeedingSync.length > 0) {
         const SYNC_COOLDOWN_MS = 2 * 60 * 1000; // 2 minutes
-        const ACCOUNT_AGE_THRESHOLD_MS = 30 * 1000; // 30 seconds - if createdAt and updatedAt are within this, account is brand new
+        const ACCOUNT_AGE_THRESHOLD_MS = 30 * 1000; // 30 seconds
         const now = Date.now();
 
-        // Determine if this is a brand new account (just connected via OAuth)
-        // Brand new = updatedAt is very close to createdAt (within 30 seconds)
-        // This means no sync has been attempted yet, just OAuth callback updated the record
-        const isNewAccount = connectedAccounts.some((acc) => {
-          if (!acc.createdAt || !acc.updatedAt) return true; // Assume new if missing timestamps
-          const timeBetweenCreateAndUpdate = Math.abs(
-            acc.updatedAt.getTime() - acc.createdAt.getTime(),
-          );
-          return timeBetweenCreateAndUpdate < ACCOUNT_AGE_THRESHOLD_MS;
+        // Filter accounts that actually need sync (new or no recent attempt)
+        const validAccountsToSync = accountsNeedingSync.filter((acc) => {
+           // Brand new account (just connected) -> SYNC
+           if (!acc.createdAt || !acc.updatedAt) return true;
+           const timeBetweenCreateAndUpdate = Math.abs(
+             acc.updatedAt.getTime() - acc.createdAt.getTime(),
+           );
+           const isNewAccount = timeBetweenCreateAndUpdate < ACCOUNT_AGE_THRESHOLD_MS;
+           if (isNewAccount) return true;
+
+           // Check cooldown
+           const timeSinceUpdate = now - acc.updatedAt.getTime();
+           const updatedRecently = timeSinceUpdate < SYNC_COOLDOWN_MS;
+           
+           // If updated recently but still empty, assume sync ran and found nothing -> SKIP
+           if (updatedRecently) {
+             return false;
+           }
+
+           // Otherwise -> SYNC
+           return true;
         });
 
-        // Check if sync was attempted recently (updatedAt significantly different from createdAt AND within cooldown)
-        const syncAttemptedRecently = connectedAccounts.some((acc) => {
-          if (!acc.createdAt || !acc.updatedAt) return false;
-          const timeBetweenCreateAndUpdate = Math.abs(
-            acc.updatedAt.getTime() - acc.createdAt.getTime(),
-          );
-          const timeSinceUpdate = now - acc.updatedAt.getTime();
-
-          // Sync was attempted if: account is not brand new AND was updated recently
-          const accountIsNotNew =
-            timeBetweenCreateAndUpdate >= ACCOUNT_AGE_THRESHOLD_MS;
-          const updatedRecently = timeSinceUpdate < SYNC_COOLDOWN_MS;
-
-          return accountIsNotNew && updatedRecently;
-        });
-
-        // If sync was attempted recently and still no locations, this is truly empty
-        if (!isNewAccount && syncAttemptedRecently) {
+        if (validAccountsToSync.length > 0) {
           console.warn(
-            `[Locations] Sync was attempted recently but no locations found. Returning empty state (no re-sync).`,
+            `[Locations] Triggering auto-sync for ${validAccountsToSync.length} accounts.`,
           );
 
+          // Trigger sync for specific accounts
+          await Promise.all(
+            validAccountsToSync.map((acc) =>
+              inngest.send({
+                name: "app/sync.account_locations",
+                data: { accountId: acc.id },
+              }),
+            ),
+          );
+
+          // Return true for isSyncing if we just triggered it
+          // We still return existing locations so the UI isn't empty if other accounts have data
+          const hasConnected = connectedAccounts.length > 0;
           return {
-            locations: [],
-            hasGoogleAccount: true,
-            isSyncing: false,
+             locations: formatLocations(userLocations, []), // Helper to format
+             hasGoogleAccount: hasConnected,
+             isSyncing: true,
           };
         }
-
-        // New account or no recent sync attempt - trigger background sync via Inngest
-        console.warn(
-          `[Locations] ${isNewAccount ? "New account" : "No recent sync"} detected. Triggering Inngest sync for ${connectedAccounts.length} accounts.`,
-        );
-
-        // Trigger sync for all connected accounts in background
-        await Promise.all(
-          connectedAccounts.map((acc) =>
-            inngest.send({
-              name: "app/sync.account_locations",
-              data: { accountId: acc.id },
-            }),
-          ),
-        );
-
-        console.warn("✅ [Get Or Sync Locations] Triggering sync", {
-          userId: user.id,
-          accountCount: connectedAccounts.length,
-          duration: `${Date.now() - startTime}ms`,
-          requestId,
-        });
-
-        // Return immediately with isSyncing flag
-        return {
-          locations: [],
-          hasGoogleAccount: true,
-          isSyncing: true,
-        };
       }
 
       // Get pending review counts for all locations
@@ -339,8 +291,41 @@ export const getOrSyncLocationsAction = createSafeAction(
         pendingCounts.map((p) => [p.locationId, Number(p.count)]),
       );
 
-      // Cast the address and metadata fields to proper types
-      const typedLocations = userLocations.map((loc) => ({
+      // Determine hasGoogleAccount based on any connected accounts
+      const hasConnected = googleUserAccounts.some(
+        (a) => a.status === "connected",
+      );
+
+      console.warn("✅ [Get Or Sync Locations] Success", {
+        userId: user.id,
+        locationCount: userLocations.length,
+        duration: `${Date.now() - startTime}ms`,
+        requestId,
+      });
+
+      return {
+        locations: formatLocations(userLocations, pendingMap),
+        hasGoogleAccount: hasConnected,
+        isSyncing: false,
+      };
+    } catch (error) {
+      console.error("❌ [Get Or Sync Locations] Failed", {
+        userId: user.id,
+        error: error instanceof Error ? error.message : String(error),
+        duration: `${Date.now() - startTime}ms`,
+        requestId,
+      });
+      throw new Error("Failed to fetch locations");
+    }
+  },
+);
+
+// Helper for formatting locations
+function formatLocations(locations: any[], pendingMap: Map<string, number> | any) {
+  // If pendingMap is an array (from previous empty return), treat as empty map
+  const pMap = pendingMap instanceof Map ? pendingMap : new Map();
+  
+  return locations.map((loc: any) => ({
         ...loc,
         address: loc.address as {
           addressLines?: string[] | null;
@@ -382,37 +367,9 @@ export const getOrSyncLocationsAction = createSafeAction(
           tiktok?: string | null;
           pinterest?: string | null;
         } | null,
-        pendingReviewsCount: pendingMap.get(loc.id) ?? 0,
+        pendingReviewsCount: pMap.get(loc.id) ?? 0,
       }));
-
-      // Determine hasGoogleAccount based on any connected accounts
-      const hasConnected = googleUserAccounts.some(
-        (a) => a.status === "connected",
-      );
-
-      console.warn("✅ [Get Or Sync Locations] Success", {
-        userId: user.id,
-        locationCount: typedLocations.length,
-        duration: `${Date.now() - startTime}ms`,
-        requestId,
-      });
-
-      return {
-        locations: typedLocations,
-        hasGoogleAccount: hasConnected,
-        isSyncing: false,
-      };
-    } catch (error) {
-      console.error("❌ [Get Or Sync Locations] Failed", {
-        userId: user.id,
-        error: error instanceof Error ? error.message : String(error),
-        duration: `${Date.now() - startTime}ms`,
-        requestId,
-      });
-      throw new Error("Failed to fetch locations");
-    }
-  },
-);
+}
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // LOCATION UPDATE ACTIONS (With Ownership Verification)
@@ -697,18 +654,13 @@ export const syncLocationToGoogle = createSafeAction(
       const account = accountData[0];
 
       // Step 4: Get valid access token
-      let accessToken = account.accessToken;
-
-      if (account.refreshToken) {
-        const newToken = await refreshAccessToken(
-          db,
-          account.id,
-          account.refreshToken,
-        );
-        if (newToken) {
-          accessToken = newToken;
-        }
-      }
+      // FIX: Use shared getValidAccessToken which checks expiration
+      const accessToken = await getValidAccessToken({
+        id: account.id,
+        accessToken: account.accessToken,
+        refreshToken: account.refreshToken,
+        tokenExpiresAt: account.tokenExpiresAt
+      });
 
       if (!accessToken) {
         throw new Error(
