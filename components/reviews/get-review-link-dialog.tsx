@@ -27,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 
 interface GetReviewLinkDialogProps {
   open: boolean;
@@ -45,6 +46,7 @@ export function GetReviewLinkDialog({
   mapsUri,
   logoUrl,
 }: GetReviewLinkDialogProps) {
+  const t = useTranslations("reviewLink");
   const [copied, setCopied] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const posterRef = useRef<HTMLDivElement>(null);
@@ -60,26 +62,29 @@ export function GetReviewLinkDialog({
     try {
       await navigator.clipboard.writeText(reviewLink);
       setCopied(true);
-      toast.success("Link copied to clipboard!");
+      toast.success(t("link_copied"));
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error("Failed to copy link");
+      toast.error(t("copy_failed"));
     }
   };
 
   const handleShare = (platform: "whatsapp" | "email" | "sms") => {
     if (!reviewLink) return;
 
-    const message = `Hi! We'd love to hear about your experience at ${locationName}. Please leave us a review: ${reviewLink}`;
+    const message = t("share_message", { locationName, reviewLink });
 
     switch (platform) {
       case "whatsapp":
-        window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, "_blank");
+        window.open(
+          `https://wa.me/?text=${encodeURIComponent(message)}`,
+          "_blank",
+        );
         break;
       case "email":
         window.open(
-          `mailto:?subject=${encodeURIComponent(`Review ${locationName}`)}&body=${encodeURIComponent(message)}`,
-          "_blank"
+          `mailto:?subject=${encodeURIComponent(t("email_subject", { locationName }))}&body=${encodeURIComponent(message)}`,
+          "_blank",
         );
         break;
       case "sms":
@@ -104,10 +109,10 @@ export function GetReviewLinkDialog({
       link.href = dataUrl;
       link.click();
 
-      toast.success("Poster downloaded! Ready to print 🎉");
+      toast.success(t("poster_downloaded"));
     } catch (error) {
       console.error("Failed to generate poster:", error);
-      toast.error("Failed to generate poster");
+      toast.error(t("poster_failed"));
     } finally {
       setIsDownloading(false);
     }
@@ -118,7 +123,7 @@ export function GetReviewLinkDialog({
 
     const printWindow = window.open("", "_blank");
     if (!printWindow) {
-      toast.error("Please allow popups to print");
+      toast.error(t("allow_popups"));
       return;
     }
 
@@ -163,14 +168,16 @@ export function GetReviewLinkDialog({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-md bg-zinc-900 border-white/10">
           <DialogHeader>
-            <DialogTitle className="text-white">Review Link Unavailable</DialogTitle>
+            <DialogTitle className="text-white">
+              {t("link_unavailable")}
+            </DialogTitle>
             <DialogDescription className="text-zinc-400">
-              We couldn&apos;t find a review link for this location. Please sync your location data from Google.
+              {t("link_unavailable_desc")}
             </DialogDescription>
           </DialogHeader>
           <div className="flex justify-end mt-4">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
-              Close
+              {t("close")}
             </Button>
           </div>
         </DialogContent>
@@ -184,22 +191,28 @@ export function GetReviewLinkDialog({
         <DialogHeader>
           <DialogTitle className="text-white flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-orange-400" />
-            Get More Reviews
+            {t("title")}
           </DialogTitle>
           <DialogDescription className="text-zinc-400">
-            Share link or print a professional poster with QR code
+            {t("description")}
           </DialogDescription>
         </DialogHeader>
 
         <Tabs defaultValue="poster" className="mt-4">
           <TabsList className="grid w-full grid-cols-2 bg-zinc-800/50">
-            <TabsTrigger value="poster" className="data-[state=active]:bg-orange-500/20">
+            <TabsTrigger
+              value="poster"
+              className="data-[state=active]:bg-orange-500/20"
+            >
               <Image className="w-4 h-4 mr-2" />
-              🎨 Print Poster
+              {t("tab_poster")}
             </TabsTrigger>
-            <TabsTrigger value="share" className="data-[state=active]:bg-orange-500/20">
+            <TabsTrigger
+              value="share"
+              className="data-[state=active]:bg-orange-500/20"
+            >
               <MessageCircle className="w-4 h-4 mr-2" />
-              Share Link
+              {t("tab_share")}
             </TabsTrigger>
           </TabsList>
 
@@ -226,12 +239,15 @@ export function GetReviewLinkDialog({
                   <div
                     style={{
                       height: "3px",
-                      background: "linear-gradient(90deg, transparent, #FF6B00, #FFD700, #FF6B00, transparent)",
+                      background:
+                        "linear-gradient(90deg, transparent, #FF6B00, #FFD700, #FF6B00, transparent)",
                     }}
                   />
 
                   {/* Content */}
-                  <div style={{ padding: "36px 28px 24px", textAlign: "center" }}>
+                  <div
+                    style={{ padding: "36px 28px 24px", textAlign: "center" }}
+                  >
                     {/* Logo */}
                     {logoUrl ? (
                       <div
@@ -249,7 +265,11 @@ export function GetReviewLinkDialog({
                           src={logoUrl}
                           alt={locationName}
                           crossOrigin="anonymous"
-                          style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                          style={{
+                            width: "100%",
+                            height: "100%",
+                            objectFit: "cover",
+                          }}
                         />
                       </div>
                     ) : (
@@ -267,7 +287,14 @@ export function GetReviewLinkDialog({
                           boxShadow: "0 12px 40px rgba(0,0,0,0.5)",
                         }}
                       >
-                        <Star style={{ width: "40px", height: "40px", color: "#FFD700", fill: "#FFD700" }} />
+                        <Star
+                          style={{
+                            width: "40px",
+                            height: "40px",
+                            color: "#FFD700",
+                            fill: "#FFD700",
+                          }}
+                        />
                       </div>
                     )}
 
@@ -285,18 +312,36 @@ export function GetReviewLinkDialog({
                     </h1>
 
                     {/* Stars */}
-                    <div style={{ display: "flex", justifyContent: "center", gap: "3px", marginBottom: "6px" }}>
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "center",
+                        gap: "3px",
+                        marginBottom: "6px",
+                      }}
+                    >
                       {[1, 2, 3, 4, 5].map((i) => (
                         <Star
                           key={i}
-                          style={{ width: "22px", height: "22px", fill: "#FFD700", color: "#FFD700" }}
+                          style={{
+                            width: "22px",
+                            height: "22px",
+                            fill: "#FFD700",
+                            color: "#FFD700",
+                          }}
                         />
                       ))}
                     </div>
 
                     {/* Tagline */}
-                    <p style={{ fontSize: "13px", color: "#52525b", marginBottom: "24px" }}>
-                      Your feedback matters
+                    <p
+                      style={{
+                        fontSize: "13px",
+                        color: "#52525b",
+                        marginBottom: "24px",
+                      }}
+                    >
+                      {t("poster_tagline")}
                     </p>
 
                     {/* QR Section */}
@@ -338,7 +383,7 @@ export function GetReviewLinkDialog({
                           marginTop: "14px",
                         }}
                       >
-                        📱 Scan to Leave a Review
+                        {t("poster_scan_text")}
                       </p>
                     </div>
 
@@ -357,14 +402,15 @@ export function GetReviewLinkDialog({
                         fontWeight: "500",
                       }}
                     >
-                      🔍 Google Reviews
+                      {t("poster_google_reviews")}
                     </div>
                   </div>
 
                   {/* NNH Footer */}
                   <div
                     style={{
-                      background: "linear-gradient(180deg, #18181b 0%, #09090b 100%)",
+                      background:
+                        "linear-gradient(180deg, #18181b 0%, #09090b 100%)",
                       borderTop: "1px solid #27272a",
                       padding: "18px 28px",
                       display: "flex",
@@ -375,7 +421,11 @@ export function GetReviewLinkDialog({
                   >
                     {/* NNH Logo */}
                     <img
-                      src={typeof window !== "undefined" ? `${window.location.origin}/nnh-logo.png` : "/nnh-logo.png"}
+                      src={
+                        typeof window !== "undefined"
+                          ? `${window.location.origin}/nnh-logo.png`
+                          : "/nnh-logo.png"
+                      }
                       alt="NNH AI Studio"
                       crossOrigin="anonymous"
                       style={{
@@ -420,30 +470,38 @@ export function GetReviewLinkDialog({
                     className="w-full bg-orange-500 hover:bg-orange-600 h-12 text-base font-semibold"
                   >
                     <Download className="w-5 h-5 mr-2" />
-                    {isDownloading ? "Generating..." : "Download PNG"}
+                    {isDownloading ? t("generating") : t("download_png")}
                   </Button>
-                  <Button onClick={handlePrint} variant="outline" className="w-full h-11">
+                  <Button
+                    onClick={handlePrint}
+                    variant="outline"
+                    className="w-full h-11"
+                  >
                     <Printer className="w-4 h-4 mr-2" />
-                    Print Poster
+                    {t("print_poster")}
                   </Button>
                 </div>
 
                 {/* Tips */}
                 <div className="bg-orange-500/10 border border-orange-500/20 rounded-xl p-4">
-                  <p className="text-orange-400 text-sm font-semibold mb-2">💡 Pro Tips</p>
+                  <p className="text-orange-400 text-sm font-semibold mb-2">
+                    {t("pro_tips")}
+                  </p>
                   <ul className="text-zinc-400 text-xs space-y-1.5">
-                    <li>• Print on A4 or Letter size</li>
-                    <li>• Place near checkout counter</li>
-                    <li>• Laminate for durability</li>
-                    <li>• Add to receipts or business cards</li>
+                    <li>• {t("tip_print_size")}</li>
+                    <li>• {t("tip_checkout")}</li>
+                    <li>• {t("tip_laminate")}</li>
+                    <li>• {t("tip_receipts")}</li>
                   </ul>
                 </div>
 
                 {/* NNH Value Prop */}
                 <div className="bg-zinc-800/50 border border-zinc-700/50 rounded-xl p-4">
-                  <p className="text-zinc-300 text-sm font-semibold mb-1">🚀 Marketing Bonus</p>
+                  <p className="text-zinc-300 text-sm font-semibold mb-1">
+                    {t("marketing_bonus")}
+                  </p>
                   <p className="text-zinc-500 text-xs">
-                    Every poster promotes NNH AI Studio - helping us grow while you get more reviews!
+                    {t("marketing_bonus_desc")}
                   </p>
                 </div>
               </div>
@@ -456,7 +514,8 @@ export function GetReviewLinkDialog({
           <TabsContent value="share" className="space-y-4 mt-4">
             {/* Location Name */}
             <div className="text-sm text-zinc-500">
-              For: <span className="text-white font-medium">{locationName}</span>
+              {t("for_location")}:{" "}
+              <span className="text-white font-medium">{locationName}</span>
             </div>
 
             {/* Link Input with Copy Button */}
@@ -471,17 +530,22 @@ export function GetReviewLinkDialog({
                 variant="outline"
                 className={cn(
                   "shrink-0 transition-all",
-                  copied && "bg-orange-500/20 border-orange-500/50 text-orange-400"
+                  copied &&
+                    "bg-orange-500/20 border-orange-500/50 text-orange-400",
                 )}
               >
-                {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                {copied ? (
+                  <Check className="w-4 h-4" />
+                ) : (
+                  <Copy className="w-4 h-4" />
+                )}
               </Button>
             </div>
 
             {/* Quick Share Actions */}
             <div className="space-y-3">
               <p className="text-xs text-zinc-500 font-medium uppercase tracking-wide">
-                Quick Share
+                {t("quick_share")}
               </p>
               <div className="grid grid-cols-3 gap-2">
                 <Button
@@ -513,11 +577,13 @@ export function GetReviewLinkDialog({
 
             {/* Pro Tips */}
             <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-3">
-              <p className="text-amber-400 text-xs font-medium mb-1">💡 Pro Tips</p>
+              <p className="text-amber-400 text-xs font-medium mb-1">
+                {t("pro_tips")}
+              </p>
               <ul className="text-zinc-400 text-xs space-y-1">
-                <li>• Send to customers right after a positive interaction</li>
-                <li>• Include a personalized message thanking them</li>
-                <li>• Best time: within 24 hours of their visit</li>
+                <li>• {t("tip_send_after")}</li>
+                <li>• {t("tip_personalize")}</li>
+                <li>• {t("tip_best_time")}</li>
               </ul>
             </div>
 
@@ -529,7 +595,7 @@ export function GetReviewLinkDialog({
                 onClick={() => window.open(reviewLink, "_blank")}
               >
                 <ExternalLink className="w-4 h-4 mr-2" />
-                Preview Link
+                {t("preview_link")}
               </Button>
             </div>
           </TabsContent>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -31,6 +32,7 @@ export function ActionListCard({
   totalPending,
   onActionClick,
 }: ActionListCardProps) {
+  const t = useTranslations("agent");
   const getPriorityColor = (priority: string) => {
     switch (priority) {
       case "high":
@@ -56,9 +58,11 @@ export function ActionListCard({
             <MessageSquare className="size-4 text-[#FF8C00]" />
           </div>
           <div>
-            <h4 className="text-sm font-semibold text-white">Pending Actions</h4>
+            <h4 className="text-sm font-semibold text-white">
+              {t("pending_actions")}
+            </h4>
             <p className="text-xs text-gray-400">
-              {totalPending} review{totalPending !== 1 ? "s" : ""} need{totalPending === 1 ? "s" : ""} your attention
+              {t("reviews_need_attention", { count: totalPending })}
             </p>
           </div>
         </div>
@@ -77,12 +81,14 @@ export function ActionListCard({
                   "w-full p-3 rounded-lg border transition-all text-left",
                   "bg-zinc-900/50 border-white/10",
                   "hover:bg-zinc-800/50 hover:border-[#FF8C00]/30",
-                  "focus:outline-none focus:ring-2 focus:ring-[#FF8C00]/50"
+                  "focus:outline-none focus:ring-2 focus:ring-[#FF8C00]/50",
                 )}
               >
                 <div className="flex items-start gap-3">
                   {/* Priority Indicator */}
-                  <div className={cn("mt-0.5", getPriorityColor(action.priority))}>
+                  <div
+                    className={cn("mt-0.5", getPriorityColor(action.priority))}
+                  >
                     <PriorityIcon className="size-4" />
                   </div>
 
@@ -100,25 +106,28 @@ export function ActionListCard({
                               "size-3",
                               i < action.rating
                                 ? "fill-amber-400 text-amber-400"
-                                : "text-gray-600"
+                                : "text-gray-600",
                             )}
                           />
                         ))}
                       </div>
                     </div>
                     <p className="text-xs text-gray-400 line-clamp-2 mb-1">
-                      {action.comment || "No comment"}
+                      {action.comment || t("no_comment")}
                     </p>
                     <div className="flex items-center gap-2">
                       <Badge
                         variant="outline"
-                        className={cn("text-[10px] px-1.5 py-0", getPriorityColor(action.priority))}
+                        className={cn(
+                          "text-[10px] px-1.5 py-0",
+                          getPriorityColor(action.priority),
+                        )}
                       >
-                        {action.priority.toUpperCase()}
+                        {t(`priority_${action.priority}`)}
                       </Badge>
                       <span className="text-[10px] text-gray-500 flex items-center gap-1">
                         <Clock className="size-3" />
-                        {action.daysSinceReview}d ago
+                        {t("days_ago", { count: action.daysSinceReview })}
                       </span>
                     </div>
                   </div>
@@ -133,11 +142,10 @@ export function ActionListCard({
       {totalPending > 5 && (
         <div className="mt-3 pt-3 border-t border-white/5">
           <p className="text-xs text-gray-400 text-center">
-            +{totalPending - 5} more review{totalPending - 5 !== 1 ? "s" : ""} waiting
+            {t("more_reviews_waiting", { count: totalPending - 5 })}
           </p>
         </div>
       )}
     </Card>
   );
 }
-

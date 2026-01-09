@@ -201,7 +201,7 @@ async function main() {
       "❌ Error: GOOGLE_GENERATIVE_AI_API_KEY environment variable is required",
     );
     console.log(
-      "   Set it with: export GOOGLE_GENERATIVE_AI_API_KEY=AIzaSyAYgUJKwqttzLs942gY18R3OcqVZk-svqs",
+      "   Set it with: export GOOGLE_GENERATIVE_AI_API_KEY=your/api/key",
     );
     process.exit(1);
   }

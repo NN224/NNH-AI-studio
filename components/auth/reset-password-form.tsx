@@ -16,21 +16,26 @@ import { useServerAction } from "@/hooks/use-server-action";
 import { LoadingButton, PasswordStrength } from "./auth-components";
 import { useTranslations } from "next-intl";
 
-const resetPasswordSchema = z
-  .object({
-    password: z
-      .string()
-      .min(8, "Password must be at least 8 characters")
-      .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
-      .regex(/[0-9]/, "Password must contain at least one number"),
-    confirmPassword: z.string(),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords don't match",
-    path: ["confirmPassword"],
-  });
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function createResetPasswordSchema(t: any) {
+  return z
+    .object({
+      password: z
+        .string()
+        .min(8, t("validation_password_min_8"))
+        .regex(/[A-Z]/, t("validation_password_uppercase"))
+        .regex(/[0-9]/, t("validation_password_number")),
+      confirmPassword: z.string(),
+    })
+    .refine((data) => data.password === data.confirmPassword, {
+      message: t("validation_passwords_dont_match"),
+      path: ["confirmPassword"],
+    });
+}
 
-type ResetPasswordFormData = z.infer<typeof resetPasswordSchema>;
+type ResetPasswordFormData = z.infer<
+  ReturnType<typeof createResetPasswordSchema>
+>;
 
 export function ResetPasswordForm() {
   const t = useTranslations("auth");
@@ -51,6 +56,8 @@ export function ResetPasswordForm() {
     showSuccessToast: false,
     showErrorToast: false,
   });
+
+  const resetPasswordSchema = createResetPasswordSchema(t);
 
   const {
     register,

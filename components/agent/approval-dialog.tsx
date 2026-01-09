@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { AlertCircle, CheckCircle, Edit2 } from "lucide-react";
 import {
   Dialog,
@@ -44,14 +45,15 @@ export function ApprovalDialog({
   preview,
   data,
   onApprove,
-  onReject
+  onReject,
 }: ApprovalDialogProps) {
+  const t = useTranslations("agent");
   const [isEditing, setIsEditing] = useState(false);
   const [editedContent, setEditedContent] = useState(preview);
 
   const actionLabels = {
-    reply_to_review: "Reply to Review",
-    create_post: "Create Post"
+    reply_to_review: t("reply_to_review"),
+    create_post: t("create_post"),
   };
 
   const handleApprove = () => {
@@ -70,10 +72,12 @@ export function ApprovalDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <AlertCircle className="size-5 text-amber-500" />
-            Approval Required: {actionLabels[action]}
+            {t("approval_required")}: {actionLabels[action]}
           </DialogTitle>
           <DialogDescription>
-            Review the {action === "reply_to_review" ? "reply" : "post"} before publishing to Google Business Profile.
+            {action === "reply_to_review"
+              ? t("review_reply_before_publishing")
+              : t("review_post_before_publishing")}
           </DialogDescription>
         </DialogHeader>
 
@@ -81,7 +85,7 @@ export function ApprovalDialog({
           <div>
             <div className="flex items-center justify-between mb-2">
               <label className="text-sm font-medium">
-                {isEditing ? "Edit Content" : "Preview"}
+                {isEditing ? t("edit_content") : t("preview")}
               </label>
               <Button
                 variant="ghost"
@@ -89,7 +93,7 @@ export function ApprovalDialog({
                 onClick={() => setIsEditing(!isEditing)}
               >
                 <Edit2 className="size-3 mr-1" />
-                {isEditing ? "Cancel Edit" : "Edit"}
+                {isEditing ? t("cancel_edit") : t("edit")}
               </Button>
             </div>
 
@@ -110,13 +114,13 @@ export function ApprovalDialog({
           {action === "reply_to_review" && data.usedDNA && (
             <div className="flex gap-2">
               <Badge variant="outline">
-                Tone: {data.usedDNA.tone}
+                {t("tone")}: {data.usedDNA.tone}
               </Badge>
               {data.usedDNA.emojis && (
-                <Badge variant="outline">With Emojis</Badge>
+                <Badge variant="outline">{t("with_emojis")}</Badge>
               )}
               {data.usedDNA.discount && (
-                <Badge variant="outline">Includes Discount</Badge>
+                <Badge variant="outline">{t("includes_discount")}</Badge>
               )}
             </div>
           )}
@@ -124,11 +128,11 @@ export function ApprovalDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={handleReject}>
-            Reject
+            {t("reject")}
           </Button>
           <Button onClick={handleApprove}>
             <CheckCircle className="size-4 mr-2" />
-            Approve & Publish
+            {t("approve_publish")}
           </Button>
         </DialogFooter>
       </DialogContent>

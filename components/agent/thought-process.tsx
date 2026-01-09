@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   Collapsible,
   CollapsibleTrigger,
@@ -28,13 +29,16 @@ interface ThoughtProcessProps {
 }
 
 export function ThoughtProcess({ tools }: ThoughtProcessProps) {
+  const t = useTranslations("agent");
   const [isOpen, setIsOpen] = useState(false);
 
   if (!tools || tools.length === 0) {
     return null;
   }
 
-  const isProcessing = tools.some((tool) => tool.state === "call" || tool.state === "partial-call");
+  const isProcessing = tools.some(
+    (tool) => tool.state === "call" || tool.state === "partial-call",
+  );
   const completedCount = tools.filter((tool) => tool.state === "result").length;
 
   return (
@@ -51,9 +55,9 @@ export function ThoughtProcess({ tools }: ThoughtProcessProps) {
           )}
           <Sparkles className="h-4 w-4" />
           {isProcessing ? (
-            <span className="animate-pulse">Thinking...</span>
+            <span className="animate-pulse">{t("thinking")}</span>
           ) : (
-            <span>Processed {completedCount} steps</span>
+            <span>{t("processed_steps", { count: completedCount })}</span>
           )}
         </Button>
       </CollapsibleTrigger>

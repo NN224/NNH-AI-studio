@@ -1,11 +1,8 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import {
-  Loader2,
-  Send,
-  ChevronRight,
-} from "lucide-react";
+import { useTranslations } from "next-intl";
+import { Loader2, Send, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -26,63 +23,203 @@ interface LocationStats {
   newReviewsThisWeek: number;
 }
 
-// Tab display names
-const TAB_NAMES: Record<string, string> = {
-  overview: "Overview",
-  reviews: "Reviews",
-  "brand-dna": "Brand DNA",
-  media: "Media",
-  profile: "Profile",
-  hours: "Hours",
-  settings: "Settings",
-  attributes: "Attributes",
-  posts: "Posts",
+// Tab keys for translations
+const TAB_KEYS: Record<string, string> = {
+  overview: "tab_overview",
+  reviews: "tab_reviews",
+  "brand-dna": "tab_brand_dna",
+  media: "tab_media",
+  profile: "tab_profile",
+  hours: "tab_hours",
+  settings: "tab_settings",
+  attributes: "tab_attributes",
+  posts: "tab_posts",
 };
 
-// Quick Actions with descriptions - matching the HTML design
-const getActions = (activeTab: string, stats: LocationStats | null) => {
-  const contextActions: Record<string, Array<{
-    emoji: string;
-    color: string;
-    label: string;
-    description: string;
-    prompt: string;
-  }>> = {
+// Quick Actions with translation keys - matching the HTML design
+interface ActionConfig {
+  emoji: string;
+  color: string;
+  labelKey: string;
+  descriptionKey: string;
+  promptKey: string;
+  descriptionParams?: Record<string, number>;
+}
+
+const getActions = (
+  activeTab: string,
+  stats: LocationStats | null,
+): ActionConfig[] => {
+  const contextActions: Record<string, ActionConfig[]> = {
     media: [
-      { emoji: "📸", color: "bg-blue-500/15", label: "Analyze Photos", description: "Review your media quality", prompt: "Analyze my photos - what's working and what should I improve?" },
-      { emoji: "💡", color: "bg-amber-500/15", label: "Photo Ideas", description: "Get recommendations", prompt: "What types of photos should I add to attract more customers?" },
-      { emoji: "📊", color: "bg-emerald-500/15", label: "Compare Media", description: "vs competitors", prompt: "How does my media compare to similar businesses?" },
+      {
+        emoji: "📸",
+        color: "bg-blue-500/15",
+        labelKey: "action_analyze_photos",
+        descriptionKey: "action_analyze_photos_desc",
+        promptKey: "prompt_analyze_photos",
+      },
+      {
+        emoji: "💡",
+        color: "bg-amber-500/15",
+        labelKey: "action_photo_ideas",
+        descriptionKey: "action_photo_ideas_desc",
+        promptKey: "prompt_photo_ideas",
+      },
+      {
+        emoji: "📊",
+        color: "bg-emerald-500/15",
+        labelKey: "action_compare_media",
+        descriptionKey: "action_compare_media_desc",
+        promptKey: "prompt_compare_media",
+      },
     ],
     reviews: [
-      { emoji: "✨", color: "bg-primary/15", label: "Auto-Reply", description: `Reply to ${stats?.pendingReplies || 0} pending reviews`, prompt: "Help me draft replies to pending reviews" },
-      { emoji: "📊", color: "bg-blue-500/15", label: "Sentiment Analysis", description: `Analyze ${stats?.totalReviews || 0} reviews`, prompt: "Analyze the sentiment of my reviews" },
-      { emoji: "📝", color: "bg-emerald-500/15", label: "Weekly Summary", description: "Generate detailed report", prompt: "Generate a weekly summary of my reviews" },
-      { emoji: "💡", color: "bg-amber-500/15", label: "Improvement Tips", description: "Based on customer feedback", prompt: "What are customers complaining about most?" },
+      {
+        emoji: "✨",
+        color: "bg-primary/15",
+        labelKey: "action_auto_reply",
+        descriptionKey: "action_auto_reply_desc",
+        promptKey: "prompt_auto_reply",
+        descriptionParams: { count: stats?.pendingReplies || 0 },
+      },
+      {
+        emoji: "📊",
+        color: "bg-blue-500/15",
+        labelKey: "action_sentiment",
+        descriptionKey: "action_sentiment_desc",
+        promptKey: "prompt_sentiment",
+        descriptionParams: { count: stats?.totalReviews || 0 },
+      },
+      {
+        emoji: "📝",
+        color: "bg-emerald-500/15",
+        labelKey: "action_weekly_summary",
+        descriptionKey: "action_weekly_summary_desc",
+        promptKey: "prompt_weekly_summary",
+      },
+      {
+        emoji: "💡",
+        color: "bg-amber-500/15",
+        labelKey: "action_improvement_tips",
+        descriptionKey: "action_improvement_tips_desc",
+        promptKey: "prompt_improvement_tips",
+      },
     ],
     "brand-dna": [
-      { emoji: "✨", color: "bg-primary/15", label: "Brand Voice", description: "Improve your tone", prompt: "How can I improve my brand voice?" },
-      { emoji: "📝", color: "bg-emerald-500/15", label: "Response Templates", description: "Generate on-brand replies", prompt: "Generate on-brand response templates" },
-      { emoji: "🎯", color: "bg-blue-500/15", label: "Brand Consistency", description: "Check all responses", prompt: "Check my brand consistency across responses" },
+      {
+        emoji: "✨",
+        color: "bg-primary/15",
+        labelKey: "action_brand_voice",
+        descriptionKey: "action_brand_voice_desc",
+        promptKey: "prompt_brand_voice",
+      },
+      {
+        emoji: "📝",
+        color: "bg-emerald-500/15",
+        labelKey: "action_response_templates",
+        descriptionKey: "action_response_templates_desc",
+        promptKey: "prompt_response_templates",
+      },
+      {
+        emoji: "🎯",
+        color: "bg-blue-500/15",
+        labelKey: "action_brand_consistency",
+        descriptionKey: "action_brand_consistency_desc",
+        promptKey: "prompt_brand_consistency",
+      },
     ],
     profile: [
-      { emoji: "📝", color: "bg-primary/15", label: "Optimize Description", description: "Improve your bio", prompt: "Help me optimize my business description" },
-      { emoji: "🔍", color: "bg-amber-500/15", label: "Missing Info", description: "Find gaps in profile", prompt: "What important info am I missing in my profile?" },
-      { emoji: "📈", color: "bg-emerald-500/15", label: "SEO Tips", description: "Improve visibility", prompt: "How can I improve my profile for better SEO?" },
+      {
+        emoji: "📝",
+        color: "bg-primary/15",
+        labelKey: "action_optimize_desc",
+        descriptionKey: "action_optimize_desc_desc",
+        promptKey: "prompt_optimize_desc",
+      },
+      {
+        emoji: "🔍",
+        color: "bg-amber-500/15",
+        labelKey: "action_missing_info",
+        descriptionKey: "action_missing_info_desc",
+        promptKey: "prompt_missing_info",
+      },
+      {
+        emoji: "📈",
+        color: "bg-emerald-500/15",
+        labelKey: "action_seo_tips",
+        descriptionKey: "action_seo_tips_desc",
+        promptKey: "prompt_seo_tips",
+      },
     ],
     hours: [
-      { emoji: "⏰", color: "bg-blue-500/15", label: "Optimize Hours", description: "Best times to open", prompt: "Are my business hours optimal for my customers?" },
-      { emoji: "🎉", color: "bg-primary/15", label: "Special Hours", description: "Set holiday hours", prompt: "Help me set up special hours for holidays" },
-      { emoji: "📊", color: "bg-amber-500/15", label: "Peak Times", description: "Analyze busy periods", prompt: "When are my peak customer times?" },
+      {
+        emoji: "⏰",
+        color: "bg-blue-500/15",
+        labelKey: "action_optimize_hours",
+        descriptionKey: "action_optimize_hours_desc",
+        promptKey: "prompt_optimize_hours",
+      },
+      {
+        emoji: "🎉",
+        color: "bg-primary/15",
+        labelKey: "action_special_hours",
+        descriptionKey: "action_special_hours_desc",
+        promptKey: "prompt_special_hours",
+      },
+      {
+        emoji: "📊",
+        color: "bg-amber-500/15",
+        labelKey: "action_peak_times",
+        descriptionKey: "action_peak_times_desc",
+        promptKey: "prompt_peak_times",
+      },
     ],
     settings: [
-      { emoji: "⚙️", color: "bg-zinc-500/15", label: "Review Settings", description: "Check configuration", prompt: "Review my current settings and suggest improvements" },
-      { emoji: "💡", color: "bg-amber-500/15", label: "Best Practices", description: "Industry standards", prompt: "What are the best practices for my business type?" },
+      {
+        emoji: "⚙️",
+        color: "bg-zinc-500/15",
+        labelKey: "action_review_settings",
+        descriptionKey: "action_review_settings_desc",
+        promptKey: "prompt_review_settings",
+      },
+      {
+        emoji: "💡",
+        color: "bg-amber-500/15",
+        labelKey: "action_best_practices",
+        descriptionKey: "action_best_practices_desc",
+        promptKey: "prompt_best_practices",
+      },
     ],
     overview: [
-      { emoji: "📊", color: "bg-blue-500/15", label: "Daily Briefing", description: "What's new today", prompt: "Give me my daily briefing - what's new and what needs attention?" },
-      { emoji: "🎯", color: "bg-primary/15", label: "Weekly Priorities", description: "Focus areas this week", prompt: "What should I focus on this week to improve my business?" },
-      { emoji: "⚡", color: "bg-amber-500/15", label: "Quick Wins", description: "3 things to do now", prompt: "Give me 3 quick wins I can do right now" },
-      { emoji: "⭐", color: "bg-emerald-500/15", label: "Improve Rating", description: "Boost your score", prompt: "How can I improve and maintain a better rating?" },
+      {
+        emoji: "📊",
+        color: "bg-blue-500/15",
+        labelKey: "action_daily_briefing",
+        descriptionKey: "action_daily_briefing_desc",
+        promptKey: "prompt_daily_briefing",
+      },
+      {
+        emoji: "🎯",
+        color: "bg-primary/15",
+        labelKey: "action_weekly_priorities",
+        descriptionKey: "action_weekly_priorities_desc",
+        promptKey: "prompt_weekly_priorities",
+      },
+      {
+        emoji: "⚡",
+        color: "bg-amber-500/15",
+        labelKey: "action_quick_wins",
+        descriptionKey: "action_quick_wins_desc",
+        promptKey: "prompt_quick_wins",
+      },
+      {
+        emoji: "⭐",
+        color: "bg-emerald-500/15",
+        labelKey: "action_improve_rating",
+        descriptionKey: "action_improve_rating_desc",
+        promptKey: "prompt_improve_rating",
+      },
     ],
   };
 
@@ -94,6 +231,7 @@ export function EmptyChatState({
   activeTab = "overview",
   onSuggestedPrompt,
 }: EmptyChatStateProps) {
+  const t = useTranslations("agent");
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<LocationStats | null>(null);
   const [message, setMessage] = useState("");
@@ -108,7 +246,9 @@ export function EmptyChatState({
       }
 
       try {
-        const response = await fetch(`/api/agent/stats?locationId=${locationId}`);
+        const response = await fetch(
+          `/api/agent/stats?locationId=${locationId}`,
+        );
         if (response.ok) {
           const data = await response.json();
           setStats(data.stats);
@@ -129,12 +269,13 @@ export function EmptyChatState({
     setMessage("");
   };
 
-  const handlePromptClick = (prompt: string) => {
-    onSuggestedPrompt?.(prompt);
+  const handlePromptClick = (promptKey: string) => {
+    onSuggestedPrompt?.(t(promptKey));
   };
 
   const actions = getActions(activeTab, stats);
-  const tabName = TAB_NAMES[activeTab] || "Overview";
+  const tabKey = TAB_KEYS[activeTab] || "tab_overview";
+  const tabName = t(tabKey);
 
   return (
     <div className="flex flex-col h-full">
@@ -144,55 +285,75 @@ export function EmptyChatState({
         <div>
           <div className="bg-zinc-900/40 backdrop-blur-sm border border-white/10 rounded-3xl p-5 transition-all duration-300 hover:shadow-[0_0_30px_rgba(124,58,237,0.1)]">
             <p className="text-zinc-200 text-sm leading-relaxed">
-              Hey! 👋 I noticed you&apos;re on the <span className="text-primary font-medium">{tabName}</span> page.
+              {t("welcome_greeting")}{" "}
+              <span className="text-primary font-medium">{tabName}</span>{" "}
+              {t("welcome_page_suffix")}
             </p>
             {stats && stats.pendingReplies > 0 && activeTab === "reviews" && (
               <p className="text-muted-foreground text-sm mt-2 leading-relaxed">
-                You have <span className="text-amber-400 font-semibold">{stats.pendingReplies} reviews</span> waiting for replies. Would you like me to help?
+                {t("pending_reviews_message", { count: stats.pendingReplies })}
               </p>
             )}
             {stats && activeTab === "overview" && (
               <p className="text-muted-foreground text-sm mt-2 leading-relaxed">
-                Your rating is <span className="text-amber-400 font-semibold">{Number(stats.rating).toFixed(1)} ⭐</span> with {stats.totalReviews} reviews.
+                {t("rating_message", {
+                  rating: Number(stats.rating).toFixed(1),
+                  count: stats.totalReviews,
+                })}
               </p>
             )}
             {activeTab === "media" && (
               <p className="text-muted-foreground text-sm mt-2 leading-relaxed">
-                I can help you analyze and improve your business photos.
+                {t("media_help_message")}
               </p>
             )}
             {activeTab === "brand-dna" && (
               <p className="text-muted-foreground text-sm mt-2 leading-relaxed">
-                Let me help you define and maintain your brand voice.
+                {t("brand_dna_help_message")}
               </p>
             )}
           </div>
-          <span className="text-muted-foreground/50 text-xs mt-2 block px-1">Just now</span>
+          <span className="text-muted-foreground/50 text-xs mt-2 block px-1">
+            {t("just_now")}
+          </span>
         </div>
 
         {/* Quick Actions */}
         <div className="space-y-3">
-          <p className="text-muted-foreground text-xs uppercase tracking-wider px-1 font-medium">Quick Actions</p>
-          
+          <p className="text-muted-foreground text-xs uppercase tracking-wider px-1 font-medium">
+            {t("quick_actions")}
+          </p>
+
           {loading ? (
             <div className="flex items-center justify-center gap-2 py-8">
               <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-              <span className="text-sm text-muted-foreground">Loading...</span>
+              <span className="text-sm text-muted-foreground">
+                {t("loading")}
+              </span>
             </div>
           ) : (
             <div className="grid gap-2">
               {actions.map((action, index) => (
                 <button
                   key={index}
-                  onClick={() => handlePromptClick(action.prompt)}
+                  onClick={() => handlePromptClick(action.promptKey)}
                   className="w-full flex items-center gap-3 p-3 bg-zinc-900/60 hover:bg-zinc-800/80 rounded-2xl transition-all duration-300 hover:scale-[1.02] text-left group"
                 >
-                  <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-primary/10", action.color)}>
+                  <div
+                    className={cn(
+                      "w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-primary/10",
+                      action.color,
+                    )}
+                  >
                     <span className="text-lg">{action.emoji}</span>
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-foreground text-sm font-medium">{action.label}</p>
-                    <p className="text-muted-foreground text-xs">{action.description}</p>
+                    <p className="text-foreground text-sm font-medium">
+                      {t(action.labelKey)}
+                    </p>
+                    <p className="text-muted-foreground text-xs">
+                      {t(action.descriptionKey, action.descriptionParams)}
+                    </p>
                   </div>
                   <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary shrink-0 transition-colors" />
                 </button>
@@ -216,7 +377,7 @@ export function EmptyChatState({
                 handleSubmit();
               }
             }}
-            placeholder="Ask me anything..."
+            placeholder={t("ask_anything")}
             className="flex-1 bg-transparent border-0 px-3 py-2 text-foreground placeholder-muted-foreground outline-none text-sm"
           />
           <Button
@@ -229,7 +390,7 @@ export function EmptyChatState({
           </Button>
         </div>
         <p className="text-[10px] text-muted-foreground text-center mt-2">
-          AI can make mistakes. Please check important info.
+          {t("ai_disclaimer")}
         </p>
       </div>
     </div>

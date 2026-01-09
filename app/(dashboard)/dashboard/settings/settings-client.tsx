@@ -649,7 +649,7 @@ export function SettingsClient() {
                       onChange={(e) =>
                         setProfile({ ...profile, firstName: e.target.value })
                       }
-                      placeholder="First Name"
+                      placeholder={t("placeholder_first_name")}
                       className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3.5 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
                     />
                   </div>
@@ -663,7 +663,7 @@ export function SettingsClient() {
                       onChange={(e) =>
                         setProfile({ ...profile, lastName: e.target.value })
                       }
-                      placeholder="Last Name"
+                      placeholder={t("placeholder_last_name")}
                       className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3.5 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
                     />
                   </div>
@@ -697,7 +697,7 @@ export function SettingsClient() {
                       onChange={(e) =>
                         setProfile({ ...profile, phone: e.target.value })
                       }
-                      placeholder="+1 (555) 123-4567"
+                      placeholder={t("placeholder_phone")}
                       className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3.5 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
                     />
                   </div>
@@ -711,7 +711,7 @@ export function SettingsClient() {
                       onChange={(e) =>
                         setProfile({ ...profile, company: e.target.value })
                       }
-                      placeholder="Company Name"
+                      placeholder={t("placeholder_company")}
                       className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3.5 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
                     />
                   </div>
@@ -721,7 +721,7 @@ export function SettingsClient() {
                   <Button
                     onClick={handleSaveProfile}
                     isLoading={isSaving}
-                    loadingText="Saving..."
+                    loadingText={t("saving")}
                     className="shadow-[0_0_15px_rgba(255,107,0,0.3)]"
                   >
                     {saveSuccess ? (
@@ -1070,7 +1070,7 @@ export function SettingsClient() {
                   <Button
                     onClick={handleSaveNotificationPrefs}
                     isLoading={isSavingNotifications}
-                    loadingText="Saving..."
+                    loadingText={t("saving")}
                     className="shadow-[0_0_15px_rgba(255,107,0,0.3)]"
                   >
                     {t("save_notification_settings")}

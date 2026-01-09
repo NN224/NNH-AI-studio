@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +14,11 @@ interface PostPreviewCardProps {
   locationId: string;
   content: string;
   callToAction?: "BOOK" | "ORDER" | "LEARN_MORE" | "SIGN_UP" | "CALL";
-  onPublish?: (locationId: string, content: string, callToAction?: string) => Promise<void>;
+  onPublish?: (
+    locationId: string,
+    content: string,
+    callToAction?: string,
+  ) => Promise<void>;
 }
 
 /**
@@ -26,6 +31,7 @@ export function PostPreviewCard({
   callToAction,
   onPublish,
 }: PostPreviewCardProps) {
+  const t = useTranslations("agent");
   const [isEditing, setIsEditing] = useState(false);
   const [content, setContent] = useState(initialContent);
   const [isPublishing, setIsPublishing] = useState(false);
@@ -33,7 +39,7 @@ export function PostPreviewCard({
 
   const handlePublish = async () => {
     if (!onPublish) {
-      toast.error("Publish handler not configured");
+      toast.error(t("error_publish_not_configured"));
       return;
     }
 
@@ -42,27 +48,30 @@ export function PostPreviewCard({
       await onPublish(locationId, content, callToAction);
       setIsPublished(true);
       setIsEditing(false);
-      toast.success("Post published successfully!");
+      toast.success(t("post_published_success"));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to publish post");
+      toast.error(
+        error instanceof Error ? error.message : t("error_publish_post"),
+      );
     } finally {
       setIsPublishing(false);
     }
   };
 
   const ctaLabels: Record<string, string> = {
-    BOOK: "Book Now",
-    ORDER: "Order Now",
-    LEARN_MORE: "Learn More",
-    SIGN_UP: "Sign Up",
-    CALL: "Call Now",
+    BOOK: t("cta_book_now"),
+    ORDER: t("cta_order_now"),
+    LEARN_MORE: t("cta_learn_more"),
+    SIGN_UP: t("cta_sign_up"),
+    CALL: t("cta_call_now"),
   };
 
   return (
     <Card
       className={cn(
         "p-4 border-[#FF8C00]/30 bg-gradient-to-br from-[#0B0B0F] to-zinc-900/50",
-        isPublished && "border-green-500/30 bg-gradient-to-br from-green-950/20 to-zinc-900/50"
+        isPublished &&
+          "border-green-500/30 bg-gradient-to-br from-green-950/20 to-zinc-900/50",
       )}
     >
       {/* Header */}
@@ -72,10 +81,8 @@ export function PostPreviewCard({
         </div>
         <div className="flex-1">
           <h4 className="text-sm font-semibold text-white flex items-center gap-2">
-            Google Business Post
-            {isPublished && (
-              <CheckCircle2 className="size-4 text-green-400" />
-            )}
+            {t("google_business_post")}
+            {isPublished && <CheckCircle2 className="size-4 text-green-400" />}
           </h4>
           {callToAction && (
             <Badge
@@ -95,7 +102,7 @@ export function PostPreviewCard({
             value={content}
             onChange={(e) => setContent(e.target.value)}
             className="min-h-[120px] bg-zinc-900/50 border-white/10 text-gray-300 focus:border-[#FF8C00]/50"
-            placeholder="Write your post content..."
+            placeholder={t("write_post_placeholder")}
             maxLength={1500}
           />
         ) : (
@@ -107,7 +114,7 @@ export function PostPreviewCard({
         )}
         {isEditing && (
           <p className="text-xs text-gray-500 mt-1 text-right">
-            {content.length}/1500 characters
+            {t("characters_count", { count: content.length, max: 1500 })}
           </p>
         )}
       </div>
@@ -123,7 +130,7 @@ export function PostPreviewCard({
                 size="sm"
                 className="flex-1 border-white/10 text-gray-400 hover:text-white hover:bg-white/5"
               >
-                Cancel
+                {t("cancel")}
               </Button>
               <Button
                 onClick={handlePublish}
@@ -134,12 +141,12 @@ export function PostPreviewCard({
                 {isPublishing ? (
                   <>
                     <Loader2 className="size-4 animate-spin" />
-                    Publishing...
+                    {t("publishing")}
                   </>
                 ) : (
                   <>
                     <CheckCircle2 className="size-4" />
-                    Publish Now
+                    {t("publish_now")}
                   </>
                 )}
               </Button>
@@ -153,7 +160,7 @@ export function PostPreviewCard({
                 className="flex-1 border-white/10 text-gray-400 hover:text-white hover:bg-white/5 gap-2"
               >
                 <Edit3 className="size-4" />
-                Edit
+                {t("edit")}
               </Button>
               <Button
                 onClick={handlePublish}
@@ -164,12 +171,12 @@ export function PostPreviewCard({
                 {isPublishing ? (
                   <>
                     <Loader2 className="size-4 animate-spin" />
-                    Publishing...
+                    {t("publishing")}
                   </>
                 ) : (
                   <>
                     <CheckCircle2 className="size-4" />
-                    Approve & Publish
+                    {t("approve_and_publish")}
                   </>
                 )}
               </Button>
@@ -181,10 +188,9 @@ export function PostPreviewCard({
       {isPublished && (
         <div className="flex items-center gap-2 text-green-400 text-sm">
           <CheckCircle2 className="size-4" />
-          <span>Post published to Google Business Profile</span>
+          <span>{t("post_published_to_gbp")}</span>
         </div>
       )}
     </Card>
   );
 }
-
