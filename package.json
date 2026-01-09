@@ -14,7 +14,7 @@
   },
   "private": true,
   "scripts": {
-    "build": "pnpm run validate:config && next build",
+    "build": "pnpm run validate:config && next build && pnpm sentry:sourcemaps",
     "build:analyze": "ANALYZE=true pnpm run build",
     "dev": "next dev -p 5050 -H localhost",
     "dev:inngest:full": "npx inngest-cli@latest dev -u http://localhost:5050/api/inngest -p 9288 --connect-executor-grpc-port 51053 --connect-gateway-port 9289",
@@ -60,7 +60,8 @@
     "pre-deploy": "tsx scripts/pre-deploy-audit.ts",
     "check-all": "pnpm run type-check && pnpm run audit",
     "postinstall": "npx msw init public/ --save",
-    "prepare": "husky"
+    "prepare": "husky",
+    "sentry:sourcemaps": "sentry-cli sourcemaps inject --org nnh-ai-studio --project nnh-ai-studio .next && sentry-cli sourcemaps upload --org nnh-ai-studio --project nnh-ai-studio .next"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^3.0.1",
@@ -103,6 +104,7 @@
     "@radix-ui/react-tooltip": "^1.2.8",
     "@react-google-maps/api": "^2.20.8",
     "@sendgrid/mail": "^8.1.6",
+    "@sentry/cli": "^2.58.4",
     "@sentry/nextjs": "^10.32.1",
     "@stripe/stripe-js": "^8.6.1",
     "@supabase/postgrest-js": "^2.89.0",

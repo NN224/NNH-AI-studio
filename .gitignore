@@ -166,3 +166,6 @@ full_export.sql
 *.env
 *.env.*
 .aider*
+
+# Sentry Config File
+.sentryclirc
