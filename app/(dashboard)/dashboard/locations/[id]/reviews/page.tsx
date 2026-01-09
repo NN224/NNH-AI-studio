@@ -204,7 +204,30 @@ function useInfiniteReviews(
         });
 
         if (!result.success || !result.data) {
-          throw new Error(result.error || "Failed to fetch reviews");
+          const errorMessage = result.error || "Failed to fetch reviews";
+          // Check if it's a FeatureNotAvailableError (AI feature requires upgrade)
+          const isFeatureError =
+            errorMessage.includes("Upgrade to Starter") ||
+            errorMessage.includes("AI_NOT_AVAILABLE") ||
+            result.code === "AI_NOT_AVAILABLE";
+
+          if (isFeatureError) {
+            // Handle gracefully - reviews page should still work without AI features
+            console.log(
+              "AI features require upgrade - reviews page available in basic mode",
+            );
+            // Show empty state with upgrade prompt instead of throwing error
+            setError(null);
+            setStats({
+              totalCount: 0,
+              averageRating: 0,
+              pendingCount: 0,
+              repliedCount: 0,
+            });
+            return;
+          }
+
+          throw new Error(errorMessage);
         }
 
         const data = result.data;
@@ -419,6 +442,22 @@ export default function LocationReviewsPage() {
         if (result.success && result.data) {
           setHurtingTopics(result.data.hurtingTopics);
           setHelpingTopics(result.data.helpingTopics);
+        } else if (result.error) {
+          // Check if it's a FeatureNotAvailableError (AI feature requires upgrade)
+          const isFeatureError =
+            result.error.includes("Upgrade to Starter") ||
+            result.error.includes("AI_NOT_AVAILABLE") ||
+            result.code === "AI_NOT_AVAILABLE";
+
+          if (isFeatureError) {
+            // Silently handle - topics are optional, page should still work
+            // User can still view reviews without AI insights
+            console.log(
+              "AI features require upgrade - review topics unavailable",
+            );
+          } else {
+            console.error("Failed to load review topics:", result.error);
+          }
         }
       } catch (error) {
         console.error("Failed to load review topics:", error);

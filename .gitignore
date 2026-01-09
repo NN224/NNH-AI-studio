@@ -6,6 +6,7 @@
 # next.js
 /.next/
 /out/
+/.swc/
 
 # production
 /build
@@ -22,6 +23,7 @@ logs*.csv
 
 # env files
 .env*
+.env.local
 
 # vercel
 .vercel
@@ -29,7 +31,6 @@ logs*.csv
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-.env
 
 # Supabase configuration with secrets (keep template)
 supabase/config.toml
@@ -41,17 +42,16 @@ supabase/config.toml
 # Local exports
 exports/
 
-.env.local
-
 *storybook.log
 storybook-static
 
 # Sentry Config File
 .env.sentry-build-plugin
+.sentryclirc
 
 # Cursor
 .cursor/
-.vscode/
+
 # Testing
 coverage/
 .nyc_output/
@@ -67,7 +67,6 @@ playwright-report/
 # Temporary files
 *.tmp
 *.temp
-*.log
 *.md.backup
 tsconfig.tsbuildinfo
 
@@ -81,91 +80,15 @@ COMMIT_MESSAGE*.txt
 
 # Database exports
 full_export.sql
-.env*.local
 
+# Aider
+.aider*
 
+# VS Code Local History
+.history/
 
+# Nx cache
 .nx/cache
 .nx/workspace-data
 .cursor/rules/nx-rules.mdc
 .github/instructions/nx.instructions.md
--e
-# Environment files
-*.env
-*.env.*
--e
-# Environment files
-*.env
-*.env.*
--e
-# Environment files
-*.env
-*.env.*
--e
-# Environment files
-*.env
-*.env.*
--e
-# Environment files
-*.env
-*.env.*
--e
-# Environment files
-*.env
-*.env.*
--e
-# Environment files
-*.env
-*.env.*
--e
-# Environment files
-*.env
-*.env.*
--e
-# Environment files
-*.env
-*.env.*
--e
-# Environment files
-*.env
-*.env.*
--e
-# Environment files
-*.env
-*.env.*
--e
-# Environment files
-*.env
-*.env.*
--e 
-# Environment files
-*.env
-*.env.*
--e 
-# Environment files
-*.env
-*.env.*
--e 
-# Environment files
-*.env
-*.env.*
--e 
-# Environment files
-*.env
-*.env.*
--e 
-# Environment files
-*.env
-*.env.*
--e 
-# Environment files
-*.env
-*.env.*
--e 
-# Environment files
-*.env
-*.env.*
-.aider*
-
-# Sentry Config File
-.sentryclirc

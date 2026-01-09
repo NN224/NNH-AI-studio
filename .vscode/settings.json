@@ -1,0 +1,7 @@
+{
+  "rest-client.certificates": {},
+  "geminicodeassist.agentDebugMode": true,
+  "geminicodeassist.agentYoloMode": true,
+  "geminicodeassist.inlineSuggestions.nextEditPredictions": true,
+  "kiroAgent.configureMCP": "Enabled"
+}

@@ -8,6 +8,7 @@ import { googleAccounts, locations, reviews } from "@/lib/db/schema";
 
 /**
  * Enhanced Action State
+ * Includes optional metadata for FeatureNotAvailableError
  */
 export type ActionState<T = void> = {
   success: boolean;
@@ -16,6 +17,11 @@ export type ActionState<T = void> = {
   fieldErrors?: Record<string, string[]>;
   requestId?: string;
   timestamp?: Date;
+  // FeatureNotAvailableError metadata (optional)
+  code?: string;
+  requiredPlan?: string;
+  currentPlan?: string;
+  feature?: string;
 };
 
 /**
@@ -287,6 +293,42 @@ function handleServerError<TOutput>(
   }
 
   if (error instanceof Error) {
+    // Preserve FeatureNotAvailableError metadata for better client-side handling
+    if (
+      error.name === "FeatureNotAvailableError" &&
+      "code" in error &&
+      typeof (error as { code: unknown }).code === "string"
+    ) {
+      const featureError = error as {
+        code: string;
+        requiredPlan?: string;
+        currentPlan?: string;
+        feature?: string;
+      };
+      const result: ActionState<TOutput> = {
+        success: false,
+        error: error.message,
+        requestId,
+        timestamp,
+      };
+
+      // Add metadata if present
+      if (featureError.code) {
+        result.code = featureError.code;
+      }
+      if (featureError.requiredPlan) {
+        result.requiredPlan = featureError.requiredPlan;
+      }
+      if (featureError.currentPlan) {
+        result.currentPlan = featureError.currentPlan;
+      }
+      if (featureError.feature) {
+        result.feature = featureError.feature;
+      }
+
+      return result;
+    }
+
     return { success: false, error: error.message, requestId, timestamp };
   }
 
