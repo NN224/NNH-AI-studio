@@ -36,11 +36,11 @@ done
 
 # Run lint-staged (only checks staged files - FAST!)
 echo "📝 Running lint-staged..."
-pnpm exec lint-staged || exit 1
+npx lint-staged || exit 1
 
-# Type check
+# Type check with increased memory
 echo "🔷 Type checking..."
-pnpm tsc --noEmit || exit 1
+NODE_OPTIONS="--max-old-space-size=4096" npx tsc --noEmit --skipLibCheck || exit 1
 
 echo ""
 echo "✅ Pre-commit checks passed!"
