@@ -550,12 +550,12 @@ export function CreatePostModal({
                 <Textarea
                   {...form.register("summary")}
                   rows={4}
-                  placeholder="Write something engaging for your customers..."
+                  placeholder={t("placeholder_content")}
                   className="bg-zinc-800/50 border-white/10 resize-none"
                 />
                 <div className="flex justify-between mt-2">
                   <p className="text-xs text-zinc-500">
-                    {summary?.length || 0} / 1,500 characters
+                    {summary?.length || 0} / 1,500 {t("characters")}
                   </p>
                   {errors.summary && (
                     <p className="text-xs text-red-400">
@@ -576,7 +576,7 @@ export function CreatePostModal({
                     <Label className="mb-2 block">{t("event_title")}</Label>
                     <Input
                       {...form.register("eventTitle")}
-                      placeholder="e.g., Grand Opening Celebration"
+                      placeholder={t("placeholder_event_title")}
                       className="bg-zinc-800/50 border-white/10"
                     />
                     {errors.eventTitle && (
@@ -643,7 +643,7 @@ export function CreatePostModal({
                     </Label>
                     <Input
                       {...form.register("offer.couponCode")}
-                      placeholder="e.g., SAVE20"
+                      placeholder={t("placeholder_coupon")}
                       className="bg-zinc-800/50 border-white/10"
                     />
                   </div>
@@ -770,7 +770,7 @@ export function CreatePostModal({
                 {watch("saveAsTemplate") && (
                   <Input
                     {...form.register("templateName")}
-                    placeholder="Template name..."
+                    placeholder={t("placeholder_template_name")}
                     className="mt-3 bg-zinc-800/50 border-white/10"
                   />
                 )}
@@ -821,8 +821,7 @@ export function CreatePostModal({
                     <div className="flex items-center gap-2 text-xs text-zinc-500">
                       <Globe className="w-3.5 h-3.5" />
                       <span>
-                        Time is based on location timezone:{" "}
-                        <strong>{locationTimezone}</strong>
+                        {t("timezone_note", { timezone: locationTimezone })}
                       </span>
                     </div>
                     {errors.scheduledAt && (
@@ -846,7 +845,7 @@ export function CreatePostModal({
               <div className="flex items-center gap-2 mb-3 self-start">
                 <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
                 <span className="text-xs font-medium text-zinc-400">
-                  Live Preview
+                  {t("live_preview")}
                 </span>
               </div>
 
@@ -966,7 +965,7 @@ export function CreatePostModal({
                               </svg>
                             </div>
                             <p className="text-[10px] text-gray-400">
-                              Add media
+                              {t("add_media")}
                             </p>
                           </div>
                         </div>
@@ -991,7 +990,7 @@ export function CreatePostModal({
                             {topicType === "OFFER" && (
                               <Tag className="w-2.5 h-2.5" />
                             )}
-                            {topicType === "EVENT" ? "Event" : "Offer"}
+                            {topicType === "EVENT" ? t("event") : t("offer")}
                           </div>
                         )}
 
@@ -1023,18 +1022,18 @@ export function CreatePostModal({
                               </p>
                               {!isPreviewExpanded && summary.length > 60 && (
                                 <span className="text-blue-600 text-[10px] font-medium mt-0.5 inline-block group-hover:underline">
-                                  ... More
+                                  ... {t("more")}
                                 </span>
                               )}
                               {isPreviewExpanded && summary.length > 60 && (
                                 <span className="text-blue-600 text-[10px] font-medium mt-0.5 inline-block group-hover:underline">
-                                  Show less
+                                  {t("show_less")}
                                 </span>
                               )}
                             </>
                           ) : (
                             <p className="text-gray-400 italic">
-                              Start typing to see preview...
+                              {t("start_typing_preview")}
                             </p>
                           )}
                         </div>
@@ -1062,7 +1061,7 @@ export function CreatePostModal({
                           watchedValues.offer?.couponCode && (
                             <div className="mt-2 p-1.5 bg-green-50 rounded flex items-center justify-between">
                               <span className="text-[10px] text-green-700 font-medium">
-                                Code
+                                {t("code_label")}
                               </span>
                               <code className="bg-green-100 px-1.5 py-0.5 rounded text-green-800 font-mono text-[10px]">
                                 {watchedValues.offer.couponCode}
@@ -1108,7 +1107,7 @@ export function CreatePostModal({
 
               {/* Footer */}
               <p className="text-[10px] text-zinc-600 mt-3 text-center">
-                Preview on Google Search & Maps
+                {t("preview_footer")}
               </p>
             </div>
           </div>

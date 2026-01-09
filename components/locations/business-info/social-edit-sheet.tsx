@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Share2, Loader2, Save, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,6 +34,7 @@ export function SocialEditSheet({
   onSave,
   isSaving = false,
 }: SocialEditSheetProps) {
+  const t = useTranslations("businessInfo");
   const [localProfiles, setLocalProfiles] = useState<SocialProfiles | null>(
     socialProfiles,
   );
@@ -60,10 +62,10 @@ export function SocialEditSheet({
         <SheetHeader>
           <SheetTitle className="text-white flex items-center gap-2">
             <Share2 className="h-5 w-5 text-zinc-400" />
-            Social Media Profiles
+            {t("social_title")}
           </SheetTitle>
           <SheetDescription className="text-zinc-400">
-            Connect your social accounts to your Google Business Profile
+            {t("social_subtitle")}
           </SheetDescription>
         </SheetHeader>
 
@@ -78,13 +80,13 @@ export function SocialEditSheet({
           {/* Tips */}
           <div className="rounded-lg bg-zinc-800/30 p-4">
             <h4 className="text-sm font-medium text-zinc-300 mb-2">
-              💡 Why add social profiles?
+              {t("social_tips_title")}
             </h4>
             <ul className="text-sm text-zinc-500 space-y-1">
-              <li>• Increases brand visibility on Google Search & Maps</li>
-              <li>• Your latest social posts may appear on your listing</li>
-              <li>• Builds trust with potential customers</li>
-              <li>• Improves local SEO ranking</li>
+              <li>• {t("social_tip_visibility")}</li>
+              <li>• {t("social_tip_posts")}</li>
+              <li>• {t("social_tip_trust")}</li>
+              <li>• {t("social_tip_seo")}</li>
             </ul>
           </div>
 
@@ -93,12 +95,9 @@ export function SocialEditSheet({
             <Info className="h-5 w-5 text-primary shrink-0 mt-0.5" />
             <div className="text-sm text-zinc-400">
               <p className="font-medium text-primary mb-1">
-                Supported Platforms
+                {t("social_supported_platforms")}
               </p>
-              <p>
-                Google supports one link per platform: Facebook, Instagram,
-                LinkedIn, X (Twitter), YouTube, TikTok, and Pinterest.
-              </p>
+              <p>{t("social_platforms_list")}</p>
             </div>
           </div>
         </div>
@@ -109,17 +108,17 @@ export function SocialEditSheet({
             onClick={() => onOpenChange(false)}
             className="flex-1 border-zinc-700 text-zinc-300 hover:bg-zinc-800"
           >
-            Cancel
+            {t("cancel")}
           </Button>
           <Button
             onClick={handleSave}
             disabled={!hasChanges}
             isLoading={isSaving}
-            loadingText="Saving..."
+            loadingText={t("saving")}
             className="flex-1 bg-primary text-white hover:bg-primary/90"
           >
             <Save className="h-4 w-4 mr-2" />
-            Save Changes
+            {t("save_changes")}
           </Button>
         </SheetFooter>
       </SheetContent>

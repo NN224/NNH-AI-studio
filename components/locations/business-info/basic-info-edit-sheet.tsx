@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import {
   Phone,
@@ -40,7 +41,13 @@ import {
 } from "@/components/ui/popover";
 
 // Tips Bubble Component
-function TipsBubble({ tips }: { tips: { best: string[]; risks: string[] } }) {
+function TipsBubble({
+  tipKeys,
+  t,
+}: {
+  tipKeys: { best: string[]; risks: string[] };
+  t: (key: string) => string;
+}) {
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -61,24 +68,28 @@ function TipsBubble({ tips }: { tips: { best: string[]; risks: string[] } }) {
           {/* Best Practices */}
           <div className="space-y-1.5">
             <p className="text-[10px] font-semibold text-emerald-400 uppercase tracking-wider">
-              Best Practices
+              {t("best_practices")}
             </p>
-            {tips.best.map((tip, i) => (
+            {tipKeys.best.map((tipKey, i) => (
               <div key={i} className="flex items-start gap-1.5">
                 <CheckCircle2 className="h-3 w-3 text-emerald-400 mt-0.5 shrink-0" />
-                <p className="text-xs text-zinc-300 leading-relaxed">{tip}</p>
+                <p className="text-xs text-zinc-300 leading-relaxed">
+                  {t(tipKey)}
+                </p>
               </div>
             ))}
           </div>
           {/* Risks */}
           <div className="space-y-1.5">
             <p className="text-[10px] font-semibold text-amber-400 uppercase tracking-wider">
-              Avoid
+              {t("avoid")}
             </p>
-            {tips.risks.map((tip, i) => (
+            {tipKeys.risks.map((tipKey, i) => (
               <div key={i} className="flex items-start gap-1.5">
                 <AlertTriangle className="h-3 w-3 text-amber-400 mt-0.5 shrink-0" />
-                <p className="text-xs text-zinc-300 leading-relaxed">{tip}</p>
+                <p className="text-xs text-zinc-300 leading-relaxed">
+                  {t(tipKey)}
+                </p>
               </div>
             ))}
           </div>
@@ -88,39 +99,27 @@ function TipsBubble({ tips }: { tips: { best: string[]; risks: string[] } }) {
   );
 }
 
-// Tips data for each field
-const fieldTips = {
+// Tips data for each field - translation keys
+const fieldTipsKeys = {
   primaryCategory: {
-    best: [
-      "Choose the most specific category for your main service",
-      "Primary category has the biggest impact on rankings",
-    ],
-    risks: ["Avoid generic categories - be specific"],
+    best: ["tip_primary_specific", "tip_primary_impact"],
+    risks: ["tip_primary_avoid_generic"],
   },
   additionalCategories: {
-    best: ["Add 2-5 relevant secondary service categories"],
-    risks: ["Don't add unrelated categories - hurts ranking"],
+    best: ["tip_additional_2_5"],
+    risks: ["tip_additional_avoid_unrelated"],
   },
   phone: {
-    best: [
-      "Use a local number for better local visibility",
-      "Keep consistent across all listings (NAP)",
-    ],
-    risks: ["Avoid call tracking numbers"],
+    best: ["tip_phone_local", "tip_phone_consistent"],
+    risks: ["tip_phone_avoid_tracking"],
   },
   website: {
-    best: [
-      "Use HTTPS for security & better rankings",
-      "Link to mobile-friendly page with contact info",
-    ],
-    risks: ["Don't link to social media instead of website"],
+    best: ["tip_website_https", "tip_website_mobile"],
+    risks: ["tip_website_avoid_social"],
   },
   description: {
-    best: [
-      "Write 250-750 chars with natural keywords",
-      "Highlight what makes you unique",
-    ],
-    risks: ["No keyword stuffing or promotional URLs"],
+    best: ["tip_desc_length", "tip_desc_unique"],
+    risks: ["tip_desc_avoid_stuffing"],
   },
 };
 
@@ -164,6 +163,7 @@ export function BasicInfoEditSheet({
   onSave,
   isSaving = false,
 }: BasicInfoEditSheetProps) {
+  const t = useTranslations("businessInfo");
   const [localPhone, setLocalPhone] = useState(phone || "");
   const [localWebsite, setLocalWebsite] = useState(website || "");
   const [localDescription, setLocalDescription] = useState(description || "");
@@ -217,16 +217,15 @@ export function BasicInfoEditSheet({
     } = {};
 
     if (localPhone && !/^\+?[\d\s\-()]{7,20}$/.test(localPhone)) {
-      newErrors.phone = "Please enter a valid phone number";
+      newErrors.phone = t("error_invalid_phone");
     }
 
     if (localWebsite && !/^https?:\/\/.+/.test(localWebsite)) {
-      newErrors.website =
-        "Please enter a valid URL starting with http:// or https://";
+      newErrors.website = t("error_invalid_url");
     }
 
     if (localDescription && localDescription.length > 750) {
-      newErrors.description = "Description must be 750 characters or less";
+      newErrors.description = t("error_description_too_long");
     }
 
     setErrors(newErrors);
@@ -291,9 +290,11 @@ export function BasicInfoEditSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="bg-zinc-900 border-zinc-800 w-full sm:max-w-md overflow-y-auto">
         <SheetHeader>
-          <SheetTitle className="text-white">Basic Information</SheetTitle>
+          <SheetTitle className="text-white">
+            {t("basic_info_title")}
+          </SheetTitle>
           <SheetDescription className="text-zinc-400">
-            View and update your business details
+            {t("basic_info_subtitle")}
           </SheetDescription>
         </SheetHeader>
 
@@ -302,14 +303,14 @@ export function BasicInfoEditSheet({
           <div className="space-y-2">
             <Label className="text-zinc-300 flex items-center gap-2">
               <Building2 className="h-4 w-4 text-zinc-500" />
-              Business Name
+              {t("business_name")}
               <Lock className="h-3 w-3 text-zinc-600 ml-auto" />
             </Label>
             <div className="h-12 px-3 flex items-center bg-zinc-800/30 border border-zinc-800 rounded-md text-zinc-400">
               {businessName}
             </div>
             <p className="text-xs text-zinc-600">
-              Business name is managed through Google Business Profile
+              {t("business_name_managed")}
             </p>
           </div>
 
@@ -317,8 +318,8 @@ export function BasicInfoEditSheet({
           <div className="space-y-2">
             <Label className="text-zinc-300 flex items-center gap-2">
               <Tag className="h-4 w-4 text-zinc-500" />
-              Primary Category
-              <TipsBubble tips={fieldTips.primaryCategory} />
+              {t("primary_category")}
+              <TipsBubble tipKeys={fieldTipsKeys.primaryCategory} t={t} />
             </Label>
             <CategorySearch
               value={localPrimaryCategory}
@@ -327,7 +328,7 @@ export function BasicInfoEditSheet({
               languageCode="en"
             />
             <p className="text-xs text-zinc-500">
-              Select the main category that best describes your business
+              {t("primary_category_hint")}
             </p>
           </div>
 
@@ -335,11 +336,11 @@ export function BasicInfoEditSheet({
           <div className="space-y-2">
             <Label className="text-zinc-300 flex items-center gap-2">
               <Plus className="h-4 w-4 text-zinc-500" />
-              Additional Categories
+              {t("additional_categories")}
               <span className="text-xs text-zinc-600 ml-auto mr-1">
                 {localAdditionalCategories.length}/9
               </span>
-              <TipsBubble tips={fieldTips.additionalCategories} />
+              <TipsBubble tipKeys={fieldTipsKeys.additionalCategories} t={t} />
             </Label>
 
             {/* Selected additional categories */}
@@ -374,7 +375,7 @@ export function BasicInfoEditSheet({
               />
             )}
             <p className="text-xs text-zinc-500">
-              Add up to 9 additional categories to describe your services
+              {t("additional_categories_hint")}
             </p>
           </div>
 
@@ -387,13 +388,13 @@ export function BasicInfoEditSheet({
               className="text-zinc-300 flex items-center gap-2"
             >
               <Phone className="h-4 w-4 text-zinc-500" />
-              Phone Number
-              <TipsBubble tips={fieldTips.phone} />
+              {t("phone_number")}
+              <TipsBubble tipKeys={fieldTipsKeys.phone} t={t} />
             </Label>
             <Input
               id="phone"
               type="tel"
-              placeholder="+971 50 123 4567"
+              placeholder={t("phone_placeholder")}
               value={localPhone}
               onChange={(e) => setLocalPhone(e.target.value)}
               className={cn(
@@ -404,9 +405,7 @@ export function BasicInfoEditSheet({
             {errors.phone && (
               <p className="text-xs text-red-400">{errors.phone}</p>
             )}
-            <p className="text-xs text-zinc-500">
-              Include country code for international calls
-            </p>
+            <p className="text-xs text-zinc-500">{t("phone_hint")}</p>
           </div>
 
           {/* Website */}
@@ -416,13 +415,13 @@ export function BasicInfoEditSheet({
               className="text-zinc-300 flex items-center gap-2"
             >
               <Globe className="h-4 w-4 text-zinc-500" />
-              Website URL
-              <TipsBubble tips={fieldTips.website} />
+              {t("website_url")}
+              <TipsBubble tipKeys={fieldTipsKeys.website} t={t} />
             </Label>
             <Input
               id="website"
               type="url"
-              placeholder="https://example.com"
+              placeholder={t("website_placeholder")}
               value={localWebsite}
               onChange={(e) => setLocalWebsite(e.target.value)}
               className={cn(
@@ -433,9 +432,7 @@ export function BasicInfoEditSheet({
             {errors.website && (
               <p className="text-xs text-red-400">{errors.website}</p>
             )}
-            <p className="text-xs text-zinc-500">
-              Your business website or booking page
-            </p>
+            <p className="text-xs text-zinc-500">{t("website_hint")}</p>
           </div>
 
           {/* Description */}
@@ -446,8 +443,8 @@ export function BasicInfoEditSheet({
                 className="text-zinc-300 flex items-center gap-2"
               >
                 <FileText className="h-4 w-4 text-zinc-500" />
-                Description
-                <TipsBubble tips={fieldTips.description} />
+                {t("description")}
+                <TipsBubble tipKeys={fieldTipsKeys.description} t={t} />
               </Label>
               <Button
                 type="button"
@@ -455,16 +452,16 @@ export function BasicInfoEditSheet({
                 size="sm"
                 onClick={handleGenerateDescription}
                 isLoading={isGenerating}
-                loadingText="Generating..."
+                loadingText={t("generating")}
                 className="h-7 text-xs text-orange-500 hover:text-orange-400 hover:bg-orange-500/10"
               >
                 <Sparkles className="h-3 w-3 mr-1" />
-                AI Generate
+                {t("ai_generate")}
               </Button>
             </div>
             <Textarea
               id="description"
-              placeholder="Tell customers about your business..."
+              placeholder={t("desc_placeholder")}
               value={localDescription}
               onChange={(e) => setLocalDescription(e.target.value)}
               rows={5}
@@ -477,9 +474,7 @@ export function BasicInfoEditSheet({
               <p className="text-xs text-red-400">{errors.description}</p>
             )}
             <div className="flex items-center justify-between">
-              <p className="text-xs text-zinc-500">
-                Describe your products, services, and what makes you unique
-              </p>
+              <p className="text-xs text-zinc-500">{t("description_hint")}</p>
               <span
                 className={cn(
                   "text-xs",
@@ -500,17 +495,17 @@ export function BasicInfoEditSheet({
             onClick={() => onOpenChange(false)}
             className="flex-1 border-zinc-700 text-zinc-300 hover:bg-zinc-800"
           >
-            Cancel
+            {t("cancel")}
           </Button>
           <Button
             onClick={handleSave}
             disabled={!hasChanges}
             isLoading={isSaving}
-            loadingText="Saving..."
+            loadingText={t("saving")}
             className="flex-1 bg-orange-500 text-black hover:bg-orange-400"
           >
             <Save className="mr-2 h-4 w-4" />
-            Save Changes
+            {t("save_changes")}
           </Button>
         </SheetFooter>
       </SheetContent>

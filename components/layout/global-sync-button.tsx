@@ -20,6 +20,7 @@ import {
   DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 
 /**
  * Global Sync Button Component - Enhanced Version
@@ -35,21 +36,19 @@ import { cn } from "@/lib/utils";
  * - Keyboard shortcuts support
  */
 export function GlobalSyncButton() {
+  const t = useTranslations("sync");
   const [lastSyncTime, setLastSyncTime] = useState<Date | null>(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   // استخدام Action واحد للجميع
-  const { execute, isPending } = useServerAction(
-    triggerGlobalSync,
-    {
-      // دالة لتخصيص رسالة النجاح بناءً على المدخلات
-      successMessage: (data) => data?.message || "Sync started successfully!",
-      errorMessage: "Failed to start sync. Please try again.",
-      onSuccess: () => {
-        setLastSyncTime(new Date());
-      },
-    }
-  );
+  const { execute, isPending } = useServerAction(triggerGlobalSync, {
+    // دالة لتخصيص رسالة النجاح بناءً على المدخلات
+    successMessage: (data) => data?.message || t("sync_started"),
+    errorMessage: t("sync_failed"),
+    onSuccess: () => {
+      setLastSyncTime(new Date());
+    },
+  });
 
   const handleQuickSync = async () => {
     // Full Sync (No scope provided)
@@ -68,13 +67,13 @@ export function GlobalSyncButton() {
 
   // Format last sync time for tooltip
   const getLastSyncText = () => {
-    if (!lastSyncTime) return "Click to sync all data";
+    if (!lastSyncTime) return t("click_to_sync");
     const minutes = Math.floor((Date.now() - lastSyncTime.getTime()) / 60000);
-    if (minutes < 1) return "Synced just now";
-    if (minutes < 60) return `Last synced ${minutes}m ago`;
+    if (minutes < 1) return t("synced_just_now");
+    if (minutes < 60) return t("last_synced_minutes", { minutes });
     const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `Last synced ${hours}h ago`;
-    return `Last synced ${Math.floor(hours / 24)}d ago`;
+    if (hours < 24) return t("last_synced_hours", { hours });
+    return t("last_synced_days", { days: Math.floor(hours / 24) });
   };
 
   return (
@@ -94,7 +93,7 @@ export function GlobalSyncButton() {
               <RefreshCw
                 className={cn(
                   "h-4 w-4 transition-all",
-                  isPending && "animate-spin"
+                  isPending && "animate-spin",
                 )}
               />
               {lastSyncTime && !isPending && (
@@ -103,12 +102,14 @@ export function GlobalSyncButton() {
             </Button>
           </TooltipTrigger>
           <TooltipContent>
-            <p className="font-medium">Sync All Data</p>
+            <p className="font-medium">{t("sync_all_data")}</p>
             <p className="text-xs text-muted-foreground">{getLastSyncText()}</p>
             <p className="text-xs text-muted-foreground mt-1">
               <kbd className="px-1 py-0.5 text-[10px] bg-muted rounded">⌘</kbd>
               <span className="ml-1">+</span>
-              <kbd className="px-1 py-0.5 text-[10px] bg-muted rounded ml-1">R</kbd>
+              <kbd className="px-1 py-0.5 text-[10px] bg-muted rounded ml-1">
+                R
+              </kbd>
             </p>
           </TooltipContent>
         </Tooltip>
@@ -129,37 +130,37 @@ export function GlobalSyncButton() {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
           <DropdownMenuLabel className="text-xs text-muted-foreground">
-            ADVANCED SYNC OPTIONS
+            {t("advanced_sync_options")}
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
-          
+
           <DropdownMenuItem
             onClick={() => handleSmartSync("locations")}
             disabled={isPending}
             className="cursor-pointer"
           >
             <MapPin className="mr-2 h-4 w-4 text-blue-500" />
-            <span>Sync Locations Only</span>
+            <span>{t("sync_locations_only")}</span>
           </DropdownMenuItem>
-          
+
           <DropdownMenuItem
             onClick={() => handleSmartSync("reviews")}
             disabled={isPending}
             className="cursor-pointer"
           >
             <MessageSquare className="mr-2 h-4 w-4 text-purple-500" />
-            <span>Sync Reviews Only</span>
+            <span>{t("sync_reviews_only")}</span>
           </DropdownMenuItem>
-          
+
           <DropdownMenuSeparator />
-          
+
           <DropdownMenuItem
             onClick={handleQuickSync}
             disabled={isPending}
             className="cursor-pointer font-medium"
           >
             <RefreshCw className="mr-2 h-4 w-4 text-primary" />
-            <span>Full Sync (Everything)</span>
+            <span>{t("full_sync")}</span>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

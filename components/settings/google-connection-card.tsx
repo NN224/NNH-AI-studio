@@ -1,7 +1,14 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { RefreshCw, Plug, Trash2, AlertCircle, CheckCircle2 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import {
+  RefreshCw,
+  Plug,
+  Trash2,
+  AlertCircle,
+  CheckCircle2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -48,7 +55,13 @@ function GoogleIcon({ className }: { className?: string }) {
   );
 }
 
-function StatusBadge({ status }: { status: ConnectionStatus["status"] }) {
+function StatusBadge({
+  status,
+  t,
+}: {
+  status: ConnectionStatus["status"];
+  t: (key: string) => string;
+}) {
   if (status === "connected") {
     return (
       <Badge
@@ -56,7 +69,7 @@ function StatusBadge({ status }: { status: ConnectionStatus["status"] }) {
         className="border-green-500/50 bg-green-500/10 text-green-600 dark:text-green-400"
       >
         <CheckCircle2 className="mr-1 h-3 w-3" />
-        Connected
+        {t("connected")}
       </Badge>
     );
   }
@@ -68,19 +81,20 @@ function StatusBadge({ status }: { status: ConnectionStatus["status"] }) {
         className="border-yellow-500/50 bg-yellow-500/10 text-yellow-600 dark:text-yellow-400"
       >
         <AlertCircle className="mr-1 h-3 w-3" />
-        Expired
+        {t("expired")}
       </Badge>
     );
   }
 
   return (
     <Badge variant="outline" className="text-muted-foreground">
-      Not Connected
+      {t("not_connected")}
     </Badge>
   );
 }
 
 export function GoogleConnectionCard() {
+  const t = useTranslations("googleConnection");
   const [isLoading, setIsLoading] = useState(true);
   const [isConnecting, setIsConnecting] = useState(false);
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>({
@@ -109,13 +123,12 @@ export function GoogleConnectionCard() {
       showErrorToast: false,
       onSuccess: handleStatusSuccess,
       onError: handleStatusError,
-    }
+    },
   );
 
   // ✅ Use Safe Action hook for disconnect
-  const { execute: executeDisconnect, isPending: isDisconnecting } = useServerAction(
-    disconnectGoogleAction,
-    {
+  const { execute: executeDisconnect, isPending: isDisconnecting } =
+    useServerAction(disconnectGoogleAction, {
       successMessage: "Google account disconnected successfully",
       onSuccess: () => {
         // Update local state after successful disconnect
@@ -126,8 +139,7 @@ export function GoogleConnectionCard() {
           lastSyncAt: connectionStatus.lastSyncAt,
         });
       },
-    }
-  );
+    });
 
   useEffect(() => {
     // ✅ FIXED: Call with no arguments (z.void() schema)
@@ -179,7 +191,7 @@ export function GoogleConnectionCard() {
   };
 
   const formatDate = (date: Date | null) => {
-    if (!date) return "Never";
+    if (!date) return t("never");
     return new Date(date).toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
@@ -198,8 +210,8 @@ export function GoogleConnectionCard() {
               <RefreshCw className="h-5 w-5 animate-spin text-muted-foreground" />
             </div>
             <div className="space-y-1">
-              <CardTitle className="text-base">Google Business Profile</CardTitle>
-              <CardDescription>Loading connection status...</CardDescription>
+              <CardTitle className="text-base">{t("title")}</CardTitle>
+              <CardDescription>{t("loading_status")}</CardDescription>
             </div>
           </div>
         </CardHeader>
@@ -216,13 +228,11 @@ export function GoogleConnectionCard() {
               <GoogleIcon className="h-6 w-6" />
             </div>
             <div className="space-y-1">
-              <CardTitle className="text-base">Google Business Profile</CardTitle>
-              <CardDescription>
-                Manage your business locations and reviews
-              </CardDescription>
+              <CardTitle className="text-base">{t("title")}</CardTitle>
+              <CardDescription>{t("description")}</CardDescription>
             </div>
           </div>
-          <StatusBadge status={connectionStatus.status} />
+          <StatusBadge status={connectionStatus.status} t={t} />
         </div>
       </CardHeader>
 
@@ -230,11 +240,13 @@ export function GoogleConnectionCard() {
         {connectionStatus.isConnected && (
           <div className="rounded-lg bg-muted/50 p-4 space-y-2">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Connected Account</span>
+              <span className="text-muted-foreground">
+                {t("connected_account")}
+              </span>
               <span className="font-medium">{connectionStatus.email}</span>
             </div>
             <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Last Synced</span>
+              <span className="text-muted-foreground">{t("last_synced")}</span>
               <span className="font-medium">
                 {formatDate(connectionStatus.lastSyncAt)}
               </span>
@@ -248,11 +260,10 @@ export function GoogleConnectionCard() {
               <AlertCircle className="h-5 w-5 text-yellow-600 dark:text-yellow-400 shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <p className="text-sm font-medium text-yellow-600 dark:text-yellow-400">
-                  Connection Expired
+                  {t("connection_expired")}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  Your Google authorization has expired. Please reconnect to continue
-                  syncing your business data.
+                  {t("expired_description")}
                 </p>
               </div>
             </div>
@@ -260,7 +271,8 @@ export function GoogleConnectionCard() {
         )}
 
         <div className="flex gap-3">
-          {!connectionStatus.status || connectionStatus.status === "disconnected" ? (
+          {!connectionStatus.status ||
+          connectionStatus.status === "disconnected" ? (
             <Button
               onClick={handleConnect}
               disabled={isConnecting || isDisconnecting}
@@ -271,7 +283,7 @@ export function GoogleConnectionCard() {
               ) : (
                 <Plug className="h-4 w-4" />
               )}
-              Connect Google Account
+              {t("connect_google")}
             </Button>
           ) : connectionStatus.status === "expired" ? (
             <Button
@@ -285,7 +297,7 @@ export function GoogleConnectionCard() {
               ) : (
                 <RefreshCw className="h-4 w-4" />
               )}
-              Reconnect
+              {t("reconnect")}
             </Button>
           ) : (
             <Button
@@ -299,7 +311,7 @@ export function GoogleConnectionCard() {
               ) : (
                 <Trash2 className="h-4 w-4" />
               )}
-              Disconnect
+              {t("disconnect")}
             </Button>
           )}
         </div>

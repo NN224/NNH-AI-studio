@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, Loader2, Check, RotateCcw, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -18,24 +19,30 @@ interface AIDescriptionGeneratorProps {
   disabled?: boolean;
 }
 
-const toneOptions: { value: Tone; label: string; emoji: string; description: string }[] = [
-  { 
-    value: "professional", 
-    label: "Professional", 
+// Tone options - translation keys
+const toneOptions: {
+  value: Tone;
+  labelKey: string;
+  emoji: string;
+  descKey: string;
+}[] = [
+  {
+    value: "professional",
+    labelKey: "tone_professional",
     emoji: "💼",
-    description: "Trustworthy & informative"
+    descKey: "tone_professional_desc",
   },
-  { 
-    value: "friendly", 
-    label: "Friendly", 
+  {
+    value: "friendly",
+    labelKey: "tone_friendly",
     emoji: "😊",
-    description: "Warm & approachable"
+    descKey: "tone_friendly_desc",
   },
-  { 
-    value: "luxury", 
-    label: "Luxury", 
+  {
+    value: "luxury",
+    labelKey: "tone_luxury",
     emoji: "✨",
-    description: "Elegant & sophisticated"
+    descKey: "tone_luxury_desc",
   },
 ];
 
@@ -45,19 +52,18 @@ export function AIDescriptionGenerator({
   onApply,
   disabled,
 }: AIDescriptionGeneratorProps) {
+  const t = useTranslations("businessInfo");
   const [isOpen, setIsOpen] = useState(false);
   const [selectedTone, setSelectedTone] = useState<Tone>("professional");
 
   // ✅ NEW: Use Safe Action hook
-  const {
-    execute,
-    isPending,
-    data,
-    error,
-  } = useServerAction(generateDescription, {
-    showSuccessToast: false,
-    showErrorToast: true,
-  });
+  const { execute, isPending, data, error } = useServerAction(
+    generateDescription,
+    {
+      showSuccessToast: false,
+      showErrorToast: true,
+    },
+  );
 
   const handleGenerate = async () => {
     await execute({ locationId, tone: selectedTone });
@@ -85,13 +91,13 @@ export function AIDescriptionGenerator({
         disabled={disabled}
         className={cn(
           "gap-1.5 text-xs transition-all",
-          isOpen 
-            ? "bg-primary/10 text-primary" 
-            : "text-zinc-400 hover:text-primary hover:bg-primary/5"
+          isOpen
+            ? "bg-primary/10 text-primary"
+            : "text-zinc-400 hover:text-primary hover:bg-primary/5",
         )}
       >
         <Sparkles className="h-3.5 w-3.5" />
-        AI Generate
+        {t("ai_generate")}
       </Button>
 
       {/* Generator Panel */}
@@ -107,7 +113,9 @@ export function AIDescriptionGenerator({
             <div className="rounded-xl border border-white/10 bg-zinc-900/95 p-4 shadow-xl backdrop-blur-lg">
               {/* Tone Selection */}
               <div className="mb-4">
-                <p className="mb-2 text-xs font-medium text-zinc-400">Select Tone</p>
+                <p className="mb-2 text-xs font-medium text-zinc-400">
+                  {t("select_tone")}
+                </p>
                 <div className="grid grid-cols-3 gap-2">
                   {toneOptions.map((tone) => (
                     <button
@@ -118,11 +126,13 @@ export function AIDescriptionGenerator({
                         "flex flex-col items-center gap-1 rounded-lg border p-2.5 text-center transition-all",
                         selectedTone === tone.value
                           ? "border-primary bg-primary/10 text-white"
-                          : "border-white/5 bg-white/[0.02] text-zinc-400 hover:border-white/10 hover:bg-white/[0.04]"
+                          : "border-white/5 bg-white/[0.02] text-zinc-400 hover:border-white/10 hover:bg-white/[0.04]",
                       )}
                     >
                       <span className="text-lg">{tone.emoji}</span>
-                      <span className="text-xs font-medium">{tone.label}</span>
+                      <span className="text-xs font-medium">
+                        {t(tone.labelKey)}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -139,12 +149,12 @@ export function AIDescriptionGenerator({
                   {isPending ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      Generating...
+                      {t("generating")}
                     </>
                   ) : (
                     <>
                       <Wand2 className="h-4 w-4" />
-                      Generate Description
+                      {t("generate_description")}
                     </>
                   )}
                 </Button>
@@ -169,7 +179,10 @@ export function AIDescriptionGenerator({
                       {data.description}
                     </p>
                     <p className="mt-2 text-right text-xs text-zinc-500">
-                      {data.description.length}/750 characters
+                      {t("characters_count", {
+                        count: data.description.length,
+                        max: 750,
+                      })}
                     </p>
                   </div>
 
@@ -182,8 +195,13 @@ export function AIDescriptionGenerator({
                       disabled={isPending}
                       className="flex-1 gap-1.5 border-white/10 text-zinc-300 hover:bg-white/5"
                     >
-                      <RotateCcw className={cn("h-3.5 w-3.5", isPending && "animate-spin")} />
-                      Regenerate
+                      <RotateCcw
+                        className={cn(
+                          "h-3.5 w-3.5",
+                          isPending && "animate-spin",
+                        )}
+                      />
+                      {t("regenerate")}
                     </Button>
                     <Button
                       type="button"
@@ -192,7 +210,7 @@ export function AIDescriptionGenerator({
                       className="flex-1 gap-1.5 bg-emerald-600 text-white hover:bg-emerald-500"
                     >
                       <Check className="h-3.5 w-3.5" />
-                      Apply
+                      {t("apply")}
                     </Button>
                   </div>
                 </motion.div>
@@ -200,7 +218,7 @@ export function AIDescriptionGenerator({
 
               {/* Close hint */}
               <p className="mt-3 text-center text-xs text-zinc-500">
-                Click outside or press Escape to close
+                {t("close_hint")}
               </p>
             </div>
           </motion.div>
