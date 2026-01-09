@@ -478,7 +478,7 @@ export default function SettingsPage() {
       }
     }
     fetchData();
-  }, [locationId]);
+  }, [locationId, t]);
 
   // Save auto-reply settings using Server Action
   const handleSaveAutoReply = async () => {

@@ -2,7 +2,6 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { createCheckoutSession } from "@/app/actions/stripe";
 import { cn } from "@/lib/utils";

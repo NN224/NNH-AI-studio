@@ -113,7 +113,7 @@ export function ReviewPosterDialog({
     } finally {
       setIsDownloading(false);
     }
-  }, [locationName, selectedStyle]);
+  }, [locationName, selectedStyle, t]);
 
   const handlePrint = useCallback(() => {
     if (!posterRef.current) return;
@@ -141,7 +141,7 @@ export function ReviewPosterDialog({
       </html>
     `);
     printWindow.document.close();
-  }, [locationName]);
+  }, [locationName, t]);
 
   if (!reviewLink) {
     return (

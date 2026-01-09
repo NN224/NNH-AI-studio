@@ -112,7 +112,7 @@ export function AnalyticsDashboard({
     } finally {
       setLoading(false);
     }
-  }, [locationId, period]);
+  }, [locationId, period, t]);
 
   useEffect(() => {
     loadData();

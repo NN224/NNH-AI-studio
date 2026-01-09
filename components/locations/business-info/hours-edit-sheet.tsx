@@ -4,7 +4,6 @@ import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import {
   Clock,
-  Loader2,
   Save,
   Plus,
   Trash2,
