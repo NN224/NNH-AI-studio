@@ -1217,6 +1217,7 @@
       "just_now": "الآن",
       "learn_more": "اعرف المزيد",
       "loading": "جارٍ التحميل...",
+      "loading_chat": "جارٍ تحميل المحادثة...",
       "message_copied_to_input": "تم نسخ الرسالة إلى الإدخال",
       "missing_info": "معلومات مفقودة",
       "nnh_copilot": "NNH Co-Pilot",
@@ -1261,6 +1262,9 @@
       "special_hours": "ساعات العمل الخاصة",
       "statspendingreplies_reviews": "{stats.pendingReplies} مراجعة",
       "tabname": "{tabName}",
+      "helpful": "مفيد",
+      "not_helpful": "غير مفيد",
+      "why_fits_brand_dna": "لماذا يتناسب هذا الرد مع هوية علامتك التجارية:",
       "thanks_for_your_feedback": "شكرا لتعليقاتك!",
       "thanks_for_your_feedback_1": "شكراً لتعليقاتك",
       "the_reply_has_been": "تم نشر الرد على المراجعة.",
@@ -2085,7 +2089,8 @@
     "loading_more": "جارٍ تحميل المزيد...",
     "no_locations_found": "لم يتم العثور على مواقع.",
     "select_location": "اختر الموقع:",
-    "select_a_location": "اختر موقعاً"
+    "select_a_location": "اختر موقعاً",
+    "close": "إغلاق"
   },
   "improvementPlan": {
     "title": "خطة التحسين",
@@ -5528,7 +5533,12 @@
     "status_needs_attention": "يحتاج اهتمام",
     "analytics": "التحليلات",
     "reviews_count": "{count} مراجعة",
-    "profile_score": "نقاط الملف"
+    "profile_score": "نقاط الملف",
+    "map_api_not_configured": "مفتاح API لخرائط Google غير مُعدّ",
+    "map_init_failed": "فشل في تهيئة الخريطة",
+    "map_load_failed": "فشل في تحميل خرائط Google",
+    "map_check_config": "تحقق من إعدادات API لخرائط Google",
+    "loading_map": "جارٍ تحميل الخريطة..."
   },
   "profile": {
     "action_check_nap": "التحقق من تناسق NAP",
@@ -5616,6 +5626,53 @@
     "upload_logo_description": "ارفع شعار نشاطك التجاري",
     "website": "الموقع الإلكتروني",
     "why_add_social_profiles": "💡 لماذا تضيف حسابات اجتماعية؟"
+  },
+  "profileAudit": {
+    "score": "النتيجة",
+    "status_excellent": "ملفك الشخصي قوي!",
+    "status_good": "ملفك الشخصي جيد!",
+    "status_needs_attention": "الملف يحتاج اهتمام",
+    "status_needs_work": "الملف يحتاج عمل",
+    "fully_optimized": "أحسنت! ملفك الشخصي مُحسّن بالكامل.",
+    "improvements_to_boost": "{count, plural, one {# تحسين} other {# تحسينات}} مقترحة لتعزيز الظهور",
+    "sections_complete": "{count} أقسام مكتملة",
+    "improvements_suggested": "{count, plural, one {# تحسين} other {# تحسينات}} مقترحة",
+    "social_connected": "{connected}/{total} حسابات اجتماعية متصلة",
+    "section_basic_info": "المعلومات الأساسية",
+    "section_location": "الموقع",
+    "section_description": "الوصف",
+    "section_branding": "العلامة التجارية",
+    "section_social": "التواصل الاجتماعي",
+    "suggested_improvements": "التحسينات المقترحة",
+    "items_count": "{count, plural, one {# عنصر} other {# عناصر}}",
+    "points_if_fixed": "+{points} نقطة عند الإصلاح",
+    "fix_with_ai": "إصلاح بالذكاء الاصطناعي",
+    "add_now": "أضف الآن",
+    "complete_sections": "الأقسام المكتملة",
+    "all_good": "كل شيء جيد",
+    "all_fields_complete": "جميع الحقول مكتملة"
+  },
+  "categories": {
+    "select_category": "اختر فئة...",
+    "search_categories": "البحث في الفئات...",
+    "no_categories_found": "لم يتم العثور على فئات. جرب كلمة بداية مختلفة.",
+    "type_to_search": "اكتب حرفين على الأقل للبحث...",
+    "search_hint": "(يبحث في بداية أسماء الفئات)"
+  },
+  "recovery": {
+    "all_caught_up": "كل شيء محدّث!",
+    "no_actions_needed": "لا توجد إجراءات استرداد مطلوبة. تقييمك يبدو رائعاً.",
+    "recovery_actions": "إجراءات الاسترداد",
+    "complete_to_improve": "أكمل هذه لتحسين تقييمك",
+    "badge_urgent": "عاجل",
+    "badge_high_impact": "تأثير عالي",
+    "badge_growth": "نمو",
+    "btn_reply_now": "رد الآن",
+    "btn_view_plan": "عرض الخطة",
+    "btn_get_link": "احصل على الرابط",
+    "btn_view_tips": "عرض النصائح",
+    "btn_enable": "تفعيل",
+    "btn_view": "عرض"
   },
   "settings": {
     "billing": "الفوترة",
@@ -6237,5 +6294,29 @@
     "regenerate": "إعادة التوليد",
     "apply": "تطبيق",
     "close_hint": "انقر خارجاً أو اضغط Escape للإغلاق"
+  },
+  "socialProfiles": {
+    "loading": "جارٍ تحميل الملفات الاجتماعية...",
+    "add_profile": "إضافة ملف اجتماعي",
+    "edit": "تعديل",
+    "no_profiles_empty": "لم تتم إضافة ملفات اجتماعية بعد. انقر على منصة أعلاه لإضافة واحدة."
+  },
+  "commandCenter": {
+    "maps_and_search": "الخرائط والبحث",
+    "calls_clicks_dir": "مكالمات، نقرات، اتجاهات"
+  },
+  "profileScore": {
+    "profile_score": "نقاط الملف",
+    "score_breakdown": "تفصيل النقاط",
+    "health_score": "نقاط الصحة"
+  },
+  "businessPreview": {
+    "no_reviews_yet": "لا توجد مراجعات بعد"
+  },
+  "mediaUploader": {
+    "current_image": "الصورة الحالية:"
+  },
+  "businessLinks": {
+    "title": "روابط النشاط التجاري"
   }
 }

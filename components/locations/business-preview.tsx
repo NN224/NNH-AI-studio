@@ -2,17 +2,18 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { 
-  Star, 
-  MapPin, 
-  Phone, 
-  Globe, 
-  Clock, 
+import { useTranslations } from "next-intl";
+import {
+  Star,
+  MapPin,
+  Phone,
+  Globe,
+  Clock,
   ChevronRight,
   Navigation,
   MessageSquare,
   Share2,
-  Bookmark
+  Bookmark,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -65,16 +66,26 @@ function getTodayHours(regularHours: PreviewData["regularHours"]): string {
     return "Hours not set";
   }
 
-  const days = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+  const days = [
+    "SUNDAY",
+    "MONDAY",
+    "TUESDAY",
+    "WEDNESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "SATURDAY",
+  ];
   const today = days[new Date().getDay()];
-  
-  const todayPeriods = regularHours.periods.filter(p => p?.openDay === today);
-  
+
+  const todayPeriods = regularHours.periods.filter((p) => p?.openDay === today);
+
   if (todayPeriods.length === 0) {
     return "Closed today";
   }
 
-  const formatTime = (time: { hours?: number; minutes?: number } | null | undefined): string => {
+  const formatTime = (
+    time: { hours?: number; minutes?: number } | null | undefined,
+  ): string => {
     if (!time || typeof time.hours !== "number") return "";
     const h = time.hours;
     const m = time.minutes || 0;
@@ -84,7 +95,7 @@ function getTodayHours(regularHours: PreviewData["regularHours"]): string {
   };
 
   return todayPeriods
-    .map(p => `${formatTime(p.openTime)} - ${formatTime(p.closeTime)}`)
+    .map((p) => `${formatTime(p.openTime)} - ${formatTime(p.closeTime)}`)
     .join(", ");
 }
 
@@ -95,22 +106,35 @@ function isOpenNow(regularHours: PreviewData["regularHours"]): boolean {
   }
 
   const now = new Date();
-  const days = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+  const days = [
+    "SUNDAY",
+    "MONDAY",
+    "TUESDAY",
+    "WEDNESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "SATURDAY",
+  ];
   const today = days[now.getDay()];
   const currentMinutes = now.getHours() * 60 + now.getMinutes();
 
-  return regularHours.periods.some(p => {
+  return regularHours.periods.some((p) => {
     if (p?.openDay !== today) return false;
-    
-    const openMinutes = (p.openTime?.hours || 0) * 60 + (p.openTime?.minutes || 0);
-    const closeMinutes = (p.closeTime?.hours || 0) * 60 + (p.closeTime?.minutes || 0);
-    
+
+    const openMinutes =
+      (p.openTime?.hours || 0) * 60 + (p.openTime?.minutes || 0);
+    const closeMinutes =
+      (p.closeTime?.hours || 0) * 60 + (p.closeTime?.minutes || 0);
+
     return currentMinutes >= openMinutes && currentMinutes < closeMinutes;
   });
 }
 
 export function BusinessPreview({ data }: BusinessPreviewProps) {
-  const rating = data.averageRating ? parseFloat(data.averageRating).toFixed(1) : null;
+  const t = useTranslations("businessPreview");
+  const rating = data.averageRating
+    ? parseFloat(data.averageRating).toFixed(1)
+    : null;
   const isOpen = isOpenNow(data.regularHours);
   const todayHours = getTodayHours(data.regularHours);
   const firstLetter = data.locationName.charAt(0).toUpperCase();
@@ -126,26 +150,28 @@ export function BusinessPreview({ data }: BusinessPreviewProps) {
         {/* Cover Image */}
         <div className="h-32 w-full bg-gradient-to-br from-zinc-700 to-zinc-800">
           {data.metadata?.coverUrl && (
-            <img 
-              src={data.metadata.coverUrl} 
-              alt="" 
+            <img
+              src={data.metadata.coverUrl}
+              alt=""
               className="h-full w-full object-cover"
             />
           )}
         </div>
-        
+
         {/* Logo/Avatar */}
         <div className="absolute -bottom-8 left-4">
           <div className="h-16 w-16 overflow-hidden rounded-full border-4 border-zinc-900 bg-zinc-800 shadow-lg">
             {data.metadata?.logoUrl ? (
-              <img 
-                src={data.metadata.logoUrl} 
+              <img
+                src={data.metadata.logoUrl}
                 alt={data.locationName}
                 className="h-full w-full object-cover"
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center bg-primary/20">
-                <span className="text-xl font-bold text-primary">{firstLetter}</span>
+                <span className="text-xl font-bold text-primary">
+                  {firstLetter}
+                </span>
               </div>
             )}
           </div>
@@ -165,7 +191,9 @@ export function BusinessPreview({ data }: BusinessPreviewProps) {
       {/* Content */}
       <div className="px-4 pb-4 pt-10">
         {/* Business Name & Category */}
-        <h3 className="text-lg font-semibold text-white">{data.locationName}</h3>
+        <h3 className="text-lg font-semibold text-white">
+          {data.locationName}
+        </h3>
         {data.primaryCategory && (
           <p className="text-sm text-zinc-400">{data.primaryCategory}</p>
         )}
@@ -183,7 +211,7 @@ export function BusinessPreview({ data }: BusinessPreviewProps) {
                       "h-4 w-4",
                       star <= Math.round(parseFloat(rating))
                         ? "fill-amber-400 text-amber-400"
-                        : "text-zinc-600"
+                        : "text-zinc-600",
                     )}
                   />
                 ))}
@@ -193,16 +221,18 @@ export function BusinessPreview({ data }: BusinessPreviewProps) {
               </span>
             </>
           ) : (
-            <span className="text-sm text-zinc-500">No reviews yet</span>
+            <span className="text-sm text-zinc-500">{t("no_reviews_yet")}</span>
           )}
         </div>
 
         {/* Open/Closed Status */}
         <div className="mt-3 flex items-center gap-2">
-          <span className={cn(
-            "text-sm font-medium",
-            isOpen ? "text-emerald-400" : "text-red-400"
-          )}>
+          <span
+            className={cn(
+              "text-sm font-medium",
+              isOpen ? "text-emerald-400" : "text-red-400",
+            )}
+          >
             {isOpen ? "Open now" : "Closed"}
           </span>
           <span className="text-zinc-500">·</span>
@@ -233,20 +263,23 @@ export function BusinessPreview({ data }: BusinessPreviewProps) {
           {data.address && (
             <div className="flex items-start gap-3">
               <MapPin className="mt-0.5 h-5 w-5 flex-shrink-0 text-zinc-500" />
-              <span className="text-sm text-zinc-300">{formatAddress(data.address)}</span>
+              <span className="text-sm text-zinc-300">
+                {formatAddress(data.address)}
+              </span>
             </div>
           )}
 
           {/* Hours */}
-          {data.regularHours?.periods && data.regularHours.periods.length > 0 && (
-            <div className="flex items-center gap-3">
-              <Clock className="h-5 w-5 flex-shrink-0 text-zinc-500" />
-              <div className="flex flex-1 items-center justify-between">
-                <span className="text-sm text-zinc-300">{todayHours}</span>
-                <ChevronRight className="h-4 w-4 text-zinc-500" />
+          {data.regularHours?.periods &&
+            data.regularHours.periods.length > 0 && (
+              <div className="flex items-center gap-3">
+                <Clock className="h-5 w-5 flex-shrink-0 text-zinc-500" />
+                <div className="flex flex-1 items-center justify-between">
+                  <span className="text-sm text-zinc-300">{todayHours}</span>
+                  <ChevronRight className="h-4 w-4 text-zinc-500" />
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
           {/* Phone */}
           {data.phone && (
@@ -260,7 +293,9 @@ export function BusinessPreview({ data }: BusinessPreviewProps) {
           {data.websiteUrl && (
             <div className="flex items-center gap-3">
               <Globe className="h-5 w-5 flex-shrink-0 text-zinc-500" />
-              <span className="text-sm text-blue-400 truncate">{data.websiteUrl}</span>
+              <span className="text-sm text-blue-400 truncate">
+                {data.websiteUrl}
+              </span>
             </div>
           )}
         </div>

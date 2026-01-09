@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { motion } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
@@ -32,11 +33,21 @@ interface CommandCenterCardProps {
 }
 
 // Get Open/Closed status
-function getOpenStatus(regularHours: LocationData["regularHours"]): { isOpen: boolean; text: string } | null {
+function getOpenStatus(
+  regularHours: LocationData["regularHours"],
+): { isOpen: boolean; text: string } | null {
   if (!regularHours?.periods?.length) return null;
 
   const now = new Date();
-  const days = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+  const days = [
+    "SUNDAY",
+    "MONDAY",
+    "TUESDAY",
+    "WEDNESDAY",
+    "THURSDAY",
+    "FRIDAY",
+    "SATURDAY",
+  ];
   const today = days[now.getDay()];
   const currentMinutes = now.getHours() * 60 + now.getMinutes();
 
@@ -92,7 +103,7 @@ function StatCard({
               "flex items-center gap-0.5 text-xs",
               trend === "up" && "text-emerald-400",
               trend === "down" && "text-red-400",
-              trend === "neutral" && "text-zinc-400"
+              trend === "neutral" && "text-zinc-400",
             )}
           >
             {trend === "up" && <ArrowUp className="w-3 h-3" />}
@@ -111,6 +122,7 @@ function StatCard({
 }
 
 export function CommandCenterCard({ location }: CommandCenterCardProps) {
+  const t = useTranslations("commandCenter");
   const [isSyncing, setIsSyncing] = useState(false);
   const [performanceData, setPerformanceData] = useState<{
     totalViews: number;
@@ -120,7 +132,9 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
   } | null>(null);
   const [isLoadingPerformance, setIsLoadingPerformance] = useState(true);
 
-  const rating = location.averageRating ? parseFloat(location.averageRating) : 0;
+  const rating = location.averageRating
+    ? parseFloat(location.averageRating)
+    : 0;
   const profileScore = calculateProfileScore({
     locationName: location.locationName,
     primaryCategory: location.primaryCategory ?? null,
@@ -143,7 +157,10 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
   useEffect(() => {
     async function fetchPerformance() {
       try {
-        const result = await getPerformanceMetrics({ locationId: location.id, daysBack: 7 });
+        const result = await getPerformanceMetrics({
+          locationId: location.id,
+          daysBack: 7,
+        });
         if (result.success && result.data) {
           const data = result.data;
           // Use the data structure from the action
@@ -152,7 +169,12 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
           const viewsTrend = data.views.trend;
           const actionsTrend = data.actions.trend;
 
-          setPerformanceData({ totalViews, totalActions, viewsTrend, actionsTrend });
+          setPerformanceData({
+            totalViews,
+            totalActions,
+            viewsTrend,
+            actionsTrend,
+          });
         }
       } catch (err) {
         console.error("Failed to fetch performance:", err);
@@ -189,13 +211,19 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
   // Determine status badge
   const getStatusBadge = () => {
     if (pendingReviews > 5) {
-      return { label: "NEEDS ATTENTION", color: "bg-amber-500/20 text-amber-400" };
+      return {
+        label: "NEEDS ATTENTION",
+        color: "bg-amber-500/20 text-amber-400",
+      };
     }
     if (rating < 3.5) {
       return { label: "LOW RATING", color: "bg-red-500/20 text-red-400" };
     }
     if (profileScore.percentage < 70) {
-      return { label: "INCOMPLETE PROFILE", color: "bg-blue-500/20 text-blue-400" };
+      return {
+        label: "INCOMPLETE PROFILE",
+        color: "bg-blue-500/20 text-blue-400",
+      };
     }
     return { label: "ALL GOOD", color: "bg-emerald-500/20 text-emerald-400" };
   };
@@ -205,7 +233,11 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
   // Format address
   const formatAddress = () => {
     if (!location.address) return "No address";
-    return location.address.locality || location.address.addressLines?.[0] || "No address";
+    return (
+      location.address.locality ||
+      location.address.addressLines?.[0] ||
+      "No address"
+    );
   };
 
   // Rating stars
@@ -218,9 +250,11 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
           key={i}
           className={cn(
             "w-4 h-4",
-            i < fullStars ? "text-amber-400 fill-amber-400" : "text-zinc-600 fill-zinc-600"
+            i < fullStars
+              ? "text-amber-400 fill-amber-400"
+              : "text-zinc-600 fill-zinc-600",
           )}
-        />
+        />,
       );
     }
     return stars;
@@ -276,7 +310,7 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
               <span
                 className={cn(
                   "px-2 py-0.5 text-[10px] font-semibold rounded-full",
-                  statusBadge.color
+                  statusBadge.color,
                 )}
               >
                 {statusBadge.label}
@@ -284,7 +318,9 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
             </div>
             <div className="flex items-center gap-3 text-sm">
               {location.primaryCategory && (
-                <span className="text-zinc-500">{location.primaryCategory}</span>
+                <span className="text-zinc-500">
+                  {location.primaryCategory}
+                </span>
               )}
               <span className="text-zinc-700">•</span>
               <span className="text-zinc-400 flex items-center gap-1">
@@ -297,13 +333,13 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
                   <span
                     className={cn(
                       "flex items-center gap-1",
-                      openStatus.isOpen ? "text-emerald-400" : "text-zinc-500"
+                      openStatus.isOpen ? "text-emerald-400" : "text-zinc-500",
                     )}
                   >
                     <span
                       className={cn(
                         "w-1.5 h-1.5 rounded-full",
-                        openStatus.isOpen ? "bg-emerald-400" : "bg-zinc-500"
+                        openStatus.isOpen ? "bg-emerald-400" : "bg-zinc-500",
                       )}
                     />
                     {openStatus.text}
@@ -352,7 +388,9 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
           label="Rating"
           value={rating > 0 ? rating.toFixed(1) : "—"}
           trend={rating >= 4.0 ? "up" : rating > 0 ? "down" : "neutral"}
-          trendValue={rating > 0 ? (rating >= 4.0 ? "+0.1" : "-0.2") : undefined}
+          trendValue={
+            rating > 0 ? (rating >= 4.0 ? "+0.1" : "-0.2") : undefined
+          }
         >
           <div className="flex gap-0.5">{renderStars(rating)}</div>
         </StatCard>
@@ -375,28 +413,56 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
         {/* Views */}
         <StatCard
           label="Views"
-          value={isLoadingPerformance ? "..." : (performanceData?.totalViews ?? 0).toLocaleString()}
+          value={
+            isLoadingPerformance
+              ? "..."
+              : (performanceData?.totalViews ?? 0).toLocaleString()
+          }
           suffix="7d"
-          trend={performanceData && performanceData.viewsTrend > 0 ? "up" : performanceData && performanceData.viewsTrend < 0 ? "down" : "neutral"}
-          trendValue={performanceData ? `${performanceData.viewsTrend >= 0 ? "+" : ""}${performanceData.viewsTrend}%` : undefined}
+          trend={
+            performanceData && performanceData.viewsTrend > 0
+              ? "up"
+              : performanceData && performanceData.viewsTrend < 0
+                ? "down"
+                : "neutral"
+          }
+          trendValue={
+            performanceData
+              ? `${performanceData.viewsTrend >= 0 ? "+" : ""}${performanceData.viewsTrend}%`
+              : undefined
+          }
         >
           <div className="flex items-center gap-1 text-zinc-500">
             <Eye className="w-3 h-3" />
-            <span className="text-xs">Maps & Search</span>
+            <span className="text-xs">{t("maps_and_search")}</span>
           </div>
         </StatCard>
 
         {/* Actions */}
         <StatCard
           label="Actions"
-          value={isLoadingPerformance ? "..." : (performanceData?.totalActions ?? 0).toLocaleString()}
+          value={
+            isLoadingPerformance
+              ? "..."
+              : (performanceData?.totalActions ?? 0).toLocaleString()
+          }
           suffix="7d"
-          trend={performanceData && performanceData.actionsTrend > 0 ? "up" : performanceData && performanceData.actionsTrend < 0 ? "down" : "neutral"}
-          trendValue={performanceData ? `${performanceData.actionsTrend >= 0 ? "+" : ""}${performanceData.actionsTrend}%` : undefined}
+          trend={
+            performanceData && performanceData.actionsTrend > 0
+              ? "up"
+              : performanceData && performanceData.actionsTrend < 0
+                ? "down"
+                : "neutral"
+          }
+          trendValue={
+            performanceData
+              ? `${performanceData.actionsTrend >= 0 ? "+" : ""}${performanceData.actionsTrend}%`
+              : undefined
+          }
         >
           <div className="flex items-center gap-1 text-zinc-500">
             <MousePointerClick className="w-3 h-3" />
-            <span className="text-xs">Calls, Clicks, Dir</span>
+            <span className="text-xs">{t("calls_clicks_dir")}</span>
           </div>
         </StatCard>
 
@@ -476,7 +542,12 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
         </div>
 
         <div className="flex items-center gap-2 text-xs text-zinc-500">
-          <span>Last synced: {location.lastSyncAt ? new Date(location.lastSyncAt).toLocaleDateString() : "Never"}</span>
+          <span>
+            Last synced:{" "}
+            {location.lastSyncAt
+              ? new Date(location.lastSyncAt).toLocaleDateString()
+              : "Never"}
+          </span>
         </div>
       </div>
     </motion.div>

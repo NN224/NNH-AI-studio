@@ -1,9 +1,9 @@
 TRANSLATION AUDIT REPORT
-Generated at: 1/9/2026, 5:59:59 AM
+Generated at: 1/9/2026, 6:44:41 AM
 
 Total Files Scanned: 308
-Files with Issues: 45
-Total Untranslated Strings: 95
+Files with Issues: 35
+Total Untranslated Strings: 71
 =================================================
 
 app/(dashboard)/dashboard/dashboard-client.tsx
@@ -29,9 +29,7 @@ app/actions/seo-rankings.ts
    LINE 173: "k.currentRank !== null && k.currentRank"
 
 components/agent/agent-interface.tsx
-   LINE 709: "0 &&"
-   LINE 848: "Review Reply Approval"
-   LINE 858: "[Placeholder] Edit the reply..."
+   LINE 711: "0 &&"
 
 components/auth/forgot-password-form.tsx
    LINE 161: "[Placeholder] name@example.com"
@@ -49,31 +47,17 @@ components/changelog/timeline-item.tsx
    LINE 29: "changelog — nnh-ai-studio"
    LINE 34: "nnh changelog --latest"
 
-components/locations/attributes-editor.tsx
-   LINE 510: "[Placeholder] Select..."
-   LINE 555: "[Placeholder] Enter URL..."
-
 components/locations/brand-dna-editor.tsx
    LINE 597: "[Placeholder] Add a service and press Enter..."
    LINE 982: "[Placeholder] e.g., Competitors, Politics, Religion..."
 
-components/locations/business-info/business-links-card.tsx
-   LINE 66: "Business Links"
-
 components/locations/business-preview.tsx
-   LINE 108: "= openMinutes && currentMinutes"
-   LINE 196: "No reviews yet"
-
-components/locations/category-search.tsx
-   LINE 106: "[Placeholder] Search categories..."
-   LINE 115: "No categories found. Try a different starting word."
+   LINE 109: "= openMinutes && currentMinutes"
 
 components/locations/command-center-card.tsx
-   LINE 59: "= openTime && currentMinutes"
-   LINE 380: "0 ? "up" : performanceData && performanceData.viewsTrend"
-   LINE 385: "Maps & Search"
-   LINE 394: "0 ? "up" : performanceData && performanceData.actionsTrend"
-   LINE 399: "Calls, Clicks, Dir"
+   LINE 60: "= openTime && currentMinutes"
+   LINE 382: "0 ? "up" : performanceData && performanceData.viewsTrend"
+   LINE 396: "0 ? "up" : performanceData && performanceData.actionsTrend"
 
 components/locations/hours-editor.tsx
    LINE 359: "Closed"
@@ -85,24 +69,8 @@ components/locations/locations-container.tsx
    LINE 343: "3.5-4.4"
    LINE 347: "&lt;3.5"
 
-components/locations/locations-map.tsx
-   LINE 247: "Check your Google Maps API configuration"
-   LINE 259: "Loading map..."
-
 components/locations/locations-split-view.tsx
-   LINE 61: "= openTime && currentMinutes"
-
-components/locations/media-uploader.tsx
-   LINE 156: "Current image:"
-
-components/locations/profile-audit.tsx
-   LINE 98: "Score"
-   LINE 212: "Suggested Improvements"
-   LINE 367: "Complete Sections"
-
-components/locations/social-profiles-editor.tsx
-   LINE 253: "Loading social profiles..."
-   LINE 377: "Add Social Profile"
+   LINE 78: "= openTime && currentMinutes"
 
 components/marketing/testimonials.tsx
    LINE 166: "4.9/5"
@@ -124,21 +92,12 @@ components/reviews/get-review-link-dialog.tsx
    LINE 565: "Email"
    LINE 573: "SMS"
 
-components/reviews/recovery-actions.tsx
-   LINE 65: "All Caught Up!"
-   LINE 76: "Recovery Actions"
-
-components/shared/profile-score.tsx
-   LINE 232: "Score Breakdown"
-   LINE 364: "Health Score"
-
 components/ui/alert.tsx
    LINE 23: "& VariantProps"
 
 components/ui/dialog.tsx
-   LINE 135: "Dialog"
-   LINE 140: "Dialog description"
-   LINE 150: "Close"
+   LINE 137: "Dialog"
+   LINE 142: "Dialog description"
 
 components/ui/dropzone.tsx
    LINE 163: "PNG, JPG, MP4 • Max 25MB"
@@ -146,9 +105,6 @@ components/ui/dropzone.tsx
 components/ui/form.tsx
    LINE 22: "= FieldPath"
    LINE 33: "= FieldPath"
-
-components/ui/sheet.tsx
-   LINE 70: "Close"
 
 lib/ai/examples/overview-agent.example.ts
    LINE 358: "(r.starRating || 0)"
@@ -172,12 +128,12 @@ lib/google/api-client.ts
    LINE 112: "= 400 && status"
 
 lib/inngest/utils/notifications.ts
-   LINE 38: "Urgent: Negative Review Received"
-   LINE 42: "Reviewer:"
+   LINE 38: "Urgent: Negative Review | مراجعة سلبية عاجلة"
+   LINE 42: "Reviewer | المراجع:"
    LINE 43: "Rating:"
    LINE 44: "Comment:"
    LINE 45: "Date:"
-   LINE 48: "Please respond to this review as soon as possible to address the customer's concerns."
+   LINE 48: "Please respond ASAP | يرجى الرد في أقرب وقت"
 
 lib/notifications/index.ts
    LINE 154: "= startTime || currentTime"

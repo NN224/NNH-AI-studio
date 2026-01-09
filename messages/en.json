@@ -1217,6 +1217,7 @@
       "just_now": "Just now",
       "learn_more": "Learn More",
       "loading": "Loading...",
+      "loading_chat": "Loading chat...",
       "message_copied_to_input": "Message copied to input",
       "missing_info": "Missing Info",
       "nnh_copilot": "NNH Co-Pilot",
@@ -1261,6 +1262,9 @@
       "special_hours": "Special Hours",
       "statspendingreplies_reviews": "{stats.pendingReplies} reviews",
       "tabname": "{tabName}",
+      "helpful": "Helpful",
+      "not_helpful": "Not helpful",
+      "why_fits_brand_dna": "Why this reply fits your Brand DNA:",
       "thanks_for_your_feedback": "Thanks for your feedback!",
       "thanks_for_your_feedback_1": "Thanks for your feedback",
       "the_reply_has_been": "The reply has been posted to the review.",
@@ -2085,7 +2089,8 @@
     "loading_more": "Loading more...",
     "no_locations_found": "No locations found.",
     "select_location": "Select Location:",
-    "select_a_location": "Select a location"
+    "select_a_location": "Select a location",
+    "close": "Close"
   },
   "improvementPlan": {
     "title": "Improvement Plan",
@@ -5528,7 +5533,12 @@
     "status_needs_attention": "Needs attention",
     "analytics": "Analytics",
     "reviews_count": "{count} reviews",
-    "profile_score": "Profile Score"
+    "profile_score": "Profile Score",
+    "map_api_not_configured": "Google Maps API key not configured",
+    "map_init_failed": "Failed to initialize map",
+    "map_load_failed": "Failed to load Google Maps",
+    "map_check_config": "Check your Google Maps API configuration",
+    "loading_map": "Loading map..."
   },
   "profile": {
     "action_check_nap": "Check NAP consistency",
@@ -5616,6 +5626,53 @@
     "upload_logo_description": "Upload your business logo",
     "website": "Website",
     "why_add_social_profiles": "💡 Why add social profiles?"
+  },
+  "profileAudit": {
+    "score": "Score",
+    "status_excellent": "Your Profile is Strong!",
+    "status_good": "Your Profile is Good!",
+    "status_needs_attention": "Profile Needs Attention",
+    "status_needs_work": "Profile Needs Work",
+    "fully_optimized": "Great job! Your profile is fully optimized.",
+    "improvements_to_boost": "{count, plural, one {# improvement} other {# improvements}} suggested to boost visibility",
+    "sections_complete": "{count} sections complete",
+    "improvements_suggested": "{count, plural, one {# improvement} other {# improvements}} suggested",
+    "social_connected": "{connected}/{total} social connected",
+    "section_basic_info": "Basic Info",
+    "section_location": "Location",
+    "section_description": "Description",
+    "section_branding": "Branding",
+    "section_social": "Social",
+    "suggested_improvements": "Suggested Improvements",
+    "items_count": "{count, plural, one {# item} other {# items}}",
+    "points_if_fixed": "+{points} points if fixed",
+    "fix_with_ai": "Fix with AI",
+    "add_now": "Add Now",
+    "complete_sections": "Complete Sections",
+    "all_good": "All good",
+    "all_fields_complete": "All fields complete"
+  },
+  "categories": {
+    "select_category": "Select category...",
+    "search_categories": "Search categories...",
+    "no_categories_found": "No categories found. Try a different starting word.",
+    "type_to_search": "Type at least 2 characters to search...",
+    "search_hint": "(Searches match the beginning of category names)"
+  },
+  "recovery": {
+    "all_caught_up": "All Caught Up!",
+    "no_actions_needed": "No recovery actions needed. Your rating is looking great.",
+    "recovery_actions": "Recovery Actions",
+    "complete_to_improve": "Complete these to improve your rating",
+    "badge_urgent": "URGENT",
+    "badge_high_impact": "HIGH IMPACT",
+    "badge_growth": "GROWTH",
+    "btn_reply_now": "Reply Now",
+    "btn_view_plan": "View Plan",
+    "btn_get_link": "Get Link",
+    "btn_view_tips": "View Tips",
+    "btn_enable": "Enable",
+    "btn_view": "View"
   },
   "settings": {
     "billing": "Billing",
@@ -6239,5 +6296,29 @@
     "regenerate": "Regenerate",
     "apply": "Apply",
     "close_hint": "Click outside or press Escape to close"
+  },
+  "socialProfiles": {
+    "loading": "Loading social profiles...",
+    "add_profile": "Add Social Profile",
+    "edit": "Edit",
+    "no_profiles_empty": "No social profiles added yet. Click a platform above to add one."
+  },
+  "commandCenter": {
+    "maps_and_search": "Maps & Search",
+    "calls_clicks_dir": "Calls, Clicks, Dir"
+  },
+  "profileScore": {
+    "profile_score": "Profile Score",
+    "score_breakdown": "Score Breakdown",
+    "health_score": "Health Score"
+  },
+  "businessPreview": {
+    "no_reviews_yet": "No reviews yet"
+  },
+  "mediaUploader": {
+    "current_image": "Current image:"
+  },
+  "businessLinks": {
+    "title": "Business Links"
   }
 }

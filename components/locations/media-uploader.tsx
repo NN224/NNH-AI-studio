@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
+import { useTranslations } from "next-intl";
 import { useDropzone } from "react-dropzone";
 import { Camera, Upload, X, Loader2, Check, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,14 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { uploadMediaToGoogleAction } from "@/app/actions/media";
 
-type MediaCategory = "COVER" | "PROFILE" | "LOGO" | "EXTERIOR" | "INTERIOR" | "PRODUCT" | "ADDITIONAL";
+type MediaCategory =
+  | "COVER"
+  | "PROFILE"
+  | "LOGO"
+  | "EXTERIOR"
+  | "INTERIOR"
+  | "PRODUCT"
+  | "ADDITIONAL";
 
 interface MediaUploaderProps {
   locationId: string;
@@ -42,6 +50,7 @@ export function MediaUploader({
   minWidth = 250,
   minHeight = 250,
 }: MediaUploaderProps) {
+  const t = useTranslations("mediaUploader");
   const [isOpen, setIsOpen] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
@@ -51,7 +60,7 @@ export function MediaUploader({
   const onDrop = useCallback((acceptedFiles: File[]) => {
     setError(null);
     const selectedFile = acceptedFiles[0];
-    
+
     if (!selectedFile) return;
 
     // Validate file type
@@ -106,7 +115,9 @@ export function MediaUploader({
       }
 
       toast.success("Image uploaded!", {
-        description: result.data?.message || "It may take 24-48 hours to appear on Google.",
+        description:
+          result.data?.message ||
+          "It may take 24-48 hours to appear on Google.",
       });
 
       setIsOpen(false);
@@ -117,7 +128,6 @@ export function MediaUploader({
       window.location.reload();
 
       onUploadComplete?.();
-
     } catch (err) {
       console.error("Upload error:", err);
       setError(err instanceof Error ? err.message : "Upload failed");
@@ -153,12 +163,14 @@ export function MediaUploader({
           {/* Current Image */}
           {currentImageUrl && !preview && (
             <div className="space-y-2">
-              <p className="text-sm text-zinc-500">Current image:</p>
-              <div className={cn(
-                "relative overflow-hidden rounded-lg border border-zinc-700 bg-zinc-800",
-                aspectRatio === "square" && "aspect-square max-w-[200px]",
-                aspectRatio === "video" && "aspect-video",
-              )}>
+              <p className="text-sm text-zinc-500">{t("current_image")}</p>
+              <div
+                className={cn(
+                  "relative overflow-hidden rounded-lg border border-zinc-700 bg-zinc-800",
+                  aspectRatio === "square" && "aspect-square max-w-[200px]",
+                  aspectRatio === "video" && "aspect-video",
+                )}
+              >
                 <img
                   src={currentImageUrl}
                   alt="Current"
@@ -198,11 +210,13 @@ export function MediaUploader({
           ) : (
             /* Preview */
             <div className="space-y-4">
-              <div className={cn(
-                "relative overflow-hidden rounded-xl border border-zinc-700",
-                aspectRatio === "square" && "aspect-square",
-                aspectRatio === "video" && "aspect-video",
-              )}>
+              <div
+                className={cn(
+                  "relative overflow-hidden rounded-xl border border-zinc-700",
+                  aspectRatio === "square" && "aspect-square",
+                  aspectRatio === "video" && "aspect-video",
+                )}
+              >
                 <img
                   src={preview}
                   alt="Preview"

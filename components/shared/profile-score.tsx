@@ -8,6 +8,7 @@
  */
 
 import { motion } from "framer-motion";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import {
   CheckCircle2,
@@ -24,40 +25,46 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
-import type { ProfileScoreResult, ProfileImprovement } from "@/lib/profile/score-calculator";
+import type {
+  ProfileScoreResult,
+  ProfileImprovement,
+} from "@/lib/profile/score-calculator";
 
 // ============================================================================
 // Score Colors & Helpers
 // ============================================================================
 
 export function getScoreColors(percentage: number) {
-  if (percentage >= 90) return {
-    text: "text-emerald-400",
-    bg: "bg-emerald-500",
-    border: "border-emerald-500/20",
-    fill: "bg-emerald-500/10",
-    hex: "#10B981"
-  };
-  if (percentage >= 70) return {
-    text: "text-primary",
-    bg: "bg-primary",
-    border: "border-primary/20",
-    fill: "bg-primary/10",
-    hex: "#FF6B00"
-  };
-  if (percentage >= 50) return {
-    text: "text-amber-400",
-    bg: "bg-amber-500",
-    border: "border-amber-500/20",
-    fill: "bg-amber-500/10",
-    hex: "#F59E0B"
-  };
+  if (percentage >= 90)
+    return {
+      text: "text-emerald-400",
+      bg: "bg-emerald-500",
+      border: "border-emerald-500/20",
+      fill: "bg-emerald-500/10",
+      hex: "#10B981",
+    };
+  if (percentage >= 70)
+    return {
+      text: "text-primary",
+      bg: "bg-primary",
+      border: "border-primary/20",
+      fill: "bg-primary/10",
+      hex: "#FF6B00",
+    };
+  if (percentage >= 50)
+    return {
+      text: "text-amber-400",
+      bg: "bg-amber-500",
+      border: "border-amber-500/20",
+      fill: "bg-amber-500/10",
+      hex: "#F59E0B",
+    };
   return {
     text: "text-red-400",
     bg: "bg-red-500",
     border: "border-red-500/20",
     fill: "bg-red-500/10",
-    hex: "#EF4444"
+    hex: "#EF4444",
   };
 }
 
@@ -83,7 +90,7 @@ export function MiniScoreCircle({
   percentage,
   size = "md",
   showLabel = false,
-  className
+  className,
 }: MiniScoreCircleProps) {
   const colors = getScoreColors(percentage);
 
@@ -124,7 +131,9 @@ export function MiniScoreCircle({
           />
         </svg>
         <div className="absolute inset-0 flex items-center justify-center">
-          <span className={cn("font-bold", colors.text, s.text)}>{percentage}</span>
+          <span className={cn("font-bold", colors.text, s.text)}>
+            {percentage}
+          </span>
         </div>
       </div>
       {showLabel && (
@@ -146,20 +155,28 @@ interface ScoreBadgeProps {
   className?: string;
 }
 
-export function ScoreBadge({ percentage, showIcon = true, className }: ScoreBadgeProps) {
+export function ScoreBadge({
+  percentage,
+  showIcon = true,
+  className,
+}: ScoreBadgeProps) {
   const colors = getScoreColors(percentage);
 
   return (
-    <span className={cn(
-      "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium",
-      colors.fill, colors.text,
-      className
-    )}>
-      {showIcon && (
-        percentage >= 70
-          ? <CheckCircle2 className="w-3 h-3" />
-          : <AlertTriangle className="w-3 h-3" />
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium",
+        colors.fill,
+        colors.text,
+        className,
       )}
+    >
+      {showIcon &&
+        (percentage >= 70 ? (
+          <CheckCircle2 className="w-3 h-3" />
+        ) : (
+          <AlertTriangle className="w-3 h-3" />
+        ))}
       {percentage}%
     </span>
   );
@@ -180,8 +197,9 @@ export function ProfileScoreCard({
   score,
   onImprove,
   compact = false,
-  className
+  className,
 }: ProfileScoreCardProps) {
+  const t = useTranslations("profileScore");
   const colors = getScoreColors(score.percentage);
   const topImprovement = score.improvements[0];
 
@@ -192,7 +210,7 @@ export function ProfileScoreCard({
       className={cn(
         "rounded-2xl border bg-card/50 overflow-hidden",
         colors.border,
-        className
+        className,
       )}
     >
       {/* Header with Score */}
@@ -200,18 +218,27 @@ export function ProfileScoreCard({
         <div className="flex items-start justify-between gap-4">
           <div className="flex-1">
             <div className="flex items-center gap-2 mb-1">
-              <h3 className={cn("font-semibold text-foreground", compact ? "text-sm" : "text-lg")}>
-                Profile Score
+              <h3
+                className={cn(
+                  "font-semibold text-foreground",
+                  compact ? "text-sm" : "text-lg",
+                )}
+              >
+                {t("profile_score")}
               </h3>
-              <span className={cn(
-                "px-2 py-0.5 rounded-full text-xs font-medium",
-                colors.fill, colors.text
-              )}>
+              <span
+                className={cn(
+                  "px-2 py-0.5 rounded-full text-xs font-medium",
+                  colors.fill,
+                  colors.text,
+                )}
+              >
                 {getScoreLabel(score.percentage)}
               </span>
             </div>
             <p className="text-xs text-muted-foreground">
-              {score.stats.completedFields} of {score.stats.totalFields} sections complete
+              {score.stats.completedFields} of {score.stats.totalFields}{" "}
+              sections complete
             </p>
           </div>
 
@@ -219,7 +246,10 @@ export function ProfileScoreCard({
           <HoverCard openDelay={200}>
             <HoverCardTrigger asChild>
               <div className="cursor-help">
-                <MiniScoreCircle percentage={score.percentage} size={compact ? "md" : "lg"} />
+                <MiniScoreCircle
+                  percentage={score.percentage}
+                  size={compact ? "md" : "lg"}
+                />
               </div>
             </HoverCardTrigger>
             <HoverCardContent
@@ -229,28 +259,43 @@ export function ProfileScoreCard({
             >
               <div className="p-3 border-b border-border">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-foreground">Score Breakdown</span>
-                  <span className={cn("text-lg font-bold", colors.text)}>{score.percentage}%</span>
+                  <span className="text-sm font-medium text-foreground">
+                    {t("score_breakdown")}
+                  </span>
+                  <span className={cn("text-lg font-bold", colors.text)}>
+                    {score.percentage}%
+                  </span>
                 </div>
               </div>
               <div className="p-2 max-h-[280px] overflow-y-auto">
                 {score.sections.map((section) => {
-                  const sectionPct = Math.round((section.score / section.maxScore) * 100);
+                  const sectionPct = Math.round(
+                    (section.score / section.maxScore) * 100,
+                  );
                   const sectionColors = getScoreColors(sectionPct);
                   return (
-                    <div key={section.id} className="flex items-center gap-2 py-1.5 px-1">
+                    <div
+                      key={section.id}
+                      className="flex items-center gap-2 py-1.5 px-1"
+                    >
                       {section.status === "complete" ? (
                         <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
                       ) : (
                         <AlertCircle className="w-4 h-4 text-muted-foreground shrink-0" />
                       )}
-                      <span className={cn(
-                        "text-sm flex-1",
-                        section.status === "complete" ? "text-foreground" : "text-muted-foreground"
-                      )}>
+                      <span
+                        className={cn(
+                          "text-sm flex-1",
+                          section.status === "complete"
+                            ? "text-foreground"
+                            : "text-muted-foreground",
+                        )}
+                      >
                         {section.name}
                       </span>
-                      <span className={cn("text-xs font-mono", sectionColors.text)}>
+                      <span
+                        className={cn("text-xs font-mono", sectionColors.text)}
+                      >
                         {sectionPct}%
                       </span>
                     </div>
@@ -261,7 +306,10 @@ export function ProfileScoreCard({
               <div className="p-2 border-t border-border bg-muted/30">
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <Zap className="w-3 h-3" />
-                  <span>Social: {score.stats.socialConnected}/{score.stats.socialTotal} connected</span>
+                  <span>
+                    Social: {score.stats.socialConnected}/
+                    {score.stats.socialTotal} connected
+                  </span>
                 </div>
               </div>
             </HoverCardContent>
@@ -283,11 +331,13 @@ export function ProfileScoreCard({
 
       {/* Top Improvement Suggestion */}
       {topImprovement && score.percentage < 100 && (
-        <div className={cn(
-          "px-4 py-3 border-t",
-          "bg-gradient-to-r from-warning/10 via-warning/5 to-transparent",
-          "border-warning/20"
-        )}>
+        <div
+          className={cn(
+            "px-4 py-3 border-t",
+            "bg-gradient-to-r from-warning/10 via-warning/5 to-transparent",
+            "border-warning/20",
+          )}
+        >
           <div className="flex items-center gap-3">
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-warning/20">
               <Sparkles className="h-4 w-4 text-warning" />
@@ -321,7 +371,8 @@ export function ProfileScoreCard({
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <TrendingUp className="h-3.5 w-3.5" />
             <span>
-              {score.improvements.length} improvement{score.improvements.length > 1 ? 's' : ''} available
+              {score.improvements.length} improvement
+              {score.improvements.length > 1 ? "s" : ""} available
             </span>
           </div>
         </div>
@@ -347,12 +398,16 @@ export function HealthScoreDisplay({
   activityTrend = 0,
   className,
 }: HealthScoreDisplayProps) {
+  const t = useTranslations("profileScore");
   // Calculate combined health score
-  const healthScore = Math.min(100, Math.round(
-    (profileScore.percentage * 0.4) +
-    (rating > 0 ? (rating / 5) * 100 * 0.4 : 50 * 0.4) +
-    (Math.min(100, activityTrend + 50) * 0.2)
-  ));
+  const healthScore = Math.min(
+    100,
+    Math.round(
+      profileScore.percentage * 0.4 +
+        (rating > 0 ? (rating / 5) * 100 * 0.4 : 50 * 0.4) +
+        Math.min(100, activityTrend + 50) * 0.2,
+    ),
+  );
 
   const colors = getScoreColors(healthScore);
 
@@ -361,7 +416,7 @@ export function HealthScoreDisplay({
       <MiniScoreCircle percentage={healthScore} size="lg" />
       <div>
         <p className={cn("text-2xl font-bold", colors.text)}>{healthScore}</p>
-        <p className="text-xs text-muted-foreground">Health Score</p>
+        <p className="text-xs text-muted-foreground">{t("health_score")}</p>
       </div>
     </div>
   );

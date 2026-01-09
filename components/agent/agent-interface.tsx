@@ -2,6 +2,7 @@
 "use client";
 
 import { useChat, type UIMessage } from "@ai-sdk/react";
+import { useTranslations } from "next-intl";
 import { DefaultChatTransport } from "ai";
 import { useEffect, useRef, useState, useMemo } from "react";
 import { useAgentStore } from "@/lib/store/agent-store";
@@ -105,6 +106,7 @@ export function AgentInterface({
   activeTab,
   className,
 }: AgentInterfaceProps) {
+  const t = useTranslations("agent");
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [input, setInput] = useState("");
@@ -441,7 +443,7 @@ export function AgentInterface({
           <div className="flex items-center justify-center py-8">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             <span className="ml-2 text-sm text-muted-foreground">
-              Loading chat...
+              {t("loading_chat")}
             </span>
           </div>
         )}
@@ -649,7 +651,7 @@ export function AgentInterface({
                       }}
                     >
                       <ThumbsUp className="h-3.5 w-3.5 mr-1" />
-                      Helpful
+                      {t("helpful")}
                     </Button>
                     <Button
                       variant="ghost"
@@ -674,7 +676,7 @@ export function AgentInterface({
                       }}
                     >
                       <ThumbsDown className="h-3.5 w-3.5 mr-1" />
-                      Not helpful
+                      {t("not_helpful")}
                     </Button>
                   </div>
                 )}
@@ -816,6 +818,7 @@ function ReviewReplyApprovalCard({
   draftText: string;
   rationale: string;
 }) {
+  const t = useTranslations("agent");
   const [isEditing, setIsEditing] = useState(false);
   const [editedText, setEditedText] = useState(draftText);
 
@@ -845,7 +848,9 @@ function ReviewReplyApprovalCard({
   return (
     <Card className="border-white/10 bg-zinc-900/50 mt-2">
       <CardHeader className="pb-3">
-        <CardTitle className="text-base">Review Reply Approval</CardTitle>
+        <CardTitle className="text-base">
+          {t("review_reply_approval")}
+        </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         {/* Draft Text */}
@@ -855,7 +860,7 @@ function ReviewReplyApprovalCard({
               value={editedText}
               onChange={(e) => setEditedText(e.target.value)}
               className="min-h-[100px] resize-none"
-              placeholder="Edit the reply..."
+              placeholder={t("edit_the_reply")}
             />
             <div className="flex gap-2">
               <Button size="sm" onClick={handleSaveEdit}>
@@ -876,7 +881,7 @@ function ReviewReplyApprovalCard({
         {rationale && !isEditing && (
           <div className="rounded-md bg-muted/50 p-3 border border-dashed">
             <p className="text-xs font-medium text-muted-foreground mb-1">
-              Why this reply fits your Brand DNA:
+              {t("why_fits_brand_dna")}
             </p>
             <p className="text-xs text-muted-foreground">{rationale}</p>
           </div>
