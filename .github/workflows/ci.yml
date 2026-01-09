@@ -308,10 +308,10 @@ jobs:
 
       - name: 🚀 Deploy to Railway
         run: |
-          curl -fsSL https://railway.app/install.sh | sh
-          railway up --service ${{ secrets.RAILWAY_SERVICE_ID }}
-        env:
-          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+            npm install -g @railway/cli
+            railway up --service ${{ secrets.RAILWAY_SERVICE_ID }} --detach
+            env:
+            RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
 
       - name: ✅ Deployment Status
         run: |
