@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   CheckCircle2,
   AlertTriangle,
@@ -29,9 +30,14 @@ interface ProfileScoreHeroProps {
   locationName: string;
 }
 
-export function ProfileScoreHero({ score, locationName: _locationName }: ProfileScoreHeroProps) {
+export function ProfileScoreHero({
+  score,
+  locationName: _locationName,
+}: ProfileScoreHeroProps) {
+  const t = useTranslations("profileAudit");
   const circumference = 2 * Math.PI * 40; // radius = 40
-  const strokeDashoffset = circumference - (score.percentage / 100) * circumference;
+  const strokeDashoffset =
+    circumference - (score.percentage / 100) * circumference;
 
   const getScoreStrokeColor = () => {
     if (score.percentage >= 90) return "#10B981"; // success
@@ -58,11 +64,16 @@ export function ProfileScoreHero({ score, locationName: _locationName }: Profile
     <div
       className={cn(
         "relative overflow-hidden rounded-2xl border border-white/10 p-5 mb-5",
-        `bg-gradient-to-r ${getHeroGradient()}`
+        `bg-gradient-to-r ${getHeroGradient()}`,
       )}
     >
       {/* Background Glow */}
-      <div className={cn("absolute top-0 right-0 w-48 h-48 rounded-full blur-3xl", getGlowColor())} />
+      <div
+        className={cn(
+          "absolute top-0 right-0 w-48 h-48 rounded-full blur-3xl",
+          getGlowColor(),
+        )}
+      />
 
       <div className="relative flex items-center justify-between">
         {/* Left Side - Score Circle & Info */}
@@ -94,8 +105,12 @@ export function ProfileScoreHero({ score, locationName: _locationName }: Profile
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-2xl font-bold text-foreground">{score.percentage}</span>
-                <span className="text-[10px] text-muted-foreground">Score</span>
+                <span className="text-2xl font-bold text-foreground">
+                  {score.percentage}
+                </span>
+                <span className="text-[10px] text-muted-foreground">
+                  {t("score")}
+                </span>
               </div>
             </div>
           </div>
@@ -105,21 +120,28 @@ export function ProfileScoreHero({ score, locationName: _locationName }: Profile
             <div className="flex items-center gap-2 mb-1">
               <h2 className="text-xl font-bold text-foreground">
                 {score.status === "excellent"
-                  ? "Your Profile is Strong!"
+                  ? t("status_excellent")
                   : score.status === "good"
-                  ? "Your Profile is Good!"
-                  : score.status === "needs_work"
-                  ? "Profile Needs Attention"
-                  : "Profile Needs Work"}
+                    ? t("status_good")
+                    : score.status === "needs_work"
+                      ? t("status_needs_attention")
+                      : t("status_needs_work")}
               </h2>
-              <span className={cn("px-2 py-0.5 text-xs font-medium rounded-full", getStatusColor(score.status))}>
+              <span
+                className={cn(
+                  "px-2 py-0.5 text-xs font-medium rounded-full",
+                  getStatusColor(score.status),
+                )}
+              >
                 {getStatusLabel(score.status)}
               </span>
             </div>
             <p className="text-muted-foreground text-sm mb-3">
               {score.improvements.length === 0
-                ? "Great job! Your profile is fully optimized."
-                : `${score.improvements.length} improvement${score.improvements.length > 1 ? "s" : ""} suggested to boost visibility`}
+                ? t("fully_optimized")
+                : t("improvements_to_boost", {
+                    count: score.improvements.length,
+                  })}
             </p>
 
             {/* Quick Stats */}
@@ -127,21 +149,28 @@ export function ProfileScoreHero({ score, locationName: _locationName }: Profile
               <div className="flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-success" />
                 <span className="text-foreground/80 text-xs">
-                  {score.stats.completedFields} sections complete
+                  {t("sections_complete", {
+                    count: score.stats.completedFields,
+                  })}
                 </span>
               </div>
               {score.improvements.length > 0 && (
                 <div className="flex items-center gap-1.5">
                   <AlertTriangle className="w-4 h-4 text-warning" />
                   <span className="text-foreground/80 text-xs">
-                    {score.improvements.length} improvements suggested
+                    {t("improvements_suggested", {
+                      count: score.improvements.length,
+                    })}
                   </span>
                 </div>
               )}
               <div className="flex items-center gap-1.5">
                 <Zap className="w-4 h-4 text-info" />
                 <span className="text-foreground/80 text-xs">
-                  {score.stats.socialConnected}/{score.stats.socialTotal} social connected
+                  {t("social_connected", {
+                    connected: score.stats.socialConnected,
+                    total: score.stats.socialTotal,
+                  })}
                 </span>
               </div>
             </div>
@@ -151,7 +180,7 @@ export function ProfileScoreHero({ score, locationName: _locationName }: Profile
         {/* Right Side - Section Scores */}
         <div className="flex items-center gap-3">
           {score.sections.slice(0, 4).map((section) => (
-            <SectionScoreCard key={section.id} section={section} />
+            <SectionScoreCard key={section.id} section={section} t={t} />
           ))}
         </div>
       </div>
@@ -159,7 +188,13 @@ export function ProfileScoreHero({ score, locationName: _locationName }: Profile
   );
 }
 
-function SectionScoreCard({ section }: { section: ProfileSection }) {
+function SectionScoreCard({
+  section,
+  t,
+}: {
+  section: ProfileSection;
+  t: (key: string) => string;
+}) {
   const percentage = Math.round((section.score / section.maxScore) * 100);
 
   const getColor = () => {
@@ -171,12 +206,18 @@ function SectionScoreCard({ section }: { section: ProfileSection }) {
 
   const getSectionLabel = () => {
     switch (section.id) {
-      case "basic-info": return "Basic Info";
-      case "location": return "Location";
-      case "description": return "Description";
-      case "branding": return "Branding";
-      case "social": return "Social";
-      default: return section.name;
+      case "basic-info":
+        return t("section_basic_info");
+      case "location":
+        return t("section_location");
+      case "description":
+        return t("section_description");
+      case "branding":
+        return t("section_branding");
+      case "social":
+        return t("section_social");
+      default:
+        return section.name;
     }
   };
 
@@ -197,7 +238,11 @@ interface ProfileImprovementsProps {
   onAction: (improvement: ProfileImprovement) => void;
 }
 
-export function ProfileImprovements({ improvements, onAction }: ProfileImprovementsProps) {
+export function ProfileImprovements({
+  improvements,
+  onAction,
+}: ProfileImprovementsProps) {
+  const t = useTranslations("profileAudit");
   if (improvements.length === 0) return null;
 
   // Show max 2 improvements
@@ -209,15 +254,22 @@ export function ProfileImprovements({ improvements, onAction }: ProfileImproveme
         <div className="w-6 h-6 bg-warning/20 rounded-lg flex items-center justify-center">
           <AlertTriangle className="w-3.5 h-3.5 text-warning" />
         </div>
-        <h3 className="text-foreground font-semibold text-sm">Suggested Improvements</h3>
+        <h3 className="text-foreground font-semibold text-sm">
+          {t("suggested_improvements")}
+        </h3>
         <span className="px-1.5 py-0.5 bg-warning/20 text-warning text-[10px] font-medium rounded">
-          {improvements.length} item{improvements.length > 1 ? "s" : ""}
+          {t("items_count", { count: improvements.length })}
         </span>
       </div>
 
       <div className="grid grid-cols-2 gap-4">
         {displayedImprovements.map((improvement) => (
-          <ImprovementCard key={improvement.id} improvement={improvement} onAction={onAction} />
+          <ImprovementCard
+            key={improvement.id}
+            improvement={improvement}
+            onAction={onAction}
+            t={t}
+          />
         ))}
       </div>
     </div>
@@ -227,17 +279,23 @@ export function ProfileImprovements({ improvements, onAction }: ProfileImproveme
 function ImprovementCard({
   improvement,
   onAction,
+  t,
 }: {
   improvement: ProfileImprovement;
   onAction: (improvement: ProfileImprovement) => void;
+  t: (key: string, values?: Record<string, string | number>) => string;
 }) {
   const getIcon = () => {
     switch (improvement.field) {
-      case "description": return FileText;
-      case "socialProfiles": return Link2;
+      case "description":
+        return FileText;
+      case "socialProfiles":
+        return Link2;
       case "logo":
-      case "cover": return ImageIcon;
-      default: return Sparkles;
+      case "cover":
+        return ImageIcon;
+      default:
+        return Sparkles;
     }
   };
 
@@ -256,7 +314,13 @@ function ImprovementCard({
 
   const getProgressPercentage = () => {
     if (improvement.currentValue && improvement.targetValue) {
-      return Math.min(100, Math.round((Number(improvement.currentValue) / Number(improvement.targetValue)) * 100));
+      return Math.min(
+        100,
+        Math.round(
+          (Number(improvement.currentValue) / Number(improvement.targetValue)) *
+            100,
+        ),
+      );
     }
     return 0;
   };
@@ -272,16 +336,27 @@ function ImprovementCard({
             <Icon className="w-4 h-4 text-warning" />
           </div>
           <div>
-            <p className="text-foreground text-sm font-medium">{improvement.title}</p>
-            <p className="text-warning/70 text-xs">+{improvement.points} points if fixed</p>
+            <p className="text-foreground text-sm font-medium">
+              {improvement.title}
+            </p>
+            <p className="text-warning/70 text-xs">
+              {t("points_if_fixed", { points: improvement.points })}
+            </p>
           </div>
         </div>
-        <span className={cn("px-2 py-0.5 text-[10px] rounded-full capitalize", getPriorityBadge())}>
+        <span
+          className={cn(
+            "px-2 py-0.5 text-[10px] rounded-full capitalize",
+            getPriorityBadge(),
+          )}
+        >
           {improvement.priority}
         </span>
       </div>
 
-      <p className="text-muted-foreground text-xs mb-3">{improvement.description}</p>
+      <p className="text-muted-foreground text-xs mb-3">
+        {improvement.description}
+      </p>
 
       <div className="flex items-center justify-between">
         {improvement.currentValue && improvement.targetValue ? (
@@ -301,7 +376,9 @@ function ImprovementCard({
         )}
 
         <button className="flex items-center gap-1 text-warning text-xs font-medium group-hover:text-warning/80">
-          {improvement.actionType === "improve" ? "Fix with AI" : "Add Now"}
+          {improvement.actionType === "improve"
+            ? t("fix_with_ai")
+            : t("add_now")}
           <ChevronDown className="w-3 h-3 rotate-[-90deg]" />
         </button>
       </div>
@@ -315,10 +392,18 @@ function ImprovementCard({
 
 interface ProfileAccordionProps {
   sections: ProfileSection[];
-  children: (sectionId: string, isOpen: boolean, toggle: () => void) => React.ReactNode;
+  children: (
+    sectionId: string,
+    isOpen: boolean,
+    toggle: () => void,
+  ) => React.ReactNode;
 }
 
-export function ProfileAccordion({ sections, children }: ProfileAccordionProps) {
+export function ProfileAccordion({
+  sections,
+  children,
+}: ProfileAccordionProps) {
+  const t = useTranslations("profileAudit");
   // Open sections that need improvement by default
   const [openSections, setOpenSections] = useState<Set<string>>(() => {
     const initialOpen = new Set<string>();
@@ -352,7 +437,9 @@ export function ProfileAccordion({ sections, children }: ProfileAccordionProps) 
       {incompleteSections.length > 0 && (
         <div className="space-y-3">
           {incompleteSections.map((section) =>
-            children(section.id, openSections.has(section.id), () => toggle(section.id))
+            children(section.id, openSections.has(section.id), () =>
+              toggle(section.id),
+            ),
           )}
         </div>
       )}
@@ -364,14 +451,18 @@ export function ProfileAccordion({ sections, children }: ProfileAccordionProps) 
             <div className="w-6 h-6 bg-success/20 rounded-lg flex items-center justify-center">
               <CheckCircle2 className="w-3.5 h-3.5 text-success" />
             </div>
-            <h3 className="text-foreground font-semibold text-sm">Complete Sections</h3>
+            <h3 className="text-foreground font-semibold text-sm">
+              {t("complete_sections")}
+            </h3>
             <span className="px-1.5 py-0.5 bg-success/20 text-success text-[10px] font-medium rounded">
-              All good
+              {t("all_good")}
             </span>
           </div>
           <div className="space-y-3">
             {completeSections.map((section) =>
-              children(section.id, openSections.has(section.id), () => toggle(section.id))
+              children(section.id, openSections.has(section.id), () =>
+                toggle(section.id),
+              ),
             )}
           </div>
         </div>
@@ -399,6 +490,7 @@ export function AccordionSectionHeader({
   subtitle,
   preview,
 }: AccordionSectionHeaderProps) {
+  const t = useTranslations("profileAudit");
   const percentage = Math.round((section.score / section.maxScore) * 100);
 
   const getStatusIcon = () => {
@@ -426,30 +518,56 @@ export function AccordionSectionHeader({
   };
 
   return (
-    <div className={cn("bg-card/50 border rounded-xl overflow-hidden", getBorderColor())}>
+    <div
+      className={cn(
+        "bg-card/50 border rounded-xl overflow-hidden",
+        getBorderColor(),
+      )}
+    >
       <button
         className="w-full px-4 py-3 flex items-center justify-between hover:bg-card/80 transition-colors"
         onClick={onToggle}
       >
         <div className="flex items-center gap-3">
-          <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center", getStatusBg())}>
+          <div
+            className={cn(
+              "w-8 h-8 rounded-lg flex items-center justify-center",
+              getStatusBg(),
+            )}
+          >
             {getStatusIcon()}
           </div>
           <div className="text-left">
-            <p className="text-foreground text-sm font-medium">{section.name}</p>
-            <p className={cn("text-xs", section.status === "complete" ? "text-muted-foreground" : "text-warning")}>
-              {subtitle || (section.status === "complete" ? "All fields complete" : `${section.improvements.length} improvement${section.improvements.length > 1 ? "s" : ""} suggested`)}
+            <p className="text-foreground text-sm font-medium">
+              {section.name}
+            </p>
+            <p
+              className={cn(
+                "text-xs",
+                section.status === "complete"
+                  ? "text-muted-foreground"
+                  : "text-warning",
+              )}
+            >
+              {subtitle ||
+                (section.status === "complete"
+                  ? t("all_fields_complete")
+                  : t("improvements_suggested", {
+                      count: section.improvements.length,
+                    }))}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-3">
           {preview}
-          <span className={cn("text-xs font-medium", getPercentageColor())}>{percentage}%</span>
+          <span className={cn("text-xs font-medium", getPercentageColor())}>
+            {percentage}%
+          </span>
           <ChevronDown
             className={cn(
               "w-4 h-4 text-muted-foreground transition-transform",
-              isOpen && "rotate-180"
+              isOpen && "rotate-180",
             )}
           />
         </div>
@@ -467,7 +585,10 @@ interface AccordionSectionContentProps {
   children: React.ReactNode;
 }
 
-export function AccordionSectionContent({ isOpen, children }: AccordionSectionContentProps) {
+export function AccordionSectionContent({
+  isOpen,
+  children,
+}: AccordionSectionContentProps) {
   if (!isOpen) return null;
 
   return (

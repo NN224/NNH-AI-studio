@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Reply, Clock, Users, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,7 @@ const actionConfig = {
     gradient: "from-red-500/10 to-zinc-900",
     border: "border-red-500/30 hover:border-red-500/50",
     badge: "bg-red-500 text-white",
-    badgeText: "URGENT",
+    badgeKey: "badge_urgent",
     buttonClass: "bg-red-500 hover:bg-red-600 text-white",
     iconBg: "bg-red-500/20",
     iconColor: "text-red-400",
@@ -35,7 +36,7 @@ const actionConfig = {
     gradient: "from-amber-500/10 to-zinc-900",
     border: "border-amber-500/30 hover:border-amber-500/50",
     badge: "bg-amber-500/20 text-amber-400",
-    badgeText: "HIGH IMPACT",
+    badgeKey: "badge_high_impact",
     buttonClass: "bg-amber-500 hover:bg-amber-600 text-white",
     iconBg: "bg-amber-500/20",
     iconColor: "text-amber-400",
@@ -45,7 +46,7 @@ const actionConfig = {
     gradient: "from-zinc-800/50 to-zinc-900",
     border: "border-white/10 hover:border-white/20",
     badge: "bg-zinc-700 text-zinc-300",
-    badgeText: "GROWTH",
+    badgeKey: "badge_growth",
     buttonClass: "bg-zinc-700 hover:bg-zinc-600 text-white",
     iconBg: "bg-emerald-500/20",
     iconColor: "text-emerald-400",
@@ -56,16 +57,15 @@ export function RecoveryActions({
   actions,
   onActionClick,
 }: RecoveryActionsProps) {
+  const t = useTranslations("recovery");
   if (actions.length === 0) {
     return (
       <div className="mb-6 p-6 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl text-center">
         <div className="w-12 h-12 bg-emerald-500/20 rounded-xl flex items-center justify-center mx-auto mb-3">
           <TrendingUp className="w-6 h-6 text-emerald-400" />
         </div>
-        <h3 className="text-white font-semibold mb-1">All Caught Up!</h3>
-        <p className="text-zinc-400 text-sm">
-          No recovery actions needed. Your rating is looking great.
-        </p>
+        <h3 className="text-white font-semibold mb-1">{t("all_caught_up")}</h3>
+        <p className="text-zinc-400 text-sm">{t("no_actions_needed")}</p>
       </div>
     );
   }
@@ -73,9 +73,11 @@ export function RecoveryActions({
   return (
     <div className="mb-5">
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-white font-semibold text-sm">Recovery Actions</h3>
+        <h3 className="text-white font-semibold text-sm">
+          {t("recovery_actions")}
+        </h3>
         <span className="text-zinc-500 text-xs">
-          Complete these to improve your rating
+          {t("complete_to_improve")}
         </span>
       </div>
 
@@ -104,7 +106,7 @@ export function RecoveryActions({
                     action.type === "urgent" && "animate-pulse",
                   )}
                 >
-                  {config.badgeText}
+                  {t(config.badgeKey)}
                 </span>
               </div>
 
@@ -143,16 +145,16 @@ export function RecoveryActions({
                   }}
                 >
                   {action.id === "reply-negative"
-                    ? "Reply Now"
+                    ? t("btn_reply_now")
                     : action.id === "fix-issue"
-                      ? "View Plan"
+                      ? t("btn_view_plan")
                       : action.id === "get-reviews"
-                        ? "Get Link"
+                        ? t("btn_get_link")
                         : action.id === "maintain-replies"
-                          ? "View Tips"
+                          ? t("btn_view_tips")
                           : action.id === "enable-auto-reply"
-                            ? "Enable"
-                            : "View"}
+                            ? t("btn_enable")
+                            : t("btn_view")}
                 </Button>
               </div>
             </div>

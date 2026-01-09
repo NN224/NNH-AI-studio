@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 
 interface Location {
   id: string;
@@ -40,29 +41,74 @@ const darkMapStyles: google.maps.MapTypeStyle[] = [
   { elementType: "geometry", stylers: [{ color: "#18181b" }] },
   { elementType: "labels.text.stroke", stylers: [{ color: "#18181b" }] },
   { elementType: "labels.text.fill", stylers: [{ color: "#71717a" }] },
-  { featureType: "administrative", elementType: "geometry.stroke", stylers: [{ color: "#27272a" }] },
-  { featureType: "landscape", elementType: "geometry", stylers: [{ color: "#18181b" }] },
-  { featureType: "poi", elementType: "geometry", stylers: [{ color: "#27272a" }] },
-  { featureType: "poi", elementType: "labels.text.fill", stylers: [{ color: "#71717a" }] },
-  { featureType: "poi.park", elementType: "geometry", stylers: [{ color: "#1f2a1f" }] },
-  { featureType: "road", elementType: "geometry", stylers: [{ color: "#27272a" }] },
-  { featureType: "road", elementType: "geometry.stroke", stylers: [{ color: "#18181b" }] },
-  { featureType: "road", elementType: "labels.text.fill", stylers: [{ color: "#a1a1aa" }] },
-  { featureType: "road.highway", elementType: "geometry", stylers: [{ color: "#3f3f46" }] },
-  { featureType: "transit", elementType: "geometry", stylers: [{ color: "#27272a" }] },
-  { featureType: "water", elementType: "geometry", stylers: [{ color: "#0c1929" }] },
+  {
+    featureType: "administrative",
+    elementType: "geometry.stroke",
+    stylers: [{ color: "#27272a" }],
+  },
+  {
+    featureType: "landscape",
+    elementType: "geometry",
+    stylers: [{ color: "#18181b" }],
+  },
+  {
+    featureType: "poi",
+    elementType: "geometry",
+    stylers: [{ color: "#27272a" }],
+  },
+  {
+    featureType: "poi",
+    elementType: "labels.text.fill",
+    stylers: [{ color: "#71717a" }],
+  },
+  {
+    featureType: "poi.park",
+    elementType: "geometry",
+    stylers: [{ color: "#1f2a1f" }],
+  },
+  {
+    featureType: "road",
+    elementType: "geometry",
+    stylers: [{ color: "#27272a" }],
+  },
+  {
+    featureType: "road",
+    elementType: "geometry.stroke",
+    stylers: [{ color: "#18181b" }],
+  },
+  {
+    featureType: "road",
+    elementType: "labels.text.fill",
+    stylers: [{ color: "#a1a1aa" }],
+  },
+  {
+    featureType: "road.highway",
+    elementType: "geometry",
+    stylers: [{ color: "#3f3f46" }],
+  },
+  {
+    featureType: "transit",
+    elementType: "geometry",
+    stylers: [{ color: "#27272a" }],
+  },
+  {
+    featureType: "water",
+    elementType: "geometry",
+    stylers: [{ color: "#0c1929" }],
+  },
 ];
 
 // Store map instance outside component to persist
 let mapInstance: google.maps.Map | null = null;
 const markersMap: Map<string, google.maps.Marker> = new Map();
 
-export function LocationsMap({ 
-  locations, 
-  selectedLocationId, 
+export function LocationsMap({
+  locations,
+  selectedLocationId,
   onLocationSelect,
-  onLocationHover 
+  onLocationHover,
 }: LocationsMapProps) {
+  const t = useTranslations("locations");
   const mapRef = useRef<HTMLDivElement>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -75,7 +121,7 @@ export function LocationsMap({
 
     const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
     if (!apiKey) {
-      setError("Google Maps API key not configured");
+      setError(t("map_api_not_configured"));
       setIsLoading(false);
       return;
     }
@@ -105,7 +151,7 @@ export function LocationsMap({
         setIsLoading(false);
       } catch (err) {
         console.error("Map init error:", err);
-        setError("Failed to initialize map");
+        setError(t("map_init_failed"));
         setIsLoading(false);
       }
     };
@@ -117,7 +163,9 @@ export function LocationsMap({
     }
 
     // Check for existing script
-    const existingScript = document.querySelector('script[src*="maps.googleapis.com"]');
+    const existingScript = document.querySelector(
+      'script[src*="maps.googleapis.com"]',
+    );
     if (existingScript) {
       const waitForLoad = setInterval(() => {
         if (window.google?.maps?.Map) {
@@ -134,19 +182,20 @@ export function LocationsMap({
     script.async = true;
     script.onload = () => setTimeout(initMap, 100);
     script.onerror = () => {
-      setError("Failed to load Google Maps");
+      setError(t("map_load_failed"));
       setIsLoading(false);
     };
     document.head.appendChild(script);
-  }, []);
+  }, [t]);
 
   // Create markers
   useEffect(() => {
-    if (!mapInstance || !locations.length || !window.google?.maps || isLoading) return;
+    if (!mapInstance || !locations.length || !window.google?.maps || isLoading)
+      return;
 
     const geocoder = new google.maps.Geocoder();
     const bounds = new google.maps.LatLngBounds();
-    const currentIds = new Set(locations.map(l => l.id));
+    const currentIds = new Set(locations.map((l) => l.id));
 
     // Remove old markers
     markersMap.forEach((marker, id) => {
@@ -183,7 +232,9 @@ export function LocationsMap({
       }
 
       try {
-        const { results } = await geocoder.geocode({ address: parts.join(", ") });
+        const { results } = await geocoder.geocode({
+          address: parts.join(", "),
+        });
         if (!results?.[0]) {
           processed++;
           if (processed === total) fitBounds();
@@ -194,7 +245,9 @@ export function LocationsMap({
         bounds.extend(position);
 
         const color = getMarkerColor(location.averageRating);
-        const rating = location.averageRating ? parseFloat(location.averageRating).toFixed(1) : "—";
+        const rating = location.averageRating
+          ? parseFloat(location.averageRating).toFixed(1)
+          : "—";
 
         const marker = new google.maps.Marker({
           position,
@@ -229,11 +282,15 @@ export function LocationsMap({
   // Update selected marker
   useEffect(() => {
     markersMap.forEach((marker, id) => {
-      const loc = locations.find(l => l.id === id);
+      const loc = locations.find((l) => l.id === id);
       const isSelected = id === selectedLocationId;
-      const color = isSelected ? "#ff6b00" : getMarkerColor(loc?.averageRating || null);
-      const rating = loc?.averageRating ? parseFloat(loc.averageRating).toFixed(1) : "—";
-      
+      const color = isSelected
+        ? "#ff6b00"
+        : getMarkerColor(loc?.averageRating || null);
+      const rating = loc?.averageRating
+        ? parseFloat(loc.averageRating).toFixed(1)
+        : "—";
+
       marker.setIcon(createMarkerIcon(color, rating, isSelected));
       marker.setZIndex(isSelected ? 999 : 1);
     });
@@ -244,7 +301,7 @@ export function LocationsMap({
       <div className="h-full w-full rounded-xl border border-zinc-800 bg-zinc-900 flex items-center justify-center">
         <div className="text-center p-6">
           <p className="text-red-400 font-medium mb-2">{error}</p>
-          <p className="text-sm text-zinc-500">Check your Google Maps API configuration</p>
+          <p className="text-sm text-zinc-500">{t("map_check_config")}</p>
         </div>
       </div>
     );
@@ -256,11 +313,15 @@ export function LocationsMap({
         <div className="absolute inset-0 flex items-center justify-center bg-zinc-900 z-10">
           <div className="flex flex-col items-center gap-3">
             <div className="h-10 w-10 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-            <span className="text-sm text-zinc-400">Loading map...</span>
+            <span className="text-sm text-zinc-400">{t("loading_map")}</span>
           </div>
         </div>
       )}
-      <div ref={mapRef} className="h-full w-full" style={{ background: "#18181b" }} />
+      <div
+        ref={mapRef}
+        className="h-full w-full"
+        style={{ background: "#18181b" }}
+      />
     </div>
   );
 }
@@ -268,11 +329,11 @@ export function LocationsMap({
 function createMarkerIcon(color: string, rating: string, isSelected: boolean) {
   const size = isSelected ? 52 : 44;
   const height = isSelected ? 62 : 52;
-  
+
   return {
     url: `data:image/svg+xml,${encodeURIComponent(`
       <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${height}" viewBox="0 0 44 52">
-        <path d="M22 50 L4 28 Q0 20 4 10 Q10 0 22 0 Q34 0 40 10 Q44 20 40 28 Z" fill="${color}" stroke="${isSelected ? '#fff' : '#18181b'}" stroke-width="2"/>
+        <path d="M22 50 L4 28 Q0 20 4 10 Q10 0 22 0 Q34 0 40 10 Q44 20 40 28 Z" fill="${color}" stroke="${isSelected ? "#fff" : "#18181b"}" stroke-width="2"/>
         <circle cx="22" cy="18" r="12" fill="#18181b"/>
         <text x="22" y="22" text-anchor="middle" fill="${color}" font-size="11" font-weight="bold" font-family="system-ui">${rating}</text>
       </svg>

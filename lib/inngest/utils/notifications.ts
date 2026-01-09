@@ -16,7 +16,7 @@ interface NegativeReviewNotificationData {
  * For now, this logs the notification and can be extended later
  */
 export async function sendNegativeReviewNotification(
-  _data: NegativeReviewNotificationData
+  _data: NegativeReviewNotificationData,
 ): Promise<{ success: boolean; error?: string }> {
   try {
     // Check if email service is configured
@@ -35,17 +35,17 @@ export async function sendNegativeReviewNotification(
       to: data.userEmail,
       subject: `⚠️ Negative Review Alert: ${data.locationName}`,
       html: `
-        <h2>Urgent: Negative Review Received</h2>
+        <h2>Urgent: Negative Review | مراجعة سلبية عاجلة</h2>
         <p>A ${data.starRating}-star review was just posted for <strong>${data.locationName}</strong>.</p>
 
         <div style="background: #f9f9f9; padding: 15px; border-left: 4px solid #e74c3c; margin: 20px 0;">
-          <p><strong>Reviewer:</strong> ${data.reviewerName}</p>
+          <p><strong>Reviewer | المراجع:</strong> ${data.reviewerName}</p>
           <p><strong>Rating:</strong> ${'⭐'.repeat(data.starRating)}</p>
           <p><strong>Comment:</strong> ${data.comment || 'No comment provided'}</p>
           <p><strong>Date:</strong> ${data.reviewDate.toLocaleDateString()}</p>
         </div>
 
-        <p>Please respond to this review as soon as possible to address the customer's concerns.</p>
+        <p>Please respond ASAP | يرجى الرد في أقرب وقت</p>
         <a href="https://yourdomain.com/dashboard/reviews" style="background: #3498db; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block; margin-top: 20px;">
           View & Respond
         </a>
@@ -67,7 +67,7 @@ export async function sendNegativeReviewNotification(
  * Send notification for 3-star reviews (if notify is enabled)
  */
 export async function sendThreeStarNotification(
-  _data: Omit<NegativeReviewNotificationData, "userEmail">
+  _data: Omit<NegativeReviewNotificationData, "userEmail">,
 ): Promise<{ success: boolean; error?: string }> {
   try {
     // TODO: Implement actual notification system

@@ -507,7 +507,7 @@ function AttributeItem({
               onValueChange={(v) => onChange(v === "__not_set__" ? "" : v)}
             >
               <SelectTrigger className="w-[180px] bg-zinc-800 border-white/10">
-                <SelectValue placeholder="Select..." />
+                <SelectValue placeholder={t("select")} />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="__not_set__">{t("not_set")}</SelectItem>
@@ -552,7 +552,7 @@ function AttributeItem({
               type="url"
               value={value as string}
               onChange={(e) => onChange(e.target.value)}
-              placeholder="Enter URL..."
+              placeholder={t("enter_url")}
               className="w-[200px] bg-zinc-800 border-white/10"
             />
           )}

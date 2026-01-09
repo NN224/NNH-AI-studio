@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useTranslations } from "next-intl";
 import { Check, ChevronsUpDown, Search, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -26,7 +27,9 @@ interface Category {
 
 interface CategorySearchProps {
   value?: { displayName: string; categoryId: string } | null;
-  onChange: (category: { displayName: string; categoryId: string } | null) => void;
+  onChange: (
+    category: { displayName: string; categoryId: string } | null,
+  ) => void;
   regionCode?: string;
   languageCode?: string;
   disabled?: boolean;
@@ -39,40 +42,44 @@ export function CategorySearch({
   languageCode = "en",
   disabled = false,
 }: CategorySearchProps) {
+  const t = useTranslations("categories");
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  
+
   const debouncedSearch = useDebounce(search, 300);
 
   // Fetch categories using server action
-  const fetchCategories = useCallback(async (query: string) => {
-    if (!query || query.length < 2) {
-      setCategories([]);
-      return;
-    }
-
-    setIsLoading(true);
-    try {
-      const result = await searchCategoriesAction({
-        search: query,
-        regionCode,
-        languageCode,
-      });
-      
-      if (result.success && result.data) {
-        setCategories(result.data.categories || []);
-      } else {
+  const fetchCategories = useCallback(
+    async (query: string) => {
+      if (!query || query.length < 2) {
         setCategories([]);
+        return;
       }
-    } catch (error) {
-      console.error("Failed to fetch categories:", error);
-      setCategories([]);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [regionCode, languageCode]);
+
+      setIsLoading(true);
+      try {
+        const result = await searchCategoriesAction({
+          search: query,
+          regionCode,
+          languageCode,
+        });
+
+        if (result.success && result.data) {
+          setCategories(result.data.categories || []);
+        } else {
+          setCategories([]);
+        }
+      } catch (error) {
+        console.error("Failed to fetch categories:", error);
+        setCategories([]);
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [regionCode, languageCode],
+  );
 
   // Fetch when search changes
   useEffect(() => {
@@ -89,37 +96,42 @@ export function CategorySearch({
           disabled={disabled}
           className={cn(
             "h-10 w-full justify-between border-amber-500/20 bg-zinc-900/50 text-left font-normal hover:bg-zinc-900",
-            !value && "text-zinc-500"
+            !value && "text-zinc-500",
           )}
         >
           <span className="truncate">
-            {value?.displayName || "Select category..."}
+            {value?.displayName || t("select_category")}
           </span>
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[400px] p-0 bg-zinc-900 border-zinc-800" align="start">
+      <PopoverContent
+        className="w-[400px] p-0 bg-zinc-900 border-zinc-800"
+        align="start"
+      >
         <Command className="bg-transparent">
           <div className="flex items-center border-b border-zinc-800 px-3">
             <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
             <input
-              placeholder="Search categories..."
+              placeholder={t("search_categories")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="flex h-11 w-full bg-transparent py-3 text-sm outline-none placeholder:text-zinc-500"
             />
-            {isLoading && <Loader2 className="h-4 w-4 animate-spin opacity-50" />}
+            {isLoading && (
+              <Loader2 className="h-4 w-4 animate-spin opacity-50" />
+            )}
           </div>
           <CommandList>
             {!isLoading && search.length >= 2 && categories.length === 0 && (
-              <CommandEmpty>No categories found. Try a different starting word.</CommandEmpty>
+              <CommandEmpty>{t("no_categories_found")}</CommandEmpty>
             )}
             {search.length < 2 && (
               <p className="p-4 text-sm text-zinc-500 text-center">
-                Type at least 2 characters to search...
+                {t("type_to_search")}
                 <br />
                 <span className="text-xs text-zinc-600">
-                  (Searches match the beginning of category names)
+                  {t("search_hint")}
                 </span>
               </p>
             )}
@@ -144,7 +156,7 @@ export function CategorySearch({
                         "mr-2 h-4 w-4",
                         value?.categoryId === category.name
                           ? "opacity-100 text-primary"
-                          : "opacity-0"
+                          : "opacity-0",
                       )}
                     />
                     <span>{category.displayName}</span>
