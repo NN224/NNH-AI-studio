@@ -1,0 +1,1190 @@
+{
+  "missingInArabic": [],
+  "missingInEnglish": [],
+  "hardcodedStrings": [
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Select...\"",
+      "file": "app/(dashboard)/dashboard/locations/[id]/attributes/page.tsx",
+      "line": 165,
+      "context": "<SelectValue placeholder=\"Select...\" />"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Enter URL...\"",
+      "file": "app/(dashboard)/dashboard/locations/[id]/attributes/page.tsx",
+      "line": 239,
+      "context": "placeholder=\"Enter URL...\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "title: \"Business Attributes\"",
+      "file": "app/(dashboard)/dashboard/locations/[id]/attributes/page.tsx",
+      "line": 577,
+      "context": "title=\"Business Attributes\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Search attributes...\"",
+      "file": "app/(dashboard)/dashboard/locations/[id]/attributes/page.tsx",
+      "line": 632,
+      "context": "placeholder=\"Search attributes...\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "title: \"No Category Set\"",
+      "file": "app/(dashboard)/dashboard/locations/[id]/attributes/page.tsx",
+      "line": 688,
+      "context": "title=\"No Category Set\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"+971 4 xxx xxxx\"",
+      "file": "app/(dashboard)/dashboard/locations/[id]/profile/components/basic-info-section.tsx",
+      "line": 214,
+      "context": "placeholder=\"+971 4 xxx xxxx\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"https://example.com\"",
+      "file": "app/(dashboard)/dashboard/locations/[id]/profile/components/basic-info-section.tsx",
+      "line": 231,
+      "context": "placeholder=\"https://example.com\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Code Quality Score",
+      "file": "app/(dashboard)/dashboard/owner/code/page.tsx",
+      "line": 146,
+      "context": "<CardTitle>Code Quality Score</CardTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "All Issues",
+      "file": "app/(dashboard)/dashboard/owner/code/page.tsx",
+      "line": 268,
+      "context": "<CardTitle>All Issues</CardTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Data Integrity Score",
+      "file": "app/(dashboard)/dashboard/owner/data/page.tsx",
+      "line": 213,
+      "context": "<CardTitle>Data Integrity Score</CardTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Critical Issues Detected",
+      "file": "app/(dashboard)/dashboard/owner/data/page.tsx",
+      "line": 415,
+      "context": "<AlertTitle>Critical Issues Detected</AlertTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "All Issues",
+      "file": "app/(dashboard)/dashboard/owner/data/page.tsx",
+      "line": 444,
+      "context": "<CardTitle>All Issues</CardTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Test Results",
+      "file": "app/(dashboard)/dashboard/owner/diagnostics/ai/page.tsx",
+      "line": 162,
+      "context": "<CardTitle>Test Results</CardTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Test Details",
+      "file": "app/(dashboard)/dashboard/owner/diagnostics/ai/page.tsx",
+      "line": 263,
+      "context": "<CardTitle>Test Details</CardTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Test Results",
+      "file": "app/(dashboard)/dashboard/owner/diagnostics/database/page.tsx",
+      "line": 162,
+      "context": "<CardTitle>Test Results</CardTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Test Details",
+      "file": "app/(dashboard)/dashboard/owner/diagnostics/database/page.tsx",
+      "line": 263,
+      "context": "<CardTitle>Test Details</CardTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Data Quality Score",
+      "file": "app/(dashboard)/dashboard/owner/diagnostics/enhanced/page.tsx",
+      "line": 160,
+      "context": "<CardTitle>Data Quality Score</CardTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Test Details",
+      "file": "app/(dashboard)/dashboard/owner/diagnostics/enhanced/page.tsx",
+      "line": 261,
+      "context": "<CardTitle>Test Details</CardTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Test Results",
+      "file": "app/(dashboard)/dashboard/owner/diagnostics/google/page.tsx",
+      "line": 162,
+      "context": "<CardTitle>Test Results</CardTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Test Details",
+      "file": "app/(dashboard)/dashboard/owner/diagnostics/google/page.tsx",
+      "line": 249,
+      "context": "<CardTitle>Test Details</CardTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Sync Health Score",
+      "file": "app/(dashboard)/dashboard/owner/diagnostics/performance/page.tsx",
+      "line": 160,
+      "context": "<CardTitle>Sync Health Score</CardTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Test Details",
+      "file": "app/(dashboard)/dashboard/owner/diagnostics/performance/page.tsx",
+      "line": 261,
+      "context": "<CardTitle>Test Details</CardTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Security Score",
+      "file": "app/(dashboard)/dashboard/owner/diagnostics/security/page.tsx",
+      "line": 160,
+      "context": "<CardTitle>Security Score</CardTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Test Details",
+      "file": "app/(dashboard)/dashboard/owner/diagnostics/security/page.tsx",
+      "line": 261,
+      "context": "<CardTitle>Test Details</CardTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Test Results",
+      "file": "app/(dashboard)/dashboard/owner/diagnostics/sync/page.tsx",
+      "line": 162,
+      "context": "<CardTitle>Test Results</CardTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Test Details",
+      "file": "app/(dashboard)/dashboard/owner/diagnostics/sync/page.tsx",
+      "line": 263,
+      "context": "<CardTitle>Test Details</CardTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Sentry Connection Issue",
+      "file": "app/(dashboard)/dashboard/owner/errors/page.tsx",
+      "line": 214,
+      "context": "<AlertTitle>Sentry Connection Issue</AlertTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Error Health Score",
+      "file": "app/(dashboard)/dashboard/owner/errors/page.tsx",
+      "line": 299,
+      "context": "<CardTitle>Error Health Score</CardTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Unresolved",
+      "file": "app/(dashboard)/dashboard/owner/errors/page.tsx",
+      "line": 418,
+      "context": "<TabsTrigger value=\"unresolved\">Unresolved</TabsTrigger>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Errors",
+      "file": "app/(dashboard)/dashboard/owner/errors/page.tsx",
+      "line": 419,
+      "context": "<TabsTrigger value=\"errors\">Errors</TabsTrigger>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Warnings",
+      "file": "app/(dashboard)/dashboard/owner/errors/page.tsx",
+      "line": 420,
+      "context": "<TabsTrigger value=\"warnings\">Warnings</TabsTrigger>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Resolved",
+      "file": "app/(dashboard)/dashboard/owner/errors/page.tsx",
+      "line": 421,
+      "context": "<TabsTrigger value=\"resolved\">Resolved</TabsTrigger>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "title: \"Copy for AI\"",
+      "file": "app/(dashboard)/dashboard/owner/errors/page.tsx",
+      "line": 559,
+      "context": "title=\"Copy for AI\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "ESLint Quality Score",
+      "file": "app/(dashboard)/dashboard/owner/eslint/page.tsx",
+      "line": 171,
+      "context": "<CardTitle>ESLint Quality Score</CardTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "All Issues",
+      "file": "app/(dashboard)/dashboard/owner/eslint/page.tsx",
+      "line": 293,
+      "context": "<CardTitle>All Issues</CardTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Integration Health Score",
+      "file": "app/(dashboard)/dashboard/owner/integrations/page.tsx",
+      "line": 171,
+      "context": "<CardTitle>Integration Health Score</CardTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "All Services",
+      "file": "app/(dashboard)/dashboard/owner/integrations/page.tsx",
+      "line": 265,
+      "context": "<TabsTrigger value=\"all\">All Services</TabsTrigger>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"First Name\"",
+      "file": "app/(dashboard)/dashboard/settings/settings-client.tsx",
+      "line": 652,
+      "context": "placeholder=\"First Name\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Last Name\"",
+      "file": "app/(dashboard)/dashboard/settings/settings-client.tsx",
+      "line": 666,
+      "context": "placeholder=\"Last Name\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"+1 (555) 123-4567\"",
+      "file": "app/(dashboard)/dashboard/settings/settings-client.tsx",
+      "line": 700,
+      "context": "placeholder=\"+1 (555) 123-4567\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Company Name\"",
+      "file": "app/(dashboard)/dashboard/settings/settings-client.tsx",
+      "line": 714,
+      "context": "placeholder=\"Company Name\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Usage data and analytics",
+      "file": "app/privacy/page.tsx",
+      "line": 67,
+      "context": "<li>Usage data and analytics</li>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Respond to your comments and questions",
+      "file": "app/privacy/page.tsx",
+      "line": 83,
+      "context": "<li>Respond to your comments and questions</li>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Access your personal data",
+      "file": "app/privacy/page.tsx",
+      "line": 130,
+      "context": "<li>Access your personal data</li>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Correct inaccurate data",
+      "file": "app/privacy/page.tsx",
+      "line": 131,
+      "context": "<li>Correct inaccurate data</li>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Request deletion of your data",
+      "file": "app/privacy/page.tsx",
+      "line": 132,
+      "context": "<li>Request deletion of your data</li>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Export your data",
+      "file": "app/privacy/page.tsx",
+      "line": 133,
+      "context": "<li>Export your data</li>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Withdraw consent at any time",
+      "file": "app/privacy/page.tsx",
+      "line": 134,
+      "context": "<li>Withdraw consent at any time</li>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Provide accurate and complete information",
+      "file": "app/terms/page.tsx",
+      "line": 73,
+      "context": "<li>Provide accurate and complete information</li>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Infringe on intellectual property rights",
+      "file": "app/terms/page.tsx",
+      "line": 89,
+      "context": "<li>Infringe on intellectual property rights</li>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Actions",
+      "file": "components/admin/embedding-management.tsx",
+      "line": 287,
+      "context": "<CardTitle>Actions</CardTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Generate Embeddings",
+      "file": "components/admin/embedding-management.tsx",
+      "line": 295,
+      "context": "<TabsTrigger value=\"embeddings\">Generate Embeddings</TabsTrigger>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Cache Management",
+      "file": "components/admin/embedding-management.tsx",
+      "line": 296,
+      "context": "<TabsTrigger value=\"cache\">Cache Management</TabsTrigger>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "title: \"Copy message\"",
+      "file": "components/agent/agent-interface.tsx",
+      "line": 587,
+      "context": "title=\"Copy message\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "title: \"Regenerate response\"",
+      "file": "components/agent/agent-interface.tsx",
+      "line": 601,
+      "context": "title=\"Regenerate response\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "title: \"Edit message\"",
+      "file": "components/agent/agent-interface.tsx",
+      "line": 617,
+      "context": "title=\"Edit message\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Edit the reply...\"",
+      "file": "components/agent/agent-interface.tsx",
+      "line": 858,
+      "context": "placeholder=\"Edit the reply...\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "With Emojis",
+      "file": "components/agent/approval-dialog.tsx",
+      "line": 116,
+      "context": "<Badge variant=\"outline\">With Emojis</Badge>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Includes Discount",
+      "file": "components/agent/approval-dialog.tsx",
+      "line": 119,
+      "context": "<Badge variant=\"outline\">Includes Discount</Badge>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Ask me anything...\"",
+      "file": "components/agent/empty-chat-state.tsx",
+      "line": 219,
+      "context": "placeholder=\"Ask me anything...\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Write your post content...\"",
+      "file": "components/agent/tool-ui/post-preview-card.tsx",
+      "line": 98,
+      "context": "placeholder=\"Write your post content...\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Post published to Google Business Profile",
+      "file": "components/agent/tool-ui/post-preview-card.tsx",
+      "line": 184,
+      "context": "<span>Post published to Google Business Profile</span>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Edit your reply...\"",
+      "file": "components/agent/tool-ui/reply-approval-card.tsx",
+      "line": 128,
+      "context": "placeholder=\"Edit your reply...\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Reply posted to Google Business Profile",
+      "file": "components/agent/tool-ui/reply-approval-card.tsx",
+      "line": 195,
+      "context": "<span>Reply posted to Google Business Profile</span>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Performance",
+      "file": "components/analytics/analytics-dashboard.tsx",
+      "line": 224,
+      "context": "<TabsTrigger value=\"performance\">Performance</TabsTrigger>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Engagement",
+      "file": "components/analytics/analytics-dashboard.tsx",
+      "line": 225,
+      "context": "<TabsTrigger value=\"engagement\">Engagement</TabsTrigger>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Tools Usage",
+      "file": "components/analytics/analytics-dashboard.tsx",
+      "line": 226,
+      "context": "<TabsTrigger value=\"tools\">Tools Usage</TabsTrigger>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Knowledge Base",
+      "file": "components/analytics/analytics-dashboard.tsx",
+      "line": 227,
+      "context": "<TabsTrigger value=\"knowledge\">Knowledge Base</TabsTrigger>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Daily Performance",
+      "file": "components/analytics/analytics-dashboard.tsx",
+      "line": 235,
+      "context": "<CardTitle>Daily Performance</CardTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Interactions and satisfaction over time",
+      "file": "components/analytics/analytics-dashboard.tsx",
+      "line": 236,
+      "context": "<CardDescription>Interactions and satisfaction over time</CardDescription>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Approval Metrics",
+      "file": "components/analytics/analytics-dashboard.tsx",
+      "line": 257,
+      "context": "<CardTitle>Approval Metrics</CardTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "How users interact with AI suggestions",
+      "file": "components/analytics/analytics-dashboard.tsx",
+      "line": 258,
+      "context": "<CardDescription>How users interact with AI suggestions</CardDescription>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Engagement Levels",
+      "file": "components/analytics/analytics-dashboard.tsx",
+      "line": 297,
+      "context": "<CardTitle>Engagement Levels</CardTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Distribution of user engagement",
+      "file": "components/analytics/analytics-dashboard.tsx",
+      "line": 298,
+      "context": "<CardDescription>Distribution of user engagement</CardDescription>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Response Performance",
+      "file": "components/analytics/analytics-dashboard.tsx",
+      "line": 334,
+      "context": "<CardTitle>Response Performance</CardTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "How quickly the AI responds",
+      "file": "components/analytics/analytics-dashboard.tsx",
+      "line": 335,
+      "context": "<CardDescription>How quickly the AI responds</CardDescription>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Most Used Tools",
+      "file": "components/analytics/analytics-dashboard.tsx",
+      "line": 375,
+      "context": "<CardTitle>Most Used Tools</CardTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Which AI tools are used most frequently",
+      "file": "components/analytics/analytics-dashboard.tsx",
+      "line": 376,
+      "context": "<CardDescription>Which AI tools are used most frequently</CardDescription>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Top Knowledge Entries",
+      "file": "components/analytics/analytics-dashboard.tsx",
+      "line": 427,
+      "context": "<CardTitle>Top Knowledge Entries</CardTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Most frequently accessed information",
+      "file": "components/analytics/analytics-dashboard.tsx",
+      "line": 428,
+      "context": "<CardDescription>Most frequently accessed information</CardDescription>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"name@example.com\"",
+      "file": "components/auth/forgot-password-form.tsx",
+      "line": 154,
+      "context": "placeholder=\"name@example.com\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"name@example.com\"",
+      "file": "components/auth/login-form.tsx",
+      "line": 272,
+      "context": "placeholder=\"name@example.com\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"••••••••\"",
+      "file": "components/auth/login-form.tsx",
+      "line": 302,
+      "context": "placeholder=\"••••••••\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"John Doe\"",
+      "file": "components/auth/login-form.tsx",
+      "line": 497,
+      "context": "placeholder=\"John Doe\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"name@company.com\"",
+      "file": "components/auth/login-form.tsx",
+      "line": 519,
+      "context": "placeholder=\"name@company.com\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"••••••••\"",
+      "file": "components/auth/login-form.tsx",
+      "line": 541,
+      "context": "placeholder=\"••••••••\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"••••••••\"",
+      "file": "components/auth/login-form.tsx",
+      "line": 576,
+      "context": "placeholder=\"••••••••\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"••••••••\"",
+      "file": "components/auth/reset-password-form.tsx",
+      "line": 179,
+      "context": "placeholder=\"••••••••\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"••••••••\"",
+      "file": "components/auth/reset-password-form.tsx",
+      "line": 214,
+      "context": "placeholder=\"••••••••\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Add Knowledge Entry",
+      "file": "components/business-dna/knowledge-base-manager.tsx",
+      "line": 235,
+      "context": "<DialogTitle>Add Knowledge Entry</DialogTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"e.g., hours, contact, services\"",
+      "file": "components/business-dna/knowledge-base-manager.tsx",
+      "line": 246,
+      "context": "placeholder=\"e.g., hours, contact, services\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"What are your opening hours?\"",
+      "file": "components/business-dna/knowledge-base-manager.tsx",
+      "line": 258,
+      "context": "placeholder=\"What are your opening hours?\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Category (optional)\"",
+      "file": "components/business-dna/knowledge-base-manager.tsx",
+      "line": 339,
+      "context": "placeholder=\"Category (optional)\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Question\"",
+      "file": "components/business-dna/knowledge-base-manager.tsx",
+      "line": 346,
+      "context": "placeholder=\"Question\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Answer\"",
+      "file": "components/business-dna/knowledge-base-manager.tsx",
+      "line": 353,
+      "context": "placeholder=\"Answer\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Upload files",
+      "file": "components/dropzone.tsx",
+      "line": 175,
+      "context": "<>Upload files</>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Sync Locations Only",
+      "file": "components/layout/global-sync-button.tsx",
+      "line": 142,
+      "context": "<span>Sync Locations Only</span>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Sync Reviews Only",
+      "file": "components/layout/global-sync-button.tsx",
+      "line": 151,
+      "context": "<span>Sync Reviews Only</span>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Search attributes...\"",
+      "file": "components/locations/attributes-editor.tsx",
+      "line": 341,
+      "context": "placeholder=\"Search attributes...\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Select...\"",
+      "file": "components/locations/attributes-editor.tsx",
+      "line": 447,
+      "context": "<SelectValue placeholder=\"Select...\" />"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Enter URL...\"",
+      "file": "components/locations/attributes-editor.tsx",
+      "line": 482,
+      "context": "placeholder=\"Enter URL...\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Primary Tone",
+      "file": "components/locations/brand-dna-editor.tsx",
+      "line": 477,
+      "context": "<Label>Primary Tone</Label>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Language Style",
+      "file": "components/locations/brand-dna-editor.tsx",
+      "line": 502,
+      "context": "<Label>Language Style</Label>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"e.g., Italian Restaurant, Dental Clinic, Nightclub\"",
+      "file": "components/locations/brand-dna-editor.tsx",
+      "line": 568,
+      "context": "placeholder=\"e.g., Italian Restaurant, Dental Clinic, Nightclub\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Add a service and press Enter...\"",
+      "file": "components/locations/brand-dna-editor.tsx",
+      "line": 583,
+      "context": "placeholder=\"Add a service and press Enter...\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Add a service and press Enter...\"",
+      "file": "components/locations/brand-dna-editor.tsx",
+      "line": 598,
+      "context": "'input[placeholder=\"Add a service and press Enter...\"]',"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Support Phone",
+      "file": "components/locations/brand-dna-editor.tsx",
+      "line": 625,
+      "context": "<Label>Support Phone</Label>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"+971 50 123 4567\"",
+      "file": "components/locations/brand-dna-editor.tsx",
+      "line": 627,
+      "context": "placeholder=\"+971 50 123 4567\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Support Email",
+      "file": "components/locations/brand-dna-editor.tsx",
+      "line": 635,
+      "context": "<Label>Support Email</Label>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"support@business.com\"",
+      "file": "components/locations/brand-dna-editor.tsx",
+      "line": 638,
+      "context": "placeholder=\"support@business.com\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"e.g., Full refund within 24 hours of booking\"",
+      "file": "components/locations/brand-dna-editor.tsx",
+      "line": 649,
+      "context": "placeholder=\"e.g., Full refund within 24 hours of booking\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"e.g., Reservations required 48 hours in advance\"",
+      "file": "components/locations/brand-dna-editor.tsx",
+      "line": 657,
+      "context": "placeholder=\"e.g., Reservations required 48 hours in advance\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Extended Knowledge",
+      "file": "components/locations/brand-dna-editor.tsx",
+      "line": 666,
+      "context": "<Label>Extended Knowledge</Label>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Add any additional information about your business...&#10;&#10;Examples:&#10;- We\"",
+      "file": "components/locations/brand-dna-editor.tsx",
+      "line": 668,
+      "context": "placeholder=\"Add any additional information about your business...&#10;&#10;Examples:&#10;- We've be"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Category",
+      "file": "components/locations/brand-dna-editor.tsx",
+      "line": 733,
+      "context": "<Label>Category</Label>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"e.g., hours, contact\"",
+      "file": "components/locations/brand-dna-editor.tsx",
+      "line": 735,
+      "context": "placeholder=\"e.g., hours, contact\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"What question might customers ask?\"",
+      "file": "components/locations/brand-dna-editor.tsx",
+      "line": 748,
+      "context": "placeholder=\"What question might customers ask?\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"How should the AI respond?\"",
+      "file": "components/locations/brand-dna-editor.tsx",
+      "line": 762,
+      "context": "placeholder=\"How should the AI respond?\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Question\"",
+      "file": "components/locations/brand-dna-editor.tsx",
+      "line": 872,
+      "context": "placeholder=\"Question\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Answer\"",
+      "file": "components/locations/brand-dna-editor.tsx",
+      "line": 882,
+      "context": "placeholder=\"Answer\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"e.g., Competitors, Politics, Religion...\"",
+      "file": "components/locations/brand-dna-editor.tsx",
+      "line": 973,
+      "context": "placeholder=\"e.g., Competitors, Politics, Religion...\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"e.g., Competitors, Politics, Religion...\"",
+      "file": "components/locations/brand-dna-editor.tsx",
+      "line": 988,
+      "context": "'input[placeholder=\"e.g., Competitors, Politics, Religion...\"]',"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Search attributes...\"",
+      "file": "components/locations/business-info/attributes-edit-sheet.tsx",
+      "line": 418,
+      "context": "placeholder=\"Search attributes...\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Select...\"",
+      "file": "components/locations/business-info/attributes-edit-sheet.tsx",
+      "line": 741,
+      "context": "<SelectValue placeholder=\"Select...\" />"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"URL...\"",
+      "file": "components/locations/business-info/attributes-edit-sheet.tsx",
+      "line": 820,
+      "context": "placeholder=\"URL...\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"+971 50 123 4567\"",
+      "file": "components/locations/business-info/basic-info-edit-sheet.tsx",
+      "line": 396,
+      "context": "placeholder=\"+971 50 123 4567\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"https://example.com\"",
+      "file": "components/locations/business-info/basic-info-edit-sheet.tsx",
+      "line": 425,
+      "context": "placeholder=\"https://example.com\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Tell customers about your business...\"",
+      "file": "components/locations/business-info/basic-info-edit-sheet.tsx",
+      "line": 467,
+      "context": "placeholder=\"Tell customers about your business...\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Describe what makes your business special, the services you offer, and why customers should choose you...\"",
+      "file": "components/locations/business-info/description-edit-sheet.tsx",
+      "line": 95,
+      "context": "placeholder=\"Describe what makes your business special, the services you offer, and why customers sh"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Label (e.g., Christmas Day)\"",
+      "file": "components/locations/business-info/hours-edit-sheet.tsx",
+      "line": 804,
+      "context": "placeholder=\"Label (e.g., Christmas Day)\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Search area\"",
+      "file": "components/locations/business-info/service-area-edit-sheet.tsx",
+      "line": 254,
+      "context": "placeholder=\"Search area\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Search categories...\"",
+      "file": "components/locations/category-search.tsx",
+      "line": 106,
+      "context": "placeholder=\"Search categories...\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "title: \"Sync this location\"",
+      "file": "components/locations/command-center-card.tsx",
+      "line": 325,
+      "context": "title=\"Sync this location\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "title: \"Settings\"",
+      "file": "components/locations/command-center-card.tsx",
+      "line": 333,
+      "context": "title=\"Settings\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "No hours set",
+      "file": "components/locations/hours-editor.tsx",
+      "line": 374,
+      "context": "<span>No hours set</span>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Search locations...\"",
+      "file": "components/locations/locations-container.tsx",
+      "line": 213,
+      "context": "placeholder=\"Search locations...\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Search locations...\"",
+      "file": "components/locations/locations-page-content.tsx",
+      "line": 551,
+      "context": "placeholder=\"Search locations...\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Search locations...\"",
+      "file": "components/locations/locations-split-view.tsx",
+      "line": 318,
+      "context": "placeholder=\"Search locations...\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Write something engaging for your customers...\"",
+      "file": "components/posts/create-post-modal.tsx",
+      "line": 553,
+      "context": "placeholder=\"Write something engaging for your customers...\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"e.g., Grand Opening Celebration\"",
+      "file": "components/posts/create-post-modal.tsx",
+      "line": 579,
+      "context": "placeholder=\"e.g., Grand Opening Celebration\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"e.g., SAVE20\"",
+      "file": "components/posts/create-post-modal.tsx",
+      "line": 646,
+      "context": "placeholder=\"e.g., SAVE20\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"https://...\"",
+      "file": "components/posts/create-post-modal.tsx",
+      "line": 656,
+      "context": "placeholder=\"https://...\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"No button\"",
+      "file": "components/posts/create-post-modal.tsx",
+      "line": 685,
+      "context": "<SelectValue placeholder=\"No button\" />"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"https://...\"",
+      "file": "components/posts/create-post-modal.tsx",
+      "line": 698,
+      "context": "placeholder=\"https://...\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Template name...\"",
+      "file": "components/posts/create-post-modal.tsx",
+      "line": 773,
+      "context": "placeholder=\"Template name...\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Click\"",
+      "file": "components/reviews/ai-reply-dialog.tsx",
+      "line": 210,
+      "context": "placeholder=\"Click 'Generate with AI' to create a professional reply, or write your own...\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Action",
+      "file": "components/reviews/auto-reply-settings.tsx",
+      "line": 235,
+      "context": "<FormLabel>Action</FormLabel>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Manual",
+      "file": "components/reviews/auto-reply-settings.tsx",
+      "line": 253,
+      "context": "<SelectItem value=\"manual\">Manual</SelectItem>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Grateful",
+      "file": "components/reviews/auto-reply-settings.tsx",
+      "line": 280,
+      "context": "<SelectItem value=\"grateful\">Grateful</SelectItem>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Friendly",
+      "file": "components/reviews/auto-reply-settings.tsx",
+      "line": 281,
+      "context": "<SelectItem value=\"friendly\">Friendly</SelectItem>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Reply Delay",
+      "file": "components/reviews/auto-reply-settings.tsx",
+      "line": 297,
+      "context": "<FormLabel>Reply Delay</FormLabel>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Action",
+      "file": "components/reviews/auto-reply-settings.tsx",
+      "line": 360,
+      "context": "<FormLabel>Action</FormLabel>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Manual",
+      "file": "components/reviews/auto-reply-settings.tsx",
+      "line": 378,
+      "context": "<SelectItem value=\"manual\">Manual</SelectItem>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Friendly",
+      "file": "components/reviews/auto-reply-settings.tsx",
+      "line": 408,
+      "context": "<SelectItem value=\"friendly\">Friendly</SelectItem>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Grateful",
+      "file": "components/reviews/auto-reply-settings.tsx",
+      "line": 409,
+      "context": "<SelectItem value=\"grateful\">Grateful</SelectItem>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Reply Delay",
+      "file": "components/reviews/auto-reply-settings.tsx",
+      "line": 422,
+      "context": "<FormLabel>Reply Delay</FormLabel>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Search Configuration",
+      "file": "components/semantic-search/semantic-search.tsx",
+      "line": 320,
+      "context": "<CardTitle>Search Configuration</CardTitle>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Enter your search query...\"",
+      "file": "components/semantic-search/semantic-search.tsx",
+      "line": 326,
+      "context": "placeholder=\"Enter your search query...\""
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Reviews",
+      "file": "components/semantic-search/semantic-search.tsx",
+      "line": 352,
+      "context": "<TabsTrigger value=\"reviews\">Reviews</TabsTrigger>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Knowledge",
+      "file": "components/semantic-search/semantic-search.tsx",
+      "line": 353,
+      "context": "<TabsTrigger value=\"knowledge-base\">Knowledge</TabsTrigger>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Dialog",
+      "file": "components/ui/dialog.tsx",
+      "line": 135,
+      "context": "<VisuallyHidden>Dialog</VisuallyHidden>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Dialog description",
+      "file": "components/ui/dialog.tsx",
+      "line": 140,
+      "context": "<VisuallyHidden>Dialog description</VisuallyHidden>"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "placeholder: \"Select a location\"",
+      "file": "components/ui/location-selector-wrapper.tsx",
+      "line": 47,
+      "context": "<SelectValue placeholder=\"Select a location\" />"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Manage notification settings",
+      "file": "lib/notifications/channels/email.ts",
+      "line": 106,
+      "context": "<a href=\"${APP_URL}/dashboard/settings\" style=\"color: ${COLORS.primary}; text-decoration: none;\">Man"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Open Dashboard",
+      "file": "lib/notifications/channels/email.ts",
+      "line": 108,
+      "context": "<a href=\"${APP_URL}/dashboard\" style=\"color: ${COLORS.primary}; text-decoration: none;\">Open Dashboa"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Urgent",
+      "file": "lib/notifications/channels/email.ts",
+      "line": 257,
+      "context": "<div style=\"font-size: 11px; font-weight: 600; color: #FECACA; text-transform: uppercase; letter-spa"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Important",
+      "file": "lib/notifications/channels/email.ts",
+      "line": 265,
+      "context": "<div style=\"font-size: 11px; font-weight: 600; color: #FDE68A; text-transform: uppercase; letter-spa"
+    },
+    {
+      "type": "hardcoded_string",
+      "text": "Opportunities",
+      "file": "lib/notifications/channels/email.ts",
+      "line": 273,
+      "context": "<div style=\"font-size: 11px; font-weight: 600; color: #BBF7D0; text-transform: uppercase; letter-spa"
+    }
+  ],
+  "keysNotFound": [],
+  "stats": {
+    "totalEnKeys": 5171,
+    "totalArKeys": 5171,
+    "filesScanned": 366,
+    "hardcodedCount": 168,
+    "validTranslationCalls": 1086
+  }
+}

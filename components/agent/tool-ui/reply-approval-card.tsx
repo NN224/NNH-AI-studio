@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +31,7 @@ export function ReplyApprovalCard({
   usedDNA,
   onApprove,
 }: ReplyApprovalCardProps) {
+  const t = useTranslations("agent");
   const [isApproving, setIsApproving] = useState(false);
   const [isApproved, setIsApproved] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -37,14 +39,14 @@ export function ReplyApprovalCard({
 
   const handleApprove = async () => {
     if (!onApprove) {
-      toast.error("Approval handler not configured");
+      toast.error(t("error_approval_not_configured"));
       return;
     }
 
     const finalReply = isEditing ? editedReply : replyText;
 
     if (!finalReply.trim()) {
-      toast.error("Reply cannot be empty");
+      toast.error(t("error_reply_empty"));
       return;
     }
 
@@ -53,10 +55,10 @@ export function ReplyApprovalCard({
       await onApprove(reviewId, finalReply);
       setIsApproved(true);
       setIsEditing(false);
-      toast.success("Reply posted successfully!");
+      toast.success(t("reply_posted_success"));
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Failed to post reply",
+        error instanceof Error ? error.message : t("error_post_reply"),
       );
     } finally {
       setIsApproving(false);
@@ -88,7 +90,7 @@ export function ReplyApprovalCard({
         </div>
         <div className="flex-1">
           <h4 className="text-sm font-semibold text-white flex items-center gap-2">
-            Generated Reply
+            {t("generated_reply")}
             {isApproved && <CheckCircle2 className="size-4 text-green-400" />}
           </h4>
           <div className="flex items-center gap-1.5 mt-0.5">
@@ -103,7 +105,7 @@ export function ReplyApprovalCard({
                 variant="outline"
                 className="text-[10px] px-1.5 py-0 border-blue-400/40 text-blue-400"
               >
-                Emojis
+                {t("emojis")}
               </Badge>
             )}
             {usedDNA.discount && (
@@ -111,7 +113,7 @@ export function ReplyApprovalCard({
                 variant="outline"
                 className="text-[10px] px-1.5 py-0 border-green-400/40 text-green-400"
               >
-                Discount
+                {t("discount")}
               </Badge>
             )}
           </div>
@@ -125,8 +127,8 @@ export function ReplyApprovalCard({
             value={editedReply}
             onChange={(e) => setEditedReply(e.target.value)}
             className="min-h-[120px] bg-zinc-900/50 border-white/10 text-gray-300 text-sm resize-none focus:border-[#FF8C00]/50 focus:ring-[#FF8C00]/20"
-            placeholder="Edit your reply..."
-            aria-label="Edit reply text"
+            placeholder={t("edit_reply_placeholder")}
+            aria-label={t("edit_reply_label")}
           />
         ) : (
           <div className="p-3 rounded-lg bg-zinc-900/50 border border-white/5">
@@ -146,20 +148,18 @@ export function ReplyApprovalCard({
             className="flex-1 bg-[#FF8C00] hover:bg-[#FF6B00] text-white gap-2"
             size="sm"
             aria-label={
-              isEditing
-                ? "Save and post edited reply"
-                : "Approve and post reply"
+              isEditing ? t("save_and_post_label") : t("approve_and_post_label")
             }
           >
             {isApproving ? (
               <>
                 <Loader2 className="size-4 animate-spin" />
-                Posting...
+                {t("posting")}
               </>
             ) : (
               <>
                 <CheckCircle2 className="size-4" />
-                {isEditing ? "Save & Post" : "Approve & Post"}
+                {isEditing ? t("save_and_post") : t("approve_and_post")}
               </>
             )}
           </Button>
@@ -169,10 +169,10 @@ export function ReplyApprovalCard({
               size="sm"
               onClick={handleCancelEdit}
               className="border-white/10 text-gray-400 hover:text-white hover:bg-white/5 gap-1"
-              aria-label="Cancel editing"
+              aria-label={t("cancel_editing_label")}
             >
               <X className="size-4" />
-              Cancel
+              {t("cancel")}
             </Button>
           ) : (
             <Button
@@ -180,10 +180,10 @@ export function ReplyApprovalCard({
               size="sm"
               onClick={handleEdit}
               className="border-white/10 text-gray-400 hover:text-white hover:bg-white/5 gap-1"
-              aria-label="Edit reply"
+              aria-label={t("edit_reply_aria")}
             >
               <Pencil className="size-4" />
-              Edit
+              {t("edit")}
             </Button>
           )}
         </div>
@@ -192,7 +192,7 @@ export function ReplyApprovalCard({
       {isApproved && (
         <div className="flex items-center gap-2 text-green-400 text-sm">
           <CheckCircle2 className="size-4" />
-          <span>Reply posted to Google Business Profile</span>
+          <span>{t("reply_posted_to_gbp")}</span>
         </div>
       )}
     </Card>

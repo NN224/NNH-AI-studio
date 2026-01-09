@@ -6,7 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 export default function TermsPage() {
-  const t = useTranslations("terms");
+  const t = useTranslations("legal");
 
   return (
     <div className="min-h-screen bg-[#020202] text-zinc-300">
@@ -29,148 +29,128 @@ export default function TermsPage() {
             className="flex items-center gap-2 text-zinc-500 hover:text-white transition-colors text-sm"
           >
             <ArrowLeft className="w-4 h-4" />
-            {t("back")}
+            {t("back_to_home")}
           </Link>
         </div>
       </header>
 
       {/* Content */}
       <main className="max-w-4xl mx-auto px-6 py-16">
-        <h1 className="text-3xl font-semibold text-white mb-2">{t("title")}</h1>
+        <h1 className="text-3xl font-semibold text-white mb-2">
+          {t("terms_title")}
+        </h1>
         <p className="text-zinc-500 text-sm mb-12">{t("last_updated")}</p>
 
         <div className="prose prose-invert prose-zinc max-w-none space-y-8">
           <section>
             <h2 className="text-xl font-medium text-white mb-4">
-              1. Acceptance of Terms
+              {t("terms_section1_title")}
             </h2>
             <p className="text-zinc-400 leading-relaxed">
-              By accessing or using NNH AI Studio, you agree to be bound by
-              these Terms of Service. If you do not agree to these terms, please
-              do not use our service.
+              {t("terms_section1_content")}
             </p>
           </section>
 
           <section>
             <h2 className="text-xl font-medium text-white mb-4">
-              2. Description of Service
+              {t("terms_section2_title")}
             </h2>
             <p className="text-zinc-400 leading-relaxed">
-              NNH AI Studio is a platform that helps businesses manage their
-              Google Business Profile. Our services include profile management,
-              review monitoring, AI-powered responses, and analytics.
+              {t("terms_section2_content")}
             </p>
           </section>
 
           <section>
             <h2 className="text-xl font-medium text-white mb-4">
-              3. User Accounts
+              {t("terms_section3_title")}
             </h2>
             <p className="text-zinc-400 leading-relaxed mb-4">
-              When you create an account, you agree to:
+              {t("terms_section3_intro")}
             </p>
             <ul className="list-disc list-inside text-zinc-400 space-y-2 ml-4">
-              <li>Provide accurate and complete information</li>
-              <li>Maintain the security of your account credentials</li>
-              <li>Notify us immediately of any unauthorized access</li>
-              <li>Be responsible for all activities under your account</li>
+              <li>{t("terms_account_accurate")}</li>
+              <li>{t("terms_account_security")}</li>
+              <li>{t("terms_account_notify")}</li>
+              <li>{t("terms_account_responsible")}</li>
             </ul>
           </section>
 
           <section>
             <h2 className="text-xl font-medium text-white mb-4">
-              4. Acceptable Use
+              {t("terms_section4_title")}
             </h2>
             <p className="text-zinc-400 leading-relaxed mb-4">
-              You agree not to:
+              {t("terms_section4_intro")}
             </p>
             <ul className="list-disc list-inside text-zinc-400 space-y-2 ml-4">
-              <li>Violate any applicable laws or regulations</li>
-              <li>Infringe on intellectual property rights</li>
-              <li>Transmit malicious code or interfere with the service</li>
-              <li>Attempt to gain unauthorized access to our systems</li>
-              <li>Use the service to spam or send unsolicited messages</li>
+              <li>{t("terms_use_laws")}</li>
+              <li>{t("terms_use_ip")}</li>
+              <li>{t("terms_use_malicious")}</li>
+              <li>{t("terms_use_unauthorized")}</li>
+              <li>{t("terms_use_spam")}</li>
             </ul>
           </section>
 
           <section>
             <h2 className="text-xl font-medium text-white mb-4">
-              5. Google Business Profile Integration
+              {t("terms_section5_title")}
             </h2>
             <p className="text-zinc-400 leading-relaxed">
-              Our service integrates with Google Business Profile. By using our
-              service, you also agree to comply with Google's Terms of Service
-              and API policies. We are not responsible for changes to Google's
-              services or policies.
+              {t("terms_section5_content")}
             </p>
           </section>
 
           <section>
             <h2 className="text-xl font-medium text-white mb-4">
-              6. AI-Generated Content
+              {t("terms_section6_title")}
             </h2>
             <p className="text-zinc-400 leading-relaxed">
-              Our service uses AI to generate review responses and
-              recommendations. You are responsible for reviewing and approving
-              all AI-generated content before publishing. We do not guarantee
-              the accuracy or appropriateness of AI-generated content.
+              {t("terms_section6_content")}
             </p>
           </section>
 
           <section>
             <h2 className="text-xl font-medium text-white mb-4">
-              7. Intellectual Property
+              {t("terms_section7_title")}
             </h2>
             <p className="text-zinc-400 leading-relaxed">
-              NNH AI Studio and its original content, features, and
-              functionality are owned by NNH AI Studio and are protected by
-              international copyright, trademark, and other intellectual
-              property laws.
+              {t("terms_section7_content")}
             </p>
           </section>
 
           <section>
             <h2 className="text-xl font-medium text-white mb-4">
-              8. Limitation of Liability
+              {t("terms_section8_title")}
             </h2>
             <p className="text-zinc-400 leading-relaxed">
-              NNH AI Studio shall not be liable for any indirect, incidental,
-              special, consequential, or punitive damages resulting from your
-              use or inability to use the service. Our total liability shall not
-              exceed the amount paid by you in the past 12 months.
+              {t("terms_section8_content")}
             </p>
           </section>
 
           <section>
             <h2 className="text-xl font-medium text-white mb-4">
-              9. Termination
+              {t("terms_section9_title")}
             </h2>
             <p className="text-zinc-400 leading-relaxed">
-              We may terminate or suspend your account at any time for
-              violations of these terms. You may also terminate your account at
-              any time by contacting us. Upon termination, your right to use the
-              service will immediately cease.
+              {t("terms_section9_content")}
             </p>
           </section>
 
           <section>
             <h2 className="text-xl font-medium text-white mb-4">
-              10. Changes to Terms
+              {t("terms_section10_title")}
             </h2>
             <p className="text-zinc-400 leading-relaxed">
-              We reserve the right to modify these terms at any time. We will
-              notify you of any changes by posting the new terms on this page.
-              Your continued use of the service after changes constitutes
-              acceptance of the new terms.
+              {t("terms_section10_content")}
             </p>
           </section>
 
           <section>
             <h2 className="text-xl font-medium text-white mb-4">
-              11. Contact Us
+              {t("terms_section11_title")}
             </h2>
             <p className="text-zinc-400 leading-relaxed">
-              If you have any questions about these Terms, please contact us at:{" "}
+              {t("terms_section11_content")}{" "}
               <a
                 href="mailto:support@nnh.ae"
                 className="text-primary hover:underline"
@@ -191,13 +171,13 @@ export default function TermsPage() {
               href="/privacy"
               className="hover:text-white transition-colors"
             >
-              {t("footer_privacy")}
+              {t("privacy_policy")}
             </Link>
             <Link
               href="/contact"
               className="hover:text-white transition-colors"
             >
-              {t("footer_contact")}
+              {t("contact")}
             </Link>
           </div>
         </div>

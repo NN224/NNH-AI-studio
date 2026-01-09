@@ -45,6 +45,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 
 // Zod Schema matching LocationSettings interface
 const autoReplySettingsSchema = z.object({
@@ -114,6 +115,7 @@ export function AutoReplySettings({
   onSave,
   locationId,
 }: AutoReplySettingsProps) {
+  const t = useTranslations("autoReply");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<AutoReplySettingsFormValues>({
@@ -132,7 +134,7 @@ export function AutoReplySettings({
 
   const onSubmit = async (data: AutoReplySettingsFormValues) => {
     if (!locationId) {
-      toast.error("Please select a location first");
+      toast.error(t("select_location_first"));
       return;
     }
 
@@ -141,7 +143,7 @@ export function AutoReplySettings({
       await onSave?.(data);
       onOpenChange(false);
     } catch {
-      toast.error("Failed to save settings. Please try again.");
+      toast.error(t("failed_to_save"));
     } finally {
       setIsSubmitting(false);
     }
@@ -153,11 +155,9 @@ export function AutoReplySettings({
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-purple-600" />
-            Auto-Reply Settings
+            {t("title")}
           </SheetTitle>
-          <SheetDescription>
-            Configure automated responses for different types of reviews
-          </SheetDescription>
+          <SheetDescription>{t("description")}</SheetDescription>
         </SheetHeader>
 
         <Form {...form}>
@@ -175,10 +175,10 @@ export function AutoReplySettings({
                     <FormItem className="flex items-center justify-between space-y-0">
                       <div className="space-y-1">
                         <FormLabel className="text-base font-semibold">
-                          Enable Auto-Reply
+                          {t("enable_auto_reply")}
                         </FormLabel>
                         <FormDescription>
-                          Automatically respond to reviews based on rules below
+                          {t("enable_auto_reply_desc")}
                         </FormDescription>
                       </div>
                       <FormControl>
@@ -198,7 +198,7 @@ export function AutoReplySettings({
             <div className="space-y-4">
               <div className="flex items-center gap-2">
                 <MessageSquare className="h-4 w-4 text-muted-foreground" />
-                <h3 className="font-semibold">Response Rules</h3>
+                <h3 className="font-semibold">{t("response_rules")}</h3>
               </div>
 
               {/* 5-Star Reviews */}
@@ -222,7 +222,7 @@ export function AutoReplySettings({
                       variant="outline"
                       className="ml-auto bg-green-100 text-green-700 border-green-300 dark:bg-green-950 dark:text-green-400"
                     >
-                      5 Stars
+                      {t("5_stars")}
                     </Badge>
                   </CardTitle>
                 </CardHeader>
@@ -232,7 +232,7 @@ export function AutoReplySettings({
                     name="rules.fiveStar.action"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Action</FormLabel>
+                        <FormLabel>{t("action")}</FormLabel>
                         <Select
                           onValueChange={field.onChange}
                           defaultValue={field.value}
@@ -247,10 +247,12 @@ export function AutoReplySettings({
                             <SelectItem value="auto">
                               <div className="flex items-center gap-2">
                                 <Sparkles className="h-4 w-4 text-purple-600" />
-                                Auto-Reply
+                                {t("auto_reply")}
                               </div>
                             </SelectItem>
-                            <SelectItem value="manual">Manual</SelectItem>
+                            <SelectItem value="manual">
+                              {t("manual")}
+                            </SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -263,7 +265,7 @@ export function AutoReplySettings({
                     name="rules.fiveStar.tone"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Tone</FormLabel>
+                        <FormLabel>{t("tone")}</FormLabel>
                         <Select
                           onValueChange={field.onChange}
                           defaultValue={field.value}
@@ -277,10 +279,14 @@ export function AutoReplySettings({
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value="grateful">Grateful</SelectItem>
-                            <SelectItem value="friendly">Friendly</SelectItem>
+                            <SelectItem value="grateful">
+                              {t("grateful")}
+                            </SelectItem>
+                            <SelectItem value="friendly">
+                              {t("friendly")}
+                            </SelectItem>
                             <SelectItem value="professional">
-                              Professional
+                              {t("professional")}
                             </SelectItem>
                           </SelectContent>
                         </Select>
@@ -294,7 +300,7 @@ export function AutoReplySettings({
                     name="rules.fiveStar.delay"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Reply Delay</FormLabel>
+                        <FormLabel>{t("reply_delay")}</FormLabel>
                         <Select
                           onValueChange={field.onChange}
                           defaultValue={field.value}
@@ -311,11 +317,11 @@ export function AutoReplySettings({
                             <SelectItem value="immediate">
                               <div className="flex items-center gap-2">
                                 <Clock className="h-4 w-4" />
-                                Immediate
+                                {t("immediate")}
                               </div>
                             </SelectItem>
-                            <SelectItem value="1h">1 Hour</SelectItem>
-                            <SelectItem value="24h">24 Hours</SelectItem>
+                            <SelectItem value="1h">{t("1_hour")}</SelectItem>
+                            <SelectItem value="24h">{t("24_hours")}</SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -347,7 +353,7 @@ export function AutoReplySettings({
                       variant="outline"
                       className="ml-auto bg-blue-100 text-blue-700 border-blue-300 dark:bg-blue-950 dark:text-blue-400"
                     >
-                      4 Stars
+                      {t("4_stars")}
                     </Badge>
                   </CardTitle>
                 </CardHeader>
@@ -357,7 +363,7 @@ export function AutoReplySettings({
                     name="rules.fourStar.action"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Action</FormLabel>
+                        <FormLabel>{t("action")}</FormLabel>
                         <Select
                           onValueChange={field.onChange}
                           defaultValue={field.value}
@@ -372,10 +378,12 @@ export function AutoReplySettings({
                             <SelectItem value="auto">
                               <div className="flex items-center gap-2">
                                 <Sparkles className="h-4 w-4 text-purple-600" />
-                                Auto-Reply
+                                {t("auto_reply")}
                               </div>
                             </SelectItem>
-                            <SelectItem value="manual">Manual</SelectItem>
+                            <SelectItem value="manual">
+                              {t("manual")}
+                            </SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -388,7 +396,7 @@ export function AutoReplySettings({
                     name="rules.fourStar.tone"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Tone</FormLabel>
+                        <FormLabel>{t("tone")}</FormLabel>
                         <Select
                           onValueChange={field.onChange}
                           defaultValue={field.value}
@@ -403,10 +411,14 @@ export function AutoReplySettings({
                           </FormControl>
                           <SelectContent>
                             <SelectItem value="professional">
-                              Professional
+                              {t("professional")}
                             </SelectItem>
-                            <SelectItem value="friendly">Friendly</SelectItem>
-                            <SelectItem value="grateful">Grateful</SelectItem>
+                            <SelectItem value="friendly">
+                              {t("friendly")}
+                            </SelectItem>
+                            <SelectItem value="grateful">
+                              {t("grateful")}
+                            </SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -419,7 +431,7 @@ export function AutoReplySettings({
                     name="rules.fourStar.delay"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Reply Delay</FormLabel>
+                        <FormLabel>{t("reply_delay")}</FormLabel>
                         <Select
                           onValueChange={field.onChange}
                           defaultValue={field.value}
@@ -436,12 +448,12 @@ export function AutoReplySettings({
                             <SelectItem value="immediate">
                               <div className="flex items-center gap-2">
                                 <Clock className="h-4 w-4" />
-                                Immediate
+                                {t("immediate")}
                               </div>
                             </SelectItem>
-                            <SelectItem value="1h">1 Hour</SelectItem>
-                            <SelectItem value="6h">6 Hours</SelectItem>
-                            <SelectItem value="24h">24 Hours</SelectItem>
+                            <SelectItem value="1h">{t("1_hour")}</SelectItem>
+                            <SelectItem value="6h">{t("6_hours")}</SelectItem>
+                            <SelectItem value="24h">{t("24_hours")}</SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -478,7 +490,7 @@ export function AutoReplySettings({
                       variant="outline"
                       className="ml-auto bg-yellow-100 text-yellow-700 border-yellow-300 dark:bg-yellow-950 dark:text-yellow-400"
                     >
-                      3 Stars
+                      {t("3_stars")}
                     </Badge>
                   </CardTitle>
                 </CardHeader>
@@ -486,10 +498,12 @@ export function AutoReplySettings({
                   <div className="rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">
                     <div className="flex items-center gap-2">
                       <Bell className="h-4 w-4" />
-                      <span className="font-medium">Manual Review Only</span>
+                      <span className="font-medium">
+                        {t("manual_review_only")}
+                      </span>
                     </div>
                     <p className="text-xs mt-1">
-                      These reviews require personal attention
+                      {t("requires_personal_attention")}
                     </p>
                   </div>
 
@@ -507,10 +521,10 @@ export function AutoReplySettings({
                         </FormControl>
                         <div className="space-y-1 leading-none">
                           <FormLabel className="cursor-pointer">
-                            Notify me
+                            {t("notify_me")}
                           </FormLabel>
                           <FormDescription>
-                            Get notified when a 3-star review is received
+                            {t("notify_3_star_desc")}
                           </FormDescription>
                         </div>
                       </FormItem>
@@ -538,7 +552,7 @@ export function AutoReplySettings({
                       ))}
                     </div>
                     <Badge variant="destructive" className="ml-auto">
-                      Negative (1-2 Stars)
+                      {t("negative_1_2_stars")}
                     </Badge>
                   </CardTitle>
                 </CardHeader>
@@ -547,11 +561,11 @@ export function AutoReplySettings({
                     <div className="flex items-center gap-2">
                       <Bell className="h-4 w-4" />
                       <span className="font-medium">
-                        Critical - Manual Review Required
+                        {t("critical_manual_required")}
                       </span>
                     </div>
                     <p className="text-xs mt-1">
-                      Negative reviews need immediate personal attention
+                      {t("negative_needs_attention")}
                     </p>
                   </div>
 
@@ -570,10 +584,10 @@ export function AutoReplySettings({
                         <div className="space-y-1 leading-none">
                           <FormLabel className="cursor-pointer flex items-center gap-2">
                             <Mail className="h-4 w-4" />
-                            Email Alert
+                            {t("email_alert")}
                           </FormLabel>
                           <FormDescription>
-                            Send urgent email when negative reviews are received
+                            {t("email_alert_desc")}
                           </FormDescription>
                         </div>
                       </FormItem>
@@ -592,18 +606,18 @@ export function AutoReplySettings({
                 onClick={() => onOpenChange(false)}
                 disabled={isSubmitting}
               >
-                Cancel
+                {t("cancel")}
               </Button>
               <Button type="submit" disabled={isSubmitting} className="gap-2">
                 {isSubmitting ? (
                   <>
                     <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                    Saving...
+                    {t("saving")}
                   </>
                 ) : (
                   <>
                     <Save className="h-4 w-4" />
-                    Save Rules
+                    {t("save_rules")}
                   </>
                 )}
               </Button>

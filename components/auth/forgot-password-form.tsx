@@ -15,11 +15,16 @@ import { useServerAction } from "@/hooks/use-server-action";
 import { LoadingButton } from "./auth-components";
 import { useTranslations } from "next-intl";
 
-const forgotPasswordSchema = z.object({
-  email: z.string().email("Please enter a valid email address"),
-});
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function createForgotPasswordSchema(t: any) {
+  return z.object({
+    email: z.string().email(t("validation_email_invalid")),
+  });
+}
 
-type ForgotPasswordFormData = z.infer<typeof forgotPasswordSchema>;
+type ForgotPasswordFormData = z.infer<
+  ReturnType<typeof createForgotPasswordSchema>
+>;
 
 export function ForgotPasswordForm() {
   const t = useTranslations("auth");
@@ -37,6 +42,8 @@ export function ForgotPasswordForm() {
     showSuccessToast: false,
     showErrorToast: false,
   });
+
+  const forgotPasswordSchema = createForgotPasswordSchema(t);
 
   const {
     register,

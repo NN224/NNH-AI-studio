@@ -211,7 +211,7 @@ export function BasicInfoSection({
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="+971 4 xxx xxxx"
+                placeholder={t("placeholder_phone")}
                 className="pl-10 bg-zinc-900 border-white/10"
               />
             </div>
@@ -228,7 +228,7 @@ export function BasicInfoSection({
                 type="url"
                 value={website}
                 onChange={(e) => setWebsite(e.target.value)}
-                placeholder="https://example.com"
+                placeholder={t("placeholder_website")}
                 className="pl-10 bg-zinc-900 border-white/10"
               />
             </div>

@@ -775,7 +775,9 @@ export function HoursSection({
                   {isClosed ? (
                     <p className="text-[10px] text-zinc-500">{t("closed")}</p>
                   ) : is24Hours ? (
-                    <p className="text-[10px] text-emerald-400">24h</p>
+                    <p className="text-[10px] text-emerald-400">
+                      {t("open_24_hours")}
+                    </p>
                   ) : (
                     <div className="space-y-0.5">
                       {periods.slice(0, 1).map((period, i) => (

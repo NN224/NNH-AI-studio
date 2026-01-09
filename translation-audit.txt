@@ -1,0 +1,321 @@
+TRANSLATION AUDIT REPORT
+Generated at: 1/9/2026, 4:33:06 AM
+
+Total Files Scanned: 308
+Files with Issues: 63
+Total Untranslated Strings: 187
+=================================================
+
+app/(dashboard)/dashboard/dashboard-client.tsx
+   LINE 264: "= 3 && r.rating"
+   LINE 274: "r.rating"
+
+app/(dashboard)/dashboard/locations/[id]/page.tsx
+   LINE 118: "= openTime && currentMinutes"
+
+app/(dashboard)/dashboard/locations/[id]/profile/components/hours-section.tsx
+   LINE 187: "= openTime && currentMinutes"
+
+app/(dashboard)/dashboard/locations/[id]/profile/hooks/use-profile-data.ts
+   LINE 153: "): Promise"
+
+app/(dashboard)/dashboard/locations/[id]/reviews/page.tsx
+   LINE 608: "r.starRating"
+   LINE 627: "= startOfLastMonth && date"
+
+app/actions/seo-rankings.ts
+   LINE 167: "k.currentRank !== null && k.currentRank"
+   LINE 170: "k.currentRank !== null && k.currentRank"
+   LINE 173: "k.currentRank !== null && k.currentRank"
+
+components/agent/agent-interface.tsx
+   LINE 709: "0 &&"
+   LINE 848: "Review Reply Approval"
+   LINE 858: "[Placeholder] Edit the reply..."
+
+components/analytics/analytics-dashboard.tsx
+   LINE 349: "= 2000 && metrics.averageResponseTime"
+   LINE 350: "= 2000 && metrics.averageResponseTime"
+
+components/auth/forgot-password-form.tsx
+   LINE 159: "[Placeholder] name@example.com"
+
+components/auth/login-form.tsx
+   LINE 272: "[Placeholder] name@example.com"
+   LINE 302: "[Placeholder] ••••••••"
+   LINE 497: "[Placeholder] John Doe"
+   LINE 519: "[Placeholder] name@company.com"
+   LINE 541: "[Placeholder] ••••••••"
+   LINE 576: "[Placeholder] ••••••••"
+
+components/auth/reset-password-form.tsx
+   LINE 184: "[Placeholder] ••••••••"
+   LINE 219: "[Placeholder] ••••••••"
+
+components/business-dna/knowledge-base-manager.tsx
+   LINE 219: "Knowledge Base"
+   LINE 235: "Add Knowledge Entry"
+   LINE 243: "Category (optional)"
+   LINE 246: "[Placeholder] e.g., hours, contact, services"
+   LINE 255: "Question *"
+   LINE 258: "[Placeholder] What are your opening hours?"
+   LINE 267: "Answer *"
+   LINE 306: "No knowledge entries yet"
+   LINE 339: "[Placeholder] Category (optional)"
+   LINE 346: "[Placeholder] Question"
+   LINE 353: "[Placeholder] Answer"
+
+components/changelog/timeline-item.tsx
+   LINE 29: "changelog — nnh-ai-studio"
+   LINE 34: "nnh changelog --latest"
+
+components/dropzone.tsx
+   LINE 133: "Uploading file..."
+   LINE 137: "Successfully uploaded file"
+   LINE 175: "Upload files"
+
+components/layout/global-sync-button.tsx
+   LINE 106: "Sync All Data"
+   LINE 142: "Sync Locations Only"
+   LINE 151: "Sync Reviews Only"
+   LINE 162: "Full Sync (Everything)"
+
+components/locations/ai-description-generator.tsx
+   LINE 110: "Select Tone"
+
+components/locations/attributes-editor.tsx
+   LINE 452: "[Placeholder] Select..."
+   LINE 487: "[Placeholder] Enter URL..."
+
+components/locations/brand-dna-editor.tsx
+   LINE 599: "[Placeholder] Add a service and press Enter..."
+   LINE 872: "[Placeholder] Question"
+   LINE 882: "[Placeholder] Answer"
+   LINE 988: "[Placeholder] e.g., Competitors, Politics, Religion..."
+
+components/locations/business-info/attributes-edit-sheet.tsx
+   LINE 362: "Business Attributes"
+   LINE 373: "Completion"
+   LINE 418: "[Placeholder] Search attributes..."
+   LINE 430: "Loading attributes..."
+   LINE 448: "No category set"
+   LINE 456: "No attributes found"
+   LINE 741: "[Placeholder] Select..."
+   LINE 820: "[Placeholder] URL..."
+
+components/locations/business-info/basic-info-edit-sheet.tsx
+   LINE 294: "Basic Information"
+   LINE 396: "[Placeholder] +971 50 123 4567"
+   LINE 425: "[Placeholder] https://example.com"
+   LINE 467: "[Placeholder] Tell customers about your business..."
+
+components/locations/business-info/business-links-card.tsx
+   LINE 66: "Business Links"
+
+components/locations/business-info/description-edit-sheet.tsx
+   LINE 95: "[Placeholder] Describe what makes your business special, the services you offer, and why customers should choose you..."
+   LINE 120: "• Include your main products or services"
+   LINE 121: "• Mention what makes you unique"
+   LINE 122: "• Add your location for local SEO"
+   LINE 123: "• Include a call-to-action"
+
+components/locations/business-info/hours-edit-sheet.tsx
+   LINE 559: "Business Hours"
+   LINE 702: "Closed"
+   LINE 804: "[Placeholder] Label (e.g., Christmas Day)"
+
+components/locations/business-info/missing-info-grid.tsx
+   LINE 113: "Missing Information"
+
+components/locations/business-info/service-area-edit-sheet.tsx
+   LINE 232: "Service area"
+   LINE 254: "[Placeholder] Search area"
+   LINE 286: "Suggested service areas"
+   LINE 304: "Selected service areas"
+
+components/locations/business-info/social-edit-sheet.tsx
+   LINE 84: "• Increases brand visibility on Google Search & Maps"
+   LINE 85: "• Your latest social posts may appear on your listing"
+   LINE 86: "• Builds trust with potential customers"
+   LINE 87: "• Improves local SEO ranking"
+
+components/locations/business-preview.tsx
+   LINE 108: "= openMinutes && currentMinutes"
+   LINE 196: "No reviews yet"
+
+components/locations/category-search.tsx
+   LINE 106: "[Placeholder] Search categories..."
+   LINE 115: "No categories found. Try a different starting word."
+
+components/locations/command-center-card.tsx
+   LINE 59: "= openTime && currentMinutes"
+   LINE 380: "0 ? "up" : performanceData && performanceData.viewsTrend"
+   LINE 385: "Maps & Search"
+   LINE 394: "0 ? "up" : performanceData && performanceData.actionsTrend"
+   LINE 399: "Calls, Clicks, Dir"
+
+components/locations/hours-editor.tsx
+   LINE 359: "Closed"
+   LINE 374: "No hours set"
+   LINE 401: "Closed"
+
+components/locations/locations-container.tsx
+   LINE 339: "4.5+"
+   LINE 343: "3.5-4.4"
+   LINE 347: "&lt;3.5"
+
+components/locations/locations-map.tsx
+   LINE 247: "Check your Google Maps API configuration"
+   LINE 259: "Loading map..."
+
+components/locations/locations-split-view.tsx
+   LINE 57: "= openTime && currentMinutes"
+   LINE 258: "Profile Score"
+   LINE 318: "[Placeholder] Search locations..."
+   LINE 338: "List"
+   LINE 352: "Map"
+   LINE 367: "No Results Found"
+
+components/locations/media-uploader.tsx
+   LINE 156: "Current image:"
+
+components/locations/profile-audit.tsx
+   LINE 98: "Score"
+   LINE 212: "Suggested Improvements"
+   LINE 367: "Complete Sections"
+
+components/locations/social-profiles-editor.tsx
+   LINE 253: "Loading social profiles..."
+   LINE 377: "Add Social Profile"
+
+components/marketing/testimonials.tsx
+   LINE 166: "4.9/5"
+   LINE 172: "500+"
+   LINE 177: "10,000+"
+
+components/posts/create-post-modal.tsx
+   LINE 473: "Photos: JPG, PNG (10KB - 5MB)"
+   LINE 474: "Videos: MP4, MOV (max 30s, 720p+, 75MB)"
+   LINE 553: "[Placeholder] Write something engaging for your customers..."
+   LINE 579: "[Placeholder] e.g., Grand Opening Celebration"
+   LINE 646: "[Placeholder] e.g., SAVE20"
+   LINE 656: "[Placeholder] https://..."
+   LINE 685: "[Placeholder] No button"
+   LINE 698: "[Placeholder] https://..."
+   LINE 773: "[Placeholder] Template name..."
+
+components/reviews/ai-reply-dialog.tsx
+   LINE 210: "[Placeholder] Click"
+
+components/reviews/get-review-link-dialog.tsx
+   LINE 495: "WhatsApp"
+   LINE 503: "Email"
+   LINE 511: "SMS"
+
+components/reviews/recovery-actions.tsx
+   LINE 65: "All Caught Up!"
+   LINE 76: "Recovery Actions"
+
+components/reviews/review-poster-dialog.tsx
+   LINE 146: "Poster Unavailable"
+   LINE 325: "💡 Tips"
+   LINE 327: "• Print on A4 or Letter size"
+   LINE 328: "• Display near checkout"
+   LINE 329: "• Laminate for durability"
+
+components/reviews/view-plan-dialog.tsx
+   LINE 209: "Potential impact"
+   LINE 218: "Progress"
+   LINE 250: "Loading progress..."
+   LINE 335: "Estimated Timeline"
+   LINE 338: "2-4 weeks"
+   LINE 345: "💡 Pro Tips"
+   LINE 347: "• Respond to negative reviews within 24-48 hours"
+   LINE 348: "• Be genuine and avoid copy-paste responses"
+   LINE 349: "• Follow up with customers who had issues"
+   LINE 350: "• Use this feedback to improve your service"
+
+components/semantic-search/semantic-search.tsx
+   LINE 212: "Semantic Search"
+   LINE 320: "Search Configuration"
+   LINE 326: "[Placeholder] Enter your search query..."
+   LINE 349: "Search Type"
+   LINE 352: "Reviews"
+   LINE 353: "Knowledge"
+   LINE 421: "No results found"
+
+components/settings/google-connection-card.tsx
+   LINE 202: "Loading connection status..."
+   LINE 233: "Connected Account"
+   LINE 237: "Last Synced"
+
+components/shared/profile-score.tsx
+   LINE 232: "Score Breakdown"
+   LINE 364: "Health Score"
+
+components/ui/alert.tsx
+   LINE 23: "& VariantProps"
+
+components/ui/dialog.tsx
+   LINE 135: "Dialog"
+   LINE 140: "Dialog description"
+   LINE 150: "Close"
+
+components/ui/dropzone.tsx
+   LINE 163: "PNG, JPG, MP4 • Max 25MB"
+
+components/ui/form.tsx
+   LINE 22: "= FieldPath"
+   LINE 33: "= FieldPath"
+
+components/ui/infinite-list.tsx
+   LINE 81: "Loading more..."
+
+components/ui/location-selector-wrapper.tsx
+   LINE 35: "No locations found."
+   LINE 47: "[Placeholder] Select a location"
+
+components/ui/sheet.tsx
+   LINE 70: "Close"
+
+lib/ai/examples/overview-agent.example.ts
+   LINE 358: "(r.starRating || 0)"
+
+lib/ai/examples/reviews-agent.example.ts
+   LINE 166: "(r.starRating || 0)"
+   LINE 185: "(r.starRating || 0)"
+   LINE 381: "(r.starRating || 0)"
+
+lib/ai/predictions/index.ts
+   LINE 207: "0.01 ? "up" : slope"
+
+lib/ai/review-analysis/index.ts
+   LINE 139: "= 4 ? "positive" : starRating"
+
+lib/ai/tools.ts
+   LINE 1457: "(r.starRating || 0)"
+   LINE 1604: "(r.starRating || 0)"
+
+lib/google/api-client.ts
+   LINE 112: "= 400 && status"
+
+lib/inngest/utils/notifications.ts
+   LINE 38: "Urgent: Negative Review Received"
+   LINE 42: "Reviewer:"
+   LINE 43: "Rating:"
+   LINE 44: "Comment:"
+   LINE 45: "Date:"
+   LINE 48: "Please respond to this review as soon as possible to address the customer's concerns."
+
+lib/notifications/index.ts
+   LINE 154: "= startTime || currentTime"
+   LINE 157: "= startTime && currentTime"
+
+lib/profile/score-calculator.ts
+   LINE 352: "0 && connectedSocials.length"
+
+lib/safe-action.ts
+   LINE 127: "): Promise"
+   LINE 187: "): Promise"
+   LINE 217: "(error: unknown, requestId: string): ActionState"
+

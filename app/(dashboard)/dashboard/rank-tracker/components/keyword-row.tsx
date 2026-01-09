@@ -210,7 +210,7 @@ export function KeywordRow({
               <span>#{keyword.currentRank}</span>
             </div>
           ) : (
-            <span className="text-xs text-zinc-500">100+</span>
+            <span className="text-xs text-zinc-500">{t("rank_100_plus")}</span>
           )}
         </div>
 
