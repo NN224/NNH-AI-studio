@@ -269,7 +269,7 @@ function SignInForm({
             <Input
               id="email"
               type="email"
-              placeholder="name@example.com"
+              placeholder={t("placeholder_email")}
               {...register("email")}
               className="h-10 bg-zinc-900/50 border-zinc-800 pl-10 text-white placeholder:text-zinc-600 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
             />
@@ -494,7 +494,7 @@ function SignUpForm({
             <Input
               id="fullName"
               type="text"
-              placeholder="John Doe"
+              placeholder={t("placeholder_full_name")}
               {...register("fullName")}
               className="h-10 bg-zinc-900/50 border-zinc-800 pl-10 text-white placeholder:text-zinc-600 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
             />
@@ -516,7 +516,7 @@ function SignUpForm({
             <Input
               id="signup-email"
               type="email"
-              placeholder="name@company.com"
+              placeholder={t("placeholder_work_email")}
               {...register("email")}
               className="h-10 bg-zinc-900/50 border-zinc-800 pl-10 text-white placeholder:text-zinc-600 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary"
             />

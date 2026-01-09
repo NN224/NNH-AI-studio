@@ -3,6 +3,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 
 interface InfiniteListProps {
   /** Whether there are more items to load */
@@ -37,6 +38,7 @@ export function InfiniteList({
   loadingIndicator,
   endMessage,
 }: InfiniteListProps) {
+  const t = useTranslations("common");
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -50,7 +52,7 @@ export function InfiniteList({
       {
         rootMargin: `${threshold}px`,
         threshold: 0,
-      }
+      },
     );
 
     const currentRef = loadMoreRef.current;
@@ -78,7 +80,7 @@ export function InfiniteList({
           {loadingIndicator || (
             <div className="flex items-center gap-2 text-zinc-400">
               <Loader2 className="h-4 w-4 animate-spin" />
-              <span className="text-sm">Loading more...</span>
+              <span className="text-sm">{t("loading_more")}</span>
             </div>
           )}
         </div>

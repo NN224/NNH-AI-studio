@@ -25,6 +25,7 @@ import {
   getImprovementPlanAction,
   updateImprovementPlanAction,
 } from "@/app/actions/improvement-plans";
+import { useTranslations } from "next-intl";
 
 interface ImprovementStep {
   id: string;
@@ -52,13 +53,16 @@ function generateImprovementSteps(topic: string): ImprovementStep[] {
     {
       id: "acknowledge",
       title: "Acknowledge the Issue",
-      description: "Reply to all negative reviews mentioning this topic with empathy and understanding.",
-      aiSuggestion: "Use AI to generate personalized, empathetic responses that address the specific concern.",
+      description:
+        "Reply to all negative reviews mentioning this topic with empathy and understanding.",
+      aiSuggestion:
+        "Use AI to generate personalized, empathetic responses that address the specific concern.",
     },
     {
       id: "investigate",
       title: "Investigate Root Cause",
-      description: "Review all feedback to identify patterns and the underlying cause of the issue.",
+      description:
+        "Review all feedback to identify patterns and the underlying cause of the issue.",
     },
     {
       id: "action",
@@ -68,13 +72,16 @@ function generateImprovementSteps(topic: string): ImprovementStep[] {
     {
       id: "communicate",
       title: "Communicate Improvements",
-      description: "Update your Google Business Profile and reply to old reviews about the improvements made.",
-      aiSuggestion: "Create a post announcing the improvements to show customers you listen.",
+      description:
+        "Update your Google Business Profile and reply to old reviews about the improvements made.",
+      aiSuggestion:
+        "Create a post announcing the improvements to show customers you listen.",
     },
     {
       id: "monitor",
       title: "Monitor Progress",
-      description: "Track new reviews to ensure the issue is resolved and customer satisfaction improves.",
+      description:
+        "Track new reviews to ensure the issue is resolved and customer satisfaction improves.",
     },
   ];
 
@@ -88,10 +95,13 @@ export function ViewPlanDialog({
   issue,
   onFilterNegative,
 }: ViewPlanDialogProps) {
+  const t = useTranslations("improvementPlan");
   const [completedSteps, setCompletedSteps] = useState<Set<string>>(new Set());
   const [isLoading, setIsLoading] = useState(true);
   const [_isSaving, setIsSaving] = useState(false);
-  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved">(
+    "idle",
+  );
   const steps = generateImprovementSteps(issue.topic);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -121,25 +131,28 @@ export function ViewPlanDialog({
   }, [open, locationId, issue.topic, loadProgress]);
 
   // Debounced save function
-  const saveProgress = useCallback(async (steps: Set<string>) => {
-    setSaveStatus("saving");
-    setIsSaving(true);
-    try {
-      await updateImprovementPlanAction({
-        locationId,
-        topic: issue.topic,
-        completedSteps: Array.from(steps),
-      });
-      setSaveStatus("saved");
-      // Reset to idle after 2 seconds
-      setTimeout(() => setSaveStatus("idle"), 2000);
-    } catch (error) {
-      console.error("Failed to save improvement plan:", error);
-      setSaveStatus("idle");
-    } finally {
-      setIsSaving(false);
-    }
-  }, [locationId, issue.topic]);
+  const saveProgress = useCallback(
+    async (steps: Set<string>) => {
+      setSaveStatus("saving");
+      setIsSaving(true);
+      try {
+        await updateImprovementPlanAction({
+          locationId,
+          topic: issue.topic,
+          completedSteps: Array.from(steps),
+        });
+        setSaveStatus("saved");
+        // Reset to idle after 2 seconds
+        setTimeout(() => setSaveStatus("idle"), 2000);
+      } catch (error) {
+        console.error("Failed to save improvement plan:", error);
+        setSaveStatus("idle");
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [locationId, issue.topic],
+  );
 
   const toggleStep = (stepId: string) => {
     setCompletedSteps((prev) => {
@@ -181,10 +194,10 @@ export function ViewPlanDialog({
         <DialogHeader>
           <DialogTitle className="text-white flex items-center gap-2">
             <Target className="w-5 h-5 text-amber-400" />
-            Improvement Plan
+            {t("title")}
           </DialogTitle>
           <DialogDescription className="text-zinc-400">
-            Follow these steps to address the &quot;{issue.topic}&quot; issue and improve your rating.
+            {t("description", { topic: issue.topic })}
           </DialogDescription>
         </DialogHeader>
 
@@ -195,18 +208,22 @@ export function ViewPlanDialog({
               <div>
                 <h3 className="text-red-400 font-semibold text-sm flex items-center gap-2">
                   <MessageSquare className="w-4 h-4" />
-                  Issue: {issue.topic}
+                  {t("issue_label", { topic: issue.topic })}
                 </h3>
                 <p className="text-zinc-400 text-xs mt-1">
-                  Mentioned negatively in {issue.count} review{issue.count > 1 ? "s" : ""}
+                  {t("mentioned_negatively", { count: issue.count })}
                 </p>
               </div>
               <div className="text-right">
                 <div className="flex items-center gap-1 text-emerald-400">
                   <TrendingUp className="w-4 h-4" />
-                  <span className="font-semibold">+{issue.impact.toFixed(1)} ⭐</span>
+                  <span className="font-semibold">
+                    +{issue.impact.toFixed(1)} ⭐
+                  </span>
                 </div>
-                <p className="text-zinc-500 text-[10px]">Potential impact</p>
+                <p className="text-zinc-500 text-[10px]">
+                  {t("potential_impact")}
+                </p>
               </div>
             </div>
           </div>
@@ -215,23 +232,26 @@ export function ViewPlanDialog({
           <div>
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
-                <span className="text-xs text-zinc-500">Progress</span>
+                <span className="text-xs text-zinc-500">{t("progress")}</span>
                 {/* Save Status Indicator */}
                 {saveStatus === "saving" && (
                   <span className="flex items-center gap-1 text-xs text-zinc-400">
                     <Loader2 className="w-3 h-3 animate-spin" />
-                    Saving...
+                    {t("saving")}
                   </span>
                 )}
                 {saveStatus === "saved" && (
                   <span className="flex items-center gap-1 text-xs text-emerald-400">
                     <Check className="w-3 h-3" />
-                    Saved
+                    {t("saved")}
                   </span>
                 )}
               </div>
               <span className="text-xs text-zinc-400">
-                {completedSteps.size} of {steps.length} steps
+                {t("steps_progress", {
+                  completed: completedSteps.size,
+                  total: steps.length,
+                })}
               </span>
             </div>
             <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
@@ -247,7 +267,7 @@ export function ViewPlanDialog({
             {isLoading ? (
               <div className="flex items-center justify-center py-8 text-zinc-400">
                 <Loader2 className="w-5 h-5 animate-spin mr-2" />
-                <span className="text-sm">Loading progress...</span>
+                <span className="text-sm">{t("loading_progress")}</span>
               </div>
             ) : (
               steps.map((step, index) => {
@@ -261,7 +281,7 @@ export function ViewPlanDialog({
                       "border rounded-xl p-4 transition-all cursor-pointer",
                       isCompleted
                         ? "bg-emerald-500/10 border-emerald-500/30"
-                        : "bg-zinc-800/50 border-white/10 hover:border-white/20"
+                        : "bg-zinc-800/50 border-white/10 hover:border-white/20",
                     )}
                     onClick={() => toggleStep(step.id)}
                   >
@@ -272,59 +292,63 @@ export function ViewPlanDialog({
                           "w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-all",
                           isCompleted
                             ? "bg-emerald-500 text-white"
-                            : "bg-zinc-700 text-zinc-400"
+                            : "bg-zinc-700 text-zinc-400",
                         )}
                       >
                         {isCompleted ? (
                           <CheckCircle2 className="w-4 h-4" />
                         ) : (
-                          <span className="text-xs font-medium">{index + 1}</span>
+                          <span className="text-xs font-medium">
+                            {index + 1}
+                          </span>
                         )}
                       </div>
 
-                    {/* Content */}
-                    <div className="flex-1 min-w-0">
-                      <h4
-                        className={cn(
-                          "font-medium text-sm",
-                          isCompleted ? "text-emerald-400" : "text-white"
-                        )}
-                      >
-                        {step.title}
-                      </h4>
-                      <p className="text-zinc-400 text-xs mt-1">
-                        {step.description}
-                      </p>
-
-                      {/* AI Suggestion */}
-                      {step.aiSuggestion && (
-                        <div className="mt-2 flex items-start gap-2 text-xs">
-                          <Sparkles className="w-3 h-3 text-amber-400 shrink-0 mt-0.5" />
-                          <span className="text-amber-400/80">{step.aiSuggestion}</span>
-                        </div>
-                      )}
-
-                      {/* Action Button for first step */}
-                      {isFirst && !isCompleted && onFilterNegative && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="mt-3 text-xs h-7 bg-zinc-700/50 border-white/10 hover:bg-amber-500/20 hover:border-amber-500/30 hover:text-amber-400"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onFilterNegative();
-                            onOpenChange(false);
-                          }}
+                      {/* Content */}
+                      <div className="flex-1 min-w-0">
+                        <h4
+                          className={cn(
+                            "font-medium text-sm",
+                            isCompleted ? "text-emerald-400" : "text-white",
+                          )}
                         >
-                          <ArrowRight className="w-3 h-3 mr-1" />
-                          View Negative Reviews
-                        </Button>
-                      )}
+                          {step.title}
+                        </h4>
+                        <p className="text-zinc-400 text-xs mt-1">
+                          {step.description}
+                        </p>
+
+                        {/* AI Suggestion */}
+                        {step.aiSuggestion && (
+                          <div className="mt-2 flex items-start gap-2 text-xs">
+                            <Sparkles className="w-3 h-3 text-amber-400 shrink-0 mt-0.5" />
+                            <span className="text-amber-400/80">
+                              {step.aiSuggestion}
+                            </span>
+                          </div>
+                        )}
+
+                        {/* Action Button for first step */}
+                        {isFirst && !isCompleted && onFilterNegative && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="mt-3 text-xs h-7 bg-zinc-700/50 border-white/10 hover:bg-amber-500/20 hover:border-amber-500/30 hover:text-amber-400"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onFilterNegative();
+                              onOpenChange(false);
+                            }}
+                          >
+                            <ArrowRight className="w-3 h-3 mr-1" />
+                            {t("view_negative_reviews")}
+                          </Button>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              );
-            })
+                );
+              })
             )}
           </div>
 
@@ -332,34 +356,31 @@ export function ViewPlanDialog({
           <div className="bg-zinc-800/50 border border-white/10 rounded-xl p-4">
             <div className="flex items-center gap-2 mb-2">
               <Clock className="w-4 h-4 text-zinc-500" />
-              <span className="text-xs text-zinc-500 font-medium">Estimated Timeline</span>
+              <span className="text-xs text-zinc-500 font-medium">
+                {t("estimated_timeline")}
+              </span>
             </div>
-            <p className="text-zinc-300 text-sm">
-              Following this plan consistently for <span className="text-amber-400 font-semibold">2-4 weeks</span> should
-              show noticeable improvement in your rating.
-            </p>
+            <p className="text-zinc-300 text-sm">{t("timeline_description")}</p>
           </div>
 
           {/* Tips */}
           <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-3">
-            <p className="text-amber-400 text-xs font-medium mb-1">💡 Pro Tips</p>
+            <p className="text-amber-400 text-xs font-medium mb-1">
+              {t("pro_tips")}
+            </p>
             <ul className="text-zinc-400 text-xs space-y-1">
-              <li>• Respond to negative reviews within 24-48 hours</li>
-              <li>• Be genuine and avoid copy-paste responses</li>
-              <li>• Follow up with customers who had issues</li>
-              <li>• Use this feedback to improve your service</li>
+              <li>• {t("tip_respond_quickly")}</li>
+              <li>• {t("tip_be_genuine")}</li>
+              <li>• {t("tip_follow_up")}</li>
+              <li>• {t("tip_use_feedback")}</li>
             </ul>
           </div>
         </div>
 
         {/* Footer */}
         <div className="flex justify-between pt-4 border-t border-white/5">
-          <div className="text-xs text-zinc-500">
-            Click on steps to mark them complete
-          </div>
-          <Button onClick={() => onOpenChange(false)}>
-            Got It
-          </Button>
+          <div className="text-xs text-zinc-500">{t("click_to_complete")}</div>
+          <Button onClick={() => onOpenChange(false)}>{t("got_it")}</Button>
         </div>
       </DialogContent>
     </Dialog>
