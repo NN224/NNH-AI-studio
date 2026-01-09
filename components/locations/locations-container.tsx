@@ -29,6 +29,7 @@ interface LocationsContainerProps {
   hasGoogleAccount: boolean;
   error?: string;
   errorCode?: "NO_AUTH" | "NO_GOOGLE_ACCOUNT" | "TOKEN_EXPIRED" | "SYNC_ERROR";
+  isSyncing?: boolean;
 }
 
 // Calculate summary stats
@@ -52,11 +53,12 @@ export function LocationsContainer({
   hasGoogleAccount,
   error,
   errorCode,
+  isSyncing: initialIsSyncing = false,
 }: LocationsContainerProps) {
   const t = useTranslations("locations");
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<"list" | "map">("list");
-  const [isSyncing, setIsSyncing] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(initialIsSyncing);
 
   // Show error toast on mount if there's an error
   useEffect(() => {
@@ -200,6 +202,36 @@ export function LocationsContainer({
               {t("reconnect_google")}
             </Link>
           </Button>
+        </motion.div>
+      ) : initialLocations.length === 0 && isSyncing ? (
+        /* First-Sync Loading State - Shows when syncing but no locations yet */
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-primary/20 bg-primary/5 px-8 py-16 text-center"
+        >
+          <div className="relative mb-6">
+            <div className="absolute inset-0 rounded-full bg-primary/20 blur-xl animate-pulse" />
+            <div className="relative flex h-20 w-20 items-center justify-center rounded-full border border-primary/20 bg-zinc-900/80">
+              <RefreshCw className="h-10 w-10 text-primary animate-spin" />
+            </div>
+          </div>
+          <h3 className="mb-2 text-xl font-semibold text-white">
+            {t("syncing_business")}
+          </h3>
+          <p className="mb-4 max-w-md text-sm text-zinc-400">
+            {t("syncing_business_desc")}
+          </p>
+          {/* Skeleton Cards */}
+          <div className="w-full max-w-2xl space-y-3 mt-6">
+            {[1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="h-20 bg-zinc-800/50 rounded-xl animate-pulse"
+                style={{ animationDelay: `${i * 150}ms` }}
+              />
+            ))}
+          </div>
         </motion.div>
       ) : initialLocations.length === 0 ? (
         <EmptyLocationsState

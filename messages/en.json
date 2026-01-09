@@ -5025,6 +5025,8 @@
     "last_updated": "Last updated {time}",
     "manage_locations": "Manage your Google Business Profile locations",
     "syncing": "Syncing...",
+    "syncing_business": "Syncing Your Business...",
+    "syncing_business_desc": "We're importing your locations from Google Business Profile. This usually takes less than a minute.",
     "add_location": "Add Location",
     "connection_expired": "Connection Expired",
     "connection_expired_desc": "Your Google Business Profile connection has expired. Please reconnect to continue managing your locations.",

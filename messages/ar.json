@@ -5025,6 +5025,8 @@
     "last_updated": "آخر تحديث {time}",
     "manage_locations": "إدارة مواقع Google Business Profile",
     "syncing": "جاري المزامنة...",
+    "syncing_business": "جاري مزامنة نشاطك التجاري...",
+    "syncing_business_desc": "نقوم باستيراد مواقعك من Google Business Profile. هذا عادةً يستغرق أقل من دقيقة.",
     "add_location": "إضافة موقع",
     "connection_expired": "انتهت صلاحية الاتصال",
     "connection_expired_desc": "انتهت صلاحية اتصال Google Business Profile. يرجى إعادة الاتصال لمتابعة إدارة مواقعك.",

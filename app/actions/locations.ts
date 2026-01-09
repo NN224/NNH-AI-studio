@@ -32,7 +32,7 @@ export const getLocationsAction = createSafeAction(
 
       // If no Google account, return empty array (not an error - user just needs to connect)
       if (googleAccount.length === 0) {
-        console.warn("✅ [Get Locations] No Google account", {
+        console.log("✅ [Get Locations] No Google account", {
           userId: user.id,
           duration: `${Date.now() - startTime}ms`,
           requestId,
@@ -76,7 +76,7 @@ export const getLocationsAction = createSafeAction(
         } | null,
       }));
 
-      console.warn("✅ [Get Locations] Success", {
+      console.log("✅ [Get Locations] Success", {
         userId: user.id,
         locationCount: typedLocations.length,
         duration: `${Date.now() - startTime}ms`,
@@ -129,7 +129,7 @@ export const getOrSyncLocationsAction = createSafeAction(
         .where(eq(googleAccounts.profileId, user.id));
 
       if (googleUserAccounts.length === 0) {
-        console.warn("✅ [Get Or Sync Locations] No Google account", {
+        console.log("✅ [Get Or Sync Locations] No Google account", {
           userId: user.id,
           duration: `${Date.now() - startTime}ms`,
           requestId,
@@ -207,9 +207,11 @@ export const getOrSyncLocationsAction = createSafeAction(
 
       // AUTO-SYNC LOGIC FIX: Check per-account basis
       // Identify accounts that have NO locations locally
-      const accountsWithLocations = new Set(userLocations.map((l) => l.accountId));
+      const accountsWithLocations = new Set(
+        userLocations.map((l) => l.accountId),
+      );
       const accountsNeedingSync = connectedAccounts.filter(
-        (acc) => !accountsWithLocations.has(acc.id)
+        (acc) => !accountsWithLocations.has(acc.id),
       );
 
       // Smart Sync Detection: Avoid infinite loop by checking if sync was actually attempted
@@ -220,29 +222,30 @@ export const getOrSyncLocationsAction = createSafeAction(
 
         // Filter accounts that actually need sync (new or no recent attempt)
         const validAccountsToSync = accountsNeedingSync.filter((acc) => {
-           // Brand new account (just connected) -> SYNC
-           if (!acc.createdAt || !acc.updatedAt) return true;
-           const timeBetweenCreateAndUpdate = Math.abs(
-             acc.updatedAt.getTime() - acc.createdAt.getTime(),
-           );
-           const isNewAccount = timeBetweenCreateAndUpdate < ACCOUNT_AGE_THRESHOLD_MS;
-           if (isNewAccount) return true;
+          // Brand new account (just connected) -> SYNC
+          if (!acc.createdAt || !acc.updatedAt) return true;
+          const timeBetweenCreateAndUpdate = Math.abs(
+            acc.updatedAt.getTime() - acc.createdAt.getTime(),
+          );
+          const isNewAccount =
+            timeBetweenCreateAndUpdate < ACCOUNT_AGE_THRESHOLD_MS;
+          if (isNewAccount) return true;
 
-           // Check cooldown
-           const timeSinceUpdate = now - acc.updatedAt.getTime();
-           const updatedRecently = timeSinceUpdate < SYNC_COOLDOWN_MS;
-           
-           // If updated recently but still empty, assume sync ran and found nothing -> SKIP
-           if (updatedRecently) {
-             return false;
-           }
+          // Check cooldown
+          const timeSinceUpdate = now - acc.updatedAt.getTime();
+          const updatedRecently = timeSinceUpdate < SYNC_COOLDOWN_MS;
 
-           // Otherwise -> SYNC
-           return true;
+          // If updated recently but still empty, assume sync ran and found nothing -> SKIP
+          if (updatedRecently) {
+            return false;
+          }
+
+          // Otherwise -> SYNC
+          return true;
         });
 
         if (validAccountsToSync.length > 0) {
-          console.warn(
+          console.log(
             `[Locations] Triggering auto-sync for ${validAccountsToSync.length} accounts.`,
           );
 
@@ -260,9 +263,9 @@ export const getOrSyncLocationsAction = createSafeAction(
           // We still return existing locations so the UI isn't empty if other accounts have data
           const hasConnected = connectedAccounts.length > 0;
           return {
-             locations: formatLocations(userLocations, []), // Helper to format
-             hasGoogleAccount: hasConnected,
-             isSyncing: true,
+            locations: formatLocations(userLocations, []), // Helper to format
+            hasGoogleAccount: hasConnected,
+            isSyncing: true,
           };
         }
       }
@@ -296,7 +299,7 @@ export const getOrSyncLocationsAction = createSafeAction(
         (a) => a.status === "connected",
       );
 
-      console.warn("✅ [Get Or Sync Locations] Success", {
+      console.log("✅ [Get Or Sync Locations] Success", {
         userId: user.id,
         locationCount: userLocations.length,
         duration: `${Date.now() - startTime}ms`,
@@ -321,54 +324,57 @@ export const getOrSyncLocationsAction = createSafeAction(
 );
 
 // Helper for formatting locations
-function formatLocations(locations: any[], pendingMap: Map<string, number> | any) {
+function formatLocations(
+  locations: any[],
+  pendingMap: Map<string, number> | any,
+) {
   // If pendingMap is an array (from previous empty return), treat as empty map
   const pMap = pendingMap instanceof Map ? pendingMap : new Map();
-  
+
   return locations.map((loc: any) => ({
-        ...loc,
-        address: loc.address as {
-          addressLines?: string[] | null;
-          locality?: string | null;
-          administrativeArea?: string | null;
-          postalCode?: string | null;
-          regionCode?: string | null;
-        } | null,
-        metadata: loc.metadata as {
-          mapsUri?: string | null;
-          placeId?: string | null;
-          logoUrl?: string | null;
-          coverUrl?: string | null;
-        } | null,
-        regularHours: loc.regularHours as {
-          periods?: Array<{
-            openDay: string;
-            closeDay: string;
-            openTime?: { hours?: number; minutes?: number };
-            closeTime?: { hours?: number; minutes?: number };
-          }> | null;
-        } | null,
-        additionalCategories: loc.additionalCategories as Array<{
-          displayName: string;
-          categoryId: string;
-        }> | null,
-        serviceArea: loc.serviceArea as {
-          businessType?: string;
-          places?: {
-            placeInfos?: Array<{ placeName: string }>;
-          };
-        } | null,
-        socialProfiles: loc.socialProfiles as {
-          facebook?: string | null;
-          instagram?: string | null;
-          linkedin?: string | null;
-          twitter?: string | null;
-          youtube?: string | null;
-          tiktok?: string | null;
-          pinterest?: string | null;
-        } | null,
-        pendingReviewsCount: pMap.get(loc.id) ?? 0,
-      }));
+    ...loc,
+    address: loc.address as {
+      addressLines?: string[] | null;
+      locality?: string | null;
+      administrativeArea?: string | null;
+      postalCode?: string | null;
+      regionCode?: string | null;
+    } | null,
+    metadata: loc.metadata as {
+      mapsUri?: string | null;
+      placeId?: string | null;
+      logoUrl?: string | null;
+      coverUrl?: string | null;
+    } | null,
+    regularHours: loc.regularHours as {
+      periods?: Array<{
+        openDay: string;
+        closeDay: string;
+        openTime?: { hours?: number; minutes?: number };
+        closeTime?: { hours?: number; minutes?: number };
+      }> | null;
+    } | null,
+    additionalCategories: loc.additionalCategories as Array<{
+      displayName: string;
+      categoryId: string;
+    }> | null,
+    serviceArea: loc.serviceArea as {
+      businessType?: string;
+      places?: {
+        placeInfos?: Array<{ placeName: string }>;
+      };
+    } | null,
+    socialProfiles: loc.socialProfiles as {
+      facebook?: string | null;
+      instagram?: string | null;
+      linkedin?: string | null;
+      twitter?: string | null;
+      youtube?: string | null;
+      tiktok?: string | null;
+      pinterest?: string | null;
+    } | null,
+    pendingReviewsCount: pMap.get(loc.id) ?? 0,
+  }));
 }
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -514,7 +520,7 @@ export const updateLocation = createSafeAction(
     const { db, user, requestId, helpers } = ctx;
     const startTime = Date.now();
 
-    console.warn("✏️ [Update Location] Starting", {
+    console.log("✏️ [Update Location] Starting", {
       requestId,
       userId: user.id,
       locationId: input.locationId,
@@ -568,7 +574,7 @@ export const updateLocation = createSafeAction(
       revalidatePath(`/dashboard/locations/${input.locationId}`);
       revalidatePath("/dashboard");
 
-      console.warn("✅ [Update Location] Success", {
+      console.log("✅ [Update Location] Success", {
         userId: user.id,
         locationId: input.locationId,
         duration: `${Date.now() - startTime}ms`,
@@ -612,7 +618,7 @@ export const syncLocationToGoogle = createSafeAction(
     const { db, user, requestId, helpers } = ctx;
     const startTime = Date.now();
 
-    console.warn("✏️ [Sync Location to Google] Starting", {
+    console.log("✏️ [Sync Location to Google] Starting", {
       requestId,
       userId: user.id,
       locationId: input.locationId,
@@ -659,7 +665,7 @@ export const syncLocationToGoogle = createSafeAction(
         id: account.id,
         accessToken: account.accessToken,
         refreshToken: account.refreshToken,
-        tokenExpiresAt: account.tokenExpiresAt
+        tokenExpiresAt: account.tokenExpiresAt,
       });
 
       if (!accessToken) {
@@ -864,7 +870,7 @@ export const syncLocationToGoogle = createSafeAction(
       revalidatePath("/dashboard/locations");
       revalidatePath(`/dashboard/locations/${input.locationId}`);
 
-      console.warn("✅ [Sync Location to Google] Success", {
+      console.log("✅ [Sync Location to Google] Success", {
         userId: user.id,
         locationId: input.locationId,
         syncedFields: updateMaskFields,

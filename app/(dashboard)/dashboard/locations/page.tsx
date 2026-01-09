@@ -60,6 +60,7 @@ export default async function LocationsPage() {
     <LocationsContainer
       initialLocations={data.locations}
       hasGoogleAccount={data.hasGoogleAccount ?? false}
+      isSyncing={data.isSyncing ?? false}
     />
   );
 }
