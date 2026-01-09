@@ -82,7 +82,7 @@ const trackInteractionSchema = z.object({
 export const trackInteractionAction = createSafeAction(
   trackInteractionSchema,
   async (input, ctx) => {
-    const { db, user } = ctx;
+    const { db, user, requestId } = ctx;
     const startTime = Date.now();
 
     try {
@@ -157,14 +157,12 @@ export const trackInteractionAction = createSafeAction(
         message: "Interaction tracked successfully",
       };
     } catch (error) {
-      const duration = Date.now() - startTime;
       console.error("❌ [Track Interaction] Failed", {
-        timestamp: new Date().toISOString(),
+        requestId,
         userId: user.id,
         locationId: input.locationId,
-        duration: `${duration}ms`,
+        duration: `${Date.now() - startTime}ms`,
         error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
       });
       throw error;
     }
@@ -187,7 +185,7 @@ const updateFeedbackSchema = z
 export const updateInteractionFeedbackAction = createSafeAction(
   updateFeedbackSchema,
   async (input, ctx) => {
-    const { db, user } = ctx;
+    const { db, user, requestId } = ctx;
     const startTime = Date.now();
 
     try {
@@ -339,24 +337,27 @@ export const updateInteractionFeedbackAction = createSafeAction(
 
               // Check for similar existing pattern using embedding similarity
               const questionEmbedding = await generateEmbedding(userQuestion);
+              const embeddingVector = `[${questionEmbedding.join(",")}]`;
 
+              // Vector queries use AI-generated embeddings (safe, not user input)
+              // Security: embeddingVector is a numeric array from AI model, not raw user input
               const similarPatterns = await db
                 .select({
                   id: learnedPatterns.id,
                   questionPattern: learnedPatterns.questionPattern,
                   successCount: learnedPatterns.successCount,
-                  similarity: sql<number>`1 - (${learnedPatterns.questionEmbedding} <=> ${`[${questionEmbedding.join(",")}]`}::vector)`,
+                  similarity: sql<number>`1 - (${learnedPatterns.questionEmbedding} <=> ${embeddingVector}::vector)`,
                 })
                 .from(learnedPatterns)
                 .where(
                   and(
                     eq(learnedPatterns.locationId, interaction.locationId),
                     isNotNull(learnedPatterns.questionEmbedding),
-                    sql`1 - (${learnedPatterns.questionEmbedding} <=> ${`[${questionEmbedding.join(",")}]`}::vector) > 0.85`,
+                    sql`1 - (${learnedPatterns.questionEmbedding} <=> ${embeddingVector}::vector) > 0.85`,
                   ),
                 )
                 .orderBy(
-                  sql`${learnedPatterns.questionEmbedding} <=> ${`[${questionEmbedding.join(",")}]`}::vector`,
+                  sql`${learnedPatterns.questionEmbedding} <=> ${embeddingVector}::vector`,
                 )
                 .limit(1);
 
@@ -365,7 +366,7 @@ export const updateInteractionFeedbackAction = createSafeAction(
                 await db
                   .update(learnedPatterns)
                   .set({
-                    successCount: sql`${learnedPatterns.successCount} + 1`,
+                    successCount: sql`coalesce(${learnedPatterns.successCount}, 0) + 1`,
                     lastUsedAt: new Date(),
                     updatedAt: new Date(),
                     // Update answer if this one is longer/better
@@ -400,15 +401,13 @@ export const updateInteractionFeedbackAction = createSafeAction(
         message: "Feedback updated successfully",
       };
     } catch (error) {
-      const duration = Date.now() - startTime;
       console.error("❌ [Update Feedback] Failed", {
-        timestamp: new Date().toISOString(),
+        requestId,
         userId: user.id,
         interactionId: input.interactionId,
         chatId: input.chatId,
-        duration: `${duration}ms`,
+        duration: `${Date.now() - startTime}ms`,
         error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
       });
       throw error;
     }
@@ -424,7 +423,7 @@ const getAnalyticsSchema = z.object({
 export const getAnalyticsAction = createSafeAction(
   getAnalyticsSchema,
   async (input, ctx) => {
-    const { db, user } = ctx;
+    const { db, user, requestId } = ctx;
     const startTime = Date.now();
 
     try {
@@ -580,14 +579,12 @@ export const getAnalyticsAction = createSafeAction(
         locationName: location.locationName,
       };
     } catch (error) {
-      const duration = Date.now() - startTime;
       console.error("❌ [Get Analytics] Failed", {
-        timestamp: new Date().toISOString(),
+        requestId,
         userId: user.id,
         locationId: input.locationId,
-        duration: `${duration}ms`,
+        duration: `${Date.now() - startTime}ms`,
         error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
       });
       throw error;
     }
@@ -602,7 +599,7 @@ const getOptimizationSuggestionsSchema = z.object({
 export const getOptimizationSuggestionsAction = createSafeAction(
   getOptimizationSuggestionsSchema,
   async (input, ctx) => {
-    const { db, user } = ctx;
+    const { db, user, requestId } = ctx;
     const startTime = Date.now();
 
     try {
@@ -782,14 +779,12 @@ export const getOptimizationSuggestionsAction = createSafeAction(
         },
       };
     } catch (error) {
-      const duration = Date.now() - startTime;
       console.error("❌ [Get Optimization Suggestions] Failed", {
-        timestamp: new Date().toISOString(),
+        requestId,
         userId: user.id,
         locationId: input.locationId,
-        duration: `${duration}ms`,
+        duration: `${Date.now() - startTime}ms`,
         error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
       });
       throw error;
     }
@@ -883,3 +878,168 @@ async function getKnowledgeBaseMetrics(
     topUsedEntries: topEntries,
   };
 }
+
+// ============================================
+// Agent Stats Action (for EmptyChatState)
+// ============================================
+
+const getAgentStatsSchema = z.object({
+  locationId: z.string().uuid(),
+});
+
+export interface AgentStats {
+  rating: number;
+  totalReviews: number;
+  pendingReplies: number;
+  ratingChange: number;
+  positiveUnreplied: number;
+  negativeUnreplied: number;
+  neutralUnreplied: number;
+  newReviewsThisWeek: number;
+}
+
+/**
+ * Get agent statistics for a location
+ * Used by the EmptyChatState component
+ */
+export const getAgentStatsAction = createSafeAction(
+  getAgentStatsSchema,
+  async (input, ctx) => {
+    const { db, user, requestId } = ctx;
+    const startTime = Date.now();
+
+    try {
+      // Import reviews schema
+      const { reviews } = await import("@/lib/db/schema");
+      const { lt } = await import("drizzle-orm");
+
+      // Get user's google account IDs for ownership check
+      const userAccounts = await db
+        .select({ id: googleAccounts.id })
+        .from(googleAccounts)
+        .where(eq(googleAccounts.profileId, user.id));
+
+      const accountIds = userAccounts.map((a) => a.id);
+
+      // Verify ownership and get location data
+      const locationResult = await db
+        .select({
+          id: locations.id,
+          locationName: locations.locationName,
+          averageRating: locations.averageRating,
+          totalReviewCount: locations.totalReviewCount,
+        })
+        .from(locations)
+        .where(
+          and(
+            eq(locations.id, input.locationId),
+            accountIds.length > 0
+              ? inArray(locations.accountId, accountIds)
+              : eq(locations.id, ""),
+          ),
+        )
+        .limit(1);
+
+      if (locationResult.length === 0) {
+        throw new Error("Location not found or access denied");
+      }
+
+      const location = locationResult[0];
+
+      const now = new Date();
+      const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      const twoWeeksAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
+
+      // Get total reviews count
+      const totalReviewsResult = await db
+        .select({ count: count() })
+        .from(reviews)
+        .where(eq(reviews.locationId, input.locationId));
+
+      // Get pending replies breakdown
+      const pendingStats = await db
+        .select({
+          total: count(),
+          positive: sql<number>`count(*) filter (where ${reviews.starRating} >= 4)`,
+          negative: sql<number>`count(*) filter (where ${reviews.starRating} <= 2)`,
+          neutral: sql<number>`count(*) filter (where ${reviews.starRating} = 3)`,
+        })
+        .from(reviews)
+        .where(
+          and(
+            eq(reviews.locationId, input.locationId),
+            eq(reviews.isReplied, false),
+          ),
+        );
+
+      // Get new reviews this week
+      const newThisWeek = await db
+        .select({ count: count() })
+        .from(reviews)
+        .where(
+          and(
+            eq(reviews.locationId, input.locationId),
+            gte(reviews.reviewDate, weekAgo),
+          ),
+        );
+
+      // Calculate rating change (this week vs last week)
+      const thisWeekRating = await db
+        .select({ avgRating: avg(reviews.starRating) })
+        .from(reviews)
+        .where(
+          and(
+            eq(reviews.locationId, input.locationId),
+            gte(reviews.reviewDate, weekAgo),
+          ),
+        );
+
+      const lastWeekRating = await db
+        .select({ avgRating: avg(reviews.starRating) })
+        .from(reviews)
+        .where(
+          and(
+            eq(reviews.locationId, input.locationId),
+            gte(reviews.reviewDate, twoWeeksAgo),
+            lt(reviews.reviewDate, weekAgo),
+          ),
+        );
+
+      const currentAvg = Number(thisWeekRating[0]?.avgRating) || 0;
+      const previousAvg = Number(lastWeekRating[0]?.avgRating) || 0;
+      const ratingChange = previousAvg > 0 ? currentAvg - previousAvg : 0;
+
+      // Build stats response
+      const stats: AgentStats = {
+        rating: Number(location.averageRating) || 0,
+        totalReviews:
+          Number(totalReviewsResult[0]?.count) ||
+          location.totalReviewCount ||
+          0,
+        pendingReplies: Number(pendingStats[0]?.total) || 0,
+        positiveUnreplied: Number(pendingStats[0]?.positive) || 0,
+        negativeUnreplied: Number(pendingStats[0]?.negative) || 0,
+        neutralUnreplied: Number(pendingStats[0]?.neutral) || 0,
+        ratingChange: Math.round(ratingChange * 10) / 10,
+        newReviewsThisWeek: Number(newThisWeek[0]?.count) || 0,
+      };
+
+      return {
+        stats,
+        location: {
+          id: location.id,
+          name: location.locationName,
+        },
+      };
+    } catch (error) {
+      console.error("❌ [Get Agent Stats] Failed", {
+        requestId,
+        userId: user.id,
+        locationId: input.locationId,
+        duration: `${Date.now() - startTime}ms`,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      throw error;
+    }
+  },
+);

@@ -231,6 +231,7 @@ export const semanticSearchReviewsAction = createSafeAction(
     const embeddingVector = sql.raw(`'[${queryEmbedding.join(",")}]'::vector`);
 
     // Perform semantic search using PostgreSQL vector similarity
+    // Security: embeddingVector is from sql.raw() with AI-generated numeric array, not user input
     const searchResults = await db
       .select({
         id: reviews.id,
@@ -349,6 +350,7 @@ export const semanticSearchKnowledgeBaseAction = createSafeAction(
     const embeddingVector = sql.raw(`'[${queryEmbedding.join(",")}]'::vector`);
 
     // Perform semantic search using PostgreSQL vector similarity
+    // Security: embeddingVector is from sql.raw() with AI-generated numeric array, not user input
     const searchResults = await db
       .select({
         id: knowledgeBase.id,

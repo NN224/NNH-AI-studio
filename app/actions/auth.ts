@@ -6,10 +6,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { googleAccounts, profiles } from "@/lib/db/schema";
 import { createSafeAction, createPublicAction } from "@/lib/safe-action";
-import {
-  exchangeCodeForTokens,
-  getGoogleUserInfo,
-} from "@/lib/google/auth";
+import { exchangeCodeForTokens, getGoogleUserInfo } from "@/lib/google/auth";
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Email/Password Authentication (Public Actions - No Auth Required)
@@ -48,7 +45,7 @@ export const loginAction = createPublicAction(
       success: true,
       message: "Login successful!",
     };
-  }
+  },
 );
 
 /**
@@ -66,9 +63,12 @@ const forgotPasswordSchema = z.object({
 export const forgotPasswordAction = createPublicAction(
   forgotPasswordSchema,
   async (input, ctx) => {
-    const { error } = await ctx.supabase.auth.resetPasswordForEmail(input.email, {
-      redirectTo: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/reset-password`,
-    });
+    const { error } = await ctx.supabase.auth.resetPasswordForEmail(
+      input.email,
+      {
+        redirectTo: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/reset-password`,
+      },
+    );
 
     if (error) {
       // Don't reveal if email exists or not for security
@@ -78,9 +78,10 @@ export const forgotPasswordAction = createPublicAction(
     // Always return success to prevent email enumeration
     return {
       success: true,
-      message: "If an account exists with this email, you will receive a password reset link.",
+      message:
+        "If an account exists with this email, you will receive a password reset link.",
     };
-  }
+  },
 );
 
 /**
@@ -92,7 +93,7 @@ const updatePasswordSchema = z.object({
     .min(8, "Password must be at least 8 characters")
     .regex(
       /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
-      "Password must contain uppercase, lowercase, and number"
+      "Password must contain uppercase, lowercase, and number",
     ),
 });
 
@@ -116,7 +117,7 @@ export const updatePasswordAction = createPublicAction(
       success: true,
       message: "Password updated successfully!",
     };
-  }
+  },
 );
 
 /**
@@ -129,7 +130,7 @@ const signupSchema = z.object({
     .min(8, "Password must be at least 8 characters")
     .regex(
       /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
-      "Password must contain uppercase, lowercase, and number"
+      "Password must contain uppercase, lowercase, and number",
     ),
   fullName: z.string().min(2, "Full name must be at least 2 characters"),
 });
@@ -158,10 +159,11 @@ export const signupAction = createPublicAction(
 
     return {
       success: true,
-      message: "Account created! Please check your email to verify your account.",
+      message:
+        "Account created! Please check your email to verify your account.",
       email: input.email,
     };
-  }
+  },
 );
 
 /**
@@ -182,7 +184,7 @@ export const signOutAction = createSafeAction(
       success: true,
       message: "Signed out successfully",
     };
-  }
+  },
 );
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -201,6 +203,13 @@ const googleCallbackSchema = z.object({
 export const handleGoogleCallbackAction = createSafeAction(
   googleCallbackSchema,
   async (input, ctx) => {
+    const startTime = Date.now();
+
+    console.warn("✏️ [Google Callback] Starting", {
+      requestId: ctx.requestId,
+      userId: ctx.user.id,
+    });
+
     // Exchange code for tokens
     const tokens = await exchangeCodeForTokens(input.code);
 
@@ -257,12 +266,19 @@ export const handleGoogleCallbackAction = createSafeAction(
     revalidatePath("/dashboard");
     revalidatePath("/dashboard/settings");
 
+    console.warn("✅ [Google Callback] Success", {
+      userId: ctx.user.id,
+      googleEmail: googleUser.email,
+      duration: `${Date.now() - startTime}ms`,
+      requestId: ctx.requestId,
+    });
+
     return {
       success: true,
       message: "Google account connected successfully!",
       googleEmail: googleUser.email,
     };
-  }
+  },
 );
 
 /**
@@ -297,7 +313,7 @@ export const getGoogleConnectionStatusAction = createSafeAction(
       lastSyncAt: data.updatedAt,
       status: "connected",
     };
-  }
+  },
 );
 
 /**
@@ -310,6 +326,13 @@ const disconnectGoogleSchema = z.void();
 export const disconnectGoogleAction = createSafeAction(
   disconnectGoogleSchema,
   async (_input, ctx) => {
+    const startTime = Date.now();
+
+    console.warn("✏️ [Disconnect Google] Starting", {
+      requestId: ctx.requestId,
+      userId: ctx.user.id,
+    });
+
     // Update status to disconnected (don't delete for history)
     await ctx.db
       .update(googleAccounts)
@@ -329,11 +352,17 @@ export const disconnectGoogleAction = createSafeAction(
     revalidatePath("/", "layout");
     revalidatePath("/dashboard/settings");
 
+    console.warn("✅ [Disconnect Google] Success", {
+      userId: ctx.user.id,
+      duration: `${Date.now() - startTime}ms`,
+      requestId: ctx.requestId,
+    });
+
     return {
       success: true,
       message: "Google account disconnected successfully",
     };
-  }
+  },
 );
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -353,7 +382,7 @@ export const completeOnboardingAction = createSafeAction(
     revalidatePath("/dashboard");
 
     return { success: true as const };
-  }
+  },
 );
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -376,5 +405,5 @@ export const signInWithGoogleAction = createSafeAction(
     const authUrl = getAuthUrl();
 
     return { authUrl };
-  }
+  },
 );

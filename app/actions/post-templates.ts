@@ -75,8 +75,8 @@ export const getTemplatesAction = createSafeAction(
           eq(postTemplates.profileId, user.id),
           or(
             eq(postTemplates.locationId, input.locationId),
-            isNull(postTemplates.locationId)
-          )
+            isNull(postTemplates.locationId),
+          ),
         )
       : eq(postTemplates.profileId, user.id);
 
@@ -87,7 +87,7 @@ export const getTemplatesAction = createSafeAction(
       .orderBy(desc(postTemplates.usageCount), desc(postTemplates.createdAt));
 
     return { templates };
-  }
+  },
 );
 
 /**
@@ -120,7 +120,7 @@ export const createTemplateAction = createSafeAction(
       .returning();
 
     return { template };
-  }
+  },
 );
 
 /**
@@ -138,36 +138,46 @@ export const updateTemplateAction = createSafeAction(
     };
 
     if (updateData.name !== undefined) updateFields.name = updateData.name;
-    if (updateData.description !== undefined) updateFields.description = updateData.description;
+    if (updateData.description !== undefined)
+      updateFields.description = updateData.description;
     if (updateData.icon !== undefined) updateFields.icon = updateData.icon;
-    if (updateData.topicType !== undefined) updateFields.topicType = updateData.topicType;
-    if (updateData.summary !== undefined) updateFields.summary = updateData.summary;
-    if (updateData.ctaType !== undefined) updateFields.ctaType = updateData.ctaType;
-    if (updateData.ctaUrl !== undefined) updateFields.ctaUrl = updateData.ctaUrl || null;
-    if (updateData.eventTitle !== undefined) updateFields.eventTitle = updateData.eventTitle;
-    if (updateData.eventDuration !== undefined) updateFields.eventDuration = updateData.eventDuration;
-    if (updateData.offerCouponCode !== undefined) updateFields.offerCouponCode = updateData.offerCouponCode;
-    if (updateData.offerTerms !== undefined) updateFields.offerTerms = updateData.offerTerms;
-    if (updateData.offerRedeemUrl !== undefined) updateFields.offerRedeemUrl = updateData.offerRedeemUrl || null;
-    if (updateData.aiTone !== undefined) updateFields.aiTone = updateData.aiTone;
+    if (updateData.topicType !== undefined)
+      updateFields.topicType = updateData.topicType;
+    if (updateData.summary !== undefined)
+      updateFields.summary = updateData.summary;
+    if (updateData.ctaType !== undefined)
+      updateFields.ctaType = updateData.ctaType;
+    if (updateData.ctaUrl !== undefined)
+      updateFields.ctaUrl = updateData.ctaUrl || null;
+    if (updateData.eventTitle !== undefined)
+      updateFields.eventTitle = updateData.eventTitle;
+    if (updateData.eventDuration !== undefined)
+      updateFields.eventDuration = updateData.eventDuration;
+    if (updateData.offerCouponCode !== undefined)
+      updateFields.offerCouponCode = updateData.offerCouponCode;
+    if (updateData.offerTerms !== undefined)
+      updateFields.offerTerms = updateData.offerTerms;
+    if (updateData.offerRedeemUrl !== undefined)
+      updateFields.offerRedeemUrl = updateData.offerRedeemUrl || null;
+    if (updateData.aiTone !== undefined)
+      updateFields.aiTone = updateData.aiTone;
 
     const [template] = await db
       .update(postTemplates)
       .set(updateFields)
       .where(
-        and(
-          eq(postTemplates.id, id),
-          eq(postTemplates.profileId, user.id)
-        )
+        and(eq(postTemplates.id, id), eq(postTemplates.profileId, user.id)),
       )
       .returning();
 
     if (!template) {
-      throw new Error("Template not found or you don't have permission to update it");
+      throw new Error(
+        "Template not found or you don't have permission to update it",
+      );
     }
 
     return { template };
-  }
+  },
 );
 
 /**
@@ -183,17 +193,19 @@ export const deleteTemplateAction = createSafeAction(
       .where(
         and(
           eq(postTemplates.id, input.id),
-          eq(postTemplates.profileId, user.id)
-        )
+          eq(postTemplates.profileId, user.id),
+        ),
       )
       .returning();
 
     if (result.length === 0) {
-      throw new Error("Template not found or you don't have permission to delete it");
+      throw new Error(
+        "Template not found or you don't have permission to delete it",
+      );
     }
 
     return { success: true };
-  }
+  },
 );
 
 /**
@@ -207,22 +219,24 @@ export const incrementTemplateUsageAction = createSafeAction(
     const [template] = await db
       .update(postTemplates)
       .set({
-        usageCount: sql`${postTemplates.usageCount} + 1`,
+        usageCount: sql`coalesce(${postTemplates.usageCount}, 0) + 1`,
         lastUsedAt: new Date(),
         updatedAt: new Date(),
       })
       .where(
         and(
           eq(postTemplates.id, input.id),
-          eq(postTemplates.profileId, user.id)
-        )
+          eq(postTemplates.profileId, user.id),
+        ),
       )
       .returning();
 
     if (!template) {
-      throw new Error("Template not found or you don't have permission to update it");
+      throw new Error(
+        "Template not found or you don't have permission to update it",
+      );
     }
 
     return { usageCount: template.usageCount };
-  }
+  },
 );

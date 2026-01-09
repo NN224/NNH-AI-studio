@@ -21,12 +21,23 @@ type CreateCheckoutSessionInput = z.infer<typeof createCheckoutSessionSchema>;
 /**
  * Create a Stripe Checkout Session for subscription
  * Redirects user to Stripe's hosted checkout page
+ *
+ * SECURITY NOTE: priceId is validated by Stripe against configured prices.
+ * We never trust client-provided amounts - Stripe determines the price server-side.
  */
 export const createCheckoutSession = createSafeAction(
   createCheckoutSessionSchema,
   async (input: CreateCheckoutSessionInput, ctx): Promise<{ url: string }> => {
     const { priceId } = input;
-    const { user } = ctx;
+    const { user, requestId } = ctx;
+    const startTime = Date.now();
+
+    console.warn("💳 [Stripe Checkout] Starting", {
+      requestId,
+      userId: user.id,
+      priceId,
+      timestamp: new Date().toISOString(),
+    });
 
     // Get the origin from headers for redirect URLs
     const headersList = await headers();
@@ -35,42 +46,61 @@ export const createCheckoutSession = createSafeAction(
       process.env.NEXT_PUBLIC_APP_URL ||
       "http://localhost:3000";
 
-    // Create Stripe checkout session
-    const session = await stripe.checkout.sessions.create({
-      mode: "subscription",
-      payment_method_types: ["card"],
-      line_items: [
-        {
-          price: priceId,
-          quantity: 1,
-        },
-      ],
-      // Pre-fill customer email for better UX
-      customer_email: user.email,
-      // Success and cancel URLs
-      success_url: `${origin}/dashboard?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/pricing?checkout=cancelled`,
-      // Store user ID in metadata for webhook processing
-      metadata: {
-        userId: user.id,
-      },
-      // Allow promotion codes
-      allow_promotion_codes: true,
-      // Billing address collection
-      billing_address_collection: "auto",
-      // Subscription data
-      subscription_data: {
+    try {
+      // Create Stripe checkout session
+      // IMPORTANT: Price is determined by Stripe's priceId configuration, NOT client input
+      const session = await stripe.checkout.sessions.create({
+        mode: "subscription",
+        payment_method_types: ["card"],
+        line_items: [
+          {
+            price: priceId,
+            quantity: 1,
+          },
+        ],
+        // Pre-fill customer email for better UX
+        customer_email: user.email,
+        // Success and cancel URLs
+        success_url: `${origin}/dashboard?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${origin}/pricing?checkout=cancelled`,
+        // Store user ID in metadata for webhook processing
         metadata: {
           userId: user.id,
         },
-      },
-    });
+        // Allow promotion codes
+        allow_promotion_codes: true,
+        // Billing address collection
+        billing_address_collection: "auto",
+        // Subscription data
+        subscription_data: {
+          metadata: {
+            userId: user.id,
+          },
+        },
+      });
 
-    if (!session.url) {
-      throw new Error("Failed to create checkout session");
+      if (!session.url) {
+        throw new Error("Failed to create checkout session");
+      }
+
+      console.warn("✅ [Stripe Checkout] Session created", {
+        requestId,
+        userId: user.id,
+        sessionId: session.id,
+        duration: `${Date.now() - startTime}ms`,
+      });
+
+      return { url: session.url };
+    } catch (error) {
+      console.error("❌ [Stripe Checkout] Failed", {
+        requestId,
+        userId: user.id,
+        priceId,
+        duration: `${Date.now() - startTime}ms`,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      throw error;
     }
-
-    return { url: session.url };
   },
 );
 
@@ -105,35 +135,60 @@ const createPortalSessionSchema = z.object({
 export const createPortalSession = createSafeAction(
   createPortalSessionSchema,
   async (input, ctx): Promise<{ url: string }> => {
-    const { user, db } = ctx;
+    const { user, db, requestId } = ctx;
+    const startTime = Date.now();
 
-    // Get customer's Stripe ID from database
-    const { profiles } = await import("@/lib/db/schema");
-    const { eq } = await import("drizzle-orm");
-
-    const profile = await db.query.profiles.findFirst({
-      where: eq(profiles.id, user.id),
+    console.warn("💳 [Stripe Portal] Starting", {
+      requestId,
+      userId: user.id,
+      timestamp: new Date().toISOString(),
     });
 
-    if (!profile?.stripeCustomerId) {
-      throw new Error("No active subscription found. Please subscribe first.");
+    try {
+      // Get customer's Stripe ID from database
+      const { profiles } = await import("@/lib/db/schema");
+      const { eq } = await import("drizzle-orm");
+
+      const profile = await db.query.profiles.findFirst({
+        where: eq(profiles.id, user.id),
+      });
+
+      if (!profile?.stripeCustomerId) {
+        throw new Error(
+          "No active subscription found. Please subscribe first.",
+        );
+      }
+
+      // Get origin for return URL
+      const headersList = await headers();
+      const origin =
+        headersList.get("origin") ||
+        process.env.NEXT_PUBLIC_APP_URL ||
+        "http://localhost:3000";
+      const returnUrl = input.returnUrl || `${origin}/dashboard/settings`;
+
+      // Create portal session
+      const session = await stripe.billingPortal.sessions.create({
+        customer: profile.stripeCustomerId,
+        return_url: returnUrl,
+      });
+
+      console.warn("✅ [Stripe Portal] Session created", {
+        requestId,
+        userId: user.id,
+        duration: `${Date.now() - startTime}ms`,
+      });
+
+      return { url: session.url };
+    } catch (error) {
+      console.error("❌ [Stripe Portal] Failed", {
+        requestId,
+        userId: user.id,
+        duration: `${Date.now() - startTime}ms`,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      throw error;
     }
-
-    // Get origin for return URL
-    const headersList = await headers();
-    const origin =
-      headersList.get("origin") ||
-      process.env.NEXT_PUBLIC_APP_URL ||
-      "http://localhost:3000";
-    const returnUrl = input.returnUrl || `${origin}/dashboard/settings`;
-
-    // Create portal session
-    const session = await stripe.billingPortal.sessions.create({
-      customer: profile.stripeCustomerId,
-      return_url: returnUrl,
-    });
-
-    return { url: session.url };
   },
 );
 

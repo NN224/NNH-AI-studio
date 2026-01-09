@@ -1,7 +1,7 @@
 // hooks/use-server-action.ts
 "use client";
 
-import { useState, useTransition, useCallback, useRef, useEffect, useMemo } from "react";
+import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import type { ActionState } from "@/lib/safe-action";
 
@@ -128,9 +128,9 @@ interface UseServerActionReturn<TInput, TOutput> {
  */
 export function useServerAction<TInput, TOutput>(
   action: (input: TInput) => Promise<ActionState<TOutput>>,
-  options: UseServerActionOptions<TOutput> = {}
+  options: UseServerActionOptions<TOutput> = {},
 ): UseServerActionReturn<TInput, TOutput> {
-  const [isPending, startTransition] = useTransition();
+  const [isPending, setIsPending] = useState(false);
   const [data, setData] = useState<TOutput | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
   const [fieldErrors, setFieldErrors] = useState<
@@ -154,7 +154,7 @@ export function useServerAction<TInput, TOutput>(
   const errorMessageRef = useRef(errorMessage);
   const showSuccessToastRef = useRef(showSuccessToast);
   const showErrorToastRef = useRef(showErrorToast);
-  
+
   // Update refs when they change
   useEffect(() => {
     actionRef.current = action;
@@ -164,98 +164,95 @@ export function useServerAction<TInput, TOutput>(
     errorMessageRef.current = errorMessage;
     showSuccessToastRef.current = showSuccessToast;
     showErrorToastRef.current = showErrorToast;
-  }, [action, onSuccess, onError, successMessage, errorMessage, showSuccessToast, showErrorToast]);
+  }, [
+    action,
+    onSuccess,
+    onError,
+    successMessage,
+    errorMessage,
+    showSuccessToast,
+    showErrorToast,
+  ]);
 
   const execute = useCallback(
     async (input: TInput): Promise<ActionState<TOutput>> => {
-      // Reset state before executing
+      // Reset state and set pending BEFORE executing
       setError(undefined);
       setFieldErrors(undefined);
+      setIsPending(true);
 
-      // Fix: Use Promise directly without wrapping in startTransition
-      // startTransition is for UI updates, not for async operations
-      return new Promise((resolve) => {
-        // Execute action and handle state updates in startTransition
-        (async () => {
-          try {
-            // Use ref to get latest action without causing re-renders
-            const result = await actionRef.current(input);
+      try {
+        // Use ref to get latest action without causing re-renders
+        const result = await actionRef.current(input);
 
-            // Update state in startTransition for better UX
-            startTransition(() => {
-              if (result.success && result.data !== undefined) {
-                // ✅ Success path
-                setData(result.data);
-                setError(undefined);
-                setFieldErrors(undefined);
+        if (result.success && result.data !== undefined) {
+          // ✅ Success path
+          setData(result.data);
+          setError(undefined);
+          setFieldErrors(undefined);
 
-                // Show success toast (use ref to prevent infinite loops)
-                if (showSuccessToastRef.current) {
-                  const message =
-                    typeof successMessageRef.current === "function"
-                      ? successMessageRef.current(result.data)
-                      : successMessageRef.current || "Action completed successfully!";
+          // Show success toast (use ref to prevent infinite loops)
+          if (showSuccessToastRef.current) {
+            const message =
+              typeof successMessageRef.current === "function"
+                ? successMessageRef.current(result.data)
+                : successMessageRef.current || "Action completed successfully!";
 
-                  toast.success(message);
-                }
-
-                // Call success callback (use ref to prevent infinite loops)
-                if (onSuccessRef.current) {
-                  onSuccessRef.current(result.data);
-                }
-              } else {
-                // ❌ Error path
-                const errorMsg = result.error || "An unexpected error occurred.";
-                setError(errorMsg);
-                setFieldErrors(result.fieldErrors);
-                setData(undefined);
-
-                // Show error toast (use ref to prevent infinite loops)
-                if (showErrorToastRef.current) {
-                  const message =
-                    typeof errorMessageRef.current === "function"
-                      ? errorMessageRef.current(errorMsg)
-                      : errorMessageRef.current || errorMsg;
-
-                  toast.error(message);
-                }
-
-                // Call error callback (use ref to prevent infinite loops)
-                if (onErrorRef.current) {
-                  onErrorRef.current(errorMsg, result.fieldErrors);
-                }
-              }
-            });
-
-            resolve(result);
-          } catch (unexpectedError) {
-            // Handle unexpected errors (should be rare with Safe Actions)
-            const errorMsg = "An unexpected error occurred. Please try again.";
-            
-            startTransition(() => {
-              setError(errorMsg);
-              setData(undefined);
-            });
-
-            console.error(
-              "[useServerAction] Unexpected error:",
-              unexpectedError
-            );
-
-            if (showErrorToastRef.current) {
-              toast.error(errorMsg);
-            }
-
-            if (onErrorRef.current) {
-              onErrorRef.current(errorMsg);
-            }
-
-            resolve({ success: false, error: errorMsg });
+            toast.success(message);
           }
-        })();
-      });
+
+          // Call success callback (use ref to prevent infinite loops)
+          if (onSuccessRef.current) {
+            onSuccessRef.current(result.data);
+          }
+        } else {
+          // ❌ Error path
+          const errorMsg = result.error || "An unexpected error occurred.";
+          setError(errorMsg);
+          setFieldErrors(result.fieldErrors);
+          setData(undefined);
+
+          // Show error toast (use ref to prevent infinite loops)
+          if (showErrorToastRef.current) {
+            const message =
+              typeof errorMessageRef.current === "function"
+                ? errorMessageRef.current(errorMsg)
+                : errorMessageRef.current || errorMsg;
+
+            toast.error(message);
+          }
+
+          // Call error callback (use ref to prevent infinite loops)
+          if (onErrorRef.current) {
+            onErrorRef.current(errorMsg, result.fieldErrors);
+          }
+        }
+
+        return result;
+      } catch (unexpectedError) {
+        // Handle unexpected errors (should be rare with Safe Actions)
+        const errorMsg = "An unexpected error occurred. Please try again.";
+
+        setError(errorMsg);
+        setData(undefined);
+
+        console.error("[useServerAction] Unexpected error:", unexpectedError);
+
+        if (showErrorToastRef.current) {
+          toast.error(errorMsg);
+        }
+
+        if (onErrorRef.current) {
+          onErrorRef.current(errorMsg);
+        }
+
+        return { success: false, error: errorMsg };
+      } finally {
+        // Always set pending to false when done
+        setIsPending(false);
+      }
     },
-    [] // Empty deps - all values accessed via refs to prevent infinite loops
+    [], // Empty deps - all values accessed via refs to prevent infinite loops
   );
 
   const reset = useCallback(() => {
@@ -274,7 +271,7 @@ export function useServerAction<TInput, TOutput>(
       fieldErrors,
       reset,
     }),
-    [execute, isPending, data, error, fieldErrors, reset]
+    [execute, isPending, data, error, fieldErrors, reset],
   );
 }
 
@@ -298,7 +295,7 @@ export function useVoidAction<TInput>(
   action: (input: TInput) => Promise<ActionState<void>>,
   options: Omit<UseServerActionOptions<void>, "onSuccess"> & {
     onSuccess?: () => void;
-  } = {}
+  } = {},
 ) {
   return useServerAction(action, {
     ...options,
@@ -331,7 +328,7 @@ export function useVoidAction<TInput>(
 export function useOptimisticAction<TInput, TOutput>(
   action: (input: TInput) => Promise<ActionState<TOutput>>,
   initialData: TOutput,
-  options: UseServerActionOptions<TOutput> = {}
+  options: UseServerActionOptions<TOutput> = {},
 ): UseServerActionReturn<TInput, TOutput> & {
   optimisticData: TOutput;
 } {
@@ -355,7 +352,7 @@ export function useOptimisticAction<TInput, TOutput>(
       // For now, we just call the base execute
       return baseHook.execute(input);
     },
-    [baseHook]
+    [baseHook],
   );
 
   return {

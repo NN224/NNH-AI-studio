@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2, Send, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { getAgentStatsAction } from "@/app/actions/analytics";
 
 interface EmptyChatStateProps {
   locationId?: string;
@@ -237,31 +238,28 @@ export function EmptyChatState({
   const [message, setMessage] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Fetch location stats
-  useEffect(() => {
-    async function fetchStats() {
-      if (!locationId) {
-        setLoading(false);
-        return;
-      }
-
-      try {
-        const response = await fetch(
-          `/api/agent/stats?locationId=${locationId}`,
-        );
-        if (response.ok) {
-          const data = await response.json();
-          setStats(data.stats);
-        }
-      } catch (error) {
-        console.error("Failed to fetch stats:", error);
-      } finally {
-        setLoading(false);
-      }
+  // Fetch location stats using server action
+  const fetchStats = useCallback(async () => {
+    if (!locationId) {
+      setLoading(false);
+      return;
     }
 
-    fetchStats();
+    try {
+      const result = await getAgentStatsAction({ locationId });
+      if (result.success && result.data) {
+        setStats(result.data.stats);
+      }
+    } catch (error) {
+      console.error("Failed to fetch stats:", error);
+    } finally {
+      setLoading(false);
+    }
   }, [locationId]);
+
+  useEffect(() => {
+    fetchStats();
+  }, [fetchStats]);
 
   const handleSubmit = () => {
     if (!message.trim()) return;

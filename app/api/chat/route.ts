@@ -412,15 +412,17 @@ async function fetchLearnedPatterns(
 
     // Generate embedding for user question
     const questionEmbedding = await generateEmbedding(userQuestion);
+    const embeddingVector = `[${questionEmbedding.join(",")}]`;
 
     // Find similar patterns using cosine similarity
+    // Security: embeddingVector is a numeric array from AI model, not raw user input
     const similarPatterns = await db
       .select({
         questionPattern: learnedPatterns.questionPattern,
         goodAnswer: learnedPatterns.goodAnswer,
         toolsUsed: learnedPatterns.toolsUsed,
         successCount: learnedPatterns.successCount,
-        similarity: sql<number>`1 - (${learnedPatterns.questionEmbedding} <=> ${`[${questionEmbedding.join(",")}]`}::vector)`,
+        similarity: sql<number>`1 - (${learnedPatterns.questionEmbedding} <=> ${embeddingVector}::vector)`,
       })
       .from(learnedPatterns)
       .where(
@@ -428,11 +430,11 @@ async function fetchLearnedPatterns(
           eq(learnedPatterns.locationId, locationId),
           isNotNull(learnedPatterns.questionEmbedding),
           // Minimum similarity threshold of 0.65 for relevant patterns
-          sql`1 - (${learnedPatterns.questionEmbedding} <=> ${`[${questionEmbedding.join(",")}]`}::vector) > 0.65`,
+          sql`1 - (${learnedPatterns.questionEmbedding} <=> ${embeddingVector}::vector) > 0.65`,
         ),
       )
       .orderBy(
-        sql`${learnedPatterns.questionEmbedding} <=> ${`[${questionEmbedding.join(",")}]`}::vector`,
+        sql`${learnedPatterns.questionEmbedding} <=> ${embeddingVector}::vector`,
       )
       .limit(limit);
 
