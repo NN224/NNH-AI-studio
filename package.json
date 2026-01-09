@@ -261,5 +261,11 @@
     "workerDirectory": [
       "public"
     ]
+  },
+  "pnpm": {
+    "overrides": {
+      "inflight": "npm:empty-npm-package@1.0.0",
+      "glob@<9": "^11.0.0"
+    }
   }
 }
