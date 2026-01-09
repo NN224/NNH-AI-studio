@@ -33,7 +33,7 @@ export {
 // =============================================================================
 
 // Polyfills for Node environment
-import { TextEncoder, TextDecoder } from 'util';
+import { TextEncoder, TextDecoder } from "util";
 global.TextEncoder = TextEncoder;
 global.TextDecoder = TextDecoder as typeof global.TextDecoder;
 
@@ -41,13 +41,13 @@ global.TextDecoder = TextDecoder as typeof global.TextDecoder;
 // Mock Environment Variables
 // =============================================================================
 
-process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://test.supabase.co';
-process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'test-anon-key';
-process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-service-role-key';
-process.env.OPENAI_API_KEY = 'test-openai-key';
-process.env.ANTHROPIC_API_KEY = 'test-anthropic-key';
-process.env.GEMINI_API_KEY = 'test-gemini-key';
-process.env.GOOGLE_GENERATIVE_AI_API_KEY = 'test-google-ai-key';
+process.env.NEXT_PUBLIC_SUPABASE_URL = "https://test.supabase.co";
+process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "test-anon-key";
+process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-key";
+process.env.OPENAI_API_KEY = "test-openai-key";
+process.env.ANTHROPIC_API_KEY = "test-anthropic-key";
+process.env.GEMINI_API_KEY = "test-gemini-key";
+process.env.GOOGLE_GENERATIVE_AI_API_KEY = "test-google-ai-key";
 
 // =============================================================================
 // Next.js Mocks
@@ -79,6 +79,22 @@ jest.mock("next/headers", () => ({
     getAll: jest.fn(() => []),
   }),
   headers: () => new Map(),
+}));
+
+// Mock next-intl (ESM module that Jest can't parse)
+jest.mock("next-intl", () => ({
+  useTranslations: () => (key: string) => key,
+  useLocale: () => "en",
+  useMessages: () => ({}),
+  useNow: () => new Date(),
+  useTimeZone: () => "UTC",
+  useFormatter: () => ({
+    dateTime: jest.fn(),
+    number: jest.fn(),
+    relativeTime: jest.fn(),
+  }),
+  NextIntlClientProvider: ({ children }: { children: React.ReactNode }) =>
+    children,
 }));
 
 // =============================================================================

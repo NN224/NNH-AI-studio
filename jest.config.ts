@@ -43,11 +43,6 @@ const config: Config = {
     "<rootDir>/tests/e2e/",
   ],
 
-  // Transform ESM modules even in node_modules (pnpm-compatible regex)
-  transformIgnorePatterns: [
-    "node_modules/(?!(.pnpm/)?((next-intl|use-intl|lucide-react)(@[^/]+)?(/.*)?)/)",
-  ],
-
   // Coverage
   collectCoverageFrom: [
     "app/**/*.{ts,tsx}",
