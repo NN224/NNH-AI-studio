@@ -10,20 +10,22 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const searchParams = request.nextUrl.searchParams;
   const code = searchParams.get("code");
   const error = searchParams.get("error");
-  
+
   // الاحتفاظ بالمسار الأساسي لإعادة التوجيه الصحيحة
-  const baseUrl = new URL(request.url).origin;
+  // Use NEXT_PUBLIC_APP_URL for production, fallback to request origin for local dev
+  const baseUrl =
+    process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
 
   try {
     if (error) {
       return NextResponse.redirect(
-        `${baseUrl}/dashboard/settings?error=${encodeURIComponent(error)}`
+        `${baseUrl}/dashboard/settings?error=${encodeURIComponent(error)}`,
       );
     }
 
     if (!code) {
       return NextResponse.redirect(
-        `${baseUrl}/dashboard/settings?error=missing_code`
+        `${baseUrl}/dashboard/settings?error=missing_code`,
       );
     }
 
@@ -32,7 +34,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
     if (!result.success) {
       return NextResponse.redirect(
-        `${baseUrl}/dashboard/settings?error=${encodeURIComponent(result.error || "auth_failed")}`
+        `${baseUrl}/dashboard/settings?error=${encodeURIComponent(result.error || "auth_failed")}`,
       );
     }
 
@@ -56,13 +58,12 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
     // النجاح! توجيه لصفحة الإعدادات لرؤية العلامة الخضراء
     return NextResponse.redirect(
-      `${baseUrl}/dashboard/settings?success=google_connected`
+      `${baseUrl}/dashboard/settings?success=google_connected`,
     );
-
   } catch (err) {
     console.error("Callback route error:", err);
     return NextResponse.redirect(
-      `${baseUrl}/dashboard/settings?error=server_error`
+      `${baseUrl}/dashboard/settings?error=server_error`,
     );
   }
 }
