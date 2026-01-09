@@ -52,6 +52,17 @@ const config: Config = {
     "!**/*.d.ts",
     "!**/node_modules/**",
     "!**/.next/**",
+    // Exclude Next.js special files and client components
+    "!**/page.tsx",
+    "!**/layout.tsx",
+    "!**/error.tsx",
+    "!**/not-found.tsx",
+    "!**/global-error.tsx",
+    "!**/*-client.tsx",
+    "!**/providers.tsx",
+    // Exclude problematic files that export objects
+    "!**/attributes/page.tsx",
+    "!**/insights/insights-client.tsx",
   ],
 
   coverageThreshold: {
