@@ -11,13 +11,12 @@ import {
   type LocationSettings,
 } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
-import { getOAuth2Client } from "@/lib/google/auth";
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
-import type * as schema from "@/lib/db/schema";
 import {
   createMyBusinessClient, // <--- استيراد الدالة المصححة
   isRateLimitError,
   parseStarRating,
+  getValidAccessToken,
+  buildResourceName,
   type GoogleReview,
 } from "@/lib/google/api-client";
 
@@ -116,62 +115,6 @@ interface PaginatedReviewsResult {
   hasLocations?: boolean;
 }
 
-// ==================== HELPER FUNCTIONS ====================
-
-async function refreshAccessToken(
-  db: PostgresJsDatabase<typeof schema>,
-  accountId: string,
-  refreshToken: string,
-): Promise<string | null> {
-  try {
-    const oauth2Client = getOAuth2Client();
-    oauth2Client.setCredentials({ refresh_token: refreshToken });
-
-    const { credentials } = await oauth2Client.refreshAccessToken();
-
-    if (!credentials.access_token) {
-      return null;
-    }
-
-    await db
-      .update(googleAccounts)
-      .set({
-        accessToken: credentials.access_token,
-        tokenExpiresAt: credentials.expiry_date
-          ? new Date(credentials.expiry_date)
-          : null,
-        updatedAt: new Date(),
-      })
-      .where(eq(googleAccounts.id, accountId));
-
-    return credentials.access_token;
-  } catch {
-    return null;
-  }
-}
-
-async function getValidAccessToken(
-  db: PostgresJsDatabase<typeof schema>,
-  account: {
-    id: string;
-    accessToken: string;
-    refreshToken: string;
-    tokenExpiresAt: Date | null;
-  },
-): Promise<string | null> {
-  const now = new Date();
-  const bufferMs = 5 * 60 * 1000;
-
-  if (
-    account.tokenExpiresAt &&
-    account.tokenExpiresAt.getTime() - bufferMs < now.getTime()
-  ) {
-    return refreshAccessToken(db, account.id, account.refreshToken);
-  }
-
-  return account.accessToken;
-}
-
 // ==================== SAFE ACTIONS ====================
 
 /**
@@ -265,7 +208,7 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
     }
 
     // Step 6: Get valid access token (refresh if needed)
-    const accessToken = await getValidAccessToken(db, account);
+    const accessToken = await getValidAccessToken(account);
 
     if (!accessToken) {
       await db
@@ -282,15 +225,14 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
     const mybusiness = createMyBusinessClient(accessToken);
 
     try {
-      let accountName = account.googleAccountId;
-      if (!accountName.startsWith("accounts/")) {
-        accountName = `accounts/${accountName}`;
-      }
-
-      const correctName = `${accountName}/${location[0].googleLocationId}/reviews/${review[0].googleReviewId}`;
+      const parentName = buildResourceName(
+        account.googleAccountId,
+        location[0].googleLocationId,
+      );
+      const reviewName = `${parentName}/reviews/${review[0].googleReviewId}`;
 
       await mybusiness.accounts.locations.reviews.updateReply({
-        name: correctName,
+        name: reviewName,
         requestBody: {
           comment: input.replyText,
         },
@@ -424,7 +366,7 @@ export const fetchAndSyncReviews = createSafeAction(
       }
 
       // Step 4: Get valid access token (refresh if needed)
-      const accessToken = await getValidAccessToken(db, account);
+      const accessToken = await getValidAccessToken(account);
 
       if (!accessToken) {
         await db
@@ -443,11 +385,10 @@ export const fetchAndSyncReviews = createSafeAction(
       let syncedCount = 0;
       let pageToken: string | undefined;
 
-      let accountName = account.googleAccountId;
-      if (!accountName.startsWith("accounts/")) {
-        accountName = `accounts/${accountName}`;
-      }
-      const validParent = `${accountName}/${location[0].googleLocationId}`;
+      const validParent = buildResourceName(
+        account.googleAccountId,
+        location[0].googleLocationId,
+      );
 
       do {
         try {
