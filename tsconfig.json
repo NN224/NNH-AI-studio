@@ -46,6 +46,7 @@
     "node_modules.bak",
     "supabase",
     "storybook-static",
+    "scripts",
     "**/*.stories.ts",
     "**/*.stories.tsx",
     "**/*.example.ts",
