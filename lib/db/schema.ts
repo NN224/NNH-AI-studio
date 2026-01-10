@@ -3186,6 +3186,50 @@ export const notificationsRelations = relations(notifications, ({ one }) => ({
   }),
 }));
 
+// System Health Logs - for recording system health checks
+export const systemHealthLogs = pgTable("system_health_logs", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  checkType: text("check_type").notNull(), // 'database' | 'google_api' | 'ai' | 'inngest' | 'stripe'
+  status: text("status").notNull(), // 'healthy' | 'warning' | 'critical'
+  responseTime: integer("response_time"), // in milliseconds
+  details: jsonb("details"), // check details
+  errorMessage: text("error_message"),
+  checkedAt: timestamp("checked_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
+// System Alerts - for automatic alerts
+export const systemAlerts = pgTable("system_alerts", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  severity: text("severity").notNull(), // 'info' | 'warning' | 'critical'
+  component: text("component").notNull(), // 'database' | 'google_api' | etc.
+  message: text("message").notNull(),
+  details: jsonb("details"),
+  resolved: timestamp("resolved_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
+// Admin Activity Logs - for recording all admin operations
+export const adminActivityLogs = pgTable("admin_activity_logs", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  adminId: uuid("admin_id")
+    .notNull()
+    .references(() => profiles.id, { onDelete: "cascade" }),
+  adminEmail: text("admin_email").notNull(),
+  action: text("action").notNull(), // 'user_suspended' | 'user_deleted' | 'config_changed'
+  resourceType: text("resource_type"), // 'user' | 'location' | 'subscription'
+  resourceId: text("resource_id"),
+  details: jsonb("details"),
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
 // Export all schemas for convenience
 export const schemas = {
   profiles,
@@ -3222,6 +3266,10 @@ export const schemas = {
   // Phase 6
   notificationPreferences,
   notifications,
+  // Admin Dashboard
+  systemHealthLogs,
+  systemAlerts,
+  adminActivityLogs,
 };
 
 // Export types for convenience
@@ -3299,3 +3347,11 @@ export type NewNotificationPreference =
   typeof notificationPreferences.$inferInsert;
 export type Notification = typeof notifications.$inferSelect;
 export type NewNotification = typeof notifications.$inferInsert;
+
+// Admin Dashboard types
+export type SystemHealthLog = typeof systemHealthLogs.$inferSelect;
+export type NewSystemHealthLog = typeof systemHealthLogs.$inferInsert;
+export type SystemAlert = typeof systemAlerts.$inferSelect;
+export type NewSystemAlert = typeof systemAlerts.$inferInsert;
+export type AdminActivityLog = typeof adminActivityLogs.$inferSelect;
+export type NewAdminActivityLog = typeof adminActivityLogs.$inferInsert;
