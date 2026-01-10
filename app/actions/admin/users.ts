@@ -7,6 +7,7 @@ import { isOwnerEmail } from "@/lib/config/owner";
 import { desc, like, or, eq, count, inArray } from "drizzle-orm";
 import { listUsersSchema } from "./types";
 import { z } from "zod";
+import { logAdminActivity, formatActionDetails } from "@/lib/admin-logger";
 
 /**
  * List all users with pagination and search
@@ -197,8 +198,20 @@ export const suspendUser = createSafeAction(
       })
       .where(eq(profiles.id, userId));
 
-    // TODO: Log admin activity
-    // TODO: Send notification email to user
+    // Log admin activity
+    await logAdminActivity({
+      adminId: user.id,
+      adminEmail: user.email!,
+      action: "user_suspended",
+      resourceType: "user",
+      resourceId: userId,
+      details: formatActionDetails("user_suspended", {
+        reason,
+        duration,
+        suspendedUntil: suspendedUntil?.toISOString(),
+        targetEmail: targetUser.email,
+      }),
+    });
 
     return {
       message: `User suspended successfully${duration ? ` for ${duration} days` : ""}`,
@@ -245,6 +258,17 @@ export const reactivateUser = createSafeAction(
       .where(eq(profiles.id, userId));
 
     // TODO: Log admin activity
+    await logAdminActivity({
+      adminId: user.id,
+      adminEmail: user.email!,
+      action: "user_reactivated",
+      resourceType: "user",
+      resourceId: userId,
+      details: {
+        targetEmail: targetUser.email,
+        previouslySuspended: targetUser.isSuspended,
+      },
+    });
     // TODO: Send notification email to user
 
     return {
@@ -323,6 +347,18 @@ export const deleteUser = createSafeAction(
     }
 
     // TODO: Log admin activity
+    await logAdminActivity({
+      adminId: user.id,
+      adminEmail: user.email!,
+      action: "user_deleted",
+      resourceType: "user",
+      resourceId: userId,
+      details: formatActionDetails("user_deleted", {
+        reason,
+        deleteData,
+        targetEmail: targetUser.email,
+      }),
+    });
     // TODO: Send notification email to user
 
     return {

@@ -8,81 +8,82 @@ import {
 import { Badge } from "@/components/ui/badge";
 import {
   Activity,
-  MapPin,
-  MessageSquare,
-  RefreshCw,
-  Sparkles,
+  UserX,
+  UserCheck,
+  Trash2,
+  Ban,
+  Download,
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
-
-interface ActivityItem {
-  id: string;
-  type: "sync" | "review" | "ai_response" | "location_added";
-  title: string;
-  description: string;
-  timestamp: Date;
-  metadata?: Record<string, unknown>;
-}
+import { getUserActivityLogs } from "@/app/actions/admin/activity";
 
 interface UserActivityTimelineProps {
   userId: string;
 }
 
+const ACTION_CONFIG = {
+  user_viewed: {
+    icon: Activity,
+    color: "text-blue-500",
+    label: "User Viewed",
+  },
+  user_suspended: {
+    icon: Ban,
+    color: "text-yellow-500",
+    label: "User Suspended",
+  },
+  user_reactivated: {
+    icon: UserCheck,
+    color: "text-green-500",
+    label: "User Reactivated",
+  },
+  user_deleted: {
+    icon: Trash2,
+    color: "text-red-500",
+    label: "User Deleted",
+  },
+  user_exported: {
+    icon: Download,
+    color: "text-purple-500",
+    label: "User Exported",
+  },
+  bulk_suspend: {
+    icon: Ban,
+    color: "text-orange-500",
+    label: "Bulk Suspend",
+  },
+  bulk_delete: {
+    icon: Trash2,
+    color: "text-red-600",
+    label: "Bulk Delete",
+  },
+} as const;
+
 export async function UserActivityTimeline({
   userId,
 }: UserActivityTimelineProps) {
-  // TODO: Fetch real activity data from database
-  // For now, show placeholder
-  const activities: ActivityItem[] = [
-    {
-      id: "1",
-      type: "sync",
-      title: "Location sync completed",
-      description: "Synced 3 locations from Google Business",
-      timestamp: new Date(Date.now() - 1000 * 60 * 30), // 30 min ago
-    },
-    {
-      id: "2",
-      type: "review",
-      title: "New review received",
-      description: "5-star review on Downtown Location",
-      timestamp: new Date(Date.now() - 1000 * 60 * 60 * 2), // 2 hours ago
-    },
-    {
-      id: "3",
-      type: "ai_response",
-      title: "AI response generated",
-      description: "Replied to customer review using AI",
-      timestamp: new Date(Date.now() - 1000 * 60 * 60 * 5), // 5 hours ago
-    },
-    {
-      id: "4",
-      type: "location_added",
-      title: "New location connected",
-      description: "Added Main Street Branch",
-      timestamp: new Date(Date.now() - 1000 * 60 * 60 * 24), // 1 day ago
-    },
-  ];
+  const result = await getUserActivityLogs({ userId, limit: 20 });
 
-  const getIcon = (type: ActivityItem["type"]) => {
-    const icons = {
-      sync: RefreshCw,
-      review: MessageSquare,
-      ai_response: Sparkles,
-      location_added: MapPin,
-    };
-    return icons[type];
-  };
+  if (!result.success || !result.data) {
+    return (
+      <Card>
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <Activity className="h-5 w-5" />
+            <CardTitle>Recent Activity</CardTitle>
+          </div>
+          <CardDescription>Latest admin actions on this user</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <p className="text-center text-muted-foreground py-8">
+            Unable to load activity logs
+          </p>
+        </CardContent>
+      </Card>
+    );
+  }
 
-  const getColor = (type: ActivityItem["type"]) => {
-    const colors = {
-      sync: "text-blue-500",
-      review: "text-green-500",
-      ai_response: "text-purple-500",
-      location_added: "text-orange-500",
-    };
-    return colors[type];
-  };
+  const { logs } = result.data;
 
   return (
     <Card>
@@ -91,43 +92,58 @@ export async function UserActivityTimeline({
           <Activity className="h-5 w-5" />
           <CardTitle>Recent Activity</CardTitle>
         </div>
-        <CardDescription>Latest user actions and events</CardDescription>
+        <CardDescription>
+          Admin actions performed on this user account
+        </CardDescription>
       </CardHeader>
       <CardContent>
-        {activities.length === 0 ? (
+        {logs.length === 0 ? (
           <p className="text-center text-muted-foreground py-8">
-            No recent activity
+            No activity logs yet
           </p>
         ) : (
           <div className="space-y-4">
-            {activities.map((activity, index) => {
-              const Icon = getIcon(activity.type);
-              const color = getColor(activity.type);
+            {logs.map((log, index) => {
+              const config =
+                ACTION_CONFIG[log.action as keyof typeof ACTION_CONFIG] ||
+                ACTION_CONFIG.user_viewed;
+              const Icon = config.icon;
+              const color = config.color;
 
               return (
-                <div key={activity.id} className="flex gap-4">
+                <div key={log.id} className="flex gap-4">
                   <div className="relative">
                     <div
                       className={`flex h-10 w-10 items-center justify-center rounded-full border-2 bg-background ${color}`}
                     >
                       <Icon className="h-5 w-5" />
                     </div>
-                    {index < activities.length - 1 && (
+                    {index < logs.length - 1 && (
                       <div className="absolute left-5 top-10 h-8 w-0.5 bg-border" />
                     )}
                   </div>
                   <div className="flex-1 space-y-1 pt-1">
                     <div className="flex items-center justify-between">
-                      <p className="text-sm font-medium">{activity.title}</p>
+                      <p className="text-sm font-medium">{config.label}</p>
                       <Badge variant="outline" className="text-xs">
-                        {formatDistanceToNow(activity.timestamp, {
+                        {formatDistanceToNow(new Date(log.createdAt), {
                           addSuffix: true,
                         })}
                       </Badge>
                     </div>
-                    <p className="text-sm text-muted-foreground">
-                      {activity.description}
+                    <p className="text-xs text-muted-foreground">
+                      By: {log.adminEmail}
                     </p>
+                    {log.details &&
+                    typeof log.details === "object" &&
+                    "reason" in log.details ? (
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Reason:{" "}
+                        {String(
+                          (log.details as Record<string, unknown>).reason,
+                        )}
+                      </p>
+                    ) : null}
                   </div>
                 </div>
               );
