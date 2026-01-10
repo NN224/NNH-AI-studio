@@ -340,3 +340,209 @@ export const getRevenueByPeriod = createSafeAction(
   getRevenueByPeriodSchema,
   getRevenueByPeriodHandler,
 );
+
+/**
+ * Get single subscription details
+ */
+import {
+  getSubscriptionSchema,
+  updateSubscriptionSchema,
+  cancelSubscriptionSchema,
+  type GetSubscriptionInput,
+  type UpdateSubscriptionInput,
+  type CancelSubscriptionInput,
+} from "./types";
+import { logAdminActivity } from "@/lib/admin-logger";
+
+async function getSubscriptionHandler(
+  data: GetSubscriptionInput,
+  ctx: ActionContext,
+) {
+  if (!isOwnerEmail(ctx.user.email || "")) {
+    throw new Error("Unauthorized - Owner only");
+  }
+
+  const { subscriptionId } = data;
+
+  const result = await db
+    .select({
+      id: subscriptions.id,
+      profileId: subscriptions.profileId,
+      email: profiles.email,
+      fullName: profiles.fullName,
+      avatarUrl: profiles.avatarUrl,
+      stripeSubscriptionId: subscriptions.stripeSubscriptionId,
+      stripeCustomerId: subscriptions.stripeCustomerId,
+      stripePriceId: subscriptions.stripePriceId,
+      status: subscriptions.status,
+      tier: subscriptions.tier,
+      amount: subscriptions.amount,
+      currentPeriodStart: subscriptions.currentPeriodStart,
+      currentPeriodEnd: subscriptions.currentPeriodEnd,
+      cancelAtPeriodEnd: subscriptions.cancelAtPeriodEnd,
+      canceledAt: subscriptions.canceledAt,
+      trialStart: subscriptions.trialStart,
+      trialEnd: subscriptions.trialEnd,
+      createdAt: subscriptions.createdAt,
+      updatedAt: subscriptions.updatedAt,
+    })
+    .from(subscriptions)
+    .innerJoin(profiles, eq(subscriptions.profileId, profiles.id))
+    .where(eq(subscriptions.id, subscriptionId))
+    .limit(1);
+
+  if (result.length === 0) {
+    throw new Error("Subscription not found");
+  }
+
+  return result[0];
+}
+
+export const getSubscription = createSafeAction(
+  getSubscriptionSchema,
+  getSubscriptionHandler,
+);
+
+/**
+ * Update subscription manually (admin override)
+ */
+async function updateSubscriptionHandler(
+  data: UpdateSubscriptionInput,
+  ctx: ActionContext,
+) {
+  if (!isOwnerEmail(ctx.user.email || "")) {
+    throw new Error("Unauthorized - Owner only");
+  }
+
+  const { subscriptionId, tier, amount, status } = data;
+
+  // Build update object
+  const updates: Record<string, unknown> = {
+    updatedAt: new Date(),
+  };
+
+  if (tier) updates.tier = tier;
+  if (amount) updates.amount = amount;
+  if (status) updates.status = status;
+
+  // Update subscription
+  await db
+    .update(subscriptions)
+    .set(updates as any)
+    .where(eq(subscriptions.id, subscriptionId));
+
+  // Get subscription details for logging
+  const subscription = await db
+    .select({
+      email: profiles.email,
+      tier: subscriptions.tier,
+      amount: subscriptions.amount,
+    })
+    .from(subscriptions)
+    .innerJoin(profiles, eq(subscriptions.profileId, profiles.id))
+    .where(eq(subscriptions.id, subscriptionId))
+    .limit(1);
+
+  // Log activity
+  await logAdminActivity({
+    adminId: ctx.user.id,
+    adminEmail: ctx.user.email || "",
+    action: "update_subscription",
+    resourceType: "subscription",
+    resourceId: subscriptionId,
+    details: {
+      email: subscription[0]?.email,
+      updates,
+      tier: subscription[0]?.tier,
+      amount: subscription[0]?.amount,
+    },
+  });
+
+  return {
+    message: "Subscription updated successfully",
+    subscriptionId,
+  };
+}
+
+export const updateSubscription = createSafeAction(
+  updateSubscriptionSchema,
+  updateSubscriptionHandler,
+);
+
+/**
+ * Cancel subscription
+ */
+async function cancelSubscriptionHandler(
+  data: CancelSubscriptionInput,
+  ctx: ActionContext,
+) {
+  if (!isOwnerEmail(ctx.user.email || "")) {
+    throw new Error("Unauthorized - Owner only");
+  }
+
+  const { subscriptionId, reason, immediate } = data;
+
+  const now = new Date();
+
+  if (immediate) {
+    // Cancel immediately
+    await db
+      .update(subscriptions)
+      .set({
+        status: "canceled",
+        canceledAt: now,
+        cancelAtPeriodEnd: false,
+        updatedAt: now,
+      })
+      .where(eq(subscriptions.id, subscriptionId));
+  } else {
+    // Cancel at period end
+    await db
+      .update(subscriptions)
+      .set({
+        cancelAtPeriodEnd: true,
+        updatedAt: now,
+      })
+      .where(eq(subscriptions.id, subscriptionId));
+  }
+
+  // Get subscription details for logging
+  const subscription = await db
+    .select({
+      email: profiles.email,
+      tier: subscriptions.tier,
+      amount: subscriptions.amount,
+    })
+    .from(subscriptions)
+    .innerJoin(profiles, eq(subscriptions.profileId, profiles.id))
+    .where(eq(subscriptions.id, subscriptionId))
+    .limit(1);
+
+  // Log activity
+  await logAdminActivity({
+    adminId: ctx.user.id,
+    adminEmail: ctx.user.email || "",
+    action: "cancel_subscription",
+    resourceType: "subscription",
+    resourceId: subscriptionId,
+    details: {
+      email: subscription[0]?.email,
+      reason,
+      immediate,
+      tier: subscription[0]?.tier,
+      amount: subscription[0]?.amount,
+    },
+  });
+
+  return {
+    message: immediate
+      ? "Subscription canceled immediately"
+      : "Subscription will be canceled at period end",
+    subscriptionId,
+  };
+}
+
+export const cancelSubscription = createSafeAction(
+  cancelSubscriptionSchema,
+  cancelSubscriptionHandler,
+);

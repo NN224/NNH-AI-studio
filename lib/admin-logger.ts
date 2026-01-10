@@ -18,7 +18,9 @@ export type AdminAction =
   | "bulk_export"
   | "config_changed"
   | "alert_resolved"
-  | "health_check";
+  | "health_check"
+  | "update_subscription"
+  | "cancel_subscription";
 
 export type ResourceType =
   | "user"

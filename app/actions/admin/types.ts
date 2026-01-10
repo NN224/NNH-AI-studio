@@ -154,3 +154,27 @@ export interface TopCustomer {
   subscriptionStart: Date;
   status: string;
 }
+
+/**
+ * Subscription Management Types
+ */
+export const getSubscriptionSchema = z.object({
+  subscriptionId: z.string().uuid(),
+});
+
+export const updateSubscriptionSchema = z.object({
+  subscriptionId: z.string().uuid(),
+  tier: z.enum(["free", "starter", "pro", "agency"]).optional(),
+  amount: z.number().positive().optional(),
+  status: z.enum(["active", "canceled", "past_due", "trialing"]).optional(),
+});
+
+export const cancelSubscriptionSchema = z.object({
+  subscriptionId: z.string().uuid(),
+  reason: z.string().min(10, "Reason must be at least 10 characters"),
+  immediate: z.boolean().default(false), // Cancel immediately or at period end
+});
+
+export type GetSubscriptionInput = z.infer<typeof getSubscriptionSchema>;
+export type UpdateSubscriptionInput = z.infer<typeof updateSubscriptionSchema>;
+export type CancelSubscriptionInput = z.infer<typeof cancelSubscriptionSchema>;

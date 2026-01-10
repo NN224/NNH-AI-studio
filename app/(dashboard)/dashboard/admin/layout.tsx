@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   Users,
   DollarSign,
+  CreditCard,
   Bot,
   Settings,
 } from "lucide-react";
@@ -50,6 +51,9 @@ export default async function AdminLayout({
           </NavLink>
           <NavLink href="/dashboard/admin/revenue" icon={DollarSign}>
             Revenue
+          </NavLink>
+          <NavLink href="/dashboard/admin/subscriptions" icon={CreditCard}>
+            Subscriptions
           </NavLink>
           <NavLink href="/dashboard/admin/ai" icon={Bot}>
             AI Usage
