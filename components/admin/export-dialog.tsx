@@ -23,7 +23,6 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import { exportUsers } from "@/app/actions/admin/users";
-import * as XLSX from "xlsx";
 import Papa from "papaparse";
 
 interface ExportDialogProps {
@@ -97,7 +96,7 @@ export function ExportDialog({ selectedUserIds, trigger }: ExportDialogProps) {
       });
 
       if (result.success && result.data) {
-        const { data, count } = result.data;
+        const { data, count, excelBase64 } = result.data;
 
         const timestamp = new Date().toISOString().split("T")[0];
         const filename = `users-export-${timestamp}`;
@@ -108,35 +107,20 @@ export function ExportDialog({ selectedUserIds, trigger }: ExportDialogProps) {
           const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
           downloadFile(blob, `${filename}.csv`);
         } else {
-          // Generate Excel
-          const worksheet = XLSX.utils.json_to_sheet(data);
-          const workbook = XLSX.utils.book_new();
-          XLSX.utils.book_append_sheet(workbook, worksheet, "Users");
-
-          // Auto-size columns
-          const maxWidth = 50;
-          const colWidths = Object.keys(data[0] || {}).map((key) => {
-            const maxLength = Math.max(
-              key.length,
-              ...data.map((row) =>
-                String(row[key] || "").length > maxWidth
-                  ? maxWidth
-                  : String(row[key] || "").length,
-              ),
-            );
-            return { wch: maxLength + 2 };
-          });
-          worksheet["!cols"] = colWidths;
-
-          // Generate buffer
-          const excelBuffer = XLSX.write(workbook, {
-            bookType: "xlsx",
-            type: "array",
-          });
-          const blob = new Blob([excelBuffer], {
-            type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-          });
-          downloadFile(blob, `${filename}.xlsx`);
+          // Excel file is generated on server, decode from base64
+          if (excelBase64) {
+            const binaryString = atob(excelBase64);
+            const bytes = new Uint8Array(binaryString.length);
+            for (let i = 0; i < binaryString.length; i++) {
+              bytes[i] = binaryString.charCodeAt(i);
+            }
+            const blob = new Blob([bytes], {
+              type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            });
+            downloadFile(blob, `${filename}.xlsx`);
+          } else {
+            throw new Error("Excel data not available");
+          }
         }
 
         toast.success(`Successfully exported ${count} user(s)`);

@@ -8,6 +8,7 @@ import { desc, like, or, eq, count, inArray } from "drizzle-orm";
 import { listUsersSchema } from "./types";
 import { z } from "zod";
 import { logAdminActivity, formatActionDetails } from "@/lib/admin-logger";
+import ExcelJS from "exceljs";
 
 /**
  * List all users with pagination and search
@@ -622,6 +623,80 @@ export const exportUsers = createSafeAction(
       });
       return filteredUser;
     });
+
+    // Generate Excel file on server if format is xlsx
+    if (format === "xlsx" && filteredData.length > 0) {
+      const workbook = new ExcelJS.Workbook();
+      const worksheet = workbook.addWorksheet("Users");
+
+      // Field label mapping
+      const fieldLabels: Record<string, string> = {
+        id: "User ID",
+        email: "Email",
+        fullName: "Full Name",
+        subscriptionTier: "Subscription",
+        onboardingCompleted: "Onboarding Status",
+        createdAt: "Created Date",
+        updatedAt: "Updated Date",
+        isSuspended: "Suspended",
+        suspendedAt: "Suspended Date",
+        suspensionReason: "Suspension Reason",
+        isDeleted: "Deleted",
+        deletedAt: "Deleted Date",
+      };
+
+      // Set column headers
+      const headers = fields.map((field) => fieldLabels[field] || field);
+      worksheet.addRow(headers);
+
+      // Style header row
+      worksheet.getRow(1).font = { bold: true };
+      worksheet.getRow(1).fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FFE0E0E0" },
+      };
+
+      // Add data rows
+      filteredData.forEach((row) => {
+        const rowData = fields.map((field) => {
+          const value = row[field];
+          return value ?? "";
+        });
+        worksheet.addRow(rowData);
+      });
+
+      // Auto-size columns with max width limit
+      worksheet.columns.forEach((column) => {
+        if (column?.header) {
+          let maxLength = 10;
+          column.eachCell?.({ includeEmpty: false }, (cell) => {
+            const columnLength = cell.value ? String(cell.value).length : 10;
+            if (columnLength > maxLength) {
+              maxLength = Math.min(columnLength, 50); // Cap at 50
+            }
+          });
+          if (column) {
+            column.width = maxLength + 2;
+          }
+        }
+      });
+
+      // Generate buffer
+      const buffer = await workbook.xlsx.writeBuffer();
+
+      // Convert to base64 for transmission
+      const base64 = Buffer.from(buffer).toString("base64");
+
+      // TODO: Log admin activity
+
+      return {
+        data: filteredData,
+        count: filteredData.length,
+        format,
+        excelBase64: base64,
+      };
+    }
 
     // TODO: Log admin activity
 
