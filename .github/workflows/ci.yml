@@ -1,13 +1,13 @@
 # ╔══════════════════════════════════════════════════════════════════════════╗
 # ║                                                                          ║
-# ║   🚀 NNH AI STUDIO - CI/CD Pipeline (Production Grade)                  ║
+# ║   🚀 NNH AI STUDIO - CI Pipeline (Quality Gate)                         ║
 # ║                                                                          ║
-# ║   This runs on every push and PR.                                       ║
-# ║   All placeholders are replaced with GitHub Secrets.                    ║
+# ║   This runs on every push and PR to ensure code quality.                 ║
+# ║   NOTE: Deployment is manual via CLI (`railway up`).                    ║
 # ║                                                                          ║
 # ╚══════════════════════════════════════════════════════════════════════════╝
 
-name: CI/CD Pipeline
+name: CI Pipeline (Checks Only)
 
 on:
   push:
@@ -99,45 +99,20 @@ jobs:
           path: coverage/test-report.html
           retention-days: 30
 
-      - name: 📈 Upload Coverage Artifact
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: coverage-report
-          path: coverage/
-          retention-days: 30
-
   # ═══════════════════════════════════════════════════════════════════════════
-  # 🏗️ Build Check
+  # 🏗️ Build Check (Ensures it CAN build)
   # ═══════════════════════════════════════════════════════════════════════════
   build:
-    name: 🏗️ Build
+    name: 🏗️ Build Check
     runs-on: ubuntu-latest
     needs: [quality, test]
     
     env:
-      # 🔐 Real Secrets from GitHub Repository Settings
-      # Ensure ALL these secrets are added in GitHub > Settings > Secrets and variables > Actions
+      # We skip strict validation here just to ensure the build compiles.
+      # Actual secrets are injected at runtime/deploy time on Railway.
+      SKIP_ENV_VALIDATION: "true"
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
-      GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-      GOOGLE_REDIRECT_URI: ${{ secrets.GOOGLE_REDIRECT_URI }}
-      INNGEST_SIGNING_KEY: ${{ secrets.INNGEST_SIGNING_KEY }}
-      INNGEST_EVENT_KEY: ${{ secrets.INNGEST_EVENT_KEY }}
-      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GOOGLE_GENERATIVE_AI_API_KEY }}
-      NEXT_PUBLIC_APP_URL: ${{ secrets.NEXT_PUBLIC_APP_URL }}
-      STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
-      STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
-      UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
-      UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
-      # Keep SKIP_ENV_VALIDATION to avoid build failures if a secret is missing but not needed strictly for build
-      SKIP_ENV_VALIDATION: "true"
       
     steps:
       - name: 📥 Checkout code
@@ -160,18 +135,13 @@ jobs:
       - name: 🏗️ Build
         run: pnpm build
 
-      - name: 📊 Build Success
-        run: |
-          echo "📦 Build completed successfully!"
-          du -sh .next/ || true
-
   # ═══════════════════════════════════════════════════════════════════════════
   # 🎭 E2E Tests
   # ═══════════════════════════════════════════════════════════════════════════
   e2e:
     name: 🎭 E2E Tests
     runs-on: ubuntu-latest
-    needs: [quality, test]
+    needs: [build]
     
     steps:
       - name: 📥 Checkout code
@@ -194,26 +164,14 @@ jobs:
       - name: 🎭 Install Playwright Browsers
         run: pnpm exec playwright install --with-deps chromium
 
+      # Build needed for E2E
       - name: 🏗️ Build application
         run: pnpm build
         env:
           SKIP_ENV_VALIDATION: "true"
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
-          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
-          UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
-          UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
-          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
-          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-          GOOGLE_REDIRECT_URI: ${{ secrets.GOOGLE_REDIRECT_URI }}
-          INNGEST_SIGNING_KEY: ${{ secrets.INNGEST_SIGNING_KEY }}
-          INNGEST_EVENT_KEY: ${{ secrets.INNGEST_EVENT_KEY }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          NEXT_PUBLIC_APP_URL: ${{ secrets.NEXT_PUBLIC_APP_URL }}
+          # Add minimal required secrets for build to pass if strictly validated
 
       - name: 🚀 Start application
         run: pnpm start &
@@ -231,22 +189,6 @@ jobs:
         env:
           NEXT_PUBLIC_APP_URL: http://localhost:5050
           PLAYWRIGHT_BASE_URL: http://localhost:5050
-
-      - name: 📸 Upload Playwright Report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 30
-
-      - name: 📊 Upload Test Results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-results
-          path: test-results/
-          retention-days: 30
 
   # ═══════════════════════════════════════════════════════════════════════════
   # 🔒 Security Scan
@@ -277,43 +219,7 @@ jobs:
       - name: 🔒 Audit Critical Vulnerabilities (Blocking)
         run: pnpm audit --prod --audit-level=critical
         
-      - name: 📊 Audit High Vulnerabilities (Warning Only)
-        run: |
-          pnpm audit --prod --audit-level=high || echo "::warning::High severity vulnerabilities detected. Review and address when possible."
-        continue-on-error: true
-
       - name: 🔍 TruffleHog Secret Scan
         uses: trufflesecurity/trufflehog@main
         with:
           extra_args: --only-verified
-
-  # ═══════════════════════════════════════════════════════════════════════════
-  # 🚀 Deploy to Railway (Only on main branch push)
-  # ═══════════════════════════════════════════════════════════════════════════
-  deploy:
-    name: 🚀 Deploy to Railway
-    runs-on: ubuntu-latest
-    needs: [build, security, e2e]
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    
-    environment:
-      name: production
-      url: https://nnh.ae
-      
-    steps:
-      - name: 📥 Checkout code
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: 🚀 Deploy to Railway
-        run: |
-          npm install -g @railway/cli
-          railway up --service ${{ secrets.RAILWAY_SERVICE_ID }} --detach
-        env:
-          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
-
-      - name: ✅ Deployment Status
-        run: |
-          echo "🎉 Deployment triggered!"
-          echo "🔗 URL: https://nnh.ae"
