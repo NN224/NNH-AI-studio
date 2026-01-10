@@ -47,12 +47,43 @@ export const listUsers = createSafeAction(
     const totalResult = await db.select({ count: count() }).from(profiles);
     const total = totalResult[0]?.count || 0;
 
-    // Add empty counts (to be populated on detail page for performance)
-    const usersWithCounts = users.map((user) => ({
-      ...user,
-      accountsCount: 0,
-      locationsCount: 0,
-    }));
+    // Get real counts for accounts and locations
+    const usersWithCounts = await Promise.all(
+      users.map(async (user) => {
+        // Count Google accounts
+        const accountsResult = await db
+          .select({ count: count() })
+          .from(googleAccounts)
+          .where(eq(googleAccounts.profileId, user.id));
+        const accountsCount = accountsResult[0]?.count || 0;
+
+        // Count locations via accounts
+        const userAccountIds = await db
+          .select({ id: googleAccounts.id })
+          .from(googleAccounts)
+          .where(eq(googleAccounts.profileId, user.id));
+
+        let locationsCount = 0;
+        if (userAccountIds.length > 0) {
+          const locationResult = await db
+            .select({ count: count() })
+            .from(locations)
+            .where(
+              inArray(
+                locations.accountId,
+                userAccountIds.map((a) => a.id),
+              ),
+            );
+          locationsCount = locationResult[0]?.count || 0;
+        }
+
+        return {
+          ...user,
+          accountsCount,
+          locationsCount,
+        };
+      }),
+    );
 
     return {
       users: usersWithCounts,
