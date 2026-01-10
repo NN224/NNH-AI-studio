@@ -204,6 +204,13 @@
       "when": 1768000316458,
       "tag": "0028_complete_firestar",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1768005813277,
+      "tag": "0029_add_user_suspension_deletion_fields",
+      "breakpoints": true
     }
   ]
 }

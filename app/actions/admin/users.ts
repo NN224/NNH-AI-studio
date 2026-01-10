@@ -4,7 +4,7 @@ import { createSafeAction } from "@/lib/safe-action";
 import { db } from "@/lib/db";
 import { profiles, googleAccounts, locations } from "@/lib/db/schema";
 import { isOwnerEmail } from "@/lib/config/owner";
-import { desc, like, or, eq, count } from "drizzle-orm";
+import { desc, like, or, eq, count, inArray } from "drizzle-orm";
 import { listUsersSchema } from "./types";
 import { z } from "zod";
 
@@ -143,6 +143,192 @@ export const getUserDetails = createSafeAction(
       accounts,
       locations: userLocations,
       stats,
+    };
+  },
+);
+
+/**
+ * Suspend user account
+ */
+export const suspendUser = createSafeAction(
+  z.object({
+    userId: z.string().uuid(),
+    reason: z.string().min(10, "Reason must be at least 10 characters"),
+    duration: z.number().optional(), // in days
+  }),
+  async (input, ctx) => {
+    const { user } = ctx;
+
+    // Verify owner
+    if (!isOwnerEmail(user.email)) {
+      throw new Error("Unauthorized: Owner access required");
+    }
+
+    const { userId, reason, duration } = input;
+
+    // Don't allow suspending yourself
+    if (userId === user.id) {
+      throw new Error("Cannot suspend your own account");
+    }
+
+    // Get user to verify existence
+    const targetUser = await db.query.profiles.findFirst({
+      where: eq(profiles.id, userId),
+    });
+
+    if (!targetUser) {
+      throw new Error("User not found");
+    }
+
+    // Calculate suspension end date if duration provided
+    const suspendedUntil = duration
+      ? new Date(Date.now() + duration * 24 * 60 * 60 * 1000)
+      : null;
+
+    // Update user with suspension status
+    await db
+      .update(profiles)
+      .set({
+        isSuspended: true,
+        suspendedAt: new Date(),
+        suspendedUntil,
+        suspensionReason: reason,
+        updatedAt: new Date(),
+      })
+      .where(eq(profiles.id, userId));
+
+    // TODO: Log admin activity
+    // TODO: Send notification email to user
+
+    return {
+      message: `User suspended successfully${duration ? ` for ${duration} days` : ""}`,
+    };
+  },
+);
+
+/**
+ * Reactivate suspended user
+ */
+export const reactivateUser = createSafeAction(
+  z.object({
+    userId: z.string().uuid(),
+  }),
+  async (input, ctx) => {
+    const { user } = ctx;
+
+    // Verify owner
+    if (!isOwnerEmail(user.email)) {
+      throw new Error("Unauthorized: Owner access required");
+    }
+
+    const { userId } = input;
+
+    // Get user to verify existence
+    const targetUser = await db.query.profiles.findFirst({
+      where: eq(profiles.id, userId),
+    });
+
+    if (!targetUser) {
+      throw new Error("User not found");
+    }
+
+    // Reactivate user
+    await db
+      .update(profiles)
+      .set({
+        isSuspended: false,
+        suspendedAt: null,
+        suspendedUntil: null,
+        suspensionReason: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(profiles.id, userId));
+
+    // TODO: Log admin activity
+    // TODO: Send notification email to user
+
+    return {
+      message: "User reactivated successfully",
+    };
+  },
+);
+
+/**
+ * Delete user account (soft delete)
+ */
+export const deleteUser = createSafeAction(
+  z.object({
+    userId: z.string().uuid(),
+    reason: z.string().min(10, "Reason must be at least 10 characters"),
+    deleteData: z.boolean().default(false),
+  }),
+  async (input, ctx) => {
+    const { user } = ctx;
+
+    // Verify owner
+    if (!isOwnerEmail(user.email)) {
+      throw new Error("Unauthorized: Owner access required");
+    }
+
+    const { userId, reason, deleteData } = input;
+
+    // Don't allow deleting yourself
+    if (userId === user.id) {
+      throw new Error("Cannot delete your own account");
+    }
+
+    // Get user to verify existence
+    const targetUser = await db.query.profiles.findFirst({
+      where: eq(profiles.id, userId),
+    });
+
+    if (!targetUser) {
+      throw new Error("User not found");
+    }
+
+    if (deleteData) {
+      // Hard delete: Remove all associated data
+      // Get user's accounts
+      const userAccounts = await db.query.googleAccounts.findMany({
+        where: eq(googleAccounts.profileId, userId),
+      });
+
+      const accountIds = userAccounts.map((a) => a.id);
+
+      // Delete locations first (due to foreign key)
+      if (accountIds.length > 0) {
+        await db
+          .delete(locations)
+          .where(inArray(locations.accountId, accountIds));
+      }
+
+      // Delete google accounts
+      await db
+        .delete(googleAccounts)
+        .where(eq(googleAccounts.profileId, userId));
+
+      // Finally delete the user
+      await db.delete(profiles).where(eq(profiles.id, userId));
+    } else {
+      // Soft delete: Mark as deleted
+      await db
+        .update(profiles)
+        .set({
+          isDeleted: true,
+          deletedAt: new Date(),
+          deletionReason: reason,
+          updatedAt: new Date(),
+        })
+        .where(eq(profiles.id, userId));
+    }
+
+    // TODO: Log admin activity
+    // TODO: Send notification email to user
+
+    return {
+      message: deleteData
+        ? "User and all data permanently deleted"
+        : "User account deleted (soft delete)",
     };
   },
 );

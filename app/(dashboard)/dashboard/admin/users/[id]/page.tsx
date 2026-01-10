@@ -56,6 +56,28 @@ export default async function UserDetailPage({ params }: UserDetailPageProps) {
     notFound();
   }
 
+  const getStatusBadge = () => {
+    if (user.isDeleted) {
+      return (
+        <Badge variant="destructive" className="text-base px-3 py-1">
+          Deleted
+        </Badge>
+      );
+    }
+    if (user.isSuspended) {
+      return (
+        <Badge variant="secondary" className="text-base px-3 py-1">
+          Suspended
+        </Badge>
+      );
+    }
+    return (
+      <Badge variant="default" className="text-base px-3 py-1">
+        Active
+      </Badge>
+    );
+  };
+
   return (
     <div className="space-y-6 p-6">
       {/* Header */}
@@ -71,7 +93,7 @@ export default async function UserDetailPage({ params }: UserDetailPageProps) {
             <p className="text-muted-foreground mt-1">{user.email}</p>
           </div>
         </div>
-        <Badge variant="default">Active</Badge>
+        {getStatusBadge()}
       </div>
 
       {/* Overview Card */}

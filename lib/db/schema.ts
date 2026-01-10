@@ -204,6 +204,16 @@ export const profiles = pgTable(
     stripeSubscriptionId: text("stripe_subscription_id"),
     stripePriceId: text("stripe_price_id"),
     stripeCurrentPeriodEnd: timestamp("stripe_current_period_end"),
+    // Suspension fields
+    isSuspended: boolean("is_suspended").default(false).notNull(),
+    suspendedAt: timestamp("suspended_at"),
+    suspendedUntil: timestamp("suspended_until"),
+    suspensionReason: text("suspension_reason"),
+    // Deletion fields
+    isDeleted: boolean("is_deleted").default(false).notNull(),
+    deletedAt: timestamp("deleted_at"),
+    deletionReason: text("deletion_reason"),
+    // Timestamps
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },

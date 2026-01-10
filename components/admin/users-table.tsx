@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   Table,
   TableBody,
@@ -22,6 +23,9 @@ import { useRouter } from "next/navigation";
 import { MoreHorizontal, Eye, Ban, Trash2, CheckCircle } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { PaginationControls } from "./pagination-controls";
+import { SuspendUserDialog } from "./suspend-user-dialog";
+import { DeleteUserDialog } from "./delete-user-dialog";
+import { ReactivateUserDialog } from "./reactivate-user-dialog";
 
 type User = {
   id: string;
@@ -34,6 +38,8 @@ type User = {
   updatedAt: Date;
   accountsCount: number;
   locationsCount: number;
+  isSuspended: boolean | null;
+  isDeleted: boolean | null;
 };
 
 interface UsersTableProps {
@@ -45,9 +51,14 @@ interface UsersTableProps {
 
 export function UsersTable({ users, total, page, limit }: UsersTableProps) {
   const router = useRouter();
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [suspendDialogOpen, setSuspendDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [reactivateDialogOpen, setReactivateDialogOpen] = useState(false);
 
   const getUserStatus = (user: User): "active" | "suspended" | "deleted" => {
-    // For now, all users are active (status will be added to schema later)
+    if (user.isDeleted) return "deleted";
+    if (user.isSuspended) return "suspended";
     return "active";
   };
 
@@ -148,22 +159,42 @@ export function UsersTable({ users, total, page, limit }: UsersTableProps) {
                             View Details
                           </DropdownMenuItem>
                           {status === "active" && (
-                            <DropdownMenuItem className="text-yellow-600">
+                            <DropdownMenuItem
+                              className="text-yellow-600"
+                              onClick={() => {
+                                setSelectedUser(user);
+                                setSuspendDialogOpen(true);
+                              }}
+                            >
                               <Ban className="mr-2 h-4 w-4" />
                               Suspend User
                             </DropdownMenuItem>
                           )}
                           {status === "suspended" && (
-                            <DropdownMenuItem className="text-green-600">
+                            <DropdownMenuItem
+                              className="text-green-600"
+                              onClick={() => {
+                                setSelectedUser(user);
+                                setReactivateDialogOpen(true);
+                              }}
+                            >
                               <CheckCircle className="mr-2 h-4 w-4" />
                               Reactivate User
                             </DropdownMenuItem>
                           )}
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem className="text-destructive">
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Delete User
-                          </DropdownMenuItem>
+                          {status !== "deleted" && (
+                            <DropdownMenuItem
+                              className="text-destructive"
+                              onClick={() => {
+                                setSelectedUser(user);
+                                setDeleteDialogOpen(true);
+                              }}
+                            >
+                              <Trash2 className="mr-2 h-4 w-4" />
+                              Delete User
+                            </DropdownMenuItem>
+                          )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
@@ -183,6 +214,27 @@ export function UsersTable({ users, total, page, limit }: UsersTableProps) {
           total={total}
           limit={limit}
         />
+      )}
+
+      {/* Dialogs */}
+      {selectedUser && (
+        <>
+          <SuspendUserDialog
+            user={selectedUser}
+            open={suspendDialogOpen}
+            onOpenChange={setSuspendDialogOpen}
+          />
+          <DeleteUserDialog
+            user={selectedUser}
+            open={deleteDialogOpen}
+            onOpenChange={setDeleteDialogOpen}
+          />
+          <ReactivateUserDialog
+            user={selectedUser}
+            open={reactivateDialogOpen}
+            onOpenChange={setReactivateDialogOpen}
+          />
+        </>
       )}
     </div>
   );
