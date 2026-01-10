@@ -63,7 +63,7 @@ export const listUsers = createSafeAction(
 );
 
 /**
- * Get user details by ID
+ * Get user details by ID with stats
  */
 export const getUserDetails = createSafeAction(
   z.object({ userId: z.string().uuid() }),
@@ -101,10 +101,48 @@ export const getUserDetails = createSafeAction(
           })
         : [];
 
+    // Calculate stats
+    const { reviews } = await import("@/lib/db/schema");
+    const locationIds = userLocations.map((l) => l.id);
+
+    // Get reviews count
+    const reviewsCount =
+      locationIds.length > 0
+        ? await db
+            .select({ count: count() })
+            .from(reviews)
+            .where(
+              (reviews as any).locationId
+                ? eq((reviews as any).locationId, locationIds[0])
+                : undefined,
+            )
+        : [{ count: 0 }];
+
+    // Get AI responses count (reviews with aiResponse)
+    const aiResponsesCount =
+      locationIds.length > 0
+        ? await db
+            .select({ count: count() })
+            .from(reviews)
+            .where(
+              (reviews as any).aiResponse
+                ? eq((reviews as any).hasAiResponse, true)
+                : undefined,
+            )
+        : [{ count: 0 }];
+
+    const stats = {
+      totalAccounts: accounts.length,
+      totalLocations: userLocations.length,
+      totalReviews: reviewsCount[0]?.count || 0,
+      totalAiResponses: aiResponsesCount[0]?.count || 0,
+    };
+
     return {
       user: targetUser,
       accounts,
       locations: userLocations,
+      stats,
     };
   },
 );
