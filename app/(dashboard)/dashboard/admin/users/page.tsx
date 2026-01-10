@@ -3,6 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { listUsers } from "@/app/actions/admin/users";
 import { UsersTable } from "@/components/admin/users-table";
 import { SearchInput } from "@/components/admin/search-input";
+import { ExportDialog } from "@/components/admin/export-dialog";
 import { Users } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -58,6 +59,7 @@ export default async function UsersPage({ searchParams }: UsersPageProps) {
             </p>
           </div>
         </div>
+        <ExportDialog />
       </div>
 
       {/* Search */}

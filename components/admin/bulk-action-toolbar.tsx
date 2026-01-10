@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Ban, Trash2, X } from "lucide-react";
+import { Ban, Trash2, X, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
 import { bulkSuspendUsers, bulkDeleteUsers } from "@/app/actions/admin/users";
+import { ExportDialog } from "./export-dialog";
 
 interface BulkActionToolbarProps {
   selectedUserIds: string[];
@@ -135,6 +136,15 @@ export function BulkActionToolbar({
         </div>
 
         <div className="flex items-center gap-2">
+          <ExportDialog
+            selectedUserIds={selectedUserIds}
+            trigger={
+              <Button variant="outline" size="sm" disabled={isProcessing}>
+                <Download className="h-4 w-4 mr-2" />
+                Export Selected
+              </Button>
+            }
+          />
           <Button
             variant="secondary"
             size="sm"

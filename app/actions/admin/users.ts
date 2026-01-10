@@ -456,3 +456,97 @@ export const bulkDeleteUsers = createSafeAction(
     };
   },
 );
+
+/**
+ * Export users to CSV or Excel
+ */
+export const exportUsers = createSafeAction(
+  z.object({
+    format: z.enum(["csv", "xlsx"]),
+    fields: z.array(z.string()).min(1),
+    userIds: z.array(z.string().uuid()).optional(),
+    search: z.string().optional(),
+    status: z.enum(["active", "suspended", "deleted"]).optional(),
+  }),
+  async (input, ctx) => {
+    const { user } = ctx;
+    const { format, fields, userIds, search, status } = input;
+
+    // Verify owner
+    if (!isOwnerEmail(user.email)) {
+      throw new Error("Unauthorized: Owner access required");
+    }
+
+    // Build query
+    let query = db
+      .select({
+        id: profiles.id,
+        email: profiles.email,
+        fullName: profiles.fullName,
+        subscriptionTier: profiles.subscriptionTier,
+        onboardingCompleted: profiles.onboardingCompleted,
+        createdAt: profiles.createdAt,
+        updatedAt: profiles.updatedAt,
+        isSuspended: profiles.isSuspended,
+        suspendedAt: profiles.suspendedAt,
+        suspensionReason: profiles.suspensionReason,
+        isDeleted: profiles.isDeleted,
+        deletedAt: profiles.deletedAt,
+      })
+      .from(profiles);
+
+    // Apply filters
+    if (userIds && userIds.length > 0) {
+      query = query.where(inArray(profiles.id, userIds)) as typeof query;
+    } else {
+      // Apply search filter if no specific users
+      if (search) {
+        query = query.where(
+          or(
+            like(profiles.email, `%${search}%`),
+            like(profiles.fullName, `%${search}%`),
+          ),
+        ) as typeof query;
+      }
+
+      // Apply status filter
+      if (status === "suspended") {
+        query = query.where(eq(profiles.isSuspended, true)) as typeof query;
+      } else if (status === "deleted") {
+        query = query.where(eq(profiles.isDeleted, true)) as typeof query;
+      } else if (status === "active") {
+        query = query.where(
+          or(eq(profiles.isSuspended, false), eq(profiles.isDeleted, false)),
+        ) as typeof query;
+      }
+    }
+
+    // Fetch users
+    const users = await query.orderBy(desc(profiles.createdAt));
+
+    // Filter fields based on selection
+    const filteredData = users.map((user) => {
+      const filteredUser: Record<string, unknown> = {};
+      fields.forEach((field) => {
+        if (field in user) {
+          const value = user[field as keyof typeof user];
+          // Format dates for export
+          if (value instanceof Date) {
+            filteredUser[field] = value.toISOString();
+          } else {
+            filteredUser[field] = value;
+          }
+        }
+      });
+      return filteredUser;
+    });
+
+    // TODO: Log admin activity
+
+    return {
+      data: filteredData,
+      count: filteredData.length,
+      format,
+    };
+  },
+);

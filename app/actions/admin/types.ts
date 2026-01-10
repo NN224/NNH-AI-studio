@@ -84,8 +84,17 @@ export const bulkDeleteUsersSchema = z.object({
   deleteData: z.boolean().default(false),
 });
 
+export const exportUsersSchema = z.object({
+  format: z.enum(["csv", "xlsx"]),
+  fields: z.array(z.string()).min(1, "At least one field must be selected"),
+  userIds: z.array(z.string().uuid()).optional(), // If provided, export only these users
+  search: z.string().optional(),
+  status: z.enum(["active", "suspended", "deleted"]).optional(),
+});
+
 export type ListUsersInput = z.infer<typeof listUsersSchema>;
 export type SuspendUserInput = z.infer<typeof suspendUserSchema>;
 export type DeleteUserInput = z.infer<typeof deleteUserSchema>;
 export type BulkSuspendUsersInput = z.infer<typeof bulkSuspendUsersSchema>;
 export type BulkDeleteUsersInput = z.infer<typeof bulkDeleteUsersSchema>;
+export type ExportUsersInput = z.infer<typeof exportUsersSchema>;
