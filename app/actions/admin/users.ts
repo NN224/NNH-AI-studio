@@ -25,8 +25,23 @@ export const listUsers = createSafeAction(
     const { page, limit, search } = input;
     const offset = (page - 1) * limit;
 
-    // Build query
-    let query = db.select().from(profiles);
+    // Build query with explicit fields selection
+    let query = db
+      .select({
+        id: profiles.id,
+        email: profiles.email,
+        fullName: profiles.fullName,
+        avatarUrl: profiles.avatarUrl,
+        subscriptionTier: profiles.subscriptionTier,
+        onboardingCompleted: profiles.onboardingCompleted,
+        createdAt: profiles.createdAt,
+        updatedAt: profiles.updatedAt,
+        isSuspended: profiles.isSuspended,
+        isDeleted: profiles.isDeleted,
+        suspendedAt: profiles.suspendedAt,
+        deletedAt: profiles.deletedAt,
+      })
+      .from(profiles);
 
     if (search) {
       query = query.where(
