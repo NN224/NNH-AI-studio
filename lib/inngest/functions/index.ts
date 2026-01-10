@@ -46,3 +46,9 @@ export {
   sendDailyDigest,
   cleanupOldNotifications,
 } from "./notifications";
+
+// Admin: System Health Monitoring
+export { monitorSystemHealth } from "./monitor-system-health";
+export { cleanupOldLogs } from "./cleanup-old-logs";
+export { sendCriticalAlert } from "./send-critical-alert";
+export { sendDailySummary } from "./send-daily-summary";

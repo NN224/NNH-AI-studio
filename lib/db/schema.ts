@@ -204,6 +204,16 @@ export const profiles = pgTable(
     stripeSubscriptionId: text("stripe_subscription_id"),
     stripePriceId: text("stripe_price_id"),
     stripeCurrentPeriodEnd: timestamp("stripe_current_period_end"),
+    // Suspension fields
+    isSuspended: boolean("is_suspended").default(false).notNull(),
+    suspendedAt: timestamp("suspended_at"),
+    suspendedUntil: timestamp("suspended_until"),
+    suspensionReason: text("suspension_reason"),
+    // Deletion fields
+    isDeleted: boolean("is_deleted").default(false).notNull(),
+    deletedAt: timestamp("deleted_at"),
+    deletionReason: text("deletion_reason"),
+    // Timestamps
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
@@ -3186,6 +3196,86 @@ export const notificationsRelations = relations(notifications, ({ one }) => ({
   }),
 }));
 
+// System Health Logs - for recording system health checks
+export const systemHealthLogs = pgTable("system_health_logs", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  checkType: text("check_type").notNull(), // 'database' | 'google_api' | 'ai' | 'inngest' | 'stripe'
+  status: text("status").notNull(), // 'healthy' | 'warning' | 'critical'
+  responseTime: integer("response_time"), // in milliseconds
+  details: jsonb("details"), // check details
+  errorMessage: text("error_message"),
+  checkedAt: timestamp("checked_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
+// System Alerts - for automatic alerts
+export const systemAlerts = pgTable("system_alerts", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  severity: text("severity").notNull(), // 'info' | 'warning' | 'critical'
+  component: text("component").notNull(), // 'database' | 'google_api' | etc.
+  message: text("message").notNull(),
+  details: jsonb("details"),
+  resolved: timestamp("resolved_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
+// Admin Activity Logs - for recording all admin operations
+export const adminActivityLogs = pgTable("admin_activity_logs", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  adminId: uuid("admin_id")
+    .notNull()
+    .references(() => profiles.id, { onDelete: "cascade" }),
+  adminEmail: text("admin_email").notNull(),
+  action: text("action").notNull(), // 'user_suspended' | 'user_deleted' | 'config_changed'
+  resourceType: text("resource_type"), // 'user' | 'location' | 'subscription'
+  resourceId: text("resource_id"),
+  details: jsonb("details"),
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
+// Subscriptions - Stripe subscription tracking
+export const subscriptions = pgTable("subscriptions", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  profileId: uuid("profile_id")
+    .notNull()
+    .references(() => profiles.id, { onDelete: "cascade" }),
+  stripeSubscriptionId: text("stripe_subscription_id").notNull().unique(),
+  stripeCustomerId: text("stripe_customer_id").notNull(),
+  stripePriceId: text("stripe_price_id").notNull(),
+  status: text("status").notNull(), // 'active' | 'canceled' | 'past_due' | 'trialing'
+  tier: subscriptionTierEnum("tier").notNull(),
+  amount: real("amount").notNull(), // Monthly subscription amount in USD
+  currentPeriodStart: timestamp("current_period_start").notNull(),
+  currentPeriodEnd: timestamp("current_period_end").notNull(),
+  cancelAtPeriodEnd: boolean("cancel_at_period_end").default(false).notNull(),
+  canceledAt: timestamp("canceled_at"),
+  trialStart: timestamp("trial_start"),
+  trialEnd: timestamp("trial_end"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Revenue Metrics - Daily MRR/ARR tracking
+export const revenueMetrics = pgTable("revenue_metrics", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  date: timestamp("date").notNull().unique(),
+  mrr: real("mrr").notNull(), // Monthly Recurring Revenue
+  arr: real("arr").notNull(), // Annual Recurring Revenue
+  activeSubscriptions: integer("active_subscriptions").notNull(),
+  newSubscriptions: integer("new_subscriptions").notNull(),
+  canceledSubscriptions: integer("canceled_subscriptions").notNull(),
+  churnRate: real("churn_rate"), // Percentage
+  avgRevenuePerUser: real("avg_revenue_per_user"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // Export all schemas for convenience
 export const schemas = {
   profiles,
@@ -3222,6 +3312,13 @@ export const schemas = {
   // Phase 6
   notificationPreferences,
   notifications,
+  // Admin Dashboard
+  systemHealthLogs,
+  systemAlerts,
+  adminActivityLogs,
+  // Revenue & Billing
+  subscriptions,
+  revenueMetrics,
 };
 
 // Export types for convenience
@@ -3299,3 +3396,17 @@ export type NewNotificationPreference =
   typeof notificationPreferences.$inferInsert;
 export type Notification = typeof notifications.$inferSelect;
 export type NewNotification = typeof notifications.$inferInsert;
+
+// Admin Dashboard types
+export type SystemHealthLog = typeof systemHealthLogs.$inferSelect;
+export type NewSystemHealthLog = typeof systemHealthLogs.$inferInsert;
+export type SystemAlert = typeof systemAlerts.$inferSelect;
+export type NewSystemAlert = typeof systemAlerts.$inferInsert;
+export type AdminActivityLog = typeof adminActivityLogs.$inferSelect;
+export type NewAdminActivityLog = typeof adminActivityLogs.$inferInsert;
+
+// Revenue & Billing types
+export type Subscription = typeof subscriptions.$inferSelect;
+export type NewSubscription = typeof subscriptions.$inferInsert;
+export type RevenueMetric = typeof revenueMetrics.$inferSelect;
+export type NewRevenueMetric = typeof revenueMetrics.$inferInsert;
