@@ -3240,6 +3240,42 @@ export const adminActivityLogs = pgTable("admin_activity_logs", {
     .notNull(),
 });
 
+// Subscriptions - Stripe subscription tracking
+export const subscriptions = pgTable("subscriptions", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  profileId: uuid("profile_id")
+    .notNull()
+    .references(() => profiles.id, { onDelete: "cascade" }),
+  stripeSubscriptionId: text("stripe_subscription_id").notNull().unique(),
+  stripeCustomerId: text("stripe_customer_id").notNull(),
+  stripePriceId: text("stripe_price_id").notNull(),
+  status: text("status").notNull(), // 'active' | 'canceled' | 'past_due' | 'trialing'
+  tier: subscriptionTierEnum("tier").notNull(),
+  amount: real("amount").notNull(), // Monthly subscription amount in USD
+  currentPeriodStart: timestamp("current_period_start").notNull(),
+  currentPeriodEnd: timestamp("current_period_end").notNull(),
+  cancelAtPeriodEnd: boolean("cancel_at_period_end").default(false).notNull(),
+  canceledAt: timestamp("canceled_at"),
+  trialStart: timestamp("trial_start"),
+  trialEnd: timestamp("trial_end"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Revenue Metrics - Daily MRR/ARR tracking
+export const revenueMetrics = pgTable("revenue_metrics", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  date: timestamp("date").notNull().unique(),
+  mrr: real("mrr").notNull(), // Monthly Recurring Revenue
+  arr: real("arr").notNull(), // Annual Recurring Revenue
+  activeSubscriptions: integer("active_subscriptions").notNull(),
+  newSubscriptions: integer("new_subscriptions").notNull(),
+  canceledSubscriptions: integer("canceled_subscriptions").notNull(),
+  churnRate: real("churn_rate"), // Percentage
+  avgRevenuePerUser: real("avg_revenue_per_user"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // Export all schemas for convenience
 export const schemas = {
   profiles,
@@ -3280,6 +3316,9 @@ export const schemas = {
   systemHealthLogs,
   systemAlerts,
   adminActivityLogs,
+  // Revenue & Billing
+  subscriptions,
+  revenueMetrics,
 };
 
 // Export types for convenience
@@ -3365,3 +3404,9 @@ export type SystemAlert = typeof systemAlerts.$inferSelect;
 export type NewSystemAlert = typeof systemAlerts.$inferInsert;
 export type AdminActivityLog = typeof adminActivityLogs.$inferSelect;
 export type NewAdminActivityLog = typeof adminActivityLogs.$inferInsert;
+
+// Revenue & Billing types
+export type Subscription = typeof subscriptions.$inferSelect;
+export type NewSubscription = typeof subscriptions.$inferInsert;
+export type RevenueMetric = typeof revenueMetrics.$inferSelect;
+export type NewRevenueMetric = typeof revenueMetrics.$inferInsert;

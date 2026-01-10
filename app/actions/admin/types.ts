@@ -98,3 +98,59 @@ export type DeleteUserInput = z.infer<typeof deleteUserSchema>;
 export type BulkSuspendUsersInput = z.infer<typeof bulkSuspendUsersSchema>;
 export type BulkDeleteUsersInput = z.infer<typeof bulkDeleteUsersSchema>;
 export type ExportUsersInput = z.infer<typeof exportUsersSchema>;
+
+/**
+ * Revenue & Billing Types
+ */
+export const getRevenueStatsSchema = z.object({
+  period: z.enum(["7d", "30d", "90d", "1y", "all"]).default("30d"),
+});
+
+export const listSubscriptionsSchema = z.object({
+  page: z.number().int().positive().default(1),
+  limit: z.number().int().positive().max(100).default(20),
+  status: z
+    .enum(["active", "canceled", "past_due", "trialing", "all"])
+    .default("all"),
+  tier: z.enum(["free", "starter", "pro", "agency", "all"]).default("all"),
+  search: z.string().optional(),
+});
+
+export const getRevenueByPeriodSchema = z.object({
+  startDate: z.string().datetime(),
+  endDate: z.string().datetime(),
+  groupBy: z.enum(["day", "week", "month"]).default("day"),
+});
+
+export type GetRevenueStatsInput = z.infer<typeof getRevenueStatsSchema>;
+export type ListSubscriptionsInput = z.infer<typeof listSubscriptionsSchema>;
+export type GetRevenueByPeriodInput = z.infer<typeof getRevenueByPeriodSchema>;
+
+export interface RevenueStats {
+  mrr: number;
+  arr: number;
+  totalRevenue: number;
+  growthRate: number;
+  activeSubscriptions: number;
+  newSubscriptions: number;
+  canceledSubscriptions: number;
+  churnRate: number;
+  averageRevenuePerUser: number;
+}
+
+export interface RevenueByPlan {
+  tier: string;
+  subscriptions: number;
+  revenue: number;
+  percentage: number;
+}
+
+export interface TopCustomer {
+  profileId: string;
+  email: string;
+  fullName: string | null;
+  tier: string;
+  mrr: number;
+  subscriptionStart: Date;
+  status: string;
+}

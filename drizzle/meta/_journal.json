@@ -211,6 +211,20 @@
       "when": 1768005813277,
       "tag": "0029_add_user_suspension_deletion_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1768011833473,
+      "tag": "0030_add_subscriptions_and_revenue_metrics",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1768012185177,
+      "tag": "0031_gifted_christian_walker",
+      "breakpoints": true
     }
   ]
 }

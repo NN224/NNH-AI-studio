@@ -1,0 +1,160 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Line } from "react-chartjs-2";
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Title,
+  Tooltip,
+  Legend,
+  Filler,
+} from "chart.js";
+
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Title,
+  Tooltip,
+  Legend,
+  Filler,
+);
+
+interface RevenueLineChartProps {
+  period: string;
+}
+
+interface ChartData {
+  date: string;
+  subscriptions: number;
+  revenue: number;
+}
+
+export default function RevenueLineChart({ period }: RevenueLineChartProps) {
+  const [data, setData] = useState<ChartData[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchData() {
+      setLoading(true);
+      try {
+        // Calculate date range based on period
+        const endDate = new Date();
+        let startDate = new Date();
+
+        switch (period) {
+          case "7d":
+            startDate.setDate(endDate.getDate() - 7);
+            break;
+          case "30d":
+            startDate.setDate(endDate.getDate() - 30);
+            break;
+          case "90d":
+            startDate.setDate(endDate.getDate() - 90);
+            break;
+          case "1y":
+            startDate.setFullYear(endDate.getFullYear() - 1);
+            break;
+          case "all":
+            startDate = new Date("2000-01-01");
+            break;
+        }
+
+        const response = await fetch("/api/admin/revenue/by-period", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            startDate: startDate.toISOString(),
+            endDate: endDate.toISOString(),
+            groupBy: period === "1y" || period === "all" ? "month" : "day",
+          }),
+        });
+
+        if (response.ok) {
+          const result = await response.json();
+          setData(result.data || []);
+        }
+      } catch (error) {
+        console.error("Failed to fetch revenue data:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchData();
+  }, [period]);
+
+  if (loading) {
+    return (
+      <div className="h-[300px] flex items-center justify-center">
+        <p className="text-muted-foreground">Loading chart...</p>
+      </div>
+    );
+  }
+
+  if (data.length === 0) {
+    return (
+      <div className="h-[300px] flex items-center justify-center">
+        <p className="text-muted-foreground">No revenue data available</p>
+      </div>
+    );
+  }
+
+  const chartData = {
+    labels: data.map((item) => {
+      const date = new Date(item.date);
+      return date.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+      });
+    }),
+    datasets: [
+      {
+        label: "Revenue",
+        data: data.map((item) => item.revenue),
+        borderColor: "rgb(59, 130, 246)",
+        backgroundColor: "rgba(59, 130, 246, 0.1)",
+        fill: true,
+        tension: 0.4,
+      },
+    ],
+  };
+
+  const options = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        display: false,
+      },
+      tooltip: {
+        callbacks: {
+          label: function (context: any) {
+            return `Revenue: $${context.parsed.y.toFixed(2)}`;
+          },
+        },
+      },
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        ticks: {
+          callback: function (value: any) {
+            return "$" + value;
+          },
+        },
+      },
+    },
+  };
+
+  return (
+    <div className="h-[300px]">
+      <Line data={chartData} options={options} />
+    </div>
+  );
+}
