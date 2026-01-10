@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,6 +27,7 @@ import { PaginationControls } from "./pagination-controls";
 import { SuspendUserDialog } from "./suspend-user-dialog";
 import { DeleteUserDialog } from "./delete-user-dialog";
 import { ReactivateUserDialog } from "./reactivate-user-dialog";
+import { BulkActionToolbar } from "./bulk-action-toolbar";
 
 type User = {
   id: string;
@@ -52,9 +54,31 @@ interface UsersTableProps {
 export function UsersTable({ users, total, page, limit }: UsersTableProps) {
   const router = useRouter();
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
   const [suspendDialogOpen, setSuspendDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [reactivateDialogOpen, setReactivateDialogOpen] = useState(false);
+
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedUserIds(users.map((u) => u.id));
+    } else {
+      setSelectedUserIds([]);
+    }
+  };
+
+  const handleSelectUser = (userId: string, checked: boolean) => {
+    if (checked) {
+      setSelectedUserIds((prev) => [...prev, userId]);
+    } else {
+      setSelectedUserIds((prev) => prev.filter((id) => id !== userId));
+    }
+  };
+
+  const isAllSelected =
+    users.length > 0 && selectedUserIds.length === users.length;
+  const isSomeSelected =
+    selectedUserIds.length > 0 && selectedUserIds.length < users.length;
 
   const getUserStatus = (user: User): "active" | "suspended" | "deleted" => {
     if (user.isDeleted) return "deleted";
@@ -96,10 +120,26 @@ export function UsersTable({ users, total, page, limit }: UsersTableProps) {
 
   return (
     <div className="space-y-4">
+      <BulkActionToolbar
+        selectedUserIds={selectedUserIds}
+        onClearSelection={() => setSelectedUserIds([])}
+        onComplete={() => router.refresh()}
+      />
+
       <div className="rounded-md border">
         <Table>
           <TableHeader>
             <TableRow>
+              <TableHead className="w-[50px]">
+                <Checkbox
+                  checked={isAllSelected}
+                  onCheckedChange={handleSelectAll}
+                  aria-label="Select all"
+                  className={
+                    isSomeSelected ? "data-[state=checked]:bg-primary/50" : ""
+                  }
+                />
+              </TableHead>
               <TableHead>User</TableHead>
               <TableHead>Email</TableHead>
               <TableHead>Status</TableHead>
@@ -113,7 +153,7 @@ export function UsersTable({ users, total, page, limit }: UsersTableProps) {
             {users.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={7}
+                  colSpan={8}
                   className="text-center text-muted-foreground"
                 >
                   No users found
@@ -122,8 +162,18 @@ export function UsersTable({ users, total, page, limit }: UsersTableProps) {
             ) : (
               users.map((user) => {
                 const status = getUserStatus(user);
+                const isSelected = selectedUserIds.includes(user.id);
                 return (
                   <TableRow key={user.id}>
+                    <TableCell>
+                      <Checkbox
+                        checked={isSelected}
+                        onCheckedChange={(checked) =>
+                          handleSelectUser(user.id, checked === true)
+                        }
+                        aria-label={`Select ${user.email}`}
+                      />
+                    </TableCell>
                     <TableCell className="font-medium">
                       {user.fullName || "—"}
                     </TableCell>

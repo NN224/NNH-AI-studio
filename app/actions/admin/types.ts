@@ -68,6 +68,24 @@ export const deleteUserSchema = z.object({
   deleteData: z.boolean().default(false),
 });
 
+export const bulkSuspendUsersSchema = z.object({
+  userIds: z
+    .array(z.string().uuid())
+    .min(1, "At least one user must be selected"),
+  reason: z.string().min(10, "Reason must be at least 10 characters"),
+  duration: z.number().positive().optional(), // in days
+});
+
+export const bulkDeleteUsersSchema = z.object({
+  userIds: z
+    .array(z.string().uuid())
+    .min(1, "At least one user must be selected"),
+  reason: z.string().min(10, "Reason must be at least 10 characters"),
+  deleteData: z.boolean().default(false),
+});
+
 export type ListUsersInput = z.infer<typeof listUsersSchema>;
 export type SuspendUserInput = z.infer<typeof suspendUserSchema>;
 export type DeleteUserInput = z.infer<typeof deleteUserSchema>;
+export type BulkSuspendUsersInput = z.infer<typeof bulkSuspendUsersSchema>;
+export type BulkDeleteUsersInput = z.infer<typeof bulkDeleteUsersSchema>;

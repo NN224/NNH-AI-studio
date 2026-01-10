@@ -332,3 +332,127 @@ export const deleteUser = createSafeAction(
     };
   },
 );
+
+/**
+ * Bulk suspend multiple users
+ */
+export const bulkSuspendUsers = createSafeAction(
+  z.object({
+    userIds: z.array(z.string().uuid()).min(1),
+    reason: z.string().min(10),
+    duration: z.number().positive().optional(),
+  }),
+  async (input, ctx) => {
+    const { user } = ctx;
+    const { userIds, reason, duration } = input;
+
+    // Verify owner
+    if (!isOwnerEmail(user.email)) {
+      throw new Error("Unauthorized: Owner access required");
+    }
+
+    // Prevent suspending self
+    if (userIds.includes(user.id)) {
+      throw new Error("Cannot suspend your own account");
+    }
+
+    const suspendedAt = new Date();
+    const suspendedUntil = duration
+      ? new Date(Date.now() + duration * 24 * 60 * 60 * 1000)
+      : null;
+
+    // Suspend all users
+    await db
+      .update(profiles)
+      .set({
+        isSuspended: true,
+        suspendedAt,
+        suspendedUntil,
+        suspensionReason: reason,
+        updatedAt: new Date(),
+      })
+      .where(inArray(profiles.id, userIds));
+
+    // TODO: Log admin activity for each user
+    // TODO: Send notification emails
+
+    return {
+      message: `Successfully suspended ${userIds.length} user(s)`,
+      count: userIds.length,
+    };
+  },
+);
+
+/**
+ * Bulk delete multiple users
+ */
+export const bulkDeleteUsers = createSafeAction(
+  z.object({
+    userIds: z.array(z.string().uuid()).min(1),
+    reason: z.string().min(10),
+    deleteData: z.boolean().default(false),
+  }),
+  async (input, ctx) => {
+    const { user } = ctx;
+    const { userIds, reason, deleteData } = input;
+
+    // Verify owner
+    if (!isOwnerEmail(user.email)) {
+      throw new Error("Unauthorized: Owner access required");
+    }
+
+    // Prevent deleting self
+    if (userIds.includes(user.id)) {
+      throw new Error("Cannot delete your own account");
+    }
+
+    if (deleteData) {
+      // Hard delete: Remove all associated data for each user
+      for (const userId of userIds) {
+        // Get user's accounts
+        const userAccounts = await db.query.googleAccounts.findMany({
+          where: eq(googleAccounts.profileId, userId),
+        });
+
+        const accountIds = userAccounts.map((a) => a.id);
+
+        // Delete locations first (due to foreign key)
+        if (accountIds.length > 0) {
+          await db
+            .delete(locations)
+            .where(inArray(locations.accountId, accountIds));
+        }
+
+        // Delete google accounts
+        await db
+          .delete(googleAccounts)
+          .where(eq(googleAccounts.profileId, userId));
+
+        // Finally delete the user
+        await db.delete(profiles).where(eq(profiles.id, userId));
+      }
+    } else {
+      // Soft delete: Mark as deleted
+      const deletedAt = new Date();
+      await db
+        .update(profiles)
+        .set({
+          isDeleted: true,
+          deletedAt,
+          deletionReason: reason,
+          updatedAt: new Date(),
+        })
+        .where(inArray(profiles.id, userIds));
+    }
+
+    // TODO: Log admin activity for each user
+    // TODO: Send notification emails
+
+    return {
+      message: deleteData
+        ? `Successfully deleted ${userIds.length} user(s) permanently`
+        : `Successfully soft deleted ${userIds.length} user(s)`,
+      count: userIds.length,
+    };
+  },
+);
