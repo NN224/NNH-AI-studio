@@ -8,7 +8,7 @@ import {
   knowledgeBase,
   businessDna,
 } from "@/lib/db/schema";
-import { eq, desc, sql, and, isNotNull, gte } from "drizzle-orm";
+import { eq, desc, sql, and, isNotNull, gte, lt } from "drizzle-orm";
 import { generateEmbedding } from "./adapter";
 import {
   getAllMemories,
@@ -41,6 +41,16 @@ const GetRecentReviewsSchema = z.object({
 
 const GetBusinessStatsSchema = z.object({
   locationId: z.string().uuid().describe("The UUID of the location to analyze"),
+});
+
+/**
+ * Schema for getting location health overview
+ */
+const GetLocationHealthSchema = z.object({
+  locationId: z
+    .string()
+    .uuid()
+    .describe("The UUID of the location to get health metrics for"),
 });
 
 /**
@@ -201,6 +211,7 @@ const GetPendingActionsSchema = z.object({
 
 type GetRecentReviewsInput = z.infer<typeof GetRecentReviewsSchema>;
 type GetBusinessStatsInput = z.infer<typeof GetBusinessStatsSchema>;
+type GetLocationHealthInput = z.infer<typeof GetLocationHealthSchema>;
 type UpdateLocationInfoInput = z.infer<typeof UpdateLocationInfoSchema>;
 type SearchReviewsSemanticallyInput = z.infer<
   typeof SearchReviewsSemanticallySchema
@@ -232,6 +243,26 @@ export interface GetBusinessStatsResult {
   success: boolean;
   totalReviews: number;
   averageRating: number;
+}
+
+export interface GetLocationHealthResult {
+  success: boolean;
+  locationId: string;
+  health: {
+    totalReviews: number;
+    averageRating: number;
+    unrepliedCount: number;
+    recentReviews: number; // Last 7 days
+    negativeUnreplied: number; // 1-2 stars without reply
+    positiveReviews: number; // 4-5 stars this month
+    ratingTrend: "improving" | "declining" | "stable";
+  };
+  urgentIssues: Array<{
+    type: string;
+    message: string;
+    severity: "high" | "medium" | "low";
+  }>;
+  message: string;
 }
 
 export interface UpdateLocationInfoResult {
@@ -688,6 +719,217 @@ Now generate the reply directly in your response.`,
         totalReviews,
         averageRating: Math.round(averageRating * 10) / 10,
       };
+    },
+  }),
+
+  /**
+   * Tool 3a: Get Location Health Overview
+   * Real-time business health metrics for General Manager
+   * Returns: total reviews, avg rating, unreplied count, urgent issues
+   */
+  get_location_health: tool({
+    description: `Get comprehensive health overview for a location. Essential for General Manager insights.
+Returns real metrics from the database:
+- Total reviews and average rating
+- Unreplied reviews count
+- Negative reviews needing attention
+- Recent activity (last 7 days)
+- Urgent issues and trends
+
+Use this for daily briefings, health checks, and identifying urgent priorities.`,
+    inputSchema: GetLocationHealthSchema,
+    execute: async (
+      input: GetLocationHealthInput,
+    ): Promise<GetLocationHealthResult> => {
+      const { locationId } = input;
+
+      try {
+        // Get overall stats
+        const [overallStats] = await db
+          .select({
+            totalReviews: sql<number>`count(*)::int`,
+            avgRating: sql<number>`COALESCE(avg(${reviews.starRating}), 0)`,
+            unrepliedCount: sql<number>`count(*) FILTER (WHERE ${reviews.isReplied} = false)::int`,
+          })
+          .from(reviews)
+          .where(eq(reviews.locationId, locationId));
+
+        const totalReviews = overallStats?.totalReviews || 0;
+        const averageRating = Number(overallStats?.avgRating || 0);
+        const unrepliedCount = overallStats?.unrepliedCount || 0;
+
+        // Get recent activity (last 7 days)
+        const sevenDaysAgo = new Date();
+        sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+        const [recentStats] = await db
+          .select({
+            recentCount: sql<number>`count(*)::int`,
+          })
+          .from(reviews)
+          .where(
+            and(
+              eq(reviews.locationId, locationId),
+              gte(reviews.reviewDate, sevenDaysAgo),
+            ),
+          );
+
+        const recentReviews = recentStats?.recentCount || 0;
+
+        // Get negative unreplied reviews (1-2 stars, no reply)
+        const [negativeStats] = await db
+          .select({
+            count: sql<number>`count(*)::int`,
+          })
+          .from(reviews)
+          .where(
+            and(
+              eq(reviews.locationId, locationId),
+              eq(reviews.isReplied, false),
+              sql`${reviews.starRating} <= 2`,
+            ),
+          );
+
+        const negativeUnreplied = negativeStats?.count || 0;
+
+        // Get positive reviews this month (4-5 stars)
+        const thirtyDaysAgo = new Date();
+        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+        const [positiveStats] = await db
+          .select({
+            count: sql<number>`count(*)::int`,
+          })
+          .from(reviews)
+          .where(
+            and(
+              eq(reviews.locationId, locationId),
+              gte(reviews.reviewDate, thirtyDaysAgo),
+              sql`${reviews.starRating} >= 4`,
+            ),
+          );
+
+        const positiveReviews = positiveStats?.count || 0;
+
+        // Calculate rating trend (compare last 30 days vs previous 30 days)
+        const sixtyDaysAgo = new Date();
+        sixtyDaysAgo.setDate(sixtyDaysAgo.getDate() - 60);
+
+        const [recentAvg] = await db
+          .select({
+            avg: sql<number>`COALESCE(avg(${reviews.starRating}), 0)`,
+          })
+          .from(reviews)
+          .where(
+            and(
+              eq(reviews.locationId, locationId),
+              gte(reviews.reviewDate, thirtyDaysAgo),
+            ),
+          );
+
+        const [previousAvg] = await db
+          .select({
+            avg: sql<number>`COALESCE(avg(${reviews.starRating}), 0)`,
+          })
+          .from(reviews)
+          .where(
+            and(
+              eq(reviews.locationId, locationId),
+              gte(reviews.reviewDate, sixtyDaysAgo),
+              lt(reviews.reviewDate, thirtyDaysAgo),
+            ),
+          );
+
+        const recentAvgRating = Number(recentAvg?.avg || 0);
+        const previousAvgRating = Number(previousAvg?.avg || 0);
+
+        let ratingTrend: "improving" | "declining" | "stable" = "stable";
+        if (recentAvgRating > previousAvgRating + 0.2) {
+          ratingTrend = "improving";
+        } else if (recentAvgRating < previousAvgRating - 0.2) {
+          ratingTrend = "declining";
+        }
+
+        // Identify urgent issues
+        const urgentIssues: Array<{
+          type: string;
+          message: string;
+          severity: "high" | "medium" | "low";
+        }> = [];
+
+        if (negativeUnreplied > 0) {
+          urgentIssues.push({
+            type: "negative_unreplied",
+            message: `${negativeUnreplied} negative review${negativeUnreplied > 1 ? "s" : ""} need${negativeUnreplied === 1 ? "s" : ""} immediate attention`,
+            severity: negativeUnreplied >= 3 ? "high" : "medium",
+          });
+        }
+
+        if (averageRating < 3.5 && totalReviews >= 10) {
+          urgentIssues.push({
+            type: "low_rating",
+            message: `Overall rating is ${averageRating.toFixed(1)} - below recommended threshold`,
+            severity: "high",
+          });
+        }
+
+        if (ratingTrend === "declining") {
+          urgentIssues.push({
+            type: "declining_trend",
+            message: "Rating has declined in the last 30 days",
+            severity: "medium",
+          });
+        }
+
+        if (unrepliedCount > 10) {
+          urgentIssues.push({
+            type: "many_unreplied",
+            message: `${unrepliedCount} reviews awaiting replies`,
+            severity: unrepliedCount > 20 ? "high" : "medium",
+          });
+        }
+
+        // Build message
+        let message = `Location Health: ${averageRating.toFixed(1)}⭐ avg (${totalReviews} total reviews)`;
+        if (urgentIssues.length > 0) {
+          message += `. ${urgentIssues.length} issue${urgentIssues.length > 1 ? "s" : ""} need attention.`;
+        } else {
+          message += `. Everything looks good! ✅`;
+        }
+
+        return {
+          success: true,
+          locationId,
+          health: {
+            totalReviews,
+            averageRating: Math.round(averageRating * 10) / 10,
+            unrepliedCount,
+            recentReviews,
+            negativeUnreplied,
+            positiveReviews,
+            ratingTrend,
+          },
+          urgentIssues,
+          message,
+        };
+      } catch (error) {
+        console.error("[get_location_health] Error:", error);
+        return {
+          success: false,
+          locationId,
+          health: {
+            totalReviews: 0,
+            averageRating: 0,
+            unrepliedCount: 0,
+            recentReviews: 0,
+            negativeUnreplied: 0,
+            positiveReviews: 0,
+            ratingTrend: "stable",
+          },
+          urgentIssues: [],
+          message: `Failed to fetch location health: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
     },
   }),
 

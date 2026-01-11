@@ -18,7 +18,6 @@ import {
   Tags,
   Newspaper,
   BarChart3,
-  Bot,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { LocationSyncButton } from "@/components/layout/location-sync-button";
@@ -136,12 +135,6 @@ function getTabsForLocation(locationId: string): TabItem[] {
       icon: BarChart3,
     },
     {
-      id: "agent",
-      labelKey: "tab_agent",
-      href: `/dashboard/locations/${locationId}/agent`,
-      icon: Bot,
-    },
-    {
       id: "settings",
       labelKey: "tab_settings",
       href: `/dashboard/locations/${locationId}/settings`,
@@ -163,7 +156,6 @@ function getActiveTab(pathname: string, locationId: string): string {
   if (pathname.includes("/media")) return "media";
   if (pathname.includes("/posts")) return "posts";
   if (pathname.includes("/insights")) return "insights";
-  if (pathname.includes("/agent")) return "agent";
   if (pathname.includes("/settings")) return "settings";
 
   return "overview";
