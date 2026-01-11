@@ -16,7 +16,7 @@ interface RevenuePieChartProps {
   data: RevenueByPlan[];
 }
 
-export default function RevenuePieChart({ data }: RevenuePieChartProps) {
+export function RevenuePieChart({ data }: RevenuePieChartProps) {
   if (!data || data.length === 0) {
     return (
       <div className="h-[300px] flex items-center justify-center">
@@ -58,7 +58,11 @@ export default function RevenuePieChart({ data }: RevenuePieChartProps) {
       },
       tooltip: {
         callbacks: {
-          label: function (context: any) {
+          label: function (context: {
+            label?: string;
+            parsed?: number;
+            dataIndex: number;
+          }) {
             const label = context.label || "";
             const value = context.parsed || 0;
             const percentage = data[context.dataIndex]?.percentage || 0;

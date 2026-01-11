@@ -216,7 +216,7 @@ async function checkDuplicateAction(
       .where(
         and(
           eq(agentActions.locationId, locationId),
-          eq(agentActions.actionType, actionType as any),
+          eq(agentActions.actionType, actionType as ActionType),
           eq(agentActions.status, "pending_approval"),
           sql`${agentActions.actionData}->>'alertType' = ${alertTypeValue}`,
         ),
@@ -237,7 +237,7 @@ async function checkDuplicateAction(
       .where(
         and(
           eq(agentActions.locationId, locationId),
-          eq(agentActions.actionType, actionType as any),
+          eq(agentActions.actionType, actionType as ActionType),
           or(
             eq(agentActions.status, "pending_approval"),
             eq(agentActions.status, "approved"),

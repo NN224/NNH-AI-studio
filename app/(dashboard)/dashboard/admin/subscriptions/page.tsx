@@ -51,8 +51,15 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
 
   const params = await searchParams;
   const page = parseInt(params.page || "1");
-  const status = (params.status as any) || "all";
-  const tier = (params.tier as any) || "all";
+  const status =
+    (params.status as
+      | "active"
+      | "canceled"
+      | "past_due"
+      | "trialing"
+      | "all") || "all";
+  const tier =
+    (params.tier as "free" | "starter" | "pro" | "agency" | "all") || "all";
   const search = params.search || "";
 
   // Fetch subscriptions

@@ -416,8 +416,13 @@ async function updateSubscriptionHandler(
 
   const { subscriptionId, tier, amount, status } = data;
 
-  // Build update object
-  const updates: Record<string, unknown> = {
+  // Build update object with proper types
+  const updates: {
+    updatedAt: Date;
+    tier?: "free" | "starter" | "pro" | "agency";
+    amount?: number;
+    status?: string;
+  } = {
     updatedAt: new Date(),
   };
 
@@ -428,7 +433,7 @@ async function updateSubscriptionHandler(
   // Update subscription
   await db
     .update(subscriptions)
-    .set(updates as any)
+    .set(updates)
     .where(eq(subscriptions.id, subscriptionId));
 
   // Get subscription details for logging

@@ -4,7 +4,7 @@ import { createSafeAction } from "@/lib/safe-action";
 import { db } from "@/lib/db";
 import { profiles, googleAccounts, locations } from "@/lib/db/schema";
 import { isOwnerEmail } from "@/lib/config/owner";
-import { desc, like, or, eq, count, inArray } from "drizzle-orm";
+import { desc, like, or, eq, count, inArray, and } from "drizzle-orm";
 import { listUsersSchema } from "./types";
 import { z } from "zod";
 import { logAdminActivity, formatActionDetails } from "@/lib/admin-logger";
@@ -159,23 +159,20 @@ export const getUserDetails = createSafeAction(
         ? await db
             .select({ count: count() })
             .from(reviews)
-            .where(
-              (reviews as any).locationId
-                ? eq((reviews as any).locationId, locationIds[0])
-                : undefined,
-            )
+            .where(eq(reviews.locationId, locationIds[0]))
         : [{ count: 0 }];
 
-    // Get AI responses count (reviews with aiResponse)
+    // Get AI responses count (reviews with replies)
     const aiResponsesCount =
       locationIds.length > 0
         ? await db
             .select({ count: count() })
             .from(reviews)
             .where(
-              (reviews as any).aiResponse
-                ? eq((reviews as any).hasAiResponse, true)
-                : undefined,
+              and(
+                eq(reviews.locationId, locationIds[0]),
+                eq(reviews.isReplied, true),
+              ),
             )
         : [{ count: 0 }];
 

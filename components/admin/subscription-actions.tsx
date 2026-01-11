@@ -67,9 +67,14 @@ export function SubscriptionActions({
     try {
       const result = await updateSubscription({
         subscriptionId,
-        tier: updateTier as any,
+        tier: updateTier as "free" | "starter" | "pro" | "agency" | undefined,
         amount: updateAmount ? parseFloat(updateAmount) : undefined,
-        status: updateStatus as any,
+        status: updateStatus as
+          | "active"
+          | "canceled"
+          | "past_due"
+          | "trialing"
+          | undefined,
       });
 
       if (result.success) {

@@ -12,6 +12,7 @@ import {
   Tooltip,
   Legend,
   Filler,
+  type ChartOptions,
 } from "chart.js";
 
 ChartJS.register(
@@ -35,7 +36,7 @@ interface ChartData {
   revenue: number;
 }
 
-export default function RevenueLineChart({ period }: RevenueLineChartProps) {
+export function RevenueLineChart({ period }: RevenueLineChartProps) {
   const [data, setData] = useState<ChartData[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -125,7 +126,7 @@ export default function RevenueLineChart({ period }: RevenueLineChartProps) {
     ],
   };
 
-  const options = {
+  const options: ChartOptions<"line"> = {
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
@@ -134,8 +135,12 @@ export default function RevenueLineChart({ period }: RevenueLineChartProps) {
       },
       tooltip: {
         callbacks: {
-          label: function (context: any) {
-            return `Revenue: $${context.parsed.y.toFixed(2)}`;
+          label: function (context) {
+            const value = context.parsed.y;
+            if (typeof value === "number") {
+              return `Revenue: $${value.toFixed(2)}`;
+            }
+            return `Revenue: $0.00`;
           },
         },
       },
@@ -144,7 +149,7 @@ export default function RevenueLineChart({ period }: RevenueLineChartProps) {
       y: {
         beginAtZero: true,
         ticks: {
-          callback: function (value: any) {
+          callback: function (value) {
             return "$" + value;
           },
         },
