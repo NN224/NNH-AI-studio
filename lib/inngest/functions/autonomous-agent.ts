@@ -464,14 +464,10 @@ export const handleNewReview = inngest.createFunction(
       };
     }
 
-    // Step 9: Calculate confidence score based on rating and review type
-    // Positive reviews (4-5 stars) have higher confidence
-    // Negative reviews (1-3 stars) have lower confidence (require more scrutiny)
-    const confidenceScore = isPositiveReview
-      ? 0.85
-      : isNegativeReview
-        ? 0.75
-        : 0.8;
+    // Step 9: Use AI self-evaluation for confidence score (instead of fixed values)
+    // The AI evaluates its own reply quality and provides a confidence score
+    const confidenceScore = aiReplyResult.confidence ?? 0.8; // Fallback to 0.8 if not provided
+    const aiReasoning = aiReplyResult.reasoning || "";
 
     // Step 10: Build Location object for createPendingAction (needed for auto-reply check)
     const locationForAction = {
@@ -484,6 +480,15 @@ export const handleNewReview = inngest.createFunction(
     // Step 11: Create agent action using createPendingAction
     // This function will check auto-reply settings and guardrails to determine if approval is required
     const action = await step.run("create-agent-action", async () => {
+      // Build reasoning with AI self-evaluation if available
+      const baseReasoning = isPositiveReview
+        ? `New ${starRating}-star review from ${reviewerName}. AI generated a personalized thank you response using Business DNA.`
+        : `New ${starRating}-star review from ${reviewerName} requires attention. AI generated an empathetic response using Business DNA.`;
+
+      const fullReasoning = aiReasoning
+        ? `${baseReasoning} AI confidence: ${(confidenceScore * 100).toFixed(0)}% - ${aiReasoning}`
+        : baseReasoning;
+
       return createPendingAction(
         locationId,
         {
@@ -495,9 +500,7 @@ export const handleNewReview = inngest.createFunction(
             originalComment: comment,
             suggestedReply: aiReplyResult.reply!,
           },
-          reasoning: isPositiveReview
-            ? `New ${starRating}-star review from ${reviewerName}. AI generated a personalized thank you response using Business DNA.`
-            : `New ${starRating}-star review from ${reviewerName} requires attention. AI generated an empathetic response using Business DNA.`,
+          reasoning: fullReasoning,
           confidenceScore,
         },
         reviewId,

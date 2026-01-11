@@ -63,6 +63,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useServerAction } from "@/hooks/use-server-action";
 import { approveAgentAction, rejectAgentAction } from "@/app/actions/agent";
+import { generateAIResponse } from "@/app/actions/ai-reply";
 import type {
   AgentDashboardStats,
   AgentActionData,
@@ -514,6 +515,9 @@ interface ActionCardProps {
   ) => void;
   onReject: (actionId: string, reason?: string) => void;
   isPending?: boolean;
+  locationId?: string;
+  locationName?: string;
+  onUserInteraction?: (isInteracting: boolean) => void;
 }
 
 function ActionCard({
@@ -521,6 +525,9 @@ function ActionCard({
   onApprove,
   onReject,
   isPending = false,
+  locationId,
+  locationName,
+  onUserInteraction,
 }: ActionCardProps) {
   const [isRejecting, setIsRejecting] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
@@ -528,6 +535,7 @@ function ActionCard({
   const [showEditReply, setShowEditReply] = useState(false);
   const [editedReply, setEditedReply] = useState("");
   const [showDetails, setShowDetails] = useState(false);
+  const [isRewriting, setIsRewriting] = useState(false);
 
   const ActionIcon = getActionTypeIcon(action.actionType);
   const statusBadge = getStatusBadge(action.status);
@@ -557,23 +565,57 @@ function ActionCard({
       onReject(action.id, rejectReason.trim());
       setShowRejectForm(false);
       setRejectReason("");
+      onUserInteraction?.(false);
     } else if (!showRejectForm) {
       setShowRejectForm(true);
+      onUserInteraction?.(true);
     }
   };
 
   const handleCancelReject = () => {
     setShowRejectForm(false);
     setRejectReason("");
+    onUserInteraction?.(false);
   };
 
   const handleEditReply = () => {
     setShowEditReply(true);
+    onUserInteraction?.(true);
   };
 
   const handleCancelEdit = () => {
     setShowEditReply(false);
     setEditedReply("");
+    onUserInteraction?.(false);
+  };
+
+  const handleRewriteWithAI = async () => {
+    if (!reviewData || !locationId || !locationName) return;
+
+    setIsRewriting(true);
+    onUserInteraction?.(true);
+    try {
+      const result = await generateAIResponse({
+        locationId,
+        reviewerName: reviewData.reviewerName || "Customer",
+        comment: reviewData.originalComment || null,
+        rating: reviewData.starRating || 5,
+        businessName: locationName,
+      });
+
+      if (result.success && result.data?.reply) {
+        setEditedReply(result.data.reply);
+        setShowEditReply(true);
+        toast.success("AI generated a new reply!");
+      } else {
+        toast.error("Failed to generate new reply");
+      }
+    } catch (error) {
+      console.error("Error rewriting reply:", error);
+      toast.error("Failed to generate new reply");
+    } finally {
+      setIsRewriting(false);
+    }
   };
 
   const handleApproveWithEdit = () => {
@@ -588,9 +630,12 @@ function ActionCard({
       });
       setShowEditReply(false);
       setEditedReply("");
+      onUserInteraction?.(false);
     } else {
       // Approve without modifications
       onApprove(action.id);
+      setShowEditReply(false);
+      onUserInteraction?.(false);
     }
   };
 
@@ -677,15 +722,31 @@ function ActionCard({
                   <div className="flex items-center justify-between mb-1">
                     <p className="font-medium">Suggested Reply:</p>
                     {isPending && action.status === "pending_approval" && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={handleEditReply}
-                        className="h-7 px-2 text-xs"
-                      >
-                        <Pencil className="h-3 w-3 mr-1" />
-                        Edit
-                      </Button>
+                      <div className="flex items-center gap-1">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={handleRewriteWithAI}
+                          disabled={isRewriting}
+                          className="h-7 px-2 text-xs"
+                        >
+                          {isRewriting ? (
+                            <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                          ) : (
+                            <Sparkles className="h-3 w-3 mr-1" />
+                          )}
+                          Rewrite
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={handleEditReply}
+                          className="h-7 px-2 text-xs"
+                        >
+                          <Pencil className="h-3 w-3 mr-1" />
+                          Edit
+                        </Button>
+                      </div>
                     )}
                   </div>
                   <p className="text-foreground bg-background p-2 rounded border whitespace-pre-wrap">
@@ -834,6 +895,7 @@ function ActionCard({
                         handleEditReply();
                       } else {
                         onApprove(action.id);
+                        onUserInteraction?.(false);
                       }
                     }}
                     className="flex-1"
@@ -853,7 +915,10 @@ function ActionCard({
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={() => setShowDetails(true)}
+                    onClick={() => {
+                      setShowDetails(true);
+                      onUserInteraction?.(true);
+                    }}
                     className="px-3"
                   >
                     <Eye className="h-4 w-4" />
@@ -902,7 +967,12 @@ function ActionCard({
       <ActionDetailsDialog
         action={action}
         open={showDetails}
-        onOpenChange={setShowDetails}
+        onOpenChange={(open) => {
+          setShowDetails(open);
+          if (!open) {
+            onUserInteraction?.(false);
+          }
+        }}
       />
     </>
   );
@@ -925,6 +995,7 @@ export function AgentClient({
   const [pendingActions, setPendingActions] = useState(initialPendingActions);
   const [history, setHistory] = useState(initialHistory);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isUserInteracting, setIsUserInteracting] = useState(false);
 
   // Filters & Search State
   const [searchQuery, setSearchQuery] = useState("");
@@ -980,14 +1051,16 @@ export function AgentClient({
     }
   };
 
-  // Auto-refresh every 30 seconds
+  // Auto-refresh every 30 seconds (pause if user is interacting)
   useEffect(() => {
+    if (isUserInteracting) return; // Don't refresh if user is interacting
+
     const interval = setInterval(() => {
       refreshData();
     }, 30000); // 30 seconds
 
     return () => clearInterval(interval);
-  }, []);
+  }, [isUserInteracting]);
 
   // Update local state when props change (from refresh)
   useEffect(() => {
@@ -1393,6 +1466,9 @@ export function AgentClient({
                     onApprove={handleApprove}
                     onReject={handleReject}
                     isPending={true}
+                    locationId={locationId}
+                    locationName={locationName}
+                    onUserInteraction={setIsUserInteracting}
                   />
                 ))}
               </div>
@@ -1561,6 +1637,9 @@ export function AgentClient({
                     onApprove={handleApprove}
                     onReject={handleReject}
                     isPending={false}
+                    locationId={locationId}
+                    locationName={locationName}
+                    onUserInteraction={setIsUserInteracting}
                   />
                 ))}
               </div>

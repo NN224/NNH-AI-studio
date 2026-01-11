@@ -1,8 +1,18 @@
 // lib/ai/generate-reply.ts
-import { generateAIResponse, getGracefulReviewReply } from "./adapter";
+import { generateObject } from "ai";
+import { google } from "@ai-sdk/google";
+import { z } from "zod";
+import { getGracefulReviewReply } from "./adapter";
 import { BusinessDNA } from "@/lib/db/schema";
-import { semanticSearchReviewsAction, semanticSearchKnowledgeBaseAction } from "@/app/actions/embeddings";
-import { ReviewSearchResult, KnowledgeBaseSearchResult } from "@/lib/ai/embeddings";
+import {
+  semanticSearchReviewsAction,
+  semanticSearchKnowledgeBaseAction,
+} from "@/app/actions/embeddings";
+import {
+  ReviewSearchResult,
+  KnowledgeBaseSearchResult,
+} from "@/lib/ai/embeddings";
+import { AI_CONFIG } from "./config";
 
 interface ReviewInput {
   reviewerName: string;
@@ -13,6 +23,8 @@ interface ReviewInput {
 interface GenerateReplyResult {
   success: boolean;
   reply?: string;
+  confidence?: number;
+  reasoning?: string;
   error?: string;
   /** Whether a graceful fallback was used */
   usedFallbackTemplate?: boolean;
@@ -23,12 +35,27 @@ interface GenerateReplyResult {
   };
 }
 
+// Schema for AI self-evaluation
+const replyEvaluationSchema = z.object({
+  reply: z.string().describe("The generated reply text"),
+  confidence: z
+    .number()
+    .min(0)
+    .max(1)
+    .describe(
+      "Confidence score (0-1) based on how well the reply addresses the review and follows guidelines",
+    ),
+  reasoning: z
+    .string()
+    .describe("Brief explanation of why this confidence score was assigned"),
+});
+
 /**
  * Retrieve semantic context for review reply generation
  */
 async function getSemanticContext(
   review: ReviewInput,
-  locationId?: string
+  locationId?: string,
 ): Promise<{
   similarReviews: string[];
   relevantKnowledge: string[];
@@ -61,7 +88,8 @@ async function getSemanticContext(
       ? (reviewsResult.data as { results?: ReviewSearchResult[] })?.results
       : null;
     const knowledgeData = knowledgeResult.success
-      ? (knowledgeResult.data as { results?: KnowledgeBaseSearchResult[] })?.results
+      ? (knowledgeResult.data as { results?: KnowledgeBaseSearchResult[] })
+          ?.results
       : null;
 
     const similarReviews = Array.isArray(reviewsData)
@@ -87,7 +115,7 @@ export async function generateReviewReply(
   review: ReviewInput,
   businessName: string,
   dna?: BusinessDNA | null,
-  locationId?: string
+  locationId?: string,
 ): Promise<GenerateReplyResult> {
   // Validate inputs
   if (!review.reviewerName || !businessName) {
@@ -162,11 +190,12 @@ export async function generateReviewReply(
     : "Do NOT use any emojis in your response";
 
   // Build style instruction
-  const styleInstruction = {
-    modern: "Use contemporary, fresh language",
-    traditional: "Use formal, classic language",
-    direct: "Be concise and straight to the point",
-  }[style] || "Use natural, conversational language";
+  const styleInstruction =
+    {
+      modern: "Use contemporary, fresh language",
+      traditional: "Use formal, classic language",
+      direct: "Be concise and straight to the point",
+    }[style] || "Use natural, conversational language";
 
   // Build signature instruction
   const signatureInstruction = dna?.signature
@@ -196,29 +225,56 @@ RESPONSE FORMAT:
 Write a warm, personal reply that addresses the review directly.`;
 
   // Build the user prompt
-  const reviewContent = review.comment?.trim() || "No specific comment provided";
+  const reviewContent =
+    review.comment?.trim() || "No specific comment provided";
   const userPrompt = `Write a reply for this ${review.rating}-star review:
 
 Reviewer: ${review.reviewerName}
 Rating: ${review.rating}/5 stars
-Comment: "${reviewContent}"`;
+Comment: "${reviewContent}"
+
+After generating the reply, evaluate its quality:
+- How well does it address the specific points in the review?
+- Does it follow all the guidelines (tone, style, length, etc.)?
+- Is it appropriate for the rating (${review.rating} stars)?
+- Would this reply likely satisfy the reviewer?
+
+Provide:
+1. The reply text
+2. A confidence score (0-1) based on your evaluation
+3. A brief reasoning explaining your confidence score`;
 
   try {
-    // Use Gemini 2.0 Flash (smart mode)
-    const reply = await generateAIResponse(systemPrompt, userPrompt, "smart");
+    // Use Gemini 2.0 Flash with structured output for self-evaluation
+    const { object } = await generateObject({
+      model: AI_CONFIG.chatModel,
+      schema: replyEvaluationSchema,
+      system: systemPrompt,
+      prompt: userPrompt,
+      temperature: 0.7,
+    });
 
     return {
       success: true,
-      reply,
+      reply: object.reply,
+      confidence: object.confidence,
+      reasoning: object.reasoning,
       semanticContext,
     };
   } catch (error) {
     console.error("[generateReviewReply] AI generation failed:", error);
 
     // Return graceful fallback template so user isn't blocked
+    const fallbackReply = getGracefulReviewReply(
+      review.reviewerName,
+      businessName,
+      review.rating,
+    );
     return {
       success: true,
-      reply: getGracefulReviewReply(review.reviewerName, businessName, review.rating),
+      reply: fallbackReply,
+      confidence: 0.7, // Default confidence for fallback
+      reasoning: "Used fallback template due to AI generation error",
       usedFallbackTemplate: true,
     };
   }
