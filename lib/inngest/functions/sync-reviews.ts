@@ -126,6 +126,7 @@ export const syncReviews = inngest.createFunction(
           locationName: locations.locationName,
           accountId: locations.accountId,
           settings: locations.settings,
+          autonomousEnabled: locations.autonomousEnabled,
         })
         .from(locations)
         .where(eq(locations.id, locationId))

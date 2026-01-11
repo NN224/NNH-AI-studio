@@ -62,7 +62,7 @@ interface LocationData {
   id: string;
   locationName: string;
   lastSyncAt?: string | null;
-  settings?: LocationSettings | null;
+  settings?: LocationSettingsType | null;
   autonomousEnabled?: boolean;
   autonomousSettings?: {
     autoReplyPositive?: boolean;

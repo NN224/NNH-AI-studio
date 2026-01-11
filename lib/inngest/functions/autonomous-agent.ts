@@ -507,7 +507,7 @@ export const handleNewReview = inngest.createFunction(
     });
 
     // Step 12: If action is auto-approved and doesn't require approval, trigger execution
-    if (action.status === "approved" && !action.requiresApproval) {
+    if (action && action.status === "approved" && !action.requiresApproval) {
       await step.sendEvent("trigger-auto-execute", {
         name: "app/autonomous.execute_action",
         data: {
@@ -516,6 +516,16 @@ export const handleNewReview = inngest.createFunction(
           locationId: action.locationId,
         },
       });
+    }
+
+    if (!action) {
+      return {
+        status: "skipped",
+        reviewId,
+        locationId,
+        starRating,
+        message: "Action was not created (likely duplicate)",
+      };
     }
 
     return {

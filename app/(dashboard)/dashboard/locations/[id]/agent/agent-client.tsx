@@ -886,9 +886,11 @@ function ActionCard({
                 </span>
               </div>
               {typeof action.executionResult === "object" &&
-                action.executionResult.message && (
+                action.executionResult !== null &&
+                "message" in action.executionResult &&
+                typeof action.executionResult.message === "string" && (
                   <p className="text-xs text-muted-foreground">
-                    {(action.executionResult as { message?: string }).message}
+                    {action.executionResult.message}
                   </p>
                 )}
             </div>

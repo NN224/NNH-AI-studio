@@ -20,7 +20,7 @@ import { db } from "@/lib/db";
 const approveActionSchema = z.object({
   actionId: z.string().uuid("Invalid action ID"),
   modifications: z
-    .record(z.unknown())
+    .record(z.string(), z.unknown())
     .optional()
     .describe("Optional modifications to action data before approval"),
 });

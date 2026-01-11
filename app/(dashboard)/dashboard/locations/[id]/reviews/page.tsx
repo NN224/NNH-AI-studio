@@ -155,7 +155,9 @@ function useInfiniteReviews(
         }
 
         setReviews((prev) =>
-          reset ? data.reviews : [...prev, ...data.reviews],
+          reset
+            ? (data.reviews as unknown as Review[])
+            : [...prev, ...(data.reviews as unknown as Review[])],
         );
         setHasMore(data.hasMore);
         setPage(pageNum);

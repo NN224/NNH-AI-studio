@@ -210,8 +210,14 @@ export const getLocationReviews = cache(
       : 0;
 
     // 9. Return result with pagination and stats
+    // Map isReplied from boolean | null to boolean (default false)
+    const mappedReviews: ReviewData[] = reviewsData.map((review) => ({
+      ...review,
+      isReplied: review.isReplied ?? false,
+    }));
+
     return {
-      reviews: reviewsData,
+      reviews: mappedReviews,
       pagination: {
         page,
         pageSize,
@@ -299,6 +305,12 @@ export const getLocationReviewsSimple = cache(
       .orderBy(desc(reviews.reviewDate))
       .limit(limit);
 
-    return reviewsData;
+    // Map isReplied from boolean | null to boolean (default false)
+    const mappedReviews: ReviewData[] = reviewsData.map((review) => ({
+      ...review,
+      isReplied: review.isReplied ?? false,
+    }));
+
+    return mappedReviews;
   },
 );
