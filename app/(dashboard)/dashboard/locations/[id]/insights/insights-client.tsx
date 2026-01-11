@@ -27,12 +27,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { LocationInsightsData } from "@/app/actions/location-insights";
+import { LocationInsightsResult } from "@/app/data/insights"; // Import from DAL
 import { cn } from "@/lib/utils";
 
 interface InsightsClientProps {
   locationId: string;
-  initialData: LocationInsightsData;
+  initialData: LocationInsightsResult;
 }
 
 export function InsightsClient({

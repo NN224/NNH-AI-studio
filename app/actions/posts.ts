@@ -2,7 +2,13 @@
 
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
-import { posts, locations, googleAccounts, businessDna, knowledgeBase } from "@/lib/db/schema";
+import {
+  posts,
+  locations,
+  googleAccounts,
+  businessDna,
+  knowledgeBase,
+} from "@/lib/db/schema";
 import { eq, desc, count, and, type SQL } from "drizzle-orm";
 import { inngest } from "@/lib/inngest/client";
 import { generateAIResponse } from "@/lib/ai/adapter";
@@ -19,13 +25,33 @@ import { postTopicTypes, aiTones } from "@/lib/validations/post";
 // Shared Types
 // ============================================================================
 
-const postStates = ["LIVE", "SCHEDULED", "EXPIRED", "REJECTED", "PROCESSING"] as const;
+const postStates = [
+  "LIVE",
+  "SCHEDULED",
+  "EXPIRED",
+  "REJECTED",
+  "PROCESSING",
+] as const;
 const topicTypes = ["STANDARD", "EVENT", "OFFER", "ALERT"] as const;
 // Match Google Business Profile CTA types + form validation types
-const ctaActionTypes = ["NONE", "BOOK", "ORDER", "BUY", "LEARN_MORE", "SIGN_UP", "CALL", "GET_OFFER", "SHOP"] as const;
+const ctaActionTypes = [
+  "NONE",
+  "BOOK",
+  "ORDER",
+  "BUY",
+  "LEARN_MORE",
+  "SIGN_UP",
+  "CALL",
+  "GET_OFFER",
+  "SHOP",
+] as const;
 
 // ============================================================================
 // GET POSTS (List with pagination and filters)
+// ============================================================================
+// NOTE: This action is kept for client-side pagination/loading more in PostsClient.
+// TODO: Consider migrating to searchParams in URL for better SEO and server-side rendering.
+// The initial data is now fetched via DAL (app/data/posts.ts) in the Server Component.
 // ============================================================================
 
 const getPostsSchema = z.object({
@@ -36,6 +62,17 @@ const getPostsSchema = z.object({
   state: z.enum(postStates).optional(),
 });
 
+/**
+ * Get posts with pagination and filtering (for client-side pagination/loading more)
+ *
+ * NOTE: Initial page load should use DAL (app/data/posts.ts) in Server Component.
+ * This action is kept for "Load More" button and client-side filtering.
+ *
+ * TODO: Consider migrating to searchParams in URL for better SEO:
+ * - Use router.push() with searchParams for filters
+ * - Server Component will read searchParams and fetch via DAL
+ * - Remove this action once migration is complete
+ */
 export const getPostsAction = createSafeAction(
   getPostsSchema,
   async (input, ctx) => {
@@ -60,7 +97,8 @@ export const getPostsAction = createSafeAction(
       conditions.push(eq(posts.state, state));
     }
 
-    const whereClause = conditions.length === 1 ? conditions[0] : and(...conditions);
+    const whereClause =
+      conditions.length === 1 ? conditions[0] : and(...conditions);
 
     // Get total count (all posts for this location - for stats)
     const [{ allPostsCount }] = await db
@@ -111,7 +149,9 @@ export const getPostsAction = createSafeAction(
     });
 
     const liveCount = allPosts.filter((p) => p.state === "LIVE").length;
-    const scheduledCount = allPosts.filter((p) => p.state === "SCHEDULED").length;
+    const scheduledCount = allPosts.filter(
+      (p) => p.state === "SCHEDULED",
+    ).length;
     const totalViews = allPosts.reduce((acc, p) => acc + (p.viewCount || 0), 0);
 
     // Determine if there are more pages
@@ -132,47 +172,15 @@ export const getPostsAction = createSafeAction(
         totalViews,
       },
     };
-  }
+  },
 );
 
 // ============================================================================
-// GET SINGLE POST
+// READ OPERATIONS MOVED TO DAL
 // ============================================================================
-
-const getPostSchema = z.object({
-  locationId: z.string().uuid("Invalid location ID"),
-  postId: z.string().uuid("Invalid post ID"),
-});
-
-export const getPostAction = createSafeAction(
-  getPostSchema,
-  async (input, ctx) => {
-    const { db, helpers } = ctx;
-    const { locationId, postId } = input;
-
-    // Verify ownership
-    if (!(await helpers.verifyLocationOwnership(locationId))) {
-      throw new Error("Location not found or unauthorized");
-    }
-
-    const post = await db.query.posts.findFirst({
-      where: and(eq(posts.id, postId), eq(posts.locationId, locationId)),
-    });
-
-    if (!post) {
-      throw new Error("Post not found");
-    }
-
-    return {
-      post: {
-        ...post,
-        createdAt: post.createdAt?.toISOString() || null,
-        updatedAt: post.updatedAt?.toISOString() || null,
-        scheduledAt: post.scheduledAt?.toISOString() || null,
-      },
-    };
-  }
-);
+// All read operations (getPostAction) have been moved to DAL (app/data/posts.ts)
+// Use getLocationPosts() from DAL in Server Components instead
+// ============================================================================
 
 // ============================================================================
 // CREATE POST
@@ -180,7 +188,10 @@ export const getPostAction = createSafeAction(
 
 const createPostSchema = z.object({
   locationId: z.string().uuid("Invalid location ID"),
-  summary: z.string().min(1, "Post content is required").max(1500, "Post content too long"),
+  summary: z
+    .string()
+    .min(1, "Post content is required")
+    .max(1500, "Post content too long"),
   topicType: z.enum(topicTypes),
   callToAction: z
     .object({
@@ -214,8 +225,16 @@ export const createPostAction = createSafeAction(
   createPostSchema,
   async (input, ctx) => {
     const { db, helpers } = ctx;
-    const { locationId, summary, topicType, callToAction, event, offer, mediaUrls, scheduledAt } =
-      input;
+    const {
+      locationId,
+      summary,
+      topicType,
+      callToAction,
+      event,
+      offer,
+      mediaUrls,
+      scheduledAt,
+    } = input;
 
     // Verify ownership
     if (!(await helpers.verifyLocationOwnership(locationId))) {
@@ -276,7 +295,7 @@ export const createPostAction = createSafeAction(
         scheduledAt: newPost.scheduledAt?.toISOString() || null,
       },
     };
-  }
+  },
 );
 
 // ============================================================================
@@ -358,7 +377,7 @@ export const updatePostAction = createSafeAction(
         scheduledAt: updatedPost.scheduledAt?.toISOString() || null,
       },
     };
-  }
+  },
 );
 
 // ============================================================================
@@ -406,7 +425,7 @@ export const deletePostAction = createSafeAction(
     await db.delete(posts).where(eq(posts.id, postId));
 
     return { success: true, message: "Post deleted" };
-  }
+  },
 );
 
 // ============================================================================
@@ -427,7 +446,15 @@ export const generatePostContentAction = createSafeAction(
   generatePostContentSchema,
   async (input, ctx) => {
     const { db, user, helpers } = ctx;
-    const { locationId, mode, topicType, tone, existingContent, eventTitle, offerDetails } = input;
+    const {
+      locationId,
+      mode,
+      topicType,
+      tone,
+      existingContent,
+      eventTitle,
+      offerDetails,
+    } = input;
 
     // Verify ownership
     if (!(await helpers.verifyLocationOwnership(locationId))) {
@@ -454,7 +481,12 @@ export const generatePostContentAction = createSafeAction(
         description: locations.description,
       })
       .from(locations)
-      .where(and(eq(locations.id, locationId), eq(locations.accountId, googleAccount[0].id)))
+      .where(
+        and(
+          eq(locations.id, locationId),
+          eq(locations.accountId, googleAccount[0].id),
+        ),
+      )
       .limit(1);
 
     if (locationData.length === 0) {
@@ -513,7 +545,7 @@ export const generatePostContentAction = createSafeAction(
       const { system, user: userPrompt } = buildImproveContentPrompt(
         existingContent,
         tone,
-        enhancedDna
+        enhancedDna,
       );
 
       generatedContent = await generateAIResponse(system, userPrompt, "smart");
@@ -533,7 +565,11 @@ export const generatePostContentAction = createSafeAction(
       const systemPrompt = buildPostGeneratorSystemPrompt(context);
       const userPrompt = buildPostGeneratorUserPrompt(context);
 
-      generatedContent = await generateAIResponse(systemPrompt, userPrompt, "smart");
+      generatedContent = await generateAIResponse(
+        systemPrompt,
+        userPrompt,
+        "smart",
+      );
     }
 
     // Clean up the response
@@ -553,7 +589,7 @@ export const generatePostContentAction = createSafeAction(
         model: "gemini-2.0-flash",
       },
     };
-  }
+  },
 );
 
 // ============================================================================
@@ -603,5 +639,5 @@ export const syncPostsAction = createSafeAction(
       success: true,
       message: "Sync started. Posts will be imported shortly.",
     };
-  }
+  },
 );

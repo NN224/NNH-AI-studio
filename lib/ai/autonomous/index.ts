@@ -30,15 +30,27 @@ import {
   agentActions,
   agentGuardrails,
   anomalyDetections,
+  profiles,
   type Location,
   type AgentAction,
   type NewAgentAction,
   type NewAnomalyDetection,
 } from "@/lib/db/schema";
-import { eq, and, desc, gte, isNull, count as drizzleCount } from "drizzle-orm";
+import {
+  eq,
+  and,
+  desc,
+  gte,
+  isNull,
+  count as drizzleCount,
+  sql,
+  or,
+} from "drizzle-orm";
 import { checkForAnomalies, type AnomalyResult } from "./anomaly-detector";
 import { runReviewMonitor } from "./monitors/review-monitor";
 import { runRatingMonitor } from "./monitors/rating-monitor";
+import { executeAction } from "./action-executor";
+import { inngest } from "@/lib/inngest/client";
 
 // Types for autonomous settings
 export interface AutonomousSettings {
@@ -88,13 +100,39 @@ export async function getEnabledLocations(): Promise<Location[]> {
 }
 
 /**
- * Check if an action requires approval based on guardrails
+ * Check if an action requires approval based on guardrails and auto-reply settings
  */
 export async function checkActionRequiresApproval(
   locationId: string,
   actionType: ActionType,
-  confidenceScore: number
+  confidenceScore: number,
+  location?: Location,
 ): Promise<boolean> {
+  // For reply_to_review actions, check auto-reply settings
+  if (actionType === "reply_to_review") {
+    // Get location settings if not provided
+    let locationSettings: AutonomousSettings;
+    if (location) {
+      locationSettings =
+        (location.autonomousSettings as AutonomousSettings) ??
+        DEFAULT_AUTONOMOUS_SETTINGS;
+    } else {
+      const [locationData] = await db
+        .select({ autonomousSettings: locations.autonomousSettings })
+        .from(locations)
+        .where(eq(locations.id, locationId))
+        .limit(1);
+
+      locationSettings =
+        (locationData?.autonomousSettings as AutonomousSettings) ??
+        DEFAULT_AUTONOMOUS_SETTINGS;
+    }
+
+    // Get star rating from action data if available (will be passed from review-monitor)
+    // For now, we'll check guardrails first, then auto-reply settings in createPendingAction
+    // This allows us to pass starRating from the action data
+  }
+
   // Get guardrails for this location and action type
   const guardrails = await db
     .select()
@@ -103,11 +141,11 @@ export async function checkActionRequiresApproval(
       and(
         eq(agentGuardrails.locationId, locationId),
         eq(agentGuardrails.actionType, actionType),
-        eq(agentGuardrails.isActive, true)
-      )
+        eq(agentGuardrails.isActive, true),
+      ),
     );
 
-  // If no guardrails, default to requiring approval
+  // If no guardrails, default to requiring approval (except for auto-reply cases handled below)
   if (guardrails.length === 0) {
     return true;
   }
@@ -123,7 +161,10 @@ export async function checkActionRequiresApproval(
     // Check if conditions allow auto-execution
     if (guardrail.ruleType === "auto_execute") {
       // Auto-execute if confidence is high enough
-      if (conditions.minConfidence && confidenceScore >= conditions.minConfidence) {
+      if (
+        conditions.minConfidence &&
+        confidenceScore >= conditions.minConfidence
+      ) {
         return false; // No approval needed
       }
     } else if (guardrail.ruleType === "block") {
@@ -139,7 +180,9 @@ export async function checkActionRequiresApproval(
 /**
  * Check daily action limit
  */
-export async function getActionsCountToday(locationId: string): Promise<number> {
+export async function getActionsCountToday(
+  locationId: string,
+): Promise<number> {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
@@ -149,34 +192,170 @@ export async function getActionsCountToday(locationId: string): Promise<number> 
     .where(
       and(
         eq(agentActions.locationId, locationId),
-        gte(agentActions.createdAt, today)
-      )
+        gte(agentActions.createdAt, today),
+      ),
     );
 
   return result[0]?.count ?? 0;
 }
 
 /**
- * Create a pending action for user approval
+ * Check if a duplicate action already exists (pending or approved)
+ */
+async function checkDuplicateAction(
+  locationId: string,
+  actionType: string,
+  actionData: Record<string, unknown>,
+): Promise<boolean> {
+  // For send_alert actions, check by alertType
+  if (actionType === "send_alert" && actionData.alertType) {
+    const alertTypeValue = String(actionData.alertType);
+    const existing = await db
+      .select({ id: agentActions.id })
+      .from(agentActions)
+      .where(
+        and(
+          eq(agentActions.locationId, locationId),
+          eq(agentActions.actionType, actionType as any),
+          eq(agentActions.status, "pending_approval"),
+          sql`${agentActions.actionData}->>'alertType' = ${alertTypeValue}`,
+        ),
+      )
+      .limit(1);
+
+    if (existing.length > 0) {
+      return true; // Duplicate found
+    }
+  }
+
+  // For reply_to_review actions, check by reviewId
+  if (actionType === "reply_to_review" && actionData.reviewId) {
+    const reviewIdValue = String(actionData.reviewId);
+    const existing = await db
+      .select({ id: agentActions.id })
+      .from(agentActions)
+      .where(
+        and(
+          eq(agentActions.locationId, locationId),
+          eq(agentActions.actionType, actionType as any),
+          or(
+            eq(agentActions.status, "pending_approval"),
+            eq(agentActions.status, "approved"),
+          ),
+          sql`${agentActions.actionData}->>'reviewId' = ${reviewIdValue}`,
+        ),
+      )
+      .limit(1);
+
+    if (existing.length > 0) {
+      return true; // Duplicate found
+    }
+  }
+
+  // For other action types, we could add more specific checks
+  // For now, return false to allow creation
+  return false;
+}
+
+/**
+ * Create a pending action for user approval (or auto-execute if auto-reply is enabled)
  */
 export async function createPendingAction(
   locationId: string,
   action: SuggestedAction,
   _sourceReviewId?: string,
-  _sourceAnomalyId?: string
-): Promise<AgentAction> {
-  const requiresApproval = await checkActionRequiresApproval(
-    locationId,
-    action.type,
-    action.confidenceScore
-  );
+  _sourceAnomalyId?: string,
+  location?: Location,
+): Promise<AgentAction | null> {
+  let requiresApproval = true;
+
+  // For reply_to_review actions, check auto-reply settings first
+  if (action.type === "reply_to_review") {
+    // Get location settings
+    let locationSettings: AutonomousSettings;
+    if (location) {
+      locationSettings =
+        (location.autonomousSettings as AutonomousSettings) ??
+        DEFAULT_AUTONOMOUS_SETTINGS;
+    } else {
+      const [locationData] = await db
+        .select({ autonomousSettings: locations.autonomousSettings })
+        .from(locations)
+        .where(eq(locations.id, locationId))
+        .limit(1);
+
+      locationSettings =
+        (locationData?.autonomousSettings as AutonomousSettings) ??
+        DEFAULT_AUTONOMOUS_SETTINGS;
+    }
+
+    // Get star rating from action data
+    const actionData = action.data as {
+      starRating?: number;
+      reviewId?: string;
+      [key: string]: unknown;
+    };
+    const starRating = actionData.starRating;
+
+    // Check auto-reply settings: if enabled, don't require approval (unless guardrails override)
+    if (starRating !== undefined) {
+      const isPositive = starRating >= 4;
+      const isNegative = starRating <= 2;
+
+      // If auto-reply is enabled for this rating type, set requiresApproval to false
+      if (
+        (isPositive && locationSettings.autoReplyPositive) ||
+        (isNegative && locationSettings.autoReplyNegative)
+      ) {
+        requiresApproval = false;
+      }
+    }
+
+    // Check guardrails - they can override auto-reply settings (e.g., block all actions)
+    const guardrailRequiresApproval = await checkActionRequiresApproval(
+      locationId,
+      action.type,
+      action.confidenceScore,
+      location,
+    );
+
+    // Guardrails override auto-reply: if guardrail requires approval, use that
+    if (guardrailRequiresApproval) {
+      requiresApproval = true;
+    }
+    // If guardrails allow auto-execute (guardrailRequiresApproval = false),
+    // and auto-reply is enabled (requiresApproval = false), keep requiresApproval = false
+  } else {
+    // For other action types, use guardrails only
+    requiresApproval = await checkActionRequiresApproval(
+      locationId,
+      action.type,
+      action.confidenceScore,
+      location,
+    );
+  }
 
   // Include source IDs in action data for reference
   const actionData = {
     ...action.data,
-    ...((_sourceReviewId) && { sourceReviewId: _sourceReviewId }),
-    ...((_sourceAnomalyId) && { sourceAnomalyId: _sourceAnomalyId }),
+    ...(_sourceReviewId && { sourceReviewId: _sourceReviewId }),
+    ...(_sourceAnomalyId && { sourceAnomalyId: _sourceAnomalyId }),
   };
+
+  // Check for duplicate before creating
+  const isDuplicate = await checkDuplicateAction(
+    locationId,
+    action.type,
+    actionData,
+  );
+
+  if (isDuplicate) {
+    // Skip creating duplicate action
+    console.log(
+      `[AutonomousAgent] Skipping duplicate ${action.type} action for location ${locationId}`,
+    );
+    return null;
+  }
 
   const newAction: NewAgentAction = {
     locationId,
@@ -195,14 +374,14 @@ export async function createPendingAction(
 /**
  * Run the autonomous check pipeline for a location
  */
-export async function runAutonomousCheck(
-  location: Location
-): Promise<{
+export async function runAutonomousCheck(location: Location): Promise<{
   anomalies: AnomalyResult[];
   actionsCreated: number;
   monitorsRun: string[];
 }> {
-  const settings = (location.autonomousSettings as AutonomousSettings) ?? DEFAULT_AUTONOMOUS_SETTINGS;
+  const settings =
+    (location.autonomousSettings as AutonomousSettings) ??
+    DEFAULT_AUTONOMOUS_SETTINGS;
   const results = {
     anomalies: [] as AnomalyResult[],
     actionsCreated: 0,
@@ -219,8 +398,41 @@ export async function runAutonomousCheck(
   const reviewResults = await runReviewMonitor(location, settings);
   results.monitorsRun.push("review-monitor");
   for (const action of reviewResults.suggestedActions) {
-    await createPendingAction(location.id, action, reviewResults.reviewId);
-    results.actionsCreated++;
+    const created = await createPendingAction(
+      location.id,
+      action,
+      reviewResults.reviewId,
+      undefined,
+      location,
+    );
+    if (created) {
+      results.actionsCreated++;
+
+      // If action is approved (auto-reply enabled), trigger execution
+      if (created.status === "approved" && !created.requiresApproval) {
+        try {
+          // Trigger execution via Inngest
+          await inngest.send({
+            name: "app/autonomous.execute_action",
+            data: {
+              actionId: created.id,
+              actionType: created.actionType,
+              locationId: created.locationId,
+            },
+          });
+
+          console.log(
+            `[AutonomousAgent] Auto-executing ${created.actionType} action ${created.id} (auto-reply enabled)`,
+          );
+        } catch (error) {
+          console.error(
+            `[AutonomousAgent] Error triggering auto-execution for action ${created.id}:`,
+            error,
+          );
+          // Don't fail the entire process if execution trigger fails
+        }
+      }
+    }
   }
 
   // 2. Run rating monitor
@@ -228,8 +440,16 @@ export async function runAutonomousCheck(
     const ratingResults = await runRatingMonitor(location);
     results.monitorsRun.push("rating-monitor");
     for (const action of ratingResults.suggestedActions) {
-      await createPendingAction(location.id, action);
-      results.actionsCreated++;
+      const created = await createPendingAction(
+        location.id,
+        action,
+        undefined,
+        undefined,
+        location,
+      );
+      if (created) {
+        results.actionsCreated++;
+      }
     }
   }
 
@@ -249,15 +469,19 @@ export async function runAutonomousCheck(
       expectedValue: anomaly.expectedValue,
     };
 
-    const [created] = await db.insert(anomalyDetections).values(newAnomaly).returning();
+    const [created] = await db
+      .insert(anomalyDetections)
+      .values(newAnomaly)
+      .returning();
 
     // Create alert action if configured
     if (settings.notifyOnAnomaly) {
-      await createPendingAction(
+      const actionCreated = await createPendingAction(
         location.id,
         {
           type: "send_alert",
           data: {
+            alertType: `anomaly_${anomaly.type}`,
             anomalyType: anomaly.type,
             severity: anomaly.severity,
             description: anomaly.description,
@@ -266,9 +490,12 @@ export async function runAutonomousCheck(
           confidenceScore: 0.95,
         },
         undefined,
-        created.id
+        created.id,
+        location,
       );
-      results.actionsCreated++;
+      if (actionCreated) {
+        results.actionsCreated++;
+      }
     }
   }
 
@@ -278,15 +505,17 @@ export async function runAutonomousCheck(
 /**
  * Get pending actions for a location
  */
-export async function getPendingActions(locationId: string): Promise<AgentAction[]> {
+export async function getPendingActions(
+  locationId: string,
+): Promise<AgentAction[]> {
   return db
     .select()
     .from(agentActions)
     .where(
       and(
         eq(agentActions.locationId, locationId),
-        eq(agentActions.status, "pending_approval")
-      )
+        eq(agentActions.status, "pending_approval"),
+      ),
     )
     .orderBy(desc(agentActions.createdAt));
 }
@@ -297,7 +526,7 @@ export async function getPendingActions(locationId: string): Promise<AgentAction
 export async function approveAction(
   actionId: string,
   userId: string,
-  modifications?: Record<string, unknown>
+  modifications?: Record<string, unknown>,
 ): Promise<AgentAction> {
   // Get current action if modifications are provided
   let actionData: Record<string, unknown> | undefined;
@@ -307,8 +536,15 @@ export async function approveAction(
       .from(agentActions)
       .where(eq(agentActions.id, actionId));
 
-    if (current && typeof current.actionData === 'object' && current.actionData !== null) {
-      actionData = { ...(current.actionData as Record<string, unknown>), ...modifications };
+    if (
+      current &&
+      typeof current.actionData === "object" &&
+      current.actionData !== null
+    ) {
+      actionData = {
+        ...(current.actionData as Record<string, unknown>),
+        ...modifications,
+      };
     }
   }
 
@@ -317,6 +553,8 @@ export async function approveAction(
     .set({
       status: "approved" as const,
       userDecision: "approve",
+      decidedBy: userId,
+      decidedAt: new Date(),
       updatedAt: new Date(),
       ...(actionData && { actionData }),
     })
@@ -331,14 +569,17 @@ export async function approveAction(
  */
 export async function rejectAction(
   actionId: string,
-  _userId: string,
-  _reason?: string
+  userId: string,
+  reason?: string,
 ): Promise<AgentAction> {
   const [updated] = await db
     .update(agentActions)
     .set({
       status: "rejected" as const,
       userDecision: "reject" as const,
+      userFeedback: reason || null,
+      decidedBy: userId,
+      decidedAt: new Date(),
       updatedAt: new Date(),
     })
     .where(eq(agentActions.id, actionId))
@@ -355,10 +596,7 @@ export async function getApprovedActionsForExecution(): Promise<AgentAction[]> {
     .select()
     .from(agentActions)
     .where(
-      and(
-        eq(agentActions.status, "approved"),
-        isNull(agentActions.executedAt)
-      )
+      and(eq(agentActions.status, "approved"), isNull(agentActions.executedAt)),
     )
     .orderBy(agentActions.createdAt);
 }
@@ -369,7 +607,7 @@ export async function getApprovedActionsForExecution(): Promise<AgentAction[]> {
 export async function markActionExecuted(
   actionId: string,
   success: boolean,
-  outcome?: Record<string, unknown>
+  outcome?: Record<string, unknown>,
 ): Promise<void> {
   await db
     .update(agentActions)

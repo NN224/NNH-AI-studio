@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import {
   Search,
   Loader2,
@@ -18,16 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ReviewCardNew } from "@/components/reviews/review-card-new";
 import { AIReplyDialog } from "@/components/reviews/ai-reply-dialog";
-import {
-  AutoReplySettings,
-  type AutoReplySettingsFormValues,
-} from "@/components/reviews/auto-reply-settings";
 import { InfiniteList } from "@/components/ui/infinite-list";
-import {
-  getLocationSettingsAction,
-  saveLocationSettingsAction,
-} from "@/app/actions/location-settings";
-import type { LocationSettings } from "@/lib/db/schema";
 import { ContextProvider } from "@/components/agent/context-provider";
 import type { ReviewsContextData } from "@/lib/store/agent-store";
 import { useAgentStore, type SelectedReview } from "@/lib/store/agent-store";
@@ -88,84 +79,6 @@ interface Stats {
   pendingCount: number;
   repliedCount: number;
 }
-
-// ============================================================================
-// Default Auto-Reply Settings
-// ============================================================================
-
-const defaultAutoReplySettings: AutoReplySettingsFormValues = {
-  enabled: false,
-  rules: {
-    fiveStar: {
-      action: "auto" as const,
-      tone: "grateful" as const,
-      delay: "immediate" as const,
-    },
-    fourStar: {
-      action: "auto" as const,
-      tone: "professional" as const,
-      delay: "1h" as const,
-    },
-    threeStar: {
-      action: "manual" as const,
-      notify: true,
-    },
-    negative: {
-      action: "manual" as const,
-      notifyEmail: true,
-    },
-  },
-};
-
-const normalizeAutoReplySettings = (
-  settings?: LocationSettings | null,
-): AutoReplySettingsFormValues => {
-  const source = settings?.autoReply;
-
-  return {
-    enabled: source?.enabled ?? defaultAutoReplySettings.enabled,
-    rules: {
-      fiveStar: {
-        action:
-          source?.rules.fiveStar.action ??
-          defaultAutoReplySettings.rules.fiveStar.action,
-        tone:
-          source?.rules.fiveStar.tone ??
-          defaultAutoReplySettings.rules.fiveStar.tone,
-        delay:
-          source?.rules.fiveStar.delay ??
-          defaultAutoReplySettings.rules.fiveStar.delay,
-      },
-      fourStar: {
-        action:
-          source?.rules.fourStar.action ??
-          defaultAutoReplySettings.rules.fourStar.action,
-        tone:
-          source?.rules.fourStar.tone ??
-          defaultAutoReplySettings.rules.fourStar.tone,
-        delay:
-          source?.rules.fourStar.delay ??
-          defaultAutoReplySettings.rules.fourStar.delay,
-      },
-      threeStar: {
-        action:
-          source?.rules.threeStar.action ??
-          defaultAutoReplySettings.rules.threeStar.action,
-        notify:
-          source?.rules.threeStar.notify ??
-          defaultAutoReplySettings.rules.threeStar.notify,
-      },
-      negative: {
-        action:
-          source?.rules.negative.action ??
-          defaultAutoReplySettings.rules.negative.action,
-        notifyEmail:
-          source?.rules.negative.notifyEmail ??
-          defaultAutoReplySettings.rules.negative.notifyEmail,
-      },
-    },
-  };
-};
 
 // ============================================================================
 // Custom Hook for Infinite Reviews
@@ -322,6 +235,7 @@ function useInfiniteReviews(
 export default function LocationReviewsPage() {
   const t = useTranslations("reviews_page");
   const params = useParams();
+  const router = useRouter();
   const locationId = params.id as string;
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -330,8 +244,6 @@ export default function LocationReviewsPage() {
     "all" | "pending" | "replied" | "negative"
   >("all");
   const [aiReplyDialogOpen, setAiReplyDialogOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [, setIsLoadingSettings] = useState(true);
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedReview, setSelectedReview] = useState<{
     id: string;
@@ -359,10 +271,6 @@ export default function LocationReviewsPage() {
     impact: number;
   } | null>(null);
 
-  // Auto-reply settings
-  const [autoReplySettings, setAutoReplySettings] =
-    useState<AutoReplySettingsFormValues>(defaultAutoReplySettings);
-
   // Review topics (hurting/helping) from pattern analysis
   const [hurtingTopics, setHurtingTopics] = useState<ReviewTopic[]>([]);
   const [helpingTopics, setHelpingTopics] = useState<ReviewTopic[]>([]);
@@ -388,24 +296,6 @@ export default function LocationReviewsPage() {
     }, 300);
     return () => clearTimeout(timer);
   }, [searchQuery]);
-
-  // Load auto-reply settings on mount
-  useEffect(() => {
-    async function loadSettings() {
-      setIsLoadingSettings(true);
-      try {
-        const result = await getLocationSettingsAction(locationId);
-        if (result.success && result.settings) {
-          setAutoReplySettings(normalizeAutoReplySettings(result.settings));
-        }
-      } catch (error) {
-        console.error("Failed to load settings:", error);
-      } finally {
-        setIsLoadingSettings(false);
-      }
-    }
-    loadSettings();
-  }, [locationId]);
 
   // Load location data for review link/poster
   useEffect(() => {
@@ -514,23 +404,6 @@ export default function LocationReviewsPage() {
   const handleReplySuccess = () => {
     toast.success(t("reply_posted"));
     refresh();
-  };
-
-  const handleSaveSettings = async (settings: AutoReplySettingsFormValues) => {
-    const fullSettings: LocationSettings = {
-      autoReply: settings,
-    };
-
-    const result = await saveLocationSettingsAction(locationId, fullSettings);
-
-    if (result.success) {
-      setAutoReplySettings(settings);
-      toast.success(
-        settings.enabled ? t("auto_reply_enabled") : t("settings_saved"),
-      );
-    } else {
-      toast.error(result.error || t("failed_save_settings"));
-    }
   };
 
   const handleReviewSelection = (review: Review, _selected: boolean) => {
@@ -761,9 +634,9 @@ ${reviewSummary}`;
                 // Open AI chat with a tip about response time
                 openAgent();
                 toast.info(t("ask_tips_response_time"));
-              } else if (action.id === "enable-auto-reply") {
-                // Open auto-reply settings
-                setSettingsOpen(true);
+              } else if (action.id === "enable-autonomous-agent") {
+                // Navigate to autonomous agent settings page
+                router.push(`/dashboard/locations/${locationId}/agent`);
               }
             }}
           />
@@ -1019,17 +892,6 @@ ${reviewSummary}`;
             isLoadingTopics={isLoadingTopics}
           />
         </div>
-
-        {/* ═══════════════════════════════════════════════════════
-            AUTO-REPLY SETTINGS DRAWER
-        ═══════════════════════════════════════════════════════ */}
-        <AutoReplySettings
-          open={settingsOpen}
-          onOpenChange={setSettingsOpen}
-          initialSettings={autoReplySettings}
-          onSave={handleSaveSettings}
-          locationId={locationId}
-        />
 
         {/* ═══════════════════════════════════════════════════════
             AI Reply Dialog

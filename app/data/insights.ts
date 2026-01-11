@@ -1,22 +1,26 @@
-// app/actions/location-insights.ts
-"use server";
+// app/data/insights.ts
+// Data Access Layer for Location Insights
+// Provides optimized, cached data access with proper authentication and type safety
 
-import { z } from "zod";
-import { eq, desc, and, gte, sql } from "drizzle-orm";
+import { db } from "@/lib/db";
 import {
   keywords,
   rankHistory,
-  historicalMetrics,
   locations,
-  reviews,
+  googleAccounts,
 } from "@/lib/db/schema";
-import { createSafeAction } from "@/lib/safe-action";
+import { eq, and, desc, gte, inArray } from "drizzle-orm";
+import { cache } from "react";
+import { createClient } from "@/lib/supabase/server";
 
-// ============================================
-// TYPES
-// ============================================
+// ============================================================================
+// Types
+// ============================================================================
 
-export interface KeywordData {
+/**
+ * Keyword data with history
+ */
+export type KeywordData = {
   id: string;
   term: string;
   currentRank: number | null;
@@ -26,9 +30,12 @@ export interface KeywordData {
     rank: number;
     date: Date;
   }[];
-}
+};
 
-export interface InsightsStats {
+/**
+ * Insights statistics
+ */
+export type InsightsStats = {
   avgPosition: number;
   top3Count: number;
   profileViews: number;
@@ -37,9 +44,12 @@ export interface InsightsStats {
   totalActionsChange: number;
   improved: number;
   declined: number;
-}
+};
 
-export interface AnalyticsData {
+/**
+ * Analytics data (time series)
+ */
+export type AnalyticsData = {
   views: { date: string; value: number }[];
   searches: { date: string; value: number }[];
   actions: {
@@ -48,51 +58,129 @@ export interface AnalyticsData {
     website: number;
     bookings: number;
   };
-}
+};
 
-export interface LocationInsightsData {
+/**
+ * Alert data
+ */
+export type InsightsAlert = {
+  type: "warning" | "success" | "info";
+  title: string;
+  description: string;
+};
+
+/**
+ * Complete location insights result
+ */
+export type LocationInsightsResult = {
   stats: InsightsStats;
   keywords: KeywordData[];
   analytics: AnalyticsData;
-  alerts: {
-    type: "warning" | "success" | "info";
-    title: string;
-    description: string;
-  }[];
-}
-
-// ============================================
-// SCHEMAS
-// ============================================
-
-const getLocationInsightsSchema = z.object({
-  locationId: z.string().uuid(),
-  days: z.number().default(30),
-});
-
-// ============================================
-// SERVER ACTIONS
-// ============================================
+  alerts: InsightsAlert[];
+};
 
 /**
- * Get comprehensive insights for a location
+ * Options for getting location insights
  */
-export const getLocationInsightsAction = createSafeAction(
-  getLocationInsightsSchema,
-  async (input, ctx) => {
-    const { locationId, days } = input;
-    const { db, helpers } = ctx;
+export type LocationInsightsOptions = {
+  locationId: string;
+  days?: number;
+};
 
-    // Verify ownership
-    const isOwner = await helpers.verifyLocationOwnership(locationId);
-    if (!isOwner) {
-      throw new Error("Unauthorized");
+// ============================================================================
+// Helper Functions
+// ============================================================================
+
+/**
+ * Generate mock timeseries data (for analytics)
+ * TODO: Replace with real Google Business Profile API data when available
+ */
+function generateMockTimeseriesData(
+  days: number,
+  min: number,
+  max: number,
+): { date: string; value: number }[] {
+  const data: { date: string; value: number }[] = [];
+  const now = new Date();
+
+  for (let i = days - 1; i >= 0; i--) {
+    const date = new Date(now);
+    date.setDate(date.getDate() - i);
+    const value = Math.floor(Math.random() * (max - min + 1)) + min;
+    data.push({
+      date: date.toISOString().split("T")[0],
+      value,
+    });
+  }
+
+  return data;
+}
+
+// ============================================================================
+// Data Access Layer Functions
+// ============================================================================
+
+/**
+ * Get comprehensive insights for a location with keywords, rankings, and analytics
+ *
+ * Uses React cache to prevent duplicate queries within the same request.
+ * Verifies ownership through the locations → google_accounts relationship.
+ *
+ * @param options - Query options (locationId, days)
+ * @returns {Promise<LocationInsightsResult | null>} Location insights data, or null if not found/unauthorized
+ *
+ * @example
+ * ```tsx
+ * // In a Server Component
+ * const insights = await getLocationInsights({
+ *   locationId: "123",
+ *   days: 30
+ * });
+ * if (!insights) {
+ *   notFound(); // Handle 404
+ * }
+ * ```
+ */
+export const getLocationInsights = cache(
+  async (
+    options: LocationInsightsOptions,
+  ): Promise<LocationInsightsResult | null> => {
+    const { locationId, days = 30 } = options;
+
+    // 1. Verify authentication
+    const supabase = createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return null;
     }
 
+    const userId = user.id;
+
+    // 2. Verify ownership via JOIN (Security: Only fetch if location belongs to user's Google account)
+    const ownershipCheck = await db
+      .select({
+        id: locations.id,
+      })
+      .from(locations)
+      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+      .where(
+        and(eq(locations.id, locationId), eq(googleAccounts.profileId, userId)),
+      )
+      .limit(1);
+
+    if (ownershipCheck.length === 0) {
+      return null; // Not found or unauthorized
+    }
+
+    // 3. Calculate cutoff date
     const cutoffDate = new Date();
     cutoffDate.setDate(cutoffDate.getDate() - days);
 
-    // Get keywords with history
+    // 4. Get keywords for this location
     const keywordsData = await db
       .select({
         id: keywords.id,
@@ -106,7 +194,7 @@ export const getLocationInsightsAction = createSafeAction(
         and(eq(keywords.locationId, locationId), eq(keywords.isActive, true)),
       );
 
-    // Get rank history for each keyword (last 30 days)
+    // 5. Get rank history for each keyword (within the specified days)
     const keywordIds = keywordsData.map((k) => k.id);
     const historyData =
       keywordIds.length > 0
@@ -119,17 +207,14 @@ export const getLocationInsightsAction = createSafeAction(
             .from(rankHistory)
             .where(
               and(
-                sql`${rankHistory.keywordId} IN (${sql.join(
-                  keywordIds.map((id) => sql`${id}`),
-                  sql`, `,
-                )})`,
+                inArray(rankHistory.keywordId, keywordIds),
                 gte(rankHistory.date, cutoffDate),
               ),
             )
             .orderBy(desc(rankHistory.date))
         : [];
 
-    // Group history by keyword
+    // 6. Group history by keyword
     const historyByKeyword = new Map<string, { rank: number; date: Date }[]>();
     historyData.forEach((h) => {
       if (!historyByKeyword.has(h.keywordId)) {
@@ -141,12 +226,13 @@ export const getLocationInsightsAction = createSafeAction(
       });
     });
 
+    // 7. Combine keywords with their history
     const keywordsWithHistory: KeywordData[] = keywordsData.map((k) => ({
       ...k,
       history: historyByKeyword.get(k.id) || [],
     }));
 
-    // Calculate stats
+    // 8. Calculate stats
     const validRanks = keywordsData
       .map((k) => k.currentRank)
       .filter((r): r is number => r !== null && r <= 100);
@@ -174,8 +260,8 @@ export const getLocationInsightsAction = createSafeAction(
         k.currentRank <= 100,
     ).length;
 
-    // Get historical metrics (views, actions) - MOCK DATA for now
-    // TODO: Real implementation when Google Business API provides this data
+    // 9. Get historical metrics (views, actions) - MOCK DATA for now
+    // TODO: Real implementation when Google Business Profile Performance API provides this data
     const analytics: AnalyticsData = {
       views: generateMockTimeseriesData(days, 50, 200),
       searches: generateMockTimeseriesData(days, 20, 80),
@@ -187,25 +273,8 @@ export const getLocationInsightsAction = createSafeAction(
       },
     };
 
-    // Get recent review stats for context
-    const recentReviews = await db
-      .select({ starRating: reviews.starRating })
-      .from(reviews)
-      .where(
-        and(
-          eq(reviews.locationId, locationId),
-          gte(reviews.reviewDate, cutoffDate),
-        ),
-      );
-
-    const avgRating =
-      recentReviews.length > 0
-        ? recentReviews.reduce((sum, r) => sum + (r.starRating || 0), 0) /
-          recentReviews.length
-        : 0;
-
-    // Generate alerts
-    const alerts: LocationInsightsData["alerts"] = [];
+    // 10. Generate alerts based on insights
+    const alerts: InsightsAlert[] = [];
 
     // Alert for declined rankings
     if (declined > 0) {
@@ -257,6 +326,7 @@ export const getLocationInsightsAction = createSafeAction(
       });
     }
 
+    // 12. Build stats object
     const stats: InsightsStats = {
       avgPosition: Number(avgPosition.toFixed(1)),
       top3Count,
@@ -272,6 +342,7 @@ export const getLocationInsightsAction = createSafeAction(
       declined,
     };
 
+    // 13. Return complete insights data
     return {
       stats,
       keywords: keywordsWithHistory,
@@ -280,25 +351,3 @@ export const getLocationInsightsAction = createSafeAction(
     };
   },
 );
-
-// Helper function to generate mock timeseries data
-function generateMockTimeseriesData(
-  days: number,
-  min: number,
-  max: number,
-): { date: string; value: number }[] {
-  const data: { date: string; value: number }[] = [];
-  const now = new Date();
-
-  for (let i = days - 1; i >= 0; i--) {
-    const date = new Date(now);
-    date.setDate(date.getDate() - i);
-    const value = Math.floor(Math.random() * (max - min + 1)) + min;
-    data.push({
-      date: date.toISOString().split("T")[0],
-      value,
-    });
-  }
-
-  return data;
-}

@@ -1,9 +1,8 @@
-import { createClient } from "@/lib/supabase/server";
-import { redirect } from "next/navigation";
+import { getLocationInsights } from "@/app/data/insights"; // استخدام DAL
 import { InsightsClient } from "./insights-client";
-import { getLocationInsightsAction } from "@/app/actions/location-insights";
+import { Metadata } from "next";
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Insights & Rankings | NNH AI Studio",
   description: "Track your rankings and performance analytics",
 };
@@ -15,33 +14,29 @@ interface InsightsPageProps {
 }
 
 export default async function InsightsPage({ params }: InsightsPageProps) {
-  const supabase = createClient();
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-
-  if (error || !user) {
-    redirect("/login");
-  }
-
   const { id: locationId } = await params;
 
-  // Fetch initial data
-  const result = await getLocationInsightsAction({ locationId, days: 30 });
+  // ✅ جلب البيانات مباشرة من الـ DAL (Server Component)
+  // DAL يتعامل مع التحقق من المصادقة والملكية داخلياً
+  const insightsData = await getLocationInsights({
+    locationId,
+    days: 30,
+  });
 
-  if (!result.success || !result.data) {
+  if (!insightsData) {
+    // DAL يعيد null إذا لم يتم العثور على البيانات أو لم يكن المستخدم مصرحاً
+    // يمكن هنا إرجاع 404 أو صفحة فارغة حسب التصميم
     return (
       <div className="flex flex-col h-full items-center justify-center p-8">
         <div className="text-center">
-          <h1 className="text-2xl font-bold mb-2">Insights & Rankings</h1>
+          <h1 className="text-2xl font-bold mb-2">No Data Found</h1>
           <p className="text-muted-foreground">
-            {result.error || "Failed to load insights. Please try again."}
+            Could not load insights for this location.
           </p>
         </div>
       </div>
     );
   }
 
-  return <InsightsClient locationId={locationId} initialData={result.data} />;
+  return <InsightsClient locationId={locationId} initialData={insightsData} />;
 }

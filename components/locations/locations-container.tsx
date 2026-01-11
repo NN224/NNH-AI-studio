@@ -23,8 +23,10 @@ import { LocationsMap } from "./locations-map";
 import { disconnectGoogleAction } from "@/app/actions/auth";
 import {
   triggerGlobalSync,
+  triggerInitialSync,
   checkSyncStatus,
 } from "@/app/actions/sync-enhanced";
+import { useServerAction } from "@/hooks/use-server-action";
 import type { LocationData } from "./location-card";
 import Link from "next/link";
 
@@ -65,6 +67,17 @@ export function LocationsContainer({
   const [viewMode, setViewMode] = useState<"list" | "map">("list");
   const [isSyncing, setIsSyncing] = useState(initialIsSyncing);
   const pollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const hasTriggeredInitialSync = useRef(false); // Prevent multiple auto-sync triggers
+
+  // Use useServerAction hook for triggerInitialSync
+  const { execute: triggerInitialSyncAction, isPending: isInitialSyncPending } =
+    useServerAction(triggerInitialSync, {
+      showSuccessToast: false, // We'll handle toast manually
+      showErrorToast: true,
+      onSuccess: () => {
+        setIsSyncing(true);
+      },
+    });
 
   // Sync state with prop changes (covers SSR revalidation)
   useEffect(() => {
@@ -121,6 +134,47 @@ export function LocationsContainer({
       toast.error(error);
     }
   }, [error, errorCode]);
+
+  // Auto-Sync: Trigger initial sync if locations list is empty and user has Google account
+  useEffect(() => {
+    // Only trigger if:
+    // 1. Locations list is empty
+    // 2. User has a connected Google account
+    // 3. Not currently syncing
+    // 4. Not already triggered (prevent multiple calls)
+    // 5. Not pending initial sync
+    // 6. No error (especially not NO_GOOGLE_ACCOUNT error)
+    if (
+      initialLocations.length === 0 &&
+      hasGoogleAccount &&
+      !isSyncing &&
+      !hasTriggeredInitialSync.current &&
+      !isInitialSyncPending &&
+      !error
+    ) {
+      // Mark as triggered to prevent multiple calls
+      hasTriggeredInitialSync.current = true;
+
+      // Small delay to avoid race conditions with page load
+      const timeoutId = setTimeout(() => {
+        triggerInitialSyncAction({});
+        toast.info(
+          t("sync_started") ||
+            "Initial sync started. Your locations will appear shortly.",
+        );
+      }, 500);
+
+      return () => clearTimeout(timeoutId);
+    }
+  }, [
+    initialLocations.length,
+    hasGoogleAccount,
+    isSyncing,
+    isInitialSyncPending,
+    error,
+    triggerInitialSyncAction,
+    t,
+  ]);
 
   // Handle disconnect - redirect to onboarding
   const handleDisconnect = useCallback(async () => {

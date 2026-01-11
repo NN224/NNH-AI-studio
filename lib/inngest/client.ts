@@ -31,7 +31,7 @@ const eventSchemas = new EventSchemas().fromRecord<{
   "app/sync.location_reviews": {
     data: {
       locationId: string; // Required: Specific Location ID to sync
-      accountId: string;  // Required: For proper concurrency grouping
+      accountId: string; // Required: For proper concurrency grouping
     };
   };
 
@@ -55,7 +55,7 @@ const eventSchemas = new EventSchemas().fromRecord<{
   "app/sync.location_media": {
     data: {
       locationId: string; // Required: Specific Location ID to sync media for
-      accountId: string;  // Required: For rate limiting grouping
+      accountId: string; // Required: For rate limiting grouping
     };
   };
 
@@ -65,9 +65,9 @@ const eventSchemas = new EventSchemas().fromRecord<{
    */
   "app/sync.location_dna": {
     data: {
-      locationId: string;        // Required: Location ID
-      googleLocationId: string;  // Required: Google Location ID for API calls
-      accountId: string;         // Required: For rate limiting
+      locationId: string; // Required: Location ID
+      googleLocationId: string; // Required: Google Location ID for API calls
+      accountId: string; // Required: For rate limiting
       forceRegenerate?: boolean; // Optional: Force regenerate even if exists
     };
   };
@@ -78,10 +78,10 @@ const eventSchemas = new EventSchemas().fromRecord<{
    */
   "app/sync.location_kb": {
     data: {
-      locationId: string;        // Required: Location ID
-      dnaId: string;             // Required: Business DNA ID to link entries
-      googleLocationId: string;  // Required: Google Location ID for data extraction
-      accountId: string;         // Required: For rate limiting
+      locationId: string; // Required: Location ID
+      dnaId: string; // Required: Business DNA ID to link entries
+      googleLocationId: string; // Required: Google Location ID for data extraction
+      accountId: string; // Required: For rate limiting
       forceRegenerate?: boolean; // Optional: Force regenerate even if exists
     };
   };
@@ -92,8 +92,8 @@ const eventSchemas = new EventSchemas().fromRecord<{
    */
   "app/ai.process_reviews": {
     data: {
-      locationId: string;     // Required: Location ID
-      reviewIds: string[];    // Required: Array of review IDs to process
+      locationId: string; // Required: Location ID
+      reviewIds: string[]; // Required: Array of review IDs to process
     };
   };
 
@@ -103,8 +103,8 @@ const eventSchemas = new EventSchemas().fromRecord<{
    */
   "resource/post.publish": {
     data: {
-      postId: string;      // Required: Internal post ID
-      locationId: string;  // Required: Location ID
+      postId: string; // Required: Internal post ID
+      locationId: string; // Required: Location ID
     };
   };
 
@@ -114,9 +114,9 @@ const eventSchemas = new EventSchemas().fromRecord<{
    */
   "resource/post.scheduled": {
     data: {
-      postId: string;       // Required: Internal post ID
-      locationId: string;   // Required: Location ID
-      scheduledAt: string;  // Required: ISO datetime string
+      postId: string; // Required: Internal post ID
+      locationId: string; // Required: Location ID
+      scheduledAt: string; // Required: ISO datetime string
     };
   };
 
@@ -126,9 +126,9 @@ const eventSchemas = new EventSchemas().fromRecord<{
    */
   "resource/post.delete": {
     data: {
-      postId: string;        // Required: Internal post ID
-      locationId: string;    // Required: Location ID
-      googlePostId: string;  // Required: Google's post resource name
+      postId: string; // Required: Internal post ID
+      locationId: string; // Required: Location ID
+      googlePostId: string; // Required: Google's post resource name
     };
   };
 
@@ -138,7 +138,7 @@ const eventSchemas = new EventSchemas().fromRecord<{
    */
   "resource/posts.sync": {
     data: {
-      locationId: string;  // Required: Location ID to sync posts for
+      locationId: string; // Required: Location ID to sync posts for
     };
   };
 
@@ -148,12 +148,12 @@ const eventSchemas = new EventSchemas().fromRecord<{
    */
   "app/memory.learn_from_feedback": {
     data: {
-      locationId: string;         // Required: Location ID
-      interactionId: string;      // Required: Chat interaction ID
-      feedbackType: "positive" | "negative";  // Required: Type of feedback
-      userMessage: string;        // Required: User's original message
-      assistantResponse: string;  // Required: AI's response that received feedback
-      toolsUsed?: string[];       // Optional: Tools used in the response
+      locationId: string; // Required: Location ID
+      interactionId: string; // Required: Chat interaction ID
+      feedbackType: "positive" | "negative"; // Required: Type of feedback
+      userMessage: string; // Required: User's original message
+      assistantResponse: string; // Required: AI's response that received feedback
+      toolsUsed?: string[]; // Optional: Tools used in the response
     };
   };
 
@@ -163,8 +163,8 @@ const eventSchemas = new EventSchemas().fromRecord<{
    */
   "app/review.analyze": {
     data: {
-      reviewId: string;     // Required: Review ID to analyze
-      locationId: string;   // Required: Location ID for pattern matching
+      reviewId: string; // Required: Review ID to analyze
+      locationId: string; // Required: Location ID for pattern matching
     };
   };
 
@@ -174,8 +174,23 @@ const eventSchemas = new EventSchemas().fromRecord<{
    */
   "app/review.batch_analyze": {
     data: {
-      locationId: string;   // Required: Location ID
-      reviewIds: string[];  // Required: Array of review IDs to analyze
+      locationId: string; // Required: Location ID
+      reviewIds: string[]; // Required: Array of review IDs to analyze
+    };
+  };
+
+  /**
+   * Review Created - New review detected (triggers autonomous agent)
+   * Triggered when a new review is synced from Google
+   * Used by autonomous agent to process new reviews based on settings
+   */
+  "app/review.created": {
+    data: {
+      reviewId: string; // Required: Review ID
+      locationId: string; // Required: Location ID
+      starRating: number; // Required: Star rating (1-5)
+      reviewerName: string; // Required: Reviewer name
+      comment: string | null; // Optional: Review comment
     };
   };
 
@@ -189,7 +204,7 @@ const eventSchemas = new EventSchemas().fromRecord<{
    */
   "app/autonomous.check_location": {
     data: {
-      locationId: string;   // Required: Location ID to check
+      locationId: string; // Required: Location ID to check
       locationName?: string; // Optional: Location name for logging
     };
   };
@@ -200,9 +215,9 @@ const eventSchemas = new EventSchemas().fromRecord<{
    */
   "app/autonomous.execute_action": {
     data: {
-      actionId: string;    // Required: Action ID to execute
-      actionType: string;  // Required: Type of action (reply_to_review, create_ticket, etc.)
-      locationId: string;  // Required: Location ID for grouping
+      actionId: string; // Required: Action ID to execute
+      actionType: string; // Required: Type of action (reply_to_review, create_ticket, etc.)
+      locationId: string; // Required: Location ID for grouping
     };
   };
 
@@ -212,8 +227,8 @@ const eventSchemas = new EventSchemas().fromRecord<{
    */
   "app/autonomous.trigger": {
     data: {
-      locationId: string;  // Required: Location ID to check
-      userId: string;      // Required: User who triggered the check
+      locationId: string; // Required: Location ID to check
+      userId: string; // Required: User who triggered the check
     };
   };
 
@@ -223,13 +238,13 @@ const eventSchemas = new EventSchemas().fromRecord<{
    */
   "app/notification.send": {
     data: {
-      locationId: string;    // Required: Location ID
-      title: string;         // Required: Notification title
-      body: string;          // Required: Notification body
-      priority: string;      // Required: urgent | important | opportunity
-      category: string;      // Required: Notification category
-      actionUrl?: string;    // Optional: URL to navigate to
-      metadata?: Record<string, unknown>;  // Optional: Additional data
+      locationId: string; // Required: Location ID
+      title: string; // Required: Notification title
+      body: string; // Required: Notification body
+      priority: string; // Required: urgent | important | opportunity
+      category: string; // Required: Notification category
+      actionUrl?: string; // Optional: URL to navigate to
+      metadata?: Record<string, unknown>; // Optional: Additional data
     };
   };
 
@@ -239,14 +254,15 @@ const eventSchemas = new EventSchemas().fromRecord<{
    */
   "app/post.create": {
     data: {
-      locationId: string;     // Required: Location ID
-      summary: string;        // Required: Post content
-      topicType: string;      // Required: STANDARD, EVENT, OFFER, ALERT
-      callToAction?: {        // Optional: Call to action button
+      locationId: string; // Required: Location ID
+      summary: string; // Required: Post content
+      topicType: string; // Required: STANDARD, EVENT, OFFER, ALERT
+      callToAction?: {
+        // Optional: Call to action button
         actionType: string;
         url?: string;
       };
-      source: string;         // Required: Source of the post (autonomous_agent, user, etc.)
+      source: string; // Required: Source of the post (autonomous_agent, user, etc.)
     };
   };
 
@@ -260,7 +276,7 @@ const eventSchemas = new EventSchemas().fromRecord<{
    */
   "app/predictions.record_metrics": {
     data: {
-      locationId: string;    // Required: Location ID
+      locationId: string; // Required: Location ID
       locationName?: string; // Optional: Location name for logging
     };
   };
@@ -271,7 +287,7 @@ const eventSchemas = new EventSchemas().fromRecord<{
    */
   "app/predictions.generate": {
     data: {
-      locationId: string;    // Required: Location ID
+      locationId: string; // Required: Location ID
       locationName?: string; // Optional: Location name for logging
     };
   };
@@ -281,7 +297,7 @@ const eventSchemas = new EventSchemas().fromRecord<{
    */
   "app/predictions.trigger": {
     data: {
-      locationId: string;  // Required: Location ID
+      locationId: string; // Required: Location ID
     };
   };
 
@@ -295,10 +311,10 @@ const eventSchemas = new EventSchemas().fromRecord<{
    */
   "app/competitive.sync_competitor": {
     data: {
-      competitorId: string;     // Required: Competitor ID
-      competitorName: string;   // Required: Competitor name
-      locationId: string;       // Required: Location ID for grouping
-      googlePlaceId?: string;   // Optional: Google Place ID for API calls
+      competitorId: string; // Required: Competitor ID
+      competitorName: string; // Required: Competitor name
+      locationId: string; // Required: Location ID for grouping
+      googlePlaceId?: string; // Optional: Google Place ID for API calls
     };
   };
 
@@ -307,8 +323,8 @@ const eventSchemas = new EventSchemas().fromRecord<{
    */
   "app/competitive.generate_insights": {
     data: {
-      locationId: string;  // Required: Location ID
-      trigger: string;     // Required: What triggered the insight generation
+      locationId: string; // Required: Location ID
+      trigger: string; // Required: What triggered the insight generation
       competitorId?: string; // Optional: Specific competitor that triggered
     };
   };
@@ -318,7 +334,7 @@ const eventSchemas = new EventSchemas().fromRecord<{
    */
   "app/competitive.trigger_sync": {
     data: {
-      locationId: string;  // Required: Location ID
+      locationId: string; // Required: Location ID
     };
   };
 
@@ -331,8 +347,8 @@ const eventSchemas = new EventSchemas().fromRecord<{
    */
   "app/notification.send_digest": {
     data: {
-      profileId: string;     // Required: User profile ID
-      locationId?: string;   // Optional: Specific location
+      profileId: string; // Required: User profile ID
+      locationId?: string; // Optional: Specific location
     };
   };
 
@@ -342,9 +358,9 @@ const eventSchemas = new EventSchemas().fromRecord<{
    */
   "app/review.batch_reply": {
     data: {
-      locationId: string;   // Required: Location ID
-      reviewIds: string[];  // Required: Array of review IDs to generate replies for
-      userId: string;       // Required: User who triggered the batch
+      locationId: string; // Required: Location ID
+      reviewIds: string[]; // Required: Array of review IDs to generate replies for
+      userId: string; // Required: User who triggered the batch
     };
   };
 }>();
@@ -458,6 +474,15 @@ export type InngestEvents = {
     data: {
       locationId: string;
       reviewIds: string[];
+    };
+  };
+  "app/review.created": {
+    data: {
+      reviewId: string;
+      locationId: string;
+      starRating: number;
+      reviewerName: string;
+      comment: string | null;
     };
   };
   // Autonomous Agent Events

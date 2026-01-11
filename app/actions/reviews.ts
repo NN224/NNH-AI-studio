@@ -2,7 +2,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { eq, desc, inArray, sql, and, lt, ilike, or, count } from "drizzle-orm";
+import { eq, and, desc, count, lt, or, ilike } from "drizzle-orm";
 import { z } from "zod";
 import {
   googleAccounts,
@@ -30,14 +30,7 @@ const replySchema = z.object({
     .max(4096, "Reply is too long (max 4096 characters)"),
 });
 
-const paginationSchema = z.object({
-  page: z.number().int().positive().default(1),
-  limit: z.number().int().min(1).max(100).default(20),
-  locationId: z.string().uuid().optional(),
-  starRating: z.number().int().min(1).max(5).optional(),
-  status: z.enum(["all", "pending", "replied", "negative"]).default("all"),
-  searchQuery: z.string().optional(),
-});
+// Note: Pagination schema removed - data fetching moved to DAL (app/data/reviews.ts)
 
 const autoReplySettingsSchema = z.object({
   enabled: z.boolean(),
@@ -74,50 +67,15 @@ const syncReviewsSchema = z.object({
 
 // ==================== TYPES ====================
 
-interface ActionResult {
-  success: boolean;
-  error?: string;
-  errorCode?:
-    | "NO_AUTH"
-    | "NO_GOOGLE_ACCOUNT"
-    | "TOKEN_EXPIRED"
-    | "NOT_FOUND"
-    | "RATE_LIMIT"
-    | "VALIDATION_ERROR"
-    | "API_ERROR";
-  syncedCount?: number;
-}
+// Note: Data fetching types (PaginatedReviewsResult, etc.) removed - moved to DAL (app/data/reviews.ts)
+// Only mutation-related types remain here
 
-interface PaginatedReviewsResult {
-  success: boolean;
-  reviews: Array<{
-    id: string;
-    googleReviewId: string;
-    reviewerName: string;
-    reviewerPhotoUrl: string | null;
-    starRating: number;
-    comment: string | null;
-    reply: string | null;
-    isReplied: boolean | null;
-    reviewDate: Date;
-    locationId: string;
-    locationName: string;
-  }>;
-  pagination: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-    hasMore: boolean;
-  };
-  error?: string;
-  hasGoogleAccount?: boolean;
-  hasLocations?: boolean;
-}
-
-// ==================== SAFE ACTIONS ====================
+// ==================== SAFE ACTIONS (MUTATIONS ONLY) ====================
+// Note: All read operations moved to DAL (app/data/reviews.ts)
+// Only mutation actions (create, update, delete) remain in this file.
 
 /**
+ * Reply to a review (alias: replyToReviewAction)
  * Post a reply to a Google Business Profile review
  * Includes full ownership verification chain: User → GoogleAccount → Location → Review
  */
@@ -589,345 +547,11 @@ export const saveAutoReplySettings = createSafeAction(
   },
 );
 
-// ==================== MAIN ACTIONS (RSC & Legacy) ====================
+// ==================== MUTATION ACTIONS ONLY ====================
+// Note: All read operations (getReviewsAction, getReviewStatsAction, getReviewsPageAction)
+// have been moved to the Data Access Layer (DAL): app/data/reviews.ts
+// Only mutation actions (create, update, delete) remain in this file.
 
-/**
- * Get reviews with pagination (Safe Action)
- */
-const getReviewsSchema = paginationSchema.partial();
-
-export const getReviewsAction = createSafeAction(
-  getReviewsSchema,
-  async (input, ctx) => {
-    const startTime = Date.now();
-    const validatedParams = paginationSchema.parse(input || {});
-    const { page, limit, locationId, starRating, status, searchQuery } =
-      validatedParams;
-
-    try {
-      // Fetch all user's Google accounts (prefer connected)
-      const userAccounts = await ctx.db
-        .select({ id: googleAccounts.id, status: googleAccounts.status })
-        .from(googleAccounts)
-        .where(eq(googleAccounts.profileId, ctx.user.id));
-
-      if (userAccounts.length === 0) {
-        return {
-          success: true,
-          reviews: [],
-          pagination: {
-            page: 1,
-            limit: 20,
-            total: 0,
-            totalPages: 0,
-            hasMore: false,
-          },
-          hasGoogleAccount: false,
-        };
-      }
-      const activeAccounts =
-        userAccounts.filter((a) => a.status === "connected").length > 0
-          ? userAccounts.filter((a) => a.status === "connected")
-          : userAccounts;
-
-      // Gather locations across all active accounts
-      let userLocations: Array<{ id: string }> = [];
-      for (const acc of activeAccounts) {
-        const rows = await ctx.db
-          .select({ id: locations.id })
-          .from(locations)
-          .where(eq(locations.accountId, acc.id));
-        userLocations = userLocations.concat(rows);
-      }
-
-      if (userLocations.length === 0) {
-        return {
-          success: true,
-          reviews: [],
-          pagination: {
-            page: 1,
-            limit: 20,
-            total: 0,
-            totalPages: 0,
-            hasMore: false,
-          },
-          hasLocations: false,
-          hasGoogleAccount: true,
-        };
-      }
-
-      const locationIds = userLocations.map((l) => l.id);
-      const conditions = [];
-
-      if (locationId) {
-        if (locationIds.includes(locationId)) {
-          conditions.push(eq(reviews.locationId, locationId));
-        } else {
-          throw new Error("You don't have access to this location");
-        }
-      } else {
-        conditions.push(inArray(reviews.locationId, locationIds));
-      }
-
-      if (starRating) conditions.push(eq(reviews.starRating, starRating));
-
-      if (status === "pending") {
-        conditions.push(eq(reviews.isReplied, false));
-      } else if (status === "replied") {
-        conditions.push(eq(reviews.isReplied, true));
-      } else if (status === "negative") {
-        conditions.push(lt(reviews.starRating, 3));
-      }
-
-      if (searchQuery && searchQuery.trim()) {
-        const searchTerm = `%${searchQuery.trim().toLowerCase()}%`;
-        conditions.push(
-          or(
-            ilike(reviews.reviewerName, searchTerm),
-            ilike(reviews.comment, searchTerm),
-          )!,
-        );
-      }
-
-      const whereClause =
-        conditions.length > 0 ? and(...conditions) : undefined;
-
-      const countResult = await ctx.db
-        .select({ count: count() })
-        .from(reviews)
-        .where(whereClause);
-
-      const total = Number(countResult[0]?.count ?? 0);
-      const totalPages = Math.ceil(total / limit);
-      const hasMore = page < totalPages;
-
-      const offset = (page - 1) * limit;
-
-      const userReviews = await ctx.db
-        .select({
-          id: reviews.id,
-          googleReviewId: reviews.googleReviewId,
-          // 👇👇👇 هذا السطر هو الأهم - تأكد من وجوده
-          locationId: reviews.locationId, // ✅ ضروري لـ Business DNA
-          // 👆👆👆 بدونه، الميزة لن تعمل
-          reviewerName: reviews.reviewerName,
-          reviewerPhotoUrl: reviews.reviewerPhotoUrl,
-          starRating: reviews.starRating,
-          comment: reviews.comment,
-          reply: reviews.reply,
-          isReplied: reviews.isReplied,
-          reviewDate: reviews.reviewDate,
-          locationName: locations.locationName, // مفيد للعرض
-        })
-        .from(reviews)
-        .innerJoin(locations, eq(reviews.locationId, locations.id)) // تأكد من الـ Join
-        .where(whereClause)
-        .orderBy(desc(reviews.reviewDate))
-        .limit(limit)
-        .offset(offset);
-
-      return {
-        success: true,
-        reviews: userReviews,
-        pagination: {
-          page,
-          limit,
-          total,
-          totalPages,
-          hasMore,
-        },
-        hasGoogleAccount: true,
-        hasLocations: true,
-      };
-    } catch (error) {
-      console.error("❌ [Get Reviews] Failed", {
-        userId: ctx.user.id,
-        error: error instanceof Error ? error.message : String(error),
-        duration: `${Date.now() - startTime}ms`,
-        requestId: ctx.requestId,
-      });
-      throw error;
-    }
-  },
-);
-
-/**
- * Get locations for sync dropdown (Safe Action)
- */
-const getLocationsForSyncSchema = z.object({});
-
-export const getLocationsForSyncAction = createSafeAction(
-  getLocationsForSyncSchema,
-  async (input, ctx) => {
-    const startTime = Date.now();
-
-    try {
-      // Fetch all user's Google accounts (prefer connected)
-      const userAccounts = await ctx.db
-        .select({ id: googleAccounts.id, status: googleAccounts.status })
-        .from(googleAccounts)
-        .where(eq(googleAccounts.profileId, ctx.user.id));
-
-      if (userAccounts.length === 0) {
-        return { locations: [] };
-      }
-      const activeAccounts =
-        userAccounts.filter((a) => a.status === "connected").length > 0
-          ? userAccounts.filter((a) => a.status === "connected")
-          : userAccounts;
-
-      // Gather locations across all active accounts
-      let userLocations: Array<{ id: string; locationName: string }> = [];
-      for (const acc of activeAccounts) {
-        const rows = await ctx.db
-          .select({
-            id: locations.id,
-            locationName: locations.locationName,
-          })
-          .from(locations)
-          .where(eq(locations.accountId, acc.id))
-          .orderBy(locations.locationName);
-        userLocations = userLocations.concat(rows);
-      }
-
-      return { locations: userLocations };
-    } catch (error) {
-      console.error("❌ [Get Locations For Sync] Failed", {
-        userId: ctx.user.id,
-        error: error instanceof Error ? error.message : String(error),
-        duration: `${Date.now() - startTime}ms`,
-        requestId: ctx.requestId,
-      });
-      return { locations: [] };
-    }
-  },
-);
-
-/**
- * Get review statistics (Safe Action)
- */
-const getReviewStatsSchema = z.object({
-  locationId: z.string().uuid().optional(),
-});
-
-export const getReviewStatsAction = createSafeAction(
-  getReviewStatsSchema,
-  async (input, ctx) => {
-    const startTime = Date.now();
-    const { locationId } = input;
-
-    try {
-      // Fetch all user's Google accounts (prefer connected)
-      const userAccounts = await ctx.db
-        .select({ id: googleAccounts.id, status: googleAccounts.status })
-        .from(googleAccounts)
-        .where(eq(googleAccounts.profileId, ctx.user.id));
-
-      if (userAccounts.length === 0) {
-        return {
-          stats: {
-            totalReviews: 0,
-            averageRating: 0,
-            repliedCount: 0,
-            repliedPercentage: 0,
-            pendingCount: 0,
-            negativeCount: 0,
-          },
-        };
-      }
-      const activeAccounts =
-        userAccounts.filter((a) => a.status === "connected").length > 0
-          ? userAccounts.filter((a) => a.status === "connected")
-          : userAccounts;
-
-      // Gather locations across all active accounts
-      let userLocations: Array<{ id: string }> = [];
-      for (const acc of activeAccounts) {
-        const rows = await ctx.db
-          .select({ id: locations.id })
-          .from(locations)
-          .where(eq(locations.accountId, acc.id));
-        userLocations = userLocations.concat(rows);
-      }
-
-      if (userLocations.length === 0) {
-        return {
-          stats: {
-            totalReviews: 0,
-            averageRating: 0,
-            repliedCount: 0,
-            repliedPercentage: 0,
-            pendingCount: 0,
-            negativeCount: 0,
-          },
-        };
-      }
-
-      const locationIds = userLocations.map((l) => l.id);
-      const whereClause = locationId
-        ? locationIds.includes(locationId)
-          ? eq(reviews.locationId, locationId)
-          : sql`1 = 0`
-        : inArray(reviews.locationId, locationIds);
-
-      const [
-        totalResult,
-        avgResult,
-        repliedResult,
-        pendingResult,
-        negativeResult,
-      ] = await Promise.all([
-        ctx.db.select({ count: count() }).from(reviews).where(whereClause),
-        ctx.db
-          .select({ avg: sql<number>`avg(${reviews.starRating})` })
-          .from(reviews)
-          .where(whereClause),
-        ctx.db
-          .select({ count: count() })
-          .from(reviews)
-          .where(and(whereClause, eq(reviews.isReplied, true))),
-        ctx.db
-          .select({ count: count() })
-          .from(reviews)
-          .where(and(whereClause, eq(reviews.isReplied, false))),
-        ctx.db
-          .select({ count: count() })
-          .from(reviews)
-          .where(and(whereClause, lt(reviews.starRating, 3))),
-      ]);
-
-      const totalReviews = Number(totalResult[0]?.count ?? 0);
-      const averageRating = Number(avgResult[0]?.avg ?? 0);
-      const repliedCount = Number(repliedResult[0]?.count ?? 0);
-      const pendingCount = Number(pendingResult[0]?.count ?? 0);
-      const negativeCount = Number(negativeResult[0]?.count ?? 0);
-      const repliedPercentage =
-        totalReviews > 0 ? Math.round((repliedCount / totalReviews) * 100) : 0;
-
-      return {
-        stats: {
-          totalReviews,
-          averageRating: Math.round(averageRating * 10) / 10,
-          repliedCount,
-          repliedPercentage,
-          pendingCount,
-          negativeCount,
-        },
-      };
-    } catch (error) {
-      console.error("❌ [Get Review Stats] Failed", {
-        userId: ctx.user.id,
-        locationId,
-        error: error instanceof Error ? error.message : String(error),
-        duration: `${Date.now() - startTime}ms`,
-        requestId: ctx.requestId,
-      });
-      throw new Error("Failed to fetch statistics");
-    }
-  },
-);
-
-export type { ActionResult, PaginatedReviewsResult };
 export type AutoReplySettings = z.infer<typeof autoReplySettingsSchema>;
 
 // ==================== BATCH REPLY ACTION ====================
@@ -971,16 +595,26 @@ export const triggerBatchReplyAction = createSafeAction(
   },
 );
 
-// ==================== REVIEWS PAGE ACTION ====================
+// ==================== READ OPERATIONS MOVED TO DAL ====================
+// NOTE: Initial page load should use DAL (app/data/reviews.ts) in Server Components.
+// getReviewsPageAction is kept for "Load More" pagination and client-side filtering in Client Components.
+//
+// TODO: Consider migrating to searchParams in URL for better SEO:
+// - Use router.push() with searchParams for filters
+// - Server Component will read searchParams and fetch via DAL
+// - Remove this action once migration is complete
+// ====================
 
 /**
- * Get reviews for the reviews page with pagination and stats
- * Matches the format expected by the reviews page component
+ * Get reviews page with pagination (for client-side pagination/loading more)
+ *
+ * NOTE: Initial page load should use DAL (app/data/reviews.ts) in Server Component.
+ * This action is kept for "Load More" button and client-side filtering.
  */
 const getReviewsPageSchema = z.object({
   locationId: z.string().uuid("Invalid location ID"),
   page: z.number().int().positive().default(1),
-  pageSize: z.number().int().min(1).max(100).default(20),
+  pageSize: z.number().int().positive().max(100).default(20),
   filter: z.enum(["all", "pending", "replied", "negative"]).optional(),
   search: z.string().optional(),
 });
@@ -989,26 +623,14 @@ export const getReviewsPageAction = createSafeAction(
   getReviewsPageSchema,
   async (input, ctx) => {
     const { db, helpers } = ctx;
-    const { locationId, page, pageSize, filter, search } = input;
-    const offset = (page - 1) * pageSize;
+    const { locationId, page = 1, pageSize = 20, filter, search } = input;
 
     // Verify ownership
-    const isOwner = await helpers.verifyLocationOwnership(locationId);
-    if (!isOwner) {
-      throw new Error("Location not found or access denied");
+    if (!(await helpers.verifyLocationOwnership(locationId))) {
+      throw new Error("Location not found or unauthorized");
     }
 
-    // Get location for average rating
-    const [location] = await db
-      .select({
-        averageRating: locations.averageRating,
-        totalReviewCount: locations.totalReviewCount,
-      })
-      .from(locations)
-      .where(eq(locations.id, locationId))
-      .limit(1);
-
-    // Build conditions
+    // Build filtering conditions
     const conditions = [eq(reviews.locationId, locationId)];
 
     if (filter === "pending") {
@@ -1022,11 +644,14 @@ export const getReviewsPageAction = createSafeAction(
     if (search?.trim()) {
       conditions.push(
         or(
-          ilike(reviews.reviewerName, `%${search}%`),
-          ilike(reviews.comment, `%${search}%`),
+          ilike(reviews.reviewerName, `%${search.trim()}%`),
+          ilike(reviews.comment, `%${search.trim()}%`),
         )!,
       );
     }
+
+    const whereClause =
+      conditions.length === 1 ? conditions[0] : and(...conditions);
 
     // Get counts
     const [{ totalCount }] = await db
@@ -1044,60 +669,65 @@ export const getReviewsPageAction = createSafeAction(
     const [{ filteredCount }] = await db
       .select({ filteredCount: count() })
       .from(reviews)
-      .where(and(...conditions));
+      .where(whereClause);
+
+    const pendingCount = Number(totalCount) - Number(repliedCount);
+
+    // Calculate pagination
+    const offset = (page - 1) * pageSize;
 
     // Fetch paginated reviews
-    const locationReviews = await db
+    const reviewsData = await db
       .select({
         id: reviews.id,
+        locationId: reviews.locationId,
+        googleReviewId: reviews.googleReviewId,
         reviewerName: reviews.reviewerName,
         reviewerPhotoUrl: reviews.reviewerPhotoUrl,
         starRating: reviews.starRating,
         comment: reviews.comment,
-        reviewDate: reviews.reviewDate,
-        createdAt: reviews.createdAt,
         reply: reviews.reply,
         isReplied: reviews.isReplied,
+        reviewDate: reviews.reviewDate,
+        createdAt: reviews.createdAt,
       })
       .from(reviews)
-      .where(and(...conditions))
+      .where(whereClause)
       .orderBy(desc(reviews.reviewDate))
       .limit(pageSize)
       .offset(offset);
 
-    const pendingCount = Number(totalCount) - Number(repliedCount);
-    const averageRating = location?.averageRating
-      ? parseFloat(location.averageRating)
+    // Get location for average rating
+    const [locationData] = await db
+      .select({
+        averageRating: locations.averageRating,
+      })
+      .from(locations)
+      .where(eq(locations.id, locationId))
+      .limit(1);
+
+    const averageRating = locationData?.averageRating
+      ? parseFloat(locationData.averageRating)
       : 0;
 
-    // Transform to match frontend interface
-    const transformedReviews = locationReviews.map((review) => ({
-      id: review.id,
-      reviewerName: review.reviewerName || "Anonymous",
-      reviewerPhotoUrl: review.reviewerPhotoUrl,
-      starRating: review.starRating || 5,
-      comment: review.comment,
-      createTime: review.reviewDate?.toISOString() || new Date().toISOString(),
-      updateTime: review.createdAt?.toISOString() || new Date().toISOString(),
-      reply: review.reply
-        ? {
-            comment: review.reply,
-            updateTime:
-              review.createdAt?.toISOString() || new Date().toISOString(),
-          }
-        : null,
-    }));
+    // Determine if there are more pages
+    const hasMore = offset + reviewsData.length < Number(filteredCount);
 
     return {
-      reviews: transformedReviews,
+      reviews: reviewsData,
       totalCount: Number(totalCount),
       filteredCount: Number(filteredCount),
-      averageRating,
-      pendingCount,
+      pendingCount: Number(pendingCount),
       repliedCount: Number(repliedCount),
+      averageRating,
+      hasMore,
       page,
       pageSize,
-      hasMore: offset + locationReviews.length < Number(filteredCount),
     };
   },
 );
+
+// ==================== RELATED ACTIONS IN OTHER FILES ====================
+// generateAIResponse (generateAiReplyAction) - Located in app/actions/ai-reply.ts
+// Used for generating AI-powered replies to reviews
+// Import: import { generateAIResponse } from "@/app/actions/ai-reply";

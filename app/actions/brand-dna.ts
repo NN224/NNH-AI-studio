@@ -11,12 +11,14 @@ import { recordDnaVersion, type DnaChanges } from "./dna-versions";
 // Zod Schemas
 // ============================================================================
 
-const getBrandDnaSchema = z.object({
-  locationId: z.string().uuid("Invalid location ID"),
-});
-
 // Must match DB enums exactly
-const voiceToneEnum = z.enum(["formal", "casual", "friendly", "witty", "empathetic"]);
+const voiceToneEnum = z.enum([
+  "formal",
+  "casual",
+  "friendly",
+  "witty",
+  "empathetic",
+]);
 const languageStyleEnum = z.enum(["modern", "traditional", "direct"]);
 
 const createBrandDnaSchema = z.object({
@@ -54,37 +56,16 @@ const updateBrandDnaSchema = z.object({
 });
 
 // ============================================================================
-// Safe Actions
+// Safe Actions (Mutations Only)
 // ============================================================================
-
-/**
- * Get Brand DNA for a location
- */
-export const getBrandDnaAction = createSafeAction(
-  getBrandDnaSchema,
-  async (input, ctx) => {
-    const { db, helpers } = ctx;
-
-    // Verify location ownership
-    const isOwner = await helpers.verifyLocationOwnership(input.locationId);
-    if (!isOwner) {
-      throw new Error("Location not found or you don't have permission to access it");
-    }
-
-    // Fetch Brand DNA
-    const [dna] = await db
-      .select()
-      .from(businessDna)
-      .where(eq(businessDna.locationId, input.locationId))
-      .limit(1);
-
-    if (!dna) {
-      return { dna: null, exists: false };
-    }
-
-    return { dna, exists: true };
-  }
-);
+// NOTE: All read operations (getBrandDnaAction) have been moved to DAL (app/data/settings.ts)
+// Use getLocationSettings() from DAL in Server Components instead
+//
+// Remaining mutations:
+// - createBrandDnaAction: Create new Brand DNA for a location
+// - updateBrandDnaAction: Update existing Brand DNA (partial updates)
+// - saveBrandDnaAction: Upsert Brand DNA (create or update with version history)
+// ============================================================================
 
 /**
  * Create Brand DNA for a location
@@ -97,7 +78,9 @@ export const createBrandDnaAction = createSafeAction(
     // Verify location ownership
     const isOwner = await helpers.verifyLocationOwnership(input.locationId);
     if (!isOwner) {
-      throw new Error("Location not found or you don't have permission to access it");
+      throw new Error(
+        "Location not found or you don't have permission to access it",
+      );
     }
 
     // Check if DNA already exists
@@ -133,7 +116,7 @@ export const createBrandDnaAction = createSafeAction(
       .returning();
 
     return { dna: created };
-  }
+  },
 );
 
 /**
@@ -148,7 +131,9 @@ export const updateBrandDnaAction = createSafeAction(
     // Verify location ownership
     const isOwner = await helpers.verifyLocationOwnership(locationId);
     if (!isOwner) {
-      throw new Error("Location not found or you don't have permission to access it");
+      throw new Error(
+        "Location not found or you don't have permission to access it",
+      );
     }
 
     // Build update object with only provided fields
@@ -156,19 +141,32 @@ export const updateBrandDnaAction = createSafeAction(
       updatedAt: new Date(),
     };
 
-    if (updateData.voiceTone !== undefined) updateFields.voiceTone = updateData.voiceTone;
-    if (updateData.languageStyle !== undefined) updateFields.languageStyle = updateData.languageStyle;
-    if (updateData.useEmojis !== undefined) updateFields.useEmojis = updateData.useEmojis;
-    if (updateData.signature !== undefined) updateFields.signature = updateData.signature;
-    if (updateData.businessType !== undefined) updateFields.businessType = updateData.businessType;
-    if (updateData.keyServices !== undefined) updateFields.keyServices = updateData.keyServices;
-    if (updateData.contactPhone !== undefined) updateFields.contactPhone = updateData.contactPhone;
-    if (updateData.contactEmail !== undefined) updateFields.contactEmail = updateData.contactEmail || null;
-    if (updateData.refundPolicy !== undefined) updateFields.refundPolicy = updateData.refundPolicy;
-    if (updateData.bookingPolicy !== undefined) updateFields.bookingPolicy = updateData.bookingPolicy;
-    if (updateData.neverMention !== undefined) updateFields.neverMention = updateData.neverMention;
-    if (updateData.allowDiscountOffers !== undefined) updateFields.allowDiscountOffers = updateData.allowDiscountOffers;
-    if (updateData.knowledgeBase !== undefined) updateFields.knowledgeBase = updateData.knowledgeBase;
+    if (updateData.voiceTone !== undefined)
+      updateFields.voiceTone = updateData.voiceTone;
+    if (updateData.languageStyle !== undefined)
+      updateFields.languageStyle = updateData.languageStyle;
+    if (updateData.useEmojis !== undefined)
+      updateFields.useEmojis = updateData.useEmojis;
+    if (updateData.signature !== undefined)
+      updateFields.signature = updateData.signature;
+    if (updateData.businessType !== undefined)
+      updateFields.businessType = updateData.businessType;
+    if (updateData.keyServices !== undefined)
+      updateFields.keyServices = updateData.keyServices;
+    if (updateData.contactPhone !== undefined)
+      updateFields.contactPhone = updateData.contactPhone;
+    if (updateData.contactEmail !== undefined)
+      updateFields.contactEmail = updateData.contactEmail || null;
+    if (updateData.refundPolicy !== undefined)
+      updateFields.refundPolicy = updateData.refundPolicy;
+    if (updateData.bookingPolicy !== undefined)
+      updateFields.bookingPolicy = updateData.bookingPolicy;
+    if (updateData.neverMention !== undefined)
+      updateFields.neverMention = updateData.neverMention;
+    if (updateData.allowDiscountOffers !== undefined)
+      updateFields.allowDiscountOffers = updateData.allowDiscountOffers;
+    if (updateData.knowledgeBase !== undefined)
+      updateFields.knowledgeBase = updateData.knowledgeBase;
 
     // Update Brand DNA
     const [updated] = await db
@@ -182,7 +180,7 @@ export const updateBrandDnaAction = createSafeAction(
     }
 
     return { dna: updated };
-  }
+  },
 );
 
 /**
@@ -200,7 +198,9 @@ export const saveBrandDnaAction = createSafeAction(
     // Verify location ownership
     const isOwner = await helpers.verifyLocationOwnership(input.locationId);
     if (!isOwner) {
-      throw new Error("Location not found or you don't have permission to access it");
+      throw new Error(
+        "Location not found or you don't have permission to access it",
+      );
     }
 
     // Check if DNA already exists - fetch full data for version snapshot
@@ -236,7 +236,7 @@ export const saveBrandDnaAction = createSafeAction(
         db,
         existingDna.id,
         user.id,
-        currentSnapshot
+        currentSnapshot,
       );
 
       // Update existing
@@ -284,5 +284,5 @@ export const saveBrandDnaAction = createSafeAction(
     }
 
     return { dna, isNew: !existingDna, versionNumber };
-  }
+  },
 );

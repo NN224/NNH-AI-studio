@@ -116,7 +116,7 @@ export async function runRatingMonitor(
         change: result.metrics.ratingChange.toFixed(2),
         reviewCount: currentMetrics.count,
       },
-      reasoning: `Rating dropped by ${Math.abs(result.metrics.ratingChange).toFixed(2)} stars in the last 7 days (from ${previousMetrics.average?.toFixed(2)} to ${currentMetrics.average?.toFixed(2)}). This trend requires attention.`,
+      reasoning: `📉 Rating Alert: Your rating dropped by ${Math.abs(result.metrics.ratingChange).toFixed(2)} stars in the last 7 days (from ${previousMetrics.average?.toFixed(2)} to ${currentMetrics.average?.toFixed(2)} stars). This significant drop requires your attention. When you approve this alert, you'll be notified about this trend.`,
       confidenceScore: 0.9,
     });
   }
@@ -158,7 +158,7 @@ export async function runRatingMonitor(
         reviewCount: currentMetrics.count,
         threshold: 3.5,
       },
-      reasoning: `Average rating for the past week is ${currentMetrics.average.toFixed(2)} stars (from ${currentMetrics.count} reviews), which is below the healthy threshold of 3.5. Consider investigating recent customer feedback.`,
+      reasoning: `⚠️ تنبيه: التقييم المتوسط انخفض إلى ${currentMetrics.average.toFixed(2)} من 5 نجوم (بناءً على ${currentMetrics.count} مراجعة في الأسبوع الماضي). هذا أقل من المستوى الصحي المطلوب (3.5 نجوم). نوصي بمراجعة المراجعات الأخيرة لمعرفة سبب الانخفاض. عند الموافقة، سيتم إرسال إشعار بهذا التنبيه.`,
       confidenceScore: 0.88,
     });
   }

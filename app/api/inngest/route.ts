@@ -22,6 +22,7 @@ import {
   autonomousLocationCheck,
   autonomousActionExecutor,
   triggerAutonomousCheck,
+  handleNewReview,
 } from "@/lib/inngest/functions";
 
 /**
@@ -101,5 +102,6 @@ export const { GET, POST, PUT } = serve({
     autonomousLocationCheck, // Autonomous: Per-location check
     autonomousActionExecutor, // Autonomous: Execute approved actions
     triggerAutonomousCheck, // Autonomous: Manual trigger
+    handleNewReview, // Autonomous: Handle new reviews (event-driven)
   ],
 });

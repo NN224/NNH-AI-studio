@@ -44,6 +44,8 @@
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "test:ai": "npx tsx lib/ai/test-providers.ts",
+    "test:agent": "npx tsx scripts/test-agent-flow.ts",
+    "test:agent:list": "npx tsx scripts/list-locations.ts",
     "i18n:generate-arabic": "npx tsx scripts/generate-arabic.ts",
     "audit": "tsx scripts/pre-deploy-audit.ts",
     "audit:fix": "tsx scripts/pre-deploy-audit.ts --fix",
