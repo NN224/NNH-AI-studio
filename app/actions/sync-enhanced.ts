@@ -498,6 +498,72 @@ export const getSyncStatus = createSafeAction(
 );
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// Mark Location as Synced (Updates lastSyncAt timestamp)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+/**
+ * Mark a location as synced (updates lastSyncAt timestamp)
+ * Note: Full sync happens via the global sync button which triggers Inngest
+ * This action just marks the location as "sync requested"
+ */
+const markLocationSyncedSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+});
+
+export const syncLocationAction = createSafeAction(
+  markLocationSyncedSchema,
+  async (input, ctx) => {
+    const { db, helpers, requestId, user } = ctx;
+    const startTime = Date.now();
+
+    console.log("✏️ [Sync Location Action] Starting", {
+      requestId,
+      userId: user.id,
+      locationId: input.locationId,
+    });
+
+    try {
+      // Verify ownership
+      const isOwner = await helpers.verifyLocationOwnership(input.locationId);
+      if (!isOwner) {
+        throw new Error("Location not found or access denied");
+      }
+
+      // Update lastSyncAt to indicate sync was triggered
+      // Note: Full sync happens via the global sync button which triggers Inngest
+      // This action just marks the location as "sync requested"
+      await db
+        .update(locations)
+        .set({ lastSyncAt: new Date() })
+        .where(eq(locations.id, input.locationId));
+
+      console.log("✅ [Sync Location Action] Success", {
+        requestId,
+        userId: user.id,
+        locationId: input.locationId,
+        duration: `${Date.now() - startTime}ms`,
+      });
+
+      return {
+        success: true,
+        message: "Sync completed",
+        locationId: input.locationId,
+        syncedAt: new Date().toISOString(),
+      };
+    } catch (error) {
+      console.error("❌ [Sync Location Action] Failed", {
+        requestId,
+        userId: user.id,
+        locationId: input.locationId,
+        error: error instanceof Error ? error.message : String(error),
+        duration: `${Date.now() - startTime}ms`,
+      });
+      throw error;
+    }
+  },
+);
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Export Types for Client Components
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

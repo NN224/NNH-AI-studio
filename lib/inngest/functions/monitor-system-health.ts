@@ -167,8 +167,7 @@ export const monitorSystemHealth = inngest.createFunction(
         aiHealth.status === "critical" ||
         inngestHealth.status === "critical"
       ) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        await (inngest.send as any)({
+        await inngest.send({
           name: "admin/alert.critical",
           data: {
             component: "System",

@@ -363,6 +363,22 @@ const eventSchemas = new EventSchemas().fromRecord<{
       userId: string; // Required: User who triggered the batch
     };
   };
+
+  // ===========================================
+  // ADMIN EVENTS - System Monitoring
+  // ===========================================
+
+  /**
+   * Critical Alert - Send critical system alert email to owners
+   * Triggered when critical system failures are detected
+   */
+  "admin/alert.critical": {
+    data: {
+      component: string; // Required: Component name (e.g., "Database", "System")
+      message: string; // Required: Alert message
+      details?: unknown; // Optional: Additional details about the alert
+    };
+  };
 }>();
 
 /**
@@ -573,6 +589,14 @@ export type InngestEvents = {
       locationId: string;
       reviewIds: string[];
       userId: string;
+    };
+  };
+  // Admin Events
+  "admin/alert.critical": {
+    data: {
+      component: string;
+      message: string;
+      details?: unknown;
     };
   };
 };

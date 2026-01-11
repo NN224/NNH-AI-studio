@@ -729,3 +729,66 @@ export const saveAutonomousSettingsAction = createSafeAction(
     return { success: true };
   },
 );
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// DELETE LOCATION
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+/**
+ * Delete Location Schema
+ */
+const deleteLocationSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+});
+
+/**
+ * Delete a location
+ * Verifies ownership before deletion
+ */
+export const deleteLocationAction = createSafeAction(
+  deleteLocationSchema,
+  async (input, ctx) => {
+    const { db, helpers, requestId, user } = ctx;
+    const startTime = Date.now();
+
+    console.log("🗑️ [Delete Location] Starting", {
+      requestId,
+      userId: user.id,
+      locationId: input.locationId,
+    });
+
+    try {
+      // Verify ownership
+      const isOwner = await helpers.verifyLocationOwnership(input.locationId);
+      if (!isOwner) {
+        throw new Error(
+          "Location not found or you don't have permission to delete it",
+        );
+      }
+
+      // Delete the location (cascade will handle related records)
+      await db.delete(locations).where(eq(locations.id, input.locationId));
+
+      // Revalidate locations page
+      revalidatePath("/dashboard/locations");
+
+      console.log("✅ [Delete Location] Success", {
+        requestId,
+        userId: user.id,
+        locationId: input.locationId,
+        duration: `${Date.now() - startTime}ms`,
+      });
+
+      return { success: true, message: "Location deleted successfully" };
+    } catch (error) {
+      console.error("❌ [Delete Location] Failed", {
+        requestId,
+        userId: user.id,
+        locationId: input.locationId,
+        error: error instanceof Error ? error.message : String(error),
+        duration: `${Date.now() - startTime}ms`,
+      });
+      throw error;
+    }
+  },
+);

@@ -8,14 +8,9 @@ export const sendCriticalAlert = inngest.createFunction(
     id: "send-critical-alert",
     name: "Send Critical Alert Email",
   },
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  { event: "admin/alert.critical" } as any,
+  { event: "admin/alert.critical" },
   async ({ event, step }) => {
-    const { component, message, details } = event.data as {
-      component: string;
-      message: string;
-      details?: unknown;
-    };
+    const { component, message, details } = event.data;
 
     await step.run("send-email", async () => {
       const html = criticalAlertEmail({
