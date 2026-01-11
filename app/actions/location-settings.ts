@@ -4,10 +4,7 @@
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import {
-  locations,
-  type LocationSettings,
-} from "@/lib/db/schema";
+import { locations, type LocationSettings } from "@/lib/db/schema";
 import { createSafeAction, createEnhancedAction } from "@/lib/safe-action";
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -22,8 +19,12 @@ import { createSafeAction, createEnhancedAction } from "@/lib/safe-action";
  */
 const businessDNASchema = z.object({
   voice: z.object({
-    tone: z.enum(["formal", "casual", "friendly", "witty", "empathetic"]).default("friendly"),
-    languageStyle: z.enum(["modern", "traditional", "direct"]).default("direct"),
+    tone: z
+      .enum(["formal", "casual", "friendly", "witty", "empathetic"])
+      .default("friendly"),
+    languageStyle: z
+      .enum(["modern", "traditional", "direct"])
+      .default("direct"),
     emojis: z.boolean().default(false),
     signature: z.string().optional(),
   }),
@@ -31,19 +32,25 @@ const businessDNASchema = z.object({
     businessType: z.string().min(2, "Business type is required"),
     keyServices: z.array(z.string()).default([]),
     keywords: z.array(z.string()).default([]),
-    contactInfo: z.object({
-      phone: z.string().optional(),
-      email: z.string().email().optional().or(z.literal("")),
-    }).optional(),
-    policies: z.object({
-      refund: z.string().optional(),
-      booking: z.string().optional(),
-    }).optional(),
+    contactInfo: z
+      .object({
+        phone: z.string().optional(),
+        email: z.string().email().optional().or(z.literal("")),
+      })
+      .optional(),
+    policies: z
+      .object({
+        refund: z.string().optional(),
+        booking: z.string().optional(),
+      })
+      .optional(),
   }),
-  rules: z.object({
-    neverMention: z.array(z.string()).default([]),
-    offerDiscount: z.boolean().default(false),
-  }).default({ neverMention: [], offerDiscount: false }),
+  rules: z
+    .object({
+      neverMention: z.array(z.string()).default([]),
+      offerDiscount: z.boolean().default(false),
+    })
+    .default({ neverMention: [], offerDiscount: false }),
 });
 
 /**
@@ -77,44 +84,12 @@ const defaultLocationSettings: LocationSettings = {
   },
 };
 
-/**
- * Get Location Settings
- *
- * Verifies ownership: User → GoogleAccount → Location
- */
-const getLocationSettingsSchema = z.object({
-  locationId: z.string().uuid("Invalid location ID"),
-});
-
-export const getLocationSettings = createSafeAction(
-  getLocationSettingsSchema,
-  async (input, ctx) => {
-    if (!(await ctx.helpers.verifyLocationOwnership(input.locationId))) {
-      throw new Error("Location not found or you don't have permission to access it.");
-    }
-
-    const location = await ctx.db
-      .select({
-        id: locations.id,
-        settings: locations.settings,
-        locationName: locations.locationName,
-      })
-      .from(locations)
-      .where(eq(locations.id, input.locationId))
-      .limit(1);
-
-    if (location.length === 0) {
-      throw new Error("Location not found or you don't have permission to access it.");
-    }
-
-    // Return settings (or default if null)
-    return {
-      locationId: location[0].id,
-      locationName: location[0].locationName,
-      settings: location[0].settings ?? defaultLocationSettings,
-    };
-  }
-);
+// ============================================================================
+// READ OPERATIONS MOVED TO DAL
+// ============================================================================
+// All read operations (getLocationSettings) have been moved to DAL (app/data/settings.ts)
+// Use getLocationSettings() from DAL in Server Components instead
+// ============================================================================
 
 /**
  * Save Location Settings
@@ -154,7 +129,9 @@ export const saveLocationSettings = createSafeAction(
   saveLocationSettingsSchema,
   async (input, ctx) => {
     if (!(await ctx.helpers.verifyLocationOwnership(input.locationId))) {
-      throw new Error("Location not found or you don't have permission to modify it.");
+      throw new Error(
+        "Location not found or you don't have permission to modify it.",
+      );
     }
 
     const location = await ctx.db
@@ -164,7 +141,9 @@ export const saveLocationSettings = createSafeAction(
       .limit(1);
 
     if (location.length === 0) {
-      throw new Error("Location not found or you don't have permission to modify it.");
+      throw new Error(
+        "Location not found or you don't have permission to modify it.",
+      );
     }
 
     // Step 3: Update settings
@@ -187,7 +166,7 @@ export const saveLocationSettings = createSafeAction(
       settings: input.settings,
       message: "Settings saved successfully!",
     };
-  }
+  },
 );
 
 /**
@@ -207,7 +186,7 @@ export const updateLocationSettings = createEnhancedAction(
   updateLocationSettingsSchema,
   async (input, ctx) => {
     // التحقق من الملكية
-    if (!await ctx.helpers.verifyLocationOwnership(input.locationId)) {
+    if (!(await ctx.helpers.verifyLocationOwnership(input.locationId))) {
       throw new Error("Unauthorized");
     }
 
@@ -239,7 +218,7 @@ export const updateLocationSettings = createEnhancedAction(
       .update(locations)
       .set({
         settings: mergedSettings,
-        updatedAt: new Date()
+        updatedAt: new Date(),
       })
       .where(eq(locations.id, input.locationId));
 
@@ -250,7 +229,7 @@ export const updateLocationSettings = createEnhancedAction(
       message: "Brand DNA updated successfully",
       locationId: input.locationId,
     };
-  }
+  },
 );
 
 /**
@@ -265,78 +244,17 @@ const toggleAutoReplySchema = z.object({
 
 export const toggleAutoReply = createSafeAction(
   toggleAutoReplySchema,
-  async (input) => {
-    const currentResult = await getLocationSettings({ locationId: input.locationId });
-
-    if (!currentResult.success || !currentResult.data) {
-      throw new Error(currentResult.error || "Failed to load current settings");
-    }
-
-    const updatedSettings: LocationSettings = {
-      ...currentResult.data.settings,
-      autoReply: {
-        ...currentResult.data.settings.autoReply,
-        enabled: input.enabled,
-      },
-    };
-
-    await saveLocationSettings({
-      locationId: input.locationId,
-      settings: updatedSettings,
-    });
-
-    return {
-      success: true,
-      locationId: input.locationId,
-      enabled: input.enabled,
-      message: input.enabled
-        ? "Auto-reply enabled successfully!"
-        : "Auto-reply disabled successfully!",
-    };
-  }
-);
-
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// PATCH AUTO-REPLY SETTINGS (Replaces API route PATCH)
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-/**
- * Patch Auto-Reply Settings
- * Deep merges with existing settings (preserves unspecified values)
- */
-// Shared rule schema for flexibility
-const autoReplyRuleSchema = z.object({
-  action: z.enum(["auto", "manual"]).optional(),
-  tone: z.enum(["grateful", "professional", "friendly"]).optional(),
-  delay: z.enum(["immediate", "1h", "6h", "24h"]).optional(),
-  notify: z.boolean().optional(),
-  notifyEmail: z.boolean().optional(),
-}).optional();
-
-const patchAutoReplySchema = z.object({
-  locationId: z.string().uuid("Invalid location ID"),
-  autoReply: z.object({
-    enabled: z.boolean().optional(),
-    rules: z.object({
-      fiveStar: autoReplyRuleSchema,
-      fourStar: autoReplyRuleSchema,
-      threeStar: autoReplyRuleSchema,
-      negative: autoReplyRuleSchema,
-    }).optional(),
-  }),
-});
-
-export const patchAutoReplySettings = createSafeAction(
-  patchAutoReplySchema,
   async (input, ctx) => {
     const { db, helpers } = ctx;
 
     // Verify ownership
     if (!(await helpers.verifyLocationOwnership(input.locationId))) {
-      throw new Error("Location not found or you don't have permission to modify it.");
+      throw new Error(
+        "Location not found or you don't have permission to modify it.",
+      );
     }
 
-    // Get current settings
+    // Get current settings directly from DB (no read action needed)
     const [location] = await db
       .select({ settings: locations.settings })
       .from(locations)
@@ -349,35 +267,11 @@ export const patchAutoReplySettings = createSafeAction(
 
     // Deep merge with existing settings
     const currentSettings = location.settings || defaultLocationSettings;
-    const currentRules = currentSettings.autoReply?.rules;
-    const inputRules = input.autoReply.rules;
-
     const updatedSettings: LocationSettings = {
       ...currentSettings,
       autoReply: {
         ...currentSettings.autoReply,
-        enabled: input.autoReply.enabled ?? currentSettings.autoReply?.enabled ?? false,
-        rules: {
-          fiveStar: {
-            action: inputRules?.fiveStar?.action ?? currentRules?.fiveStar?.action ?? "auto",
-            tone: inputRules?.fiveStar?.tone ?? currentRules?.fiveStar?.tone,
-            delay: (inputRules?.fiveStar?.delay ?? currentRules?.fiveStar?.delay) as "immediate" | "1h" | "24h" | undefined,
-          },
-          fourStar: {
-            action: inputRules?.fourStar?.action ?? currentRules?.fourStar?.action ?? "auto",
-            tone: inputRules?.fourStar?.tone ?? currentRules?.fourStar?.tone,
-            delay: inputRules?.fourStar?.delay ?? currentRules?.fourStar?.delay,
-          },
-          threeStar: {
-            action: inputRules?.threeStar?.action ?? currentRules?.threeStar?.action ?? "manual",
-            notify: inputRules?.threeStar?.notify ?? currentRules?.threeStar?.notify,
-          },
-          negative: {
-            action: inputRules?.negative?.action ?? currentRules?.negative?.action ?? "manual",
-            notifyEmail: inputRules?.negative?.notifyEmail ?? currentRules?.negative?.notifyEmail ?? true,
-            notify: inputRules?.negative?.notify ?? currentRules?.negative?.notify,
-          },
-        },
+        enabled: input.enabled,
       },
     };
 
@@ -391,11 +285,28 @@ export const patchAutoReplySettings = createSafeAction(
       .where(eq(locations.id, input.locationId));
 
     revalidatePath(`/dashboard/locations/${input.locationId}/settings`);
+    revalidatePath(`/dashboard/locations/${input.locationId}/reviews`);
 
-    return { settings: updatedSettings };
-  }
+    return {
+      success: true,
+      locationId: input.locationId,
+      enabled: input.enabled,
+      message: input.enabled
+        ? "Auto-reply enabled successfully!"
+        : "Auto-reply disabled successfully!",
+    };
+  },
 );
 
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// PATCH AUTO-REPLY SETTINGS (Replaces API route PATCH)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+/**
+ * Patch Auto-Reply Settings
+ * Deep merges with existing settings (preserves unspecified values)
+ */
+// Shared rule schema for flexibility
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // DELETE LOCATION
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -414,85 +325,31 @@ export const deleteLocationAction = createSafeAction(
 
     // Verify ownership
     if (!(await helpers.verifyLocationOwnership(input.locationId))) {
-      throw new Error("Location not found or you don't have permission to delete it.");
+      throw new Error(
+        "Location not found or you don't have permission to delete it.",
+      );
     }
 
     // Delete the location (cascade will handle related records)
-    await db
-      .delete(locations)
-      .where(eq(locations.id, input.locationId));
+    await db.delete(locations).where(eq(locations.id, input.locationId));
 
     revalidatePath("/dashboard/locations");
 
     return { success: true, message: "Location deleted successfully" };
-  }
+  },
 );
 
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// LEGACY ACTIONS (Keep for backward compatibility)
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-/**
- * @deprecated Use getLocationSettings instead
- */
-export async function getLocationSettingsAction(locationId: string) {
-  try {
-    const result = await getLocationSettings({ locationId });
-    if (!result.success || !result.data) {
-      throw new Error(result.error || "Failed to load settings");
-    }
-    return {
-      success: true,
-      settings: result.data.settings,
-    };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Failed to load settings",
-    };
-  }
-}
-
-/**
- * @deprecated Use saveLocationSettings instead
- */
-export async function saveLocationSettingsAction(
-  locationId: string,
-  settings: LocationSettings
-) {
-  try {
-    const result = await saveLocationSettings({ locationId, settings });
-    if (!result.success || !result.data) {
-      throw new Error(result.error || "Failed to save settings");
-    }
-    return {
-      success: true,
-      settings: result.data.settings,
-    };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Failed to save settings",
-    };
-  }
-}
-
-/**
- * @deprecated Use toggleAutoReply instead
- */
-export async function toggleAutoReplyAction(
-  locationId: string,
-  enabled: boolean
-) {
-  try {
-    await toggleAutoReply({ locationId, enabled });
-    return {
-      success: true,
-    };
-  } catch (error) {
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Failed to toggle auto-reply",
-    };
-  }
-}
+// ============================================================================
+// READ OPERATIONS MOVED TO DAL
+// ============================================================================
+// All read operations (getLocationSettings, getLocationSettingsAction) have been moved to DAL (app/data/settings.ts)
+// Use getLocationSettings() from DAL in Server Components instead
+//
+// Deprecated wrapper functions (getLocationSettingsAction, saveLocationSettingsAction, toggleAutoReplyAction)
+// have been removed. Use the Safe Action functions directly or migrate to DAL for read operations.
+//
+// Remaining mutations:
+// - saveLocationSettings: Save complete location settings
+// - updateLocationSettings: Update location settings with deep merge (supports DNA)
+// - deleteLocationAction: Delete a location
+// ============================================================================

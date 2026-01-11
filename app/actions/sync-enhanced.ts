@@ -47,6 +47,74 @@ const batchSyncLocationsSchema = z.object({
 });
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// Initial Sync Action (Simple trigger for empty state)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+/**
+ * Trigger initial sync for user's accounts (Simple action)
+ * Used by Client Components when locations list is empty
+ *
+ * This is a simple action that just triggers the Inngest orchestrator
+ * All the complex logic (cooldown, account filtering, etc.) is handled
+ * by the Inngest functions themselves
+ */
+const triggerInitialSyncSchema = z.object({});
+
+export const triggerInitialSync = createSafeAction(
+  triggerInitialSyncSchema,
+  async (_input, ctx) => {
+    const { user, requestId } = ctx;
+    const startTime = Date.now();
+
+    console.log("✏️ [Trigger Initial Sync] Starting", {
+      requestId,
+      userId: user.id,
+    });
+
+    try {
+      // Check if user has a connected Google account
+      const account = await ctx.helpers.getUserGoogleAccount();
+
+      if (!account) {
+        throw new Error(
+          "No Google Business Profile account connected. Please connect your account first.",
+        );
+      }
+
+      // Trigger the Inngest orchestrator to sync all user's accounts
+      await ctx.helpers.triggerEvent("app/sync.all", {
+        userId: user.id,
+        manual: true, // Mark as manual trigger from initial sync
+        scopeFilter: "locations", // Focus on locations for initial sync
+      });
+
+      // Revalidate locations page to show sync state
+      revalidatePath("/dashboard/locations");
+
+      console.log("✅ [Trigger Initial Sync] Success", {
+        userId: user.id,
+        duration: `${Date.now() - startTime}ms`,
+        requestId,
+      });
+
+      return {
+        success: true,
+        message: "Initial sync started. Your locations will appear shortly.",
+        triggeredAt: new Date(),
+      };
+    } catch (error) {
+      console.error("❌ [Trigger Initial Sync] Failed", {
+        userId: user.id,
+        error: error instanceof Error ? error.message : String(error),
+        duration: `${Date.now() - startTime}ms`,
+        requestId,
+      });
+      throw error;
+    }
+  },
+);
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Global Sync Orchestrator (Integrates with Inngest)
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

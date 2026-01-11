@@ -1,66 +1,87 @@
-import { getOrSyncLocationsAction } from "@/app/actions/locations";
+import { getLocations } from "@/app/data/locations"; // Import from DAL
 import { LocationsContainer } from "@/components/locations";
+import { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-export const dynamic = "force-dynamic";
-
-// Helper function to identify specific error types from error messages
-function getErrorCode(
-  errorMessage?: string,
-): "TOKEN_EXPIRED" | "NO_GOOGLE_ACCOUNT" | "SYNC_ERROR" {
-  if (!errorMessage) return "SYNC_ERROR";
-
-  // Exact error message matching to avoid false positives
-  const tokenExpiredMessages = [
-    "Your Google account connection has expired. Please reconnect.",
-    "Google token expired. Please reconnect your Google account.",
-    "Invalid access token. Please reconnect your Google account.",
-  ];
-
-  const noGoogleAccountMessages = [
-    "No Google account connected. Please connect your Google Business Profile first.",
-  ];
-
-  if (tokenExpiredMessages.includes(errorMessage)) {
-    return "TOKEN_EXPIRED";
-  }
-
-  if (noGoogleAccountMessages.includes(errorMessage)) {
-    return "NO_GOOGLE_ACCOUNT";
-  }
-
-  return "SYNC_ERROR";
-}
+export const metadata: Metadata = {
+  title: "Locations | NNH AI Studio",
+};
 
 export default async function LocationsPage() {
-  const result = await getOrSyncLocationsAction({});
+  // ✅ Direct database call using DAL (cached via React cache)
+  const data = await getLocations();
 
-  if (!result.success) {
-    return (
-      <LocationsContainer
-        initialLocations={[]}
-        hasGoogleAccount={false}
-        error={result.error || "Failed to load locations"}
-        errorCode={getErrorCode(result.error)}
-      />
-    );
-  }
-
-  const data = result.data;
+  // Handle unauthenticated state - redirect to login
+  // This should rarely happen due to middleware, but handle it gracefully
   if (!data) {
-    return (
-      <LocationsContainer
-        initialLocations={[]}
-        hasGoogleAccount={false}
-        error="No data returned"
-      />
-    );
+    redirect("/login");
   }
+
+  // Cast JSONB fields from unknown to proper types to match LocationData type
+  const locationsWithTypedAddress = data.locations.map((loc) => ({
+    ...loc,
+    address: loc.address as {
+      addressLines?: string[] | null;
+      locality?: string | null;
+      administrativeArea?: string | null;
+      postalCode?: string | null;
+      regionCode?: string | null;
+    } | null,
+    metadata: loc.metadata as
+      | {
+          mapsUri?: string | null;
+          placeId?: string | null;
+          logoUrl?: string | null;
+          coverUrl?: string | null;
+        }
+      | null
+      | undefined,
+    regularHours: loc.regularHours as
+      | {
+          periods?: Array<{
+            openDay: string;
+            closeDay: string;
+            openTime?: { hours?: number; minutes?: number };
+            closeTime?: { hours?: number; minutes?: number };
+          }> | null;
+        }
+      | null
+      | undefined,
+    additionalCategories: loc.additionalCategories as
+      | Array<{
+          displayName: string;
+          categoryId: string;
+        }>
+      | null
+      | undefined,
+    serviceArea: loc.serviceArea as
+      | {
+          businessType?: string;
+          places?: {
+            placeInfos?: Array<{ placeName: string }>;
+          };
+        }
+      | null
+      | undefined,
+    socialProfiles: loc.socialProfiles as
+      | {
+          facebook?: string | null;
+          instagram?: string | null;
+          linkedin?: string | null;
+          twitter?: string | null;
+          youtube?: string | null;
+          tiktok?: string | null;
+          pinterest?: string | null;
+        }
+      | null
+      | undefined,
+  }));
 
   return (
     <LocationsContainer
-      initialLocations={data.locations}
-      hasGoogleAccount={data.hasGoogleAccount ?? false}
-      isSyncing={data.isSyncing ?? false}
+      initialLocations={locationsWithTypedAddress}
+      hasGoogleAccount={data.hasGoogleAccount}
+      isSyncing={false} // Sync state will be handled via Client Component polling
     />
   );
 }

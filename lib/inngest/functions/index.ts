@@ -18,6 +18,7 @@ export {
   autonomousLocationCheck,
   autonomousActionExecutor,
   triggerAutonomousCheck,
+  handleNewReview,
 } from "./autonomous-agent";
 
 // Phase 4: Predictive Intelligence

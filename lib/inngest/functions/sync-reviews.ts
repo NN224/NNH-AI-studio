@@ -1,26 +1,15 @@
 // lib/inngest/functions/sync-reviews.ts
-import { eq, sql } from "drizzle-orm";
+import { eq, sql, and, inArray } from "drizzle-orm";
 import { NonRetriableError } from "inngest";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
-import { googleAccounts, locations, reviews, profiles } from "@/lib/db/schema";
+import { googleAccounts, locations, reviews } from "@/lib/db/schema";
 import {
   createMyBusinessClient,
   GoogleApiError,
   isGoogleApiError,
 } from "@/lib/google/api-client";
 import { getValidAccessToken } from "../utils/auth";
-import {
-  generateAutoReply,
-  postAutoReplyToGoogle,
-  markReviewAsReplied,
-  getAutoReplyRule,
-  getDelayDuration,
-} from "../utils/auto-reply";
-import {
-  sendNegativeReviewNotification,
-  sendThreeStarNotification,
-} from "../utils/notifications";
 
 // ============================================================================
 // Dead Letter Handler for Review Sync
@@ -32,11 +21,17 @@ import {
 async function handleReviewSyncFailure(
   locationId: string,
   error: Error,
-  logger: { error: (msg: string, data?: unknown) => void; info: (msg: string) => void }
+  logger: {
+    error: (msg: string, data?: unknown) => void;
+    info: (msg: string) => void;
+  },
 ) {
-  logger.error(`🚨 [Dead Letter] Review sync failed permanently for location: ${locationId}`, {
-    error: error.message,
-  });
+  logger.error(
+    `🚨 [Dead Letter] Review sync failed permanently for location: ${locationId}`,
+    {
+      error: error.message,
+    },
+  );
 
   try {
     await db
@@ -131,6 +126,7 @@ export const syncReviews = inngest.createFunction(
           locationName: locations.locationName,
           accountId: locations.accountId,
           settings: locations.settings,
+          autonomousEnabled: locations.autonomousEnabled,
         })
         .from(locations)
         .where(eq(locations.id, locationId))
@@ -141,20 +137,6 @@ export const syncReviews = inngest.createFunction(
       }
 
       return result[0];
-    });
-
-    // Step 1b: Fetch user email for notifications through account relationship
-    const userEmail = await step.run("fetch-user-email", async () => {
-      const result = await db
-        .select({ 
-          email: profiles.email,
-        })
-        .from(googleAccounts)
-        .innerJoin(profiles, eq(googleAccounts.profileId, profiles.id))
-        .where(eq(googleAccounts.id, location.accountId))
-        .limit(1);
-
-      return result.length > 0 ? result[0].email : null;
     });
 
     // Step 2: Fetch account details
@@ -188,9 +170,11 @@ export const syncReviews = inngest.createFunction(
       // Convert tokenExpiresAt to Date if it's a string
       const accountWithDate = {
         ...account,
-        tokenExpiresAt: account.tokenExpiresAt ? new Date(account.tokenExpiresAt) : null
+        tokenExpiresAt: account.tokenExpiresAt
+          ? new Date(account.tokenExpiresAt)
+          : null,
       };
-      
+
       const token = await getValidAccessToken(accountWithDate);
 
       if (!token) {
@@ -215,7 +199,13 @@ export const syncReviews = inngest.createFunction(
     });
 
     // Step 5: Fetch and upsert reviews
-    let syncResult = { syncedCount: 0, avgRating: null as number | null, totalCount: null as number | null, reviewIds: [] as string[], newReviewIds: [] as string[] };
+    let syncResult = {
+      syncedCount: 0,
+      avgRating: null as number | null,
+      totalCount: null as number | null,
+      reviewIds: [] as string[],
+      newReviewIds: [] as string[],
+    };
     try {
       syncResult = (await step.run("fetch-and-upsert-reviews", async () => {
         // استخدام الدالة المخصصة التي تضمن العمل مع V4
@@ -257,7 +247,7 @@ export const syncReviews = inngest.createFunction(
             // PERFORMANCE FIX: Batch Processing
             // ========================================
             // Step 1: Fetch all existing reviews in ONE query (instead of N queries)
-            
+
             const existingReviews = await db
               .select({
                 id: reviews.id,
@@ -270,13 +260,13 @@ export const syncReviews = inngest.createFunction(
 
             // Create a map for O(1) lookup
             const existingReviewsMap = new Map(
-              existingReviews.map(r => [r.googleReviewId, r])
+              existingReviews.map((r) => [r.googleReviewId, r]),
             );
 
             // Step 2: Prepare batch data for upsert
             const reviewsToUpsert = fetchedReviews
-              .filter(review => !!review.reviewId)
-              .map(review => {
+              .filter((review) => !!review.reviewId)
+              .map((review) => {
                 const googleReviewId = review.reviewId!;
                 const starRating = parseStarRating(review.starRating);
                 const reviewDate = review.createTime
@@ -296,7 +286,8 @@ export const syncReviews = inngest.createFunction(
                   // Use Google's reply if exists, otherwise keep local (handles propagation delay)
                   finalReply = googleReply || localReply;
                   // Preserve isReplied if: Google has reply, OR local has reply, OR user manually marked as replied
-                  finalIsReplied = !!googleReply || !!localReply || !!localIsReplied;
+                  finalIsReplied =
+                    !!googleReply || !!localReply || !!localIsReplied;
                 }
 
                 return {
@@ -335,14 +326,14 @@ export const syncReviews = inngest.createFunction(
                   createdAt: reviews.createdAt,
                 });
 
-              // Step 4: Identify newly created reviews (for auto-reply)
-              // A review is "new" if createdAt equals updatedAt (just inserted)
+              // Step 4: Identify newly created reviews (for autonomous agent)
               for (const upserted of upsertedReviews) {
                 processedReviewIds.push(upserted.id);
 
                 // Check if this is a newly inserted review
-                // In PostgreSQL, if the row was just inserted, createdAt will be very close to updatedAt
-                const isNewReview = !existingReviewsMap.has(upserted.googleReviewId);
+                const isNewReview = !existingReviewsMap.has(
+                  upserted.googleReviewId,
+                );
 
                 if (isNewReview) {
                   newReviewIds.push(upserted.id);
@@ -353,152 +344,46 @@ export const syncReviews = inngest.createFunction(
             }
 
             // ========================================
-            // AUTO-REPLY LOGIC FOR NEW REVIEWS
+            // AUTONOMOUS AGENT: Dispatch new review events
             // ========================================
-            // Process auto-reply for newly created reviews
-            if (newReviewIds.length > 0) {
-              // Fetch full review details for new reviews
-              const newReviewsData = await db
+            // For locations with autonomous mode enabled, trigger the autonomous agent
+            // This will use the new autonomousSettings instead of the old settings.autoReply
+            if (newReviewIds.length > 0 && location.autonomousEnabled) {
+              const newReviewsForAutonomous = await db
                 .select({
                   id: reviews.id,
-                  googleReviewId: reviews.googleReviewId,
                   reviewerName: reviews.reviewerName,
                   starRating: reviews.starRating,
                   comment: reviews.comment,
-                  isReplied: reviews.isReplied,
-                  reviewDate: reviews.reviewDate,
                 })
                 .from(reviews)
-                .where(eq(reviews.locationId, location.id));
+                .where(
+                  and(
+                    eq(reviews.locationId, location.id),
+                    inArray(reviews.id, newReviewIds),
+                  ),
+                );
 
-              // Create a map for quick lookup
-              const newReviewsMap = new Map(
-                newReviewsData
-                  .filter(r => newReviewIds.includes(r.id))
-                  .map(r => [r.id, r])
-              );
+              // Dispatch events for each new review to trigger autonomous agent
+              if (newReviewsForAutonomous.length > 0) {
+                const reviewEvents = newReviewsForAutonomous.map((review) => ({
+                  name: "app/review.created" as const,
+                  data: {
+                    reviewId: review.id,
+                    locationId: location.id,
+                    starRating: review.starRating ?? 0,
+                    reviewerName: review.reviewerName || "Anonymous",
+                    comment: review.comment,
+                  },
+                }));
 
-              // Process each new review for auto-reply
-              for (const reviewId of newReviewIds) {
-                const reviewData = newReviewsMap.get(reviewId);
-                if (!reviewData || reviewData.isReplied) continue;
-
-                const { googleReviewId, reviewerName, starRating, comment, reviewDate } = reviewData;
-
-                // Check if auto-reply is enabled and get the rule
-                const autoReplySettings = location.settings?.autoReply;
-
-                if (autoReplySettings?.enabled) {
-                  const rule = getAutoReplyRule(starRating, autoReplySettings);
-
-                  if (rule) {
-                    logger.info(
-                      `Auto-reply rule matched for ${starRating}-star review: ${googleReviewId}`
-                    );
-
-                    // Handle auto-reply action
-                    if (rule.action === "auto" && rule.tone && rule.delay) {
-                      // Generate AI reply with specific tone
-                      const aiReplyResult = await step.run(
-                        `generate-ai-reply-${googleReviewId}`,
-                        async () => {
-                          return await generateAutoReply(
-                            reviewerName,
-                            comment,
-                            starRating,
-                            location.locationName,
-                            rule.tone!
-                          );
-                        }
-                      );
-
-                      if (aiReplyResult.success && aiReplyResult.reply) {
-                        // Apply delay if configured
-                        const delayDuration = getDelayDuration(rule.delay);
-                        if (delayDuration !== "0s") {
-                          logger.info(
-                            `Applying delay of ${delayDuration} before posting reply`
-                          );
-                          await step.sleep(
-                            `delay-reply-${googleReviewId}`,
-                            delayDuration
-                          );
-                        }
-
-                        // Post reply to Google API
-                        const postResult = await step.run(
-                          `post-reply-to-google-${googleReviewId}`,
-                          async () => {
-                            return await postAutoReplyToGoogle(
-                              location.googleLocationId,
-                              googleReviewId,
-                              aiReplyResult.reply!,
-                              accessToken
-                            );
-                          }
-                        );
-
-                        if (postResult.success) {
-                          // Update database to mark as replied
-                          await step.run(
-                            `mark-review-replied-${googleReviewId}`,
-                            async () => {
-                              await markReviewAsReplied(
-                                reviewId,
-                                aiReplyResult.reply!
-                              );
-                            }
-                          );
-
-                          logger.info(
-                            `Successfully auto-replied to ${starRating}-star review: ${googleReviewId}`
-                          );
-                        } else {
-                          logger.error(
-                            `Failed to post auto-reply to Google: ${postResult.error}`
-                          );
-                        }
-                      } else {
-                        logger.error(
-                          `Failed to generate AI reply: ${aiReplyResult.error}`
-                        );
-                      }
-                    }
-
-                    // Handle notifications for 3-star reviews
-                    if (starRating === 3 && rule.notify) {
-                      await step.run(
-                        `notify-3star-${googleReviewId}`,
-                        async () => {
-                          await sendThreeStarNotification({
-                            reviewerName,
-                            starRating,
-                            comment,
-                            locationName: location.locationName,
-                            reviewDate,
-                          });
-                        }
-                      );
-                    }
-
-                    // Handle email notifications for negative reviews (1-2 stars)
-                    if (starRating <= 2 && rule.notifyEmail && userEmail) {
-                      await step.run(
-                        `notify-negative-${googleReviewId}`,
-                        async () => {
-                          await sendNegativeReviewNotification({
-                            reviewerName,
-                            starRating,
-                            comment,
-                            locationName: location.locationName,
-                            reviewDate,
-                            userEmail,
-                          });
-                        }
-                      );
-                    }
-                  }
-                }
+                await step.sendEvent(
+                  "dispatch-new-review-events",
+                  reviewEvents,
+                );
+                logger.info(
+                  `Dispatched ${reviewEvents.length} new review events to autonomous agent for location ${locationId}`,
+                );
               }
             }
 
@@ -521,18 +406,24 @@ export const syncReviews = inngest.createFunction(
               });
 
               // Rate limit / quota errors - retryable
-              if (apiError.code === "RATE_LIMITED" || apiError.code === "QUOTA_EXCEEDED") {
+              if (
+                apiError.code === "RATE_LIMITED" ||
+                apiError.code === "QUOTA_EXCEEDED"
+              ) {
                 logger.warn(
-                  `Rate limit hit for location ${locationId}, will retry after backoff`
+                  `Rate limit hit for location ${locationId}, will retry after backoff`,
                 );
                 // Throw to let Inngest retry with exponential backoff
                 throw apiError;
               }
 
               // Auth errors - non-retryable, mark account as expired
-              if (apiError.code === "UNAUTHORIZED" || apiError.code === "FORBIDDEN") {
+              if (
+                apiError.code === "UNAUTHORIZED" ||
+                apiError.code === "FORBIDDEN"
+              ) {
                 logger.error(
-                  `Auth error for location ${locationId} - marking account as expired`
+                  `Auth error for location ${locationId} - marking account as expired`,
                 );
                 await db
                   .update(googleAccounts)
@@ -540,14 +431,17 @@ export const syncReviews = inngest.createFunction(
                   .where(eq(googleAccounts.id, accountId));
 
                 throw new NonRetriableError(
-                  `Google account authorization failed: ${apiError.toUserMessage()}`
+                  `Google account authorization failed: ${apiError.toUserMessage()}`,
                 );
               }
 
               // Server errors (5xx) - retryable
-              if (apiError.code === "SERVER_ERROR" || apiError.code === "NETWORK_ERROR") {
+              if (
+                apiError.code === "SERVER_ERROR" ||
+                apiError.code === "NETWORK_ERROR"
+              ) {
                 logger.warn(
-                  `Server/network error for location ${locationId}, will retry`
+                  `Server/network error for location ${locationId}, will retry`,
                 );
                 throw apiError;
               }
@@ -555,7 +449,7 @@ export const syncReviews = inngest.createFunction(
               // Other errors (400, 404, etc.) - non-retryable
               if (!apiError.isRetryable) {
                 throw new NonRetriableError(
-                  `Google API error: ${apiError.toUserMessage()}`
+                  `Google API error: ${apiError.toUserMessage()}`,
                 );
               }
 
@@ -569,9 +463,7 @@ export const syncReviews = inngest.createFunction(
           }
         } while (pageToken);
 
-        logger.info(
-          `Synced ${syncedCount} reviews for location ${locationId}`
-        );
+        logger.info(`Synced ${syncedCount} reviews for location ${locationId}`);
 
         return {
           syncedCount,
@@ -580,7 +472,13 @@ export const syncReviews = inngest.createFunction(
           reviewIds: processedReviewIds,
           newReviewIds,
         };
-      })) as unknown as { syncedCount: number; avgRating: number | null; totalCount: number | null; reviewIds: string[]; newReviewIds: string[] };
+      })) as unknown as {
+        syncedCount: number;
+        avgRating: number | null;
+        totalCount: number | null;
+        reviewIds: string[];
+        newReviewIds: string[];
+      };
     } catch (error) {
       // Reset syncing flag on error
       await step.run("reset-syncing-flag-error", async () => {
@@ -604,8 +502,10 @@ export const syncReviews = inngest.createFunction(
           },
         },
       ]);
-      
-      logger.info(`Dispatched AI processing event for ${syncResult.reviewIds.length} reviews`);
+
+      logger.info(
+        `Dispatched AI processing event for ${syncResult.reviewIds.length} reviews`,
+      );
     }
 
     // Step 7: Update location stats and reset syncing flag
@@ -627,7 +527,7 @@ export const syncReviews = inngest.createFunction(
     await step.sleep("rate-limit-cooldown", "1s");
 
     logger.info(
-      `Successfully synced ${syncResult.syncedCount} reviews for location ${locationId}, dispatched AI processing for ${syncResult.reviewIds.length} reviews`
+      `Successfully synced ${syncResult.syncedCount} reviews for location ${locationId}, dispatched AI processing for ${syncResult.reviewIds.length} reviews`,
     );
 
     return {
@@ -642,5 +542,5 @@ export const syncReviews = inngest.createFunction(
         totalReviewCount: syncResult.totalCount,
       },
     };
-  }
+  },
 );

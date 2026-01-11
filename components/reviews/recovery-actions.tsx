@@ -152,7 +152,7 @@ export function RecoveryActions({
                         ? t("btn_get_link")
                         : action.id === "maintain-replies"
                           ? t("btn_view_tips")
-                          : action.id === "enable-auto-reply"
+                          : action.id === "enable-autonomous-agent"
                             ? t("btn_enable")
                             : t("btn_view")}
                 </Button>
@@ -227,10 +227,10 @@ export function generateRecoveryActions(stats: {
   // Add a bonus action if still less than 3
   if (actions.length < 3 && stats.currentRating < 4.0) {
     actions.push({
-      id: "enable-auto-reply",
+      id: "enable-autonomous-agent",
       type: "growth",
-      title: "Enable AI Auto-Reply",
-      description: "Never miss a review with automated responses",
+      title: "Enable Autonomous Agent",
+      description: "Let AI monitor and respond to reviews automatically",
       impact: 0.1,
     });
   }

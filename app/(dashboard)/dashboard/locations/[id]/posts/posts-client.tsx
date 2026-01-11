@@ -36,6 +36,7 @@ import { toast } from "sonner";
 import { ContextProvider } from "@/components/agent/context-provider";
 import type { PostsContextData } from "@/lib/store/agent-store";
 import { getPostsAction, deletePostAction } from "@/app/actions/posts";
+import type { LocationPostsResult } from "@/app/data/posts"; // Import from DAL
 
 // ============================================================================
 // Types
@@ -107,6 +108,7 @@ interface PostsClientProps {
     googleLocationId: string | null;
     googleAccountId: string | null;
   };
+  initialData?: LocationPostsResult | null; // Initial data from Server Component (DAL)
 }
 
 // ============================================================================
@@ -466,22 +468,26 @@ function EmptyState() {
 // Main Component
 // ============================================================================
 
-export function PostsClient({ location }: PostsClientProps) {
+export function PostsClient({ location, initialData }: PostsClientProps) {
   const t = useTranslations("posts");
-  const [posts, setPosts] = useState<LocalPost[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [posts, setPosts] = useState<LocalPost[]>(initialData?.posts || []);
+  const [isLoading, setIsLoading] = useState(!initialData); // If initialData exists, we're not loading
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<FilterType>("all");
 
-  // Pagination state
-  const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
-  const [totalCount, setTotalCount] = useState(0);
-  const [filteredCount, setFilteredCount] = useState(0);
+  // Pagination state - initialize from initialData if available
+  const [page, setPage] = useState(initialData?.page || 1);
+  const [hasMore, setHasMore] = useState(initialData?.hasMore ?? true);
+  const [totalCount, setTotalCount] = useState(initialData?.totalCount || 0);
+  const [filteredCount, setFilteredCount] = useState(
+    initialData?.filteredCount || 0,
+  );
 
-  // Stats from API
-  const [stats, setStats] = useState({ live: 0, scheduled: 0, totalViews: 0 });
+  // Stats from API - initialize from initialData if available
+  const [stats, setStats] = useState(
+    initialData?.stats || { live: 0, scheduled: 0, totalViews: 0 },
+  );
 
   const fetchPosts = useCallback(
     async (pageNum = 1, reset = false, currentFilter: FilterType = filter) => {
@@ -552,10 +558,16 @@ export function PostsClient({ location }: PostsClientProps) {
     [location.id, filter],
   );
 
-  // Initial load
+  // Initial load - only fetch if initialData is not provided
   useEffect(() => {
+    // If initialData was provided from Server Component, skip initial fetch
+    if (initialData) {
+      return;
+    }
+    // Otherwise, fetch initial data via Server Action (for client-side navigation, etc.)
     fetchPosts(1, true, filter);
-  }, [location.id, fetchPosts, filter]); // Only on mount and location change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.id]); // Only run on mount or location change, not on filter change
 
   // Handle filter change - reset and fetch with new filter
   const handleFilterChange = (newFilter: FilterType) => {
