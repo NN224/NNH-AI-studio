@@ -132,18 +132,18 @@ const getActions = (
     ],
     profile: [
       {
+        emoji: "🔍",
+        color: "bg-amber-500/15",
+        labelKey: "action_audit_profile",
+        descriptionKey: "action_audit_profile_desc",
+        promptKey: "prompt_audit_profile",
+      },
+      {
         emoji: "📝",
         color: "bg-primary/15",
         labelKey: "action_optimize_desc",
         descriptionKey: "action_optimize_desc_desc",
         promptKey: "prompt_optimize_desc",
-      },
-      {
-        emoji: "🔍",
-        color: "bg-amber-500/15",
-        labelKey: "action_missing_info",
-        descriptionKey: "action_missing_info_desc",
-        promptKey: "prompt_missing_info",
       },
       {
         emoji: "📈",

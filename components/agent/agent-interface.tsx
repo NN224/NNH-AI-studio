@@ -19,6 +19,8 @@ import {
   ThumbsDown,
   Sparkles,
   Crown,
+  Maximize2,
+  Minimize2,
 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -46,6 +48,8 @@ interface AgentInterfaceProps {
   chatId?: string;
   activeTab?: string;
   className?: string;
+  isExpanded?: boolean;
+  onToggleExpand?: () => void;
 }
 
 /**
@@ -106,6 +110,8 @@ export function AgentInterface({
   chatId,
   activeTab,
   className,
+  isExpanded = false,
+  onToggleExpand,
 }: AgentInterfaceProps) {
   const t = useTranslations("agent");
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -465,11 +471,28 @@ export function AgentInterface({
             <span className="text-sm font-medium">{specialistName}</span>
           </div>
         </div>
-        {activeTab && (
-          <span className="text-xs bg-zinc-900 px-2 py-1 rounded-full text-muted-foreground">
-            {formatTabName(activeTab)}
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {activeTab && (
+            <span className="text-xs bg-zinc-900 px-2 py-1 rounded-full text-muted-foreground">
+              {formatTabName(activeTab)}
+            </span>
+          )}
+          {onToggleExpand && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onToggleExpand}
+              className="h-7 w-7 p-0"
+              title={isExpanded ? "Collapse sidebar" : "Expand sidebar"}
+            >
+              {isExpanded ? (
+                <Minimize2 className="h-4 w-4" />
+              ) : (
+                <Maximize2 className="h-4 w-4" />
+              )}
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Messages Area */}

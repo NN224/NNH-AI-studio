@@ -325,6 +325,7 @@ export default function LocationDetailLayout({
 
   const [location, setLocation] = useState<LocationBasicInfo | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isAgentExpanded, setIsAgentExpanded] = useState(false);
 
   const tabs = getTabsForLocation(locationId);
   const activeTab = getActiveTab(pathname, locationId);
@@ -388,12 +389,19 @@ export default function LocationDetailLayout({
           <CompactFooter />
         </div>
 
-        {/* AI Agent Sidebar */}
-        <aside className="w-80 shrink-0 h-full border-l border-white/5 bg-zinc-950 flex flex-col overflow-hidden">
+        {/* AI Agent Sidebar - Hidden on mobile, visible on desktop */}
+        <aside
+          className={cn(
+            "hidden lg:flex shrink-0 h-full border-l border-white/5 bg-zinc-950 flex-col overflow-hidden transition-all duration-300",
+            isAgentExpanded ? "w-[600px]" : "w-[400px]",
+          )}
+        >
           <AgentInterface
             locationId={locationId}
             activeTab={activeTab}
             className="h-full w-full"
+            isExpanded={isAgentExpanded}
+            onToggleExpand={() => setIsAgentExpanded(!isAgentExpanded)}
           />
         </aside>
       </div>

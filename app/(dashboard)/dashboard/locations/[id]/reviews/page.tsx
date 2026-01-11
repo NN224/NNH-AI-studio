@@ -55,10 +55,7 @@ interface Review {
   comment: string | null;
   createTime: string;
   updateTime: string;
-  reply?: {
-    comment: string;
-    updateTime: string;
-  } | null;
+  reply?: string | null; // Fixed: reply is stored as plain string in database, not object
 }
 
 interface _ReviewsResponse {
@@ -399,7 +396,7 @@ export default function LocationReviewsPage() {
       starRating: review.starRating,
       comment: review.comment,
     });
-    setExistingReply(review.reply?.comment ?? null);
+    setExistingReply(review.reply ?? null);
     setAiReplyDialogOpen(true);
   };
 
@@ -425,12 +422,17 @@ export default function LocationReviewsPage() {
       return;
     }
 
-    // Build a prompt with selected review details
+    // Build a prompt with selected review details (user-facing)
     const reviewSummary = selectedReviews
       .map(
         (r) =>
           `- ${r.reviewerName} (${r.starRating}★): "${r.comment?.slice(0, 100) || t("no_comment")}..."`,
       )
+      .join("\n");
+
+    // Build review ID mapping (for AI to use when posting replies)
+    const reviewIdMapping = selectedReviews
+      .map((r) => `${r.reviewerName}|${r.id}`)
       .join("\n");
 
     const prompt = `I've selected ${selectedReviews.length} reviews. Please analyze them and tell me:
@@ -439,7 +441,11 @@ export default function LocationReviewsPage() {
 3. Any recommendations for improvement?
 
 Selected reviews:
-${reviewSummary}`;
+${reviewSummary}
+
+[REVIEW_IDS_FOR_POSTING]
+${reviewIdMapping}
+[/REVIEW_IDS_FOR_POSTING]`;
 
     // Set the pending prompt and open agent
     setPendingPrompt(prompt);
@@ -845,7 +851,7 @@ ${reviewSummary}`;
                               reviewerPhotoUrl: review.reviewerPhotoUrl ?? null,
                               starRating: review.starRating,
                               comment: review.comment,
-                              reply: review.reply?.comment ?? null,
+                              reply: review.reply ?? null,
                               isReplied: !!review.reply,
                               reviewDate: new Date(review.createTime),
                             }}

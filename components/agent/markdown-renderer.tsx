@@ -29,19 +29,19 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
           const isInline = !className;
           if (isInline) {
             return (
-              <code className="bg-zinc-950 px-1.5 py-0.5 rounded text-xs font-mono text-amber-200">
+              <code className="bg-zinc-800/60 px-1.5 py-0.5 rounded text-xs font-mono text-orange-300 border border-zinc-700/50">
                 {children}
               </code>
             );
           }
           return (
-            <code className="block bg-zinc-950 p-3 rounded-lg text-xs font-mono text-amber-200 overflow-x-auto mb-2">
+            <code className="block bg-zinc-900/80 p-3 rounded-md text-xs font-mono text-orange-200 overflow-x-auto mb-2 border border-zinc-800/50 whitespace-pre-wrap break-words">
               {children}
             </code>
           );
         },
         pre: ({ children }) => (
-          <pre className="mb-2">{children}</pre>
+          <pre className="mb-2 overflow-hidden">{children}</pre>
         ),
         a: ({ href, children }) => (
           <a
@@ -54,13 +54,19 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
           </a>
         ),
         h1: ({ children }) => (
-          <h1 className="text-lg font-semibold mb-2 text-foreground">{children}</h1>
+          <h1 className="text-lg font-semibold mb-2 text-foreground">
+            {children}
+          </h1>
         ),
         h2: ({ children }) => (
-          <h2 className="text-base font-semibold mb-2 text-foreground">{children}</h2>
+          <h2 className="text-base font-semibold mb-2 text-foreground">
+            {children}
+          </h2>
         ),
         h3: ({ children }) => (
-          <h3 className="text-sm font-semibold mb-1 text-foreground">{children}</h3>
+          <h3 className="text-sm font-semibold mb-1 text-foreground">
+            {children}
+          </h3>
         ),
         blockquote: ({ children }) => (
           <blockquote className="border-l-2 border-primary/50 pl-3 italic text-muted-foreground mb-2">
