@@ -27,7 +27,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { LocationInsightsResult } from "@/app/data/insights"; // Import from DAL
+import {
+  LocationInsightsResult,
+  KeywordData,
+  AnalyticsData,
+} from "@/app/data/insights"; // Import from DAL
 import { cn } from "@/lib/utils";
 
 interface InsightsClientProps {
@@ -321,7 +325,7 @@ export function InsightsClient({
 }
 
 // Rankings Section Component
-function RankingsSection({ keywords }: { keywords: any[] }) {
+function RankingsSection({ keywords }: { keywords: KeywordData[] }) {
   if (keywords.length === 0) {
     return (
       <Card className="flex flex-col items-center justify-center p-12 text-center">
@@ -433,7 +437,7 @@ function RankingsSection({ keywords }: { keywords: any[] }) {
 }
 
 // Performance Section Component
-function PerformanceSection({ analytics }: { analytics: any }) {
+function PerformanceSection({ analytics }: { analytics: AnalyticsData }) {
   return (
     <div className="grid grid-cols-2 gap-6">
       <Card className="col-span-2">

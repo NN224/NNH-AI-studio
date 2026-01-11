@@ -8,13 +8,9 @@ export const sendCriticalAlert = inngest.createFunction(
     id: "send-critical-alert",
     name: "Send Critical Alert Email",
   },
-  { event: "admin/alert.critical" as any },
+  { event: "admin/alert.critical" },
   async ({ event, step }) => {
-    const { component, message, details } = event.data as {
-      component: string;
-      message: string;
-      details?: unknown;
-    };
+    const { component, message, details } = event.data;
 
     await step.run("send-email", async () => {
       const html = criticalAlertEmail({

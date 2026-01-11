@@ -36,7 +36,7 @@ export const createAlertSchema = z.object({
   severity: z.enum(["info", "warning", "critical"]),
   component: z.string().min(1),
   message: z.string().min(1),
-  details: z.any().optional(),
+  details: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const resolveAlertSchema = z.object({

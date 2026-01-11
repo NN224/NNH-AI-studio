@@ -1,6 +1,5 @@
 import { inngest } from "@/lib/inngest/client";
 import { db } from "@/lib/db";
-import { systemHealthLogs } from "@/lib/db/schema";
 import { logHealthCheck, createAlert } from "@/lib/db/admin-helpers";
 import { sql } from "drizzle-orm";
 
@@ -169,12 +168,12 @@ export const monitorSystemHealth = inngest.createFunction(
         inngestHealth.status === "critical"
       ) {
         await inngest.send({
-          name: "admin/alert.critical" as any,
+          name: "admin/alert.critical",
           data: {
-            component: "System" as any,
-            message: "Critical component failure detected" as any,
-            details: { dbHealth, googleHealth, aiHealth, inngestHealth } as any,
-          } as any,
+            component: "System",
+            message: "Critical component failure detected",
+            details: { dbHealth, googleHealth, aiHealth, inngestHealth },
+          },
         });
       }
     });

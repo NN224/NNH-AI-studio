@@ -24,9 +24,7 @@ interface TopCustomersTableProps {
   customers: TopCustomer[];
 }
 
-export default function TopCustomersTable({
-  customers,
-}: TopCustomersTableProps) {
+export function TopCustomersTable({ customers }: TopCustomersTableProps) {
   if (customers.length === 0) {
     return (
       <div className="text-center py-8">

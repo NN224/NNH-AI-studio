@@ -113,24 +113,19 @@ export const approveAgentAction = createSafeAction(
         requiresApproval: approvedAction.requiresApproval,
       });
 
-      // Step 5: If action is approved and doesn't require approval, trigger immediate execution
-      if (
-        approvedAction.status === "approved" &&
-        !approvedAction.requiresApproval
-      ) {
-        await inngest.send({
-          name: "app/autonomous.execute_action",
-          data: {
-            actionId: approvedAction.id,
-            actionType: approvedAction.actionType,
-            locationId: approvedAction.locationId,
-          },
-        });
-
-        console.log("🚀 [Approve Agent Action] Execution triggered", {
+      // Step 5: Trigger execution via Inngest (approved actions should be executed)
+      await inngest.send({
+        name: "app/autonomous.execute_action",
+        data: {
           actionId: approvedAction.id,
-        });
-      }
+          actionType: approvedAction.actionType,
+          locationId: approvedAction.locationId,
+        },
+      });
+
+      console.log("🚀 [Approve Agent Action] Execution triggered", {
+        actionId: approvedAction.id,
+      });
 
       // Step 6: Revalidate the agent dashboard path
       revalidatePath(`/dashboard/locations/${action.locationId}/agent`);
@@ -144,12 +139,10 @@ export const approveAgentAction = createSafeAction(
         success: true,
         action: {
           id: approvedAction.id,
+          type: approvedAction.actionType,
           status: approvedAction.status,
-          requiresApproval: approvedAction.requiresApproval,
-          executedImmediately:
-            approvedAction.status === "approved" &&
-            !approvedAction.requiresApproval,
         },
+        message: "Action approved and queued for execution",
       };
     } catch (error) {
       console.error("❌ [Approve Agent Action] Failed", {

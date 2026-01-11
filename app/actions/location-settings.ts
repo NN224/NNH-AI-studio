@@ -174,10 +174,37 @@ export const saveLocationSettings = createSafeAction(
  *
  * Supports partial updates with deep merge to preserve existing settings
  */
+const autoReplySettingsSchema = z
+  .object({
+    enabled: z.boolean(),
+    rules: z.object({
+      fiveStar: z.object({
+        action: z.enum(["auto", "manual"]),
+        tone: z.enum(["friendly", "grateful", "professional"]).optional(),
+        delay: z.enum(["immediate", "1h", "24h"]).optional(),
+      }),
+      fourStar: z.object({
+        action: z.enum(["auto", "manual"]),
+        tone: z.enum(["professional", "friendly", "grateful"]).optional(),
+        delay: z.enum(["immediate", "1h", "6h", "24h"]).optional(),
+      }),
+      threeStar: z.object({
+        action: z.enum(["auto", "manual"]),
+        notify: z.boolean().optional(),
+      }),
+      negative: z.object({
+        action: z.enum(["auto", "manual"]),
+        notifyEmail: z.boolean(),
+        notify: z.boolean().optional(),
+      }),
+    }),
+  })
+  .optional();
+
 const updateLocationSettingsSchema = z.object({
   locationId: z.string().uuid("Invalid location ID"),
   settings: z.object({
-    autoReply: z.any().optional(), // Preserve existing autoReply validation
+    autoReply: autoReplySettingsSchema,
     dna: businessDNASchema.optional(),
   }),
 });

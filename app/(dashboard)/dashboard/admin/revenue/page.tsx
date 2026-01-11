@@ -14,9 +14,9 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { DollarSign, TrendingUp, Users, Activity } from "lucide-react";
-import RevenueLineChart from "@/components/admin/revenue-line-chart";
-import RevenuePieChart from "@/components/admin/revenue-pie-chart";
-import TopCustomersTable from "@/components/admin/top-customers-table";
+import { RevenueLineChart } from "@/components/admin/revenue-line-chart";
+import { RevenuePieChart } from "@/components/admin/revenue-pie-chart";
+import { TopCustomersTable } from "@/components/admin/top-customers-table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const metadata = {
