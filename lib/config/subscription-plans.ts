@@ -124,7 +124,7 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, PlanConfig> = {
     name: "Starter",
     description: "Automate your single location with powerful AI",
     stripePriceId:
-      process.env.NEXT_PUBLIC_STRIPE_STARTER_PRICE_ID ||
+      process.env.NEXT_PUBLIC_STRIPE_PRICE_STARTER ||
       "price_starter_placeholder",
     priceMonthly: 1900, // $19
     priceYearly: 19000, // ~$15.83/mo * 12
