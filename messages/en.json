@@ -3851,6 +3851,8 @@
     "terminal_authenticated": "Authenticated as {email}",
     "terminal_starting_sync": "Starting Global Sync",
     "terminal_sync_initiated": "Sync job initiated",
+    "terminal_sync_warning": "Sync may take a moment...",
+    "terminal_status_check_failed": "Connection issue. Retrying...",
     "terminal_discovering_locations": "Discovering locations...",
     "terminal_found_locations": "Found {count, plural, =1 {1 location} other {# locations}}",
     "terminal_syncing_reviews": "Syncing reviews...",
@@ -3887,6 +3889,13 @@
     "terminal_setup_complete": "Setup Complete! Your AI is ready.",
     "terminal_launching_dashboard": "Launching your dashboard...",
     "terminal_still_syncing": "Still syncing...",
+    "terminal_waiting_messages": [
+      "Connecting to Google servers...",
+      "Fetching your business data...",
+      "Processing account information...",
+      "Scanning for locations...",
+      "Retrieving review history..."
+    ],
     "terminal_sync_timeout": "Sync taking longer than expected",
     "terminal_continuing_background": "Continuing in background...",
     "terminal_initializing_oauth": "Initializing OAuth 2.0...",

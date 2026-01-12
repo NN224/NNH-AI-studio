@@ -3851,6 +3851,8 @@
     "terminal_authenticated": "تم التحقق من {email}",
     "terminal_starting_sync": "بدء المزامنة الشاملة",
     "terminal_sync_initiated": "تم بدء عملية المزامنة",
+    "terminal_sync_warning": "قد تستغرق المزامنة بعض الوقت...",
+    "terminal_status_check_failed": "مشكلة في الاتصال. جاري إعادة المحاولة...",
     "terminal_discovering_locations": "جاري اكتشاف المواقع...",
     "terminal_found_locations": "تم العثور على {count, plural, =1 {موقع واحد} other {# مواقع}}",
     "terminal_syncing_reviews": "جاري مزامنة المراجعات...",
@@ -3887,6 +3889,13 @@
     "terminal_setup_complete": "اكتمل الإعداد! الذكاء الاصطناعي جاهز.",
     "terminal_launching_dashboard": "جاري تشغيل لوحة التحكم...",
     "terminal_still_syncing": "لا تزال المزامنة جارية...",
+    "terminal_waiting_messages": [
+      "جاري الاتصال بخوادم Google...",
+      "جاري جلب بيانات نشاطك التجاري...",
+      "جاري معالجة معلومات الحساب...",
+      "جاري البحث عن المواقع...",
+      "جاري استرجاع سجل المراجعات..."
+    ],
     "terminal_sync_timeout": "المزامنة تستغرق وقتاً أطول من المتوقع",
     "terminal_continuing_background": "جاري المتابعة في الخلفية...",
     "terminal_initializing_oauth": "جاري تهيئة OAuth 2.0...",
