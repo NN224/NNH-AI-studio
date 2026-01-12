@@ -100,7 +100,7 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, PlanConfig> = {
     priceYearly: 0,
     quotas: {
       maxLocations: 1,
-      maxAiResponsesPerMonth: 10,
+      maxAiResponsesPerMonth: 0, // No AI for free tier
       maxCompetitorsPerLocation: 0,
       maxTeamMembers: 1,
       maxPostsPerMonth: 5,
@@ -124,7 +124,7 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, PlanConfig> = {
     name: "Starter",
     description: "Automate your single location with powerful AI",
     stripePriceId:
-      process.env.NEXT_PUBLIC_STRIPE_PRICE_STARTER ||
+      process.env.NEXT_PUBLIC_STRIPE_STARTER_PRICE_ID ||
       "price_starter_placeholder",
     priceMonthly: 1900, // $19
     priceYearly: 19000, // ~$15.83/mo * 12
