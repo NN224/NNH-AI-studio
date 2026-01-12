@@ -9,6 +9,7 @@ import {
   generateAIResponse,
   GRACEFUL_FALLBACK_RESPONSES,
 } from "@/lib/ai/adapter";
+import { checkAIAccess } from "@/lib/billing-gate";
 
 interface LocationContext {
   locationName: string;
@@ -42,7 +43,7 @@ const generateDescriptionSchema = z.object({
  */
 async function getReviewKeywords(
   db: typeof import("@/lib/db").db,
-  locationId: string
+  locationId: string,
 ): Promise<string[]> {
   try {
     const recentReviews = await db
@@ -102,6 +103,9 @@ export const generateDescription = createSafeAction(
   async (input, ctx) => {
     const { user, db } = ctx;
 
+    // Check AI access based on subscription plan
+    await checkAIAccess(user.id);
+
     try {
       // Step 1: Get user's Google account
       const googleAccount = await db
@@ -130,14 +134,14 @@ export const generateDescription = createSafeAction(
         .where(
           and(
             eq(locations.id, input.locationId),
-            eq(locations.accountId, googleAccount[0].id)
-          )
+            eq(locations.accountId, googleAccount[0].id),
+          ),
         )
         .limit(1);
 
       if (locationData.length === 0) {
         throw new Error(
-          "Location not found or you don't have permission to access it"
+          "Location not found or you don't have permission to access it",
         );
       }
 
@@ -196,14 +200,18 @@ Requirements:
 Return ONLY the description text, nothing else.`;
 
       try {
-        const text = await generateAIResponse(systemPrompt, userPrompt, "smart");
+        const text = await generateAIResponse(
+          systemPrompt,
+          userPrompt,
+          "smart",
+        );
         return { description: text.slice(0, 750) };
       } catch {
         console.warn("[AI Description] AI failed, using fallback template");
         return {
           description: GRACEFUL_FALLBACK_RESPONSES.description(
             context.locationName,
-            context.primaryCategory || "business"
+            context.primaryCategory || "business",
           ),
         };
       }
@@ -223,11 +231,11 @@ Return ONLY the description text, nothing else.`;
       return {
         description: GRACEFUL_FALLBACK_RESPONSES.description(
           "Your Business",
-          "business"
+          "business",
         ),
       };
     }
-  }
+  },
 );
 
 // ============================================================================
@@ -243,7 +251,10 @@ export const generateDescriptionVariationsAction = createSafeAction(
   async (input, _ctx) => {
     try {
       const results = await Promise.all([
-        generateDescription({ locationId: input.locationId, tone: "professional" }),
+        generateDescription({
+          locationId: input.locationId,
+          tone: "professional",
+        }),
         generateDescription({ locationId: input.locationId, tone: "friendly" }),
         generateDescription({ locationId: input.locationId, tone: "luxury" }),
       ]);
@@ -261,5 +272,5 @@ export const generateDescriptionVariationsAction = createSafeAction(
       console.error("[Generate Description Variations] Failed:", error);
       throw error;
     }
-  }
+  },
 );

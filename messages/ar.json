@@ -4389,7 +4389,8 @@
     "show_less": "عرض أقل",
     "start_typing_preview": "ابدأ الكتابة لمشاهدة المعاينة...",
     "code_label": "الكود",
-    "preview_footer": "معاينة على بحث Google والخرائط"
+    "preview_footer": "معاينة على بحث Google والخرائط",
+    "upgrade_for_ai": "ترقية للذكاء الاصطناعي"
   },
   "sync": {
     "sync_started": "تمت بدء المزامنة بنجاح!",

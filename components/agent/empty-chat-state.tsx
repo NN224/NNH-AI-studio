@@ -2,15 +2,24 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2, Send, ChevronRight } from "lucide-react";
+import {
+  Loader2,
+  Send,
+  ChevronRight,
+  Lock,
+  Crown,
+  Sparkles,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { getAgentStatsAction } from "@/app/actions/analytics";
+import Link from "next/link";
 
 interface EmptyChatStateProps {
   locationId?: string;
   activeTab?: string;
   onSuggestedPrompt?: (prompt: string) => void;
+  upgradeRequired?: boolean;
 }
 
 interface LocationStats {
@@ -231,6 +240,7 @@ export function EmptyChatState({
   locationId,
   activeTab = "overview",
   onSuggestedPrompt,
+  upgradeRequired = false,
 }: EmptyChatStateProps) {
   const t = useTranslations("agent");
   const [loading, setLoading] = useState(true);
@@ -282,33 +292,53 @@ export function EmptyChatState({
         {/* AI Welcome Message - Glass Card */}
         <div>
           <div className="bg-zinc-900/40 backdrop-blur-sm border border-white/10 rounded-3xl p-5 transition-all duration-300 hover:shadow-[0_0_30px_rgba(124,58,237,0.1)]">
-            <p className="text-zinc-200 text-sm leading-relaxed">
-              {t("welcome_greeting")}{" "}
-              <span className="text-primary font-medium">{tabName}</span>{" "}
-              {t("welcome_page_suffix")}
-            </p>
-            {stats && stats.pendingReplies > 0 && activeTab === "reviews" && (
-              <p className="text-muted-foreground text-sm mt-2 leading-relaxed">
-                {t("pending_reviews_message", { count: stats.pendingReplies })}
-              </p>
-            )}
-            {stats && activeTab === "overview" && (
-              <p className="text-muted-foreground text-sm mt-2 leading-relaxed">
-                {t("rating_message", {
-                  rating: Number(stats.rating).toFixed(1),
-                  count: stats.totalReviews,
-                })}
-              </p>
-            )}
-            {activeTab === "media" && (
-              <p className="text-muted-foreground text-sm mt-2 leading-relaxed">
-                {t("media_help_message")}
-              </p>
-            )}
-            {activeTab === "brand-dna" && (
-              <p className="text-muted-foreground text-sm mt-2 leading-relaxed">
-                {t("brand_dna_help_message")}
-              </p>
+            {upgradeRequired ? (
+              <>
+                <p className="text-zinc-200 text-sm leading-relaxed">
+                  {t("welcome_greeting")}{" "}
+                  <span className="text-primary font-medium">{tabName}</span>{" "}
+                  {t("welcome_page_suffix")}
+                </p>
+                <p className="text-amber-400/80 text-sm mt-2 leading-relaxed">
+                  🔒 AI features require Starter plan or above. Upgrade to
+                  unlock smart replies, content generation, and analysis.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-zinc-200 text-sm leading-relaxed">
+                  {t("welcome_greeting")}{" "}
+                  <span className="text-primary font-medium">{tabName}</span>{" "}
+                  {t("welcome_page_suffix")}
+                </p>
+                {stats &&
+                  stats.pendingReplies > 0 &&
+                  activeTab === "reviews" && (
+                    <p className="text-muted-foreground text-sm mt-2 leading-relaxed">
+                      {t("pending_reviews_message", {
+                        count: stats.pendingReplies,
+                      })}
+                    </p>
+                  )}
+                {stats && activeTab === "overview" && (
+                  <p className="text-muted-foreground text-sm mt-2 leading-relaxed">
+                    {t("rating_message", {
+                      rating: Number(stats.rating).toFixed(1),
+                      count: stats.totalReviews,
+                    })}
+                  </p>
+                )}
+                {activeTab === "media" && (
+                  <p className="text-muted-foreground text-sm mt-2 leading-relaxed">
+                    {t("media_help_message")}
+                  </p>
+                )}
+                {activeTab === "brand-dna" && (
+                  <p className="text-muted-foreground text-sm mt-2 leading-relaxed">
+                    {t("brand_dna_help_message")}
+                  </p>
+                )}
+              </>
             )}
           </div>
           <span className="text-muted-foreground/50 text-xs mt-2 block px-1">
@@ -322,7 +352,38 @@ export function EmptyChatState({
             {t("quick_actions")}
           </p>
 
-          {loading ? (
+          {upgradeRequired ? (
+            /* Locked State for Free Users */
+            <div className="grid gap-2">
+              {actions.slice(0, 3).map((action, index) => (
+                <div
+                  key={index}
+                  className="w-full flex items-center gap-3 p-3 bg-zinc-900/40 rounded-2xl opacity-60 cursor-not-allowed"
+                >
+                  <div
+                    className={cn(
+                      "w-10 h-10 rounded-xl flex items-center justify-center shrink-0 relative",
+                      action.color,
+                    )}
+                  >
+                    <span className="text-lg opacity-50">{action.emoji}</span>
+                    <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-zinc-800 rounded-full flex items-center justify-center border border-zinc-700">
+                      <Lock className="w-2.5 h-2.5 text-zinc-400" />
+                    </div>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-zinc-500 text-sm font-medium">
+                      {t(action.labelKey)}
+                    </p>
+                    <p className="text-zinc-600 text-xs">
+                      {t(action.descriptionKey, action.descriptionParams)}
+                    </p>
+                  </div>
+                  <Lock className="w-4 h-4 text-zinc-600 shrink-0" />
+                </div>
+              ))}
+            </div>
+          ) : loading ? (
             <div className="flex items-center justify-center gap-2 py-8">
               <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
               <span className="text-sm text-muted-foreground">
@@ -361,35 +422,62 @@ export function EmptyChatState({
         </div>
       </div>
 
-      {/* Floating Input */}
+      {/* Floating Input or Upgrade CTA */}
       <div className="shrink-0 p-4">
-        <div className="relative flex items-center gap-2 bg-zinc-900/90 backdrop-blur-xl border border-white/10 rounded-3xl p-2 shadow-2xl">
-          <input
-            ref={inputRef}
-            type="text"
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                handleSubmit();
-              }
-            }}
-            placeholder={t("ask_anything")}
-            className="flex-1 bg-transparent border-0 px-3 py-2 text-foreground placeholder-muted-foreground outline-none text-sm"
-          />
-          <Button
-            size="icon"
-            onClick={handleSubmit}
-            disabled={!message.trim()}
-            className="w-9 h-9 bg-primary hover:bg-primary/90 rounded-xl shrink-0"
-          >
-            <Send className="h-4 w-4" />
-          </Button>
-        </div>
-        <p className="text-[10px] text-muted-foreground text-center mt-2">
-          {t("ai_disclaimer")}
-        </p>
+        {upgradeRequired ? (
+          /* Upgrade CTA for Free Users */
+          <div className="bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20 rounded-3xl p-4">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-amber-500/20 flex items-center justify-center shrink-0">
+                <Crown className="w-6 h-6 text-amber-400" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <h4 className="text-sm font-semibold text-white">
+                  Unlock AI Assistant
+                </h4>
+                <p className="text-xs text-zinc-400 mt-0.5">
+                  Get AI-powered replies, analysis, and smart suggestions
+                </p>
+              </div>
+            </div>
+            <Link href="/pricing" className="block mt-3">
+              <Button className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white rounded-xl h-10">
+                <Sparkles className="w-4 h-4 mr-2" />
+                Upgrade to Starter - $19/mo
+              </Button>
+            </Link>
+          </div>
+        ) : (
+          <>
+            <div className="relative flex items-center gap-2 bg-zinc-900/90 backdrop-blur-xl border border-white/10 rounded-3xl p-2 shadow-2xl">
+              <input
+                ref={inputRef}
+                type="text"
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSubmit();
+                  }
+                }}
+                placeholder={t("ask_anything")}
+                className="flex-1 bg-transparent border-0 px-3 py-2 text-foreground placeholder-muted-foreground outline-none text-sm"
+              />
+              <Button
+                size="icon"
+                onClick={handleSubmit}
+                disabled={!message.trim()}
+                className="w-9 h-9 bg-primary hover:bg-primary/90 rounded-xl shrink-0"
+              >
+                <Send className="h-4 w-4" />
+              </Button>
+            </div>
+            <p className="text-[10px] text-muted-foreground text-center mt-2">
+              {t("ai_disclaimer")}
+            </p>
+          </>
+        )}
       </div>
     </div>
   );

@@ -161,6 +161,23 @@ export function AgentInterface({
 
   const [upgradeRequired, setUpgradeRequired] = useState(false);
 
+  // Check subscription status on mount to show upgrade banner immediately
+  useEffect(() => {
+    async function checkSubscription() {
+      try {
+        const { getSubscriptionStatus } =
+          await import("@/app/actions/subscription");
+        const result = await getSubscriptionStatus({});
+        if (result.success && result.data) {
+          setUpgradeRequired(!result.data.canUseAI);
+        }
+      } catch (error) {
+        console.error("Failed to check subscription:", error);
+      }
+    }
+    checkSubscription();
+  }, []);
+
   const {
     messages,
     sendMessage,
@@ -520,12 +537,15 @@ export function AgentInterface({
           <EmptyChatState
             locationId={locationId}
             activeTab={activeTab}
+            upgradeRequired={upgradeRequired}
             onSuggestedPrompt={(prompt) => {
-              // Directly send the message instead of filling input
-              sendMessage({
-                role: "user",
-                parts: [{ type: "text", text: prompt }],
-              });
+              // Only send if not upgrade required
+              if (!upgradeRequired) {
+                sendMessage({
+                  role: "user",
+                  parts: [{ type: "text", text: prompt }],
+                });
+              }
             }}
           />
         )}
@@ -803,8 +823,8 @@ export function AgentInterface({
         {isLoading && messages.length > 0 && <ChatLoading />}
       </div>
 
-      {/* Upgrade Required Banner */}
-      {upgradeRequired && (
+      {/* Upgrade Required Banner - Only show when there are messages (not on empty state which has its own CTA) */}
+      {upgradeRequired && messages.length > 0 && (
         <div className="shrink-0 p-4 border-t border-amber-500/20 bg-gradient-to-r from-amber-500/10 to-orange-500/10">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-amber-500/20 flex items-center justify-center shrink-0">

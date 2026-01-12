@@ -4389,7 +4389,8 @@
     "show_less": "Show less",
     "start_typing_preview": "Start typing to see preview...",
     "code_label": "Code",
-    "preview_footer": "Preview on Google Search & Maps"
+    "preview_footer": "Preview on Google Search & Maps",
+    "upgrade_for_ai": "Upgrade for AI"
   },
   "sync": {
     "sync_started": "Sync started successfully!",

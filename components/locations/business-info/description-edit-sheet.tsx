@@ -23,6 +23,8 @@ interface DescriptionEditSheetProps {
   locationId: string;
   onSave: (description: string) => Promise<void>;
   isSaving?: boolean;
+  canUseAI?: boolean;
+  onUpgradeClick?: () => void;
 }
 
 export function DescriptionEditSheet({
@@ -32,6 +34,8 @@ export function DescriptionEditSheet({
   locationId,
   onSave,
   isSaving = false,
+  canUseAI = true,
+  onUpgradeClick,
 }: DescriptionEditSheetProps) {
   const t = useTranslations("businessInfo");
   const [localDescription, setLocalDescription] = useState(description);
@@ -88,6 +92,8 @@ export function DescriptionEditSheet({
               locationId={locationId}
               currentDescription={localDescription}
               onApply={(desc) => setLocalDescription(desc)}
+              canUseAI={canUseAI}
+              onUpgradeClick={onUpgradeClick}
             />
           </div>
 

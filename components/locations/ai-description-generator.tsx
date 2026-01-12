@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, Loader2, Check, RotateCcw, Wand2 } from "lucide-react";
+import { Sparkles, Loader2, Check, RotateCcw, Wand2, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { generateDescription } from "@/app/actions/ai-description";
@@ -17,6 +17,8 @@ interface AIDescriptionGeneratorProps {
   currentDescription: string;
   onApply: (description: string) => void;
   disabled?: boolean;
+  canUseAI?: boolean;
+  onUpgradeClick?: () => void;
 }
 
 // Tone options - translation keys
@@ -51,6 +53,8 @@ export function AIDescriptionGenerator({
   currentDescription: _currentDescription,
   onApply,
   disabled,
+  canUseAI = true,
+  onUpgradeClick,
 }: AIDescriptionGeneratorProps) {
   const t = useTranslations("businessInfo");
   const [isOpen, setIsOpen] = useState(false);
@@ -79,6 +83,23 @@ export function AIDescriptionGenerator({
   const handleRegenerate = () => {
     handleGenerate();
   };
+
+  // Show upgrade button if AI is not available
+  if (!canUseAI) {
+    return (
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={onUpgradeClick}
+        disabled={disabled}
+        className="gap-1.5 text-xs text-zinc-400 hover:text-zinc-300"
+      >
+        <Lock className="h-3.5 w-3.5" />
+        {t("upgrade_for_ai") || "Upgrade for AI"}
+      </Button>
+    );
+  }
 
   return (
     <div className="relative">

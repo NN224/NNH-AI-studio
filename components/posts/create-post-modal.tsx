@@ -84,12 +84,15 @@ import {
   Wand2,
   RefreshCw,
   AlertTriangle,
+  Lock,
 } from "lucide-react";
 
 interface CreatePostModalProps {
   locationId: string;
   locationName?: string;
   locationTimezone?: string;
+  canUseAI?: boolean;
+  onUpgradeClick?: () => void;
   onSuccess?: () => void;
   trigger?: React.ReactNode;
 }
@@ -98,6 +101,8 @@ export function CreatePostModal({
   locationId,
   locationName = "Your Business",
   locationTimezone = "Asia/Dubai",
+  canUseAI = true,
+  onUpgradeClick,
   onSuccess,
   trigger,
 }: CreatePostModalProps) {
@@ -515,36 +520,49 @@ export function CreatePostModal({
                       </SelectContent>
                     </Select>
 
-                    {/* AI Actions Dropdown */}
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="gap-1.5 text-primary"
-                          isLoading={isGenerating}
-                          loadingText={t("ai")}
-                        >
-                          <Sparkles className="w-3.5 h-3.5" />
-                          {t("ai")}
-                          <ChevronDown className="w-3 h-3" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={handleAIGenerate}>
-                          <Wand2 className="w-4 h-4 mr-2" />
-                          {t("generate_from_dna")}
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={handleAIImprove}
-                          disabled={!summary}
-                        >
-                          <RefreshCw className="w-4 h-4 mr-2" />
-                          {t("improve_my_text")}
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    {/* AI Actions Dropdown or Upgrade Button */}
+                    {canUseAI ? (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="gap-1.5 text-primary"
+                            isLoading={isGenerating}
+                            loadingText={t("ai")}
+                          >
+                            <Sparkles className="w-3.5 h-3.5" />
+                            {t("ai")}
+                            <ChevronDown className="w-3 h-3" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={handleAIGenerate}>
+                            <Wand2 className="w-4 h-4 mr-2" />
+                            {t("generate_from_dna")}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={handleAIImprove}
+                            disabled={!summary}
+                          >
+                            <RefreshCw className="w-4 h-4 mr-2" />
+                            {t("improve_my_text")}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="gap-1.5 border-amber-500/30 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 hover:text-amber-300"
+                        onClick={onUpgradeClick}
+                      >
+                        <Lock className="w-3.5 h-3.5" />
+                        {t("upgrade_for_ai")}
+                      </Button>
+                    )}
                   </div>
                 </div>
                 <Textarea

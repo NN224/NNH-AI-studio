@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import Image from "next/image";
 import { format, formatDistanceToNow } from "date-fns";
+import { useRouter } from "next/navigation";
 import {
   Newspaper,
   Eye,
@@ -36,6 +37,7 @@ import { toast } from "sonner";
 import { ContextProvider } from "@/components/agent/context-provider";
 import type { PostsContextData } from "@/lib/store/agent-store";
 import { getPostsAction, deletePostAction } from "@/app/actions/posts";
+import { getSubscriptionStatus } from "@/app/actions/subscription";
 import type { LocationPostsResult } from "@/app/data/posts"; // Import from DAL
 
 // ============================================================================
@@ -470,11 +472,15 @@ function EmptyState() {
 
 export function PostsClient({ location, initialData }: PostsClientProps) {
   const t = useTranslations("posts");
+  const router = useRouter();
   const [posts, setPosts] = useState<LocalPost[]>(initialData?.posts || []);
   const [isLoading, setIsLoading] = useState(!initialData); // If initialData exists, we're not loading
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<FilterType>("all");
+
+  // AI access based on subscription plan
+  const [canUseAI, setCanUseAI] = useState(false);
 
   // Pagination state - initialize from initialData if available
   const [page, setPage] = useState(initialData?.page || 1);
@@ -488,6 +494,22 @@ export function PostsClient({ location, initialData }: PostsClientProps) {
   const [stats, setStats] = useState(
     initialData?.stats || { live: 0, scheduled: 0, totalViews: 0 },
   );
+
+  // Load subscription status to check AI access
+  useEffect(() => {
+    async function loadSubscriptionStatus() {
+      try {
+        const result = await getSubscriptionStatus({});
+        if (result.success && result.data) {
+          setCanUseAI(result.data.canUseAI);
+        }
+      } catch (error) {
+        console.error("Failed to load subscription status:", error);
+        setCanUseAI(false);
+      }
+    }
+    loadSubscriptionStatus();
+  }, []);
 
   const fetchPosts = useCallback(
     async (pageNum = 1, reset = false, currentFilter: FilterType = filter) => {
@@ -660,6 +682,8 @@ export function PostsClient({ location, initialData }: PostsClientProps) {
           <CreatePostModal
             locationId={location.id}
             locationName={location.locationName}
+            canUseAI={canUseAI}
+            onUpgradeClick={() => router.push("/pricing")}
             onSuccess={refreshPosts}
           />
         </div>

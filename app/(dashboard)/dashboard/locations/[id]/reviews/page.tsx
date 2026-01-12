@@ -42,6 +42,7 @@ import {
   triggerBatchReplyAction,
   getReviewsPageAction,
 } from "@/app/actions/reviews";
+import { getSubscriptionStatus } from "@/app/actions/subscription";
 
 // ============================================================================
 // Types
@@ -278,6 +279,9 @@ export default function LocationReviewsPage() {
   // Batch reply generation state
   const [isBatchGenerating, setIsBatchGenerating] = useState(false);
 
+  // AI access based on subscription plan
+  const [canUseAI, setCanUseAI] = useState(false);
+
   // Zustand store for selected reviews
   const {
     selectedReviews,
@@ -295,6 +299,22 @@ export default function LocationReviewsPage() {
     }, 300);
     return () => clearTimeout(timer);
   }, [searchQuery]);
+
+  // Load subscription status to check AI access
+  useEffect(() => {
+    async function loadSubscriptionStatus() {
+      try {
+        const result = await getSubscriptionStatus({});
+        if (result.success && result.data) {
+          setCanUseAI(result.data.canUseAI);
+        }
+      } catch (error) {
+        console.error("Failed to load subscription status:", error);
+        setCanUseAI(false);
+      }
+    }
+    loadSubscriptionStatus();
+  }, []);
 
   // Load location data for review link/poster
   useEffect(() => {
@@ -866,6 +886,8 @@ ${reviewIdMapping}
                             onGenerateAIReply={() => handleGenerateAI(review)}
                             onWriteReply={() => handleGenerateAI(review)}
                             onEditReply={() => handleEditReply(review)}
+                            canUseAI={canUseAI}
+                            onUpgradeClick={() => router.push("/pricing")}
                           />
                         </div>
                       );
