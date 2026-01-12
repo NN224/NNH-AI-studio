@@ -5105,6 +5105,7 @@
     "failed_to_generate_description": "فشل في إنشاء الوصف",
     "fields_complete": "{completed}/{total} حقول مكتملة",
     "generate_with_ai": "إنشاء بالذكاء الاصطناعي",
+    "upgrade_for_ai": "ترقية للذكاء الاصطناعي",
     "generating": "جارٍ الإنشاء...",
     "hours_copied_to_all": "تم النسخ لجميع الأيام",
     "images_uploaded": "{completed}/{total} صور مرفوعة",

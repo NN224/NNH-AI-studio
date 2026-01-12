@@ -5105,6 +5105,7 @@
     "failed_to_generate_description": "Failed to generate description",
     "fields_complete": "{completed}/{total} fields complete",
     "generate_with_ai": "Generate with AI",
+    "upgrade_for_ai": "Upgrade for AI",
     "generating": "Generating...",
     "hours_copied_to_all": "Copied to all days",
     "images_uploaded": "{completed}/{total} images uploaded",
