@@ -2,10 +2,10 @@
 
 /**
  * Modular Prompt Builder
- * 
+ *
  * This is the main entry point for building system prompts.
  * It combines different prompt layers based on the agent mode.
- * 
+ *
  * Benefits:
  * - Smaller prompts = lower cost & faster responses
  * - Easy to maintain and update individual sections
@@ -22,17 +22,29 @@ import {
   type EnhancedBusinessDNA,
   type ProfileScoreContext,
 } from "./context-builder";
+import {
+  getSpecialistPrompt,
+  getSpecialistModeFromTab,
+  type SpecialistMode,
+} from "./specialists";
 
 // Re-export types for external use
-export type { LocationContext, EnhancedBusinessDNA, ProfileScoreContext };
+export type {
+  LocationContext,
+  EnhancedBusinessDNA,
+  ProfileScoreContext,
+  SpecialistMode,
+};
+export { getSpecialistModeFromTab };
 
 /**
  * Agent modes determine which prompt layers to load
  */
-export type AgentMode = 
-  | "owner-assistant"   // Business owner in dashboard
-  | "auto-responder"    // Background job for auto-replies
-  | "customer-agent";   // Customer-facing chat widget
+export type AgentMode =
+  | "owner-assistant" // Business owner in dashboard (general)
+  | "auto-responder" // Background job for auto-replies
+  | "customer-agent" // Customer-facing chat widget
+  | "specialist"; // Context-aware specialist (reviews, posts, etc.)
 
 /**
  * Options for building prompts
@@ -44,18 +56,20 @@ export interface BuildPromptOptions {
   learnedPatternsContext?: string;
   /** Memory context string (preferences, patterns, insights) */
   memoryContext?: string;
+  /** Specialist mode (required when mode is "specialist") */
+  specialistMode?: SpecialistMode;
 }
 
 /**
  * Build a complete system prompt based on mode and context
- * 
+ *
  * Token estimates:
  * - Core: ~300 tokens
  * - Owner Mode: ~600 tokens
  * - Tools Guide: ~1,200 tokens
  * - Location Context: ~200-800 tokens (depends on DNA)
  * - Learned Patterns: ~200-400 tokens (if any)
- * 
+ *
  * Total for Owner Mode: ~2,500-3,300 tokens (vs ~8,000 before!)
  */
 export function buildSystemPrompt(options: BuildPromptOptions): string {
@@ -77,12 +91,22 @@ export function buildSystemPrompt(options: BuildPromptOptions): string {
     case "owner-assistant":
       sections.push(getOwnerModePrompt());
       break;
-    
+
+    case "specialist":
+      // Context-aware specialist mode (reviews, posts, insights, etc.)
+      if (options.specialistMode) {
+        sections.push(getSpecialistPrompt(options.specialistMode));
+      } else {
+        // Fallback to general manager if no specialist mode specified
+        sections.push(getSpecialistPrompt("general-manager"));
+      }
+      break;
+
     case "auto-responder":
       // TODO: Add auto-responder mode in Phase 2
       sections.push(getAutoResponderPrompt());
       break;
-    
+
     case "customer-agent":
       // TODO: Add customer agent mode in Phase 3
       sections.push(getCustomerAgentPrompt());
@@ -160,10 +184,12 @@ You ARE the business. Speak as "we/our".
 /**
  * Legacy function for backwards compatibility
  * Maps to the new modular system
- * 
+ *
  * @deprecated Use buildSystemPrompt({ mode: "owner-assistant", ... }) instead
  */
-export function buildSystemPromptLegacy(locationContext?: LocationContext): string {
+export function buildSystemPromptLegacy(
+  locationContext?: LocationContext,
+): string {
   return buildSystemPrompt({
     mode: "owner-assistant",
     locationContext,

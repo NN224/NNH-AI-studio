@@ -19,6 +19,8 @@ import {
   ThumbsDown,
   Sparkles,
   Crown,
+  Maximize2,
+  Minimize2,
 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -39,12 +41,15 @@ import { ApprovalDialog } from "./approval-dialog";
 import { executeReplyToReview, executeCreatePost } from "@/lib/agent/actions";
 import { ThoughtProcess } from "@/components/agent/thought-process";
 import { MarkdownRenderer } from "@/components/agent/markdown-renderer";
+import { ReplyApprovalCard } from "@/components/agent/tool-ui/reply-approval-card";
 
 interface AgentInterfaceProps {
   locationId?: string;
   chatId?: string;
   activeTab?: string;
   className?: string;
+  isExpanded?: boolean;
+  onToggleExpand?: () => void;
 }
 
 /**
@@ -105,11 +110,14 @@ export function AgentInterface({
   chatId,
   activeTab,
   className,
+  isExpanded = false,
+  onToggleExpand,
 }: AgentInterfaceProps) {
   const t = useTranslations("agent");
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [input, setInput] = useState("");
+  const previousTabRef = useRef<string | undefined>(activeTab);
   const [pendingApproval, setPendingApproval] = useState<{
     action: "reply_to_review" | "create_post";
     preview: string;
@@ -241,6 +249,29 @@ export function AgentInterface({
 
     loadChatMessages();
   }, [chatId, setMessages]);
+
+  // Reset chat when switching between main tabs
+  useEffect(() => {
+    // Only reset if:
+    // 1. We're not in a persistent chat (no chatId)
+    // 2. Initial messages are loaded
+    // 3. The tab has actually changed (not just re-render)
+    if (!chatId && initialMessagesLoaded) {
+      const previousTab = previousTabRef.current;
+
+      // Check if tab actually changed
+      if (previousTab !== activeTab && previousTab !== undefined) {
+        // Clear messages to show fresh empty state for new tab
+        setMessages([]);
+
+        // Clear input if user was typing
+        setInput("");
+      }
+
+      // Update ref for next comparison
+      previousTabRef.current = activeTab;
+    }
+  }, [activeTab, chatId, initialMessagesLoaded, setMessages]);
 
   // Check for pending prompt and send it automatically
   useEffect(() => {
@@ -408,6 +439,25 @@ export function AgentInterface({
       .join(" ");
   };
 
+  // Get specialist name based on tab
+  const getSpecialistName = (tab: string) => {
+    const specialists: Record<string, string> = {
+      reviews: "Reviews Specialist",
+      posts: "Content Creator",
+      insights: "Insights Analyst",
+      profile: "Profile Optimizer",
+      media: "Media Specialist",
+      settings: "Settings Advisor",
+      overview: "General Manager",
+      attributes: "Profile Optimizer",
+    };
+    return specialists[tab] || "General Manager";
+  };
+
+  const specialistName = activeTab
+    ? getSpecialistName(activeTab)
+    : "AI Co-Pilot";
+
   return (
     <div className={cn("flex flex-col h-full", className)}>
       {/* Sticky Header */}
@@ -418,14 +468,31 @@ export function AgentInterface({
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
             </span>
-            <span className="text-sm font-medium">NNH Co-Pilot</span>
+            <span className="text-sm font-medium">{specialistName}</span>
           </div>
         </div>
-        {activeTab && (
-          <span className="text-xs bg-zinc-900 px-2 py-1 rounded-full text-muted-foreground">
-            {formatTabName(activeTab)}
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {activeTab && (
+            <span className="text-xs bg-zinc-900 px-2 py-1 rounded-full text-muted-foreground">
+              {formatTabName(activeTab)}
+            </span>
+          )}
+          {onToggleExpand && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onToggleExpand}
+              className="h-7 w-7 p-0"
+              title={isExpanded ? "Collapse sidebar" : "Expand sidebar"}
+            >
+              {isExpanded ? (
+                <Minimize2 className="h-4 w-4" />
+              ) : (
+                <Maximize2 className="h-4 w-4" />
+              )}
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Messages Area */}
@@ -492,34 +559,53 @@ export function AgentInterface({
             };
           });
 
-          // Check for ReviewReplyApprovalCard results
-          const replyApprovalResults = toolInvocations
-            .filter(
-              (tool) =>
-                tool.state === "result" &&
-                (tool.toolName === "get_review_context" ||
-                  tool.toolName === "draft_reply") &&
-                tool.result,
-            )
-            .map((tool) => {
-              const result = tool.result as {
-                reviewId?: string;
-                replyText?: string;
-                draftText?: string;
-                rationale?: string;
-                message?: string;
+          // Check for review reply approval data from get_review_context tool
+          // The tool returns DNA settings and the AI generates the reply in the message
+          const reviewContextData = toolInvocations.find(
+            (tool) =>
+              tool.state === "result" &&
+              tool.toolName === "get_review_context" &&
+              tool.result,
+          );
+
+          // Extract DNA settings if available
+          let dnaSettings: {
+            tone: string;
+            emojis: boolean;
+            discount: boolean;
+          } | null = null;
+          let reviewId: string | null = null;
+
+          if (reviewContextData?.result) {
+            const result = reviewContextData.result as {
+              reviewId?: string;
+              dnaSettings?: {
+                tone: string;
+                useEmojis: boolean;
+                allowDiscount: boolean;
               };
-              return {
-                toolCallId: tool.toolCallId,
-                reviewId: result.reviewId || "",
-                draftText: result.replyText || result.draftText || "",
-                rationale: result.rationale || result.message || "",
+            };
+            reviewId = result.reviewId || null;
+            if (result.dnaSettings) {
+              dnaSettings = {
+                tone: result.dnaSettings.tone,
+                emojis: result.dnaSettings.useEmojis,
+                discount: result.dnaSettings.allowDiscount || false,
               };
-            })
-            .filter((r) => r.draftText);
+            }
+          }
 
           // Check if message has tool parts (for tool invocations display)
           const hasToolParts = toolInvocations.length > 0;
+
+          // If this is an assistant message with review context data and message text,
+          // it's likely a generated reply that needs approval
+          const isGeneratedReply =
+            !isUser &&
+            reviewId &&
+            dnaSettings &&
+            messageText &&
+            messageText.length > 20;
 
           // Skip empty messages unless they have tool parts
           if (!messageText && !hasToolParts) return null;
@@ -681,17 +767,23 @@ export function AgentInterface({
                   </div>
                 )}
 
-                {/* ReviewReplyApprovalCard - Standalone interactive cards */}
-                {!isUser && replyApprovalResults.length > 0 && (
-                  <div className="space-y-2 mt-2 w-full">
-                    {replyApprovalResults.map((result) => (
-                      <ReviewReplyApprovalCard
-                        key={result.toolCallId}
-                        reviewId={result.reviewId}
-                        draftText={result.draftText}
-                        rationale={result.rationale}
-                      />
-                    ))}
+                {/* Reply Approval Card - Show when AI generates a review reply */}
+                {isGeneratedReply && reviewId && dnaSettings && (
+                  <div className="mt-2 w-full">
+                    <ReplyApprovalCard
+                      reviewId={reviewId}
+                      replyText={messageText}
+                      usedDNA={dnaSettings}
+                      onApprove={async (reviewId, replyText) => {
+                        try {
+                          await executeReplyToReview({ reviewId, replyText });
+                          toast.success(t("reply_posted_successfully"));
+                        } catch (error) {
+                          toast.error(t("error_posting_reply"));
+                          throw error;
+                        }
+                      }}
+                    />
                   </div>
                 )}
               </div>
@@ -800,112 +892,5 @@ export function AgentInterface({
         />
       )}
     </div>
-  );
-}
-
-/**
- * Review Reply Approval Card Component
- *
- * Displays a special UI Card for draft_reply tool results.
- * Shows the draft text and provides "Approve & Send" and "Edit" buttons.
- */
-function ReviewReplyApprovalCard({
-  reviewId: _reviewId,
-  draftText,
-  rationale,
-}: {
-  reviewId: string;
-  draftText: string;
-  rationale: string;
-}) {
-  const t = useTranslations("agent");
-  const [isEditing, setIsEditing] = useState(false);
-  const [editedText, setEditedText] = useState(draftText);
-
-  const handleApprove = () => {
-    // Mock function - show toast for now
-    toast.success("Reply approved and sent!", {
-      description: "The reply has been posted to the review.",
-    });
-    // TODO: Integrate with postReply action
-  };
-
-  const handleEdit = () => {
-    setIsEditing(true);
-  };
-
-  const handleSaveEdit = () => {
-    setEditedText(editedText.trim());
-    setIsEditing(false);
-    toast.success("Reply edited successfully");
-  };
-
-  const handleCancelEdit = () => {
-    setEditedText(draftText);
-    setIsEditing(false);
-  };
-
-  return (
-    <Card className="border-white/10 bg-zinc-900/50 mt-2">
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base">
-          {t("review_reply_approval")}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {/* Draft Text */}
-        {isEditing ? (
-          <div className="space-y-2">
-            <Textarea
-              value={editedText}
-              onChange={(e) => setEditedText(e.target.value)}
-              className="min-h-[100px] resize-none"
-              placeholder={t("edit_the_reply")}
-            />
-            <div className="flex gap-2">
-              <Button size="sm" onClick={handleSaveEdit}>
-                Save
-              </Button>
-              <Button size="sm" variant="outline" onClick={handleCancelEdit}>
-                Cancel
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <div className="rounded-md bg-background p-3 border text-sm whitespace-pre-wrap">
-            {editedText}
-          </div>
-        )}
-
-        {/* Rationale */}
-        {rationale && !isEditing && (
-          <div className="rounded-md bg-muted/50 p-3 border border-dashed">
-            <p className="text-xs font-medium text-muted-foreground mb-1">
-              {t("why_fits_brand_dna")}
-            </p>
-            <p className="text-xs text-muted-foreground">{rationale}</p>
-          </div>
-        )}
-      </CardContent>
-      <CardFooter className="flex items-center justify-between gap-2 pt-3 border-t">
-        {!isEditing && (
-          <>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleEdit}
-              className="gap-2"
-            >
-              <Edit2 className="h-4 w-4" />
-              Edit
-            </Button>
-            <Button size="sm" onClick={handleApprove} className="gap-2">
-              <Check className="h-4 w-4" />
-              Approve & Send
-            </Button>
-          </>
-        )}
-      </CardFooter>
-    </Card>
   );
 }

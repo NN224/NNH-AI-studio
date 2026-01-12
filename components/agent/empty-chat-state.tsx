@@ -77,12 +77,26 @@ const getActions = (
     ],
     reviews: [
       {
-        emoji: "✨",
+        emoji: "✍️",
         color: "bg-primary/15",
-        labelKey: "action_auto_reply",
-        descriptionKey: "action_auto_reply_desc",
-        promptKey: "prompt_auto_reply",
+        labelKey: "action_reply_pending",
+        descriptionKey: "action_reply_pending_desc",
+        promptKey: "prompt_reply_pending",
         descriptionParams: { count: stats?.pendingReplies || 0 },
+      },
+      {
+        emoji: "🤬",
+        color: "bg-red-500/15",
+        labelKey: "action_analyze_negative",
+        descriptionKey: "action_analyze_negative_desc",
+        promptKey: "prompt_analyze_negative",
+      },
+      {
+        emoji: "⭐",
+        color: "bg-emerald-500/15",
+        labelKey: "action_thank_five_star",
+        descriptionKey: "action_thank_five_star_desc",
+        promptKey: "prompt_thank_five_star",
       },
       {
         emoji: "📊",
@@ -91,20 +105,6 @@ const getActions = (
         descriptionKey: "action_sentiment_desc",
         promptKey: "prompt_sentiment",
         descriptionParams: { count: stats?.totalReviews || 0 },
-      },
-      {
-        emoji: "📝",
-        color: "bg-emerald-500/15",
-        labelKey: "action_weekly_summary",
-        descriptionKey: "action_weekly_summary_desc",
-        promptKey: "prompt_weekly_summary",
-      },
-      {
-        emoji: "💡",
-        color: "bg-amber-500/15",
-        labelKey: "action_improvement_tips",
-        descriptionKey: "action_improvement_tips_desc",
-        promptKey: "prompt_improvement_tips",
       },
     ],
     "brand-dna": [
@@ -132,18 +132,18 @@ const getActions = (
     ],
     profile: [
       {
+        emoji: "🔍",
+        color: "bg-amber-500/15",
+        labelKey: "action_audit_profile",
+        descriptionKey: "action_audit_profile_desc",
+        promptKey: "prompt_audit_profile",
+      },
+      {
         emoji: "📝",
         color: "bg-primary/15",
         labelKey: "action_optimize_desc",
         descriptionKey: "action_optimize_desc_desc",
         promptKey: "prompt_optimize_desc",
-      },
-      {
-        emoji: "🔍",
-        color: "bg-amber-500/15",
-        labelKey: "action_missing_info",
-        descriptionKey: "action_missing_info_desc",
-        promptKey: "prompt_missing_info",
       },
       {
         emoji: "📈",

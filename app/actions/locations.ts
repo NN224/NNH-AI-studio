@@ -205,9 +205,10 @@ export const updateLocation = createSafeAction(
         .set(updateData)
         .where(eq(locations.id, input.locationId));
 
-      // Step 4: Revalidate paths
+      // Step 4: Revalidate paths (including profile page for immediate UI refresh)
       revalidatePath("/dashboard/locations");
       revalidatePath(`/dashboard/locations/${input.locationId}`);
+      revalidatePath(`/dashboard/locations/${input.locationId}/profile`);
       revalidatePath("/dashboard");
 
       console.log("✅ [Update Location] Success", {

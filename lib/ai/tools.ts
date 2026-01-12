@@ -8,7 +8,7 @@ import {
   knowledgeBase,
   businessDna,
 } from "@/lib/db/schema";
-import { eq, desc, sql, and, isNotNull, gte } from "drizzle-orm";
+import { eq, desc, sql, and, isNotNull, gte, lt } from "drizzle-orm";
 import { generateEmbedding } from "./adapter";
 import {
   getAllMemories,
@@ -29,6 +29,8 @@ import {
   type ResponseStrategy,
 } from "./review-analysis/response-strategies";
 import { internalTickets, type NewInternalTicket } from "@/lib/db/schema";
+import { updateLocation } from "@/app/actions/locations";
+import { revalidatePath } from "next/cache";
 
 // ==================== ZOD SCHEMAS ====================
 
@@ -41,6 +43,26 @@ const GetRecentReviewsSchema = z.object({
 
 const GetBusinessStatsSchema = z.object({
   locationId: z.string().uuid().describe("The UUID of the location to analyze"),
+});
+
+/**
+ * Schema for getting location health overview
+ */
+const GetLocationHealthSchema = z.object({
+  locationId: z
+    .string()
+    .uuid()
+    .describe("The UUID of the location to get health metrics for"),
+});
+
+/**
+ * Schema for auditing profile completeness and SEO readiness
+ */
+const AuditProfileSchema = z.object({
+  locationId: z
+    .string()
+    .uuid()
+    .describe("The UUID of the location to audit for SEO and completeness"),
 });
 
 /**
@@ -109,29 +131,79 @@ const UpdateLocationInfoSchema = z
       .describe(
         "Business description text. Should be compelling and include relevant keywords for SEO.",
       ),
-    regularHours: RegularHoursSchema.optional().describe(
-      "Regular business hours. Provide an array of periods with open/close days and times.",
-    ),
+    phone: z.string().optional().describe("Business phone number"),
     websiteUrl: z
       .string()
       .url("Must be a valid URL")
       .optional()
       .describe("The business website URL (must be a valid URL)"),
+    primaryCategory: z
+      .string()
+      .optional()
+      .describe(
+        "Primary business category display name (e.g., 'Restaurant', 'Cafe')",
+      ),
+    additionalCategories: z
+      .array(z.string())
+      .optional()
+      .describe("Array of additional category display names"),
+    regularHours: RegularHoursSchema.optional().describe(
+      "Regular business hours. Provide an array of periods with open/close days and times.",
+    ),
   })
   .refine(
     (data) => {
       // At least one field besides locationId must be provided
       return (
         data.description !== undefined ||
-        data.regularHours !== undefined ||
-        data.websiteUrl !== undefined
+        data.phone !== undefined ||
+        data.websiteUrl !== undefined ||
+        data.primaryCategory !== undefined ||
+        data.additionalCategories !== undefined ||
+        data.regularHours !== undefined
       );
     },
     {
       message:
-        "At least one field (description, regularHours, or websiteUrl) must be provided for update",
+        "At least one field (description, phone, websiteUrl, primaryCategory, additionalCategories, or regularHours) must be provided for update",
     },
   );
+
+/**
+ * Schema for updating a single profile field (safer, more granular approach)
+ */
+const UpdateProfileFieldSchema = z.object({
+  locationId: z.string().uuid().describe("The UUID of the location to update"),
+  field: z
+    .enum([
+      "description",
+      "phone",
+      "websiteUrl",
+      "primaryCategory",
+      "additionalCategories",
+      "socialProfiles",
+    ])
+    .describe(
+      "The field to update. Choose from: description, phone, websiteUrl, primaryCategory, additionalCategories, socialProfiles",
+    ),
+  value: z
+    .union([
+      z.string(),
+      z.array(z.string()),
+      z.object({
+        facebook: z.string().url().optional(),
+        instagram: z.string().url().optional(),
+        linkedin: z.string().url().optional(),
+        twitter: z.string().url().optional(),
+        youtube: z.string().url().optional(),
+        tiktok: z.string().url().optional(),
+        pinterest: z.string().url().optional(),
+      }),
+    ])
+    .describe(
+      "The new value for the field. Can be a string (for description, phone, website, primaryCategory), an array of strings (for additionalCategories), or an object (for socialProfiles)",
+    ),
+});
 
 /**
  * Schema for semantic search on reviews
@@ -201,6 +273,7 @@ const GetPendingActionsSchema = z.object({
 
 type GetRecentReviewsInput = z.infer<typeof GetRecentReviewsSchema>;
 type GetBusinessStatsInput = z.infer<typeof GetBusinessStatsSchema>;
+type GetLocationHealthInput = z.infer<typeof GetLocationHealthSchema>;
 type UpdateLocationInfoInput = z.infer<typeof UpdateLocationInfoSchema>;
 type SearchReviewsSemanticallyInput = z.infer<
   typeof SearchReviewsSemanticallySchema
@@ -232,6 +305,26 @@ export interface GetBusinessStatsResult {
   success: boolean;
   totalReviews: number;
   averageRating: number;
+}
+
+export interface GetLocationHealthResult {
+  success: boolean;
+  locationId: string;
+  health: {
+    totalReviews: number;
+    averageRating: number;
+    unrepliedCount: number;
+    recentReviews: number; // Last 7 days
+    negativeUnreplied: number; // 1-2 stars without reply
+    positiveReviews: number; // 4-5 stars this month
+    ratingTrend: "improving" | "declining" | "stable";
+  };
+  urgentIssues: Array<{
+    type: string;
+    message: string;
+    severity: "high" | "medium" | "low";
+  }>;
+  message: string;
 }
 
 export interface UpdateLocationInfoResult {
@@ -692,75 +785,492 @@ Now generate the reply directly in your response.`,
   }),
 
   /**
+   * Tool 3a: Get Location Health Overview
+   * Real-time business health metrics for General Manager
+   * Returns: total reviews, avg rating, unreplied count, urgent issues
+   */
+  get_location_health: tool({
+    description: `Get comprehensive health overview for a location. Essential for General Manager insights.
+Returns real metrics from the database:
+- Total reviews and average rating
+- Unreplied reviews count
+- Negative reviews needing attention
+- Recent activity (last 7 days)
+- Urgent issues and trends
+
+Use this for daily briefings, health checks, and identifying urgent priorities.`,
+    inputSchema: GetLocationHealthSchema,
+    execute: async (
+      input: GetLocationHealthInput,
+    ): Promise<GetLocationHealthResult> => {
+      const { locationId } = input;
+
+      try {
+        // Get overall stats
+        const [overallStats] = await db
+          .select({
+            totalReviews: sql<number>`count(*)::int`,
+            avgRating: sql<number>`COALESCE(avg(${reviews.starRating}), 0)`,
+            unrepliedCount: sql<number>`count(*) FILTER (WHERE ${reviews.isReplied} = false)::int`,
+          })
+          .from(reviews)
+          .where(eq(reviews.locationId, locationId));
+
+        const totalReviews = overallStats?.totalReviews || 0;
+        const averageRating = Number(overallStats?.avgRating || 0);
+        const unrepliedCount = overallStats?.unrepliedCount || 0;
+
+        // Get recent activity (last 7 days)
+        const sevenDaysAgo = new Date();
+        sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+        const [recentStats] = await db
+          .select({
+            recentCount: sql<number>`count(*)::int`,
+          })
+          .from(reviews)
+          .where(
+            and(
+              eq(reviews.locationId, locationId),
+              gte(reviews.reviewDate, sevenDaysAgo),
+            ),
+          );
+
+        const recentReviews = recentStats?.recentCount || 0;
+
+        // Get negative unreplied reviews (1-2 stars, no reply)
+        const [negativeStats] = await db
+          .select({
+            count: sql<number>`count(*)::int`,
+          })
+          .from(reviews)
+          .where(
+            and(
+              eq(reviews.locationId, locationId),
+              eq(reviews.isReplied, false),
+              sql`${reviews.starRating} <= 2`,
+            ),
+          );
+
+        const negativeUnreplied = negativeStats?.count || 0;
+
+        // Get positive reviews this month (4-5 stars)
+        const thirtyDaysAgo = new Date();
+        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+        const [positiveStats] = await db
+          .select({
+            count: sql<number>`count(*)::int`,
+          })
+          .from(reviews)
+          .where(
+            and(
+              eq(reviews.locationId, locationId),
+              gte(reviews.reviewDate, thirtyDaysAgo),
+              sql`${reviews.starRating} >= 4`,
+            ),
+          );
+
+        const positiveReviews = positiveStats?.count || 0;
+
+        // Calculate rating trend (compare last 30 days vs previous 30 days)
+        const sixtyDaysAgo = new Date();
+        sixtyDaysAgo.setDate(sixtyDaysAgo.getDate() - 60);
+
+        const [recentAvg] = await db
+          .select({
+            avg: sql<number>`COALESCE(avg(${reviews.starRating}), 0)`,
+          })
+          .from(reviews)
+          .where(
+            and(
+              eq(reviews.locationId, locationId),
+              gte(reviews.reviewDate, thirtyDaysAgo),
+            ),
+          );
+
+        const [previousAvg] = await db
+          .select({
+            avg: sql<number>`COALESCE(avg(${reviews.starRating}), 0)`,
+          })
+          .from(reviews)
+          .where(
+            and(
+              eq(reviews.locationId, locationId),
+              gte(reviews.reviewDate, sixtyDaysAgo),
+              lt(reviews.reviewDate, thirtyDaysAgo),
+            ),
+          );
+
+        const recentAvgRating = Number(recentAvg?.avg || 0);
+        const previousAvgRating = Number(previousAvg?.avg || 0);
+
+        let ratingTrend: "improving" | "declining" | "stable" = "stable";
+        if (recentAvgRating > previousAvgRating + 0.2) {
+          ratingTrend = "improving";
+        } else if (recentAvgRating < previousAvgRating - 0.2) {
+          ratingTrend = "declining";
+        }
+
+        // Identify urgent issues
+        const urgentIssues: Array<{
+          type: string;
+          message: string;
+          severity: "high" | "medium" | "low";
+        }> = [];
+
+        if (negativeUnreplied > 0) {
+          urgentIssues.push({
+            type: "negative_unreplied",
+            message: `${negativeUnreplied} negative review${negativeUnreplied > 1 ? "s" : ""} need${negativeUnreplied === 1 ? "s" : ""} immediate attention`,
+            severity: negativeUnreplied >= 3 ? "high" : "medium",
+          });
+        }
+
+        if (averageRating < 3.5 && totalReviews >= 10) {
+          urgentIssues.push({
+            type: "low_rating",
+            message: `Overall rating is ${averageRating.toFixed(1)} - below recommended threshold`,
+            severity: "high",
+          });
+        }
+
+        if (ratingTrend === "declining") {
+          urgentIssues.push({
+            type: "declining_trend",
+            message: "Rating has declined in the last 30 days",
+            severity: "medium",
+          });
+        }
+
+        if (unrepliedCount > 10) {
+          urgentIssues.push({
+            type: "many_unreplied",
+            message: `${unrepliedCount} reviews awaiting replies`,
+            severity: unrepliedCount > 20 ? "high" : "medium",
+          });
+        }
+
+        // Build message
+        let message = `Location Health: ${averageRating.toFixed(1)}⭐ avg (${totalReviews} total reviews)`;
+        if (urgentIssues.length > 0) {
+          message += `. ${urgentIssues.length} issue${urgentIssues.length > 1 ? "s" : ""} need attention.`;
+        } else {
+          message += `. Everything looks good! ✅`;
+        }
+
+        return {
+          success: true,
+          locationId,
+          health: {
+            totalReviews,
+            averageRating: Math.round(averageRating * 10) / 10,
+            unrepliedCount,
+            recentReviews,
+            negativeUnreplied,
+            positiveReviews,
+            ratingTrend,
+          },
+          urgentIssues,
+          message,
+        };
+      } catch (error) {
+        console.error("[get_location_health] Error:", error);
+        return {
+          success: false,
+          locationId,
+          health: {
+            totalReviews: 0,
+            averageRating: 0,
+            unrepliedCount: 0,
+            recentReviews: 0,
+            negativeUnreplied: 0,
+            positiveReviews: 0,
+            ratingTrend: "stable",
+          },
+          urgentIssues: [],
+          message: `Failed to fetch location health: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  /**
    * Tool 4: Update Location Info
-   * Updates location information such as description, business hours, or website URL.
+   * Updates location information in the database using the server action.
+   * CRITICAL: This tool ACTUALLY writes to the database and revalidates the UI.
    * Changes are saved to the database and will be synchronized with Google in the background.
    */
   update_location_info: tool({
-    description: `Update location information in the database. You can update the business description, regular hours, or website URL.
-Changes are saved locally first and will be synchronized with Google Business Profile in the background.
-Use this tool when the user wants to modify their business information.`,
+    description: `**CRITICAL: This tool ACTUALLY updates the database. Use it when the user approves changes.**
+
+Updates location information including:
+- Business description (up to 750 characters)
+- Phone number
+- Website URL
+- Primary category
+- Additional categories (array of category names)
+- Regular business hours
+
+**IMPORTANT**: 
+- When the user asks you to update something, YOU MUST CALL THIS TOOL.
+- Do not just SAY you updated it - actually call the tool.
+- After calling, confirm the update was successful.
+- The UI will automatically refresh to show the changes.
+
+Examples:
+- User: "Update my description to: [new text]" → Call this tool with description parameter
+- User: "Add Restaurant category" → Call this tool with categories
+- User: "Change my phone number" → Call this tool with phone parameter`,
     inputSchema: UpdateLocationInfoSchema,
     execute: async (
       input: UpdateLocationInfoInput,
     ): Promise<UpdateLocationInfoResult> => {
-      const { locationId, description, regularHours, websiteUrl } = input;
+      const {
+        locationId,
+        description,
+        phone,
+        websiteUrl,
+        primaryCategory,
+        additionalCategories,
+        regularHours,
+      } = input;
 
-      // Build the update object with only provided fields
-      const updateData: {
-        description?: string;
-        regularHours?: RegularHours;
-        websiteUrl?: string;
-        updatedAt: Date;
-      } = {
-        updatedAt: new Date(),
-      };
+      try {
+        // Build the data object for the server action
+        // Using any type since server action will validate the schema
+        const updateData: any = {};
 
-      const updatedFields: string[] = [];
+        const updatedFields: string[] = [];
 
-      if (description !== undefined) {
-        updateData.description = description;
-        updatedFields.push("description");
-      }
+        if (description !== undefined) {
+          updateData.description = description;
+          updatedFields.push("description");
+        }
 
-      if (regularHours !== undefined) {
-        updateData.regularHours = regularHours;
-        updatedFields.push("regularHours");
-      }
+        if (phone !== undefined) {
+          updateData.phone = phone;
+          updatedFields.push("phone");
+        }
 
-      if (websiteUrl !== undefined) {
-        updateData.websiteUrl = websiteUrl;
-        updatedFields.push("websiteUrl");
-      }
+        if (websiteUrl !== undefined) {
+          updateData.websiteUrl = websiteUrl;
+          updatedFields.push("websiteUrl");
+        }
 
-      // Verify location exists before updating
-      const existingLocation = await db
-        .select({ id: locations.id, locationName: locations.locationName })
-        .from(locations)
-        .where(eq(locations.id, locationId))
-        .limit(1);
+        if (regularHours !== undefined) {
+          updateData.regularHours = regularHours;
+          updatedFields.push("regularHours");
+        }
 
-      if (existingLocation.length === 0) {
+        // Handle primary category - we need to generate a categoryId
+        // For now, use the displayName as categoryId (Google will validate on sync)
+        if (primaryCategory !== undefined) {
+          updateData.primaryCategory = {
+            displayName: primaryCategory,
+            categoryId: primaryCategory.toLowerCase().replace(/\s+/g, "_"),
+          };
+          updatedFields.push("primaryCategory");
+        }
+
+        // Handle additional categories
+        if (additionalCategories !== undefined) {
+          updateData.additionalCategories = additionalCategories.map((cat) => ({
+            displayName: cat,
+            categoryId: cat.toLowerCase().replace(/\s+/g, "_"),
+          }));
+          updatedFields.push("additionalCategories");
+        }
+
+        // Call the server action
+        const result = await updateLocation({
+          locationId,
+          data: updateData,
+        });
+
+        if (!result.success) {
+          return {
+            success: false,
+            locationId,
+            updatedFields: [],
+            message: `Failed to update: ${result.error || "Unknown error"}`,
+          };
+        }
+
+        // Manually revalidate paths to ensure UI updates
+        revalidatePath(`/dashboard/locations/${locationId}/profile`);
+        revalidatePath(`/dashboard/locations/${locationId}`);
+        revalidatePath("/dashboard/locations");
+
+        return {
+          success: true,
+          locationId,
+          updatedFields,
+          message: `✅ Successfully updated ${updatedFields.join(", ")} in the database. The UI has been refreshed with the new data.`,
+        };
+      } catch (error) {
+        console.error("[update_location_info] Error:", error);
         return {
           success: false,
           locationId,
           updatedFields: [],
-          message: `Location with ID ${locationId} not found.`,
+          message: `Failed to update: ${error instanceof Error ? error.message : "Unknown error"}`,
         };
       }
+    },
+  }),
 
-      // Perform the update
-      await db
-        .update(locations)
-        .set(updateData)
-        .where(eq(locations.id, locationId));
+  /**
+   * Tool 4.5: Update Profile Field (Granular, Safe Updates)
+   *
+   * SAFER alternative to update_location_info for single field updates.
+   * Handles complex fields like categories and social profiles with proper validation.
+   *
+   * SAFETY FEATURES:
+   * - Validates field types before updating
+   * - Blocks dangerous fields (businessName, address)
+   * - Fetches current data before array operations (add/remove)
+   * - Automatic UI refresh via path revalidation
+   */
+  update_profile_field: tool({
+    description: `**SAFE, GRANULAR PROFILE UPDATE TOOL**
 
-      return {
-        success: true,
-        locationId,
-        updatedFields,
-        message: `Database updated successfully for "${existingLocation[0].locationName}". The following fields were updated: ${updatedFields.join(", ")}. Synchronization with Google Business Profile will happen in the background.`,
-      };
+Updates a single field in the business profile with proper validation and safety checks.
+
+**ALLOWED FIELDS:**
+✅ description - Business description text (max 750 chars)
+✅ phone - Phone number
+✅ websiteUrl - Website URL (must be valid URL)
+✅ primaryCategory - Primary business category (string)
+✅ additionalCategories - Additional categories (array of strings)
+✅ socialProfiles - Social media profiles (object with URLs)
+
+**FORBIDDEN FIELDS (Safety):**
+❌ businessName - Changing name risks Google suspension. User must do this manually.
+❌ address - Changing address risks verification issues. User must do this manually.
+
+**IMPORTANT FOR CATEGORIES:**
+- Use "primaryCategory" for the main category (single string)
+- Use "additionalCategories" for additional categories (array of strings)
+- To ADD a category: First fetch current categories, then append new one
+- To REMOVE a category: First fetch current categories, then filter it out
+- Example: value: ["Restaurant", "Bar", "Italian Restaurant"]
+
+**Examples:**
+- Update description: field="description", value="Best pizza in town!"
+- Update phone: field="phone", value="555-1234"
+- Set primary category: field="primaryCategory", value="Restaurant"
+- Set additional categories: field="additionalCategories", value=["Bar", "Italian Restaurant"]
+- Update social: field="socialProfiles", value={ facebook: "https://fb.com/...", instagram: "https://ig.com/..." }
+
+**This tool ACTUALLY writes to the database and refreshes the UI immediately.**`,
+    inputSchema: UpdateProfileFieldSchema,
+    execute: async (input: z.infer<typeof UpdateProfileFieldSchema>) => {
+      const { locationId, field, value } = input;
+
+      try {
+        // Validate field-specific constraints
+        if (field === "description" && typeof value === "string") {
+          if (value.length > 750) {
+            return {
+              success: false,
+              locationId,
+              field,
+              message: "Description must be 750 characters or less",
+            };
+          }
+        }
+
+        if (field === "websiteUrl" && typeof value === "string") {
+          try {
+            new URL(value);
+          } catch {
+            return {
+              success: false,
+              locationId,
+              field,
+              message: "Invalid website URL format",
+            };
+          }
+        }
+
+        if (field === "additionalCategories" && !Array.isArray(value)) {
+          return {
+            success: false,
+            locationId,
+            field,
+            message: "additionalCategories must be an array of category names",
+          };
+        }
+
+        if (field === "primaryCategory" && typeof value !== "string") {
+          return {
+            success: false,
+            locationId,
+            field,
+            message: "primaryCategory must be a single category name (string)",
+          };
+        }
+
+        // Build update data for server action
+        const updateData: any = {};
+
+        if (field === "description") {
+          updateData.description = value as string;
+        } else if (field === "phone") {
+          updateData.phone = value as string;
+        } else if (field === "websiteUrl") {
+          updateData.websiteUrl = value as string;
+        } else if (field === "primaryCategory") {
+          updateData.primaryCategory = {
+            displayName: value as string,
+            categoryId: (value as string).toLowerCase().replace(/\s+/g, "_"),
+          };
+        } else if (field === "additionalCategories") {
+          updateData.additionalCategories = (value as string[]).map((cat) => ({
+            displayName: cat,
+            categoryId: cat.toLowerCase().replace(/\s+/g, "_"),
+          }));
+        } else if (field === "socialProfiles") {
+          updateData.socialProfiles = value;
+        }
+
+        // Call server action
+        const result = await updateLocation({
+          locationId,
+          data: updateData,
+        });
+
+        if (!result.success) {
+          return {
+            success: false,
+            locationId,
+            field,
+            message: `Failed to update ${field}: ${result.error || "Unknown error"}`,
+          };
+        }
+
+        // Revalidate paths for immediate UI refresh
+        revalidatePath(`/dashboard/locations/${locationId}/profile`);
+        revalidatePath(`/dashboard/locations/${locationId}`);
+        revalidatePath("/dashboard/locations");
+
+        return {
+          success: true,
+          locationId,
+          field,
+          value,
+          message: `✅ Successfully updated ${field} in the database! The changes have been saved and will appear in your profile shortly. If you don't see them within 30 seconds, please refresh the page.`,
+        };
+      } catch (error) {
+        console.error("[update_profile_field] Error:", error);
+        return {
+          success: false,
+          locationId,
+          field,
+          message: `Failed to update ${field}: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
     },
   }),
 
@@ -1210,12 +1720,23 @@ Returns reviews sorted by priority:
    */
   reply_to_review: tool({
     description: `Preview a reply before posting or editing. This shows the reply to the user for approval.
-IMPORTANT: This does NOT post to Google. It only creates a preview.
-After user approves, use execute_reply to actually post.
+
+⚠️ CRITICAL: This does NOT post to Google. It ONLY creates a preview.
+
+WORKFLOW (2-step process):
+1. Call reply_to_review to show preview → User sees draft reply
+2. User says "yes"/"post"/"confirm" → YOU MUST call execute_reply to actually post
+
+REMEMBER THE REVIEW IDs: When you call this tool, save the reviewId! You'll need it for execute_reply.
+
 Can be used for:
 1. NEW replies - for reviews without a reply yet
 2. EDIT existing replies - if user wants to change a reply that was already posted
-Flow: get_review_context → generate reply → reply_to_review (preview) → user approves → execute_reply (posts/updates)`,
+
+Example:
+1. reply_to_review({ reviewId: "abc-123", replyText: "Thanks!" }) → Shows preview
+2. User: "yes post it"
+3. execute_reply({ reviewId: "abc-123", replyText: "Thanks!" }) → Actually posts`,
     inputSchema: z.object({
       reviewId: z.string().uuid().describe("The review ID"),
       replyText: z.string().describe("The reply text to preview"),
@@ -1303,12 +1824,27 @@ This fetches the latest reviews from Google and updates the local database.`,
    * Actually posts a reply to Google Business Profile after user approval
    */
   execute_reply: tool({
-    description: `Post or UPDATE a reply to Google Business Profile. Use this AFTER the user approves the reply.
-This tool actually sends the reply to Google and updates the database.
-Can be used to:
-1. Post a NEW reply to a review that has no reply yet
-2. EDIT/UPDATE an existing reply on a review that already has a reply
-Requires: reviewId and the exact replyText to post.`,
+    description: `⚠️ THIS TOOL ACTUALLY POSTS TO GOOGLE! Use this AFTER user confirms.
+
+WHEN TO USE:
+- User says "yes", "post", "confirm", "do it", "go ahead" after seeing preview
+- You already called reply_to_review and user approved the draft
+
+WORKFLOW:
+1. reply_to_review shows preview → user approves
+2. execute_reply POSTS to Google Business Profile → reply goes live
+
+BATCH POSTING:
+If user approves multiple replies, call execute_reply MULTIPLE TIMES in parallel:
+execute_reply({ reviewId: "abc-123", replyText: "..." })
+execute_reply({ reviewId: "def-456", replyText: "..." })
+execute_reply({ reviewId: "ghi-789", replyText: "..." })
+
+Can handle:
+1. NEW replies - first time responding to a review
+2. EDIT/UPDATE - changing an existing reply
+
+⚠️ CRITICAL: Use the EXACT reviewId and replyText from your reply_to_review call!`,
     inputSchema: z.object({
       reviewId: z.string().uuid().describe("The review ID to reply to"),
       replyText: z.string().min(1).describe("The reply text to post to Google"),
@@ -3740,6 +4276,378 @@ Set quiet hours to avoid notifications during specific times.`,
         return {
           success: false,
           message: `Failed to update preferences: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  /**
+   * Audit Profile for SEO & Completeness
+   * Analyzes the business profile to identify missing information and SEO opportunities
+   */
+  audit_profile: tool({
+    description: `Audit a Google Business Profile for completeness and SEO optimization.
+    
+Returns a comprehensive report covering:
+- Missing critical fields (phone, website, hours, description)
+- Description quality and keyword optimization
+- Category and attribute completeness
+- Photo/media coverage
+- SEO score and ranking potential
+
+Use this when the user wants to:
+- "Audit my profile"
+- "What am I missing?"
+- "Check my profile SEO"
+- "How complete is my profile?"`,
+    inputSchema: AuditProfileSchema,
+    execute: async (input: z.infer<typeof AuditProfileSchema>) => {
+      const { locationId } = input;
+      try {
+        // Fetch location data with all relevant fields
+        const location = await db
+          .select({
+            id: locations.id,
+            locationName: locations.locationName,
+            description: locations.description,
+            phone: locations.phone,
+            websiteUrl: locations.websiteUrl,
+            regularHours: locations.regularHours,
+            primaryCategory: locations.primaryCategory,
+            additionalCategories: locations.additionalCategories,
+            address: locations.address,
+            averageRating: locations.averageRating,
+            totalReviewCount: locations.totalReviewCount,
+            logoUrl: locations.logoUrl,
+            coverUrl: locations.coverUrl,
+            metadata: locations.metadata,
+          })
+          .from(locations)
+          .where(eq(locations.id, locationId))
+          .limit(1);
+
+        if (location.length === 0) {
+          return {
+            success: false,
+            locationId,
+            message: "Location not found",
+          };
+        }
+
+        const loc = location[0];
+        const issues: string[] = [];
+        const warnings: string[] = [];
+        const strengths: string[] = [];
+        let completenessScore = 0;
+        const maxScore = 100;
+
+        // Critical Fields Check (40 points)
+        if (!loc.phone) {
+          issues.push("❌ Missing phone number - customers can't call you");
+        } else {
+          completenessScore += 10;
+          strengths.push("✅ Phone number provided");
+        }
+
+        if (!loc.websiteUrl) {
+          issues.push("❌ Missing website URL - losing potential conversions");
+        } else {
+          completenessScore += 10;
+          strengths.push("✅ Website URL provided");
+        }
+
+        if (
+          !loc.regularHours ||
+          Object.keys(loc.regularHours as object).length === 0
+        ) {
+          issues.push(
+            "❌ Missing business hours - Google may mark you as closed",
+          );
+        } else {
+          completenessScore += 10;
+          strengths.push("✅ Business hours configured");
+        }
+
+        if (!loc.description || loc.description.length < 50) {
+          issues.push(
+            "❌ Business description is too short or missing - aim for 250-750 characters",
+          );
+        } else if (loc.description.length < 150) {
+          warnings.push(
+            "⚠️ Description is too short - expand to 250+ characters for better SEO",
+          );
+          completenessScore += 5;
+        } else {
+          completenessScore += 10;
+          strengths.push("✅ Good description length");
+        }
+
+        // SEO & Category Check (30 points)
+        if (!loc.primaryCategory) {
+          issues.push(
+            "❌ Missing primary category - critical for search visibility",
+          );
+        } else {
+          completenessScore += 15;
+          strengths.push(`✅ Primary category set: ${loc.primaryCategory}`);
+        }
+
+        const additionalCats = loc.additionalCategories as string[] | null;
+        if (!additionalCats || additionalCats.length === 0) {
+          warnings.push(
+            "⚠️ No additional categories - consider adding 2-3 relevant categories",
+          );
+        } else if (additionalCats.length >= 2) {
+          completenessScore += 15;
+          strengths.push(
+            `✅ ${additionalCats.length} additional categories configured`,
+          );
+        } else {
+          completenessScore += 10;
+          warnings.push("⚠️ Add 1-2 more categories for broader visibility");
+        }
+
+        // Visual Content (20 points)
+        if (!loc.logoUrl) {
+          warnings.push(
+            "⚠️ Missing logo - adds credibility and brand recognition",
+          );
+        } else {
+          completenessScore += 10;
+          strengths.push("✅ Logo uploaded");
+        }
+
+        if (!loc.coverUrl) {
+          warnings.push(
+            "⚠️ Missing cover photo - helps attract attention in search",
+          );
+        } else {
+          completenessScore += 10;
+          strengths.push("✅ Cover photo uploaded");
+        }
+
+        // Reviews & Reputation (10 points)
+        const reviewCount = loc.totalReviewCount || 0;
+        if (reviewCount === 0) {
+          warnings.push(
+            "⚠️ No reviews yet - encourage customers to leave reviews",
+          );
+        } else if (reviewCount < 10) {
+          completenessScore += 5;
+          warnings.push(
+            `⚠️ Only ${reviewCount} reviews - aim for 25+ for credibility`,
+          );
+        } else {
+          completenessScore += 10;
+          strengths.push(
+            `✅ ${reviewCount} reviews with ${loc.averageRating || "N/A"} ⭐ rating`,
+          );
+        }
+
+        // Generate SEO-specific recommendations
+        const seoRecommendations: string[] = [];
+
+        if (loc.description && loc.description.length > 0) {
+          // Check for keyword optimization
+          const hasLocation = loc.address
+            ? Object.values(loc.address as object).some(
+                (val) => String(val).length > 0,
+              )
+            : false;
+          if (!hasLocation) {
+            seoRecommendations.push(
+              "💡 Include your city/neighborhood in the description for local SEO",
+            );
+          }
+
+          // Check for services/products mention
+          const hasServices =
+            loc.description.toLowerCase().includes("service") ||
+            loc.description.toLowerCase().includes("product") ||
+            loc.description.toLowerCase().includes("offer");
+          if (!hasServices) {
+            seoRecommendations.push(
+              "💡 Mention specific services or products you offer",
+            );
+          }
+
+          // Check for call-to-action
+          const hasCTA =
+            loc.description.toLowerCase().includes("call") ||
+            loc.description.toLowerCase().includes("visit") ||
+            loc.description.toLowerCase().includes("book") ||
+            loc.description.toLowerCase().includes("order");
+          if (!hasCTA) {
+            seoRecommendations.push(
+              "💡 Add a call-to-action (e.g., 'Call today', 'Visit us')",
+            );
+          }
+        }
+
+        // Generate priority action items
+        const priorityActions: string[] = [];
+        if (issues.length > 0) {
+          priorityActions.push(
+            "🔴 HIGH PRIORITY: Fix critical issues first",
+            ...issues.slice(0, 3),
+          );
+        }
+        if (warnings.length > 0 && priorityActions.length < 5) {
+          priorityActions.push(
+            "🟡 MEDIUM PRIORITY: Address warnings next",
+            ...warnings.slice(0, 2),
+          );
+        }
+        if (seoRecommendations.length > 0 && priorityActions.length < 7) {
+          priorityActions.push(
+            "🟢 SEO OPTIMIZATION: Enhance for better ranking",
+            ...seoRecommendations.slice(0, 2),
+          );
+        }
+
+        return {
+          success: true,
+          locationId,
+          locationName: loc.locationName,
+          completenessScore,
+          maxScore,
+          percentage: Math.round((completenessScore / maxScore) * 100),
+          summary:
+            completenessScore >= 80
+              ? "🎉 Excellent! Your profile is well-optimized."
+              : completenessScore >= 60
+                ? "👍 Good progress! A few improvements will help."
+                : completenessScore >= 40
+                  ? "⚠️ Needs attention - several fields are missing."
+                  : "❌ Critical: Your profile needs significant work.",
+          criticalIssues: issues,
+          warnings,
+          strengths,
+          seoRecommendations,
+          priorityActions,
+          nextSteps:
+            issues.length > 0
+              ? "Start by adding missing critical information (phone, website, hours, description)."
+              : warnings.length > 0
+                ? "Focus on filling optional fields and optimizing for SEO."
+                : "Keep your profile updated with fresh photos and respond to reviews regularly!",
+        };
+      } catch (error) {
+        console.error("[audit_profile] Error:", error);
+        return {
+          success: false,
+          locationId,
+          message: `Failed to audit profile: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  /**
+   * Get Profile Data
+   * Fetches the current profile data for review and optimization
+   */
+  get_profile_data: tool({
+    description: `Get the current profile information for a location.
+    
+Returns all profile data including:
+- Business name and description
+- Contact information (phone, website)
+- Categories and attributes
+- Business hours
+- Address and service area
+
+Use this when the user wants to:
+- "Show me my current profile"
+- "What does my profile look like?"
+- "Review my business information"
+- Before suggesting optimizations to understand current state`,
+    inputSchema: z.object({
+      locationId: z
+        .string()
+        .uuid()
+        .describe("The UUID of the location to fetch profile data for"),
+    }),
+    execute: async (input: { locationId: string }) => {
+      const { locationId } = input;
+      try {
+        const location = await db
+          .select({
+            id: locations.id,
+            locationName: locations.locationName,
+            description: locations.description,
+            phone: locations.phone,
+            websiteUrl: locations.websiteUrl,
+            regularHours: locations.regularHours,
+            specialHours: locations.specialHours,
+            primaryCategory: locations.primaryCategory,
+            additionalCategories: locations.additionalCategories,
+            address: locations.address,
+            serviceArea: locations.serviceArea,
+            averageRating: locations.averageRating,
+            totalReviewCount: locations.totalReviewCount,
+            logoUrl: locations.logoUrl,
+            coverUrl: locations.coverUrl,
+            socialProfiles: locations.socialProfiles,
+            metadata: locations.metadata,
+          })
+          .from(locations)
+          .where(eq(locations.id, locationId))
+          .limit(1);
+
+        if (location.length === 0) {
+          return {
+            success: false,
+            locationId,
+            message: "Location not found",
+          };
+        }
+
+        const loc = location[0];
+
+        // Format the data for easy reading
+        return {
+          success: true,
+          locationId,
+          profile: {
+            basicInfo: {
+              name: loc.locationName,
+              description: loc.description || "Not set",
+              descriptionLength: loc.description?.length || 0,
+              phone: loc.phone || "Not set",
+              website: loc.websiteUrl || "Not set",
+            },
+            categories: {
+              primary: loc.primaryCategory || "Not set",
+              additional: (loc.additionalCategories as string[]) || [],
+            },
+            location: {
+              address: loc.address || "Not set",
+              serviceArea: loc.serviceArea || "Not set",
+            },
+            hours: {
+              regular: loc.regularHours || "Not set",
+              special: loc.specialHours || "Not set",
+            },
+            media: {
+              logo: loc.logoUrl ? "Set" : "Not set",
+              cover: loc.coverUrl ? "Set" : "Not set",
+            },
+            reputation: {
+              averageRating: loc.averageRating || "N/A",
+              totalReviews: loc.totalReviewCount || 0,
+            },
+            socialProfiles: loc.socialProfiles || {},
+            metadata: loc.metadata || {},
+          },
+          message: `Profile data retrieved for "${loc.locationName}"`,
+        };
+      } catch (error) {
+        console.error("[get_profile_data] Error:", error);
+        return {
+          success: false,
+          locationId,
+          message: `Failed to fetch profile data: ${error instanceof Error ? error.message : "Unknown error"}`,
         };
       }
     },

@@ -22,9 +22,10 @@ import {
 // NEW: Modular prompts system
 import {
   buildSystemPrompt,
+  getSpecialistModeFromTab,
   type LocationContext,
+  type AgentMode,
 } from "@/lib/ai/prompts/index";
-import type { AgentMode } from "@/lib/ai/prompts/index";
 // NEW: Memory context builder for AI personalization
 import {
   buildMemoryContextSection,
@@ -981,11 +982,18 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
     // ========================================
     // BUILD FINAL SYSTEM PROMPT with all context
     // ========================================
+    // Use specialist mode if activeTab is provided, otherwise use general owner-assistant
+    const agentMode: AgentMode = activeTab ? "specialist" : "owner-assistant";
+    const specialistMode = activeTab
+      ? getSpecialistModeFromTab(activeTab)
+      : undefined;
+
     // Rebuild prompt with memory + learned patterns + agent context + clarification + page context
     if (memoryContext || learnedPatternsContext) {
       systemPrompt =
         buildSystemPrompt({
-          mode: "owner-assistant" as AgentMode,
+          mode: agentMode,
+          specialistMode,
           locationContext: locationContext || undefined,
           includeToolsGuide: true,
           learnedPatternsContext,
@@ -994,9 +1002,21 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
         agentContextPrompt +
         clarificationPrefix +
         pageContextPrompt;
+    } else {
+      // Rebuild with specialist mode even without memory
+      systemPrompt =
+        buildSystemPrompt({
+          mode: agentMode,
+          specialistMode,
+          locationContext: locationContext || undefined,
+          includeToolsGuide: true,
+        }) +
+        agentContextPrompt +
+        clarificationPrefix +
+        pageContextPrompt;
     }
 
-    // Inject tab-specific context if activeTab is provided
+    // Inject tab-specific context if activeTab is provided (legacy support)
     if (activeTab && TAB_CONTEXT_PROMPTS[activeTab]) {
       systemPrompt += `\n\nCURRENT CONTEXT: ${TAB_CONTEXT_PROMPTS[activeTab]}`;
     }
