@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -9,12 +9,13 @@ import Image from "next/image";
 import { motion } from "framer-motion";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Lock, Eye, EyeOff, Check, ArrowRight } from "lucide-react";
+import { Lock, Eye, EyeOff, Check, ArrowRight, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { updatePasswordAction } from "@/app/actions/auth";
 import { useServerAction } from "@/hooks/use-server-action";
 import { LoadingButton, PasswordStrength } from "./auth-components";
 import { useTranslations } from "next-intl";
+import { createClient } from "@/lib/supabase/client";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function createResetPasswordSchema(t: any) {
@@ -40,7 +41,68 @@ type ResetPasswordFormData = z.infer<
 export function ResetPasswordForm() {
   const t = useTranslations("auth");
   const [passwordReset, setPasswordReset] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(true);
+  const [verificationError, setVerificationError] = useState<string | null>(
+    null,
+  );
   const router = useRouter();
+
+  // Handle the password reset token from Supabase
+  useEffect(() => {
+    const handlePasswordResetToken = async () => {
+      const supabase = createClient();
+
+      // Check if there's a hash fragment with the recovery token
+      const hashParams = new URLSearchParams(window.location.hash.substring(1));
+      const accessToken = hashParams.get("access_token");
+      const type = hashParams.get("type");
+
+      if (type === "recovery" && accessToken) {
+        // Supabase should automatically handle the session from the hash
+        // We just need to verify we have a valid session
+        const {
+          data: { session },
+          error,
+        } = await supabase.auth.getSession();
+
+        if (error || !session) {
+          console.error(
+            "Failed to establish session from recovery token:",
+            error,
+          );
+          setVerificationError(
+            t("reset_link_expired") ||
+              "This reset link has expired or is invalid. Please request a new one.",
+          );
+          setIsVerifying(false);
+          return;
+        }
+
+        // Clear the hash from URL for cleaner look
+        window.history.replaceState(null, "", window.location.pathname);
+        setIsVerifying(false);
+      } else {
+        // No recovery token - check if we have an existing session (user might have refreshed)
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+
+        if (!session) {
+          // No session and no recovery token - redirect to forgot password
+          setVerificationError(
+            t("reset_link_invalid") ||
+              "Invalid reset link. Please request a new password reset.",
+          );
+          setIsVerifying(false);
+          return;
+        }
+
+        setIsVerifying(false);
+      }
+    };
+
+    handlePasswordResetToken();
+  }, [t]);
 
   const {
     execute,
@@ -92,7 +154,11 @@ export function ResetPasswordForm() {
         </div>
       </div>
 
-      {passwordReset ? (
+      {isVerifying ? (
+        <VerifyingToken t={t} />
+      ) : verificationError ? (
+        <VerificationErrorState error={verificationError} t={t} />
+      ) : passwordReset ? (
         <PasswordResetSuccess t={t} />
       ) : (
         <ResetPasswordFormContent
@@ -248,6 +314,54 @@ function ResetPasswordFormContent({
           </>
         </LoadingButton>
       </form>
+    </motion.div>
+  );
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function VerifyingToken({ t }: { t: any }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      className="text-center py-8"
+    >
+      <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
+        <Loader2 className="h-8 w-8 text-primary animate-spin" />
+      </div>
+      <h2 className="mb-2 text-xl font-bold text-white">
+        {t("verifying_link") || "Verifying your reset link..."}
+      </h2>
+      <p className="text-sm text-zinc-400">
+        {t("please_wait") || "Please wait a moment"}
+      </p>
+    </motion.div>
+  );
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function VerificationErrorState({ error, t }: { error: string; t: any }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.3 }}
+      className="text-center py-8"
+    >
+      <div className="mb-4 inline-flex h-16 w-16 items-center justify-center rounded-full bg-red-500/10">
+        <Lock className="h-8 w-8 text-red-500" />
+      </div>
+      <h2 className="mb-2 text-xl font-bold text-white">
+        {t("reset_failed") || "Reset Link Invalid"}
+      </h2>
+      <p className="mb-6 text-sm text-zinc-400">{error}</p>
+      <Link
+        href="/forgot-password"
+        className="inline-flex items-center gap-2 text-sm text-primary hover:text-primary/80 transition-colors"
+      >
+        {t("request_new_link") || "Request a new reset link"}
+        <ArrowRight className="h-4 w-4" />
+      </Link>
     </motion.div>
   );
 }

@@ -21,35 +21,53 @@ export default async function DashboardLayout({
     redirect("/login");
   }
 
-  const profile = await db.query.profiles.findFirst({
-    where: eq(profiles.id, user.id),
-    columns: {
-      onboardingCompleted: true,
-      fullName: true,
-      avatarUrl: true,
-    },
-  });
+  let profile;
+  try {
+    profile = await db.query.profiles.findFirst({
+      where: eq(profiles.id, user.id),
+      columns: {
+        onboardingCompleted: true,
+        fullName: true,
+        avatarUrl: true,
+      },
+    });
+  } catch (dbError) {
+    console.error("[Dashboard Layout] Database query failed:", dbError);
+    // If database is unavailable, redirect to login with error
+    redirect("/login?error=database_unavailable");
+  }
 
   if (!profile) {
-    redirect("/login");
+    console.warn("[Dashboard Layout] Profile not found for user:", user.id);
+    redirect("/login?error=profile_not_found");
   }
 
   // Get current path to avoid redirect loops
   const headersList = await headers();
-  const pathname = headersList.get("x-pathname") || headersList.get("x-invoke-path") || "";
+  const pathname =
+    headersList.get("x-pathname") || headersList.get("x-invoke-path") || "";
   const isSettingsPage = pathname.includes("/dashboard/settings");
 
   // Fetch Google account including status to verify it's actually connected
-  const googleAccount = await db.query.googleAccounts.findFirst({
-    where: eq(googleAccounts.profileId, user.id),
-    columns: {
-      id: true,
-      status: true, // ensure we only count connected accounts
-    },
-  });
+  let googleAccount;
+  try {
+    googleAccount = await db.query.googleAccounts.findFirst({
+      where: eq(googleAccounts.profileId, user.id),
+      columns: {
+        id: true,
+        status: true, // ensure we only count connected accounts
+      },
+    });
+  } catch (dbError) {
+    console.error("[Dashboard Layout] Google account query failed:", dbError);
+    // Continue without Google account info - will redirect to onboarding
+    googleAccount = null;
+  }
 
-  const hasConnectedAccount = !!googleAccount && googleAccount.status === "connected";
-  const hasExpiredAccount = !!googleAccount && googleAccount.status === "expired";
+  const hasConnectedAccount =
+    !!googleAccount && googleAccount.status === "connected";
+  const hasExpiredAccount =
+    !!googleAccount && googleAccount.status === "expired";
 
   // STRICT MODE: Require both connected account AND completed onboarding
   // This ensures users go through the sync flow before accessing dashboard
@@ -84,5 +102,7 @@ export default async function DashboardLayout({
     avatarUrl: profile.avatarUrl ?? user.user_metadata?.avatar_url ?? null,
   };
 
-  return <DashboardLayoutClient user={userInfo}>{children}</DashboardLayoutClient>;
+  return (
+    <DashboardLayoutClient user={userInfo}>{children}</DashboardLayoutClient>
+  );
 }

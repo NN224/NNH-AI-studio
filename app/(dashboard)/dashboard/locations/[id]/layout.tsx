@@ -18,6 +18,8 @@ import {
   Tags,
   Newspaper,
   BarChart3,
+  AlertCircle,
+  RefreshCw,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { LocationSyncButton } from "@/components/layout/location-sync-button";
@@ -322,38 +324,44 @@ export default function LocationDetailLayout({
   const params = useParams();
   const pathname = usePathname();
   const locationId = params.id as string;
+  const t = useTranslations("location_layout");
 
   const [location, setLocation] = useState<LocationBasicInfo | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [isAgentExpanded, setIsAgentExpanded] = useState(false);
 
   const tabs = getTabsForLocation(locationId);
   const activeTab = getActiveTab(pathname, locationId);
 
   // Fetch location basic info
-  useEffect(() => {
-    async function fetchLocation() {
-      try {
-        const result = await getLocationAction({ locationId });
-        if (!result.success || !result.data?.location) {
-          throw new Error(result.error || "Location not found");
-        }
-        const loc = result.data.location;
-        setLocation({
-          id: loc.id,
-          locationName: loc.locationName,
-          primaryCategory: loc.primaryCategory,
-          averageRating: loc.averageRating,
-          totalReviewCount: loc.totalReviewCount,
-          address: loc.address as LocationBasicInfo["address"],
-          metadata: loc.metadata as LocationBasicInfo["metadata"],
-        });
-      } catch (error) {
-        console.error("Failed to load location:", error);
-      } finally {
-        setIsLoading(false);
+  const fetchLocation = async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const result = await getLocationAction({ locationId });
+      if (!result.success || !result.data?.location) {
+        throw new Error(result.error || "Location not found");
       }
+      const loc = result.data.location;
+      setLocation({
+        id: loc.id,
+        locationName: loc.locationName,
+        primaryCategory: loc.primaryCategory,
+        averageRating: loc.averageRating,
+        totalReviewCount: loc.totalReviewCount,
+        address: loc.address as LocationBasicInfo["address"],
+        metadata: loc.metadata as LocationBasicInfo["metadata"],
+      });
+    } catch (err) {
+      console.error("Failed to load location:", err);
+      setError(err instanceof Error ? err.message : "Failed to load location");
+    } finally {
+      setIsLoading(false);
     }
+  };
+
+  useEffect(() => {
     fetchLocation();
   }, [locationId]);
 
@@ -380,6 +388,25 @@ export default function LocationDetailLayout({
             {isLoading ? (
               <div className="flex items-center justify-center h-64">
                 <Loader2 className="h-6 w-6 animate-spin text-zinc-500" />
+              </div>
+            ) : error ? (
+              <div className="flex flex-col items-center justify-center h-64 p-8">
+                <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-500/10">
+                  <AlertCircle className="h-8 w-8 text-red-500" />
+                </div>
+                <h2 className="mb-2 text-xl font-semibold text-white">
+                  {t("location_not_found")}
+                </h2>
+                <p className="mb-6 text-sm text-zinc-400 text-center max-w-md">
+                  {t("could_not_load_location")}
+                </p>
+                <button
+                  onClick={fetchLocation}
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary transition-colors"
+                >
+                  <RefreshCw className="h-4 w-4" />
+                  {t("retry")}
+                </button>
               </div>
             ) : (
               children

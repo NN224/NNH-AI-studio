@@ -1,14 +1,14 @@
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
+import { getAppUrl } from "@/lib/utils";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const code = searchParams.get("code");
   const next = searchParams.get("next") ?? "/dashboard";
 
-  // Use NEXT_PUBLIC_APP_URL for production, fallback to request origin for local dev
-  const baseUrl =
-    process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
+  // Use centralized getAppUrl for consistent URL handling
+  const baseUrl = getAppUrl(request.url);
 
   if (code) {
     const supabase = createClient();

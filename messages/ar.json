@@ -4647,7 +4647,13 @@
     "tab_insights": "التحليلات",
     "tab_agent": "الوكيل",
     "tab_settings": "الإعدادات",
-    "terms": "الشروط"
+    "terms": "الشروط",
+    "no_data_found": "لا توجد بيانات",
+    "could_not_load_insights": "تعذر تحميل تحليلات هذا الموقع.",
+    "location_not_found": "الموقع غير موجود",
+    "could_not_load_location": "تعذر تحميل الموقع المطلوب. يرجى المحاولة مرة أخرى.",
+    "retry": "إعادة المحاولة",
+    "disconnecting": "جاري قطع الاتصال..."
   },
   "locations": {
     "0_up_performancedata_performancedataactionstrend": "0 ? \"up\" : performanceData && performanceData.actionsTrend",
@@ -4747,6 +4753,8 @@
     "elegant_sophisticated": "أنيق ومتطور",
     "empty_connect_description": "اربط ملفك التجاري على Google لاستيراد وإدارة جميع مواقعك في مكان واحد. احصل على رؤى مدعومة بالذكاء الاصطناعي وتفاعل مع المراجعات بسهولة.",
     "empty_connect_different": "ربط حساب مختلف",
+    "disconnecting": "جاري قطع الاتصال...",
+    "continuing": "جاري المتابعة...",
     "empty_connect_title": "ربط Google Business",
     "empty_contact_support": "تواصل مع الدعم",
     "empty_continue_dashboard": "متابعة إلى لوحة التحكم",

@@ -8,6 +8,7 @@ import {
   Settings,
   Plug,
   ArrowRight,
+  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,6 +28,8 @@ interface EmptyLocationsStateProps {
   onContactSupport?: () => void;
   onContinue?: () => void; // Continue to dashboard anyway
   showContinueOption?: boolean; // Show "Continue to Dashboard" button (for onboarding)
+  isDisconnecting?: boolean; // Show loading state for disconnect button
+  isContinuing?: boolean; // Show loading state for continue button
 }
 
 export function EmptyLocationsState({
@@ -35,6 +38,8 @@ export function EmptyLocationsState({
   onContactSupport,
   onContinue,
   showContinueOption = false,
+  isDisconnecting = false,
+  isContinuing = false,
 }: EmptyLocationsStateProps) {
   const t = useTranslations("locations");
 
@@ -118,9 +123,19 @@ export function EmptyLocationsState({
               className="w-full"
               size="lg"
               onClick={onDisconnect}
+              disabled={isDisconnecting}
             >
-              <LogOut className="mr-2 h-4 w-4" />
-              {t("empty_connect_different")}
+              {isDisconnecting ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  {t("disconnecting")}
+                </>
+              ) : (
+                <>
+                  <LogOut className="mr-2 h-4 w-4" />
+                  {t("empty_connect_different")}
+                </>
+              )}
             </Button>
           </div>
         </CardContent>
@@ -132,9 +147,19 @@ export function EmptyLocationsState({
               variant="ghost"
               className="w-full text-muted-foreground hover:text-foreground"
               onClick={onContinue}
+              disabled={isContinuing}
             >
-              {t("empty_continue_dashboard")}
-              <ArrowRight className="ml-2 h-4 w-4" />
+              {isContinuing ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  {t("continuing")}
+                </>
+              ) : (
+                <>
+                  {t("empty_continue_dashboard")}
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </>
+              )}
             </Button>
           )}
 

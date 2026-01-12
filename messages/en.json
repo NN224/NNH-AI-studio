@@ -4647,7 +4647,13 @@
     "tab_insights": "Insights",
     "tab_agent": "Agent",
     "tab_settings": "Settings",
-    "terms": "Terms"
+    "terms": "Terms",
+    "no_data_found": "No Data Found",
+    "could_not_load_insights": "Could not load insights for this location.",
+    "location_not_found": "Location Not Found",
+    "could_not_load_location": "Could not load the requested location. Please try again.",
+    "retry": "Retry",
+    "disconnecting": "Disconnecting..."
   },
   "locations": {
     "0_up_performancedata_performancedataactionstrend": "0 ? \"up\" : performanceData && performanceData.actionsTrend",
@@ -4747,6 +4753,8 @@
     "elegant_sophisticated": "Elegant & sophisticated",
     "empty_connect_description": "Connect your Google Business Profile to import and manage all your locations in one place. Get AI-powered insights and respond to reviews effortlessly.",
     "empty_connect_different": "Connect Different Account",
+    "disconnecting": "Disconnecting...",
+    "continuing": "Continuing...",
     "empty_connect_title": "Connect Google Business",
     "empty_contact_support": "Contact Support",
     "empty_continue_dashboard": "Continue to Dashboard",

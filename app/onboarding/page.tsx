@@ -74,6 +74,8 @@ export default function OnboardingPage() {
     progress: 0,
   });
   const [terminalLogs, setTerminalLogs] = useState<TerminalLog[]>([]);
+  const [isDisconnecting, setIsDisconnecting] = useState(false);
+  const [isContinuing, setIsContinuing] = useState(false);
   const terminalRef = useRef<HTMLDivElement>(null);
   const syncStartedRef = useRef(false);
   const terminalInitializedRef = useRef(false);
@@ -544,14 +546,34 @@ export default function OnboardingPage() {
 
   // Handle disconnect and reconnect with different account
   const handleDisconnect = async () => {
+    if (isDisconnecting) return; // Prevent double-clicks
+
+    setIsDisconnecting(true);
     try {
+      addLog("", "info");
+      addLog("$ nnh disconnect --provider google", "command");
+      addLog(
+        `  ${t("terminal_disconnecting") || "Disconnecting Google account..."}`,
+        "info",
+      );
+
       await disconnectGoogleAction();
+
+      addLog(
+        `  ✓ ${t("terminal_disconnect_success") || "Disconnected successfully"}`,
+        "success",
+      );
 
       // Force full page refresh to clear all cached state and re-run server checks
       // This ensures the dashboard layout re-evaluates the connection status
       window.location.href = "/onboarding";
-    } catch {
-      // Silent fail
+    } catch (error) {
+      console.error("Disconnect failed:", error);
+      addLog(
+        `  ✗ ${t("terminal_disconnect_error") || "Failed to disconnect. Please try again."}`,
+        "error",
+      );
+      setIsDisconnecting(false);
     }
   };
 
@@ -565,11 +587,38 @@ export default function OnboardingPage() {
 
   // Handle continue to dashboard (skip empty state, complete onboarding)
   const handleContinue = async () => {
+    if (isContinuing) return; // Prevent double-clicks
+
+    setIsContinuing(true);
     try {
+      addLog("", "info");
+      addLog("$ nnh onboarding --complete", "command");
+      addLog(
+        `  ${t("terminal_completing") || "Completing onboarding..."}`,
+        "info",
+      );
+
       await completeOnboardingAction();
-      window.location.href = "/dashboard";
-    } catch {
-      // Silent fail
+
+      addLog(
+        `  ✓ ${t("terminal_complete_success") || "Onboarding completed!"}`,
+        "success",
+      );
+      addLog(
+        `  ${t("terminal_redirecting") || "Redirecting to dashboard..."}`,
+        "info",
+      );
+
+      setTimeout(() => {
+        window.location.href = "/dashboard";
+      }, 500);
+    } catch (error) {
+      console.error("Complete onboarding failed:", error);
+      addLog(
+        `  ✗ ${t("terminal_complete_error") || "Failed to complete onboarding. Please try again."}`,
+        "error",
+      );
+      setIsContinuing(false);
     }
   };
 
@@ -847,6 +896,8 @@ export default function OnboardingPage() {
                   onContactSupport={handleContactSupport}
                   onContinue={handleContinue}
                   showContinueOption={true}
+                  isDisconnecting={isDisconnecting}
+                  isContinuing={isContinuing}
                 />
               </motion.div>
             )}

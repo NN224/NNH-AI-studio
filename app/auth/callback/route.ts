@@ -5,16 +5,15 @@ import { createClient } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
+import { getAppUrl } from "@/lib/utils";
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const searchParams = request.nextUrl.searchParams;
   const code = searchParams.get("code");
   const error = searchParams.get("error");
 
-  // الاحتفاظ بالمسار الأساسي لإعادة التوجيه الصحيحة
-  // Use NEXT_PUBLIC_APP_URL for production, fallback to request origin for local dev
-  const baseUrl =
-    process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
+  // Use centralized getAppUrl for consistent URL handling
+  const baseUrl = getAppUrl(request.url);
 
   try {
     if (error) {

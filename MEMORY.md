@@ -41,6 +41,24 @@ A platform that helps businesses manage their Google Business Profile (like the 
 
 **Fixing existing problems** before adding new features.
 
+### Deployment Workflow
+
+```
+localhost:5050 (تطوير) → اختبار → Owner يعمل railway up → https://nnh.ae (Production)
+```
+
+- **Local**: `pnpm dev` على port 5050
+- **Production**: Railway، الرابط https://nnh.ae
+- **طريقة النشر**: `railway up` من terminal
+
+### ⚠️ قواعد مهمة
+
+1. **Claude لا يعمل deploy أبداً** - فقط الـ Owner يقرر متى يرفع
+2. **لا تستخدم `railway up`** - انتظر أمر من الـ Owner
+3. **Environment Variables**: نفسها على Railway و .env.local، الفرق فقط الدومين:
+   - Local: `http://localhost:5050`
+   - Production: `https://nnh.ae`
+
 ## Session Continuity
 
 When starting a new session, Claude should:
