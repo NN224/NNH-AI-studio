@@ -82,7 +82,7 @@ export function HandoffPrompt({
                   {t("handoff_email")}
                 </span>
               </div>
-              <p className="text-xs text-zinc-500">support@nnhstudio.com</p>
+              <p className="text-xs text-zinc-500">support@nnh.ae</p>
             </div>
 
             <div className="text-xs text-zinc-500 mb-4">

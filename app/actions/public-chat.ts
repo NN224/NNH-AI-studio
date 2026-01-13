@@ -8,6 +8,7 @@ import {
 } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
+import { sendEmail } from "@/lib/email/send-email";
 
 // ==================== TYPES ====================
 
@@ -95,8 +96,54 @@ export async function submitHandoffRequest(
       })
       .returning();
 
-    // TODO: Send email notification to support team
-    // await sendHandoffNotification(request);
+    // Send email notification to support team
+    await sendEmail({
+      to: "support@nnh.ae",
+      subject: `🎫 New Support Request from ${name || email}`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <h2 style="color: #F97316;">New Support Request</h2>
+
+          <div style="background: #f5f5f5; padding: 16px; border-radius: 8px; margin: 16px 0;">
+            <p><strong>From:</strong> ${name || "Not provided"}</p>
+            <p><strong>Email:</strong> <a href="mailto:${email}">${email}</a></p>
+            <p><strong>Ticket ID:</strong> ${request.id}</p>
+          </div>
+
+          <h3>Message:</h3>
+          <div style="background: #fff; border: 1px solid #ddd; padding: 16px; border-radius: 8px;">
+            <p>${message}</p>
+          </div>
+
+          ${
+            conversationSummary
+              ? `
+          <h3>Conversation Summary:</h3>
+          <div style="background: #f9f9f9; padding: 16px; border-radius: 8px; font-size: 14px;">
+            <pre style="white-space: pre-wrap; font-family: inherit;">${conversationSummary}</pre>
+          </div>
+          `
+              : ""
+          }
+
+          ${
+            unresolvedQuery
+              ? `
+          <h3>Last Question:</h3>
+          <div style="background: #fff3e0; padding: 16px; border-radius: 8px;">
+            <p>${unresolvedQuery}</p>
+          </div>
+          `
+              : ""
+          }
+
+          <hr style="margin: 24px 0; border: none; border-top: 1px solid #ddd;" />
+          <p style="color: #666; font-size: 12px;">
+            This request was submitted via the NNH AI Studio chat widget.
+          </p>
+        </div>
+      `,
+    });
 
     return {
       success: true,

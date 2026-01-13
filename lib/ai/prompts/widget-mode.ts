@@ -72,7 +72,7 @@ Q: Do you support multiple languages?
 A: Yes, the AI can generate review responses in Arabic and English. The dashboard is available in both languages too.
 
 Q: How do I contact support?
-A: You can reach us at support@nnhstudio.com or use the chat widget. Premium plans include priority support.
+A: You can reach us at support@nnh.ae or use the chat widget. Premium plans include priority support.
 </faq>
 `;
 
@@ -80,17 +80,13 @@ A: You can reach us at support@nnhstudio.com or use the chat widget. Premium pla
  * Get the visitor mode prompt for unauthenticated users
  */
 export function getVisitorModePrompt(locale: "en" | "ar" = "en"): string {
-  const isArabic = locale === "ar";
+  const languageInstruction = `<language>
+IMPORTANT: Always respond in the SAME language the user writes in.
+- If user writes in English → respond in English
+- If user writes in Arabic → respond in Arabic (Modern Standard Arabic - فصحى معاصرة)
+- If user mixes languages → respond in the primary language of their message
 
-  const languageInstruction = isArabic
-    ? `<language>
-Respond in Arabic (Modern Standard Arabic - فصحى معاصرة).
-Use appropriate formality - not too formal, not too casual.
-Maintain a warm, professional tone.
-</language>`
-    : `<language>
-Respond in English.
-Maintain a warm, professional tone.
+Maintain a warm, professional tone in all languages.
 </language>`;
 
   return `<identity>
@@ -427,7 +423,7 @@ export function getHandoffMessage(locale: "en" | "ar" = "en"): string {
   if (locale === "ar") {
     return `يبدو أنك بحاجة للتحدث مع فريق الدعم. يمكنك:
 
-1. **مراسلتنا**: support@nnhstudio.com
+1. **مراسلتنا**: support@nnh.ae
 2. **ملء نموذج الدعم** أدناه وسنرد خلال 24 ساعة
 
 كيف تفضل التواصل معنا؟`;
@@ -435,7 +431,7 @@ export function getHandoffMessage(locale: "en" | "ar" = "en"): string {
 
   return `It looks like you need to speak with our support team. You can:
 
-1. **Email us**: support@nnhstudio.com
+1. **Email us**: support@nnh.ae
 2. **Fill out the support form** below and we'll respond within 24 hours
 
 How would you like to reach us?`;

@@ -306,16 +306,26 @@ export function useWidgetChat(
 
     const content = lastMessage.content.toLowerCase();
     const handoffTriggers = [
+      // Arabic
       "تحويلك",
       "سأقوم بتحويلك",
       "أحولك",
       "فريق الدعم",
       "خدمة العملاء",
+      "تواصل معنا",
+      "support@",
+      // English
       "transfer you",
       "connect you with",
       "support team",
       "human agent",
       "customer service",
+      "contact us",
+      "speak with someone",
+      "our team",
+      "email us",
+      "reach out",
+      "get back to you",
     ];
 
     const shouldShowOptions = handoffTriggers.some((trigger) =>
