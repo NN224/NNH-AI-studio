@@ -1,0 +1,408 @@
+// app/api/chat/public/route.ts
+// Public chat API for the support widget (no auth required)
+
+import { google } from "@ai-sdk/google";
+import { anthropic } from "@ai-sdk/anthropic";
+import { streamText, type LanguageModel } from "ai";
+import { db } from "@/lib/db";
+import {
+  widgetChatSessions,
+  widgetChatMessages,
+  profiles,
+} from "@/lib/db/schema";
+import { eq, desc, sql } from "drizzle-orm";
+import { createClient } from "@/lib/supabase/server";
+import { NextRequest, NextResponse } from "next/server";
+import { applyRateLimit, getClientIp } from "@/lib/rate-limit";
+import {
+  getVisitorModePrompt,
+  getUserModePrompt,
+} from "@/lib/ai/prompts/widget-mode";
+import { createHash } from "crypto";
+
+// Allow streaming responses up to 30 seconds
+export const maxDuration = 30;
+
+// ==================== PROVIDER CONFIGURATION ====================
+
+interface ProviderConfig {
+  name: string;
+  model: LanguageModel;
+  available: boolean;
+}
+
+function getAvailableProviders(): ProviderConfig[] {
+  const providers: ProviderConfig[] = [];
+
+  // 1. Google Gemini (Primary)
+  if (process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
+    providers.push({
+      name: "gemini",
+      model: google("gemini-2.0-flash"),
+      available: true,
+    });
+  }
+
+  // 2. Anthropic Claude (Fallback)
+  if (process.env.ANTHROPIC_API_KEY) {
+    providers.push({
+      name: "claude",
+      model: anthropic("claude-haiku-4-5-20251001"),
+      available: true,
+    });
+  }
+
+  return providers;
+}
+
+// ==================== TYPE DEFINITIONS ====================
+
+// AI SDK message format (uses parts array)
+interface AISDKMessagePart {
+  type: "text";
+  text: string;
+}
+
+interface AISDKMessage {
+  role: "user" | "assistant" | "system";
+  content?: string;
+  parts?: AISDKMessagePart[];
+}
+
+interface WidgetMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+interface RequestBody {
+  messages: AISDKMessage[];
+  sessionId: string;
+  locale?: "en" | "ar";
+  pageUrl?: string;
+}
+
+// Helper to extract text content from AI SDK message format
+function getMessageContent(message: AISDKMessage): string {
+  // If content is directly available, use it
+  if (message.content && typeof message.content === "string") {
+    return message.content;
+  }
+  // If parts array is available, extract text from it
+  if (message.parts && Array.isArray(message.parts)) {
+    return message.parts
+      .filter((part) => part.type === "text")
+      .map((part) => part.text)
+      .join("");
+  }
+  return "";
+}
+
+// ==================== HELPER FUNCTIONS ====================
+
+function hashIp(ip: string): string {
+  return createHash("sha256").update(ip).digest("hex").slice(0, 16);
+}
+
+async function getOrCreateSession(
+  sessionId: string,
+  ipHash: string,
+  locale: string,
+  userId?: string,
+) {
+  // Try to find existing session
+  const existing = await db.query.widgetChatSessions.findFirst({
+    where: eq(widgetChatSessions.sessionId, sessionId),
+  });
+
+  if (existing) {
+    // Update last activity and potentially link to user
+    await db
+      .update(widgetChatSessions)
+      .set({
+        lastActivityAt: new Date(),
+        ...(userId && !existing.userId ? { userId } : {}),
+        locale,
+      })
+      .where(eq(widgetChatSessions.id, existing.id));
+
+    return existing;
+  }
+
+  // Create new session
+  const [newSession] = await db
+    .insert(widgetChatSessions)
+    .values({
+      sessionId,
+      ipHash,
+      userId: userId || null,
+      locale,
+      startedAt: new Date(),
+      lastActivityAt: new Date(),
+      messageCount: 0,
+    })
+    .returning();
+
+  return newSession;
+}
+
+async function saveWidgetMessage(
+  dbSessionId: string,
+  role: "user" | "assistant",
+  content: string,
+) {
+  if (!content.trim()) return;
+
+  await db.insert(widgetChatMessages).values({
+    sessionId: dbSessionId,
+    role,
+    content,
+  });
+
+  // Increment message count using SQL
+  await db
+    .update(widgetChatSessions)
+    .set({
+      messageCount: sql`${widgetChatSessions.messageCount} + 1`,
+      lastActivityAt: new Date(),
+    })
+    .where(eq(widgetChatSessions.id, dbSessionId));
+}
+
+async function loadChatHistory(
+  dbSessionId: string,
+  limit: number = 20,
+): Promise<WidgetMessage[]> {
+  const messages = await db.query.widgetChatMessages.findMany({
+    where: eq(widgetChatMessages.sessionId, dbSessionId),
+    orderBy: [desc(widgetChatMessages.createdAt)],
+    limit,
+  });
+
+  return messages
+    .reverse()
+    .filter((m) => m.role === "user" || m.role === "assistant")
+    .map((m) => ({
+      role: m.role as "user" | "assistant",
+      content: m.content,
+    }));
+}
+
+function shouldFallback(error: unknown): boolean {
+  if (error instanceof Error) {
+    const message = error.message.toLowerCase();
+    return (
+      message.includes("rate limit") ||
+      message.includes("quota") ||
+      message.includes("timeout") ||
+      message.includes("503") ||
+      message.includes("529") ||
+      message.includes("overloaded")
+    );
+  }
+  return false;
+}
+
+// ==================== MAIN POST HANDLER ====================
+
+export async function POST(request: NextRequest) {
+  const startTime = Date.now();
+
+  try {
+    // 1. Get client IP for rate limiting
+    const clientIp = getClientIp(request);
+    const ipHash = hashIp(clientIp);
+
+    // 2. Apply rate limiting (15 requests/minute per IP)
+    const rateLimitResponse = await applyRateLimit(ipHash, "widget");
+    if (rateLimitResponse) return rateLimitResponse;
+
+    // 3. Parse request body
+    const body = await request.json();
+    const { messages, sessionId, locale = "en", pageUrl } = body as RequestBody;
+
+    if (!sessionId || !messages || messages.length === 0) {
+      return NextResponse.json(
+        { error: "Missing required fields: sessionId and messages" },
+        { status: 400 },
+      );
+    }
+
+    // Validate last message (handle both content and parts format)
+    const lastMessage = messages[messages.length - 1];
+    const lastMessageContent = getMessageContent(lastMessage);
+    if (!lastMessage || lastMessage.role !== "user" || !lastMessageContent) {
+      return NextResponse.json(
+        { error: "Last message must be a user message with content" },
+        { status: 400 },
+      );
+    }
+
+    // 4. Check if user is authenticated (optional - don't fail if not)
+    let userContext: { name?: string; plan?: string } | undefined;
+    let userId: string | undefined;
+
+    try {
+      const supabase = await createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (user) {
+        userId = user.id;
+        // Get user profile for context
+        const profile = await db.query.profiles.findFirst({
+          where: eq(profiles.id, user.id),
+        });
+
+        if (profile) {
+          userContext = {
+            name: profile.fullName || undefined,
+            plan: profile.subscriptionTier || "free",
+          };
+        }
+      }
+    } catch {
+      // Auth check failed - continue without user context (visitor mode)
+      console.log("Widget: No auth session, continuing as visitor");
+    }
+
+    // 5. Get or create session
+    const session = await getOrCreateSession(sessionId, ipHash, locale, userId);
+
+    // 6. Save user message
+    await saveWidgetMessage(session.id, "user", lastMessageContent);
+
+    // 7. Build system prompt
+    const systemPrompt = userContext
+      ? getUserModePrompt(locale, userContext)
+      : getVisitorModePrompt(locale);
+
+    // Add page context if provided
+    const contextualPrompt = pageUrl
+      ? `${systemPrompt}\n\n<current_page>${pageUrl}</current_page>`
+      : systemPrompt;
+
+    // 8. Get available providers
+    const providers = getAvailableProviders();
+    if (providers.length === 0) {
+      return NextResponse.json(
+        { error: "No AI providers configured" },
+        { status: 500 },
+      );
+    }
+
+    // 9. Prepare messages for AI (limit history, convert to content format)
+    const historyMessages = messages.slice(-10); // Keep last 10 messages for context
+    const aiMessages = historyMessages.map((m) => ({
+      role: m.role,
+      content: getMessageContent(m),
+    }));
+
+    // 10. Try providers with fallback
+    for (const provider of providers) {
+      try {
+        const result = streamText({
+          model: provider.model,
+          system: contextualPrompt,
+          messages: aiMessages,
+          // No tools for widget chat - simple Q&A only
+          onFinish: async ({ text }) => {
+            try {
+              await saveWidgetMessage(session.id, "assistant", text || "");
+            } catch {
+              // Silent fail - saving is not critical
+            }
+          },
+        });
+
+        // Check for immediate errors
+        const fullStreamIterator = result.fullStream[Symbol.asyncIterator]();
+        const firstChunk = await fullStreamIterator.next();
+
+        if (!firstChunk.done && firstChunk.value.type === "error") {
+          const errorChunk = firstChunk.value as {
+            type: "error";
+            error: unknown;
+          };
+          throw new Error(JSON.stringify(errorChunk.error));
+        }
+
+        // Return streaming response
+        const response = result.toUIMessageStreamResponse({
+          headers: {
+            "X-Session-Id": sessionId,
+            "X-AI-Provider": provider.name,
+            "X-Response-Time": (Date.now() - startTime).toString(),
+          },
+        });
+
+        return response;
+      } catch (error) {
+        if (shouldFallback(error)) continue;
+        throw error;
+      }
+    }
+
+    // All providers failed
+    return NextResponse.json(
+      {
+        error: "AI service temporarily unavailable",
+        message:
+          locale === "ar"
+            ? "الخدمة غير متاحة حالياً. يرجى المحاولة لاحقاً."
+            : "Service temporarily unavailable. Please try again later.",
+      },
+      { status: 503 },
+    );
+  } catch (error) {
+    console.error("Widget chat error:", error);
+    return NextResponse.json(
+      {
+        error: "Internal server error",
+        message:
+          error instanceof Error ? error.message : "Unknown error occurred",
+      },
+      { status: 500 },
+    );
+  }
+}
+
+// ==================== GET: Load chat history ====================
+
+export async function GET(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const sessionId = searchParams.get("sessionId");
+
+    if (!sessionId) {
+      return NextResponse.json(
+        { error: "sessionId is required" },
+        { status: 400 },
+      );
+    }
+
+    // Find session
+    const session = await db.query.widgetChatSessions.findFirst({
+      where: eq(widgetChatSessions.sessionId, sessionId),
+    });
+
+    if (!session) {
+      return NextResponse.json({ messages: [] });
+    }
+
+    // Load messages
+    const messages = await loadChatHistory(session.id);
+
+    return NextResponse.json({
+      messages,
+      messageCount: session.messageCount,
+      locale: session.locale,
+    });
+  } catch (error) {
+    console.error("Widget chat history error:", error);
+    return NextResponse.json(
+      { error: "Failed to load chat history" },
+      { status: 500 },
+    );
+  }
+}

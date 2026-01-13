@@ -7,6 +7,7 @@ import { getLocale, getMessages } from "next-intl/server";
 import { Providers } from "./providers";
 import { cn } from "@/lib/utils";
 import { isRTL, type Locale } from "@/lib/i18n/locale";
+import { ChatWidget } from "@/components/chat-widget";
 import "./globals.css";
 
 const inter = Inter({
@@ -115,6 +116,7 @@ export default async function RootLayout({
         />
         <NextIntlClientProvider locale={locale} messages={messages}>
           <Providers>{children}</Providers>
+          <ChatWidget />
         </NextIntlClientProvider>
       </body>
     </html>

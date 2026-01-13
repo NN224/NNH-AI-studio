@@ -77,6 +77,16 @@ export const rateLimiters = {
         prefix: "ratelimit:login",
       })
     : null,
+
+  // Widget chat: 15 requests per minute per IP (public chatbot)
+  widget: isRateLimitEnabled
+    ? new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(15, "1 m"),
+        analytics: true,
+        prefix: "ratelimit:widget",
+      })
+    : null,
 };
 
 export type RateLimitType = keyof typeof rateLimiters;
