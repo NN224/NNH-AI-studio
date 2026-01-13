@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ContextProvider } from "@/components/agent/context-provider";
@@ -20,7 +20,8 @@ import {
 } from "./components";
 import type { LocationsContextData } from "@/lib/store/agent-store";
 import type { ProfileImprovement } from "@/lib/profile/score-calculator";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
+import { getSubscriptionStatus } from "@/app/actions/subscription";
 
 // ============================================================================
 // Loading Skeleton
@@ -46,11 +47,31 @@ function ProfileSkeleton() {
 export default function ProfilePage() {
   const t = useTranslations("profile");
   const params = useParams();
+  const router = useRouter();
   const locationId = params.id as string;
 
   const { data, isLoading, profileScore, updateSection, isUpdating } =
     useProfileData(locationId);
   const [syncPromptOpen, setSyncPromptOpen] = useState(false);
+
+  // AI access based on subscription plan
+  const [canUseAI, setCanUseAI] = useState(false);
+
+  // Load subscription status to check AI access
+  useEffect(() => {
+    async function loadSubscriptionStatus() {
+      try {
+        const result = await getSubscriptionStatus({});
+        if (result.success && result.data) {
+          setCanUseAI(result.data.canUseAI);
+        }
+      } catch (error) {
+        console.error("Failed to load subscription status:", error);
+        setCanUseAI(false);
+      }
+    }
+    loadSubscriptionStatus();
+  }, []);
 
   // Wrap updateSection to show sync prompt on success
   const handleUpdate = useCallback(
@@ -189,6 +210,8 @@ export default function ProfilePage() {
             locationId={locationId}
             onUpdate={handleUpdate}
             isUpdating={isUpdating}
+            canUseAI={canUseAI}
+            onUpgradeClick={() => router.push("/pricing")}
           />
 
           {/* Branding & Photos */}

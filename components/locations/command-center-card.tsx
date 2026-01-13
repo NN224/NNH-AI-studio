@@ -32,9 +32,10 @@ interface CommandCenterCardProps {
   location: LocationData;
 }
 
-// Get Open/Closed status
+// Get Open/Closed status with translations
 function getOpenStatus(
   regularHours: LocationData["regularHours"],
+  t: (key: string) => string,
 ): { isOpen: boolean; text: string } | null {
   if (!regularHours?.periods?.length) return null;
 
@@ -52,7 +53,8 @@ function getOpenStatus(
   const currentMinutes = now.getHours() * 60 + now.getMinutes();
 
   const todayPeriods = regularHours.periods.filter((p) => p.openDay === today);
-  if (todayPeriods.length === 0) return { isOpen: false, text: "Closed today" };
+  if (todayPeriods.length === 0)
+    return { isOpen: false, text: t("hours_closed_today") };
 
   for (const period of todayPeriods) {
     const openHours = period.openTime?.hours ?? 0;
@@ -64,15 +66,15 @@ function getOpenStatus(
     const closeTime = closeHours * 60 + closeMinutes;
 
     if (openHours === 0 && closeHours === 24) {
-      return { isOpen: true, text: "Open 24h" };
+      return { isOpen: true, text: t("hours_open_24h") };
     }
 
     if (currentMinutes >= openTime && currentMinutes < closeTime) {
-      return { isOpen: true, text: "Open now" };
+      return { isOpen: true, text: t("hours_open_now") };
     }
   }
 
-  return { isOpen: false, text: "Closed" };
+  return { isOpen: false, text: t("hours_closed") };
 }
 
 // Stat Card Component
@@ -150,7 +152,7 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
     metadata: location.metadata ?? null,
   });
   const scoreColors = getScoreColors(profileScore.percentage);
-  const openStatus = getOpenStatus(location.regularHours);
+  const openStatus = getOpenStatus(location.regularHours, t);
   const pendingReviews = location.pendingReviewsCount ?? 0;
 
   // Fetch performance data
@@ -212,20 +214,26 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
   const getStatusBadge = () => {
     if (pendingReviews > 5) {
       return {
-        label: "NEEDS ATTENTION",
+        label: t("status_needs_attention"),
         color: "bg-amber-500/20 text-amber-400",
       };
     }
     if (rating < 3.5) {
-      return { label: "LOW RATING", color: "bg-red-500/20 text-red-400" };
+      return {
+        label: t("status_low_rating"),
+        color: "bg-red-500/20 text-red-400",
+      };
     }
     if (profileScore.percentage < 70) {
       return {
-        label: "INCOMPLETE PROFILE",
+        label: t("status_incomplete_profile"),
         color: "bg-blue-500/20 text-blue-400",
       };
     }
-    return { label: "ALL GOOD", color: "bg-emerald-500/20 text-emerald-400" };
+    return {
+      label: t("status_all_good"),
+      color: "bg-emerald-500/20 text-emerald-400",
+    };
   };
 
   const statusBadge = getStatusBadge();
@@ -375,44 +383,38 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
           </Button>
           <Button className="bg-primary hover:bg-primary/90 text-white" asChild>
             <Link href={`/dashboard/locations/${location.id}`}>
-              View Dashboard
+              {t("view_dashboard")}
             </Link>
           </Button>
         </div>
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-5 divide-x divide-white/5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-x divide-white/5">
         {/* Rating */}
         <StatCard
-          label="Rating"
+          label={t("rating")}
           value={rating > 0 ? rating.toFixed(1) : "—"}
-          trend={rating >= 4.0 ? "up" : rating > 0 ? "down" : "neutral"}
-          trendValue={
-            rating > 0 ? (rating >= 4.0 ? "+0.1" : "-0.2") : undefined
-          }
         >
           <div className="flex gap-0.5">{renderStars(rating)}</div>
         </StatCard>
 
         {/* Reviews */}
         <StatCard
-          label="Reviews"
+          label={t("reviews")}
           value={location.totalReviewCount ?? 0}
-          suffix="total"
-          trend="up"
-          trendValue="+12"
+          suffix={t("total")}
         >
           {pendingReviews > 0 && (
             <span className="px-2 py-0.5 bg-amber-500/20 text-amber-400 text-xs font-medium rounded">
-              {pendingReviews} pending
+              {pendingReviews} {t("pending")}
             </span>
           )}
         </StatCard>
 
         {/* Views */}
         <StatCard
-          label="Views"
+          label={t("views")}
           value={
             isLoadingPerformance
               ? "..."
@@ -440,7 +442,7 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
 
         {/* Actions */}
         <StatCard
-          label="Actions"
+          label={t("actions")}
           value={
             isLoadingPerformance
               ? "..."
@@ -470,10 +472,10 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
         <div className="p-4 hover:bg-white/5 transition-colors cursor-pointer">
           <div className="flex items-center justify-between mb-2">
             <span className="text-zinc-500 text-xs font-medium uppercase tracking-wider">
-              Profile
+              {t("profile")}
             </span>
             <span className={cn("text-xs", scoreColors.text)}>
-              {profileScore.percentage >= 85 ? "Complete" : "Incomplete"}
+              {profileScore.percentage >= 85 ? t("complete") : t("incomplete")}
             </span>
           </div>
           <div className="flex items-baseline gap-2 mb-2">
@@ -503,7 +505,7 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
           >
             <Link href={`/dashboard/locations/${location.id}/reviews`}>
               <MessageSquare className="w-3.5 h-3.5 mr-2" />
-              Reply to Reviews
+              {t("reply_to_reviews")}
             </Link>
           </Button>
           <Button
@@ -514,7 +516,7 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
           >
             <Link href={`/dashboard/locations/${location.id}/posts`}>
               <Newspaper className="w-3.5 h-3.5 mr-2" />
-              Create Post
+              {t("create_post")}
             </Link>
           </Button>
           <Button
@@ -525,7 +527,7 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
           >
             <Link href={`/dashboard/locations/${location.id}/media`}>
               <ImageIcon className="w-3.5 h-3.5 mr-2" />
-              Add Photos
+              {t("add_photos")}
             </Link>
           </Button>
           <Button
@@ -536,20 +538,36 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
           >
             <Link href={`/dashboard/locations/${location.id}/profile`}>
               <Edit className="w-3.5 h-3.5 mr-2" />
-              Edit Profile
+              {t("edit_profile")}
             </Link>
           </Button>
         </div>
 
         <div className="flex items-center gap-2 text-xs text-zinc-500">
           <span>
-            Last synced:{" "}
             {location.lastSyncAt
-              ? new Date(location.lastSyncAt).toLocaleDateString()
-              : "Never"}
+              ? t("last_synced", {
+                  time: formatTimeAgo(new Date(location.lastSyncAt)),
+                })
+              : t("never_synced")}
           </span>
         </div>
       </div>
     </motion.div>
   );
+}
+
+// Helper function to format time ago
+function formatTimeAgo(date: Date): string {
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  const diffMins = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMins / 60);
+  const diffDays = Math.floor(diffHours / 24);
+
+  if (diffMins < 1) return "just now";
+  if (diffMins < 60) return `${diffMins}m ago`;
+  if (diffHours < 24) return `${diffHours}h ago`;
+  if (diffDays < 7) return `${diffDays}d ago`;
+  return date.toLocaleDateString();
 }

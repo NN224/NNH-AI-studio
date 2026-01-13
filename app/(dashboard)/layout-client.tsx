@@ -27,12 +27,13 @@ export function DashboardLayoutClient({
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   // Check if we're on a location detail page (has /locations/[id] pattern)
-  const isLocationDetailPage = /^\/dashboard\/locations\/[^/]+/.test(pathname) &&
+  const isLocationDetailPage =
+    /^\/dashboard\/locations\/[^/]+/.test(pathname) &&
     pathname !== "/dashboard/locations";
 
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
   );
 
   const handleSignOut = useCallback(async () => {
@@ -54,7 +55,7 @@ export function DashboardLayoutClient({
   }, []);
 
   return (
-    <div className="min-h-screen bg-zinc-950">
+    <div className="min-h-screen bg-zinc-950 flex flex-col">
       {/* Beta Banner */}
       <BetaBanner />
 
@@ -71,7 +72,10 @@ export function DashboardLayoutClient({
 
       {/* Floating Sidebar - hidden on location detail pages */}
       {!isLocationDetailPage && (
-        <FloatingSidebar onOpenSidebar={handleOpenSidebar} userEmail={user.email} />
+        <FloatingSidebar
+          onOpenSidebar={handleOpenSidebar}
+          userEmail={user.email}
+        />
       )}
 
       {/* Header - HIDDEN on location detail pages */}
@@ -87,10 +91,10 @@ export function DashboardLayoutClient({
       {/* Main Content */}
       <main
         className={cn(
-          "min-h-screen transition-all duration-300",
+          "flex-1 flex flex-col transition-all duration-300",
           // Adjust padding based on whether header is shown
           isLocationDetailPage ? "" : "pt-16",
-          sidebarOpen ? "lg:pl-64" : "lg:pl-0"
+          sidebarOpen ? "lg:pl-64" : "lg:pl-0",
         )}
       >
         {isLocationDetailPage ? (
@@ -98,9 +102,7 @@ export function DashboardLayoutClient({
           children
         ) : (
           // Other pages: Use container with padding
-          <div className="container mx-auto p-6 pb-12">
-            {children}
-          </div>
+          <div className="container mx-auto p-6 flex-1">{children}</div>
         )}
 
         {/* Footer - Hide on location detail pages */}

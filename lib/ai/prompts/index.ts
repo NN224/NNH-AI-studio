@@ -27,6 +27,14 @@ import {
   getSpecialistModeFromTab,
   type SpecialistMode,
 } from "./specialists";
+import {
+  getVisitorModePrompt,
+  getUserModePrompt,
+  getWelcomeMessage,
+  getQuickActions,
+  shouldOfferHandoff,
+  getHandoffMessage,
+} from "./widget-mode";
 
 // Re-export types for external use
 export type {
@@ -36,6 +44,16 @@ export type {
   SpecialistMode,
 };
 export { getSpecialistModeFromTab };
+
+// Re-export widget-mode functions
+export {
+  getVisitorModePrompt,
+  getUserModePrompt,
+  getWelcomeMessage,
+  getQuickActions,
+  shouldOfferHandoff,
+  getHandoffMessage,
+};
 
 /**
  * Agent modes determine which prompt layers to load
@@ -161,20 +179,13 @@ Generate replies for reviews automatically.
 }
 
 /**
- * Placeholder for Customer Agent mode (Phase 3)
+ * Customer Agent mode (Widget chatbot)
+ * Uses visitor mode prompt by default, can be enhanced with user context
  */
 function getCustomerAgentPrompt(): string {
-  return `<mode>
-CUSTOMER AGENT MODE - Speaking directly with customers
-You ARE the business. Speak as "we/our".
-</mode>
-
-<customer_rules>
-- Answer questions from knowledge base
-- Be warm, helpful, professional
-- Never share internal business information
-- Transfer to human when: legal threats, complex complaints, manager requests
-</customer_rules>`;
+  // Default to visitor mode with English locale
+  // The actual locale will be passed when building the prompt dynamically
+  return getVisitorModePrompt("en");
 }
 
 // ============================================================

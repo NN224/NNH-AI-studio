@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef, useTransition } from "react";
 import { toast } from "sonner";
 import { updateLocation, getLocationAction } from "@/app/actions/locations";
-import { useServerAction } from "@/hooks/use-server-action";
-import { calculateProfileScore, type ProfileScoreResult } from "@/lib/profile/score-calculator";
+import {
+  calculateProfileScore,
+  type ProfileScoreResult,
+} from "@/lib/profile/score-calculator";
 import type { SocialProfiles } from "@/components/locations/social-profiles-editor";
 
 // ============================================================================
@@ -51,7 +53,10 @@ export interface ProfileData {
   locationName: string;
   primaryCategory: string | null;
   primaryCategoryId: string | null;
-  additionalCategories: Array<{ displayName: string; categoryId: string }> | null;
+  additionalCategories: Array<{
+    displayName: string;
+    categoryId: string;
+  }> | null;
   address: {
     addressLines?: string[] | null;
     locality?: string | null;
@@ -94,11 +99,10 @@ export function useProfileData(locationId: string): UseProfileDataReturn {
   const [data, setData] = useState<ProfileData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isUpdating, startTransition] = useTransition();
 
-  const { execute: executeUpdate, isPending: isUpdating } = useServerAction(
-    updateLocation,
-    { successMessage: "Changes saved!", showErrorToast: true }
-  );
+  // Store previous data for rollback on error (optimistic updates)
+  const previousDataRef = useRef<ProfileData | null>(null);
 
   // Fetch data using Server Action
   const fetchData = useCallback(async () => {
@@ -119,7 +123,8 @@ export function useProfileData(locationId: string): UseProfileDataReturn {
         locationName: loc.locationName,
         primaryCategory: loc.primaryCategory,
         primaryCategoryId: loc.primaryCategoryId,
-        additionalCategories: loc.additionalCategories as ProfileData["additionalCategories"],
+        additionalCategories:
+          loc.additionalCategories as ProfileData["additionalCategories"],
         address: loc.address as ProfileData["address"],
         latitude: loc.latitude,
         longitude: loc.longitude,
@@ -133,7 +138,8 @@ export function useProfileData(locationId: string): UseProfileDataReturn {
         metadata: loc.metadata as ProfileData["metadata"],
       });
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to load data";
+      const message =
+        err instanceof Error ? err.message : "Failed to load data";
       setError(message);
       toast.error(message);
     } finally {
@@ -148,7 +154,8 @@ export function useProfileData(locationId: string): UseProfileDataReturn {
   // Calculate profile score
   const profileScore = data ? calculateProfileScore(data) : null;
 
-  // Update section - transforms ProfileData to match action schema
+  // Update section - with optimistic updates
+  // Changes are applied immediately to the UI, then confirmed or reverted based on server response
   const updateSection = useCallback(
     async (updates: Partial<ProfileData>): Promise<boolean> => {
       // Transform updates to match the updateLocation schema
@@ -157,20 +164,28 @@ export function useProfileData(locationId: string): UseProfileDataReturn {
 
       // Direct mappings (same structure)
       if (updates.phone !== undefined) transformedData.phone = updates.phone;
-      if (updates.websiteUrl !== undefined) transformedData.websiteUrl = updates.websiteUrl;
-      if (updates.description !== undefined) transformedData.description = updates.description;
-      if (updates.regularHours !== undefined) transformedData.regularHours = updates.regularHours;
-      if (updates.specialHours !== undefined) transformedData.specialHours = updates.specialHours;
-      if (updates.socialProfiles !== undefined) transformedData.socialProfiles = updates.socialProfiles;
-      if (updates.additionalCategories !== undefined) transformedData.additionalCategories = updates.additionalCategories;
+      if (updates.websiteUrl !== undefined)
+        transformedData.websiteUrl = updates.websiteUrl;
+      if (updates.description !== undefined)
+        transformedData.description = updates.description;
+      if (updates.regularHours !== undefined)
+        transformedData.regularHours = updates.regularHours;
+      if (updates.specialHours !== undefined)
+        transformedData.specialHours = updates.specialHours;
+      if (updates.socialProfiles !== undefined)
+        transformedData.socialProfiles = updates.socialProfiles;
+      if (updates.additionalCategories !== undefined)
+        transformedData.additionalCategories = updates.additionalCategories;
 
       // Transform primaryCategory: from separate fields to object
-      if (updates.primaryCategory !== undefined || updates.primaryCategoryId !== undefined) {
+      if (
+        updates.primaryCategory !== undefined ||
+        updates.primaryCategoryId !== undefined
+      ) {
         const displayName = updates.primaryCategory ?? data?.primaryCategory;
         const categoryId = updates.primaryCategoryId ?? data?.primaryCategoryId;
-        transformedData.primaryCategory = displayName && categoryId
-          ? { displayName, categoryId }
-          : null;
+        transformedData.primaryCategory =
+          displayName && categoryId ? { displayName, categoryId } : null;
       }
 
       // Transform address to storefrontAddress
@@ -178,17 +193,48 @@ export function useProfileData(locationId: string): UseProfileDataReturn {
         transformedData.storefrontAddress = updates.address;
       }
 
-      // Note: serviceArea is not supported by updateLocation action
-      // It should be handled by a different API if needed
+      // Store current data for potential rollback
+      previousDataRef.current = data;
 
-      const result = await executeUpdate({ locationId, data: transformedData });
-      if (result?.success) {
-        setData((prev) => (prev ? { ...prev, ...updates } : null));
-        return true;
-      }
-      return false;
+      // Apply optimistic update immediately
+      setData((prev) => (prev ? { ...prev, ...updates } : null));
+
+      // Wrap server call in transition for loading state
+      return new Promise<boolean>((resolve) => {
+        startTransition(async () => {
+          try {
+            const result = await updateLocation({
+              locationId,
+              data: transformedData,
+            });
+
+            if (result?.success) {
+              // Success - keep the optimistic update
+              toast.success("Changes saved!");
+              previousDataRef.current = null;
+              resolve(true);
+            } else {
+              // Error - rollback optimistic update
+              setData(previousDataRef.current);
+              previousDataRef.current = null;
+              toast.error(result?.error || "Failed to save changes");
+              resolve(false);
+            }
+          } catch (err) {
+            // Exception - rollback optimistic update
+            setData(previousDataRef.current);
+            previousDataRef.current = null;
+            const message =
+              err instanceof Error
+                ? err.message
+                : "An unexpected error occurred";
+            toast.error(message);
+            resolve(false);
+          }
+        });
+      });
     },
-    [executeUpdate, locationId, data]
+    [locationId, data],
   );
 
   return {

@@ -74,6 +74,8 @@ export default function OnboardingPage() {
     progress: 0,
   });
   const [terminalLogs, setTerminalLogs] = useState<TerminalLog[]>([]);
+  const [isDisconnecting, setIsDisconnecting] = useState(false);
+  const [isContinuing, setIsContinuing] = useState(false);
   const terminalRef = useRef<HTMLDivElement>(null);
   const syncStartedRef = useRef(false);
   const terminalInitializedRef = useRef(false);
@@ -164,6 +166,12 @@ export default function OnboardingPage() {
       if (syncResult?.data) {
         log("", "info");
         log(`  ✓ ${t("terminal_sync_initiated")}`, "success");
+      } else if (syncResult?.error) {
+        log("", "info");
+        log(
+          `  ⚠️ ${t("terminal_sync_warning") || "Sync may take a moment..."}`,
+          "info",
+        );
       }
 
       await delay(500);
@@ -171,23 +179,66 @@ export default function OnboardingPage() {
       log("", "info");
       log(`  📍 ${t("terminal_discovering_locations")}`, "info");
 
-      // Smart Polling
-      const MAX_ATTEMPTS = 60;
-      const POLLING_INTERVAL = 2000;
+      // Smart Polling Configuration
+      const POLLING_CONFIG = {
+        maxAttempts: 60,
+        intervalMs: 2000,
+        maxConsecutiveErrors: 3,
+        heartbeat: {
+          intervalCycles: 4, // Show message every 4 cycles (8 seconds)
+          progressIncrement: 2, // Add 2% per heartbeat
+          maxHeartbeatProgress: 45, // Don't exceed 45% from heartbeat alone
+        },
+      };
 
-      let attempts = 0;
-      let lastReviewsCount = 0;
-      let stableCount = 0;
-      let lastLoggedLocations = 0;
-      let lastLoggedReviews = 0;
-      let loggedBusinessInfo = false;
-      let loggedMedia = false;
+      // Polling State
+      const pollingState = {
+        attempts: 0,
+        lastReviewsCount: 0,
+        stableCount: 0,
+        lastLoggedLocations: 0,
+        lastLoggedReviews: 0,
+        loggedBusinessInfo: false,
+        loggedMedia: false,
+        consecutiveErrors: 0,
+        // Heartbeat state
+        lastRealProgress: 20,
+        heartbeatProgress: 20,
+        waitingMessageIndex: 0,
+      };
 
-      while (attempts < MAX_ATTEMPTS) {
-        attempts++;
-        await delay(POLLING_INTERVAL);
+      // Dynamic waiting messages
+      const waitingMessages = [
+        t("terminal_waiting_messages.0") || "Connecting to Google servers...",
+        t("terminal_waiting_messages.1") || "Fetching your business data...",
+        t("terminal_waiting_messages.2") || "Processing account information...",
+        t("terminal_waiting_messages.3") || "Scanning for locations...",
+        t("terminal_waiting_messages.4") || "Retrieving review history...",
+      ];
+
+      while (pollingState.attempts < POLLING_CONFIG.maxAttempts) {
+        pollingState.attempts++;
+        await delay(POLLING_CONFIG.intervalMs);
 
         const status = await checkSyncStatus();
+
+        // Handle checkSyncStatus errors
+        if (status?.error) {
+          pollingState.consecutiveErrors++;
+          console.error("Sync status check failed:", status.error);
+
+          if (
+            pollingState.consecutiveErrors >=
+            POLLING_CONFIG.maxConsecutiveErrors
+          ) {
+            log(`     ⚠️ ${t("terminal_status_check_failed")}`, "error");
+            pollingState.consecutiveErrors = 0;
+          }
+          continue;
+        }
+
+        // Reset error counter on success
+        pollingState.consecutiveErrors = 0;
 
         if (status?.data) {
           const {
@@ -208,23 +259,64 @@ export default function OnboardingPage() {
             locationNames?: Array<{ name: string; category: string | null }>;
           };
 
+          // Calculate real progress based on milestones
+          const realProgress = Math.min(
+            20 +
+              (reviewsCount > 0 ? 30 : 0) +
+              (businessInfoCount > 0 ? 20 : 0) +
+              (mediaCount > 0 ? 20 : 0),
+            95,
+          );
+
+          // Heartbeat: if no real progress, increment slowly with messages
+          const isStuck = realProgress === pollingState.lastRealProgress;
+          if (
+            isStuck &&
+            pollingState.attempts % POLLING_CONFIG.heartbeat.intervalCycles ===
+              0
+          ) {
+            // Show rotating waiting message
+            const message =
+              waitingMessages[
+                pollingState.waitingMessageIndex % waitingMessages.length
+              ];
+            log(`     ⏳ ${message}`, "info");
+            pollingState.waitingMessageIndex++;
+
+            // Increment heartbeat progress (only if below threshold)
+            if (
+              pollingState.heartbeatProgress <
+              POLLING_CONFIG.heartbeat.maxHeartbeatProgress
+            ) {
+              pollingState.heartbeatProgress = Math.min(
+                pollingState.heartbeatProgress +
+                  POLLING_CONFIG.heartbeat.progressIncrement,
+                POLLING_CONFIG.heartbeat.maxHeartbeatProgress,
+              );
+            }
+          }
+
+          // Use the higher of real progress or heartbeat progress
+          const displayProgress = Math.max(
+            realProgress,
+            pollingState.heartbeatProgress,
+          );
+          pollingState.lastRealProgress = realProgress;
+
           // Update progress state
           setSyncProgress((prev) => ({
             ...prev,
             locationsCount,
             reviewsCount,
             mediaCount,
-            progress: Math.min(
-              20 +
-                (reviewsCount > 0 ? 30 : 0) +
-                (businessInfoCount > 0 ? 20 : 0) +
-                (mediaCount > 0 ? 20 : 0),
-              95,
-            ),
+            progress: displayProgress,
           }));
 
           // Log new discoveries with better formatting
-          if (locationsCount > 0 && locationsCount !== lastLoggedLocations) {
+          if (
+            locationsCount > 0 &&
+            locationsCount !== pollingState.lastLoggedLocations
+          ) {
             log(
               `  ✓ ${t("terminal_found_locations", { count: locationsCount })}`,
               "success",
@@ -236,12 +328,15 @@ export default function OnboardingPage() {
                 log(`     📍 ${loc.name}${category}`, "stats");
               }
             }
-            lastLoggedLocations = locationsCount;
+            pollingState.lastLoggedLocations = locationsCount;
             setSyncProgress((prev) => ({ ...prev, step: "reviews" }));
           }
 
-          if (reviewsCount > 0 && reviewsCount !== lastLoggedReviews) {
-            if (lastLoggedReviews === 0) {
+          if (
+            reviewsCount > 0 &&
+            reviewsCount !== pollingState.lastLoggedReviews
+          ) {
+            if (pollingState.lastLoggedReviews === 0) {
               log("", "info");
               log(`  ⭐ ${t("terminal_syncing_reviews")}`, "info");
               // Add a single progress line with ID for live updates
@@ -266,41 +361,44 @@ export default function OnboardingPage() {
                 ),
               );
             }
-            lastLoggedReviews = reviewsCount;
+            pollingState.lastLoggedReviews = reviewsCount;
           }
 
-          if (businessInfoCount > 0 && !loggedBusinessInfo) {
+          if (businessInfoCount > 0 && !pollingState.loggedBusinessInfo) {
             log("", "info");
             log(`  📋 ${t("terminal_loading_business")}`, "info");
             log(`     ✓ ${t("terminal_contact_info")}`, "success");
             log(`     ✓ ${t("terminal_business_hours")}`, "success");
             log(`     ✓ ${t("terminal_categories")}`, "success");
-            loggedBusinessInfo = true;
+            pollingState.loggedBusinessInfo = true;
             setSyncProgress((prev) => ({ ...prev, step: "media" }));
           }
 
-          if (mediaCount > 0 && !loggedMedia) {
+          if (mediaCount > 0 && !pollingState.loggedMedia) {
             log("", "info");
             log(`  📸 ${t("terminal_syncing_media")}`, "info");
             log(
               `     ✓ ${t("terminal_photos_imported", { count: mediaCount })}`,
               "success",
             );
-            loggedMedia = true;
+            pollingState.loggedMedia = true;
           }
 
           // Check stability
-          if (reviewsCount === lastReviewsCount && reviewsCount > 0) {
-            stableCount++;
+          if (
+            reviewsCount === pollingState.lastReviewsCount &&
+            reviewsCount > 0
+          ) {
+            pollingState.stableCount++;
           } else {
-            stableCount = 0;
+            pollingState.stableCount = 0;
           }
-          lastReviewsCount = reviewsCount;
+          pollingState.lastReviewsCount = reviewsCount;
 
           // Empty state detection: No locations found after sync completed
           // Wait at least 10 attempts (20 seconds) before declaring empty to allow sync to complete
           const syncFinishedEmpty =
-            !isSyncing && locationsCount === 0 && attempts >= 10;
+            !isSyncing && locationsCount === 0 && pollingState.attempts >= 10;
 
           if (syncFinishedEmpty) {
             log("", "info");
@@ -331,8 +429,9 @@ export default function OnboardingPage() {
             !isSyncing &&
             locationsCount > 0 &&
             reviewsCount > 0 &&
-            stableCount >= 3;
-          const timeoutWithData = attempts > 30 && locationsCount > 0;
+            pollingState.stableCount >= 3;
+          const timeoutWithData =
+            pollingState.attempts > 30 && locationsCount > 0;
 
           if (syncComplete || timeoutWithData) {
             setSyncProgress((prev) => ({
@@ -468,10 +567,7 @@ export default function OnboardingPage() {
           }
         }
 
-        // Show waiting indicator
-        if (attempts % 8 === 0 && attempts < 30) {
-          log(`     ⏳ ${t("terminal_still_syncing")}`, "info");
-        }
+        // Note: Waiting messages are now handled by the heartbeat system above
       }
 
       // Timeout fallback
@@ -544,14 +640,34 @@ export default function OnboardingPage() {
 
   // Handle disconnect and reconnect with different account
   const handleDisconnect = async () => {
+    if (isDisconnecting) return; // Prevent double-clicks
+
+    setIsDisconnecting(true);
     try {
+      addLog("", "info");
+      addLog("$ nnh disconnect --provider google", "command");
+      addLog(
+        `  ${t("terminal_disconnecting") || "Disconnecting Google account..."}`,
+        "info",
+      );
+
       await disconnectGoogleAction();
+
+      addLog(
+        `  ✓ ${t("terminal_disconnect_success") || "Disconnected successfully"}`,
+        "success",
+      );
 
       // Force full page refresh to clear all cached state and re-run server checks
       // This ensures the dashboard layout re-evaluates the connection status
       window.location.href = "/onboarding";
-    } catch {
-      // Silent fail
+    } catch (error) {
+      console.error("Disconnect failed:", error);
+      addLog(
+        `  ✗ ${t("terminal_disconnect_error") || "Failed to disconnect. Please try again."}`,
+        "error",
+      );
+      setIsDisconnecting(false);
     }
   };
 
@@ -565,11 +681,38 @@ export default function OnboardingPage() {
 
   // Handle continue to dashboard (skip empty state, complete onboarding)
   const handleContinue = async () => {
+    if (isContinuing) return; // Prevent double-clicks
+
+    setIsContinuing(true);
     try {
+      addLog("", "info");
+      addLog("$ nnh onboarding --complete", "command");
+      addLog(
+        `  ${t("terminal_completing") || "Completing onboarding..."}`,
+        "info",
+      );
+
       await completeOnboardingAction();
-      window.location.href = "/dashboard";
-    } catch {
-      // Silent fail
+
+      addLog(
+        `  ✓ ${t("terminal_complete_success") || "Onboarding completed!"}`,
+        "success",
+      );
+      addLog(
+        `  ${t("terminal_redirecting") || "Redirecting to dashboard..."}`,
+        "info",
+      );
+
+      setTimeout(() => {
+        window.location.href = "/dashboard";
+      }, 500);
+    } catch (error) {
+      console.error("Complete onboarding failed:", error);
+      addLog(
+        `  ✗ ${t("terminal_complete_error") || "Failed to complete onboarding. Please try again."}`,
+        "error",
+      );
+      setIsContinuing(false);
     }
   };
 
@@ -847,6 +990,8 @@ export default function OnboardingPage() {
                   onContactSupport={handleContactSupport}
                   onContinue={handleContinue}
                   showContinueOption={true}
+                  isDisconnecting={isDisconnecting}
+                  isContinuing={isContinuing}
                 />
               </motion.div>
             )}

@@ -19,6 +19,7 @@ import {
   type PostGenerationContext,
 } from "@/lib/ai/prompts/post-generator";
 import type { EnhancedBusinessDNA } from "@/lib/ai/prompts/context-builder";
+import { checkAIAccess } from "@/lib/billing-gate";
 import { postTopicTypes, aiTones } from "@/lib/validations/post";
 
 // ============================================================================
@@ -455,6 +456,9 @@ export const generatePostContentAction = createSafeAction(
       eventTitle,
       offerDetails,
     } = input;
+
+    // Check AI access based on subscription plan
+    await checkAIAccess(user.id);
 
     // Verify ownership
     if (!(await helpers.verifyLocationOwnership(locationId))) {

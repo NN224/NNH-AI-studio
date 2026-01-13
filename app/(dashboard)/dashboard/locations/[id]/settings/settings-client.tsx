@@ -31,10 +31,8 @@ import {
   getNotificationPreferencesAction,
   updateNotificationPreferencesAction,
 } from "@/app/actions/notification-preferences";
-import {
-  syncLocationAction,
-  saveAutonomousSettingsAction,
-} from "@/app/actions/locations";
+import { saveAutonomousSettingsAction } from "@/app/actions/locations";
+import { syncLocationAction } from "@/app/actions/sync-enhanced";
 import {
   Select,
   SelectContent,

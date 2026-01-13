@@ -36,17 +36,18 @@ export async function updateSession(
 
   const pathname = request.nextUrl.pathname;
 
-  // API routes that should bypass auth (webhooks, inngest, etc.)
+  // API routes that should bypass auth (webhooks, inngest, public APIs, etc.)
   const bypassAuthRoutes = [
     "/api/inngest",
     "/api/internal",
     "/api/health",
     "/api/status",
     "/api/webhooks",
+    "/api/chat/public",
   ];
 
   const shouldBypassAuth = bypassAuthRoutes.some(
-    (route) => pathname === route || pathname.startsWith(route + "/")
+    (route) => pathname === route || pathname.startsWith(route + "/"),
   );
 
   // Let API routes through without auth check
@@ -77,11 +78,14 @@ export async function updateSession(
 
   // Check if path matches a public route
   const isPublicRoute = publicRoutes.some(
-    (route) => pathname === route || pathname.startsWith(route + "/")
+    (route) => pathname === route || pathname.startsWith(route + "/"),
   );
 
   // Auth routes (login, signup, etc.)
-  const isAuthRoute = pathname === "/login" || pathname === "/signup" || pathname.startsWith("/auth");
+  const isAuthRoute =
+    pathname === "/login" ||
+    pathname === "/signup" ||
+    pathname.startsWith("/auth");
 
   // Get user session
   let user = null;
@@ -104,8 +108,11 @@ export async function updateSession(
           // For API routes, return 401 instead of redirecting
           if (isApiRoute) {
             return NextResponse.json(
-              { error: "Unauthorized", message: "Session expired. Please login again." },
-              { status: 401 }
+              {
+                error: "Unauthorized",
+                message: "Session expired. Please login again.",
+              },
+              { status: 401 },
             );
           }
 
@@ -132,7 +139,7 @@ export async function updateSession(
     if (isApiRoute) {
       return NextResponse.json(
         { error: "Unauthorized", message: "Authentication required." },
-        { status: 401 }
+        { status: 401 },
       );
     }
 

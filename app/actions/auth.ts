@@ -7,6 +7,8 @@ import { z } from "zod";
 import { googleAccounts, profiles } from "@/lib/db/schema";
 import { createSafeAction, createPublicAction } from "@/lib/safe-action";
 import { exchangeCodeForTokens, getGoogleUserInfo } from "@/lib/google/auth";
+import { getAppUrl } from "@/lib/utils";
+import { checkRateLimitOrThrow } from "@/lib/rate-limit";
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Email/Password Authentication (Public Actions - No Auth Required)
@@ -14,20 +16,25 @@ import { exchangeCodeForTokens, getGoogleUserInfo } from "@/lib/google/auth";
 
 /**
  * Login Schema
+ * Note: Password validation matches signup requirements (8 chars minimum)
  */
 const loginSchema = z.object({
   email: z.string().email("Invalid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+  password: z.string().min(8, "Password must be at least 8 characters"),
 });
 
 /**
  * Login Action (Public - No Auth Required)
  *
  * Returns success state - client handles redirect
+ * Rate limited: 10 attempts per 15 minutes per email to prevent brute force
  */
 export const loginAction = createPublicAction(
   loginSchema,
   async (input, ctx) => {
+    // Rate limit by email to prevent brute force attacks
+    await checkRateLimitOrThrow(input.email.toLowerCase(), "login");
+
     const { error } = await ctx.supabase.auth.signInWithPassword({
       email: input.email,
       password: input.password,
@@ -59,14 +66,18 @@ const forgotPasswordSchema = z.object({
  * Forgot Password Action (Public - No Auth Required)
  *
  * Sends password reset email via Supabase
+ * Rate limited: 5 requests per 15 minutes per email to prevent spam
  */
 export const forgotPasswordAction = createPublicAction(
   forgotPasswordSchema,
   async (input, ctx) => {
+    // Rate limit by email to prevent spam attacks
+    await checkRateLimitOrThrow(input.email.toLowerCase(), "auth");
+
     const { error } = await ctx.supabase.auth.resetPasswordForEmail(
       input.email,
       {
-        redirectTo: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/reset-password`,
+        redirectTo: `${getAppUrl()}/reset-password`,
       },
     );
 

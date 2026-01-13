@@ -56,6 +56,37 @@ export const rateLimiters = {
         prefix: "ratelimit:strict",
       })
     : null,
+
+  // Auth: 5 requests per 15 minutes (password reset, etc.)
+  // This prevents spam attacks on password reset emails
+  auth: isRateLimitEnabled
+    ? new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(5, "15 m"),
+        analytics: true,
+        prefix: "ratelimit:auth",
+      })
+    : null,
+
+  // Login: 10 attempts per 15 minutes (brute force protection)
+  login: isRateLimitEnabled
+    ? new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(10, "15 m"),
+        analytics: true,
+        prefix: "ratelimit:login",
+      })
+    : null,
+
+  // Widget chat: 15 requests per minute per IP (public chatbot)
+  widget: isRateLimitEnabled
+    ? new Ratelimit({
+        redis,
+        limiter: Ratelimit.slidingWindow(15, "1 m"),
+        analytics: true,
+        prefix: "ratelimit:widget",
+      })
+    : null,
 };
 
 export type RateLimitType = keyof typeof rateLimiters;
@@ -75,7 +106,7 @@ interface RateLimitResult {
  */
 export async function checkRateLimit(
   identifier: string,
-  type: RateLimitType = "public"
+  type: RateLimitType = "public",
 ): Promise<RateLimitResult | null> {
   const limiter = rateLimiters[type];
 
@@ -102,7 +133,7 @@ export async function checkRateLimit(
  */
 export async function applyRateLimit(
   identifier: string,
-  type: RateLimitType = "public"
+  type: RateLimitType = "public",
 ): Promise<NextResponse | null> {
   const result = await checkRateLimit(identifier, type);
 
@@ -126,10 +157,10 @@ export async function applyRateLimit(
           "X-RateLimit-Remaining": "0",
           "X-RateLimit-Reset": result.reset.toString(),
           "Retry-After": Math.ceil(
-            (result.reset - Date.now()) / 1000
+            (result.reset - Date.now()) / 1000,
           ).toString(),
         },
-      }
+      },
     );
   }
 
@@ -164,4 +195,32 @@ export function createRateLimitHeaders(result: RateLimitResult): HeadersInit {
     "X-RateLimit-Remaining": result.remaining.toString(),
     "X-RateLimit-Reset": result.reset.toString(),
   };
+}
+
+/**
+ * Check rate limit for Server Actions
+ * Throws an error if rate limit is exceeded
+ * @param identifier - User ID, IP address, email, or other unique identifier
+ * @param type - Type of rate limit to apply
+ * @throws Error if rate limit is exceeded
+ */
+export async function checkRateLimitOrThrow(
+  identifier: string,
+  type: RateLimitType = "public",
+): Promise<void> {
+  const result = await checkRateLimit(identifier, type);
+
+  // Rate limiting disabled
+  if (!result) {
+    return;
+  }
+
+  // Rate limit exceeded
+  if (!result.success) {
+    const retryAfter = Math.ceil((result.reset - Date.now()) / 1000);
+    const minutes = Math.ceil(retryAfter / 60);
+    throw new Error(
+      `Too many requests. Please try again in ${minutes} minute${minutes > 1 ? "s" : ""}.`,
+    );
+  }
 }

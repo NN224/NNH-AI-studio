@@ -640,42 +640,8 @@ export const getLocationAction = createSafeAction(
   },
 );
 
-// ==================== SYNC LOCATION ACTION ====================
-
-const syncLocationSchema = z.object({
-  locationId: z.string().uuid("Invalid location ID"),
-});
-
-/**
- * Mark a location as synced (updates lastSyncAt timestamp)
- */
-export const syncLocationAction = createSafeAction(
-  syncLocationSchema,
-  async (input, ctx) => {
-    const { db, helpers } = ctx;
-
-    // Verify ownership
-    const isOwner = await helpers.verifyLocationOwnership(input.locationId);
-    if (!isOwner) {
-      throw new Error("Location not found or access denied");
-    }
-
-    // Update lastSyncAt
-    await db
-      .update(locations)
-      .set({ lastSyncAt: new Date() })
-      .where(eq(locations.id, input.locationId));
-
-    return {
-      success: true,
-      message: "Sync completed",
-      locationId: input.locationId,
-      syncedAt: new Date().toISOString(),
-    };
-  },
-);
-
 // ==================== SAVE AUTONOMOUS SETTINGS ACTION ====================
+// NOTE: syncLocationAction has been moved to sync-enhanced.ts to avoid duplication
 
 const saveAutonomousSettingsSchema = z.object({
   locationId: z.string().uuid("Invalid location ID"),

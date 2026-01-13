@@ -1,9 +1,9 @@
-import { type ClassValue, clsx } from "clsx"
-import { twMerge } from "tailwind-merge"
-import DOMPurify from "dompurify"
+import { type ClassValue, clsx } from "clsx";
+import { twMerge } from "tailwind-merge";
+import DOMPurify from "dompurify";
 
 export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs))
+  return twMerge(clsx(inputs));
 }
 
 /**
@@ -14,29 +14,33 @@ export function cn(...inputs: ClassValue[]) {
  * Returns null for invalid/malicious URLs
  */
 export function sanitizeUrl(url: string | null | undefined): string | null {
-  if (!url || typeof url !== 'string') return null;
-  
+  if (!url || typeof url !== "string") return null;
+
   const trimmedUrl = url.trim();
   if (!trimmedUrl) return null;
-  
+
   // Use DOMPurify to sanitize the URL first
-  const purifiedUrl = typeof window !== 'undefined' 
-    ? DOMPurify.sanitize(trimmedUrl, { ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|tel):|[^a-z]|[a-z+.-]+(?:[^a-z+.:-]|$))/i })
-    : trimmedUrl;
-  
+  const purifiedUrl =
+    typeof window !== "undefined"
+      ? DOMPurify.sanitize(trimmedUrl, {
+          ALLOWED_URI_REGEXP:
+            /^(?:(?:https?|mailto|tel):|[^a-z]|[a-z+.-]+(?:[^a-z+.:-]|$))/i,
+        })
+      : trimmedUrl;
+
   if (!purifiedUrl) return null;
-  
+
   // Blocked protocols - check FIRST before any parsing
   const dangerousProtocols = [
-    'javascript:',
-    'data:',
-    'vbscript:',
-    'file:',
-    'blob:',
+    "javascript:",
+    "data:",
+    "vbscript:",
+    "file:",
+    "blob:",
   ];
-  
+
   const lowerUrl = purifiedUrl.toLowerCase();
-  
+
   // Block dangerous protocols immediately
   for (const protocol of dangerousProtocols) {
     if (lowerUrl.startsWith(protocol)) {
@@ -44,31 +48,33 @@ export function sanitizeUrl(url: string | null | undefined): string | null {
       return null;
     }
   }
-  
+
   // Block protocol-relative URLs that could be exploited
-  if (purifiedUrl.startsWith('//')) {
-    console.warn('[Security] Blocked protocol-relative URL');
+  if (purifiedUrl.startsWith("//")) {
+    console.warn("[Security] Blocked protocol-relative URL");
     return null;
   }
-  
+
   // Allowed protocols whitelist
-  const allowedProtocols = ['http:', 'https:', 'mailto:', 'tel:'];
-  
+  const allowedProtocols = ["http:", "https:", "mailto:", "tel:"];
+
   try {
     const parsed = new URL(purifiedUrl);
-    
+
     // Verify protocol is in whitelist
     if (!allowedProtocols.includes(parsed.protocol.toLowerCase())) {
-      console.warn(`[Security] Blocked URL with non-whitelisted protocol: ${parsed.protocol}`);
+      console.warn(
+        `[Security] Blocked URL with non-whitelisted protocol: ${parsed.protocol}`,
+      );
       return null;
     }
-    
+
     return parsed.href;
   } catch {
     // Handle relative URLs (starting with /)
-    if (purifiedUrl.startsWith('/')) {
+    if (purifiedUrl.startsWith("/")) {
       // Ensure it's a proper path, not //evil.com
-      if (purifiedUrl.startsWith('//')) {
+      if (purifiedUrl.startsWith("//")) {
         return null;
       }
       // Basic path validation
@@ -77,9 +83,9 @@ export function sanitizeUrl(url: string | null | undefined): string | null {
       }
       return null;
     }
-    
+
     // Try adding https:// for bare domains like "google.com"
-    if (!purifiedUrl.includes('://')) {
+    if (!purifiedUrl.includes("://")) {
       try {
         const withProtocol = new URL(`https://${purifiedUrl}`);
         return withProtocol.href;
@@ -87,7 +93,7 @@ export function sanitizeUrl(url: string | null | undefined): string | null {
         return null;
       }
     }
-    
+
     return null;
   }
 }
@@ -111,4 +117,43 @@ export function formatTimeAgo(dateString: string) {
   if (minutes < 60) return `${minutes}m ago`;
   if (hours < 24) return `${hours}h ago`;
   return `${days}d ago`;
+}
+
+/**
+ * Get the application base URL consistently across all routes
+ * Priority: NEXT_PUBLIC_APP_URL > request origin > VERCEL_URL > localhost
+ *
+ * @param requestUrl - Optional request URL to extract origin from (for API routes)
+ * @returns The application base URL without trailing slash
+ */
+export function getAppUrl(requestUrl?: string): string {
+  // 1. First priority: explicitly set app URL
+  if (process.env.NEXT_PUBLIC_APP_URL) {
+    return process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
+  }
+
+  // 2. Second priority: extract from request (for API routes)
+  if (requestUrl) {
+    try {
+      const url = new URL(requestUrl);
+      return url.origin;
+    } catch {
+      // Invalid URL, continue to fallbacks
+    }
+  }
+
+  // 3. Third priority: Vercel URL (for preview deployments)
+  if (process.env.VERCEL_URL) {
+    return `https://${process.env.VERCEL_URL}`;
+  }
+
+  // 4. Last resort: localhost for development
+  // In production, this should never be reached if env vars are set correctly
+  if (process.env.NODE_ENV === "production") {
+    console.warn(
+      "[getAppUrl] No APP_URL configured in production! Using fallback.",
+    );
+  }
+
+  return "http://localhost:5050";
 }

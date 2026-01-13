@@ -1,7 +1,14 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { FileText, Sparkles, AlertCircle, Loader2, Wand2 } from "lucide-react";
+import {
+  FileText,
+  Sparkles,
+  AlertCircle,
+  Loader2,
+  Wand2,
+  Lock,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -55,6 +62,8 @@ interface DescriptionSectionProps {
   locationId: string;
   onUpdate: (updates: Partial<ProfileData>) => Promise<boolean>;
   isUpdating: boolean;
+  canUseAI?: boolean;
+  onUpgradeClick?: () => void;
 }
 
 export function DescriptionSection({
@@ -62,6 +71,8 @@ export function DescriptionSection({
   locationId,
   onUpdate,
   isUpdating,
+  canUseAI = true,
+  onUpgradeClick,
 }: DescriptionSectionProps) {
   const t = useTranslations("profile");
   const [isEditing, setIsEditing] = useState(false);
@@ -141,48 +152,60 @@ export function DescriptionSection({
             <Label className="text-xs text-muted-foreground">
               {t("description")}
             </Label>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={isGenerating}
-                  className="h-7 text-xs bg-purple-500/10 border-purple-500/30 text-purple-400 hover:bg-purple-500/20 hover:text-purple-300"
-                >
-                  {isGenerating ? (
-                    <>
-                      <Loader2 className="w-3 h-3 mr-1.5 animate-spin" />
-                      {t("generating")}
-                    </>
-                  ) : (
-                    <>
-                      <Wand2 className="w-3 h-3 mr-1.5" />
-                      {t("generate_with_ai")}
-                    </>
-                  )}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                className="w-48 bg-zinc-900 border-zinc-700"
-              >
-                {TONE_OPTIONS.map((tone) => (
-                  <DropdownMenuItem
-                    key={tone.value}
-                    onClick={() => handleGenerate(tone.value)}
-                    className="cursor-pointer text-zinc-300 hover:text-white focus:text-white"
+            {canUseAI ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={isGenerating}
+                    className="h-7 text-xs bg-purple-500/10 border-purple-500/30 text-purple-400 hover:bg-purple-500/20 hover:text-purple-300"
                   >
-                    <span className="mr-2">{tone.icon}</span>
-                    <div className="flex-1">
-                      <p className="text-sm font-medium">{tone.label}</p>
-                      <p className="text-[10px] text-zinc-500">
-                        {tone.description}
-                      </p>
-                    </div>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+                    {isGenerating ? (
+                      <>
+                        <Loader2 className="w-3 h-3 mr-1.5 animate-spin" />
+                        {t("generating")}
+                      </>
+                    ) : (
+                      <>
+                        <Wand2 className="w-3 h-3 mr-1.5" />
+                        {t("generate_with_ai")}
+                      </>
+                    )}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  className="w-48 bg-zinc-900 border-zinc-700"
+                >
+                  {TONE_OPTIONS.map((tone) => (
+                    <DropdownMenuItem
+                      key={tone.value}
+                      onClick={() => handleGenerate(tone.value)}
+                      className="cursor-pointer text-zinc-300 hover:text-white focus:text-white"
+                    >
+                      <span className="mr-2">{tone.icon}</span>
+                      <div className="flex-1">
+                        <p className="text-sm font-medium">{tone.label}</p>
+                        <p className="text-[10px] text-zinc-500">
+                          {tone.description}
+                        </p>
+                      </div>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={onUpgradeClick}
+                className="h-7 text-xs border-amber-500/30 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 hover:text-amber-300"
+              >
+                <Lock className="w-3 h-3 mr-1.5" />
+                {t("upgrade_for_ai")}
+              </Button>
+            )}
           </div>
 
           {/* Textarea */}

@@ -2,8 +2,9 @@
 
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { Check, Sparkles, Building2, Rocket, ArrowRight } from "lucide-react";
+import { Check, Sparkles, Building2, Zap, ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { SUBSCRIPTION_PLANS } from "@/lib/config/subscription-plans";
 
 const fadeInUp = {
   hidden: { opacity: 0, y: 30 },
@@ -21,67 +22,86 @@ const staggerContainer = {
   },
 };
 
+// Plan display configuration (maps to subscription-plans.ts)
+const PLAN_DISPLAY_CONFIG: Record<
+  "starter" | "pro" | "agency",
+  {
+    icon: typeof Zap;
+    highlighted: boolean;
+    badge?: string;
+    featureKeys: string[];
+  }
+> = {
+  starter: {
+    icon: Zap,
+    highlighted: false,
+    featureKeys: [
+      "pricing_starter_f1", // 1 Google Business Profile
+      "pricing_starter_f2", // AI Review Responses
+      "pricing_starter_f3", // Basic Analytics
+      "pricing_starter_f4", // Daily Rank Tracking
+      "pricing_starter_f5", // Email Support
+    ],
+  },
+  pro: {
+    icon: Sparkles,
+    highlighted: true,
+    badge: "pricing_most_popular",
+    featureKeys: [
+      "pricing_pro_f1", // Up to 3 Locations
+      "pricing_pro_f2", // Everything in Starter
+      "pricing_pro_f3", // Competitor Tracking
+      "pricing_pro_f4", // Real-time Rank Tracking
+      "pricing_pro_f5", // Bulk Post Scheduling
+      "pricing_pro_f6", // Priority Support
+    ],
+  },
+  agency: {
+    icon: Building2,
+    highlighted: false,
+    featureKeys: [
+      "pricing_enterprise_f1", // Unlimited Locations
+      "pricing_enterprise_f2", // Everything in Growth
+      "pricing_enterprise_f3", // White-label Reports
+      "pricing_enterprise_f4", // Dedicated Account Manager
+      "pricing_enterprise_f5", // Custom Integrations
+      "pricing_enterprise_f6", // SLA Guarantee
+      "pricing_enterprise_f7", // On-boarding Training
+    ],
+  },
+};
+
 export function Pricing() {
   const t = useTranslations("landing");
 
-  const plans = [
-    {
-      name: t("pricing_starter"),
-      description: t("pricing_starter_desc"),
-      price: "49",
-      period: t("pricing_per_month"),
-      icon: Rocket,
-      features: [
-        t("pricing_starter_f1"),
-        t("pricing_starter_f2"),
-        t("pricing_starter_f3"),
-        t("pricing_starter_f4"),
-        t("pricing_starter_f5"),
-      ],
-      cta: t("start_free_trial"),
-      ctaLink: "/signup?plan=starter",
-      highlighted: false,
-    },
-    {
-      name: t("pricing_pro"),
-      description: t("pricing_pro_desc"),
-      price: "149",
-      period: t("pricing_per_month"),
-      icon: Sparkles,
-      features: [
-        t("pricing_pro_f1"),
-        t("pricing_pro_f2"),
-        t("pricing_pro_f3"),
-        t("pricing_pro_f4"),
-        t("pricing_pro_f5"),
-        t("pricing_pro_f6"),
-        t("pricing_pro_f7"),
-      ],
-      cta: t("start_free_trial"),
-      ctaLink: "/signup?plan=professional",
-      highlighted: true,
-      badge: t("pricing_most_popular"),
-    },
-    {
-      name: t("pricing_enterprise"),
-      description: t("pricing_enterprise_desc"),
-      price: t("pricing_custom"),
-      period: "",
-      icon: Building2,
-      features: [
-        t("pricing_enterprise_f1"),
-        t("pricing_enterprise_f2"),
-        t("pricing_enterprise_f3"),
-        t("pricing_enterprise_f4"),
-        t("pricing_enterprise_f5"),
-        t("pricing_enterprise_f6"),
-        t("pricing_enterprise_f7"),
-      ],
-      cta: t("pricing_contact_sales"),
-      ctaLink: "/contact?inquiry=enterprise",
-      highlighted: false,
-    },
-  ];
+  // Build plans from the single source of truth
+  const plans = (["starter", "pro", "agency"] as const).map((planId) => {
+    const planConfig = SUBSCRIPTION_PLANS[planId];
+    const displayConfig = PLAN_DISPLAY_CONFIG[planId];
+
+    // Price: convert from cents to dollars, or "Custom" for agency
+    const isCustomPricing =
+      planConfig.priceMonthly === 0 && planId === "agency";
+    const price = isCustomPricing
+      ? t("pricing_custom")
+      : String(planConfig.priceMonthly / 100);
+
+    return {
+      id: planId,
+      name: planConfig.name,
+      description: planConfig.description,
+      price,
+      period: isCustomPricing ? "" : t("pricing_per_month"),
+      icon: displayConfig.icon,
+      features: displayConfig.featureKeys.map((key) => t(key)),
+      cta: isCustomPricing ? t("pricing_contact_sales") : t("start_free_trial"),
+      ctaLink: isCustomPricing
+        ? "/contact?inquiry=enterprise"
+        : `/signup?plan=${planId}`,
+      highlighted: displayConfig.highlighted,
+      badge: displayConfig.badge ? t(displayConfig.badge) : undefined,
+    };
+  });
 
   return (
     <section id="pricing" className="relative z-10 py-24">
@@ -118,7 +138,7 @@ export function Pricing() {
         >
           {plans.map((plan) => (
             <motion.div
-              key={plan.name}
+              key={plan.id}
               variants={fadeInUp}
               className={`relative rounded-2xl p-6 lg:p-8 flex flex-col ${
                 plan.highlighted
@@ -155,7 +175,7 @@ export function Pricing() {
               {/* Price */}
               <div className="mb-6">
                 <span className="text-4xl font-bold text-white">
-                  {plan.price === "Custom" ? "" : "$"}
+                  {plan.price === t("pricing_custom") ? "" : "$"}
                   {plan.price}
                 </span>
                 <span className="text-zinc-500 text-sm">{plan.period}</span>

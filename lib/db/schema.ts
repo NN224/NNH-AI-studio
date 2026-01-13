@@ -3240,6 +3240,24 @@ export const adminActivityLogs = pgTable("admin_activity_logs", {
     .notNull(),
 });
 
+// User Audit Logs - tracks important user actions for debugging and compliance
+export const auditLogs = pgTable("audit_logs", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => profiles.id, { onDelete: "cascade" }),
+  action: text("action").notNull(), // 'location.update' | 'review.reply' | etc.
+  resourceType: text("resource_type").notNull(), // 'location' | 'review' | 'account' | 'settings' | 'sync'
+  resourceId: uuid("resource_id"),
+  resourceName: text("resource_name"),
+  details: jsonb("details"),
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
 // Subscriptions - Stripe subscription tracking
 export const subscriptions = pgTable("subscriptions", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -3275,6 +3293,86 @@ export const revenueMetrics = pgTable("revenue_metrics", {
   avgRevenuePerUser: real("avg_revenue_per_user"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
+
+// ==========================================
+// Widget Chat Tables - Public-facing chatbot
+// ==========================================
+
+// Widget Chat Sessions (for anonymous visitors and logged-in users)
+export const widgetChatSessions = pgTable(
+  "widget_chat_sessions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    sessionId: text("session_id").notNull().unique(), // Client-generated session ID
+    ipHash: text("ip_hash"), // Hashed IP for rate limiting
+    userId: uuid("user_id").references(() => profiles.id, {
+      onDelete: "set null",
+    }), // NULL for visitors, set if logged in
+    locale: text("locale").default("en"),
+    startedAt: timestamp("started_at").defaultNow(),
+    lastActivityAt: timestamp("last_activity_at").defaultNow(),
+    messageCount: integer("message_count").default(0),
+    handoffRequested: boolean("handoff_requested").default(false),
+    metadata: jsonb("metadata").default({}), // Browser info, referrer, etc.
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => {
+    return {
+      sessionIdIdx: index("widget_sessions_session_id_idx").on(table.sessionId),
+      userIdIdx: index("widget_sessions_user_id_idx").on(table.userId),
+      createdAtIdx: index("widget_sessions_created_at_idx").on(table.createdAt),
+    };
+  },
+);
+
+// Widget Chat Messages
+export const widgetChatMessages = pgTable(
+  "widget_chat_messages",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    sessionId: uuid("session_id")
+      .references(() => widgetChatSessions.id, { onDelete: "cascade" })
+      .notNull(),
+    role: text("role", { enum: ["user", "assistant", "system"] }).notNull(),
+    content: text("content").notNull(),
+    feedback: text("feedback", { enum: ["helpful", "not_helpful"] }),
+    kbEntriesUsed: jsonb("kb_entries_used"), // Knowledge base entries referenced
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => {
+    return {
+      sessionIdIdx: index("widget_messages_session_id_idx").on(table.sessionId),
+      createdAtIdx: index("widget_messages_created_at_idx").on(table.createdAt),
+    };
+  },
+);
+
+// Widget Handoff Requests (when AI can't help)
+export const widgetHandoffRequests = pgTable(
+  "widget_handoff_requests",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    sessionId: uuid("session_id").references(() => widgetChatSessions.id, {
+      onDelete: "set null",
+    }),
+    email: text("email").notNull(),
+    name: text("name"),
+    message: text("message").notNull(),
+    conversationSummary: text("conversation_summary"),
+    unresolvedQuery: text("unresolved_query"),
+    status: text("status", {
+      enum: ["pending", "contacted", "resolved"],
+    }).default("pending"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    resolvedAt: timestamp("resolved_at"),
+  },
+  (table) => {
+    return {
+      statusIdx: index("widget_handoff_status_idx").on(table.status),
+      createdAtIdx: index("widget_handoff_created_at_idx").on(table.createdAt),
+    };
+  },
+);
 
 // Export all schemas for convenience
 export const schemas = {
@@ -3316,9 +3414,15 @@ export const schemas = {
   systemHealthLogs,
   systemAlerts,
   adminActivityLogs,
+  // User Audit Logs
+  auditLogs,
   // Revenue & Billing
   subscriptions,
   revenueMetrics,
+  // Widget Chat
+  widgetChatSessions,
+  widgetChatMessages,
+  widgetHandoffRequests,
 };
 
 // Export types for convenience
@@ -3404,9 +3508,19 @@ export type SystemAlert = typeof systemAlerts.$inferSelect;
 export type NewSystemAlert = typeof systemAlerts.$inferInsert;
 export type AdminActivityLog = typeof adminActivityLogs.$inferSelect;
 export type NewAdminActivityLog = typeof adminActivityLogs.$inferInsert;
+export type AuditLog = typeof auditLogs.$inferSelect;
+export type NewAuditLog = typeof auditLogs.$inferInsert;
 
 // Revenue & Billing types
 export type Subscription = typeof subscriptions.$inferSelect;
 export type NewSubscription = typeof subscriptions.$inferInsert;
 export type RevenueMetric = typeof revenueMetrics.$inferSelect;
 export type NewRevenueMetric = typeof revenueMetrics.$inferInsert;
+
+// Widget Chat types
+export type WidgetChatSession = typeof widgetChatSessions.$inferSelect;
+export type NewWidgetChatSession = typeof widgetChatSessions.$inferInsert;
+export type WidgetChatMessage = typeof widgetChatMessages.$inferSelect;
+export type NewWidgetChatMessage = typeof widgetChatMessages.$inferInsert;
+export type WidgetHandoffRequest = typeof widgetHandoffRequests.$inferSelect;
+export type NewWidgetHandoffRequest = typeof widgetHandoffRequests.$inferInsert;

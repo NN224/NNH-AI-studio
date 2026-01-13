@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { RefreshCw, Star, Search } from "lucide-react";
 import { cva } from "class-variance-authority";
 import { toast } from "sonner";
@@ -120,13 +120,19 @@ function LocationsEmptyState({
 }: {
   hasGoogleAccount: boolean;
 }) {
+  const [isDisconnecting, setIsDisconnecting] = useState(false);
+
   const handleDisconnect = async () => {
+    if (isDisconnecting) return; // Prevent double-clicks
+
+    setIsDisconnecting(true);
     try {
       await disconnectGoogleAction();
       window.location.href = "/onboarding";
     } catch (error) {
       console.error("Failed to disconnect:", error);
       toast.error("Failed to disconnect account");
+      setIsDisconnecting(false);
     }
   };
 
@@ -143,6 +149,7 @@ function LocationsEmptyState({
         hasGoogleAccount={hasGoogleAccount}
         onDisconnect={handleDisconnect}
         onContactSupport={handleContactSupport}
+        isDisconnecting={isDisconnecting}
       />
     </div>
   );
@@ -156,10 +163,12 @@ export function LocationsClient({
   const t = useTranslations("dashboard");
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Show initial error as toast
-  if (initialError) {
-    toast.error(initialError);
-  }
+  // Show initial error as toast - only once on mount
+  useEffect(() => {
+    if (initialError) {
+      toast.error(initialError);
+    }
+  }, [initialError]);
 
   // Filter locations by search query
   const filteredLocations = useMemo(() => {

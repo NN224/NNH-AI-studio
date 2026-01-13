@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, MessageSquare, Clock, Newspaper, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 
@@ -29,6 +30,7 @@ export function AIInsightsBanner({
   hoursNeedUpdate = false,
   className,
 }: AIInsightsBannerProps) {
+  const t = useTranslations("aiInsights");
   const [dismissed, setDismissed] = useState(false);
 
   // Build actions based on data
@@ -37,7 +39,7 @@ export function AIInsightsBanner({
   if (pendingReviews > 0) {
     actions.push({
       id: "reviews",
-      label: `${pendingReviews} reviews need reply`,
+      label: t("reviews_need_reply", { count: pendingReviews }),
       icon: "reviews",
       color: "amber",
       href: locationId ? `/dashboard/locations/${locationId}/reviews` : "#",
@@ -47,7 +49,7 @@ export function AIInsightsBanner({
   if (hoursNeedUpdate) {
     actions.push({
       id: "hours",
-      label: "Update business hours",
+      label: t("update_hours"),
       icon: "hours",
       color: "blue",
       href: locationId ? `/dashboard/locations/${locationId}/hours` : "#",
@@ -57,7 +59,7 @@ export function AIInsightsBanner({
   if (lastPostDays > 5) {
     actions.push({
       id: "post",
-      label: "Post weekend offer",
+      label: t("post_weekend_offer"),
       icon: "post",
       color: "emerald",
       href: locationId ? `/dashboard/locations/${locationId}/posts` : "#",
@@ -99,7 +101,7 @@ export function AIInsightsBanner({
           "p-4 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent",
           "border border-primary/20 rounded-2xl",
           "shadow-[0_0_40px_rgba(249,115,22,0.15)]",
-          className
+          className,
         )}
       >
         <div className="flex items-start gap-4">
@@ -111,14 +113,14 @@ export function AIInsightsBanner({
           {/* Content */}
           <div className="flex-1">
             <div className="flex items-center gap-2 mb-1">
-              <h3 className="text-white font-semibold text-sm">AI Insights</h3>
+              <h3 className="text-white font-semibold text-sm">{t("title")}</h3>
               <span className="px-1.5 py-0.5 bg-primary/30 text-primary text-[10px] font-medium rounded">
-                {actions.length} suggestion{actions.length !== 1 ? "s" : ""}
+                {actions.length === 1
+                  ? t("suggestion", { count: actions.length })
+                  : t("suggestions", { count: actions.length })}
               </span>
             </div>
-            <p className="text-zinc-400 text-sm mb-3">
-              Based on your performance this week, here&apos;s what needs attention:
-            </p>
+            <p className="text-zinc-400 text-sm mb-3">{t("description")}</p>
 
             {/* Action Buttons */}
             <div className="flex flex-wrap gap-2">
@@ -129,7 +131,7 @@ export function AIInsightsBanner({
                   className={cn(
                     "flex items-center gap-2 px-3 py-1.5",
                     "border text-xs font-medium rounded-lg transition-colors",
-                    getColorClasses(action.color)
+                    getColorClasses(action.color),
                   )}
                 >
                   {getIcon(action.icon)}

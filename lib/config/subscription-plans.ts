@@ -100,7 +100,7 @@ export const SUBSCRIPTION_PLANS: Record<PlanId, PlanConfig> = {
     priceYearly: 0,
     quotas: {
       maxLocations: 1,
-      maxAiResponsesPerMonth: 10,
+      maxAiResponsesPerMonth: 0, // No AI for free tier
       maxCompetitorsPerLocation: 0,
       maxTeamMembers: 1,
       maxPostsPerMonth: 5,
