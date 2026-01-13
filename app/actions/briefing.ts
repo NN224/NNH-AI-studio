@@ -37,6 +37,11 @@ const getLastBriefingContentSchema = z.object({
   cooldownHours: z.number().min(1).max(24).default(4),
 });
 
+const checkAndLoadBriefingSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+  cooldownHours: z.number().min(1).max(24).default(8),
+});
+
 // ============================================================================
 // Safe Actions
 // ============================================================================
@@ -352,6 +357,102 @@ export const getLastBriefingContent = createSafeAction(
       };
     } catch (error) {
       console.error("❌ [Get Last Briefing Content] Failed", {
+        requestId,
+        error,
+      });
+      throw error;
+    }
+  },
+);
+
+/**
+ * Combined: Check cooldown AND load content in one call
+ * Reduces round-trips for faster loading
+ */
+export const checkAndLoadBriefing = createSafeAction(
+  checkAndLoadBriefingSchema,
+  async (input, ctx) => {
+    const { user, requestId } = ctx;
+
+    console.log("\n⚡ [Check & Load Briefing] Starting", {
+      requestId,
+      userId: user.id,
+      locationId: input.locationId,
+      cooldownHours: input.cooldownHours,
+    });
+
+    try {
+      // Step 1: Verify location ownership
+      const isOwner = await ctx.helpers.verifyLocationOwnership(
+        input.locationId,
+      );
+      if (!isOwner) {
+        throw new Error("Location not found or access denied");
+      }
+
+      // Step 2: Get the most recent briefing
+      const [lastBriefing] = await db
+        .select({
+          id: briefingHistory.id,
+          summary: briefingHistory.summary,
+          createdAt: briefingHistory.createdAt,
+        })
+        .from(briefingHistory)
+        .where(
+          and(
+            eq(briefingHistory.locationId, input.locationId),
+            eq(briefingHistory.userId, user.id),
+          ),
+        )
+        .orderBy(desc(briefingHistory.createdAt))
+        .limit(1);
+
+      // No previous briefing
+      if (!lastBriefing) {
+        console.log("✅ [Check & Load Briefing] No previous briefing", {
+          requestId,
+        });
+        return {
+          canTrigger: true,
+          messages: null,
+          lastBriefingAt: null,
+        };
+      }
+
+      // Step 3: Check cooldown
+      const now = new Date();
+      const lastBriefingTime = new Date(lastBriefing.createdAt);
+      const hoursSinceLastBriefing =
+        (now.getTime() - lastBriefingTime.getTime()) / (1000 * 60 * 60);
+      const canTrigger = hoursSinceLastBriefing >= input.cooldownHours;
+
+      // Step 4: Extract messages if within cooldown
+      const summary = lastBriefing.summary as {
+        messages?: Array<{
+          id: string;
+          role: "user" | "assistant";
+          content: string;
+          createdAt: string;
+        }>;
+      } | null;
+
+      const messages = !canTrigger ? (summary?.messages ?? null) : null;
+
+      console.log("✅ [Check & Load Briefing] Result", {
+        requestId,
+        canTrigger,
+        hoursSinceLastBriefing: Math.round(hoursSinceLastBriefing * 10) / 10,
+        hasMessages: !!messages,
+        messageCount: messages?.length ?? 0,
+      });
+
+      return {
+        canTrigger,
+        messages,
+        lastBriefingAt: lastBriefingTime.toISOString(),
+      };
+    } catch (error) {
+      console.error("❌ [Check & Load Briefing] Failed", {
         requestId,
         error,
       });

@@ -458,18 +458,22 @@ export function AgentInterface({
     boolean | null
   >(null);
 
-  // Check briefing cooldown from database and load last briefing content if within cooldown
+  // Check briefing cooldown and load content in ONE call (faster)
   useEffect(() => {
-    async function checkCooldownAndLoadContent() {
+    async function checkAndLoadBriefingData() {
       if (!locationId || !autoTriggerBriefing) {
         setBriefingCooldownPassed(false);
         return;
       }
 
+      // Don't run again if we already loaded from DB
+      if (briefingLoadedFromDBRef.current) {
+        return;
+      }
+
       try {
-        const { checkBriefingCooldown, getLastBriefingContent } =
-          await import("@/app/actions/briefing");
-        const result = await checkBriefingCooldown({
+        const { checkAndLoadBriefing } = await import("@/app/actions/briefing");
+        const result = await checkAndLoadBriefing({
           locationId,
           cooldownHours: BRIEFING_COOLDOWN_HOURS,
         });
@@ -477,52 +481,41 @@ export function AgentInterface({
         if (result.success && result.data) {
           setBriefingCooldownPassed(result.data.canTrigger);
 
-          // If within cooldown, no messages in store, and haven't loaded yet, try loading from DB
+          // If within cooldown and has saved messages, restore them
           if (
             !result.data.canTrigger &&
+            result.data.messages &&
+            result.data.messages.length > 0 &&
             initialMessagesLoaded &&
-            messages.length === 0 &&
-            !briefingLoadedFromDBRef.current
+            messages.length === 0
           ) {
             briefingLoadedFromDBRef.current = true;
-            const contentResult = await getLastBriefingContent({
-              locationId,
-              cooldownHours: BRIEFING_COOLDOWN_HOURS,
-            });
-
-            if (
-              contentResult.success &&
-              contentResult.data?.messages &&
-              contentResult.data.messages.length > 0
-            ) {
-              // Found saved messages, restore them
-              const savedMsgs = contentResult.data.messages;
-              const uiMessages: UIMessage[] = savedMsgs.map((m) => ({
-                id: m.id,
-                role: m.role,
-                parts: [{ type: "text" as const, text: m.content }],
-                createdAt: new Date(m.createdAt),
-              }));
-              setMessages(uiMessages);
-              // Also save to Zustand store
-              setTabMessages(locationId, activeTab || "overview", savedMsgs);
-            } else {
-              // No content saved (old record), allow new briefing
-              setBriefingCooldownPassed(true);
-            }
+            const savedMsgs = result.data.messages;
+            const uiMessages: UIMessage[] = savedMsgs.map((m) => ({
+              id: m.id,
+              role: m.role,
+              parts: [{ type: "text" as const, text: m.content }],
+              createdAt: new Date(m.createdAt),
+            }));
+            setMessages(uiMessages);
+            // Also save to Zustand store
+            setTabMessages(locationId, activeTab || "overview", savedMsgs);
+          } else if (!result.data.canTrigger && !result.data.messages) {
+            // Within cooldown but no content (old record), allow new briefing
+            setBriefingCooldownPassed(true);
           }
         } else {
           // On error, allow trigger (fail-open for better UX)
           setBriefingCooldownPassed(true);
         }
       } catch (error) {
-        console.error("Failed to check briefing cooldown:", error);
+        console.error("Failed to check briefing:", error);
         // On error, allow trigger (fail-open for better UX)
         setBriefingCooldownPassed(true);
       }
     }
 
-    checkCooldownAndLoadContent();
+    checkAndLoadBriefingData();
   }, [
     locationId,
     autoTriggerBriefing,
