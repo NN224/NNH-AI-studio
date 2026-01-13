@@ -3,8 +3,24 @@
 // Provides optimized, cached data access with proper authentication and type safety
 
 import { db } from "@/lib/db";
-import { googleAccounts, locations, reviews } from "@/lib/db/schema";
-import { eq, inArray, sql, and, count, desc, asc, ilike } from "drizzle-orm";
+import {
+  googleAccounts,
+  locations,
+  reviews,
+  media,
+  posts,
+} from "@/lib/db/schema";
+import {
+  eq,
+  inArray,
+  sql,
+  and,
+  count,
+  desc,
+  asc,
+  ilike,
+  max,
+} from "drizzle-orm";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import type {
@@ -464,8 +480,10 @@ export type LocationDetail = {
   autonomousSettings: AutonomousSettings | null;
   createdAt: Date;
   updatedAt: Date;
-  // Computed field
+  // Computed fields
   pendingReviewsCount: number;
+  lastPhotoDate: Date | null;
+  lastPostDate: Date | null;
 };
 
 /**
@@ -560,6 +578,22 @@ export const getLocation = cache(
         and(eq(reviews.locationId, locationId), eq(reviews.isReplied, false)),
       );
 
+    // 5. Fetch last photo date from media table
+    const lastPhotoResult = await db
+      .select({
+        lastDate: max(media.createdAt),
+      })
+      .from(media)
+      .where(eq(media.locationId, locationId));
+
+    // 6. Fetch last post date (prefer publishedAt, fallback to createdAt)
+    const lastPostResult = await db
+      .select({
+        lastDate: sql<Date | null>`COALESCE(MAX(${posts.publishedAt}), MAX(${posts.createdAt}))`,
+      })
+      .from(posts)
+      .where(eq(posts.locationId, locationId));
+
     // Return with type assertions for JSONB fields
     return {
       ...location,
@@ -576,6 +610,8 @@ export const getLocation = cache(
       autonomousSettings:
         location.autonomousSettings as AutonomousSettings | null,
       pendingReviewsCount: Number(pendingCountResult[0]?.count ?? 0),
+      lastPhotoDate: lastPhotoResult[0]?.lastDate ?? null,
+      lastPostDate: lastPostResult[0]?.lastDate ?? null,
     };
   },
 );

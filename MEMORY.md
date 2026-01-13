@@ -78,6 +78,26 @@ Record important decisions here so we don't repeat discussions:
 - Owner confirmed: focus on bug fixes first
 - Communication preference: Arabic + real-life examples
 
+### 2026-01-13 - Daily Briefing System (Completed ✅)
+
+**ما سويناه:**
+
+1. ✅ نقلنا الـ briefing cooldown من localStorage للداتابيز (أقوى)
+2. ✅ حفظ محتوى التقرير بالداتابيز (يبقى بعد refresh)
+3. ✅ حفظ الرسائل حسب التاب (Zustand store) - تروح Reviews وترجع، التقرير موجود
+4. ✅ تقرير جديد كل 8 ساعات
+5. ✅ دمج طلبين بواحد (checkAndLoadBriefing) - أسرع بالنص
+
+**الملفات المعدلة:**
+
+- `lib/store/agent-store.ts` - أضفنا tabMessages للحفظ حسب التاب
+- `lib/db/schema.ts` - جدول briefing_history
+- `app/actions/briefing.ts` - أضفنا checkAndLoadBriefing (طلب مدمج)
+- `components/agent/agent-interface.tsx` - تحميل/حفظ التقرير
+
+**المهمة الجاية:**
+🎯 **Frontend Overview Page** - تحسين واجهة صفحة Overview
+
 ---
 
 ## Quick Commands for Owner
@@ -94,4 +114,4 @@ When you want something, just say it simply:
 
 ---
 
-_Last updated: 2026-01-13_
+_Last updated: 2026-01-13 (Daily Briefing System completed)_

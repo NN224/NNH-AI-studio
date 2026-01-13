@@ -15,8 +15,16 @@ import {
   AlertCircle,
   Mail,
   Clock,
+  ExternalLink,
+  Sparkles,
+  Zap,
+  Building2,
+  Shield,
+  Crown,
+  ArrowRight,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { useTranslations, useLocale } from "next-intl";
 import { cn } from "@/lib/utils";
 import { GoogleConnectionCard } from "@/components/settings/google-connection-card";
 import { createClient } from "@/lib/supabase/client";
@@ -28,6 +36,11 @@ import {
   getNotificationPreferencesAction,
   updateNotificationPreferencesAction,
 } from "@/app/actions/notification-preferences";
+import { createPortalSession } from "@/app/actions/stripe";
+import {
+  SUBSCRIPTION_PLANS,
+  type PlanId,
+} from "@/lib/config/subscription-plans";
 
 // Types
 interface UserProfile {
@@ -75,6 +88,8 @@ const navItems: NavItem[] = [
 
 export function SettingsClient() {
   const t = useTranslations("settings");
+  const locale = useLocale();
+  const isRTL = locale === "ar";
   const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState<TabId>("connected"); // Default to connected tab if error
   const [isLoading, setIsLoading] = useState(true);
@@ -129,8 +144,15 @@ export function SettingsClient() {
   const contentRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Subscription tier from database
-  const [subscriptionTier, setSubscriptionTier] = useState<string>("free");
+  // Subscription data from database
+  const [subscriptionTier, setSubscriptionTier] = useState<PlanId>("free");
+  const [stripeCustomerId, setStripeCustomerId] = useState<string | null>(null);
+  const [stripeSubscriptionId, setStripeSubscriptionId] = useState<
+    string | null
+  >(null);
+  const [stripeCurrentPeriodEnd, setStripeCurrentPeriodEnd] =
+    useState<Date | null>(null);
+  const [isOpeningPortal, setIsOpeningPortal] = useState(false);
 
   // Avatar state
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -148,7 +170,9 @@ export function SettingsClient() {
         // Fetch profile from database
         const { data: profileData } = await supabase
           .from("profiles")
-          .select("full_name, avatar_url, subscription_tier")
+          .select(
+            "full_name, avatar_url, subscription_tier, stripe_customer_id, stripe_subscription_id, stripe_current_period_end",
+          )
           .eq("id", user.id)
           .single();
 
@@ -161,8 +185,17 @@ export function SettingsClient() {
             phone: user.user_metadata?.phone || "",
             company: user.user_metadata?.company || "",
           });
-          setSubscriptionTier(profileData.subscription_tier || "free");
+          setSubscriptionTier(
+            (profileData.subscription_tier || "free") as PlanId,
+          );
           setAvatarUrl(profileData.avatar_url);
+          setStripeCustomerId(profileData.stripe_customer_id);
+          setStripeSubscriptionId(profileData.stripe_subscription_id);
+          setStripeCurrentPeriodEnd(
+            profileData.stripe_current_period_end
+              ? new Date(profileData.stripe_current_period_end)
+              : null,
+          );
         } else {
           // Fallback to user metadata
           const metadata = user.user_metadata || {};
@@ -276,15 +309,15 @@ export function SettingsClient() {
 
     // Validate file type
     if (!file.type.startsWith("image/")) {
-      toast.error("Invalid file type", {
-        description: "Please upload an image file",
+      toast.error(t("invalid_file_type"), {
+        description: t("upload_image_only"),
       });
       return;
     }
 
     // Validate file size (max 2MB)
     if (file.size > 2 * 1024 * 1024) {
-      toast.error("File too large", { description: "Max size is 2MB" });
+      toast.error(t("file_too_large"), { description: t("max_file_size") });
       return;
     }
 
@@ -327,11 +360,11 @@ export function SettingsClient() {
       }
 
       setAvatarUrl(publicUrl);
-      toast.success("Avatar updated!");
+      toast.success(t("avatar_updated"));
     } catch (error) {
-      toast.error("Upload failed", {
+      toast.error(t("upload_failed"), {
         description:
-          error instanceof Error ? error.message : "Please try again",
+          error instanceof Error ? error.message : t("please_try_again"),
       });
     } finally {
       setIsUploadingAvatar(false);
@@ -364,12 +397,12 @@ export function SettingsClient() {
     setPasswordError("");
 
     if (passwords.new !== passwords.confirm) {
-      setPasswordError("Passwords do not match");
+      setPasswordError(t("passwords_dont_match"));
       return;
     }
 
     if (passwords.new.length < 8) {
-      setPasswordError("Password must be at least 8 characters");
+      setPasswordError(t("password_min_length"));
       return;
     }
 
@@ -384,10 +417,9 @@ export function SettingsClient() {
       if (error) throw error;
 
       setPasswords({ current: "", new: "", confirm: "" });
-      setSaveSuccess(true);
-      setTimeout(() => setSaveSuccess(false), 3000);
+      toast.success(t("password_updated"));
     } catch {
-      setPasswordError("Failed to update password. Please try again.");
+      setPasswordError(t("password_update_failed"));
     } finally {
       setIsUpdatingPassword(false);
     }
@@ -443,8 +475,63 @@ export function SettingsClient() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-[60vh]">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="h-[calc(100vh-4rem)] flex flex-col">
+        {/* Header Skeleton */}
+        <header className="h-14 border-b border-white/5 flex items-center px-6 bg-zinc-950/50 shrink-0">
+          <div className="h-6 w-32 bg-zinc-800 rounded animate-pulse" />
+        </header>
+
+        <div className="flex-1 flex flex-col md:flex-row">
+          {/* Sidebar Skeleton */}
+          <aside className="hidden md:block md:w-72 lg:w-80 border-r border-white/5 bg-zinc-900/20 p-5">
+            {/* User Card Skeleton */}
+            <div className="flex items-center gap-3 mb-6 p-3 rounded-xl bg-zinc-900/50 border border-white/5">
+              <div className="w-11 h-11 rounded-full bg-zinc-800 animate-pulse" />
+              <div className="flex-1 space-y-2">
+                <div className="h-4 w-24 bg-zinc-800 rounded animate-pulse" />
+                <div className="h-3 w-32 bg-zinc-800/50 rounded animate-pulse" />
+              </div>
+            </div>
+            {/* Nav Items Skeleton */}
+            <div className="space-y-2">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <div
+                  key={i}
+                  className="h-10 bg-zinc-800/30 rounded-lg animate-pulse"
+                />
+              ))}
+            </div>
+          </aside>
+
+          {/* Content Skeleton */}
+          <div className="flex-1 p-5 md:p-8 lg:pe-16">
+            <div className="space-y-6">
+              {/* Section Title Skeleton */}
+              <div className="space-y-2">
+                <div className="h-6 w-24 bg-zinc-800 rounded animate-pulse" />
+                <div className="h-4 w-48 bg-zinc-800/50 rounded animate-pulse" />
+              </div>
+              {/* Form Fields Skeleton */}
+              <div className="bg-zinc-900/30 rounded-xl border border-white/5 p-5 space-y-4">
+                <div className="flex items-center gap-4">
+                  <div className="w-16 h-16 rounded-full bg-zinc-800 animate-pulse" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-4 w-24 bg-zinc-800 rounded animate-pulse" />
+                    <div className="h-3 w-40 bg-zinc-800/50 rounded animate-pulse" />
+                  </div>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i} className="space-y-2">
+                    <div className="h-3 w-16 bg-zinc-800/50 rounded animate-pulse" />
+                    <div className="h-10 bg-zinc-800/30 rounded-lg animate-pulse" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -480,11 +567,39 @@ export function SettingsClient() {
         </div>
       )}
 
+      {/* Mobile Tab Bar */}
+      <div className="md:hidden border-b border-white/5 bg-zinc-900/50 sticky top-0 z-10">
+        <div className="overflow-x-auto scrollbar-hide">
+          <nav className="flex p-2 gap-1 min-w-max">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => handleTabClick(item.id)}
+                  className={cn(
+                    "flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg transition-all whitespace-nowrap",
+                    isActive
+                      ? "bg-primary/10 text-primary"
+                      : "text-zinc-400 hover:bg-white/5 hover:text-white",
+                  )}
+                >
+                  <Icon className="w-4 h-4" />
+                  {t(item.labelKey)}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+      </div>
+
       {/* Content Grid */}
       <div className="flex-1 overflow-hidden">
         <div className="h-full flex flex-col md:flex-row">
-          {/* Left Sidebar (Tabs) */}
-          <aside className="w-full md:w-72 lg:w-80 border-r border-white/5 bg-zinc-900/20 overflow-y-auto shrink-0">
+          {/* Left Sidebar (Desktop Only) */}
+          <aside className="hidden md:block md:w-72 lg:w-80 border-r border-white/5 bg-zinc-900/20 overflow-y-auto shrink-0">
             <div className="p-5">
               {/* User Card */}
               <div className="flex items-center gap-3 mb-6 p-3 rounded-xl bg-gradient-to-br from-zinc-900 to-zinc-900/50 border border-white/5">
@@ -511,21 +626,20 @@ export function SettingsClient() {
                   <h3 className="text-white font-medium text-sm truncate">
                     {profile.firstName || profile.lastName
                       ? `${profile.firstName} ${profile.lastName}`.trim()
-                      : "User"}
+                      : t("user_fallback")}
                   </h3>
                   <p className="text-[11px] text-zinc-500 truncate">
                     {profile.email}
                   </p>
                   <div className="mt-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-medium bg-green-500/10 text-green-400 border border-green-500/20">
                     {subscriptionTier === "free"
-                      ? "Beta Access"
-                      : subscriptionTier.charAt(0).toUpperCase() +
-                        subscriptionTier.slice(1)}
+                      ? t("beta_access")
+                      : SUBSCRIPTION_PLANS[subscriptionTier].name}
                   </div>
                 </div>
               </div>
 
-              {/* Navigation */}
+              {/* Desktop Navigation */}
               <nav className="space-y-1">
                 {navItems.map((item) => {
                   const Icon = item.icon;
@@ -561,9 +675,9 @@ export function SettingsClient() {
           {/* Right Content Area */}
           <div
             ref={contentRef}
-            className="flex-1 overflow-y-auto bg-zinc-950 p-5 md:p-8 scroll-smooth"
+            className="flex-1 overflow-y-auto bg-zinc-950 p-5 md:p-8 lg:pe-16 scroll-smooth"
           >
-            <div className="max-w-2xl mx-auto space-y-10">
+            <div className="space-y-10">
               {/* ═══════════════════════════════════════════════════════════════
                   PROFILE SECTION
               ═══════════════════════════════════════════════════════════════ */}
@@ -617,22 +731,25 @@ export function SettingsClient() {
                         onChange={handleAvatarUpload}
                         className="hidden"
                       />
-                      <button
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         onClick={() => fileInputRef.current?.click()}
                         disabled={isUploadingAvatar}
-                        className="px-3 py-1.5 text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-white rounded-md transition-colors flex items-center gap-1.5"
                       >
-                        <Camera className="w-3 h-3" />
+                        <Camera className="w-3.5 h-3.5" />
                         {avatarUrl ? t("change") : t("upload")}
-                      </button>
+                      </Button>
                       {avatarUrl && (
-                        <button
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           onClick={handleRemoveAvatar}
-                          className="px-3 py-1.5 text-xs font-medium text-zinc-400 hover:text-red-400 rounded-md transition-colors flex items-center gap-1.5"
+                          className="text-zinc-400 hover:text-red-400 hover:bg-red-500/10"
                         >
-                          <X className="w-3 h-3" />
+                          <X className="w-3.5 h-3.5" />
                           {t("remove")}
-                        </button>
+                        </Button>
                       )}
                     </div>
                   </div>
@@ -650,7 +767,7 @@ export function SettingsClient() {
                         setProfile({ ...profile, firstName: e.target.value })
                       }
                       placeholder={t("placeholder_first_name")}
-                      className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3.5 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
+                      className="w-full bg-zinc-900 border border-white/10 hover:border-white/20 rounded-lg px-3.5 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
                     />
                   </div>
                   <div>
@@ -664,7 +781,7 @@ export function SettingsClient() {
                         setProfile({ ...profile, lastName: e.target.value })
                       }
                       placeholder={t("placeholder_last_name")}
-                      className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3.5 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
+                      className="w-full bg-zinc-900 border border-white/10 hover:border-white/20 rounded-lg px-3.5 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
                     />
                   </div>
                   <div className="md:col-span-2">
@@ -698,7 +815,7 @@ export function SettingsClient() {
                         setProfile({ ...profile, phone: e.target.value })
                       }
                       placeholder={t("placeholder_phone")}
-                      className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3.5 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
+                      className="w-full bg-zinc-900 border border-white/10 hover:border-white/20 rounded-lg px-3.5 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
                     />
                   </div>
                   <div>
@@ -712,7 +829,7 @@ export function SettingsClient() {
                         setProfile({ ...profile, company: e.target.value })
                       }
                       placeholder={t("placeholder_company")}
-                      className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3.5 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
+                      className="w-full bg-zinc-900 border border-white/10 hover:border-white/20 rounded-lg px-3.5 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
                     />
                   </div>
                 </div>
@@ -755,7 +872,7 @@ export function SettingsClient() {
                 <div className="bg-zinc-900/30 rounded-xl border border-white/5 p-5 space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-[11px] font-medium text-zinc-400 mb-1.5">
+                      <label className="block text-[11px] font-medium text-zinc-400 mb-1.5 uppercase tracking-wider">
                         {t("new_password")}
                       </label>
                       <input
@@ -764,11 +881,11 @@ export function SettingsClient() {
                         onChange={(e) =>
                           setPasswords({ ...passwords, new: e.target.value })
                         }
-                        className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3.5 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
+                        className="w-full bg-zinc-900 border border-white/10 hover:border-white/20 rounded-lg px-3.5 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-medium text-zinc-400 mb-1.5">
+                      <label className="block text-[11px] font-medium text-zinc-400 mb-1.5 uppercase tracking-wider">
                         {t("confirm_password")}
                       </label>
                       <input
@@ -780,27 +897,29 @@ export function SettingsClient() {
                             confirm: e.target.value,
                           })
                         }
-                        className="w-full bg-zinc-900 border border-white/10 rounded-lg px-3.5 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
+                        className="w-full bg-zinc-900 border border-white/10 hover:border-white/20 rounded-lg px-3.5 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all"
                       />
                     </div>
                   </div>
 
                   {passwordError && (
-                    <p className="text-sm text-red-400">{passwordError}</p>
+                    <div className="flex items-center gap-2 p-3 rounded-lg bg-red-500/10 border border-red-500/20">
+                      <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0" />
+                      <p className="text-sm text-red-400">{passwordError}</p>
+                    </div>
                   )}
+                </div>
 
-                  <div className="pt-2 flex justify-end">
-                    <button
-                      onClick={handleUpdatePassword}
-                      disabled={isUpdatingPassword || !passwords.new}
-                      className="text-sm font-medium text-primary hover:text-primary/80 transition-colors disabled:opacity-50 flex items-center gap-2"
-                    >
-                      {isUpdatingPassword && (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      )}
-                      {t("update_password")}
-                    </button>
-                  </div>
+                <div className="pt-3 flex justify-end border-t border-white/5">
+                  <Button
+                    onClick={handleUpdatePassword}
+                    disabled={!passwords.new || !passwords.confirm}
+                    isLoading={isUpdatingPassword}
+                    loadingText={t("updating")}
+                    className="shadow-[0_0_15px_rgba(255,107,0,0.3)]"
+                  >
+                    {t("update_password")}
+                  </Button>
                 </div>
               </section>
 
@@ -950,9 +1069,9 @@ export function SettingsClient() {
                       />
                     </div>
 
-                    <div className="flex items-center justify-between p-3 rounded-lg bg-zinc-900/50 border border-white/5">
+                    <div className="flex items-center justify-between p-3 rounded-lg bg-blue-950/20 border border-blue-500/20">
                       <div className="flex items-center gap-2">
-                        <span className="w-2.5 h-2.5 rounded-full bg-zinc-500"></span>
+                        <span className="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
                         <div>
                           <h4 className="text-sm font-medium text-white">
                             {t("info")}
@@ -1001,9 +1120,14 @@ export function SettingsClient() {
                   </div>
 
                   {notificationPrefs.quietHoursEnabled && (
-                    <div className="flex items-center gap-3 pt-2">
-                      <div>
-                        <label className="block text-xs text-zinc-500 mb-1">
+                    <div
+                      className={cn(
+                        "flex items-center gap-4 pt-3 mt-3 border-t border-white/5",
+                        isRTL && "flex-row-reverse",
+                      )}
+                    >
+                      <div className="flex-1">
+                        <label className="block text-[11px] font-medium text-zinc-400 mb-1.5 uppercase tracking-wider">
                           {t("from")}
                         </label>
                         <input
@@ -1015,12 +1139,19 @@ export function SettingsClient() {
                               quietHoursStart: e.target.value,
                             })
                           }
-                          className="bg-zinc-900 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary"
+                          className="w-full bg-zinc-900 border border-white/10 hover:border-white/20 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary transition-all"
                         />
                       </div>
-                      <span className="text-zinc-500 mt-5">→</span>
-                      <div>
-                        <label className="block text-xs text-zinc-500 mb-1">
+                      <div className="flex items-center justify-center pt-5">
+                        <ArrowRight
+                          className={cn(
+                            "w-4 h-4 text-zinc-500",
+                            isRTL && "rotate-180",
+                          )}
+                        />
+                      </div>
+                      <div className="flex-1">
+                        <label className="block text-[11px] font-medium text-zinc-400 mb-1.5 uppercase tracking-wider">
                           {t("to")}
                         </label>
                         <input
@@ -1032,7 +1163,7 @@ export function SettingsClient() {
                               quietHoursEnd: e.target.value,
                             })
                           }
-                          className="bg-zinc-900 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary"
+                          className="w-full bg-zinc-900 border border-white/10 hover:border-white/20 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary transition-all"
                         />
                       </div>
                     </div>
@@ -1085,45 +1216,240 @@ export function SettingsClient() {
                 id="billing"
                 className="space-y-5 pt-8 border-t border-white/5"
               >
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h2 className="text-lg font-medium text-white tracking-tight">
-                      {t("billing")}
-                    </h2>
-                    <p className="text-sm text-zinc-500 mt-0.5">
-                      {t("billing_desc")}
-                    </p>
-                  </div>
-                  <span className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider bg-primary/10 text-primary border border-primary/20 rounded-md">
-                    {t("coming_soon")}
-                  </span>
+                <div>
+                  <h2 className="text-lg font-medium text-white tracking-tight">
+                    {t("billing")}
+                  </h2>
+                  <p className="text-sm text-zinc-500 mt-0.5">
+                    {t("billing_desc")}
+                  </p>
                 </div>
 
                 {/* Current Plan Card */}
-                <div className="bg-gradient-to-br from-zinc-900 to-zinc-900/50 rounded-xl border border-white/5 p-5 relative overflow-hidden">
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div>
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="text-xs font-semibold text-zinc-400 tracking-wider uppercase">
-                          {t("current_plan")}
-                        </span>
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-green-500/10 text-green-400 border border-green-500/20">
-                          BETA
-                        </span>
+                {(() => {
+                  const currentPlan = SUBSCRIPTION_PLANS[subscriptionTier];
+                  const isPaid = subscriptionTier !== "free";
+                  const isActive =
+                    stripeSubscriptionId &&
+                    stripeCurrentPeriodEnd &&
+                    stripeCurrentPeriodEnd > new Date();
+
+                  const getPlanIcon = () => {
+                    switch (subscriptionTier) {
+                      case "starter":
+                        return <Zap className="w-6 h-6" />;
+                      case "pro":
+                        return <Sparkles className="w-6 h-6" />;
+                      case "agency":
+                        return <Building2 className="w-6 h-6" />;
+                      default:
+                        return <Shield className="w-6 h-6" />;
+                    }
+                  };
+
+                  const getPlanColor = () => {
+                    switch (subscriptionTier) {
+                      case "starter":
+                        return "from-blue-500/20 to-blue-600/10 border-blue-500/30";
+                      case "pro":
+                        return "from-primary/20 to-primary/10 border-primary/30";
+                      case "agency":
+                        return "from-purple-500/20 to-purple-600/10 border-purple-500/30";
+                      default:
+                        return "from-zinc-700/20 to-zinc-800/10 border-zinc-600/30";
+                    }
+                  };
+
+                  const getIconBg = () => {
+                    switch (subscriptionTier) {
+                      case "starter":
+                        return "bg-blue-500/20 text-blue-400";
+                      case "pro":
+                        return "bg-primary/20 text-primary";
+                      case "agency":
+                        return "bg-purple-500/20 text-purple-400";
+                      default:
+                        return "bg-zinc-700/20 text-zinc-400";
+                    }
+                  };
+
+                  return (
+                    <div
+                      className={cn(
+                        "bg-gradient-to-br rounded-xl border p-6 relative overflow-hidden",
+                        getPlanColor(),
+                      )}
+                    >
+                      <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
+                        <div className="flex items-start gap-4">
+                          {/* Plan Icon */}
+                          <div
+                            className={cn(
+                              "w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0",
+                              getIconBg(),
+                            )}
+                          >
+                            {getPlanIcon()}
+                          </div>
+
+                          <div>
+                            <div className="flex items-center gap-2 mb-1">
+                              <span className="text-xs font-semibold text-zinc-400 tracking-wider uppercase">
+                                {t("current_plan")}
+                              </span>
+                              {isActive && (
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-green-500/10 text-green-400 border border-green-500/20">
+                                  {t("billing_active")}
+                                </span>
+                              )}
+                            </div>
+                            <h3 className="text-2xl font-semibold text-white flex items-center gap-2">
+                              {currentPlan.name}
+                              {subscriptionTier === "pro" && (
+                                <Crown className="w-5 h-5 text-primary" />
+                              )}
+                            </h3>
+                            <p className="text-sm text-zinc-400 mt-1">
+                              {currentPlan.description}
+                            </p>
+
+                            {/* Price */}
+                            {currentPlan.priceMonthly > 0 && (
+                              <div className="mt-3">
+                                <span className="text-2xl font-bold text-white">
+                                  ${currentPlan.priceMonthly / 100}
+                                </span>
+                                <span className="text-zinc-400 text-sm">
+                                  /{t("billing_month")}
+                                </span>
+                              </div>
+                            )}
+
+                            {/* Renewal Date */}
+                            {isActive && stripeCurrentPeriodEnd && (
+                              <p className="text-xs text-zinc-500 mt-2 flex items-center gap-1">
+                                <Clock className="w-3 h-3" />
+                                {t("billing_renews")}{" "}
+                                {stripeCurrentPeriodEnd.toLocaleDateString()}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Action Buttons */}
+                        <div className="flex flex-col gap-2 min-w-[160px]">
+                          {isPaid && stripeCustomerId ? (
+                            <Button
+                              onClick={async () => {
+                                setIsOpeningPortal(true);
+                                try {
+                                  const result = await createPortalSession({});
+                                  if (result.success && result.data?.url) {
+                                    window.location.href = result.data.url;
+                                  } else {
+                                    toast.error(t("billing_portal_error"));
+                                  }
+                                } catch {
+                                  toast.error(t("billing_portal_error"));
+                                } finally {
+                                  setIsOpeningPortal(false);
+                                }
+                              }}
+                              isLoading={isOpeningPortal}
+                              loadingText={t("loading")}
+                              variant="outline"
+                              className="w-full"
+                            >
+                              <ExternalLink className="w-4 h-4 mr-2" />
+                              {t("billing_manage")}
+                            </Button>
+                          ) : (
+                            <Button
+                              asChild
+                              className="w-full shadow-[0_0_15px_rgba(255,107,0,0.3)]"
+                            >
+                              <Link href="/pricing">
+                                <Sparkles className="w-4 h-4 mr-2" />
+                                {t("billing_upgrade")}
+                              </Link>
+                            </Button>
+                          )}
+
+                          <Button
+                            asChild
+                            variant="ghost"
+                            className="w-full text-zinc-400"
+                          >
+                            <Link href="/pricing">
+                              {t("billing_view_plans")}
+                            </Link>
+                          </Button>
+                        </div>
                       </div>
-                      <h3 className="text-2xl font-medium text-white">
-                        {t("free")}
-                        <span className="text-base text-zinc-500 font-normal">
-                          {" "}
-                          {t("during_beta")}
-                        </span>
-                      </h3>
-                      <p className="text-sm text-zinc-500 mt-0.5">
-                        {t("full_access")}
-                      </p>
+
+                      {/* Plan Features */}
+                      {subscriptionTier !== "free" && (
+                        <div className="mt-6 pt-6 border-t border-white/5">
+                          <h4 className="text-xs font-semibold text-zinc-400 tracking-wider uppercase mb-3">
+                            {t("billing_your_features")}
+                          </h4>
+                          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                            <div className="flex items-center gap-2 text-sm text-zinc-300">
+                              <Check className="w-4 h-4 text-green-400" />
+                              {t("billing_feature_locations", {
+                                count:
+                                  currentPlan.quotas.maxLocations === Infinity
+                                    ? "∞"
+                                    : currentPlan.quotas.maxLocations,
+                              })}
+                            </div>
+                            {currentPlan.features.ai && (
+                              <div className="flex items-center gap-2 text-sm text-zinc-300">
+                                <Check className="w-4 h-4 text-green-400" />
+                                {t("billing_feature_ai")}
+                              </div>
+                            )}
+                            {currentPlan.features.autoSync && (
+                              <div className="flex items-center gap-2 text-sm text-zinc-300">
+                                <Check className="w-4 h-4 text-green-400" />
+                                {t("billing_feature_sync")}
+                              </div>
+                            )}
+                            {currentPlan.features.competitorTracking && (
+                              <div className="flex items-center gap-2 text-sm text-zinc-300">
+                                <Check className="w-4 h-4 text-green-400" />
+                                {t("billing_feature_competitor")}
+                              </div>
+                            )}
+                            {currentPlan.features.prioritySupport && (
+                              <div className="flex items-center gap-2 text-sm text-zinc-300">
+                                <Check className="w-4 h-4 text-green-400" />
+                                {t("billing_feature_support")}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Free Plan Upgrade Prompt */}
+                      {subscriptionTier === "free" && (
+                        <div className="mt-6 pt-6 border-t border-white/5">
+                          <div className="flex items-start gap-3 p-4 bg-primary/5 rounded-lg border border-primary/20">
+                            <Sparkles className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
+                            <div>
+                              <h4 className="text-sm font-medium text-white mb-1">
+                                {t("billing_unlock_title")}
+                              </h4>
+                              <p className="text-xs text-zinc-400">
+                                {t("billing_unlock_desc")}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </div>
-                  </div>
-                </div>
+                  );
+                })()}
               </section>
 
               {/* ═══════════════════════════════════════════════════════════════

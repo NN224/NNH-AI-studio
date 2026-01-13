@@ -468,16 +468,13 @@ export function LocationsContainer({
 
               {/* Add Location Card */}
               <Link href="/onboarding?add=true" className="block">
-                <div className="bg-zinc-900/30 border-2 border-dashed border-white/10 rounded-2xl p-8 flex items-center justify-center hover:border-primary/30 cursor-pointer group transition-all">
+                <div className="bg-zinc-900/20 border border-dashed border-zinc-700/50 rounded-xl p-6 flex items-center justify-center hover:border-zinc-600 hover:bg-zinc-900/40 cursor-pointer group transition-all">
                   <div className="text-center">
-                    <div className="w-14 h-14 bg-zinc-800 group-hover:bg-primary/20 rounded-xl flex items-center justify-center mx-auto mb-3 transition-colors">
-                      <Plus className="w-7 h-7 text-zinc-500 group-hover:text-primary transition-colors" />
+                    <div className="w-10 h-10 bg-zinc-800/50 group-hover:bg-zinc-700 rounded-lg flex items-center justify-center mx-auto mb-2 transition-colors">
+                      <Plus className="w-5 h-5 text-zinc-500 group-hover:text-zinc-300 transition-colors" />
                     </div>
-                    <p className="text-zinc-400 font-medium text-sm mb-1">
+                    <p className="text-zinc-500 font-medium text-sm group-hover:text-zinc-300 transition-colors">
                       {t("add_another_location")}
-                    </p>
-                    <p className="text-zinc-600 text-xs">
-                      {t("connect_more_profiles")}
                     </p>
                   </div>
                 </div>
@@ -546,7 +543,7 @@ export function LocationsContainer({
 }
 
 // Helper function to format time ago with translations
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+
 function formatTimeAgo(
   date: Date,
   t: (key: string, params?: any) => string,

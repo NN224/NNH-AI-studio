@@ -7,8 +7,10 @@ import {
   locations,
   knowledgeBase,
   businessDna,
+  media,
+  posts,
 } from "@/lib/db/schema";
-import { eq, desc, sql, and, isNotNull, gte, lt } from "drizzle-orm";
+import { eq, desc, sql, and, isNotNull, gte, lt, max } from "drizzle-orm";
 import { generateEmbedding } from "./adapter";
 import {
   getAllMemories,
@@ -990,6 +992,434 @@ Use this for daily briefings, health checks, and identifying urgent priorities.`
           },
           urgentIssues: [],
           message: `Failed to fetch location health: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  /**
+   * Tool 3b: Get Daily Briefing (Comprehensive Overview Report)
+   * Fetches all data needed for the daily briefing in one call.
+   * Returns: reviews stats, posts status, photos status, profile score, and smart alerts
+   */
+  get_daily_briefing: tool({
+    description: `Get a comprehensive daily briefing for the business owner.
+
+This tool fetches ALL important data in one call:
+- Review stats (total, average, unreplied, negative)
+- Last post date and days since
+- Last photo date and days since
+- Profile completeness score
+- Smart alerts and suggested actions
+
+Use this tool to give the business owner a complete overview of their business status.
+Perfect for daily check-ins and general status updates.`,
+    inputSchema: z.object({
+      locationId: z
+        .string()
+        .uuid()
+        .describe("The UUID of the location to get briefing for"),
+    }),
+    execute: async (input) => {
+      const { locationId } = input;
+
+      try {
+        // 1. Get overall review stats
+        const [overallStats] = await db
+          .select({
+            totalReviews: sql<number>`count(*)::int`,
+            avgRating: sql<number>`COALESCE(avg(${reviews.starRating}), 0)`,
+            unrepliedCount: sql<number>`count(*) FILTER (WHERE ${reviews.isReplied} = false)::int`,
+          })
+          .from(reviews)
+          .where(eq(reviews.locationId, locationId));
+
+        const totalReviews = overallStats?.totalReviews || 0;
+        const averageRating = Number(overallStats?.avgRating || 0);
+        const unrepliedCount = overallStats?.unrepliedCount || 0;
+
+        // 2. Get recent activity (last 7 days)
+        const sevenDaysAgo = new Date();
+        sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+        const [recentStats] = await db
+          .select({
+            recentCount: sql<number>`count(*)::int`,
+            positiveCount: sql<number>`count(*) FILTER (WHERE ${reviews.starRating} >= 4)::int`,
+            negativeCount: sql<number>`count(*) FILTER (WHERE ${reviews.starRating} <= 2)::int`,
+          })
+          .from(reviews)
+          .where(
+            and(
+              eq(reviews.locationId, locationId),
+              gte(reviews.reviewDate, sevenDaysAgo),
+            ),
+          );
+
+        // 3. Get negative unreplied reviews
+        const [negativeStats] = await db
+          .select({
+            count: sql<number>`count(*)::int`,
+          })
+          .from(reviews)
+          .where(
+            and(
+              eq(reviews.locationId, locationId),
+              eq(reviews.isReplied, false),
+              sql`${reviews.starRating} <= 2`,
+            ),
+          );
+
+        const negativeUnreplied = negativeStats?.count || 0;
+
+        // 4. Calculate rating trend (last 30 days vs previous 30 days)
+        const thirtyDaysAgo = new Date();
+        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+        const sixtyDaysAgo = new Date();
+        sixtyDaysAgo.setDate(sixtyDaysAgo.getDate() - 60);
+
+        const [recentAvg] = await db
+          .select({
+            avg: sql<number>`COALESCE(avg(${reviews.starRating}), 0)`,
+          })
+          .from(reviews)
+          .where(
+            and(
+              eq(reviews.locationId, locationId),
+              gte(reviews.reviewDate, thirtyDaysAgo),
+            ),
+          );
+
+        const [previousAvg] = await db
+          .select({
+            avg: sql<number>`COALESCE(avg(${reviews.starRating}), 0)`,
+          })
+          .from(reviews)
+          .where(
+            and(
+              eq(reviews.locationId, locationId),
+              gte(reviews.reviewDate, sixtyDaysAgo),
+              lt(reviews.reviewDate, thirtyDaysAgo),
+            ),
+          );
+
+        const recentAvgRating = Number(recentAvg?.avg || 0);
+        const previousAvgRating = Number(previousAvg?.avg || 0);
+
+        let ratingTrend: "improving" | "declining" | "stable" = "stable";
+        let trendEmoji = "➡️";
+        if (recentAvgRating > previousAvgRating + 0.2) {
+          ratingTrend = "improving";
+          trendEmoji = "↑";
+        } else if (recentAvgRating < previousAvgRating - 0.2) {
+          ratingTrend = "declining";
+          trendEmoji = "↓";
+        }
+
+        // 5. Get last post date (prefer publishedAt, fallback to createdAt)
+        const [lastPostResult] = await db
+          .select({
+            lastDate: sql<Date | null>`COALESCE(MAX(${posts.publishedAt}), MAX(${posts.createdAt}))`,
+          })
+          .from(posts)
+          .where(eq(posts.locationId, locationId));
+
+        const lastPostDate = lastPostResult?.lastDate;
+        const daysSincePost = lastPostDate
+          ? Math.floor(
+              (Date.now() - new Date(lastPostDate).getTime()) /
+                (1000 * 60 * 60 * 24),
+            )
+          : null;
+
+        // 6. Get last photo date
+        const [lastPhotoResult] = await db
+          .select({
+            lastDate: max(media.createdAt),
+          })
+          .from(media)
+          .where(eq(media.locationId, locationId));
+
+        const lastPhotoDate = lastPhotoResult?.lastDate;
+        const daysSincePhoto = lastPhotoDate
+          ? Math.floor(
+              (Date.now() - new Date(lastPhotoDate).getTime()) /
+                (1000 * 60 * 60 * 24),
+            )
+          : null;
+
+        // 7. Get profile completeness (fetch location data)
+        const [locationData] = await db
+          .select({
+            description: locations.description,
+            phone: locations.phone,
+            websiteUrl: locations.websiteUrl,
+            regularHours: locations.regularHours,
+            logoUrl: locations.logoUrl,
+            coverUrl: locations.coverUrl,
+            additionalCategories: locations.additionalCategories,
+            socialProfiles: locations.socialProfiles,
+          })
+          .from(locations)
+          .where(eq(locations.id, locationId));
+
+        // Calculate profile completeness
+        let profileScore = 0;
+        // Language-neutral field codes - AI will translate based on user language
+        const missingFields: string[] = [];
+
+        if (locationData) {
+          // Description (20 points)
+          if (
+            locationData.description &&
+            locationData.description.length >= 100
+          ) {
+            profileScore += 20;
+          } else if (locationData.description) {
+            profileScore += 10;
+            missingFields.push("longer_description"); // Need 100+ chars
+          } else {
+            missingFields.push("description");
+          }
+
+          // Phone (15 points)
+          if (locationData.phone) {
+            profileScore += 15;
+          } else {
+            missingFields.push("phone");
+          }
+
+          // Website (15 points)
+          if (locationData.websiteUrl) {
+            profileScore += 15;
+          } else {
+            missingFields.push("website");
+          }
+
+          // Hours (15 points)
+          if (locationData.regularHours) {
+            profileScore += 15;
+          } else {
+            missingFields.push("business_hours");
+          }
+
+          // Logo (10 points)
+          if (locationData.logoUrl) {
+            profileScore += 10;
+          } else {
+            missingFields.push("logo");
+          }
+
+          // Cover (10 points)
+          if (locationData.coverUrl) {
+            profileScore += 10;
+          } else {
+            missingFields.push("cover_photo");
+          }
+
+          // Additional categories (10 points)
+          const categories = locationData.additionalCategories as Array<{
+            displayName: string;
+          }> | null;
+          if (categories && categories.length >= 2) {
+            profileScore += 10;
+          } else {
+            missingFields.push("additional_categories");
+          }
+
+          // Social profiles (5 points)
+          const social = locationData.socialProfiles as Record<
+            string,
+            string
+          > | null;
+          if (social && Object.values(social).some((v) => v)) {
+            profileScore += 5;
+          } else {
+            missingFields.push("social_links");
+          }
+        }
+
+        // 8. Build smart alerts
+        const alerts: Array<{
+          type: string;
+          priority: "high" | "medium" | "low";
+          message: string;
+          messageAr: string;
+          action: string;
+          actionUrl: string;
+        }> = [];
+
+        // Alert: Negative unreplied reviews
+        if (negativeUnreplied > 0) {
+          alerts.push({
+            type: "negative_review",
+            priority: "high",
+            message: `${negativeUnreplied} negative review${negativeUnreplied > 1 ? "s" : ""} need${negativeUnreplied === 1 ? "s" : ""} a reply`,
+            messageAr: `${negativeUnreplied} تقييم${negativeUnreplied > 1 ? "ات" : ""} سلبي${negativeUnreplied > 1 ? "ة" : ""} بحاجة رد`,
+            action: "View Reviews",
+            actionUrl: "reviews",
+          });
+        }
+
+        // Alert: Any unreplied reviews
+        if (unrepliedCount > 0 && negativeUnreplied === 0) {
+          alerts.push({
+            type: "unreplied_review",
+            priority: "medium",
+            message: `${unrepliedCount} review${unrepliedCount > 1 ? "s" : ""} waiting for reply`,
+            messageAr: `${unrepliedCount} تقييم${unrepliedCount > 1 ? "ات" : ""} بانتظار الرد`,
+            action: "Reply to Reviews",
+            actionUrl: "reviews",
+          });
+        }
+
+        // Alert: No post in 6+ days
+        if (daysSincePost === null || daysSincePost > 6) {
+          alerts.push({
+            type: "no_recent_post",
+            priority:
+              daysSincePost === null || daysSincePost > 14 ? "high" : "medium",
+            message: daysSincePost
+              ? `Last post was ${daysSincePost} days ago`
+              : "No posts yet",
+            messageAr: daysSincePost
+              ? `آخر بوست قبل ${daysSincePost} يوم`
+              : "لم تنشر أي بوست بعد",
+            action: "Create Post",
+            actionUrl: "posts",
+          });
+        }
+
+        // Alert: No photo in 14+ days
+        if (daysSincePhoto === null || daysSincePhoto > 14) {
+          alerts.push({
+            type: "no_recent_photo",
+            priority:
+              daysSincePhoto === null || daysSincePhoto > 30
+                ? "high"
+                : "medium",
+            message: daysSincePhoto
+              ? `Last photo was ${daysSincePhoto} days ago`
+              : "No photos yet",
+            messageAr: daysSincePhoto
+              ? `آخر صورة قبل ${daysSincePhoto} يوم`
+              : "لم تضف أي صور بعد",
+            action: "Add Photos",
+            actionUrl: "media",
+          });
+        }
+
+        // Alert: Low profile score
+        if (profileScore < 70) {
+          alerts.push({
+            type: "incomplete_profile",
+            priority: profileScore < 50 ? "high" : "medium",
+            message: `Profile is ${profileScore}% complete`,
+            messageAr: `البروفايل مكتمل ${profileScore}%`,
+            action: "Improve Profile",
+            actionUrl: "profile",
+          });
+        }
+
+        // 9. Build suggested actions (sorted by priority)
+        const suggestedActions = alerts
+          .sort((a, b) => {
+            const priorityOrder = { high: 0, medium: 1, low: 2 };
+            return priorityOrder[a.priority] - priorityOrder[b.priority];
+          })
+          .slice(0, 3)
+          .map((alert, index) => ({
+            priority: index + 1,
+            type: alert.type,
+            message: alert.message,
+            messageAr: alert.messageAr,
+            url: alert.actionUrl,
+          }));
+
+        // 10. Determine greeting time period (language-neutral)
+        const hour = new Date().getHours();
+        let greetingTime: "morning" | "afternoon" | "evening" = "afternoon";
+        if (hour >= 5 && hour < 12) {
+          greetingTime = "morning";
+        } else if (hour >= 12 && hour < 17) {
+          greetingTime = "afternoon";
+        } else {
+          greetingTime = "evening";
+        }
+
+        return {
+          success: true,
+          locationId,
+          greetingTime, // "morning" | "afternoon" | "evening" - AI formats based on user language
+
+          // Review Stats
+          reviewStats: {
+            totalReviews,
+            averageRating: Math.round(averageRating * 10) / 10,
+            unrepliedCount,
+            negativeUnreplied,
+            ratingTrend,
+            trendEmoji,
+            recentReviews: recentStats?.recentCount || 0,
+            recentPositive: recentStats?.positiveCount || 0,
+            recentNegative: recentStats?.negativeCount || 0,
+          },
+
+          // Posts Status
+          postsStatus: {
+            lastPostDate,
+            daysSincePost,
+            needsPost: daysSincePost === null || daysSincePost > 6,
+            status:
+              daysSincePost === null
+                ? "no_posts"
+                : daysSincePost > 6
+                  ? "needs_post"
+                  : "on_track",
+          },
+
+          // Photos Status
+          photosStatus: {
+            lastPhotoDate,
+            daysSincePhoto,
+            needsPhotos: daysSincePhoto === null || daysSincePhoto > 14,
+            status:
+              daysSincePhoto === null
+                ? "no_photos"
+                : daysSincePhoto > 14
+                  ? "needs_photos"
+                  : "on_track",
+          },
+
+          // Profile Status
+          profileStatus: {
+            completenessScore: profileScore,
+            missingFields,
+            needsImprovement: profileScore < 70,
+          },
+
+          // Alerts & Actions
+          alerts,
+          suggestedActions,
+
+          // Summary message
+          summary: {
+            hasUrgentIssues: alerts.some((a) => a.priority === "high"),
+            totalAlerts: alerts.length,
+            overallStatus:
+              alerts.filter((a) => a.priority === "high").length > 0
+                ? "needs_attention"
+                : alerts.length > 0
+                  ? "good"
+                  : "excellent",
+          },
+        };
+      } catch (error) {
+        console.error("[get_daily_briefing] Error:", error);
+        return {
+          success: false,
+          locationId,
+          error: `Failed to fetch briefing: ${error instanceof Error ? error.message : "Unknown error"}`,
         };
       }
     },

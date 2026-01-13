@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/dialog";
 import { MobileSidebarContent } from "./app-sidebar";
 import { createClient } from "@/lib/supabase/client";
+import { useRouter } from "next/navigation";
 import { BetaBadge } from "./beta-banner";
 import { useTranslations } from "next-intl";
 import { LanguageSwitcherMenuItem } from "@/components/ui/language-switcher";
@@ -349,21 +350,21 @@ interface HeaderProps {
     name?: string | null;
     avatarUrl?: string | null;
   };
-  onSignOut: () => void;
-  sidebarCollapsed: boolean;
-  onSidebarToggle?: () => void;
 }
 
-export function Header({
-  user,
-  onSignOut,
-  sidebarCollapsed,
-  onSidebarToggle,
-}: HeaderProps) {
+export function Header({ user }: HeaderProps) {
   const t = useTranslations("header");
   const tCommon = useTranslations("common");
+  const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+
+  const handleSignOut = async () => {
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    router.push("/login");
+    router.refresh();
+  };
 
   // Keyboard shortcut for search
   useEffect(() => {
@@ -391,28 +392,29 @@ export function Header({
     <>
       <header
         className={cn(
-          "fixed right-0 top-0 z-30 flex h-16 items-center justify-between",
+          "fixed left-0 right-0 top-0 z-30 flex h-16 items-center justify-between",
           "border-b border-white/10 bg-zinc-950/80 backdrop-blur-xl",
           "shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]",
-          "px-4 md:px-6 transition-all duration-300",
-          sidebarCollapsed ? "left-0" : "left-64",
-          "max-lg:left-0",
+          "px-4 md:px-6",
         )}
       >
         <div className="flex items-center gap-3">
-          {/* Sidebar Toggle Button - Desktop */}
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onSidebarToggle}
-            className="hidden lg:flex h-9 w-9 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-all"
-            title={
-              sidebarCollapsed ? t("expand_sidebar") : t("collapse_sidebar")
-            }
+          {/* Logo - Desktop */}
+          <Link
+            href="/dashboard/locations"
+            className="hidden lg:flex items-center gap-2 me-2"
           >
-            <Menu className="h-5 w-5" />
-            <span className="sr-only">{t("toggle_sidebar")}</span>
-          </Button>
+            <Image
+              src="/nnh-logo.png"
+              alt={tCommon("app_name")}
+              width={28}
+              height={28}
+              className="w-7 h-7"
+            />
+            <span className="text-lg font-semibold text-white">
+              {tCommon("app_name")}
+            </span>
+          </Link>
 
           {/* Mobile Menu Trigger */}
           <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
@@ -525,7 +527,7 @@ export function Header({
               <LanguageSwitcherMenuItem />
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={onSignOut}
+                onClick={handleSignOut}
                 className="cursor-pointer text-destructive focus:text-destructive"
               >
                 <LogOut className="mr-2 h-4 w-4" />

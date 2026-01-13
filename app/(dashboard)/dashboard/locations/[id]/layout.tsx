@@ -429,6 +429,7 @@ export default function LocationDetailLayout({
             className="h-full w-full"
             isExpanded={isAgentExpanded}
             onToggleExpand={() => setIsAgentExpanded(!isAgentExpanded)}
+            autoTriggerBriefing={activeTab === "overview"}
           />
         </aside>
       </div>

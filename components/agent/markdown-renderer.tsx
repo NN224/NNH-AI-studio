@@ -1,12 +1,15 @@
 "use client";
 
 import ReactMarkdown from "react-markdown";
+import Link from "next/link";
 
 interface MarkdownRendererProps {
   content: string;
+  /** Base path for relative links (e.g., /dashboard/locations/123) */
+  basePath?: string;
 }
 
-export function MarkdownRenderer({ content }: MarkdownRendererProps) {
+export function MarkdownRenderer({ content, basePath }: MarkdownRendererProps) {
   return (
     <ReactMarkdown
       components={{
@@ -43,16 +46,38 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
         pre: ({ children }) => (
           <pre className="mb-2 overflow-hidden">{children}</pre>
         ),
-        a: ({ href, children }) => (
-          <a
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-primary underline underline-offset-2 hover:text-primary/80"
-          >
-            {children}
-          </a>
-        ),
+        a: ({ href, children }) => {
+          // Check if it's a relative tab link (e.g., /reviews, /posts)
+          const isTabLink =
+            href?.startsWith("/") &&
+            !href?.startsWith("//") &&
+            !href?.includes(".");
+
+          if (isTabLink && basePath) {
+            // Convert /reviews to /dashboard/locations/123/reviews
+            const fullPath = `${basePath}${href}`;
+            return (
+              <Link
+                href={fullPath}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/10 text-primary hover:bg-primary/20 transition-colors text-xs font-medium"
+              >
+                {children}
+              </Link>
+            );
+          }
+
+          // External links open in new tab
+          return (
+            <a
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary underline underline-offset-2 hover:text-primary/80"
+            >
+              {children}
+            </a>
+          );
+        },
         h1: ({ children }) => (
           <h1 className="text-lg font-semibold mb-2 text-foreground">
             {children}
