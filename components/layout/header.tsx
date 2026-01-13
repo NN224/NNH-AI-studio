@@ -190,6 +190,7 @@ function NotificationsDropdown() {
   interface ReviewNotification {
     id: string;
     reviewerName: string;
+    locationName: string;
     comment: string | null;
     rating: number;
     reviewDate: Date;
@@ -213,9 +214,9 @@ function NotificationsDropdown() {
             .from("reviews")
             .select(
               `
-              id, 
-              reviewer_name, 
-              star_rating, 
+              id,
+              reviewer_name,
+              star_rating,
               comment,
               created_at,
               location:locations(location_name)
@@ -238,6 +239,7 @@ function NotificationsDropdown() {
               }) => ({
                 id: r.id,
                 reviewerName: r.reviewer_name,
+                locationName: r.location?.[0]?.location_name || "",
                 comment: r.comment,
                 rating: r.star_rating,
                 reviewDate: new Date(r.created_at),
@@ -310,12 +312,14 @@ function NotificationsDropdown() {
                     <p className="text-sm text-white truncate">
                       {review.reviewerName || "Anonymous"}
                     </p>
-                    <p className="text-xs text-zinc-500 truncate">
-                      {/* Location name removed from ReviewNotification interface */}
-                    </p>
+                    {review.locationName && (
+                      <p className="text-xs text-zinc-500 truncate">
+                        {review.locationName}
+                      </p>
+                    )}
                     {review.comment && (
                       <p className="text-xs text-zinc-400 truncate mt-0.5">
-                        "{review.comment.slice(0, 50)}..."
+                        &quot;{review.comment.slice(0, 50)}...&quot;
                       </p>
                     )}
                   </div>
@@ -357,6 +361,7 @@ export function Header({
   onSidebarToggle,
 }: HeaderProps) {
   const t = useTranslations("header");
+  const tCommon = useTranslations("common");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
@@ -422,12 +427,12 @@ export function Header({
                 <SheetTitle className="flex items-center gap-2 text-left">
                   <Image
                     src="/nnh-logo.png"
-                    alt="NNH AI Studio"
+                    alt={tCommon("app_name")}
                     width={28}
                     height={28}
                     className="w-7 h-7"
                   />
-                  NNH AI Studio
+                  {tCommon("app_name")}
                 </SheetTitle>
                 <SheetDescription className="sr-only">
                   {t("nav_description")}

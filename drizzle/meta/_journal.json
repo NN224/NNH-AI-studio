@@ -232,6 +232,13 @@
       "when": 1768266443985,
       "tag": "0032_eager_mulholland_black",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1768273883582,
+      "tag": "0033_pretty_jack_power",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
@@ -77,9 +78,13 @@ export function DashboardFooter({ className }: { className?: string }) {
           <div className="flex items-center gap-6">
             {/* Logo */}
             <Link href="/dashboard" className="flex items-center gap-1.5">
-              <div className="w-4 h-4 rounded bg-primary flex items-center justify-center">
-                <span className="text-[8px] font-bold text-black">N</span>
-              </div>
+              <Image
+                src="/nnh-logo.png"
+                alt="NNH"
+                width={16}
+                height={16}
+                className="w-4 h-4"
+              />
             </Link>
 
             {/* Divider */}

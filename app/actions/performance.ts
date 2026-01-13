@@ -10,6 +10,7 @@ import {
   type DailyMetric,
   type DailyMetricTimeSeries,
 } from "@/lib/google/api-client";
+import { performanceCache, CacheTTL } from "@/lib/cache";
 
 // ============================================================================
 // Schema
@@ -89,7 +90,9 @@ function getDateRange(daysBack: number) {
   };
 }
 
-function sumMetricValues(timeSeries: DailyMetricTimeSeries | undefined): number {
+function sumMetricValues(
+  timeSeries: DailyMetricTimeSeries | undefined,
+): number {
   if (!timeSeries?.timeSeries?.datedValues) return 0;
   return timeSeries.timeSeries.datedValues.reduce((sum, dv) => {
     return sum + (parseInt(dv.value, 10) || 0);
@@ -107,6 +110,9 @@ function calculateTrend(current: number, previous: number): number {
 
 /**
  * Get performance metrics for a location from Google Business Profile Performance API
+ *
+ * OPTIMIZED: Uses Redis cache to avoid repeated API calls
+ * Cache TTL: 15 minutes (performance data doesn't change frequently)
  */
 export const getPerformanceMetrics = createEnhancedAction(
   getPerformanceMetricsSchema,
@@ -115,6 +121,21 @@ export const getPerformanceMetrics = createEnhancedAction(
     if (!(await ctx.helpers.verifyLocationOwnership(input.locationId))) {
       throw new Error("You don't have permission to view this location");
     }
+
+    // Check cache first
+    const cached = await performanceCache.get<PerformanceMetrics>(
+      input.locationId,
+      input.daysBack,
+    );
+    if (cached) {
+      console.log("[Performance] Cache hit for location:", input.locationId);
+      return cached;
+    }
+
+    console.log(
+      "[Performance] Cache miss, fetching from API:",
+      input.locationId,
+    );
 
     // Get location with account info
     const location = await ctx.db
@@ -181,72 +202,89 @@ export const getPerformanceMetrics = createEnhancedAction(
         });
 
       // Parse current metrics - note: metrics are nested inside dailyMetricTimeSeries
-      const currentMetricsRaw = currentResponse.data.multiDailyMetricTimeSeries || [];
-      const previousMetricsRaw = previousResponse.data.multiDailyMetricTimeSeries || [];
-      
+      const currentMetricsRaw =
+        currentResponse.data.multiDailyMetricTimeSeries || [];
+      const previousMetricsRaw =
+        previousResponse.data.multiDailyMetricTimeSeries || [];
+
       // Flatten the nested structure
       const currentMetrics: DailyMetricTimeSeries[] = currentMetricsRaw.flatMap(
-        (m) => (m as { dailyMetricTimeSeries?: DailyMetricTimeSeries[] }).dailyMetricTimeSeries || []
+        (m) =>
+          (m as { dailyMetricTimeSeries?: DailyMetricTimeSeries[] })
+            .dailyMetricTimeSeries || [],
       );
-      const previousMetrics: DailyMetricTimeSeries[] = previousMetricsRaw.flatMap(
-        (m) => (m as { dailyMetricTimeSeries?: DailyMetricTimeSeries[] }).dailyMetricTimeSeries || []
-      );
+      const previousMetrics: DailyMetricTimeSeries[] =
+        previousMetricsRaw.flatMap(
+          (m) =>
+            (m as { dailyMetricTimeSeries?: DailyMetricTimeSeries[] })
+              .dailyMetricTimeSeries || [],
+        );
 
       const getMetric = (
         metrics: DailyMetricTimeSeries[],
-        name: DailyMetric
+        name: DailyMetric,
       ): DailyMetricTimeSeries | undefined => {
         return metrics.find((m) => m.dailyMetric === name);
       };
 
       // Current period values
       const desktopMaps = sumMetricValues(
-        getMetric(currentMetrics, "BUSINESS_IMPRESSIONS_DESKTOP_MAPS")
+        getMetric(currentMetrics, "BUSINESS_IMPRESSIONS_DESKTOP_MAPS"),
       );
       const desktopSearch = sumMetricValues(
-        getMetric(currentMetrics, "BUSINESS_IMPRESSIONS_DESKTOP_SEARCH")
+        getMetric(currentMetrics, "BUSINESS_IMPRESSIONS_DESKTOP_SEARCH"),
       );
       const mobileMaps = sumMetricValues(
-        getMetric(currentMetrics, "BUSINESS_IMPRESSIONS_MOBILE_MAPS")
+        getMetric(currentMetrics, "BUSINESS_IMPRESSIONS_MOBILE_MAPS"),
       );
       const mobileSearch = sumMetricValues(
-        getMetric(currentMetrics, "BUSINESS_IMPRESSIONS_MOBILE_SEARCH")
+        getMetric(currentMetrics, "BUSINESS_IMPRESSIONS_MOBILE_SEARCH"),
       );
       const calls = sumMetricValues(getMetric(currentMetrics, "CALL_CLICKS"));
-      const website = sumMetricValues(getMetric(currentMetrics, "WEBSITE_CLICKS"));
-      const directions = sumMetricValues(
-        getMetric(currentMetrics, "BUSINESS_DIRECTION_REQUESTS")
+      const website = sumMetricValues(
+        getMetric(currentMetrics, "WEBSITE_CLICKS"),
       );
-      const bookings = sumMetricValues(getMetric(currentMetrics, "BUSINESS_BOOKINGS"));
+      const directions = sumMetricValues(
+        getMetric(currentMetrics, "BUSINESS_DIRECTION_REQUESTS"),
+      );
+      const bookings = sumMetricValues(
+        getMetric(currentMetrics, "BUSINESS_BOOKINGS"),
+      );
 
-      const totalViews = desktopMaps + desktopSearch + mobileMaps + mobileSearch;
+      const totalViews =
+        desktopMaps + desktopSearch + mobileMaps + mobileSearch;
       const totalActions = calls + website + directions + bookings;
 
       // Previous period values
       const prevDesktopMaps = sumMetricValues(
-        getMetric(previousMetrics, "BUSINESS_IMPRESSIONS_DESKTOP_MAPS")
+        getMetric(previousMetrics, "BUSINESS_IMPRESSIONS_DESKTOP_MAPS"),
       );
       const prevDesktopSearch = sumMetricValues(
-        getMetric(previousMetrics, "BUSINESS_IMPRESSIONS_DESKTOP_SEARCH")
+        getMetric(previousMetrics, "BUSINESS_IMPRESSIONS_DESKTOP_SEARCH"),
       );
       const prevMobileMaps = sumMetricValues(
-        getMetric(previousMetrics, "BUSINESS_IMPRESSIONS_MOBILE_MAPS")
+        getMetric(previousMetrics, "BUSINESS_IMPRESSIONS_MOBILE_MAPS"),
       );
       const prevMobileSearch = sumMetricValues(
-        getMetric(previousMetrics, "BUSINESS_IMPRESSIONS_MOBILE_SEARCH")
+        getMetric(previousMetrics, "BUSINESS_IMPRESSIONS_MOBILE_SEARCH"),
       );
-      const prevCalls = sumMetricValues(getMetric(previousMetrics, "CALL_CLICKS"));
-      const prevWebsite = sumMetricValues(getMetric(previousMetrics, "WEBSITE_CLICKS"));
+      const prevCalls = sumMetricValues(
+        getMetric(previousMetrics, "CALL_CLICKS"),
+      );
+      const prevWebsite = sumMetricValues(
+        getMetric(previousMetrics, "WEBSITE_CLICKS"),
+      );
       const prevDirections = sumMetricValues(
-        getMetric(previousMetrics, "BUSINESS_DIRECTION_REQUESTS")
+        getMetric(previousMetrics, "BUSINESS_DIRECTION_REQUESTS"),
       );
       const prevBookings = sumMetricValues(
-        getMetric(previousMetrics, "BUSINESS_BOOKINGS")
+        getMetric(previousMetrics, "BUSINESS_BOOKINGS"),
       );
 
       const prevTotalViews =
         prevDesktopMaps + prevDesktopSearch + prevMobileMaps + prevMobileSearch;
-      const prevTotalActions = prevCalls + prevWebsite + prevDirections + prevBookings;
+      const prevTotalActions =
+        prevCalls + prevWebsite + prevDirections + prevBookings;
 
       const result: PerformanceMetrics = {
         views: {
@@ -269,10 +307,17 @@ export const getPerformanceMetrics = createEnhancedAction(
         },
       };
 
+      // Cache the result for 15 minutes
+      await performanceCache.set(input.locationId, input.daysBack, result);
+      console.log(
+        "[Performance] Cached result for location:",
+        input.locationId,
+      );
+
       return result;
     } catch (apiError) {
       console.error("[Performance] API Error:", apiError);
       throw apiError;
     }
-  }
+  },
 );

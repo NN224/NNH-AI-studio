@@ -1632,6 +1632,7 @@
     "footer_about": "About"
   },
   "common": {
+    "app_name": "NNH AI Studio",
     "loading_more": "Loading more...",
     "no_locations_found": "No locations found.",
     "select_location": "Select Location:",
@@ -5069,6 +5070,17 @@
     "map": "Map",
     "all_synced": "All Synced",
     "last_updated": "Last updated {time}",
+    "time_just_now": "just now",
+    "time_minutes_ago": "{count} minute ago",
+    "time_minutes_ago_plural": "{count} minutes ago",
+    "time_hours_ago": "{count} hour ago",
+    "time_hours_ago_plural": "{count} hours ago",
+    "time_days_ago": "{count} day ago",
+    "time_days_ago_plural": "{count} days ago",
+    "hours_open_now": "Open now",
+    "hours_closed": "Closed",
+    "hours_closed_today": "Closed today",
+    "hours_open_24h": "Open 24h",
     "manage_locations": "Manage your Google Business Profile locations",
     "syncing": "Syncing...",
     "syncing_business": "Syncing Your Business...",
@@ -5401,7 +5413,12 @@
     "failed_to_load": "Failed to load data",
     "failed_to_save": "Failed to save settings",
     "sync_failed": "Sync failed",
-    "failed_to_remove": "Failed to remove location"
+    "failed_to_remove": "Failed to remove location",
+    "syncing_locations": "Syncing locations...",
+    "sync_completed_with_errors": "Sync completed with errors",
+    "locations_synced": "locations synced",
+    "locations_failed": "location(s) failed to sync",
+    "preparing_sync": "Preparing sync..."
   },
   "attributes": {
     "business_attributes": "Business Attributes",
@@ -5876,7 +5893,31 @@
   },
   "commandCenter": {
     "maps_and_search": "Maps & Search",
-    "calls_clicks_dir": "Calls, Clicks, Dir"
+    "calls_clicks_dir": "Calls, Clicks, Dir",
+    "view_dashboard": "View Dashboard",
+    "reply_to_reviews": "Reply to Reviews",
+    "create_post": "Create Post",
+    "add_photos": "Add Photos",
+    "edit_profile": "Edit Profile",
+    "last_synced": "Last synced: {time}",
+    "never_synced": "Never synced",
+    "status_needs_attention": "NEEDS ATTENTION",
+    "status_low_rating": "LOW RATING",
+    "status_incomplete_profile": "INCOMPLETE PROFILE",
+    "status_all_good": "ALL GOOD",
+    "rating": "Rating",
+    "reviews": "Reviews",
+    "views": "Views",
+    "actions": "Actions",
+    "profile": "Profile",
+    "total": "total",
+    "pending": "pending",
+    "complete": "Complete",
+    "incomplete": "Incomplete",
+    "hours_open_now": "Open now",
+    "hours_closed": "Closed",
+    "hours_closed_today": "Closed today",
+    "hours_open_24h": "Open 24h"
   },
   "profileScore": {
     "profile_score": "Profile Score",
@@ -5885,6 +5926,15 @@
   },
   "businessPreview": {
     "no_reviews_yet": "No reviews yet"
+  },
+  "aiInsights": {
+    "title": "AI Insights",
+    "description": "Based on your performance this week, here's what needs attention:",
+    "suggestion": "{count} suggestion",
+    "suggestions": "{count} suggestions",
+    "reviews_need_reply": "{count} reviews need reply",
+    "update_hours": "Update business hours",
+    "post_weekend_offer": "Post weekend offer"
   },
   "mediaUploader": {
     "current_image": "Current image:"
@@ -6398,5 +6448,14 @@
     "contact_options_title": "How would you like to connect?",
     "whatsapp": "WhatsApp",
     "contact_form": "Contact Form"
+  },
+  "pagination": {
+    "showing": "Showing {start} to {end} of {total}",
+    "per_page": "Per page",
+    "page_of": "Page {current} of {total}",
+    "first_page": "First page",
+    "previous_page": "Previous page",
+    "next_page": "Next page",
+    "last_page": "Last page"
   }
 }

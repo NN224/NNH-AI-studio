@@ -69,6 +69,7 @@ export function AppSidebar({
   userEmail,
 }: AppSidebarProps) {
   const t = useTranslations("sidebar");
+  const tCommon = useTranslations("common");
   const pathname = usePathname();
   const isOwner = isOwnerEmail(userEmail);
 
@@ -109,7 +110,9 @@ export function AppSidebar({
                   height={28}
                   className="w-7 h-7"
                 />
-                <span className="text-lg font-semibold">NNH AI Studio</span>
+                <span className="text-lg font-semibold">
+                  {tCommon("app_name")}
+                </span>
               </Link>
             )}
             {isCollapsed && (

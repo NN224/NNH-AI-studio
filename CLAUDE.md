@@ -154,3 +154,22 @@ Concurrency limits:
 ## i18n
 
 Translations in `messages/en.json` and `messages/ar.json`. Uses `next-intl`.
+
+## Development Philosophy
+
+### Frontend
+
+- **لا تكتفي بـ "شغال"** - دائماً فكر كيف نجعله أفضل للعميل
+- **كن مبتكراً** - اقترح تحسينات حتى لو الشيء جيد
+- **فكر بالمنافسين** - ما الذي يميزنا؟ كيف نكون أفضل؟
+- **تجربة المستخدم أولاً** - كل تفصيلة مهمة
+
+### Backend
+
+- **إذا وجدت شيء جيد يمكن جعله ممتاز** - أخبر المالك واقترح التحسين
+- **فكر بالمدى البعيد** - كود مستدام وقابل للتوسع
+- **الأداء مهم** - optimize where it matters
+
+### Golden Rule
+
+> "Good is not enough when better is possible"

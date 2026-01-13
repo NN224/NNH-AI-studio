@@ -3240,6 +3240,24 @@ export const adminActivityLogs = pgTable("admin_activity_logs", {
     .notNull(),
 });
 
+// User Audit Logs - tracks important user actions for debugging and compliance
+export const auditLogs = pgTable("audit_logs", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => profiles.id, { onDelete: "cascade" }),
+  action: text("action").notNull(), // 'location.update' | 'review.reply' | etc.
+  resourceType: text("resource_type").notNull(), // 'location' | 'review' | 'account' | 'settings' | 'sync'
+  resourceId: uuid("resource_id"),
+  resourceName: text("resource_name"),
+  details: jsonb("details"),
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
 // Subscriptions - Stripe subscription tracking
 export const subscriptions = pgTable("subscriptions", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -3396,6 +3414,8 @@ export const schemas = {
   systemHealthLogs,
   systemAlerts,
   adminActivityLogs,
+  // User Audit Logs
+  auditLogs,
   // Revenue & Billing
   subscriptions,
   revenueMetrics,
@@ -3488,6 +3508,8 @@ export type SystemAlert = typeof systemAlerts.$inferSelect;
 export type NewSystemAlert = typeof systemAlerts.$inferInsert;
 export type AdminActivityLog = typeof adminActivityLogs.$inferSelect;
 export type NewAdminActivityLog = typeof adminActivityLogs.$inferInsert;
+export type AuditLog = typeof auditLogs.$inferSelect;
+export type NewAuditLog = typeof auditLogs.$inferInsert;
 
 // Revenue & Billing types
 export type Subscription = typeof subscriptions.$inferSelect;

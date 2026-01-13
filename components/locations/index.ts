@@ -11,6 +11,12 @@ export { HoursEditor, HoursDisplay } from "./hours-editor";
 export { HoursTemplates } from "./hours-templates";
 export { AIDescriptionGenerator } from "./ai-description-generator";
 export { BusinessPreview } from "./business-preview";
-export { SocialProfilesEditor, SocialProfilesDisplay, type SocialProfiles } from "./social-profiles-editor";
+export {
+  SocialProfilesEditor,
+  SocialProfilesDisplay,
+  type SocialProfiles,
+} from "./social-profiles-editor";
 export { AttributesEditor } from "./attributes-editor";
 export { BrandDNAEditor } from "./brand-dna-editor";
+export { Pagination } from "./pagination";
+export { SyncProgressBar } from "./sync-progress-bar";

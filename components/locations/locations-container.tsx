@@ -20,6 +20,8 @@ import { EmptyLocationsState } from "./empty-state";
 import { AIInsightsBanner } from "./ai-insights-banner";
 import { CommandCenterCard } from "./command-center-card";
 import { LocationsMap } from "./locations-map";
+import { Pagination } from "./pagination";
+import { SyncProgressBar } from "./sync-progress-bar";
 import { disconnectGoogleAction } from "@/app/actions/auth";
 import {
   triggerGlobalSync,
@@ -66,6 +68,8 @@ export function LocationsContainer({
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<"list" | "map">("list");
   const [isSyncing, setIsSyncing] = useState(initialIsSyncing);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
   const pollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const hasTriggeredInitialSync = useRef(false); // Prevent multiple auto-sync triggers
 
@@ -231,6 +235,24 @@ export function LocationsContainer({
     );
   }, [initialLocations, searchQuery]);
 
+  // Paginate locations
+  const totalPages = Math.ceil(filteredLocations.length / itemsPerPage);
+  const paginatedLocations = useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    return filteredLocations.slice(startIndex, startIndex + itemsPerPage);
+  }, [filteredLocations, currentPage, itemsPerPage]);
+
+  // Reset to page 1 when search changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery]);
+
+  // Handle items per page change (reset to page 1)
+  const handleItemsPerPageChange = useCallback((newItemsPerPage: number) => {
+    setItemsPerPage(newItemsPerPage);
+    setCurrentPage(1);
+  }, []);
+
   // Check if all synced
   const allSynced = initialLocations.every(
     (loc) => loc.lastSyncAt && !loc.isSyncing,
@@ -257,7 +279,7 @@ export function LocationsContainer({
           </div>
           <p className="text-zinc-500 text-sm">
             {lastSyncTime
-              ? t("last_updated", { time: formatTimeAgo(lastSyncTime) })
+              ? t("last_updated", { time: formatTimeAgo(lastSyncTime, t) })
               : t("manage_locations")}
           </p>
         </div>
@@ -283,6 +305,17 @@ export function LocationsContainer({
           </Button>
         </div>
       </div>
+
+      {/* Sync Progress Bar */}
+      {isSyncing && initialLocations.length > 0 && (
+        <SyncProgressBar
+          isSyncing={isSyncing}
+          onComplete={() => {
+            setIsSyncing(false);
+            router.refresh();
+          }}
+        />
+      )}
 
       {/* Token Expired Error */}
       {errorCode === "TOKEN_EXPIRED" ? (
@@ -360,8 +393,8 @@ export function LocationsContainer({
           )}
 
           {/* Search & Filter */}
-          <div className="flex items-center justify-between">
-            <div className="relative w-72">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="relative w-full sm:w-72">
               <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
               <Input
                 type="search"
@@ -428,7 +461,7 @@ export function LocationsContainer({
                   </Button>
                 </div>
               ) : (
-                filteredLocations.map((location) => (
+                paginatedLocations.map((location) => (
                   <CommandCenterCard key={location.id} location={location} />
                 ))
               )}
@@ -461,31 +494,48 @@ export function LocationsContainer({
             </div>
           )}
 
-          {/* Footer */}
-          <div className="flex items-center justify-between text-sm text-zinc-500">
-            <span>
-              {initialLocations.length !== 1
-                ? t("showing_locations_plural", {
-                    count: filteredLocations.length,
-                    total: initialLocations.length,
-                  })
-                : t("showing_locations", {
-                    count: filteredLocations.length,
-                    total: initialLocations.length,
-                  })}
-            </span>
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 bg-emerald-400 rounded-full" />
-                <span>4.5+</span>
+          {/* Footer - Pagination & Rating Legend */}
+          <div className="mt-6 pt-4 border-t border-white/10">
+            {/* Pagination - only show if more than 10 items */}
+            {filteredLocations.length > 10 && (
+              <div className="bg-zinc-900/50 border border-white/10 rounded-xl mb-3">
+                <Pagination
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  totalItems={filteredLocations.length}
+                  itemsPerPage={itemsPerPage}
+                  onPageChange={setCurrentPage}
+                  onItemsPerPageChange={handleItemsPerPageChange}
+                />
               </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 bg-amber-400 rounded-full" />
-                <span>3.5-4.4</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 bg-red-400 rounded-full" />
-                <span>&lt;3.5</span>
+            )}
+
+            {/* Rating Legend */}
+            <div className="flex items-center justify-between text-sm text-zinc-500">
+              <span>
+                {filteredLocations.length !== 1
+                  ? t("showing_locations_plural", {
+                      count: paginatedLocations.length,
+                      total: filteredLocations.length,
+                    })
+                  : t("showing_locations", {
+                      count: paginatedLocations.length,
+                      total: filteredLocations.length,
+                    })}
+              </span>
+              <div className="flex items-center gap-4">
+                <div className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 bg-emerald-400 rounded-full" />
+                  <span>4.5+</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 bg-amber-400 rounded-full" />
+                  <span>3.5-4.4</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 bg-red-400 rounded-full" />
+                  <span>&lt;3.5</span>
+                </div>
               </div>
             </div>
           </div>
@@ -495,18 +545,30 @@ export function LocationsContainer({
   );
 }
 
-// Helper function to format time ago
-function formatTimeAgo(date: Date): string {
+// Helper function to format time ago with translations
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function formatTimeAgo(
+  date: Date,
+  t: (key: string, params?: any) => string,
+): string {
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
   const diffMins = Math.floor(diffMs / 60000);
   const diffHours = Math.floor(diffMins / 60);
   const diffDays = Math.floor(diffHours / 24);
 
-  if (diffMins < 1) return "just now";
-  if (diffMins < 60)
-    return `${diffMins} minute${diffMins !== 1 ? "s" : ""} ago`;
-  if (diffHours < 24)
-    return `${diffHours} hour${diffHours !== 1 ? "s" : ""} ago`;
-  return `${diffDays} day${diffDays !== 1 ? "s" : ""} ago`;
+  if (diffMins < 1) return t("time_just_now");
+  if (diffMins < 60) {
+    return diffMins === 1
+      ? t("time_minutes_ago", { count: diffMins })
+      : t("time_minutes_ago_plural", { count: diffMins });
+  }
+  if (diffHours < 24) {
+    return diffHours === 1
+      ? t("time_hours_ago", { count: diffHours })
+      : t("time_hours_ago_plural", { count: diffHours });
+  }
+  return diffDays === 1
+    ? t("time_days_ago", { count: diffDays })
+    : t("time_days_ago_plural", { count: diffDays });
 }

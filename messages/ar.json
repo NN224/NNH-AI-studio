@@ -1632,6 +1632,7 @@
     "footer_about": "عن الشركة"
   },
   "common": {
+    "app_name": "NNH AI Studio",
     "loading_more": "جارٍ تحميل المزيد...",
     "no_locations_found": "لم يتم العثور على مواقع.",
     "select_location": "اختر الموقع:",
@@ -5069,6 +5070,17 @@
     "map": "خريطة",
     "all_synced": "تمت المزامنة",
     "last_updated": "آخر تحديث {time}",
+    "time_just_now": "الآن",
+    "time_minutes_ago": "منذ دقيقة",
+    "time_minutes_ago_plural": "منذ {count} دقائق",
+    "time_hours_ago": "منذ ساعة",
+    "time_hours_ago_plural": "منذ {count} ساعات",
+    "time_days_ago": "منذ يوم",
+    "time_days_ago_plural": "منذ {count} أيام",
+    "hours_open_now": "مفتوح الآن",
+    "hours_closed": "مغلق",
+    "hours_closed_today": "مغلق اليوم",
+    "hours_open_24h": "مفتوح 24 ساعة",
     "manage_locations": "إدارة مواقع Google Business Profile",
     "syncing": "جاري المزامنة...",
     "syncing_business": "جاري مزامنة نشاطك التجاري...",
@@ -5401,7 +5413,12 @@
     "failed_to_load": "فشل تحميل البيانات",
     "failed_to_save": "فشل حفظ الإعدادات",
     "sync_failed": "فشلت المزامنة",
-    "failed_to_remove": "فشل إزالة الموقع"
+    "failed_to_remove": "فشل إزالة الموقع",
+    "syncing_locations": "جاري مزامنة المواقع...",
+    "sync_completed_with_errors": "اكتملت المزامنة مع وجود أخطاء",
+    "locations_synced": "موقع تمت مزامنته",
+    "locations_failed": "موقع فشل في المزامنة",
+    "preparing_sync": "جاري تحضير المزامنة..."
   },
   "attributes": {
     "business_attributes": "سمات النشاط التجاري",
@@ -5874,7 +5891,31 @@
   },
   "commandCenter": {
     "maps_and_search": "الخرائط والبحث",
-    "calls_clicks_dir": "مكالمات، نقرات، اتجاهات"
+    "calls_clicks_dir": "مكالمات، نقرات، اتجاهات",
+    "view_dashboard": "عرض لوحة التحكم",
+    "reply_to_reviews": "الرد على التقييمات",
+    "create_post": "إنشاء منشور",
+    "add_photos": "إضافة صور",
+    "edit_profile": "تعديل الملف",
+    "last_synced": "آخر مزامنة: {time}",
+    "never_synced": "لم تتم المزامنة",
+    "status_needs_attention": "يحتاج اهتمام",
+    "status_low_rating": "تقييم منخفض",
+    "status_incomplete_profile": "ملف غير مكتمل",
+    "status_all_good": "كل شيء جيد",
+    "rating": "التقييم",
+    "reviews": "التقييمات",
+    "views": "المشاهدات",
+    "actions": "الإجراءات",
+    "profile": "الملف",
+    "total": "إجمالي",
+    "pending": "معلق",
+    "complete": "مكتمل",
+    "incomplete": "غير مكتمل",
+    "hours_open_now": "مفتوح الآن",
+    "hours_closed": "مغلق",
+    "hours_closed_today": "مغلق اليوم",
+    "hours_open_24h": "مفتوح 24 ساعة"
   },
   "profileScore": {
     "profile_score": "نقاط الملف",
@@ -5883,6 +5924,15 @@
   },
   "businessPreview": {
     "no_reviews_yet": "لا توجد مراجعات بعد"
+  },
+  "aiInsights": {
+    "title": "توصيات الذكاء الاصطناعي",
+    "description": "بناءً على أدائك هذا الأسبوع، إليك ما يحتاج اهتمامك:",
+    "suggestion": "{count} توصية",
+    "suggestions": "{count} توصيات",
+    "reviews_need_reply": "{count} تقييمات تحتاج رد",
+    "update_hours": "تحديث ساعات العمل",
+    "post_weekend_offer": "نشر عرض نهاية الأسبوع"
   },
   "mediaUploader": {
     "current_image": "الصورة الحالية:"
@@ -6396,5 +6446,14 @@
     "contact_options_title": "كيف تفضل التواصل؟",
     "whatsapp": "واتساب",
     "contact_form": "نموذج التواصل"
+  },
+  "pagination": {
+    "showing": "عرض {start} إلى {end} من {total}",
+    "per_page": "لكل صفحة",
+    "page_of": "صفحة {current} من {total}",
+    "first_page": "الصفحة الأولى",
+    "previous_page": "الصفحة السابقة",
+    "next_page": "الصفحة التالية",
+    "last_page": "الصفحة الأخيرة"
   }
 }

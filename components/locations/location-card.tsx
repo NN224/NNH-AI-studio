@@ -1,46 +1,24 @@
 // Location Data Types
+// Centralized types imported from lib/types/location.ts
 // Used by LocationDetailCard, LocationsContainer, and LocationsSplitView
 
-interface Address {
-  addressLines?: string[] | null;
-  locality?: string | null;
-  administrativeArea?: string | null;
-  postalCode?: string | null;
-  regionCode?: string | null;
-}
+import type {
+  LocationAddress,
+  RegularHours,
+  SocialProfiles as SocialProfilesType,
+  AdditionalCategory as AdditionalCategoryType,
+  ServiceArea as ServiceAreaType,
+  LocationMetadata,
+} from "@/lib/types/location";
 
-interface Metadata {
-  mapsUri?: string | null;
-  placeId?: string | null;
-  logoUrl?: string | null;
-  coverUrl?: string | null;
-}
+// Re-export for backwards compatibility
+export type SocialProfiles = SocialProfilesType;
+export type AdditionalCategory = AdditionalCategoryType;
+export type ServiceArea = ServiceAreaType;
 
-interface TimePeriod {
-  openDay: string;
-  closeDay: string;
-  openTime?: { hours?: number; minutes?: number };
-  closeTime?: { hours?: number; minutes?: number };
-}
-
-interface RegularHours {
-  periods?: TimePeriod[] | null;
-}
-
-export interface SocialProfiles {
-  facebook?: string | null;
-  instagram?: string | null;
-  linkedin?: string | null;
-  twitter?: string | null;
-  youtube?: string | null;
-  tiktok?: string | null;
-  pinterest?: string | null;
-}
-
-export interface AdditionalCategory {
-  displayName: string;
-  categoryId: string;
-}
+// Local type alias for cleaner code
+type Address = LocationAddress;
+type Metadata = LocationMetadata;
 
 export interface LocationData {
   id: string;
@@ -64,11 +42,4 @@ export interface LocationData {
   longitude?: string | null;
   serviceArea?: ServiceArea | null;
   socialProfiles?: SocialProfiles | null;
-}
-
-export interface ServiceArea {
-  businessType?: string;
-  places?: {
-    placeInfos?: Array<{ placeName: string }>;
-  };
 }
