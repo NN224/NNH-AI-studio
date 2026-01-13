@@ -3374,6 +3374,54 @@ export const widgetHandoffRequests = pgTable(
   },
 );
 
+// Briefing History - tracks daily briefings for cooldown and history features
+export const briefingHistory = pgTable(
+  "briefing_history",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    locationId: uuid("location_id")
+      .references(() => locations.id, { onDelete: "cascade" })
+      .notNull(),
+    userId: uuid("user_id")
+      .references(() => profiles.id, { onDelete: "cascade" })
+      .notNull(),
+    briefingType: text("briefing_type", {
+      enum: ["daily_overview", "tab_specific", "on_demand"],
+    })
+      .default("daily_overview")
+      .notNull(),
+    summary: jsonb("summary"), // Stores the briefing data returned by AI
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => {
+    return {
+      // Index for quick lookup of last briefing per location/user
+      locationUserIdx: index("briefing_history_location_user_idx").on(
+        table.locationId,
+        table.userId,
+        table.createdAt,
+      ),
+      // Index for fetching user's briefing history
+      userIdx: index("briefing_history_user_idx").on(
+        table.userId,
+        table.createdAt,
+      ),
+
+      // RLS Policies: Users can only see/create their own briefings
+      selectOwn: pgPolicy("briefing_history_select_own", {
+        for: "select",
+        to: authenticatedRole,
+        using: sql`${table.userId} = auth.uid()`,
+      }),
+      insertOwn: pgPolicy("briefing_history_insert_own", {
+        for: "insert",
+        to: authenticatedRole,
+        withCheck: sql`${table.userId} = auth.uid()`,
+      }),
+    };
+  },
+);
+
 // Export all schemas for convenience
 export const schemas = {
   profiles,
@@ -3423,6 +3471,8 @@ export const schemas = {
   widgetChatSessions,
   widgetChatMessages,
   widgetHandoffRequests,
+  // Briefing History
+  briefingHistory,
 };
 
 // Export types for convenience
@@ -3524,3 +3574,7 @@ export type WidgetChatMessage = typeof widgetChatMessages.$inferSelect;
 export type NewWidgetChatMessage = typeof widgetChatMessages.$inferInsert;
 export type WidgetHandoffRequest = typeof widgetHandoffRequests.$inferSelect;
 export type NewWidgetHandoffRequest = typeof widgetHandoffRequests.$inferInsert;
+
+// Briefing History types
+export type BriefingHistory = typeof briefingHistory.$inferSelect;
+export type NewBriefingHistory = typeof briefingHistory.$inferInsert;

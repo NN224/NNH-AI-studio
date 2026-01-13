@@ -239,6 +239,13 @@
       "when": 1768273883582,
       "tag": "0033_pretty_jack_power",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1768283905823,
+      "tag": "0034_premium_zaladane",
+      "breakpoints": true
     }
   ]
 }

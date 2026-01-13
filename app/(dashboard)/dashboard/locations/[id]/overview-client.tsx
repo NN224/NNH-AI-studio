@@ -978,7 +978,7 @@ export function LocationOverviewClient({
       <div className="grid grid-cols-3 gap-5">
         <PriorityActionsCard
           pendingReviews={pendingReviews}
-          lastPhotoDate={null} // TODO: Fetch from media table if needed
+          lastPhotoDate={location.lastPhotoDate}
           locationId={locationId}
         />
         {isLoadingMetrics ? (

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useTranslations } from "next-intl";
+import { useTranslations, useLocale } from "next-intl";
 import {
   RefreshCw,
   Plug,
@@ -24,6 +24,7 @@ import {
   disconnectGoogleAction,
 } from "@/app/actions/auth";
 import { useServerAction } from "@/hooks/use-server-action";
+import { toast } from "sonner";
 
 interface ConnectionStatus {
   isConnected: boolean;
@@ -95,6 +96,7 @@ function StatusBadge({
 
 export function GoogleConnectionCard() {
   const t = useTranslations("googleConnection");
+  const locale = useLocale();
   const [isLoading, setIsLoading] = useState(true);
   const [isConnecting, setIsConnecting] = useState(false);
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>({
@@ -129,8 +131,10 @@ export function GoogleConnectionCard() {
   // ✅ Use Safe Action hook for disconnect
   const { execute: executeDisconnect, isPending: isDisconnecting } =
     useServerAction(disconnectGoogleAction, {
-      successMessage: "Google account disconnected successfully",
+      showSuccessToast: false,
       onSuccess: () => {
+        // Show translated success message
+        toast.success(t("disconnected_success"));
         // Update local state after successful disconnect
         setConnectionStatus({
           isConnected: false,
@@ -192,13 +196,16 @@ export function GoogleConnectionCard() {
 
   const formatDate = (date: Date | null) => {
     if (!date) return t("never");
-    return new Date(date).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+    return new Date(date).toLocaleDateString(
+      locale === "ar" ? "ar-SA" : "en-US",
+      {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      },
+    );
   };
 
   if (isLoading) {

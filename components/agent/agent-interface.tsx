@@ -5,7 +5,7 @@ import { useChat, type UIMessage } from "@ai-sdk/react";
 import { useTranslations } from "next-intl";
 import { DefaultChatTransport } from "ai";
 import { useEffect, useRef, useState, useMemo } from "react";
-import { useAgentStore } from "@/lib/store/agent-store";
+import { useAgentStore, type StoredMessage } from "@/lib/store/agent-store";
 import {
   Send,
   Loader2,
@@ -50,6 +50,8 @@ interface AgentInterfaceProps {
   className?: string;
   isExpanded?: boolean;
   onToggleExpand?: () => void;
+  /** Auto-trigger daily briefing when component mounts (Overview tab) */
+  autoTriggerBriefing?: boolean;
 }
 
 /**
@@ -112,6 +114,7 @@ export function AgentInterface({
   className,
   isExpanded = false,
   onToggleExpand,
+  autoTriggerBriefing = false,
 }: AgentInterfaceProps) {
   const t = useTranslations("agent");
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -139,6 +142,9 @@ export function AgentInterface({
   const pageContext = useAgentStore((state) => state.context);
   const pendingPrompt = useAgentStore((state) => state.pendingPrompt);
   const setPendingPrompt = useAgentStore((state) => state.setPendingPrompt);
+  // Tab messages persistence
+  const getTabMessages = useAgentStore((state) => state.getTabMessages);
+  const setTabMessages = useAgentStore((state) => state.setTabMessages);
 
   // Memoize transport to recreate when context changes
   const transport = useMemo(
@@ -160,6 +166,7 @@ export function AgentInterface({
   const [initialMessagesLoaded, setInitialMessagesLoaded] = useState(false);
 
   const [upgradeRequired, setUpgradeRequired] = useState(false);
+  const [subscriptionChecked, setSubscriptionChecked] = useState(false);
 
   // Check subscription status on mount to show upgrade banner immediately
   useEffect(() => {
@@ -173,6 +180,9 @@ export function AgentInterface({
         }
       } catch (error) {
         console.error("Failed to check subscription:", error);
+      } finally {
+        // Mark subscription as checked regardless of success/failure
+        setSubscriptionChecked(true);
       }
     }
     checkSubscription();
@@ -225,61 +235,117 @@ export function AgentInterface({
     }
   }, [chatError]);
 
-  // Load existing chat messages when chatId is provided
+  // Load existing chat messages (from DB for chatId, or from store for tab)
   useEffect(() => {
     async function loadChatMessages() {
-      if (!chatId) {
-        setInitialMessagesLoaded(true);
+      // If we have a chatId, load from database
+      if (chatId) {
+        try {
+          const response = await fetch(`/api/chat?chatId=${chatId}`);
+          if (!response.ok) {
+            throw new Error("Failed to load chat");
+          }
+
+          const data = await response.json();
+          if (data.messages && data.messages.length > 0) {
+            // Convert DB messages to UIMessage format
+            const uiMessages: UIMessage[] = data.messages.map(
+              (msg: {
+                id: string;
+                role: string;
+                content: string;
+                createdAt: string;
+              }) => ({
+                id: msg.id,
+                role: msg.role as "user" | "assistant",
+                parts: [{ type: "text" as const, text: msg.content }],
+                createdAt: new Date(msg.createdAt),
+              }),
+            );
+            setMessages(uiMessages);
+          }
+        } catch {
+          toast.error("Failed to load chat history");
+        } finally {
+          setInitialMessagesLoaded(true);
+        }
         return;
       }
 
-      try {
-        const response = await fetch(`/api/chat?chatId=${chatId}`);
-        if (!response.ok) {
-          throw new Error("Failed to load chat");
-        }
-
-        const data = await response.json();
-        if (data.messages && data.messages.length > 0) {
-          // Convert DB messages to UIMessage format
-          const uiMessages: UIMessage[] = data.messages.map(
-            (msg: {
-              id: string;
-              role: string;
-              content: string;
-              createdAt: string;
-            }) => ({
-              id: msg.id,
-              role: msg.role as "user" | "assistant",
-              parts: [{ type: "text" as const, text: msg.content }],
-              createdAt: new Date(msg.createdAt),
-            }),
-          );
+      // No chatId - load from Zustand store for current tab
+      if (locationId && activeTab) {
+        const savedMessages = getTabMessages(locationId, activeTab);
+        if (savedMessages.length > 0) {
+          const uiMessages: UIMessage[] = savedMessages.map((m) => ({
+            id: m.id,
+            role: m.role,
+            parts: [{ type: "text" as const, text: m.content }],
+            createdAt: new Date(m.createdAt),
+          }));
           setMessages(uiMessages);
         }
-      } catch {
-        toast.error("Failed to load chat history");
-      } finally {
-        setInitialMessagesLoaded(true);
       }
+      setInitialMessagesLoaded(true);
     }
 
     loadChatMessages();
-  }, [chatId, setMessages]);
+  }, [chatId, locationId, activeTab, setMessages, getTabMessages]);
 
-  // Reset chat when switching between main tabs
+  // Helper to convert UIMessage to StoredMessage
+  const convertToStoredMessages = (msgs: UIMessage[]): StoredMessage[] => {
+    return msgs
+      .filter((m) => m.role === "user" || m.role === "assistant")
+      .map((m) => {
+        // createdAt may exist on the message but not in the type definition
+        const msgWithDate = m as UIMessage & { createdAt?: Date };
+        return {
+          id: m.id,
+          role: m.role as "user" | "assistant",
+          content: getMessageText(m),
+          createdAt:
+            msgWithDate.createdAt?.toISOString() || new Date().toISOString(),
+        };
+      })
+      .filter((m) => m.content); // Only keep messages with content
+  };
+
+  // Helper to convert StoredMessage to UIMessage
+  const convertToUIMessages = (stored: StoredMessage[]): UIMessage[] => {
+    return stored.map((m) => ({
+      id: m.id,
+      role: m.role,
+      parts: [{ type: "text" as const, text: m.content }],
+      // Note: createdAt is added for display but may not persist in useChat
+    }));
+  };
+
+  // Save/restore messages when switching between tabs
   useEffect(() => {
-    // Only reset if:
-    // 1. We're not in a persistent chat (no chatId)
-    // 2. Initial messages are loaded
-    // 3. The tab has actually changed (not just re-render)
-    if (!chatId && initialMessagesLoaded) {
+    // Only handle if: not in a persistent chat (no chatId) and we have locationId
+    if (!chatId && locationId && initialMessagesLoaded) {
       const previousTab = previousTabRef.current;
 
-      // Check if tab actually changed
+      // Tab actually changed
       if (previousTab !== activeTab && previousTab !== undefined) {
-        // Clear messages to show fresh empty state for new tab
-        setMessages([]);
+        // Save current messages to store for previous tab (if any)
+        if (messages.length > 0) {
+          const storedMsgs = convertToStoredMessages(messages);
+          if (storedMsgs.length > 0) {
+            setTabMessages(locationId, previousTab, storedMsgs);
+          }
+        }
+
+        // Load messages for new tab from store
+        const savedMessages = getTabMessages(
+          locationId,
+          activeTab || "overview",
+        );
+        if (savedMessages.length > 0) {
+          setMessages(convertToUIMessages(savedMessages));
+        } else {
+          // No saved messages, clear for fresh start
+          setMessages([]);
+        }
 
         // Clear input if user was typing
         setInput("");
@@ -288,7 +354,70 @@ export function AgentInterface({
       // Update ref for next comparison
       previousTabRef.current = activeTab;
     }
-  }, [activeTab, chatId, initialMessagesLoaded, setMessages]);
+  }, [
+    activeTab,
+    chatId,
+    locationId,
+    initialMessagesLoaded,
+    setMessages,
+    messages,
+    getTabMessages,
+    setTabMessages,
+  ]);
+
+  // Save messages to store when AI finishes responding (status goes to ready)
+  const prevStatusRef = useRef(status);
+  useEffect(() => {
+    // Save when status changes from streaming/submitted to ready
+    const wasLoading =
+      prevStatusRef.current === "streaming" ||
+      prevStatusRef.current === "submitted";
+    const isNowReady = status === "ready";
+
+    if (
+      wasLoading &&
+      isNowReady &&
+      !chatId &&
+      locationId &&
+      activeTab &&
+      messages.length > 0
+    ) {
+      const storedMsgs = convertToStoredMessages(messages);
+      if (storedMsgs.length > 0) {
+        // Save to Zustand store
+        setTabMessages(locationId, activeTab, storedMsgs);
+
+        // Also save to database if this was an auto-triggered briefing on Overview
+        if (
+          autoTriggerBriefing &&
+          briefingTriggeredRef.current &&
+          !briefingContentSavedRef.current &&
+          activeTab === "overview"
+        ) {
+          briefingContentSavedRef.current = true;
+          import("@/app/actions/briefing").then(({ saveBriefing }) => {
+            saveBriefing({
+              locationId,
+              briefingType: "daily_overview",
+              summary: { messages: storedMsgs },
+            }).catch((err) => {
+              console.error("Failed to save briefing content:", err);
+            });
+          });
+        }
+      }
+    }
+
+    prevStatusRef.current = status;
+  }, [
+    status,
+    chatId,
+    locationId,
+    activeTab,
+    messages,
+    setTabMessages,
+    autoTriggerBriefing,
+  ]);
 
   // Check for pending prompt and send it automatically
   useEffect(() => {
@@ -317,6 +446,138 @@ export function AgentInterface({
     status,
     setPendingPrompt,
     sendMessage,
+  ]);
+
+  // Auto-trigger daily briefing when enabled (Overview tab)
+  // Cooldown: Only auto-trigger once every 8 hours per location (stored in database)
+  const BRIEFING_COOLDOWN_HOURS = 8;
+  const briefingTriggeredRef = useRef(false);
+  const briefingContentSavedRef = useRef(false); // Track if we've saved content for this session
+  const briefingLoadedFromDBRef = useRef(false); // Track if we've loaded content from DB
+  const [briefingCooldownPassed, setBriefingCooldownPassed] = useState<
+    boolean | null
+  >(null);
+
+  // Check briefing cooldown from database and load last briefing content if within cooldown
+  useEffect(() => {
+    async function checkCooldownAndLoadContent() {
+      if (!locationId || !autoTriggerBriefing) {
+        setBriefingCooldownPassed(false);
+        return;
+      }
+
+      try {
+        const { checkBriefingCooldown, getLastBriefingContent } =
+          await import("@/app/actions/briefing");
+        const result = await checkBriefingCooldown({
+          locationId,
+          cooldownHours: BRIEFING_COOLDOWN_HOURS,
+        });
+
+        if (result.success && result.data) {
+          setBriefingCooldownPassed(result.data.canTrigger);
+
+          // If within cooldown, no messages in store, and haven't loaded yet, try loading from DB
+          if (
+            !result.data.canTrigger &&
+            initialMessagesLoaded &&
+            messages.length === 0 &&
+            !briefingLoadedFromDBRef.current
+          ) {
+            briefingLoadedFromDBRef.current = true;
+            const contentResult = await getLastBriefingContent({
+              locationId,
+              cooldownHours: BRIEFING_COOLDOWN_HOURS,
+            });
+
+            if (
+              contentResult.success &&
+              contentResult.data?.messages &&
+              contentResult.data.messages.length > 0
+            ) {
+              // Found saved messages, restore them
+              const savedMsgs = contentResult.data.messages;
+              const uiMessages: UIMessage[] = savedMsgs.map((m) => ({
+                id: m.id,
+                role: m.role,
+                parts: [{ type: "text" as const, text: m.content }],
+                createdAt: new Date(m.createdAt),
+              }));
+              setMessages(uiMessages);
+              // Also save to Zustand store
+              setTabMessages(locationId, activeTab || "overview", savedMsgs);
+            } else {
+              // No content saved (old record), allow new briefing
+              setBriefingCooldownPassed(true);
+            }
+          }
+        } else {
+          // On error, allow trigger (fail-open for better UX)
+          setBriefingCooldownPassed(true);
+        }
+      } catch (error) {
+        console.error("Failed to check briefing cooldown:", error);
+        // On error, allow trigger (fail-open for better UX)
+        setBriefingCooldownPassed(true);
+      }
+    }
+
+    checkCooldownAndLoadContent();
+  }, [
+    locationId,
+    autoTriggerBriefing,
+    initialMessagesLoaded,
+    messages.length,
+    setMessages,
+    activeTab,
+    setTabMessages,
+  ]);
+
+  // Trigger briefing when all conditions are met
+  useEffect(() => {
+    // Only trigger if:
+    // 1. autoTriggerBriefing is enabled
+    // 2. Initial messages are loaded
+    // 3. No existing messages (fresh chat)
+    // 4. Not currently loading
+    // 5. Haven't triggered yet in this session (prevent double-trigger)
+    // 6. Subscription has been checked (wait for async check)
+    // 7. No upgrade required (user has AI access)
+    // 8. Cooldown check is complete and passed
+    const shouldTrigger =
+      autoTriggerBriefing &&
+      initialMessagesLoaded &&
+      messages.length === 0 &&
+      status !== "streaming" &&
+      status !== "submitted" &&
+      !briefingTriggeredRef.current &&
+      subscriptionChecked &&
+      !upgradeRequired &&
+      briefingCooldownPassed === true;
+
+    if (shouldTrigger && locationId) {
+      briefingTriggeredRef.current = true;
+      briefingContentSavedRef.current = false; // Reset, will save after AI responds
+
+      // Small delay to ensure UI is ready
+      setTimeout(() => {
+        sendMessage({
+          role: "user",
+          parts: [{ type: "text", text: t("prompt_daily_briefing") }],
+        });
+      }, 300);
+    }
+  }, [
+    autoTriggerBriefing,
+    initialMessagesLoaded,
+    messages.length,
+    status,
+    subscriptionChecked,
+    upgradeRequired,
+    briefingCooldownPassed,
+    locationId,
+    sendMessage,
+    t,
   ]);
 
   const isLoading = status === "streaming" || status === "submitted";
@@ -670,7 +931,14 @@ export function AgentInterface({
                       {isUser ? (
                         messageText
                       ) : (
-                        <MarkdownRenderer content={messageText} />
+                        <MarkdownRenderer
+                          content={messageText}
+                          basePath={
+                            locationId
+                              ? `/dashboard/locations/${locationId}`
+                              : undefined
+                          }
+                        />
                       )}
                     </div>
 
