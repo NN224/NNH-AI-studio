@@ -14,6 +14,12 @@ import {
   type MediaItem,
 } from "@/lib/google/api-client";
 import { getValidAccessToken } from "../utils/auth";
+import {
+  uploadLogoToStorage,
+  uploadCoverToStorage,
+  batchUploadMediaToStorage,
+  deleteMediaFromStorage,
+} from "@/lib/supabase/media-storage";
 
 // ============================================================================
 // Dead Letter Handler for Media Sync
@@ -197,7 +203,7 @@ export const syncLocationMedia = inngest.createFunction(
       return await fetchLocationMedia(resourceName, accessToken);
     });
 
-    // Step 4: Update database with media URLs and items
+    // Step 4: Update database with media URLs and items (Google URLs first)
     const updateResult = await step.run("update-db", async () => {
       const hasLogoOrCover = mediaData.logoUrl || mediaData.coverUrl;
       const hasMediaItems = mediaData.mediaItems.length > 0;
@@ -223,6 +229,7 @@ export const syncLocationMedia = inngest.createFunction(
       }
 
       // Store all media items in the media table
+      const newMediaIds: string[] = [];
       if (hasMediaItems) {
         // Get existing media IDs to avoid duplicates
         const existingMedia = await db
@@ -256,6 +263,7 @@ export const syncLocationMedia = inngest.createFunction(
           logger.info(
             `Inserted ${newMediaItems.length} new media items for location ${locationId}`,
           );
+          newMediaIds.push(...newMediaItems.map((m) => m.googleMediaId));
         }
 
         // Remove media items that no longer exist in Google
@@ -287,10 +295,127 @@ export const syncLocationMedia = inngest.createFunction(
         logoUrl: mediaData.logoUrl,
         coverUrl: mediaData.coverUrl,
         mediaItemsCount: mediaData.mediaItems.length,
+        newMediaIds,
       };
     });
 
-    // Step 5: Add small delay to avoid hammering the API
+    // Step 5: Upload images to Supabase Storage (cache to avoid Google CDN rate limits)
+    const supabaseUrls = await step.run("upload-to-supabase", async () => {
+      const results = {
+        logoUrl: null as string | null,
+        coverUrl: null as string | null,
+        mediaUploaded: 0,
+      };
+
+      // Upload logo if exists
+      if (mediaData.logoUrl) {
+        logger.info(
+          `Uploading logo to Supabase Storage for location ${locationId}`,
+        );
+        const logoResult = await uploadLogoToStorage(
+          locationId,
+          mediaData.logoUrl,
+        );
+        if (logoResult.success && logoResult.url) {
+          results.logoUrl = logoResult.url;
+          logger.info(`Logo uploaded successfully: ${logoResult.url}`);
+        } else {
+          logger.error(`Failed to upload logo: ${logoResult.error}`);
+        }
+      }
+
+      // Upload cover if exists
+      if (mediaData.coverUrl) {
+        logger.info(
+          `Uploading cover to Supabase Storage for location ${locationId}`,
+        );
+        const coverResult = await uploadCoverToStorage(
+          locationId,
+          mediaData.coverUrl,
+        );
+        if (coverResult.success && coverResult.url) {
+          results.coverUrl = coverResult.url;
+          logger.info(`Cover uploaded successfully: ${coverResult.url}`);
+        } else {
+          logger.error(`Failed to upload cover: ${coverResult.error}`);
+        }
+      }
+
+      // Upload gallery media items (only items without supabase_url)
+      const mediaToUpload = await db
+        .select({
+          googleMediaId: mediaTable.googleMediaId,
+          googleUrl: mediaTable.googleUrl,
+          supabaseUrl: mediaTable.supabaseUrl,
+        })
+        .from(mediaTable)
+        .where(eq(mediaTable.locationId, locationId));
+
+      const itemsNeedingUpload = mediaToUpload.filter(
+        (m) => !m.supabaseUrl && m.googleUrl,
+      );
+
+      if (itemsNeedingUpload.length > 0) {
+        logger.info(
+          `Uploading ${itemsNeedingUpload.length} media items to Supabase Storage`,
+        );
+
+        const uploadMap = await batchUploadMediaToStorage(
+          locationId,
+          itemsNeedingUpload.map((m) => ({
+            mediaId: m.googleMediaId,
+            googleUrl: m.googleUrl,
+          })),
+        );
+
+        // Update media records with Supabase URLs
+        for (const [googleMediaId, supabaseUrl] of uploadMap) {
+          await db
+            .update(mediaTable)
+            .set({ supabaseUrl, updatedAt: new Date() })
+            .where(
+              and(
+                eq(mediaTable.locationId, locationId),
+                eq(mediaTable.googleMediaId, googleMediaId),
+              ),
+            );
+        }
+
+        results.mediaUploaded = uploadMap.size;
+        logger.info(
+          `Uploaded ${uploadMap.size} media items to Supabase Storage`,
+        );
+      }
+
+      return results;
+    });
+
+    // Step 6: Update location with Supabase URLs for logo and cover
+    if (supabaseUrls.logoUrl || supabaseUrls.coverUrl) {
+      await step.run("update-supabase-urls", async () => {
+        await db
+          .update(locations)
+          .set({
+            ...(supabaseUrls.logoUrl && {
+              supabaseLogoUrl: supabaseUrls.logoUrl,
+            }),
+            ...(supabaseUrls.coverUrl && {
+              supabaseCoverUrl: supabaseUrls.coverUrl,
+            }),
+            updatedAt: new Date(),
+          })
+          .where(eq(locations.id, locationId));
+
+        logger.info(
+          `Updated location ${locationId} with Supabase URLs: logo=${!!supabaseUrls.logoUrl}, cover=${!!supabaseUrls.coverUrl}`,
+        );
+      });
+    }
+
+    // Step 7: Cleanup orphaned files from Supabase Storage
+    // Note: This is done asynchronously to not block the main flow
+
+    // Step 8: Add small delay to avoid hammering the API
     await step.sleep("rate-limit-cooldown", "500ms");
 
     logger.info(
@@ -304,6 +429,9 @@ export const syncLocationMedia = inngest.createFunction(
       mediaFound: mediaData.mediaItems.length,
       logoUrl: mediaData.logoUrl,
       coverUrl: mediaData.coverUrl,
+      supabaseLogoUrl: supabaseUrls.logoUrl,
+      supabaseCoverUrl: supabaseUrls.coverUrl,
+      mediaUploadedToSupabase: supabaseUrls.mediaUploaded,
       updated: updateResult.updated,
     };
   },

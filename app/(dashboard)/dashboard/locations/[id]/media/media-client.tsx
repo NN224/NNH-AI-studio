@@ -74,6 +74,7 @@ interface MediaItem {
   id: string;
   googleMediaId: string;
   googleUrl: string;
+  supabaseUrl: string | null; // Cached URL (preferred)
   category: string | null;
   mediaFormat: string | null;
   description: string | null;
@@ -145,9 +146,10 @@ function useInfiniteMedia(locationId: string, category: string) {
           setTotalCount(data.totalCount);
         }
 
-        // Append or reset media - serialize dates
+        // Append or reset media - serialize dates and include supabaseUrl
         const serializedItems = data.mediaItems.map((item) => ({
           ...item,
+          supabaseUrl: item.supabaseUrl || null,
           createdAt:
             item.createdAt instanceof Date
               ? item.createdAt.toISOString()
@@ -319,35 +321,39 @@ export function MediaClient({ location }: MediaClientProps) {
         >
           <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
             {mediaItems
-              .filter((item) => item.googleUrl)
-              .map((item, index) => (
-                <div
-                  key={item.id}
-                  className={cn(
-                    "group relative aspect-square overflow-hidden rounded-xl",
-                    "bg-zinc-800 border border-white/10",
-                    "hover:border-primary/50 transition-all duration-300",
-                  )}
-                >
-                  <MediaImage
-                    src={item.googleUrl}
-                    alt={item.description || "Gallery Image"}
-                    priority={index < 8}
-                  />
+              .filter((item) => item.supabaseUrl || item.googleUrl)
+              .map((item, index) => {
+                // Prefer Supabase URL (cached, no rate limiting) over Google CDN
+                const imageUrl = item.supabaseUrl || item.googleUrl;
+                return (
+                  <div
+                    key={item.id}
+                    className={cn(
+                      "group relative aspect-square overflow-hidden rounded-xl",
+                      "bg-zinc-800 border border-white/10",
+                      "hover:border-primary/50 transition-all duration-300",
+                    )}
+                  >
+                    <MediaImage
+                      src={imageUrl}
+                      alt={item.description || "Gallery Image"}
+                      priority={index < 8}
+                    />
 
-                  {/* Category Badge */}
-                  {item.category && (
-                    <div className="absolute top-2 left-2 px-2 py-1 rounded-md bg-black/60 backdrop-blur-sm">
-                      <span className="text-[10px] font-medium text-white uppercase tracking-wider">
-                        {item.category.replace(/_/g, " ")}
-                      </span>
-                    </div>
-                  )}
+                    {/* Category Badge */}
+                    {item.category && (
+                      <div className="absolute top-2 left-2 px-2 py-1 rounded-md bg-black/60 backdrop-blur-sm">
+                        <span className="text-[10px] font-medium text-white uppercase tracking-wider">
+                          {item.category.replace(/_/g, " ")}
+                        </span>
+                      </div>
+                    )}
 
-                  {/* Hover Overlay */}
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors duration-300" />
-                </div>
-              ))}
+                    {/* Hover Overlay */}
+                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors duration-300" />
+                  </div>
+                );
+              })}
           </div>
         </InfiniteList>
       ) : (

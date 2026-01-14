@@ -588,6 +588,8 @@ export const locations = pgTable(
     description: text("description"),
     logoUrl: text("logo_url"),
     coverUrl: text("cover_url"),
+    supabaseLogoUrl: text("supabase_logo_url"), // Cached logo in Supabase Storage
+    supabaseCoverUrl: text("supabase_cover_url"), // Cached cover in Supabase Storage
     socialProfiles: jsonb("social_profiles"),
     serviceArea: jsonb("service_area"),
     settings: jsonb("settings").$type<LocationSettings>(),
@@ -751,6 +753,7 @@ export const media = pgTable(
       .notNull(),
     googleMediaId: text("google_media_id").unique().notNull(), // Google's resource name
     googleUrl: text("google_url").notNull(), // Direct URL to the media
+    supabaseUrl: text("supabase_url"), // Cached URL in Supabase Storage (avoids Google CDN rate limits)
     category: text("category"), // COVER, LOGO, PROFILE, EXTERIOR, INTERIOR, PRODUCT, ADDITIONAL, etc.
     mediaFormat: text("media_format"), // PHOTO, VIDEO
     description: text("description"),

@@ -260,6 +260,13 @@
       "when": 1768385027477,
       "tag": "0036_glorious_jazinda",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1768421627660,
+      "tag": "0037_fresh_talos",
+      "breakpoints": true
     }
   ]
 }

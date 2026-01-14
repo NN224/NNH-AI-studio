@@ -301,11 +301,13 @@ export const getMediaAction = createSafeAction(
       throw new Error("Location not found or access denied");
     }
 
-    // Get location for logo/cover URLs
+    // Get location for logo/cover URLs (prefer Supabase URLs)
     const [location] = await db
       .select({
         logoUrl: locations.logoUrl,
         coverUrl: locations.coverUrl,
+        supabaseLogoUrl: locations.supabaseLogoUrl,
+        supabaseCoverUrl: locations.supabaseCoverUrl,
       })
       .from(locations)
       .where(eq(locations.id, locationId))
@@ -328,12 +330,13 @@ export const getMediaAction = createSafeAction(
       .from(media)
       .where(and(...conditions));
 
-    // Fetch paginated media
+    // Fetch paginated media (include supabaseUrl for fallback)
     const mediaItems = await db
       .select({
         id: media.id,
         googleMediaId: media.googleMediaId,
         googleUrl: media.googleUrl,
+        supabaseUrl: media.supabaseUrl,
         category: media.category,
         mediaFormat: media.mediaFormat,
         description: media.description,
@@ -360,8 +363,9 @@ export const getMediaAction = createSafeAction(
       totalCount: Number(totalCount),
       filteredCount: Number(filteredCount),
       categories,
-      logoUrl: location?.logoUrl,
-      coverUrl: location?.coverUrl,
+      // Prefer Supabase URLs (cached, no rate limiting) over Google CDN URLs
+      logoUrl: location?.supabaseLogoUrl || location?.logoUrl,
+      coverUrl: location?.supabaseCoverUrl || location?.coverUrl,
       page,
       pageSize,
       hasMore: offset + mediaItems.length < Number(filteredCount),
