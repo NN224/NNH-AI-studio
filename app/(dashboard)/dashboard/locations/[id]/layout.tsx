@@ -23,7 +23,6 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { LocationSyncButton } from "@/components/layout/location-sync-button";
-import { AgentInterface } from "@/components/agent/agent-interface";
 import { BetaBadge } from "@/components/layout/beta-banner";
 import { cn } from "@/lib/utils";
 import { getLocationAction } from "@/app/actions/locations";
@@ -329,7 +328,6 @@ export default function LocationDetailLayout({
   const [location, setLocation] = useState<LocationBasicInfo | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [isAgentExpanded, setIsAgentExpanded] = useState(false);
 
   const tabs = getTabsForLocation(locationId);
   const activeTab = getActiveTab(pathname, locationId);
@@ -380,58 +378,39 @@ export default function LocationDetailLayout({
         </div>
       </div>
 
-      {/* Main Content Area with Agent Sidebar */}
-      <div className="flex flex-1 min-h-0 overflow-hidden">
-        {/* Page Content */}
-        <div className="flex-1 relative overflow-auto flex flex-col">
-          <div className="flex-1">
-            {isLoading ? (
-              <div className="flex items-center justify-center h-64">
-                <Loader2 className="h-6 w-6 animate-spin text-zinc-500" />
+      {/* Main Content Area */}
+      <div className="flex flex-1 min-h-0 overflow-hidden flex-col">
+        {/* Page Content - flex-1 with overflow for scrollable pages, flex children handle their own scroll */}
+        <div className="flex-1 flex flex-col min-h-0 overflow-auto">
+          {isLoading ? (
+            <div className="flex items-center justify-center h-64">
+              <Loader2 className="h-6 w-6 animate-spin text-zinc-500" />
+            </div>
+          ) : error ? (
+            <div className="flex flex-col items-center justify-center h-64 p-8">
+              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-500/10">
+                <AlertCircle className="h-8 w-8 text-red-500" />
               </div>
-            ) : error ? (
-              <div className="flex flex-col items-center justify-center h-64 p-8">
-                <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-500/10">
-                  <AlertCircle className="h-8 w-8 text-red-500" />
-                </div>
-                <h2 className="mb-2 text-xl font-semibold text-white">
-                  {t("location_not_found")}
-                </h2>
-                <p className="mb-6 text-sm text-zinc-400 text-center max-w-md">
-                  {t("could_not_load_location")}
-                </p>
-                <button
-                  onClick={fetchLocation}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary transition-colors"
-                >
-                  <RefreshCw className="h-4 w-4" />
-                  {t("retry")}
-                </button>
-              </div>
-            ) : (
-              children
-            )}
-          </div>
-          {/* Compact Footer inside content area */}
-          <CompactFooter />
-        </div>
-
-        {/* AI Agent Sidebar - Hidden on mobile, visible on desktop */}
-        <aside
-          className={cn(
-            "hidden lg:flex shrink-0 h-full border-l border-white/5 bg-zinc-950 flex-col overflow-hidden transition-all duration-300",
-            isAgentExpanded ? "w-[600px]" : "w-[400px]",
+              <h2 className="mb-2 text-xl font-semibold text-white">
+                {t("location_not_found")}
+              </h2>
+              <p className="mb-6 text-sm text-zinc-400 text-center max-w-md">
+                {t("could_not_load_location")}
+              </p>
+              <button
+                onClick={fetchLocation}
+                className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary transition-colors"
+              >
+                <RefreshCw className="h-4 w-4" />
+                {t("retry")}
+              </button>
+            </div>
+          ) : (
+            children
           )}
-        >
-          <AgentInterface
-            locationId={locationId}
-            activeTab={activeTab}
-            className="h-full w-full"
-            isExpanded={isAgentExpanded}
-            onToggleExpand={() => setIsAgentExpanded(!isAgentExpanded)}
-            autoTriggerBriefing={activeTab === "overview"}
-          />
-        </aside>
+        </div>
+        {/* Compact Footer */}
+        <CompactFooter />
       </div>
     </div>
   );

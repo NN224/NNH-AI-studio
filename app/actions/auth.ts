@@ -397,6 +397,73 @@ export const completeOnboardingAction = createSafeAction(
 );
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// Business Type Selection (Onboarding Step 1)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+/**
+ * Valid business types for onboarding
+ * These map to specific AI behavior and DNA settings
+ */
+const VALID_BUSINESS_TYPES = [
+  "medical",
+  "restaurant",
+  "retail",
+  "services",
+  "other",
+] as const;
+
+const setBusinessTypeSchema = z.object({
+  businessType: z.enum(VALID_BUSINESS_TYPES, {
+    message: "Please select a valid business type",
+  }),
+});
+
+/**
+ * Save user's preferred business type during onboarding
+ * This affects:
+ * - AI response strategies (medical_safe for clinics)
+ * - DNA default settings (voice tone, emoji usage)
+ * - FAQ templates generated
+ */
+export const setBusinessTypeAction = createSafeAction(
+  setBusinessTypeSchema,
+  async (input, ctx) => {
+    await ctx.db
+      .update(profiles)
+      .set({
+        preferredBusinessType: input.businessType,
+        updatedAt: new Date(),
+      })
+      .where(eq(profiles.id, ctx.user.id));
+
+    return {
+      success: true as const,
+      businessType: input.businessType,
+    };
+  },
+);
+
+/**
+ * Get user's preferred business type
+ * Used to pre-select in onboarding if they return
+ */
+export const getBusinessTypeAction = createSafeAction(
+  z.void(),
+  async (_input, ctx) => {
+    const [profile] = await ctx.db
+      .select({ preferredBusinessType: profiles.preferredBusinessType })
+      .from(profiles)
+      .where(eq(profiles.id, ctx.user.id))
+      .limit(1);
+
+    return {
+      success: true as const,
+      businessType: profile?.preferredBusinessType || null,
+    };
+  },
+);
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Google OAuth Initiation
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

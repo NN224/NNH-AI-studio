@@ -61,15 +61,17 @@ export function Dropzone({
     (acceptedFiles: File[]) => {
       const newFiles = acceptedFiles.map((file) =>
         Object.assign(file, {
-          preview: file.type.startsWith("image/")
-            ? URL.createObjectURL(file)
-            : undefined,
+          // Create preview for both images AND videos
+          preview:
+            file.type.startsWith("image/") || file.type.startsWith("video/")
+              ? URL.createObjectURL(file)
+              : undefined,
           errors: [] as readonly FileError[],
-        })
+        }),
       ) as FileWithPreview[];
       setFiles((prev) => [...prev, ...newFiles]);
     },
-    [setFiles]
+    [setFiles],
   );
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -88,7 +90,7 @@ export function Dropzone({
         return newFiles;
       });
     },
-    [setFiles]
+    [setFiles],
   );
 
   // Cleanup previews on unmount
@@ -124,7 +126,7 @@ export function Dropzone({
             ? "border-primary/60 bg-primary/5 scale-[1.01]"
             : "border-zinc-700/60 hover:border-zinc-600 bg-zinc-800/30 hover:bg-zinc-800/50",
           isUploading && "pointer-events-none opacity-50",
-          className
+          className,
         )}
       >
         <input {...getInputProps()} />
@@ -140,24 +142,32 @@ export function DropzoneEmptyState() {
   if (files.length > 0) return null;
 
   return (
-    <div className={cn(
-      "flex items-center justify-center gap-3 py-3 px-4 transition-colors",
-      isDragActive && "bg-zinc-800/50"
-    )}>
-      <div className={cn(
-        "rounded-lg p-2 transition-colors",
-        isDragActive ? "bg-primary/20" : "bg-zinc-800/50"
-      )}>
-        <Upload className={cn(
-          "h-4 w-4 transition-colors",
-          isDragActive ? "text-primary" : "text-zinc-500"
-        )} />
+    <div
+      className={cn(
+        "flex items-center justify-center gap-3 py-3 px-4 transition-colors",
+        isDragActive && "bg-zinc-800/50",
+      )}
+    >
+      <div
+        className={cn(
+          "rounded-lg p-2 transition-colors",
+          isDragActive ? "bg-primary/20" : "bg-zinc-800/50",
+        )}
+      >
+        <Upload
+          className={cn(
+            "h-4 w-4 transition-colors",
+            isDragActive ? "text-primary" : "text-zinc-500",
+          )}
+        />
       </div>
       <div className="text-left">
-        <p className={cn(
-          "text-sm font-medium transition-colors",
-          isDragActive ? "text-primary" : "text-zinc-400"
-        )}>
+        <p
+          className={cn(
+            "text-sm font-medium transition-colors",
+            isDragActive ? "text-primary" : "text-zinc-400",
+          )}
+        >
           {isDragActive ? "Drop to upload" : "Add photos or videos"}
         </p>
         <p className="text-xs text-zinc-600">PNG, JPG, MP4 • Max 25MB</p>
@@ -191,6 +201,15 @@ export function DropzoneContent() {
                   fill
                   sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                   className="object-cover"
+                />
+              ) : isVideo && file.preview ? (
+                <video
+                  src={file.preview}
+                  className="w-full h-full object-cover"
+                  muted
+                  playsInline
+                  autoPlay
+                  loop
                 />
               ) : (
                 <div className="w-full h-full flex flex-col items-center justify-center p-2">

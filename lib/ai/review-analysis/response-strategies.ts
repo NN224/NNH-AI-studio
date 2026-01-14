@@ -16,7 +16,12 @@ import type { SentimentAnalysis, IssueCategory } from "./index";
 // TYPES
 // =============================================================================
 
-export type ResponseStrategy = "professional" | "personal" | "compensation" | "empathetic";
+export type ResponseStrategy =
+  | "professional"
+  | "personal"
+  | "compensation"
+  | "empathetic"
+  | "medical_safe";
 
 export interface ResponseContext {
   reviewerName: string;
@@ -79,6 +84,18 @@ Write a deeply empathetic response that:
 - Uses empathetic language ("I understand how frustrating that must have been")
 - Doesn't immediately jump to solutions
 - Acknowledges the emotional impact of their experience`,
+
+  medical_safe: `You are a Medical Director handling sensitive patient feedback.
+Write a response that:
+- Is strictly HIPAA/Privacy compliant (NEVER mention ANY medical details, procedures, or treatments)
+- Takes the conversation offline immediately ("Please contact our Practice Manager at...")
+- Expresses concern without admitting medical liability or fault
+- Uses phrases like "We are committed to the highest standard of care"
+- AVOID: "sorry for the mistake" (implies liability) → USE: "sorry to hear about your experience"
+- AVOID: mentioning ANY specific treatment, procedure, or medical condition
+- AVOID: offering refunds or compensation publicly (discuss privately)
+- Keep response brief, professional, and redirects to private communication
+- If the patient mentioned a specific procedure/treatment in their review, DO NOT repeat it`,
 };
 
 // =============================================================================
@@ -90,7 +107,7 @@ Write a deeply empathetic response that:
  */
 export async function generateStrategyResponse(
   strategy: ResponseStrategy,
-  context: ResponseContext
+  context: ResponseContext,
 ): Promise<GeneratedResponse> {
   const strategyPrompt = STRATEGY_PROMPTS[strategy];
 
@@ -113,7 +130,10 @@ export async function generateStrategyResponse(
       suggestedFollowUp: getSuggestedFollowUp(strategy, context),
     };
   } catch (error) {
-    console.error(`[ResponseStrategy] Error generating ${strategy} response:`, error);
+    console.error(
+      `[ResponseStrategy] Error generating ${strategy} response:`,
+      error,
+    );
     throw error;
   }
 }
@@ -123,10 +143,10 @@ export async function generateStrategyResponse(
  */
 export async function generateMultipleResponses(
   context: ResponseContext,
-  strategies: ResponseStrategy[] = ["professional", "personal", "empathetic"]
+  strategies: ResponseStrategy[] = ["professional", "personal", "empathetic"],
 ): Promise<GeneratedResponse[]> {
   const responses = await Promise.all(
-    strategies.map(strategy => generateStrategyResponse(strategy, context))
+    strategies.map((strategy) => generateStrategyResponse(strategy, context)),
   );
 
   return responses;
@@ -139,7 +159,7 @@ export async function generateMultipleResponses(
 function buildResponsePrompt(
   strategy: ResponseStrategy,
   strategyPrompt: string,
-  context: ResponseContext
+  context: ResponseContext,
 ): string {
   const {
     reviewerName,
@@ -155,11 +175,12 @@ function buildResponsePrompt(
   } = context;
 
   // Language instruction
-  const languageInstruction = language === "ar"
-    ? "Write the response in Arabic (العربية)."
-    : language === "mixed"
-    ? "Match the language used in the review (Arabic or English)."
-    : "Write the response in English.";
+  const languageInstruction =
+    language === "ar"
+      ? "Write the response in Arabic (العربية)."
+      : language === "mixed"
+        ? "Match the language used in the review (Arabic or English)."
+        : "Write the response in English.";
 
   // Emoji instruction
   const emojiInstruction = useEmojis
@@ -167,9 +188,10 @@ function buildResponsePrompt(
     : "Do not use emojis.";
 
   // Issue summary
-  const issuesSummary = issues.length > 0
-    ? `Issues identified: ${issues.map(i => `${i.category}${i.subcategory ? ` (${i.subcategory})` : ""} - ${i.severity}`).join(", ")}`
-    : "No specific issues identified.";
+  const issuesSummary =
+    issues.length > 0
+      ? `Issues identified: ${issues.map((i) => `${i.category}${i.subcategory ? ` (${i.subcategory})` : ""} - ${i.severity}`).join(", ")}`
+      : "No specific issues identified.";
 
   // Sentiment summary
   const sentimentSummary = `Customer sentiment: ${sentiment.label} (score: ${sentiment.score.toFixed(2)})
@@ -217,8 +239,8 @@ function extractKeyPoints(response: string, issues: IssueCategory[]): string[] {
   // Check if specific issues were addressed
   for (const issue of issues) {
     const issueKeywords = [issue.category, issue.subcategory].filter(Boolean);
-    const addressed = issueKeywords.some(keyword =>
-      response.toLowerCase().includes(keyword?.toLowerCase() || "")
+    const addressed = issueKeywords.some((keyword) =>
+      response.toLowerCase().includes(keyword?.toLowerCase() || ""),
     );
     if (addressed) {
       points.push(`Addressed ${issue.category} concern`);
@@ -226,16 +248,25 @@ function extractKeyPoints(response: string, issues: IssueCategory[]): string[] {
   }
 
   // Check for common response elements
-  if (response.toLowerCase().includes("apolog") || response.toLowerCase().includes("sorry")) {
+  if (
+    response.toLowerCase().includes("apolog") ||
+    response.toLowerCase().includes("sorry")
+  ) {
     points.push("Included apology");
   }
   if (response.toLowerCase().includes("thank")) {
     points.push("Thanked the customer");
   }
-  if (response.toLowerCase().includes("contact") || response.toLowerCase().includes("reach out")) {
+  if (
+    response.toLowerCase().includes("contact") ||
+    response.toLowerCase().includes("reach out")
+  ) {
     points.push("Invited further contact");
   }
-  if (response.toLowerCase().includes("improve") || response.toLowerCase().includes("better")) {
+  if (
+    response.toLowerCase().includes("improve") ||
+    response.toLowerCase().includes("better")
+  ) {
     points.push("Commitment to improvement");
   }
 
@@ -247,13 +278,13 @@ function extractKeyPoints(response: string, issues: IssueCategory[]): string[] {
  */
 function getSuggestedFollowUp(
   strategy: ResponseStrategy,
-  context: ResponseContext
+  context: ResponseContext,
 ): string | undefined {
   if (strategy === "compensation" && context.starRating <= 2) {
     return "Consider creating an internal ticket to track this customer's return visit";
   }
 
-  if (context.issues.some(i => i.severity === "critical")) {
+  if (context.issues.some((i) => i.severity === "critical")) {
     return "Flag for management review - critical issue identified";
   }
 
@@ -268,27 +299,79 @@ function getSuggestedFollowUp(
 // STRATEGY SELECTION
 // =============================================================================
 
+// Medical/Healthcare business types that need special handling
+const MEDICAL_BUSINESS_TYPES = [
+  "dental_clinic",
+  "aesthetic_clinic",
+  "plastic_surgery",
+  "medical_general",
+  "healthcare",
+  "clinic",
+  "hospital",
+  "dentist",
+];
+
 /**
  * Automatically select the best strategy based on review analysis
+ * Enhanced with medical/healthcare awareness
  */
 export function selectBestStrategy(
   starRating: number,
   sentiment: SentimentAnalysis,
-  issues: IssueCategory[]
+  issues: IssueCategory[],
+  businessType?: string,
 ): ResponseStrategy {
+  const isMedicalBusiness =
+    businessType && MEDICAL_BUSINESS_TYPES.includes(businessType);
+
+  // 🏥 MEDICAL SAFETY FIRST: For healthcare businesses with complaints
+  // Any negative review mentioning service/quality issues = use medical_safe strategy
+  if (isMedicalBusiness && starRating <= 3) {
+    // Check for clinical/medical complaints (pain, results, side effects, treatment)
+    const hasMedicalComplaint = issues.some(
+      (i) =>
+        i.category === "service" ||
+        i.category === "quality" ||
+        i.category === "staff", // Doctor complaints
+    );
+
+    if (hasMedicalComplaint) {
+      return "medical_safe"; // Safe, HIPAA-compliant, moves offline
+    }
+
+    // Even without specific issues, negative medical reviews should be careful
+    return "medical_safe";
+  }
+
+  // For medical businesses with positive reviews, use professional (not personal - maintains dignity)
+  if (isMedicalBusiness && starRating >= 4) {
+    return "professional";
+  }
+
+  // ========= NON-MEDICAL BUSINESSES (Original Logic) =========
+
   // Very negative with critical issues = compensation
-  if (starRating <= 2 && issues.some(i => i.severity === "critical")) {
+  if (starRating <= 2 && issues.some((i) => i.severity === "critical")) {
     return "compensation";
   }
 
   // Emotional review = empathetic
-  const strongEmotions = ["angry", "frustrated", "disappointed", "upset", "hurt", "sad"];
-  if (sentiment.emotions.some(e => strongEmotions.includes(e.toLowerCase()))) {
+  const strongEmotions = [
+    "angry",
+    "frustrated",
+    "disappointed",
+    "upset",
+    "hurt",
+    "sad",
+  ];
+  if (
+    sentiment.emotions.some((e) => strongEmotions.includes(e.toLowerCase()))
+  ) {
     return "empathetic";
   }
 
   // Service issues = personal touch
-  if (issues.some(i => i.category === "service")) {
+  if (issues.some((i) => i.category === "service")) {
     return "personal";
   }
 
@@ -315,12 +398,18 @@ export function selectBestStrategy(
  */
 export function getQuickTemplate(
   strategy: ResponseStrategy,
-  context: Pick<ResponseContext, "reviewerName" | "businessName" | "starRating" | "signature">
+  context: Pick<
+    ResponseContext,
+    "reviewerName" | "businessName" | "starRating" | "signature"
+  >,
 ): string {
   const { reviewerName, businessName, starRating, signature } = context;
   const signOff = signature ? `\n\n${signature}` : "";
 
-  const templates: Record<ResponseStrategy, Record<"positive" | "negative", string>> = {
+  const templates: Record<
+    ResponseStrategy,
+    Record<"positive" | "negative", string>
+  > = {
     professional: {
       positive: `Thank you for your review, ${reviewerName}. We appreciate you taking the time to share your experience with ${businessName}. We look forward to serving you again.${signOff}`,
       negative: `Thank you for bringing this to our attention, ${reviewerName}. We take all feedback seriously and will review your concerns. Please contact us directly so we can address this properly.${signOff}`,
@@ -336,6 +425,10 @@ export function getQuickTemplate(
     empathetic: {
       positive: `${reviewerName}, it warms our hearts to hear this! Knowing we could be part of a positive experience for you means everything. Thank you for sharing!${signOff}`,
       negative: `${reviewerName}, I completely understand your frustration and I'm so sorry we let you down. Your feelings are valid and we should have done better. Please give us a chance to make this right.${signOff}`,
+    },
+    medical_safe: {
+      positive: `Thank you for sharing your experience, ${reviewerName}. We are committed to providing the highest standard of care, and it's wonderful to hear that our team could be part of your positive experience.${signOff}`,
+      negative: `${reviewerName}, thank you for bringing this to our attention. We are sorry to hear about your experience and take all patient feedback seriously. Please contact our Practice Manager directly so we can discuss this with you privately and address your concerns appropriately.${signOff}`,
     },
   };
 
