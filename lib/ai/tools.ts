@@ -34,6 +34,20 @@ import { internalTickets, type NewInternalTicket } from "@/lib/db/schema";
 import { updateLocation } from "@/app/actions/locations";
 import { revalidatePath } from "next/cache";
 
+// Advanced AI Analytics Actions (using SQL functions)
+import {
+  hybridSearchReviewsAction,
+  findSimilarReviewsAction,
+  findDuplicateReviewsAction,
+  clusterReviewsAction,
+} from "@/app/actions/embeddings";
+import {
+  getSentimentSummaryAction,
+  detectRatingAnomaliesAction,
+  getLocationInsightsAction,
+  getTopIssuesAction,
+} from "@/app/actions/analytics";
+
 // ==================== ZOD SCHEMAS ====================
 
 const GetRecentReviewsSchema = z.object({
@@ -5078,6 +5092,604 @@ Use this when the user wants to:
           success: false,
           locationId,
           message: `Failed to fetch profile data: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  // ==========================================================================
+  // ADVANCED AI TOOLS - Using SQL Functions for Better Analysis
+  // ==========================================================================
+
+  /**
+   * Tool: Hybrid Search Reviews
+   * Combines keyword search + semantic search for best results
+   */
+  hybrid_search_reviews: tool({
+    description: `Search reviews using both keyword matching AND semantic similarity.
+This is the BEST way to search reviews - it finds matches even if exact words aren't used.
+Use this for questions like:
+- "What do customers complain about?"
+- "Find reviews mentioning wait times"
+- "Are there complaints about pricing?"
+- "What do people love about our service?"`,
+    inputSchema: z.object({
+      locationId: z.string().uuid().describe("The location to search in"),
+      query: z.string().min(2).describe("What to search for"),
+      limit: z.number().min(1).max(30).default(10).describe("Max results"),
+    }),
+    execute: async (input) => {
+      const { locationId, query, limit } = input;
+
+      try {
+        const result = await hybridSearchReviewsAction({
+          locationId,
+          query,
+          limit,
+          fullTextWeight: 0.4,
+          semanticWeight: 0.6,
+          useCache: true,
+        });
+
+        if (!result.success || !result.data) {
+          return {
+            success: false,
+            message: result.error || "Search failed",
+            results: [],
+          };
+        }
+
+        return {
+          success: true,
+          message: `Found ${result.data.results.length} reviews matching "${query}"`,
+          searchType: result.data.searchType,
+          results: result.data.results.map((r) => ({
+            id: r.id,
+            reviewer: r.reviewerName,
+            rating: r.starRating,
+            comment: r.comment,
+            date: r.reviewDate,
+            relevanceScore: Math.round(r.score * 100),
+          })),
+        };
+      } catch (error) {
+        console.error("[hybrid_search_reviews] Error:", error);
+        return {
+          success: false,
+          message: `Search failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+          results: [],
+        };
+      }
+    },
+  }),
+
+  /**
+   * Tool: Get Sentiment Overview
+   * Aggregate sentiment analysis across all reviews
+   */
+  get_sentiment_overview: tool({
+    description: `Get overall sentiment analysis for a location's reviews.
+Returns counts of positive, negative, neutral reviews and average sentiment score.
+Use this when asked about overall customer satisfaction or review sentiment.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid().describe("The location to analyze"),
+      daysBack: z
+        .number()
+        .min(7)
+        .max(365)
+        .default(30)
+        .describe("Number of days to analyze"),
+    }),
+    execute: async (input) => {
+      const { locationId, daysBack } = input;
+
+      try {
+        const result = await getSentimentSummaryAction({
+          locationId,
+          daysBack,
+        });
+
+        if (!result.success || !result.data) {
+          return {
+            success: false,
+            message: result.error || "Failed to get sentiment",
+            sentiment: null,
+          };
+        }
+
+        const data = result.data;
+        const total =
+          data.positiveCount + data.negativeCount + data.neutralCount;
+        const positivePercent =
+          total > 0 ? Math.round((data.positiveCount / total) * 100) : 0;
+
+        return {
+          success: true,
+          message: `Analyzed ${total} reviews from the last ${daysBack} days`,
+          sentiment: {
+            positive: data.positiveCount,
+            negative: data.negativeCount,
+            neutral: data.neutralCount,
+            total,
+            positivePercent,
+            averageScore:
+              data.avgSentiment !== null
+                ? Math.round(data.avgSentiment * 100) / 100
+                : 0,
+            interpretation:
+              positivePercent >= 70
+                ? "Excellent - customers are very happy!"
+                : positivePercent >= 50
+                  ? "Good - mostly positive with room for improvement"
+                  : "Needs attention - many negative reviews",
+          },
+        };
+      } catch (error) {
+        console.error("[get_sentiment_overview] Error:", error);
+        return {
+          success: false,
+          message: `Analysis failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+          sentiment: null,
+        };
+      }
+    },
+  }),
+
+  /**
+   * Tool: Detect Rating Anomalies
+   * Find unusual patterns in ratings (sudden drops or spikes)
+   */
+  detect_anomalies: tool({
+    description: `Detect unusual patterns in ratings - sudden drops, spikes, or changes.
+Use this when asked:
+- "Why did my rating drop?"
+- "Are there any problems with my reviews?"
+- "What's happening with my ratings?"
+- "Any unusual review patterns?"`,
+    inputSchema: z.object({
+      locationId: z.string().uuid().describe("The location to analyze"),
+      sensitivity: z
+        .number()
+        .min(0.5)
+        .max(2)
+        .default(1.5)
+        .describe("How sensitive to anomalies (higher = more sensitive)"),
+    }),
+    execute: async (input) => {
+      const { locationId, sensitivity } = input;
+
+      try {
+        const result = await detectRatingAnomaliesAction({
+          locationId,
+          sensitivity,
+        });
+
+        if (!result.success || !result.data) {
+          return {
+            success: false,
+            message: result.error || "Detection failed",
+            anomalies: [],
+          };
+        }
+
+        const anomalies = result.data;
+
+        if (anomalies.length === 0) {
+          return {
+            success: true,
+            message: "No anomalies detected - ratings are stable",
+            anomalies: [],
+            status: "healthy",
+          };
+        }
+
+        return {
+          success: true,
+          message: `Found ${anomalies.length} anomalies in rating patterns`,
+          status: anomalies.some((a) => a.severity === "critical")
+            ? "critical"
+            : "warning",
+          anomalies: anomalies.map((a) => ({
+            date: a.anomalyDate,
+            type: a.anomalyType,
+            severity: a.severity,
+            dailyRating: a.dailyRating,
+            expectedRating: a.expectedRating,
+            deviation: a.deviation,
+            description:
+              a.anomalyType === "rating_drop"
+                ? `Rating dropped to ${a.dailyRating?.toFixed(1)} (expected ${a.expectedRating?.toFixed(1)})`
+                : `Rating spiked to ${a.dailyRating?.toFixed(1)} (expected ${a.expectedRating?.toFixed(1)})`,
+          })),
+        };
+      } catch (error) {
+        console.error("[detect_anomalies] Error:", error);
+        return {
+          success: false,
+          message: `Detection failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+          anomalies: [],
+        };
+      }
+    },
+  }),
+
+  /**
+   * Tool: Find Similar Reviews
+   * Find reviews that are similar to a specific review
+   */
+  find_similar_reviews: tool({
+    description: `Find reviews that are similar to a specific review.
+Useful for:
+- Finding patterns in complaints
+- Detecting potential duplicate/fake reviews
+- Understanding recurring themes`,
+    inputSchema: z.object({
+      reviewId: z
+        .string()
+        .uuid()
+        .describe("The review to find similar ones to"),
+      threshold: z
+        .number()
+        .min(0.5)
+        .max(1)
+        .default(0.8)
+        .describe("Similarity threshold (0.8 = 80% similar)"),
+      limit: z
+        .number()
+        .min(1)
+        .max(20)
+        .default(5)
+        .describe("Max similar reviews to find"),
+    }),
+    execute: async (input) => {
+      const { reviewId, threshold, limit } = input;
+
+      try {
+        const result = await findSimilarReviewsAction({
+          reviewId,
+          threshold,
+          limit,
+        });
+
+        if (!result.success || !result.data) {
+          return {
+            success: false,
+            message: result.error || "Search failed",
+            similarReviews: [],
+          };
+        }
+
+        const similar = result.data.similarReviews;
+
+        if (similar.length === 0) {
+          return {
+            success: true,
+            message: "No similar reviews found - this review is unique",
+            similarReviews: [],
+          };
+        }
+
+        return {
+          success: true,
+          message: `Found ${similar.length} similar reviews`,
+          similarReviews: similar.map((r) => ({
+            id: r.id,
+            reviewer: r.reviewerName,
+            rating: r.starRating,
+            comment: r.comment,
+            similarity: Math.round(r.similarity * 100),
+          })),
+          insight:
+            similar.length >= 3
+              ? "Multiple similar reviews detected - this might indicate a recurring issue or pattern"
+              : "A few similar reviews found",
+        };
+      } catch (error) {
+        console.error("[find_similar_reviews] Error:", error);
+        return {
+          success: false,
+          message: `Search failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+          similarReviews: [],
+        };
+      }
+    },
+  }),
+
+  /**
+   * Tool: Detect Duplicate Reviews
+   * Find potential duplicate or spam reviews
+   */
+  detect_duplicate_reviews: tool({
+    description: `Find potential duplicate or spam reviews.
+Use when concerned about fake reviews or spam.
+Returns pairs of highly similar reviews that might be duplicates.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid().describe("The location to check"),
+      threshold: z
+        .number()
+        .min(0.8)
+        .max(1)
+        .default(0.9)
+        .describe("Similarity threshold (0.9 = very similar)"),
+    }),
+    execute: async (input) => {
+      const { locationId, threshold } = input;
+
+      try {
+        const result = await findDuplicateReviewsAction({
+          locationId,
+          threshold,
+          limit: 20,
+        });
+
+        if (!result.success || !result.data) {
+          return {
+            success: false,
+            message: result.error || "Detection failed",
+            duplicates: [],
+          };
+        }
+
+        const duplicates = result.data.duplicatePairs;
+
+        if (duplicates.length === 0) {
+          return {
+            success: true,
+            message:
+              "No duplicate reviews detected - all reviews appear genuine",
+            duplicates: [],
+            status: "clean",
+          };
+        }
+
+        return {
+          success: true,
+          message: `Found ${duplicates.length} potential duplicate pairs`,
+          status: duplicates.length > 3 ? "warning" : "info",
+          duplicates: duplicates.map((d) => ({
+            review1: {
+              id: d.review1.id,
+              text: d.review1.text.substring(0, 100) + "...",
+            },
+            review2: {
+              id: d.review2.id,
+              text: d.review2.text.substring(0, 100) + "...",
+            },
+            similarity: Math.round(d.similarity * 100),
+          })),
+          recommendation:
+            duplicates.length > 3
+              ? "Multiple duplicates found - consider reporting suspicious reviews to Google"
+              : "A few similar reviews found - likely coincidental",
+        };
+      } catch (error) {
+        console.error("[detect_duplicate_reviews] Error:", error);
+        return {
+          success: false,
+          message: `Detection failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+          duplicates: [],
+        };
+      }
+    },
+  }),
+
+  /**
+   * Tool: Cluster Reviews by Topic
+   * Group reviews into topics/themes
+   */
+  cluster_reviews_by_topic: tool({
+    description: `Group reviews into topics/themes automatically.
+Great for understanding what customers talk about most.
+Use when asked about common themes, topics, or categories in reviews.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid().describe("The location to analyze"),
+      minClusterSize: z
+        .number()
+        .min(2)
+        .max(10)
+        .default(3)
+        .describe("Minimum reviews per topic"),
+    }),
+    execute: async (input) => {
+      const { locationId, minClusterSize } = input;
+
+      try {
+        const result = await clusterReviewsAction({
+          locationId,
+          threshold: 0.75,
+          minClusterSize,
+        });
+
+        if (!result.success || !result.data) {
+          return {
+            success: false,
+            message: result.error || "Clustering failed",
+            topics: [],
+          };
+        }
+
+        const clusters = result.data.clusters;
+
+        if (clusters.length === 0) {
+          return {
+            success: true,
+            message: "Not enough reviews to identify distinct topics",
+            topics: [],
+          };
+        }
+
+        return {
+          success: true,
+          message: `Identified ${clusters.length} main topics in reviews`,
+          topics: clusters.map((c) => ({
+            topic: c.topic,
+            reviewCount: c.reviews.length,
+            averageRating:
+              Math.round(
+                (c.reviews.reduce((sum, r) => sum + r.starRating, 0) /
+                  c.reviews.length) *
+                  10,
+              ) / 10,
+            sampleReviews: c.reviews
+              .slice(0, 2)
+              .map((r) => r.text.substring(0, 80) + "..."),
+          })),
+          insight: `Top topic: "${clusters[0]?.topic}" with ${clusters[0]?.reviews.length} reviews`,
+        };
+      } catch (error) {
+        console.error("[cluster_reviews_by_topic] Error:", error);
+        return {
+          success: false,
+          message: `Clustering failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+          topics: [],
+        };
+      }
+    },
+  }),
+
+  /**
+   * Tool: Get AI Insights
+   * Comprehensive AI-powered insights about the business
+   */
+  get_ai_insights: tool({
+    description: `Get comprehensive AI-powered insights about the business.
+Includes sentiment summary, anomalies, top issues, and recommendations.
+Use this for a complete overview or when asked "how is my business doing?"`,
+    inputSchema: z.object({
+      locationId: z.string().uuid().describe("The location to analyze"),
+    }),
+    execute: async (input) => {
+      const { locationId } = input;
+
+      try {
+        const result = await getLocationInsightsAction({ locationId });
+
+        if (!result.success || !result.data) {
+          return {
+            success: false,
+            message: result.error || "Failed to get insights",
+            insights: null,
+          };
+        }
+
+        const data = result.data;
+
+        return {
+          success: true,
+          message: "AI insights generated successfully",
+          insights: {
+            sentiment: data.sentimentSummary
+              ? {
+                  positive: data.sentimentSummary.positiveCount,
+                  negative: data.sentimentSummary.negativeCount,
+                  neutral: data.sentimentSummary.neutralCount,
+                  score: data.sentimentSummary.avgSentiment,
+                }
+              : null,
+            anomalies:
+              data.ratingAnomalies?.map((a) => ({
+                type: a.anomalyType,
+                severity: a.severity,
+                date: a.anomalyDate,
+              })) || [],
+            topIssues:
+              data.topIssues?.map((i) => ({
+                category: i.issueCategory,
+                count: i.occurrenceCount,
+                avgRating: i.avgStarRating,
+              })) || [],
+            hasProblems:
+              (data.ratingAnomalies?.length || 0) > 0 ||
+              (data.sentimentSummary?.negativeCount || 0) > 5,
+            summary: data.ratingAnomalies?.length
+              ? `Warning: ${data.ratingAnomalies.length} rating anomalies detected`
+              : data.sentimentSummary?.positiveCount >
+                  data.sentimentSummary?.negativeCount
+                ? "Business is performing well overall"
+                : "There are some areas that need attention",
+          },
+        };
+      } catch (error) {
+        console.error("[get_ai_insights] Error:", error);
+        return {
+          success: false,
+          message: `Failed to get insights: ${error instanceof Error ? error.message : "Unknown error"}`,
+          insights: null,
+        };
+      }
+    },
+  }),
+
+  /**
+   * Tool: Get Top Issues
+   * Get the most common issues/complaints from reviews
+   */
+  get_top_issues: tool({
+    description: `Get the most common issues and complaints from reviews.
+Ranked by frequency. Use when asked about problems, complaints, or areas to improve.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid().describe("The location to analyze"),
+      maxIssues: z
+        .number()
+        .min(3)
+        .max(20)
+        .default(10)
+        .describe("Number of top issues to return"),
+    }),
+    execute: async (input) => {
+      const { locationId, maxIssues } = input;
+
+      try {
+        const result = await getTopIssuesAction({
+          locationId,
+          maxIssues,
+          daysBack: 30,
+        });
+
+        if (!result.success || !result.data) {
+          return {
+            success: false,
+            message: result.error || "Failed to get issues",
+            issues: [],
+          };
+        }
+
+        const issues = result.data;
+
+        if (issues.length === 0) {
+          return {
+            success: true,
+            message: "No significant issues found in reviews",
+            issues: [],
+            status: "excellent",
+          };
+        }
+
+        return {
+          success: true,
+          message: `Found ${issues.length} issue categories`,
+          issues: issues.map((i, idx) => ({
+            rank: idx + 1,
+            category: i.issueCategory,
+            mentions: i.occurrenceCount,
+            averageRating: i.avgStarRating,
+            priority:
+              i.occurrenceCount >= 5
+                ? "high"
+                : i.occurrenceCount >= 3
+                  ? "medium"
+                  : "low",
+          })),
+          topIssue: issues[0]
+            ? `Most common: "${issues[0].issueCategory}" (${issues[0].occurrenceCount} mentions)`
+            : null,
+        };
+      } catch (error) {
+        console.error("[get_top_issues] Error:", error);
+        return {
+          success: false,
+          message: `Failed to get issues: ${error instanceof Error ? error.message : "Unknown error"}`,
+          issues: [],
         };
       }
     },

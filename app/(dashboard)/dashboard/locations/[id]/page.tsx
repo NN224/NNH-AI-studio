@@ -4,8 +4,8 @@ import { Metadata } from "next";
 import { LocationOverviewClient } from "./overview-client";
 
 export const metadata: Metadata = {
-  title: "Location Overview | NNH AI Studio",
-  description: "View location details, performance metrics, and insights",
+  title: "AI Agent | NNH AI Studio",
+  description: "Chat with your AI assistant to manage your business",
 };
 
 interface PageProps {

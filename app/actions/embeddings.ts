@@ -19,6 +19,9 @@ import {
   type KnowledgeBaseSearchResult,
 } from "@/lib/ai/embeddings";
 
+// Helper type for raw SQL query results
+type RawSQLResult = { rows: Record<string, unknown>[] };
+
 /**
  * Generate embeddings for reviews that don't have them yet
  */
@@ -520,6 +523,479 @@ export const getEmbeddingStatsAction = createSafeAction(
         withoutEmbeddings: 0,
       },
       cache: cacheStats[0] || { total: 0, expired: 0, active: 0 },
+    };
+  },
+);
+
+// ============================================================================
+// Hybrid Search Actions (Full-Text + Semantic)
+// ============================================================================
+
+/**
+ * Hybrid search for reviews - combines full-text and semantic search
+ * Uses RRF (Reciprocal Rank Fusion) for optimal ranking
+ */
+const hybridSearchReviewsSchema = z.object({
+  locationId: z.string().uuid(),
+  query: z.string().min(1).max(1000),
+  limit: z.number().min(1).max(50).default(10),
+  fullTextWeight: z.number().min(0).max(2).default(1.0),
+  semanticWeight: z.number().min(0).max(2).default(1.0),
+  useCache: z.boolean().default(true),
+});
+
+export interface HybridReviewResult {
+  id: string;
+  reviewerName: string;
+  comment: string;
+  starRating: number;
+  reviewDate: string;
+  isReplied: boolean;
+  score: number;
+}
+
+export const hybridSearchReviewsAction = createSafeAction(
+  hybridSearchReviewsSchema,
+  async (input, ctx) => {
+    const { db } = ctx;
+    const {
+      locationId,
+      query,
+      limit,
+      fullTextWeight,
+      semanticWeight,
+      useCache,
+    } = input;
+
+    // Generate query hash for caching (include weights in hash)
+    const cacheKey = `hybrid:${query}:${fullTextWeight}:${semanticWeight}`;
+    const queryHash = generateQueryHash(cacheKey);
+
+    // Check cache first (if enabled)
+    if (useCache) {
+      const cachedResult = await db
+        .select()
+        .from(semanticSearchCache)
+        .where(
+          and(
+            eq(semanticSearchCache.locationId, locationId),
+            eq(semanticSearchCache.queryHash, queryHash),
+            gt(semanticSearchCache.expiresAt, new Date()),
+          ),
+        )
+        .limit(1);
+
+      if (cachedResult.length > 0) {
+        return {
+          results: cachedResult[0].results as HybridReviewResult[],
+          fromCache: true,
+          searchType: "hybrid",
+        };
+      }
+    }
+
+    // Generate embedding for query
+    const queryEmbedding = await generateEmbedding(
+      prepareTextForEmbedding(query),
+    );
+
+    // Format embedding as PostgreSQL vector literal
+    const embeddingLiteral = `[${queryEmbedding.join(",")}]`;
+
+    // Call the hybrid_search_reviews database function
+    const searchResults = (await db.execute(
+      sql`SELECT * FROM hybrid_search_reviews(
+        ${query}::TEXT,
+        ${embeddingLiteral}::vector(768),
+        ${locationId}::UUID,
+        ${limit}::INT,
+        ${fullTextWeight}::FLOAT,
+        ${semanticWeight}::FLOAT
+      )`,
+    )) as unknown as RawSQLResult;
+
+    const results: HybridReviewResult[] = (searchResults.rows || []).map(
+      (row) => ({
+        id: String(row.id),
+        reviewerName: String(row.reviewer_name || ""),
+        comment: String(row.comment || ""),
+        starRating: Number(row.star_rating),
+        reviewDate: row.review_date
+          ? new Date(String(row.review_date)).toISOString()
+          : "",
+        isReplied: Boolean(row.is_replied),
+        score: Number(row.score),
+      }),
+    );
+
+    // Cache the results
+    if (useCache && results.length > 0) {
+      try {
+        const expiresAt = new Date();
+        expiresAt.setHours(expiresAt.getHours() + 1);
+
+        await db
+          .insert(semanticSearchCache)
+          .values({
+            locationId,
+            queryHash,
+            queryText: query,
+            results: results,
+            expiresAt,
+          })
+          .onConflictDoUpdate({
+            target: [
+              semanticSearchCache.locationId,
+              semanticSearchCache.queryHash,
+            ],
+            set: {
+              queryText: query,
+              results: results,
+              expiresAt,
+            },
+          });
+      } catch {
+        // Don't fail - caching is not critical
+      }
+    }
+
+    return {
+      results,
+      fromCache: false,
+      searchType: "hybrid",
+    };
+  },
+);
+
+/**
+ * Hybrid search for knowledge base
+ */
+const hybridSearchKnowledgeBaseSchema = z.object({
+  locationId: z.string().uuid(),
+  query: z.string().min(1).max(1000),
+  limit: z.number().min(1).max(20).default(5),
+  fullTextWeight: z.number().min(0).max(2).default(1.0),
+  semanticWeight: z.number().min(0).max(2).default(1.0),
+});
+
+export interface HybridKBResult {
+  id: string;
+  question: string;
+  answer: string;
+  category: string;
+  confidenceScore: number;
+  score: number;
+}
+
+export const hybridSearchKnowledgeBaseAction = createSafeAction(
+  hybridSearchKnowledgeBaseSchema,
+  async (input, ctx) => {
+    const { db } = ctx;
+    const { locationId, query, limit, fullTextWeight, semanticWeight } = input;
+
+    // Get the DNA ID for this location
+    const dnaResult = await db
+      .select({ id: businessDna.id })
+      .from(businessDna)
+      .where(eq(businessDna.locationId, locationId))
+      .limit(1);
+
+    if (dnaResult.length === 0) {
+      return {
+        results: [],
+        error: "No Business DNA found for this location",
+      };
+    }
+
+    const dnaId = dnaResult[0].id;
+
+    // Generate embedding for query
+    const queryEmbedding = await generateEmbedding(
+      prepareTextForEmbedding(query),
+    );
+
+    // Format embedding as PostgreSQL vector literal
+    const embeddingLiteral = `[${queryEmbedding.join(",")}]`;
+
+    // Call the hybrid_search_knowledge_base database function
+    const searchResults = (await db.execute(
+      sql`SELECT * FROM hybrid_search_knowledge_base(
+        ${query}::TEXT,
+        ${embeddingLiteral}::vector(768),
+        ${dnaId}::UUID,
+        ${limit}::INT,
+        ${fullTextWeight}::FLOAT,
+        ${semanticWeight}::FLOAT
+      )`,
+    )) as unknown as RawSQLResult;
+
+    const results: HybridKBResult[] = (searchResults.rows || []).map(
+      (row: Record<string, unknown>) => ({
+        id: String(row.id),
+        question: String(row.question || ""),
+        answer: String(row.answer || ""),
+        category: String(row.category || ""),
+        confidenceScore: Number(row.confidence_score),
+        score: Number(row.score),
+      }),
+    );
+
+    return {
+      results,
+      searchType: "hybrid",
+    };
+  },
+);
+
+/**
+ * Keyword-only search for reviews (fallback when no embeddings)
+ */
+const keywordSearchReviewsSchema = z.object({
+  locationId: z.string().uuid(),
+  query: z.string().min(1).max(500),
+  limit: z.number().min(1).max(50).default(10),
+});
+
+export const keywordSearchReviewsAction = createSafeAction(
+  keywordSearchReviewsSchema,
+  async (input, ctx) => {
+    const { db } = ctx;
+    const { locationId, query, limit } = input;
+
+    // Call the keyword_search_reviews database function
+    const searchResults = (await db.execute(
+      sql`SELECT * FROM keyword_search_reviews(
+        ${query}::TEXT,
+        ${locationId}::UUID,
+        ${limit}::INT
+      )`,
+    )) as unknown as RawSQLResult;
+
+    const results = (searchResults.rows || []).map(
+      (row: Record<string, unknown>) => ({
+        id: String(row.id),
+        reviewerName: String(row.reviewer_name || ""),
+        comment: String(row.comment || ""),
+        starRating: Number(row.star_rating),
+        reviewDate: row.review_date
+          ? new Date(String(row.review_date)).toISOString()
+          : "",
+        isReplied: Boolean(row.is_replied),
+        rank: Number(row.rank),
+      }),
+    );
+
+    return {
+      results,
+      searchType: "keyword",
+    };
+  },
+);
+
+// ============================================================================
+// Duplicate Detection Actions
+// ============================================================================
+
+/**
+ * Find reviews similar to a specific review
+ */
+const findSimilarReviewsSchema = z.object({
+  reviewId: z.string().uuid(),
+  threshold: z.number().min(0.5).max(1).default(0.85),
+  limit: z.number().min(1).max(50).default(10),
+});
+
+export const findSimilarReviewsAction = createSafeAction(
+  findSimilarReviewsSchema,
+  async (input, ctx) => {
+    const { db } = ctx;
+    const { reviewId, threshold, limit } = input;
+
+    const results = (await db.execute(
+      sql`SELECT * FROM find_similar_reviews(
+        ${reviewId}::UUID,
+        ${threshold}::FLOAT,
+        ${limit}::INT
+      )`,
+    )) as unknown as RawSQLResult;
+
+    return {
+      similarReviews: (results.rows || []).map(
+        (row: Record<string, unknown>) => ({
+          id: String(row.id),
+          reviewerName: String(row.reviewer_name || ""),
+          comment: String(row.comment || ""),
+          starRating: Number(row.star_rating),
+          reviewDate: row.review_date
+            ? new Date(String(row.review_date)).toISOString()
+            : "",
+          similarity: Number(row.similarity),
+        }),
+      ),
+    };
+  },
+);
+
+/**
+ * Find all duplicate review pairs in a location
+ */
+const findDuplicateReviewsSchema = z.object({
+  locationId: z.string().uuid(),
+  threshold: z.number().min(0.7).max(1).default(0.9),
+  limit: z.number().min(1).max(100).default(50),
+});
+
+export const findDuplicateReviewsAction = createSafeAction(
+  findDuplicateReviewsSchema,
+  async (input, ctx) => {
+    const { db } = ctx;
+    const { locationId, threshold, limit } = input;
+
+    const results = (await db.execute(
+      sql`SELECT * FROM find_duplicate_reviews(
+        ${locationId}::UUID,
+        ${threshold}::FLOAT,
+        ${limit}::INT
+      )`,
+    )) as unknown as RawSQLResult;
+
+    return {
+      duplicatePairs: (results.rows || []).map(
+        (row: Record<string, unknown>) => ({
+          review1: {
+            id: String(row.review1_id),
+            text: String(row.review1_text || ""),
+            date: row.review1_date
+              ? new Date(String(row.review1_date)).toISOString()
+              : "",
+          },
+          review2: {
+            id: String(row.review2_id),
+            text: String(row.review2_text || ""),
+            date: row.review2_date
+              ? new Date(String(row.review2_date)).toISOString()
+              : "",
+          },
+          similarity: Number(row.similarity),
+        }),
+      ),
+    };
+  },
+);
+
+/**
+ * Find similar/duplicate knowledge base entries
+ */
+const findSimilarKBEntriesSchema = z.object({
+  locationId: z.string().uuid(),
+  threshold: z.number().min(0.5).max(1).default(0.85),
+  limit: z.number().min(1).max(50).default(20),
+});
+
+export const findSimilarKBEntriesAction = createSafeAction(
+  findSimilarKBEntriesSchema,
+  async (input, ctx) => {
+    const { db } = ctx;
+    const { locationId, threshold, limit } = input;
+
+    // Get DNA ID first
+    const dnaResult = await db
+      .select({ id: businessDna.id })
+      .from(businessDna)
+      .where(eq(businessDna.locationId, locationId))
+      .limit(1);
+
+    if (dnaResult.length === 0) {
+      return { similarPairs: [], error: "No Business DNA found" };
+    }
+
+    const dnaId = dnaResult[0].id;
+
+    const results = (await db.execute(
+      sql`SELECT * FROM find_similar_kb_entries(
+        ${dnaId}::UUID,
+        ${threshold}::FLOAT,
+        ${limit}::INT
+      )`,
+    )) as unknown as RawSQLResult;
+
+    return {
+      similarPairs: (results.rows || []).map(
+        (row: Record<string, unknown>) => ({
+          kb1: {
+            id: String(row.kb1_id),
+            question: String(row.kb1_question || ""),
+          },
+          kb2: {
+            id: String(row.kb2_id),
+            question: String(row.kb2_question || ""),
+          },
+          similarity: Number(row.similarity),
+        }),
+      ),
+    };
+  },
+);
+
+/**
+ * Cluster reviews by topic similarity
+ */
+const clusterReviewsSchema = z.object({
+  locationId: z.string().uuid(),
+  threshold: z.number().min(0.5).max(1).default(0.75),
+  minClusterSize: z.number().min(2).max(10).default(2),
+});
+
+export interface ReviewCluster {
+  clusterId: number;
+  topic: string;
+  reviews: {
+    id: string;
+    text: string;
+    starRating: number;
+    similarity: number;
+  }[];
+}
+
+export const clusterReviewsAction = createSafeAction(
+  clusterReviewsSchema,
+  async (input, ctx) => {
+    const { db } = ctx;
+    const { locationId, threshold, minClusterSize } = input;
+
+    const results = (await db.execute(
+      sql`SELECT * FROM cluster_reviews_by_topic(
+        ${locationId}::UUID,
+        ${threshold}::FLOAT,
+        ${minClusterSize}::INT
+      )`,
+    )) as unknown as RawSQLResult;
+
+    // Group results by cluster
+    const clusterMap = new Map<number, ReviewCluster>();
+
+    for (const row of (results.rows || []) as Record<string, unknown>[]) {
+      const clusterId = Number(row.cluster_id);
+
+      if (!clusterMap.has(clusterId)) {
+        clusterMap.set(clusterId, {
+          clusterId,
+          topic: String(row.cluster_topic || "").substring(0, 100),
+          reviews: [],
+        });
+      }
+
+      clusterMap.get(clusterId)!.reviews.push({
+        id: String(row.review_id),
+        text: String(row.review_text || ""),
+        starRating: Number(row.star_rating),
+        similarity: Number(row.similarity_to_center),
+      });
+    }
+
+    return {
+      clusters: Array.from(clusterMap.values()),
+      totalClusters: clusterMap.size,
     };
   },
 );

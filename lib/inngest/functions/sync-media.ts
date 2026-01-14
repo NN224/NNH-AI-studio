@@ -3,7 +3,11 @@ import { eq, and, inArray } from "drizzle-orm";
 import { NonRetriableError } from "inngest";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
-import { locations, googleAccounts, media as mediaTable } from "@/lib/db/schema";
+import {
+  locations,
+  googleAccounts,
+  media as mediaTable,
+} from "@/lib/db/schema";
 import {
   fetchLocationMedia,
   buildResourceName,
@@ -21,11 +25,17 @@ import { getValidAccessToken } from "../utils/auth";
 async function handleMediaSyncFailure(
   locationId: string,
   error: Error,
-  logger: { error: (msg: string, data?: unknown) => void; info: (msg: string) => void }
+  logger: {
+    error: (msg: string, data?: unknown) => void;
+    info: (msg: string) => void;
+  },
 ) {
-  logger.error(`🚨 [Dead Letter] Media sync failed permanently for location: ${locationId}`, {
-    error: error.message,
-  });
+  logger.error(
+    `🚨 [Dead Letter] Media sync failed permanently for location: ${locationId}`,
+    {
+      error: error.message,
+    },
+  );
 
   try {
     await db
@@ -133,7 +143,7 @@ export const syncLocationMedia = inngest.createFunction(
 
       if (account[0].status !== "connected") {
         throw new NonRetriableError(
-          `Account is not connected: ${accountId}. User needs to reconnect their Google account.`
+          `Account is not connected: ${accountId}. User needs to reconnect their Google account.`,
         );
       }
 
@@ -159,7 +169,7 @@ export const syncLocationMedia = inngest.createFunction(
           .where(eq(googleAccounts.id, accountId));
 
         throw new NonRetriableError(
-          `Failed to get valid token for account: ${accountId}. User needs to reconnect their Google account.`
+          `Failed to get valid token for account: ${accountId}. User needs to reconnect their Google account.`,
         );
       }
 
@@ -174,7 +184,7 @@ export const syncLocationMedia = inngest.createFunction(
 
       if (!googleAccountId || !googleLocationId) {
         throw new NonRetriableError(
-          "Missing Google Account ID or Location ID. Location may not be fully synced."
+          "Missing Google Account ID or Location ID. Location may not be fully synced.",
         );
       }
 
@@ -208,7 +218,7 @@ export const syncLocationMedia = inngest.createFunction(
 
       if (hasLogoOrCover) {
         logger.info(
-          `Updated location ${locationId}: logo=${!!mediaData.logoUrl}, cover=${!!mediaData.coverUrl}`
+          `Updated location ${locationId}: logo=${!!mediaData.logoUrl}, cover=${!!mediaData.coverUrl}`,
         );
       }
 
@@ -222,9 +232,12 @@ export const syncLocationMedia = inngest.createFunction(
 
         const existingIds = new Set(existingMedia.map((m) => m.googleMediaId));
 
-        // Prepare new media items for insertion
+        // Prepare new media items for insertion (filter out items without URL)
         const newMediaItems = mediaData.mediaItems
-          .filter((item: MediaItem) => item.name && !existingIds.has(item.name))
+          .filter((item: MediaItem) => {
+            const hasUrl = item.googleUrl || item.thumbnailUrl;
+            return item.name && !existingIds.has(item.name) && hasUrl;
+          })
           .map((item: MediaItem) => ({
             locationId,
             googleMediaId: item.name!,
@@ -236,8 +249,13 @@ export const syncLocationMedia = inngest.createFunction(
           }));
 
         if (newMediaItems.length > 0) {
-          await db.insert(mediaTable).values(newMediaItems).onConflictDoNothing();
-          logger.info(`Inserted ${newMediaItems.length} new media items for location ${locationId}`);
+          await db
+            .insert(mediaTable)
+            .values(newMediaItems)
+            .onConflictDoNothing();
+          logger.info(
+            `Inserted ${newMediaItems.length} new media items for location ${locationId}`,
+          );
         }
 
         // Remove media items that no longer exist in Google
@@ -245,7 +263,9 @@ export const syncLocationMedia = inngest.createFunction(
           .filter((item: MediaItem) => item.name)
           .map((item: MediaItem) => item.name!);
 
-        const orphanedIds = [...existingIds].filter((id) => !currentGoogleIds.includes(id));
+        const orphanedIds = [...existingIds].filter(
+          (id) => !currentGoogleIds.includes(id),
+        );
 
         if (orphanedIds.length > 0) {
           await db
@@ -253,10 +273,12 @@ export const syncLocationMedia = inngest.createFunction(
             .where(
               and(
                 eq(mediaTable.locationId, locationId),
-                inArray(mediaTable.googleMediaId, orphanedIds)
-              )
+                inArray(mediaTable.googleMediaId, orphanedIds),
+              ),
             );
-          logger.info(`Removed ${orphanedIds.length} orphaned media items from location ${locationId}`);
+          logger.info(
+            `Removed ${orphanedIds.length} orphaned media items from location ${locationId}`,
+          );
         }
       }
 
@@ -272,7 +294,7 @@ export const syncLocationMedia = inngest.createFunction(
     await step.sleep("rate-limit-cooldown", "500ms");
 
     logger.info(
-      `✅ Media sync complete for location ${locationId}: ${mediaData.mediaItems.length} items found`
+      `✅ Media sync complete for location ${locationId}: ${mediaData.mediaItems.length} items found`,
     );
 
     return {
@@ -284,5 +306,5 @@ export const syncLocationMedia = inngest.createFunction(
       coverUrl: mediaData.coverUrl,
       updated: updateResult.updated,
     };
-  }
+  },
 );

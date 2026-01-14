@@ -1051,3 +1051,1204 @@ export const getAgentStatsAction = createSafeAction(
     }
   },
 );
+
+// =============================================================================
+// PART 2: Advanced Analytics (Sentiment, Trends, Anomalies)
+// These call PostgreSQL functions defined in scripts/db-advanced.sql
+// =============================================================================
+
+// Additional schemas
+const sentimentSummarySchema = z.object({
+  locationId: z.string().uuid(),
+  daysBack: z.number().int().min(1).max(365).default(30),
+});
+
+const sentimentTimelineSchema = z.object({
+  locationId: z.string().uuid(),
+  daysBack: z.number().int().min(1).max(365).default(30),
+  granularity: z.enum(["day", "week", "month"]).default("day"),
+});
+
+const topIssuesSchema = z.object({
+  locationId: z.string().uuid(),
+  daysBack: z.number().int().min(1).max(365).default(30),
+  maxIssues: z.number().int().min(1).max(50).default(10),
+});
+
+const ratingTrendSchema = z.object({
+  locationId: z.string().uuid(),
+  daysBack: z.number().int().min(7).max(365).default(90),
+  windowSize: z.number().int().min(3).max(30).default(7),
+});
+
+const anomalyDetectionSchema = z.object({
+  locationId: z.string().uuid(),
+  sensitivity: z.number().min(1).max(4).default(2),
+});
+
+const negativeClustersSchema = z.object({
+  locationId: z.string().uuid(),
+  windowHours: z.number().int().min(6).max(168).default(48),
+  threshold: z.number().int().min(2).max(10).default(3),
+});
+
+// Additional Types
+export interface SentimentSummary {
+  totalReviews: number;
+  positiveCount: number;
+  neutralCount: number;
+  negativeCount: number;
+  avgSentiment: number | null;
+  sentimentTrend: number | null;
+}
+
+export interface SentimentTimelinePoint {
+  periodStart: Date;
+  avgSentiment: number;
+  reviewCount: number;
+  positiveRatio: number;
+}
+
+export interface TopIssue {
+  issueCategory: string;
+  occurrenceCount: number;
+  avgStarRating: number;
+  sampleReviewId: string;
+}
+
+export interface RatingTrendPoint {
+  periodDate: Date;
+  dailyRating: number;
+  movingAvg: number;
+  reviewCount: number;
+  trendDirection: "up" | "down" | "stable";
+}
+
+export interface WeeklyComparisonMetric {
+  metricName: string;
+  thisWeek: number | null;
+  lastWeek: number | null;
+  changePercent: number | null;
+  changeDirection: "up" | "down" | "stable";
+}
+
+export interface RatingAnomaly {
+  anomalyDate: Date;
+  dailyRating: number;
+  expectedRating: number;
+  deviation: number;
+  anomalyType: "rating_drop" | "rating_spike";
+  severity: "critical" | "warning" | "info";
+}
+
+export interface VolumeAnomaly {
+  anomalyDate: Date;
+  reviewCount: number;
+  expectedCount: number;
+  deviationPercent: number;
+  anomalyType: "review_surge" | "review_drop";
+  severity: "critical" | "warning" | "info";
+}
+
+export interface NegativeCluster {
+  clusterStart: Date;
+  clusterEnd: Date;
+  negativeCount: number;
+  avgSentiment: number;
+  reviewIds: string[];
+}
+
+// =============================================================================
+// Sentiment Tracking Actions
+// =============================================================================
+
+// Helper type for raw SQL query results
+type RawSQLResult = { rows: Record<string, unknown>[] };
+
+/**
+ * Get sentiment summary for a location
+ */
+export const getSentimentSummaryAction = createSafeAction(
+  sentimentSummarySchema,
+  async (input, ctx) => {
+    const { db } = ctx;
+
+    try {
+      const result = (await db.execute(sql`
+        SELECT * FROM get_sentiment_summary(
+          ${input.locationId}::uuid,
+          ${input.daysBack}
+        )
+      `)) as unknown as RawSQLResult;
+
+      if (!result.rows || result.rows.length === 0) {
+        return {
+          totalReviews: 0,
+          positiveCount: 0,
+          neutralCount: 0,
+          negativeCount: 0,
+          avgSentiment: null,
+          sentimentTrend: null,
+        } as SentimentSummary;
+      }
+
+      const row = result.rows[0];
+      return {
+        totalReviews: Number(row.total_reviews) || 0,
+        positiveCount: Number(row.positive_count) || 0,
+        neutralCount: Number(row.neutral_count) || 0,
+        negativeCount: Number(row.negative_count) || 0,
+        avgSentiment:
+          row.avg_sentiment !== null ? Number(row.avg_sentiment) : null,
+        sentimentTrend:
+          row.sentiment_trend !== null ? Number(row.sentiment_trend) : null,
+      } as SentimentSummary;
+    } catch (error) {
+      console.error("Error getting sentiment summary:", error);
+      throw new Error("فشل في جلب ملخص المشاعر");
+    }
+  },
+);
+
+/**
+ * Get sentiment timeline for charts
+ */
+export const getSentimentTimelineAction = createSafeAction(
+  sentimentTimelineSchema,
+  async (input, ctx) => {
+    const { db } = ctx;
+
+    try {
+      const result = (await db.execute(sql`
+        SELECT * FROM get_sentiment_timeline(
+          ${input.locationId}::uuid,
+          ${input.daysBack},
+          ${input.granularity}
+        )
+      `)) as unknown as RawSQLResult;
+
+      return (result.rows || []).map((row) => {
+        const r = row as Record<string, unknown>;
+        return {
+          periodStart: new Date(r.period_start as string),
+          avgSentiment: Number(r.avg_sentiment) || 0,
+          reviewCount: Number(r.review_count) || 0,
+          positiveRatio: Number(r.positive_ratio) || 0,
+        };
+      }) as SentimentTimelinePoint[];
+    } catch (error) {
+      console.error("Error getting sentiment timeline:", error);
+      throw new Error("فشل في جلب الجدول الزمني للمشاعر");
+    }
+  },
+);
+
+/**
+ * Get top issues from negative reviews
+ */
+export const getTopIssuesAction = createSafeAction(
+  topIssuesSchema,
+  async (input, ctx) => {
+    const { db } = ctx;
+
+    try {
+      const result = (await db.execute(sql`
+        SELECT * FROM get_top_issues(
+          ${input.locationId}::uuid,
+          ${input.daysBack},
+          ${input.maxIssues}
+        )
+      `)) as unknown as RawSQLResult;
+
+      return (result.rows || []).map((row) => {
+        const r = row as Record<string, unknown>;
+        return {
+          issueCategory: String(r.issue_category),
+          occurrenceCount: Number(r.occurrence_count) || 0,
+          avgStarRating: Number(r.avg_star_rating) || 0,
+          sampleReviewId: String(r.sample_review_id),
+        };
+      }) as TopIssue[];
+    } catch (error) {
+      console.error("Error getting top issues:", error);
+      throw new Error("فشل في جلب أهم المشاكل");
+    }
+  },
+);
+
+// =============================================================================
+// Trend Analysis Actions
+// =============================================================================
+
+/**
+ * Get rating trend with moving average
+ */
+export const getRatingTrendAction = createSafeAction(
+  ratingTrendSchema,
+  async (input, ctx) => {
+    const { db } = ctx;
+
+    try {
+      const result = (await db.execute(sql`
+        SELECT * FROM get_rating_trend(
+          ${input.locationId}::uuid,
+          ${input.daysBack},
+          ${input.windowSize}
+        )
+      `)) as unknown as RawSQLResult;
+
+      return (result.rows || []).map((row) => {
+        const r = row as Record<string, unknown>;
+        return {
+          periodDate: new Date(r.period_date as string),
+          dailyRating: Number(r.daily_rating) || 0,
+          movingAvg: Number(r.moving_avg) || 0,
+          reviewCount: Number(r.review_count) || 0,
+          trendDirection:
+            (r.trend_direction as "up" | "down" | "stable") || "stable",
+        };
+      }) as RatingTrendPoint[];
+    } catch (error) {
+      console.error("Error getting rating trend:", error);
+      throw new Error("فشل في جلب اتجاه التقييمات");
+    }
+  },
+);
+
+/**
+ * Get weekly comparison metrics
+ */
+export const getWeeklyComparisonAction = createSafeAction(
+  z.object({ locationId: z.string().uuid() }),
+  async (input, ctx) => {
+    const { db } = ctx;
+
+    try {
+      const result = (await db.execute(sql`
+        SELECT * FROM get_weekly_comparison(${input.locationId}::uuid)
+      `)) as unknown as RawSQLResult;
+
+      return (result.rows || []).map((row) => {
+        const r = row as Record<string, unknown>;
+        return {
+          metricName: String(r.metric_name),
+          thisWeek: r.this_week !== null ? Number(r.this_week) : null,
+          lastWeek: r.last_week !== null ? Number(r.last_week) : null,
+          changePercent:
+            r.change_percent !== null ? Number(r.change_percent) : null,
+          changeDirection:
+            (r.change_direction as "up" | "down" | "stable") || "stable",
+        };
+      }) as WeeklyComparisonMetric[];
+    } catch (error) {
+      console.error("Error getting weekly comparison:", error);
+      throw new Error("فشل في جلب مقارنة الأسبوع");
+    }
+  },
+);
+
+// =============================================================================
+// Anomaly Detection Actions
+// =============================================================================
+
+/**
+ * Detect rating anomalies
+ */
+export const detectRatingAnomaliesAction = createSafeAction(
+  anomalyDetectionSchema,
+  async (input, ctx) => {
+    const { db } = ctx;
+
+    try {
+      const result = (await db.execute(sql`
+        SELECT * FROM detect_rating_anomalies(
+          ${input.locationId}::uuid,
+          ${input.sensitivity}
+        )
+      `)) as unknown as RawSQLResult;
+
+      return (result.rows || []).map((row) => {
+        const r = row as Record<string, unknown>;
+        return {
+          anomalyDate: new Date(r.anomaly_date as string),
+          dailyRating: Number(r.daily_rating) || 0,
+          expectedRating: Number(r.expected_rating) || 0,
+          deviation: Number(r.deviation) || 0,
+          anomalyType:
+            (r.anomaly_type as "rating_drop" | "rating_spike") || "rating_drop",
+          severity: (r.severity as "critical" | "warning" | "info") || "info",
+        };
+      }) as RatingAnomaly[];
+    } catch (error) {
+      console.error("Error detecting rating anomalies:", error);
+      throw new Error("فشل في اكتشاف الشذوذ في التقييمات");
+    }
+  },
+);
+
+/**
+ * Detect review volume anomalies
+ */
+export const detectVolumeAnomaliesAction = createSafeAction(
+  anomalyDetectionSchema,
+  async (input, ctx) => {
+    const { db } = ctx;
+
+    try {
+      const result = (await db.execute(sql`
+        SELECT * FROM detect_volume_anomalies(
+          ${input.locationId}::uuid,
+          ${input.sensitivity}
+        )
+      `)) as unknown as RawSQLResult;
+
+      return (result.rows || []).map((row) => {
+        const r = row as Record<string, unknown>;
+        return {
+          anomalyDate: new Date(r.anomaly_date as string),
+          reviewCount: Number(r.review_count) || 0,
+          expectedCount: Number(r.expected_count) || 0,
+          deviationPercent: Number(r.deviation_percent) || 0,
+          anomalyType:
+            (r.anomaly_type as "review_surge" | "review_drop") ||
+            "review_surge",
+          severity: (r.severity as "critical" | "warning" | "info") || "info",
+        };
+      }) as VolumeAnomaly[];
+    } catch (error) {
+      console.error("Error detecting volume anomalies:", error);
+      throw new Error("فشل في اكتشاف الشذوذ في حجم المراجعات");
+    }
+  },
+);
+
+/**
+ * Detect negative sentiment clusters
+ */
+export const detectNegativeClustersAction = createSafeAction(
+  negativeClustersSchema,
+  async (input, ctx) => {
+    const { db } = ctx;
+
+    try {
+      const result = (await db.execute(sql`
+        SELECT * FROM detect_negative_clusters(
+          ${input.locationId}::uuid,
+          ${input.windowHours},
+          ${input.threshold}
+        )
+      `)) as unknown as RawSQLResult;
+
+      return (result.rows || []).map((row) => {
+        const r = row as Record<string, unknown>;
+        return {
+          clusterStart: new Date(r.cluster_start as string),
+          clusterEnd: new Date(r.cluster_end as string),
+          negativeCount: Number(r.negative_count) || 0,
+          avgSentiment: Number(r.avg_sentiment) || 0,
+          reviewIds: (r.review_ids as string[]) || [],
+        };
+      }) as NegativeCluster[];
+    } catch (error) {
+      console.error("Error detecting negative clusters:", error);
+      throw new Error("فشل في اكتشاف تجمعات المراجعات السلبية");
+    }
+  },
+);
+
+// =============================================================================
+// Combined Location Analytics
+// =============================================================================
+
+export interface LocationInsights {
+  sentimentSummary: SentimentSummary;
+  weeklyComparison: WeeklyComparisonMetric[];
+  topIssues: TopIssue[];
+  ratingAnomalies: RatingAnomaly[];
+  volumeAnomalies: VolumeAnomaly[];
+  negativeClusters: NegativeCluster[];
+}
+
+/**
+ * Get comprehensive analytics insights for a location
+ */
+export const getLocationInsightsAction = createSafeAction(
+  z.object({ locationId: z.string().uuid() }),
+  async (input, ctx) => {
+    const { db, user } = ctx;
+
+    try {
+      // Verify ownership
+      const userAccounts = await db
+        .select({ id: googleAccounts.id })
+        .from(googleAccounts)
+        .where(eq(googleAccounts.profileId, user.id));
+
+      const accountIds = userAccounts.map((a) => a.id);
+
+      const locationResult = await db
+        .select({ id: locations.id })
+        .from(locations)
+        .where(
+          and(
+            eq(locations.id, input.locationId),
+            accountIds.length > 0
+              ? inArray(locations.accountId, accountIds)
+              : eq(locations.id, ""),
+          ),
+        )
+        .limit(1);
+
+      if (locationResult.length === 0) {
+        throw new Error("Location not found or access denied");
+      }
+
+      // Run all queries in parallel
+      const [
+        sentimentResult,
+        weeklyResult,
+        issuesResult,
+        ratingAnomaliesResult,
+        volumeAnomaliesResult,
+        clustersResult,
+      ] = (await Promise.all([
+        db.execute(
+          sql`SELECT * FROM get_sentiment_summary(${input.locationId}::uuid, 30)`,
+        ),
+        db.execute(
+          sql`SELECT * FROM get_weekly_comparison(${input.locationId}::uuid)`,
+        ),
+        db.execute(
+          sql`SELECT * FROM get_top_issues(${input.locationId}::uuid, 30, 5)`,
+        ),
+        db.execute(
+          sql`SELECT * FROM detect_rating_anomalies(${input.locationId}::uuid, 2)`,
+        ),
+        db.execute(
+          sql`SELECT * FROM detect_volume_anomalies(${input.locationId}::uuid, 2)`,
+        ),
+        db.execute(
+          sql`SELECT * FROM detect_negative_clusters(${input.locationId}::uuid, 48, 3)`,
+        ),
+      ])) as unknown as RawSQLResult[];
+
+      // Parse sentiment summary
+      const sentimentRow = sentimentResult.rows?.[0] as
+        | Record<string, unknown>
+        | undefined;
+      const sentimentSummary: SentimentSummary = sentimentRow
+        ? {
+            totalReviews: Number(sentimentRow.total_reviews) || 0,
+            positiveCount: Number(sentimentRow.positive_count) || 0,
+            neutralCount: Number(sentimentRow.neutral_count) || 0,
+            negativeCount: Number(sentimentRow.negative_count) || 0,
+            avgSentiment:
+              sentimentRow.avg_sentiment !== null
+                ? Number(sentimentRow.avg_sentiment)
+                : null,
+            sentimentTrend:
+              sentimentRow.sentiment_trend !== null
+                ? Number(sentimentRow.sentiment_trend)
+                : null,
+          }
+        : {
+            totalReviews: 0,
+            positiveCount: 0,
+            neutralCount: 0,
+            negativeCount: 0,
+            avgSentiment: null,
+            sentimentTrend: null,
+          };
+
+      return {
+        sentimentSummary,
+        weeklyComparison: (weeklyResult.rows || []).map((r) => {
+          const row = r as Record<string, unknown>;
+          return {
+            metricName: String(row.metric_name),
+            thisWeek: row.this_week !== null ? Number(row.this_week) : null,
+            lastWeek: row.last_week !== null ? Number(row.last_week) : null,
+            changePercent:
+              row.change_percent !== null ? Number(row.change_percent) : null,
+            changeDirection:
+              (row.change_direction as "up" | "down" | "stable") || "stable",
+          };
+        }) as WeeklyComparisonMetric[],
+        topIssues: (issuesResult.rows || []).map((r) => {
+          const row = r as Record<string, unknown>;
+          return {
+            issueCategory: String(row.issue_category),
+            occurrenceCount: Number(row.occurrence_count) || 0,
+            avgStarRating: Number(row.avg_star_rating) || 0,
+            sampleReviewId: String(row.sample_review_id),
+          };
+        }) as TopIssue[],
+        ratingAnomalies: (ratingAnomaliesResult.rows || []).map((r) => {
+          const row = r as Record<string, unknown>;
+          return {
+            anomalyDate: new Date(row.anomaly_date as string),
+            dailyRating: Number(row.daily_rating) || 0,
+            expectedRating: Number(row.expected_rating) || 0,
+            deviation: Number(row.deviation) || 0,
+            anomalyType:
+              (row.anomaly_type as "rating_drop" | "rating_spike") ||
+              "rating_drop",
+            severity:
+              (row.severity as "critical" | "warning" | "info") || "info",
+          };
+        }) as RatingAnomaly[],
+        volumeAnomalies: (volumeAnomaliesResult.rows || []).map((r) => {
+          const row = r as Record<string, unknown>;
+          return {
+            anomalyDate: new Date(row.anomaly_date as string),
+            reviewCount: Number(row.review_count) || 0,
+            expectedCount: Number(row.expected_count) || 0,
+            deviationPercent: Number(row.deviation_percent) || 0,
+            anomalyType:
+              (row.anomaly_type as "review_surge" | "review_drop") ||
+              "review_surge",
+            severity:
+              (row.severity as "critical" | "warning" | "info") || "info",
+          };
+        }) as VolumeAnomaly[],
+        negativeClusters: (clustersResult.rows || []).map((r) => {
+          const row = r as Record<string, unknown>;
+          return {
+            clusterStart: new Date(row.cluster_start as string),
+            clusterEnd: new Date(row.cluster_end as string),
+            negativeCount: Number(row.negative_count) || 0,
+            avgSentiment: Number(row.avg_sentiment) || 0,
+            reviewIds: (row.review_ids as string[]) || [],
+          };
+        }) as NegativeCluster[],
+      } as LocationInsights;
+    } catch (error) {
+      console.error("Error getting location insights:", error);
+      throw new Error("فشل في جلب تحليلات الموقع");
+    }
+  },
+);
+
+// =============================================================================
+// PART 3: Memory & Recommendations Actions
+// =============================================================================
+
+import {
+  getRecommendations,
+  getContentSuggestions,
+  getRecentConversations,
+  storeConversationSummary,
+  type Recommendation,
+} from "@/lib/ai/memory";
+
+// Types
+export interface MemoryStats {
+  memoryType: string;
+  totalMemories: number;
+  avgConfidence: number;
+  avgUsageCount: number;
+  mostRecent: Date | null;
+}
+
+export interface LearnedPatternStats {
+  patternType: string;
+  totalPatterns: number;
+  avgSuccessCount: number;
+  mostUsedTools: string[];
+  lastLearnedAt: Date | null;
+}
+
+export interface CategoryDistribution {
+  category: string;
+  reviewCount: number;
+  avgStarRating: number;
+  avgSentiment: number;
+  trend: "increasing" | "decreasing" | "stable";
+}
+
+export interface RatingFactor {
+  factorName: string;
+  factorValue: number;
+  impactDirection: string;
+  significance: string;
+}
+
+// Schemas
+const recommendationsSchema = z.object({
+  locationId: z.string().uuid(),
+  context: z
+    .object({
+      currentTask: z.string().optional(),
+      reviewType: z.enum(["positive", "negative", "neutral"]).optional(),
+    })
+    .optional(),
+});
+
+const conversationSummarySchema = z.object({
+  locationId: z.string().uuid(),
+  chatId: z.string().uuid(),
+  mainTopics: z.array(z.string()),
+  decisions: z.array(z.string()),
+  pendingActions: z.array(z.string()),
+  keyFacts: z.array(z.string()),
+});
+
+const categoryDistributionSchema = z.object({
+  locationId: z.string().uuid(),
+  daysBack: z.number().int().min(1).max(365).default(30),
+});
+
+/**
+ * Get smart recommendations for a location
+ */
+export const getRecommendationsAction = createSafeAction(
+  recommendationsSchema,
+  async (input, ctx) => {
+    const { user } = ctx;
+
+    try {
+      // Verify ownership (simplified - full check done in memory functions)
+      const recommendations = await getRecommendations(
+        input.locationId,
+        input.context,
+      );
+
+      return recommendations as Recommendation[];
+    } catch (error) {
+      console.error("Error getting recommendations:", error);
+      throw new Error("فشل في جلب التوصيات");
+    }
+  },
+);
+
+/**
+ * Get content suggestions for posts
+ */
+export const getContentSuggestionsAction = createSafeAction(
+  z.object({
+    locationId: z.string().uuid(),
+    contentType: z.enum(["post", "offer", "event", "update"]).optional(),
+  }),
+  async (input) => {
+    try {
+      const suggestions = await getContentSuggestions(
+        input.locationId,
+        input.contentType,
+      );
+      return suggestions;
+    } catch (error) {
+      console.error("Error getting content suggestions:", error);
+      throw new Error("فشل في جلب اقتراحات المحتوى");
+    }
+  },
+);
+
+/**
+ * Get recent conversation summaries
+ */
+export const getRecentConversationsAction = createSafeAction(
+  z.object({
+    locationId: z.string().uuid(),
+    limit: z.number().int().min(1).max(20).default(5),
+  }),
+  async (input) => {
+    try {
+      const conversations = await getRecentConversations(
+        input.locationId,
+        input.limit,
+      );
+
+      return conversations.map((c) => ({
+        id: c.id,
+        key: c.key,
+        value: c.value,
+        createdAt: c.createdAt,
+        lastUsedAt: c.lastUsedAt,
+      }));
+    } catch (error) {
+      console.error("Error getting recent conversations:", error);
+      throw new Error("فشل في جلب المحادثات السابقة");
+    }
+  },
+);
+
+/**
+ * Store conversation summary for future context
+ */
+export const storeConversationSummaryAction = createSafeAction(
+  conversationSummarySchema,
+  async (input) => {
+    try {
+      const memory = await storeConversationSummary(
+        input.locationId,
+        input.chatId,
+        {
+          mainTopics: input.mainTopics,
+          decisions: input.decisions,
+          pendingActions: input.pendingActions,
+          keyFacts: input.keyFacts,
+        },
+      );
+
+      return {
+        id: memory.id,
+        stored: true,
+      };
+    } catch (error) {
+      console.error("Error storing conversation summary:", error);
+      throw new Error("فشل في حفظ ملخص المحادثة");
+    }
+  },
+);
+
+/**
+ * Get memory stats for a location
+ */
+export const getMemoryStatsAction = createSafeAction(
+  z.object({ locationId: z.string().uuid() }),
+  async (input, ctx) => {
+    const { db } = ctx;
+
+    try {
+      const result = (await db.execute(sql`
+        SELECT * FROM get_memory_stats(${input.locationId}::uuid)
+      `)) as unknown as RawSQLResult;
+
+      return (result.rows || []).map((row) => {
+        const r = row as Record<string, unknown>;
+        return {
+          memoryType: String(r.memory_type),
+          totalMemories: Number(r.total_memories) || 0,
+          avgConfidence: Number(r.avg_confidence) || 0,
+          avgUsageCount: Number(r.avg_usage_count) || 0,
+          mostRecent: r.most_recent ? new Date(r.most_recent as string) : null,
+        };
+      }) as MemoryStats[];
+    } catch (error) {
+      console.error("Error getting memory stats:", error);
+      throw new Error("فشل في جلب إحصائيات الذاكرة");
+    }
+  },
+);
+
+/**
+ * Get learned patterns stats
+ */
+export const getLearnedPatternsStatsAction = createSafeAction(
+  z.object({ locationId: z.string().uuid() }),
+  async (input, ctx) => {
+    const { db } = ctx;
+
+    try {
+      const result = (await db.execute(sql`
+        SELECT * FROM get_learned_patterns_stats(${input.locationId}::uuid)
+      `)) as unknown as RawSQLResult;
+
+      return (result.rows || []).map((row) => {
+        const r = row as Record<string, unknown>;
+        return {
+          patternType: String(r.pattern_type),
+          totalPatterns: Number(r.total_patterns) || 0,
+          avgSuccessCount: Number(r.avg_success_count) || 0,
+          mostUsedTools: (r.most_used_tools as string[]) || [],
+          lastLearnedAt: r.last_learned_at
+            ? new Date(r.last_learned_at as string)
+            : null,
+        };
+      }) as LearnedPatternStats[];
+    } catch (error) {
+      console.error("Error getting learned patterns stats:", error);
+      throw new Error("فشل في جلب إحصائيات الأنماط المتعلمة");
+    }
+  },
+);
+
+/**
+ * Get category distribution for auto-categorization insights
+ */
+export const getCategoryDistributionAction = createSafeAction(
+  categoryDistributionSchema,
+  async (input, ctx) => {
+    const { db } = ctx;
+
+    try {
+      const result = (await db.execute(sql`
+        SELECT * FROM get_category_distribution(
+          ${input.locationId}::uuid,
+          ${input.daysBack}
+        )
+      `)) as unknown as RawSQLResult;
+
+      return (result.rows || []).map((row) => {
+        const r = row as Record<string, unknown>;
+        return {
+          category: String(r.category),
+          reviewCount: Number(r.review_count) || 0,
+          avgStarRating: Number(r.avg_star_rating) || 0,
+          avgSentiment: Number(r.avg_sentiment) || 0,
+          trend:
+            (r.trend as "increasing" | "decreasing" | "stable") || "stable",
+        };
+      }) as CategoryDistribution[];
+    } catch (error) {
+      console.error("Error getting category distribution:", error);
+      throw new Error("فشل في جلب توزيع التصنيفات");
+    }
+  },
+);
+
+/**
+ * Get rating factors for prediction
+ */
+export const getRatingFactorsAction = createSafeAction(
+  z.object({ locationId: z.string().uuid() }),
+  async (input, ctx) => {
+    const { db } = ctx;
+
+    try {
+      const result = (await db.execute(sql`
+        SELECT * FROM get_rating_factors(${input.locationId}::uuid)
+      `)) as unknown as RawSQLResult;
+
+      return (result.rows || []).map((row) => {
+        const r = row as Record<string, unknown>;
+        return {
+          factorName: String(r.factor_name),
+          factorValue: Number(r.factor_value) || 0,
+          impactDirection: String(r.impact_direction),
+          significance: String(r.significance),
+        };
+      }) as RatingFactor[];
+    } catch (error) {
+      console.error("Error getting rating factors:", error);
+      throw new Error("فشل في جلب عوامل التقييم");
+    }
+  },
+);
+
+// =============================================================================
+// Combined Intelligence Dashboard Action
+// =============================================================================
+
+export interface IntelligenceDashboard {
+  recommendations: Recommendation[];
+  memoryStats: MemoryStats[];
+  learnedPatterns: LearnedPatternStats[];
+  categoryDistribution: CategoryDistribution[];
+  ratingFactors: RatingFactor[];
+}
+
+/**
+ * Get comprehensive intelligence dashboard data
+ */
+export const getIntelligenceDashboardAction = createSafeAction(
+  z.object({ locationId: z.string().uuid() }),
+  async (input, ctx) => {
+    const { db } = ctx;
+
+    try {
+      // Run all queries in parallel
+      const [
+        recommendations,
+        memoryStatsResultRaw,
+        patternsResultRaw,
+        categoryResultRaw,
+        factorsResultRaw,
+      ] = await Promise.all([
+        getRecommendations(input.locationId),
+        db.execute(
+          sql`SELECT * FROM get_memory_stats(${input.locationId}::uuid)`,
+        ),
+        db.execute(
+          sql`SELECT * FROM get_learned_patterns_stats(${input.locationId}::uuid)`,
+        ),
+        db.execute(
+          sql`SELECT * FROM get_category_distribution(${input.locationId}::uuid, 30)`,
+        ),
+        db.execute(
+          sql`SELECT * FROM get_rating_factors(${input.locationId}::uuid)`,
+        ),
+      ]);
+
+      // Type assertions for raw SQL results
+      const memoryStatsResult = memoryStatsResultRaw as unknown as RawSQLResult;
+      const patternsResult = patternsResultRaw as unknown as RawSQLResult;
+      const categoryResult = categoryResultRaw as unknown as RawSQLResult;
+      const factorsResult = factorsResultRaw as unknown as RawSQLResult;
+
+      return {
+        recommendations,
+        memoryStats: (memoryStatsResult.rows || []).map((r) => {
+          const row = r as Record<string, unknown>;
+          return {
+            memoryType: String(row.memory_type),
+            totalMemories: Number(row.total_memories) || 0,
+            avgConfidence: Number(row.avg_confidence) || 0,
+            avgUsageCount: Number(row.avg_usage_count) || 0,
+            mostRecent: row.most_recent
+              ? new Date(row.most_recent as string)
+              : null,
+          };
+        }),
+        learnedPatterns: (patternsResult.rows || []).map((r) => {
+          const row = r as Record<string, unknown>;
+          return {
+            patternType: String(row.pattern_type),
+            totalPatterns: Number(row.total_patterns) || 0,
+            avgSuccessCount: Number(row.avg_success_count) || 0,
+            mostUsedTools: (row.most_used_tools as string[]) || [],
+            lastLearnedAt: row.last_learned_at
+              ? new Date(row.last_learned_at as string)
+              : null,
+          };
+        }),
+        categoryDistribution: (categoryResult.rows || []).map((r) => {
+          const row = r as Record<string, unknown>;
+          return {
+            category: String(row.category),
+            reviewCount: Number(row.review_count) || 0,
+            avgStarRating: Number(row.avg_star_rating) || 0,
+            avgSentiment: Number(row.avg_sentiment) || 0,
+            trend:
+              (row.trend as "increasing" | "decreasing" | "stable") || "stable",
+          };
+        }),
+        ratingFactors: (factorsResult.rows || []).map((r) => {
+          const row = r as Record<string, unknown>;
+          return {
+            factorName: String(row.factor_name),
+            factorValue: Number(row.factor_value) || 0,
+            impactDirection: String(row.impact_direction),
+            significance: String(row.significance),
+          };
+        }),
+      } as IntelligenceDashboard;
+    } catch (error) {
+      console.error("Error getting intelligence dashboard:", error);
+      throw new Error("فشل في جلب لوحة الذكاء");
+    }
+  },
+);
+
+// =============================================================================
+// PART 4: Phase 6 - Multi-modal & Competitive Analysis Actions
+// =============================================================================
+
+import {
+  generateSWOTAnalysis,
+  generateBenchmarkScorecard,
+  generateCompetitiveReport,
+  estimateMarketShare,
+  type SWOTAnalysis,
+  type BenchmarkScorecard,
+} from "@/lib/ai/competitive";
+
+import {
+  analyzeImageForSearch,
+  generateMultimodalEmbedding,
+  compareImages,
+} from "@/lib/ai/embeddings";
+
+// Types for Phase 6
+export interface ImageAnalysisResult {
+  description: string;
+  objects: string[];
+  text: string[];
+  sentiment: "positive" | "neutral" | "negative";
+  businessRelevance: number;
+}
+
+export interface CompetitiveReportSummary {
+  summary: string;
+  swotScore: number;
+  ratingPercentile: number;
+  marketShare: number;
+  topStrengths: string[];
+  topThreats: string[];
+  priorityActions: string[];
+}
+
+/**
+ * Analyze an image for search indexing
+ */
+export const analyzeImageAction = createSafeAction(
+  z.object({ imageUrl: z.string().url() }),
+  async (input) => {
+    try {
+      const analysis = await analyzeImageForSearch(input.imageUrl);
+      return analysis as ImageAnalysisResult;
+    } catch (error) {
+      console.error("Error analyzing image:", error);
+      throw new Error("فشل في تحليل الصورة");
+    }
+  },
+);
+
+/**
+ * Generate multimodal embedding for an image
+ */
+export const generateImageEmbeddingAction = createSafeAction(
+  z.object({
+    imageUrl: z.string().url(),
+    contextText: z.string().optional(),
+  }),
+  async (input) => {
+    try {
+      const result = await generateMultimodalEmbedding(
+        input.imageUrl,
+        input.contextText,
+      );
+      return {
+        analysis: result.analysis,
+        embeddingGenerated: result.embedding.length === 768,
+      };
+    } catch (error) {
+      console.error("Error generating image embedding:", error);
+      throw new Error("فشل في إنشاء embedding للصورة");
+    }
+  },
+);
+
+/**
+ * Compare two images for similarity
+ */
+export const compareImagesAction = createSafeAction(
+  z.object({
+    imageUrl1: z.string().url(),
+    imageUrl2: z.string().url(),
+  }),
+  async (input) => {
+    try {
+      const result = await compareImages(input.imageUrl1, input.imageUrl2);
+      return result;
+    } catch (error) {
+      console.error("Error comparing images:", error);
+      throw new Error("فشل في مقارنة الصور");
+    }
+  },
+);
+
+/**
+ * Generate SWOT analysis for a location
+ */
+export const getSWOTAnalysisAction = createSafeAction(
+  z.object({ locationId: z.string().uuid() }),
+  async (input) => {
+    try {
+      const swot = await generateSWOTAnalysis(input.locationId);
+      return swot as SWOTAnalysis;
+    } catch (error) {
+      console.error("Error generating SWOT analysis:", error);
+      throw new Error("فشل في إنشاء تحليل SWOT");
+    }
+  },
+);
+
+/**
+ * Get competitive benchmark scorecard
+ */
+export const getBenchmarkScorecardAction = createSafeAction(
+  z.object({ locationId: z.string().uuid() }),
+  async (input) => {
+    try {
+      const scorecard = await generateBenchmarkScorecard(input.locationId);
+      return scorecard as BenchmarkScorecard;
+    } catch (error) {
+      console.error("Error generating benchmark scorecard:", error);
+      throw new Error("فشل في إنشاء بطاقة المقارنة");
+    }
+  },
+);
+
+/**
+ * Estimate market share based on review volume
+ */
+export const getMarketShareAction = createSafeAction(
+  z.object({ locationId: z.string().uuid() }),
+  async (input) => {
+    try {
+      const share = await estimateMarketShare(input.locationId);
+      return share;
+    } catch (error) {
+      console.error("Error estimating market share:", error);
+      throw new Error("فشل في تقدير الحصة السوقية");
+    }
+  },
+);
+
+/**
+ * Get full competitive intelligence report
+ */
+export const getCompetitiveReportAction = createSafeAction(
+  z.object({ locationId: z.string().uuid() }),
+  async (input) => {
+    try {
+      const report = await generateCompetitiveReport(input.locationId);
+
+      // Return summarized version for the action
+      return {
+        summary: report.summary,
+        swotScore: report.swot.overallScore,
+        ratingPercentile: report.scorecard.benchmarks.rating.percentile,
+        marketShare: 0, // Would need separate calculation
+        topStrengths: report.swot.strengths.slice(0, 3).map((s) => s.item),
+        topThreats: report.swot.threats.slice(0, 3).map((t) => t.item),
+        priorityActions: report.actionPlan.slice(0, 3).map((a) => a.action),
+        fullReport: report,
+      };
+    } catch (error) {
+      console.error("Error generating competitive report:", error);
+      throw new Error("فشل في إنشاء التقرير التنافسي");
+    }
+  },
+);
+
+/**
+ * Combined Phase 6 Dashboard Action
+ */
+export interface Phase6Dashboard {
+  multimodal: {
+    imagesAnalyzed: number;
+    searchableImages: number;
+  };
+  competitive: {
+    swotScore: number;
+    ratingPercentile: number;
+    marketShareEstimate: number;
+    topOpportunities: string[];
+    topThreats: string[];
+  };
+  recommendations: string[];
+}
+
+export const getPhase6DashboardAction = createSafeAction(
+  z.object({ locationId: z.string().uuid() }),
+  async (input) => {
+    try {
+      // Run competitive analysis
+      const [swot, scorecard, marketShare] = await Promise.all([
+        generateSWOTAnalysis(input.locationId),
+        generateBenchmarkScorecard(input.locationId),
+        estimateMarketShare(input.locationId),
+      ]);
+
+      return {
+        multimodal: {
+          imagesAnalyzed: 0, // Would need to track in DB
+          searchableImages: 0,
+        },
+        competitive: {
+          swotScore: swot.overallScore,
+          ratingPercentile: scorecard.benchmarks.rating.percentile,
+          marketShareEstimate: Math.round(marketShare.yourShare * 10) / 10,
+          topOpportunities: swot.opportunities.slice(0, 3).map((o) => o.item),
+          topThreats: swot.threats.slice(0, 3).map((t) => t.item),
+        },
+        recommendations: scorecard.recommendations.map((r) => r.action),
+      } as Phase6Dashboard;
+    } catch (error) {
+      console.error("Error getting Phase 6 dashboard:", error);
+      throw new Error("فشل في جلب لوحة المرحلة 6");
+    }
+  },
+);

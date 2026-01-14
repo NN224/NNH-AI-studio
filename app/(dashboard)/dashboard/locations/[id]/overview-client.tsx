@@ -21,6 +21,15 @@ import {
   Edit2,
   Crown,
   BarChart3,
+  Trash2,
+  MessageCircle,
+  AlertTriangle,
+  TrendingUp,
+  TrendingDown,
+  Lightbulb,
+  Zap,
+  Target,
+  ArrowUpRight,
 } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -42,6 +51,19 @@ import {
 } from "@/app/actions/performance";
 import type { LocationDetail } from "@/app/data/locations";
 import { getPendingActionsAction } from "@/app/actions/agent-actions";
+import { checkAndLoadBriefing, saveBriefing } from "@/app/actions/briefing";
+import {
+  getChatsAction,
+  getChatMessagesAction,
+  createChatAction,
+  saveChatMessagesAction,
+  deleteChatAction,
+} from "@/app/actions/chat";
+import {
+  getRecommendationsAction,
+  getLocationInsightsAction,
+} from "@/app/actions/analytics";
+import type { Recommendation } from "@/lib/ai/memory";
 
 // ============================================================================
 // Types
@@ -64,6 +86,24 @@ interface PendingAction {
   actionData: unknown;
   reasoning: string;
   createdAt: Date;
+}
+
+interface ChatSession {
+  id: string;
+  title: string;
+  createdAt: Date;
+  updatedAt?: Date;
+  messageCount?: number;
+}
+
+interface AIInsight {
+  type: "alert" | "opportunity" | "trend";
+  title: string;
+  description: string;
+  severity?: "critical" | "warning" | "info";
+  trend?: "up" | "down" | "stable";
+  actionLabel?: string;
+  actionPrompt?: string;
 }
 
 // ============================================================================
@@ -255,15 +295,136 @@ function PendingActionsSection({
   );
 }
 
-function ChatHistorySection({
-  messages,
-  onNewChat,
+function AIInsightsSection({
+  insights,
+  recommendations,
+  onActionClick,
 }: {
-  locationId?: string;
-  messages: StoredMessage[];
+  insights: AIInsight[];
+  recommendations: Recommendation[];
+  onActionClick: (prompt: string) => void;
+}) {
+  const t = useTranslations("location_overview");
+
+  const hasContent = insights.length > 0 || recommendations.length > 0;
+  if (!hasContent) return null;
+
+  return (
+    <div className="p-4 border-b border-white/5">
+      <div className="text-[10px] text-zinc-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+        <Zap className="w-3 h-3 text-primary" />
+        {t("ai_insights")}
+      </div>
+
+      <div className="space-y-2">
+        {/* Alerts & Trends */}
+        {insights.slice(0, 3).map((insight, index) => (
+          <div
+            key={index}
+            className={cn(
+              "p-3 rounded-xl border cursor-pointer transition-all hover:scale-[1.02]",
+              insight.type === "alert" && insight.severity === "critical"
+                ? "bg-red-500/10 border-red-500/20"
+                : insight.type === "alert" && insight.severity === "warning"
+                  ? "bg-amber-500/10 border-amber-500/20"
+                  : insight.type === "opportunity"
+                    ? "bg-emerald-500/10 border-emerald-500/20"
+                    : "bg-blue-500/10 border-blue-500/20",
+            )}
+            onClick={() =>
+              insight.actionPrompt && onActionClick(insight.actionPrompt)
+            }
+          >
+            <div className="flex items-center gap-2 mb-1">
+              {insight.type === "alert" ? (
+                <AlertTriangle
+                  className={cn(
+                    "w-3.5 h-3.5",
+                    insight.severity === "critical"
+                      ? "text-red-400"
+                      : "text-amber-400",
+                  )}
+                />
+              ) : insight.type === "opportunity" ? (
+                <Target className="w-3.5 h-3.5 text-emerald-400" />
+              ) : insight.trend === "up" ? (
+                <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
+              ) : (
+                <TrendingDown className="w-3.5 h-3.5 text-red-400" />
+              )}
+              <span className="text-xs font-medium text-white">
+                {insight.title}
+              </span>
+            </div>
+            <p className="text-[11px] text-zinc-400 line-clamp-2">
+              {insight.description}
+            </p>
+            {insight.actionLabel && (
+              <div className="mt-2 flex items-center gap-1 text-[10px] text-primary font-medium">
+                {insight.actionLabel}
+                <ArrowUpRight className="w-3 h-3" />
+              </div>
+            )}
+          </div>
+        ))}
+
+        {/* Smart Recommendations */}
+        {recommendations.slice(0, 2).map((rec) => (
+          <div
+            key={rec.id}
+            className="p-3 rounded-xl bg-purple-500/10 border border-purple-500/20 cursor-pointer transition-all hover:scale-[1.02]"
+            onClick={() =>
+              rec.suggestedAction && onActionClick(rec.suggestedAction)
+            }
+          >
+            <div className="flex items-center gap-2 mb-1">
+              <Lightbulb className="w-3.5 h-3.5 text-purple-400" />
+              <span className="text-xs font-medium text-white">
+                {rec.title}
+              </span>
+              <span className="ms-auto text-[9px] text-purple-400 bg-purple-500/20 px-1.5 py-0.5 rounded-full">
+                {Math.round(rec.confidence * 100)}%
+              </span>
+            </div>
+            <p className="text-[11px] text-zinc-400 line-clamp-2">
+              {rec.description}
+            </p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ChatHistorySection({
+  sessions,
+  currentSessionId,
+  currentMessageCount,
+  onNewChat,
+  onSelectSession,
+  onDeleteSession,
+  isLoading,
+}: {
+  sessions: ChatSession[];
+  currentSessionId: string | null;
+  currentMessageCount: number;
   onNewChat: () => void;
+  onSelectSession: (sessionId: string) => void;
+  onDeleteSession: (sessionId: string) => void;
+  isLoading: boolean;
 }) {
   const t = useTranslations("agent");
+
+  const formatDate = (date: Date) => {
+    const now = new Date();
+    const diff = now.getTime() - new Date(date).getTime();
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+
+    if (days === 0) return t("today");
+    if (days === 1) return t("yesterday");
+    if (days < 7) return t("days_ago", { count: days });
+    return new Date(date).toLocaleDateString();
+  };
 
   return (
     <>
@@ -271,27 +432,73 @@ function ChatHistorySection({
         <div className="text-[10px] text-zinc-500 uppercase tracking-wider mb-3">
           {t("chat_history")}
         </div>
-        <div className="space-y-1">
-          {messages.length > 0 ? (
-            <div className="p-3 rounded-xl bg-primary/10 border-e-2 border-primary cursor-pointer">
-              <div className="text-sm font-medium text-white mb-1">
-                {t("current_chat")}
+
+        {isLoading ? (
+          <div className="flex items-center justify-center py-4">
+            <Loader2 className="w-4 h-4 animate-spin text-zinc-500" />
+          </div>
+        ) : (
+          <div className="space-y-1">
+            {/* Current unsaved session */}
+            {currentMessageCount > 0 && !currentSessionId && (
+              <div className="p-3 rounded-xl bg-primary/10 border-s-2 border-primary">
+                <div className="text-sm font-medium text-white mb-1">
+                  {t("current_chat")}
+                </div>
+                <div className="text-[11px] text-zinc-500">
+                  {currentMessageCount} {t("messages")} • {t("not_saved")}
+                </div>
               </div>
-              <div className="text-[11px] text-zinc-500">
-                {messages.length} {t("messages")}
+            )}
+
+            {/* Saved sessions */}
+            {sessions.map((session) => (
+              <div
+                key={session.id}
+                onClick={() => onSelectSession(session.id)}
+                className={cn(
+                  "p-3 rounded-xl cursor-pointer transition group relative",
+                  session.id === currentSessionId
+                    ? "bg-primary/10 border-s-2 border-primary"
+                    : "bg-zinc-900/50 border border-white/5 hover:bg-zinc-800/50",
+                )}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm font-medium text-white mb-1 truncate">
+                      {session.title || t("untitled_chat")}
+                    </div>
+                    <div className="text-[11px] text-zinc-500">
+                      {session.messageCount || 0} {t("messages")} •{" "}
+                      {formatDate(session.updatedAt || session.createdAt)}
+                    </div>
+                  </div>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDeleteSession(session.id);
+                    }}
+                    className="opacity-0 group-hover:opacity-100 p-1 hover:bg-red-500/20 rounded transition"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 text-red-400" />
+                  </button>
+                </div>
               </div>
-            </div>
-          ) : (
-            <div className="p-3 rounded-xl bg-zinc-900/50 border border-white/5">
-              <div className="text-sm font-medium text-zinc-400 mb-1">
-                {t("no_messages")}
+            ))}
+
+            {/* Empty state */}
+            {sessions.length === 0 && currentMessageCount === 0 && (
+              <div className="p-3 rounded-xl bg-zinc-900/50 border border-white/5">
+                <div className="text-sm font-medium text-zinc-400 mb-1">
+                  {t("no_messages")}
+                </div>
+                <div className="text-[11px] text-zinc-600">
+                  {t("start_conversation")}
+                </div>
               </div>
-              <div className="text-[11px] text-zinc-600">
-                {t("start_conversation")}
-              </div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="p-4 border-t border-white/5">
@@ -450,9 +657,18 @@ export function LocationOverviewClient({
   const [stats, setStats] = useState<LocationStats | null>(null);
   const [metrics, setMetrics] = useState<PerformanceMetrics | null>(null);
   const [pendingActions, setPendingActions] = useState<PendingAction[]>([]);
+  const [aiInsights, setAiInsights] = useState<AIInsight[]>([]);
+  const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
   const [upgradeRequired, setUpgradeRequired] = useState(false);
-  const [, setSubscriptionChecked] = useState(false);
+  const [subscriptionChecked, setSubscriptionChecked] = useState(false);
   const [initialMessagesLoaded, setInitialMessagesLoaded] = useState(false);
+
+  // Chat session state
+  const [chatSessions, setChatSessions] = useState<ChatSession[]>([]);
+  const [currentChatId, setCurrentChatId] = useState<string | null>(null);
+  const [loadingSessions, setLoadingSessions] = useState(true);
+  const lastSavedMessagesRef = useRef<string>("");
+
   const [selectedAction, setSelectedAction] = useState<PendingAction | null>(
     null,
   );
@@ -560,6 +776,59 @@ export function LocationOverviewClient({
         if (actionsResult.success && actionsResult.data) {
           setPendingActions(actionsResult.data as PendingAction[]);
         }
+
+        // Fetch AI recommendations
+        const recsResult = await getRecommendationsAction({ locationId });
+        if (recsResult.success && recsResult.data) {
+          setRecommendations(recsResult.data);
+        }
+
+        // Fetch location insights for alerts
+        const insightsResult = await getLocationInsightsAction({ locationId });
+        if (insightsResult.success && insightsResult.data) {
+          const insights: AIInsight[] = [];
+
+          // Convert anomalies to alerts
+          if (insightsResult.data.ratingAnomalies?.length > 0) {
+            insightsResult.data.ratingAnomalies.forEach((anomaly) => {
+              insights.push({
+                type: "alert",
+                title:
+                  anomaly.anomalyType === "rating_drop"
+                    ? "Rating Drop Detected"
+                    : "Rating Spike",
+                description: `Daily rating: ${anomaly.dailyRating?.toFixed(1)} (expected: ${anomaly.expectedRating?.toFixed(1)})`,
+                severity: anomaly.severity,
+                actionLabel: "Analyze",
+                actionPrompt:
+                  "Analyze the recent rating changes and suggest actions",
+              });
+            });
+          }
+
+          // Add sentiment trend
+          if (insightsResult.data.sentimentSummary) {
+            const sentiment = insightsResult.data.sentimentSummary;
+            const avgSentiment =
+              (sentiment.positiveCount - sentiment.negativeCount) /
+              (sentiment.totalReviews || 1);
+            insights.push({
+              type: "trend",
+              title: "Sentiment Trend",
+              description: `${sentiment.positiveCount} positive, ${sentiment.negativeCount} negative reviews`,
+              trend:
+                avgSentiment > 0.2
+                  ? "up"
+                  : avgSentiment < -0.2
+                    ? "down"
+                    : "stable",
+              actionLabel: "View Details",
+              actionPrompt: "Give me a detailed sentiment analysis",
+            });
+          }
+
+          setAiInsights(insights);
+        }
       } catch (error) {
         console.error("Failed to fetch data:", error);
       }
@@ -568,20 +837,239 @@ export function LocationOverviewClient({
     fetchData();
   }, [locationId]);
 
-  // Load saved messages from store
+  // Load chat sessions from database
   useEffect(() => {
-    const savedMessages = getTabMessages(locationId, "overview");
-    if (savedMessages.length > 0) {
-      const uiMessages: UIMessage[] = savedMessages.map((m) => ({
-        id: m.id,
-        role: m.role,
-        parts: [{ type: "text" as const, text: m.content }],
-        createdAt: new Date(m.createdAt),
-      }));
-      setMessages(uiMessages);
+    async function loadChatSessions() {
+      try {
+        setLoadingSessions(true);
+        const result = await getChatsAction({ locationId, limit: 20 });
+        if (result.success && Array.isArray(result.data)) {
+          setChatSessions(result.data as ChatSession[]);
+        }
+      } catch (error) {
+        console.error("Failed to load chat sessions:", error);
+      } finally {
+        setLoadingSessions(false);
+        setInitialMessagesLoaded(true);
+      }
     }
-    setInitialMessagesLoaded(true);
-  }, [locationId, setMessages, getTabMessages]);
+    loadChatSessions();
+  }, [locationId]);
+
+  // Auto-save messages to database
+  useEffect(() => {
+    async function saveMessages() {
+      if (!currentChatId || messages.length === 0) return;
+
+      // Create a hash of current messages to avoid duplicate saves
+      const messagesHash = JSON.stringify(
+        messages.map((m) => ({
+          role: m.role,
+          content: m.parts?.[0]?.type === "text" ? m.parts[0].text : "",
+        })),
+      );
+
+      if (messagesHash === lastSavedMessagesRef.current) return;
+      lastSavedMessagesRef.current = messagesHash;
+
+      try {
+        await saveChatMessagesAction({
+          chatId: currentChatId,
+          messages: messages.map((m) => ({
+            role: m.role as "user" | "assistant" | "system" | "data",
+            content: m.parts?.[0]?.type === "text" ? m.parts[0].text : "",
+          })),
+        });
+
+        // Update session in local state
+        setChatSessions((prev) =>
+          prev.map((s) =>
+            s.id === currentChatId
+              ? { ...s, messageCount: messages.length, updatedAt: new Date() }
+              : s,
+          ),
+        );
+      } catch (error) {
+        console.error("Failed to save messages:", error);
+      }
+    }
+
+    // Debounce saves
+    const timeoutId = setTimeout(saveMessages, 1000);
+    return () => clearTimeout(timeoutId);
+  }, [messages, currentChatId]);
+
+  // Load messages when selecting a session
+  const handleSelectSession = async (sessionId: string) => {
+    if (sessionId === currentChatId) return;
+
+    try {
+      const result = await getChatMessagesAction({ chatId: sessionId });
+      if (result.success && Array.isArray(result.data)) {
+        const uiMessages: UIMessage[] = result.data.map((m) => ({
+          id: m.id,
+          role: m.role as "user" | "assistant",
+          parts: [{ type: "text" as const, text: m.content || "" }],
+          createdAt: new Date(m.createdAt),
+        }));
+        setMessages(uiMessages);
+        setCurrentChatId(sessionId);
+        lastSavedMessagesRef.current = JSON.stringify(
+          uiMessages.map((m) => ({
+            role: m.role,
+            content: m.parts?.[0]?.type === "text" ? m.parts[0].text : "",
+          })),
+        );
+      }
+    } catch (error) {
+      console.error("Failed to load session messages:", error);
+      toast.error(t("failed_load_chat"));
+    }
+  };
+
+  // Create new chat session
+  const handleNewChat = async () => {
+    // Clear current messages
+    setMessages([]);
+    setCurrentChatId(null);
+    lastSavedMessagesRef.current = "";
+  };
+
+  // Delete chat session
+  const handleDeleteSession = async (sessionId: string) => {
+    try {
+      console.log("[Delete Chat] Starting delete for:", sessionId);
+      const result = await deleteChatAction({ chatId: sessionId });
+      console.log("[Delete Chat] Result:", result);
+
+      if (result.success && result.data?.deleted) {
+        console.log(
+          "[Delete Chat] Before filter, sessions:",
+          chatSessions.length,
+        );
+        setChatSessions((prev) => {
+          const filtered = prev.filter((s) => s.id !== sessionId);
+          console.log("[Delete Chat] After filter, sessions:", filtered.length);
+          return filtered;
+        });
+        if (currentChatId === sessionId) {
+          setMessages([]);
+          setCurrentChatId(null);
+          lastSavedMessagesRef.current = "";
+        }
+        toast.success(t("chat_deleted"));
+      } else {
+        console.error(
+          "[Delete Chat] Delete failed or no rows deleted:",
+          result,
+        );
+        toast.error(t("failed_delete_chat"));
+      }
+    } catch (error) {
+      console.error("[Delete Chat] Error:", error);
+      toast.error(t("failed_delete_chat"));
+    }
+  };
+
+  // Create session on first message if not exists
+  const handleSendMessage = async (messageContent: string) => {
+    // If no current session, create one first
+    if (!currentChatId && messageContent.trim()) {
+      try {
+        const title =
+          messageContent.substring(0, 50) +
+          (messageContent.length > 50 ? "..." : "");
+        const result = await createChatAction({ locationId, title });
+        if (result.success && result.data) {
+          const newSession = result.data as ChatSession;
+          setCurrentChatId(newSession.id);
+          setChatSessions((prev) => [newSession, ...prev]);
+        }
+      } catch (error) {
+        console.error("Failed to create chat session:", error);
+      }
+    }
+
+    // Send the message
+    sendMessage({
+      role: "user",
+      parts: [{ type: "text", text: messageContent }],
+    });
+  };
+
+  // Auto-load daily briefing on first visit
+  const hasTriggeredBriefing = useRef(false);
+  const isAutoBriefingRef = useRef(false); // Track if this is an auto-triggered briefing that needs saving
+  useEffect(() => {
+    async function loadDailyBriefing() {
+      // Only run once, when no messages, not loading, and subscription is checked
+      if (
+        hasTriggeredBriefing.current ||
+        !initialMessagesLoaded ||
+        !subscriptionChecked ||
+        messages.length > 0 ||
+        upgradeRequired ||
+        isLoading
+      ) {
+        return;
+      }
+
+      try {
+        const result = await checkAndLoadBriefing({
+          locationId,
+          cooldownHours: 8,
+        });
+
+        if (!result.success || !result.data) return;
+
+        const { canTrigger, messages: cachedMessages } = result.data;
+
+        // If we have cached messages, load them
+        if (cachedMessages && cachedMessages.length > 0) {
+          const uiMessages: UIMessage[] = cachedMessages.map(
+            (m: {
+              id: string;
+              role: "user" | "assistant";
+              content: string;
+              createdAt: string;
+            }) => ({
+              id: m.id,
+              role: m.role as "user" | "assistant",
+              parts: [{ type: "text" as const, text: m.content }],
+              createdAt: new Date(m.createdAt),
+            }),
+          );
+          setMessages(uiMessages);
+          hasTriggeredBriefing.current = true;
+          return;
+        }
+
+        // If can trigger new briefing, auto-send request
+        if (canTrigger) {
+          hasTriggeredBriefing.current = true;
+          isAutoBriefingRef.current = true; // Mark as auto-briefing to save when done
+          sendMessage({
+            role: "user",
+            parts: [{ type: "text", text: t("prompt_daily_briefing") }],
+          });
+        }
+      } catch (error) {
+        console.error("Failed to load daily briefing:", error);
+      }
+    }
+
+    loadDailyBriefing();
+  }, [
+    locationId,
+    initialMessagesLoaded,
+    subscriptionChecked,
+    messages.length,
+    upgradeRequired,
+    isLoading,
+    setMessages,
+    sendMessage,
+    t,
+  ]);
 
   // Save messages when AI finishes
   const prevStatusRef = useRef(status);
@@ -608,6 +1096,26 @@ export function LocationOverviewClient({
 
       if (storedMsgs.length > 0) {
         setTabMessages(locationId, "overview", storedMsgs);
+
+        // Save auto-briefing to database for cooldown tracking
+        if (isAutoBriefingRef.current) {
+          isAutoBriefingRef.current = false; // Reset flag
+          saveBriefing({
+            locationId,
+            briefingType: "daily_overview",
+            summary: { messages: storedMsgs },
+          })
+            .then((result) => {
+              if (result.success) {
+                console.log(
+                  "[Daily Briefing] Saved to database for cooldown tracking",
+                );
+              }
+            })
+            .catch((error) => {
+              console.error("[Daily Briefing] Failed to save:", error);
+            });
+        }
       }
     }
 
@@ -660,16 +1168,8 @@ export function LocationOverviewClient({
     e?.preventDefault();
     if (!input.trim() || isLoading || upgradeRequired) return;
 
-    sendMessage({
-      role: "user",
-      parts: [{ type: "text", text: input }],
-    });
+    handleSendMessage(input);
     setInput("");
-  };
-
-  const handleNewChat = () => {
-    setMessages([]);
-    setTabMessages(locationId, "overview", []);
   };
 
   const handleActionClick = (action: PendingAction) => {
@@ -904,9 +1404,9 @@ export function LocationOverviewClient({
                                   size="icon"
                                   className="h-7 w-7 hover:bg-muted"
                                   onClick={() => {
-                                    toast.info(t("regenerating"));
+                                    toast.info(t("regenerating_response"));
                                   }}
-                                  title={t("regenerate")}
+                                  title={t("regenerate_response")}
                                 >
                                   <RefreshCw className="h-3.5 w-3.5" />
                                 </Button>
@@ -1052,9 +1552,23 @@ export function LocationOverviewClient({
           actions={pendingActions}
           onActionClick={handleActionClick}
         />
+        <AIInsightsSection
+          insights={aiInsights}
+          recommendations={recommendations}
+          onActionClick={(prompt) => {
+            if (!upgradeRequired) {
+              handleSendMessage(prompt);
+            }
+          }}
+        />
         <ChatHistorySection
-          messages={storedMessages}
+          sessions={chatSessions}
+          currentSessionId={currentChatId}
+          currentMessageCount={messages.length}
           onNewChat={handleNewChat}
+          onSelectSession={handleSelectSession}
+          onDeleteSession={handleDeleteSession}
+          isLoading={loadingSessions}
         />
       </div>
 

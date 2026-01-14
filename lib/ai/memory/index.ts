@@ -13,7 +13,11 @@
 
 import { eq, and, desc, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { businessMemory, type BusinessMemory, type NewBusinessMemory } from "@/lib/db/schema";
+import {
+  businessMemory,
+  type BusinessMemory,
+  type NewBusinessMemory,
+} from "@/lib/db/schema";
 import { generateEmbedding, cosineSimilarity } from "../embeddings";
 
 // =============================================================================
@@ -56,7 +60,7 @@ export const PREFERENCE_KEYS = {
  */
 export async function getMemory(
   locationId: string,
-  key: string
+  key: string,
 ): Promise<BusinessMemory | null> {
   const [memory] = await db
     .select()
@@ -64,8 +68,8 @@ export async function getMemory(
     .where(
       and(
         eq(businessMemory.locationId, locationId),
-        eq(businessMemory.key, key)
-      )
+        eq(businessMemory.key, key),
+      ),
     )
     .limit(1);
 
@@ -77,7 +81,7 @@ export async function getMemory(
  */
 export async function getMemoriesByType(
   locationId: string,
-  memoryType: MemoryType
+  memoryType: MemoryType,
 ): Promise<BusinessMemory[]> {
   return db
     .select()
@@ -85,8 +89,8 @@ export async function getMemoriesByType(
     .where(
       and(
         eq(businessMemory.locationId, locationId),
-        eq(businessMemory.memoryType, memoryType)
-      )
+        eq(businessMemory.memoryType, memoryType),
+      ),
     )
     .orderBy(desc(businessMemory.usageCount));
 }
@@ -95,7 +99,7 @@ export async function getMemoriesByType(
  * Get all memories for a location
  */
 export async function getAllMemories(
-  locationId: string
+  locationId: string,
 ): Promise<BusinessMemory[]> {
   return db
     .select()
@@ -117,7 +121,7 @@ export async function recordMemory(
     sourceInteractionId?: string;
     confidence?: number;
     generateEmbedding?: boolean;
-  }
+  },
 ): Promise<BusinessMemory> {
   const {
     sourceType = "observed",
@@ -194,9 +198,7 @@ export async function updateMemoryUsage(memoryId: string): Promise<void> {
  * Delete a memory
  */
 export async function deleteMemory(memoryId: string): Promise<void> {
-  await db
-    .delete(businessMemory)
-    .where(eq(businessMemory.id, memoryId));
+  await db.delete(businessMemory).where(eq(businessMemory.id, memoryId));
 }
 
 // =============================================================================
@@ -213,7 +215,7 @@ export async function getRelevantMemories(
     limit?: number;
     minSimilarity?: number;
     memoryTypes?: MemoryType[];
-  }
+  },
 ): Promise<RelevantMemory[]> {
   const { limit = 5, minSimilarity = 0.5, memoryTypes } = options || {};
 
@@ -228,7 +230,9 @@ export async function getRelevantMemories(
 
   // Filter by memory types if specified
   if (memoryTypes && memoryTypes.length > 0) {
-    memories = memories.filter((m) => memoryTypes.includes(m.memoryType as MemoryType));
+    memories = memories.filter((m) =>
+      memoryTypes.includes(m.memoryType as MemoryType),
+    );
   }
 
   // Filter to only memories with embeddings and calculate similarity
@@ -260,7 +264,7 @@ export async function getRelevantMemories(
 export async function getPreference<T = MemoryValue>(
   locationId: string,
   key: string,
-  defaultValue?: T
+  defaultValue?: T,
 ): Promise<T | null> {
   const memory = await getMemory(locationId, key);
   if (!memory) return defaultValue ?? null;
@@ -274,7 +278,7 @@ export async function setPreference(
   locationId: string,
   key: string,
   value: MemoryValue,
-  sourceType: MemorySource = "explicit"
+  sourceType: MemorySource = "explicit",
 ): Promise<BusinessMemory> {
   return recordMemory(locationId, "preference", key, value, {
     sourceType,
@@ -286,7 +290,7 @@ export async function setPreference(
  * Get all preferences for a location as a map
  */
 export async function getAllPreferences(
-  locationId: string
+  locationId: string,
 ): Promise<Map<string, MemoryValue>> {
   const preferences = await getMemoriesByType(locationId, "preference");
   const map = new Map<string, MemoryValue>();
@@ -309,7 +313,7 @@ export async function observePattern(
   locationId: string,
   patternKey: string,
   observation: MemoryValue,
-  sourceInteractionId?: string
+  sourceInteractionId?: string,
 ): Promise<BusinessMemory> {
   return recordMemory(locationId, "pattern", patternKey, observation, {
     sourceType: "observed",
@@ -330,7 +334,7 @@ export async function recordDecision(
     outcome?: "success" | "failure" | "pending";
     feedback?: string;
   },
-  sourceInteractionId?: string
+  sourceInteractionId?: string,
 ): Promise<BusinessMemory> {
   return recordMemory(locationId, "decision", decisionKey, decision, {
     sourceType: "observed",
@@ -351,7 +355,7 @@ export async function recordInsight(
     confidence: number;
     actionable: boolean;
     suggestedActions?: string[];
-  }
+  },
 ): Promise<BusinessMemory> {
   return recordMemory(locationId, "insight", insightKey, insight, {
     sourceType: "inferred",
@@ -375,7 +379,7 @@ export async function learnFromPositiveFeedback(
     assistantResponse: string;
     toolsUsed?: string[];
     responseStyle?: string;
-  }
+  },
 ): Promise<void> {
   // Record the successful response pattern
   await recordMemory(
@@ -392,7 +396,7 @@ export async function learnFromPositiveFeedback(
       sourceType: "observed",
       sourceInteractionId: interactionId,
       generateEmbedding: true,
-    }
+    },
   );
 
   // If we can detect response style, store it as preference
@@ -401,7 +405,7 @@ export async function learnFromPositiveFeedback(
       locationId,
       PREFERENCE_KEYS.RESPONSE_STYLE,
       { style: context.responseStyle },
-      "inferred"
+      "inferred",
     );
   }
 }
@@ -416,7 +420,7 @@ export async function learnFromCorrection(
     correctedResponse: string;
     correctionType: "tone" | "content" | "length" | "language" | "other";
     userFeedback?: string;
-  }
+  },
 ): Promise<void> {
   await recordMemory(
     locationId,
@@ -430,7 +434,7 @@ export async function learnFromCorrection(
       sourceType: "explicit",
       confidence: 1.0,
       generateEmbedding: true,
-    }
+    },
   );
 
   // Update preference based on correction type
@@ -458,7 +462,7 @@ export async function cleanupOldMemories(
   options?: {
     maxAge?: number; // Days
     minUsageCount?: number;
-  }
+  },
 ): Promise<number> {
   const { maxAge = 90, minUsageCount = 1 } = options || {};
 
@@ -471,10 +475,255 @@ export async function cleanupOldMemories(
       and(
         eq(businessMemory.locationId, locationId),
         sql`${businessMemory.lastUsedAt} < ${cutoffDate}`,
-        sql`${businessMemory.usageCount} < ${minUsageCount}`
-      )
+        sql`${businessMemory.usageCount} < ${minUsageCount}`,
+      ),
     )
     .returning({ id: businessMemory.id });
 
   return deleted.length;
+}
+
+// =============================================================================
+// CONVERSATION MEMORY
+// =============================================================================
+
+/**
+ * Store conversation summary for cross-session context
+ */
+export async function storeConversationSummary(
+  locationId: string,
+  chatId: string,
+  summary: {
+    mainTopics: string[];
+    decisions: string[];
+    pendingActions: string[];
+    keyFacts: string[];
+  },
+): Promise<BusinessMemory> {
+  return recordMemory(
+    locationId,
+    "insight",
+    `conversation_${chatId.slice(0, 8)}`,
+    {
+      type: "conversation_summary",
+      chatId,
+      ...summary,
+      timestamp: new Date().toISOString(),
+    },
+    {
+      sourceType: "inferred",
+      confidence: 0.9,
+      generateEmbedding: true,
+    },
+  );
+}
+
+/**
+ * Get recent conversation summaries for context
+ */
+export async function getRecentConversations(
+  locationId: string,
+  limit: number = 5,
+): Promise<BusinessMemory[]> {
+  const insights = await getMemoriesByType(locationId, "insight");
+  return insights
+    .filter((m) => {
+      const value = m.value as Record<string, unknown> | null;
+      return value?.type === "conversation_summary";
+    })
+    .slice(0, limit);
+}
+
+/**
+ * Extract and store key facts from conversation
+ */
+export async function storeKeyFact(
+  locationId: string,
+  fact: {
+    category:
+      | "business_info"
+      | "customer_preference"
+      | "operational"
+      | "competitive";
+    content: string;
+    source: string;
+    confidence: number;
+  },
+): Promise<BusinessMemory> {
+  return recordMemory(
+    locationId,
+    "insight",
+    `fact_${fact.category}_${Date.now()}`,
+    {
+      type: "key_fact",
+      ...fact,
+      timestamp: new Date().toISOString(),
+    },
+    {
+      sourceType: "inferred",
+      confidence: fact.confidence,
+      generateEmbedding: true,
+    },
+  );
+}
+
+// =============================================================================
+// SMART RECOMMENDATIONS
+// =============================================================================
+
+export interface Recommendation {
+  id: string;
+  type: "response_template" | "action" | "improvement" | "content";
+  title: string;
+  description: string;
+  confidence: number;
+  basedOn: string; // What pattern/data this is based on
+  actionable: boolean;
+  suggestedAction?: string;
+}
+
+/**
+ * Get personalized recommendations based on patterns and history
+ */
+export async function getRecommendations(
+  locationId: string,
+  context?: {
+    currentTask?: string;
+    reviewType?: "positive" | "negative" | "neutral";
+  },
+): Promise<Recommendation[]> {
+  const recommendations: Recommendation[] = [];
+  const allMemories = await getAllMemories(locationId);
+
+  // Get successful patterns
+  const patterns = allMemories.filter((m) => m.memoryType === "pattern");
+  const decisions = allMemories.filter((m) => m.memoryType === "decision");
+  const insights = allMemories.filter((m) => m.memoryType === "insight");
+
+  // Recommendation 1: Based on successful response patterns
+  const successfulPatterns = patterns.filter((p) => {
+    const value = p.value as Record<string, unknown> | null;
+    return value?.responseSample && (p.usageCount || 0) > 1;
+  });
+
+  if (successfulPatterns.length > 0) {
+    const topPattern = successfulPatterns[0];
+    recommendations.push({
+      id: `rec_pattern_${topPattern.id}`,
+      type: "response_template",
+      title: "Use Proven Response Style",
+      description: `This response style has worked well ${topPattern.usageCount} times`,
+      confidence: Math.min(0.95, 0.5 + (topPattern.usageCount || 0) * 0.1),
+      basedOn: `${topPattern.usageCount} successful interactions`,
+      actionable: true,
+      suggestedAction: "Apply this response pattern to similar reviews",
+    });
+  }
+
+  // Recommendation 2: Based on insights with high confidence
+  const actionableInsights = insights.filter((i) => {
+    const value = i.value as Record<string, unknown> | null;
+    return value?.actionable === true && (i.confidence || 0) > 0.7;
+  });
+
+  for (const insight of actionableInsights.slice(0, 2)) {
+    const value = insight.value as Record<string, unknown> | null;
+    recommendations.push({
+      id: `rec_insight_${insight.id}`,
+      type: "improvement",
+      title: String(value?.title || "Business Insight"),
+      description: String(value?.description || ""),
+      confidence: insight.confidence || 0.7,
+      basedOn: "AI analysis of your business patterns",
+      actionable: true,
+      suggestedAction: Array.isArray(value?.suggestedActions)
+        ? value.suggestedActions[0]
+        : undefined,
+    });
+  }
+
+  // Recommendation 3: Based on context (if reviewing negative reviews)
+  if (context?.reviewType === "negative") {
+    const negativeDecisions = decisions.filter((d) => {
+      const value = d.value as Record<string, unknown> | null;
+      return (
+        value?.outcome === "success" &&
+        String(value?.context || "").includes("negative")
+      );
+    });
+
+    if (negativeDecisions.length > 0) {
+      recommendations.push({
+        id: "rec_negative_handling",
+        type: "action",
+        title: "Handle with Care",
+        description:
+          "Based on past successful responses to negative reviews, consider acknowledging the issue first",
+        confidence: 0.8,
+        basedOn: `${negativeDecisions.length} successful negative review responses`,
+        actionable: true,
+        suggestedAction:
+          "Start with empathy, acknowledge the issue, then offer solution",
+      });
+    }
+  }
+
+  // Sort by confidence
+  return recommendations.sort((a, b) => b.confidence - a.confidence);
+}
+
+/**
+ * Get content suggestions based on past successful posts
+ */
+export async function getContentSuggestions(
+  locationId: string,
+  contentType?: "post" | "offer" | "event" | "update",
+): Promise<
+  {
+    suggestion: string;
+    confidence: number;
+    basedOn: string;
+  }[]
+> {
+  const patterns = await getMemoriesByType(locationId, "pattern");
+  const suggestions: {
+    suggestion: string;
+    confidence: number;
+    basedOn: string;
+  }[] = [];
+
+  // Find content-related patterns
+  const contentPatterns = patterns.filter((p) => {
+    const value = p.value as Record<string, unknown> | null;
+    return value?.type === "successful_post" || value?.engagement;
+  });
+
+  for (const pattern of contentPatterns.slice(0, 3)) {
+    const value = pattern.value as Record<string, unknown> | null;
+    suggestions.push({
+      suggestion: String(
+        value?.topic || value?.content || "Create engaging content",
+      ),
+      confidence: pattern.confidence || 0.7,
+      basedOn: `Post with ${value?.engagement || "high"} engagement`,
+    });
+  }
+
+  // Default suggestions if no patterns
+  if (suggestions.length === 0) {
+    suggestions.push(
+      {
+        suggestion: "Share behind-the-scenes content to build connection",
+        confidence: 0.6,
+        basedOn: "General best practices",
+      },
+      {
+        suggestion: "Highlight customer success stories",
+        confidence: 0.6,
+        basedOn: "General best practices",
+      },
+    );
+  }
+
+  return suggestions;
 }

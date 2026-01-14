@@ -1,0 +1,336 @@
+// app/actions/chat.ts
+// Server Actions for Chat History Management
+
+"use server";
+
+import { z } from "zod";
+import { createSafeAction } from "@/lib/safe-action";
+import { chats, messages, locations, googleAccounts } from "@/lib/db/schema";
+import { eq, and, desc, asc } from "drizzle-orm";
+
+// ============================================================================
+// Zod Schemas
+// ============================================================================
+
+const getChatsSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+  limit: z.number().min(1).max(50).default(20),
+});
+
+const getChatMessagesSchema = z.object({
+  chatId: z.string().uuid("Invalid chat ID"),
+});
+
+const createChatSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+  title: z.string().min(1).max(200).default("New Chat"),
+});
+
+const saveChatMessagesSchema = z.object({
+  chatId: z.string().uuid("Invalid chat ID"),
+  messages: z.array(
+    z.object({
+      role: z.enum(["user", "assistant", "system", "data"]),
+      content: z.string(),
+    }),
+  ),
+});
+
+const deleteChatSchema = z.object({
+  chatId: z.string().uuid("Invalid chat ID"),
+});
+
+const updateChatTitleSchema = z.object({
+  chatId: z.string().uuid("Invalid chat ID"),
+  title: z.string().min(1).max(200),
+});
+
+// ============================================================================
+// Safe Actions
+// ============================================================================
+
+/**
+ * Get all chats for a location
+ */
+export const getChatsAction = createSafeAction(
+  getChatsSchema,
+  async (input, ctx) => {
+    const { user, db: database, requestId } = ctx;
+
+    try {
+      // Verify ownership
+      const [location] = await database
+        .select({ id: locations.id })
+        .from(locations)
+        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+        .where(
+          and(
+            eq(locations.id, input.locationId),
+            eq(googleAccounts.profileId, user.id),
+          ),
+        )
+        .limit(1);
+
+      if (!location) {
+        return [];
+      }
+
+      // Get chats with message count
+      const chatList = await database
+        .select({
+          id: chats.id,
+          title: chats.title,
+          createdAt: chats.createdAt,
+          updatedAt: chats.updatedAt,
+        })
+        .from(chats)
+        .where(
+          and(
+            eq(chats.locationId, input.locationId),
+            eq(chats.userId, user.id),
+          ),
+        )
+        .orderBy(desc(chats.updatedAt))
+        .limit(input.limit);
+
+      // Get message count for each chat
+      const chatsWithCount = await Promise.all(
+        chatList.map(async (chat) => {
+          const [countResult] = await database
+            .select({
+              count: messages.id,
+            })
+            .from(messages)
+            .where(eq(messages.chatId, chat.id));
+
+          return {
+            ...chat,
+            messageCount: countResult ? 1 : 0, // Simplified - just check if has messages
+          };
+        }),
+      );
+
+      return chatsWithCount;
+    } catch (error) {
+      console.error("[getChatsAction] Failed", {
+        requestId,
+        locationId: input.locationId,
+        error,
+      });
+      return [];
+    }
+  },
+);
+
+/**
+ * Get messages for a specific chat
+ */
+export const getChatMessagesAction = createSafeAction(
+  getChatMessagesSchema,
+  async (input, ctx) => {
+    const { user, db: database, requestId } = ctx;
+
+    try {
+      // Verify chat ownership
+      const [chat] = await database
+        .select({ id: chats.id })
+        .from(chats)
+        .where(and(eq(chats.id, input.chatId), eq(chats.userId, user.id)))
+        .limit(1);
+
+      if (!chat) {
+        return [];
+      }
+
+      // Get messages
+      const messageList = await database
+        .select({
+          id: messages.id,
+          role: messages.role,
+          content: messages.content,
+          createdAt: messages.createdAt,
+        })
+        .from(messages)
+        .where(eq(messages.chatId, input.chatId))
+        .orderBy(asc(messages.createdAt));
+
+      return messageList;
+    } catch (error) {
+      console.error("[getChatMessagesAction] Failed", {
+        requestId,
+        chatId: input.chatId,
+        error,
+      });
+      return [];
+    }
+  },
+);
+
+/**
+ * Create a new chat
+ */
+export const createChatAction = createSafeAction(
+  createChatSchema,
+  async (input, ctx) => {
+    const { user, db: database, requestId } = ctx;
+
+    try {
+      // Verify ownership
+      const [location] = await database
+        .select({ id: locations.id })
+        .from(locations)
+        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+        .where(
+          and(
+            eq(locations.id, input.locationId),
+            eq(googleAccounts.profileId, user.id),
+          ),
+        )
+        .limit(1);
+
+      if (!location) {
+        throw new Error("Location not found or access denied");
+      }
+
+      // Create chat
+      const [newChat] = await database
+        .insert(chats)
+        .values({
+          userId: user.id,
+          locationId: input.locationId,
+          title: input.title,
+        })
+        .returning({
+          id: chats.id,
+          title: chats.title,
+          createdAt: chats.createdAt,
+        });
+
+      return newChat;
+    } catch (error) {
+      console.error("[createChatAction] Failed", {
+        requestId,
+        locationId: input.locationId,
+        error,
+      });
+      throw error;
+    }
+  },
+);
+
+/**
+ * Save messages to a chat
+ */
+export const saveChatMessagesAction = createSafeAction(
+  saveChatMessagesSchema,
+  async (input, ctx) => {
+    const { user, db: database, requestId } = ctx;
+
+    try {
+      // Verify chat ownership
+      const [chat] = await database
+        .select({ id: chats.id })
+        .from(chats)
+        .where(and(eq(chats.id, input.chatId), eq(chats.userId, user.id)))
+        .limit(1);
+
+      if (!chat) {
+        throw new Error("Chat not found or access denied");
+      }
+
+      // Delete existing messages and insert new ones (replace strategy)
+      await database.delete(messages).where(eq(messages.chatId, input.chatId));
+
+      if (input.messages.length > 0) {
+        await database.insert(messages).values(
+          input.messages.map((msg) => ({
+            chatId: input.chatId,
+            role: msg.role,
+            content: msg.content,
+          })),
+        );
+      }
+
+      // Update chat's updatedAt
+      await database
+        .update(chats)
+        .set({ updatedAt: new Date() })
+        .where(eq(chats.id, input.chatId));
+
+      return { success: true };
+    } catch (error) {
+      console.error("[saveChatMessagesAction] Failed", {
+        requestId,
+        chatId: input.chatId,
+        error,
+      });
+      throw error;
+    }
+  },
+);
+
+/**
+ * Delete a chat
+ */
+export const deleteChatAction = createSafeAction(
+  deleteChatSchema,
+  async (input, ctx) => {
+    const { user, db: database, requestId } = ctx;
+
+    try {
+      console.log("[deleteChatAction] Starting delete", {
+        requestId,
+        chatId: input.chatId,
+        userId: user.id,
+      });
+
+      // Verify chat ownership and delete
+      const result = await database
+        .delete(chats)
+        .where(and(eq(chats.id, input.chatId), eq(chats.userId, user.id)))
+        .returning({ id: chats.id });
+
+      console.log("[deleteChatAction] Delete result", {
+        requestId,
+        deletedCount: result.length,
+        deletedIds: result.map((r) => r.id),
+      });
+
+      return { deleted: result.length > 0 };
+    } catch (error) {
+      console.error("[deleteChatAction] Failed", {
+        requestId,
+        chatId: input.chatId,
+        error,
+      });
+      throw error;
+    }
+  },
+);
+
+/**
+ * Update chat title
+ */
+export const updateChatTitleAction = createSafeAction(
+  updateChatTitleSchema,
+  async (input, ctx) => {
+    const { user, db: database, requestId } = ctx;
+
+    try {
+      const result = await database
+        .update(chats)
+        .set({ title: input.title, updatedAt: new Date() })
+        .where(and(eq(chats.id, input.chatId), eq(chats.userId, user.id)))
+        .returning({ id: chats.id, title: chats.title });
+
+      return result[0] || null;
+    } catch (error) {
+      console.error("[updateChatTitleAction] Failed", {
+        requestId,
+        chatId: input.chatId,
+        error,
+      });
+      throw error;
+    }
+  },
+);
