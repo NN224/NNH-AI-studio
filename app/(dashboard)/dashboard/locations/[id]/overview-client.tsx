@@ -1,35 +1,47 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import Link from "next/link";
-import Image from "next/image";
+import { useState, useEffect, useRef, useMemo } from "react";
+import { useChat, type UIMessage } from "@ai-sdk/react";
+import { DefaultChatTransport } from "ai";
 import { useTranslations } from "next-intl";
 import {
   Star,
   MessageSquare,
-  Phone,
-  Globe,
-  MapPin,
-  ArrowRight,
-  CheckCircle2,
-  AlertCircle,
-  ExternalLink,
-  Eye,
-  Map,
-  Calendar,
-  ImageIcon,
-  Edit,
-  Zap,
+  Newspaper,
+  Send,
+  Bot,
+  User,
+  Loader2,
+  Plus,
+  Sparkles,
+  ThumbsUp,
+  ThumbsDown,
+  Copy,
+  RefreshCw,
+  Edit2,
+  Crown,
+  BarChart3,
 } from "lucide-react";
-import { cn, sanitizeUrl } from "@/lib/utils";
-import { Skeleton } from "@/components/ui/skeleton";
+import Link from "next/link";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { calculateProfileScore } from "@/lib/profile/score-calculator";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
+import { useAgentStore, type StoredMessage } from "@/lib/store/agent-store";
+import { ChatLoading } from "@/components/agent/chat-loading";
+import { ThoughtProcess } from "@/components/agent/thought-process";
+import { MarkdownRenderer } from "@/components/agent/markdown-renderer";
+import { ReplyApprovalCard } from "@/components/agent/tool-ui/reply-approval-card";
+import { executeReplyToReview, executeCreatePost } from "@/lib/agent/actions";
+import { ApprovalDialog } from "@/components/agent/approval-dialog";
+import { getAgentStatsAction } from "@/app/actions/analytics";
 import {
   getPerformanceMetrics,
   type PerformanceMetrics,
 } from "@/app/actions/performance";
 import type { LocationDetail } from "@/app/data/locations";
+import { getPendingActionsAction } from "@/app/actions/agent-actions";
 
 // ============================================================================
 // Types
@@ -39,64 +51,56 @@ interface LocationOverviewClientProps {
   location: LocationDetail;
 }
 
+interface LocationStats {
+  rating: number;
+  totalReviews: number;
+  totalPosts: number;
+  pendingReplies: number;
+}
+
+interface PendingAction {
+  id: string;
+  actionType: string;
+  actionData: unknown;
+  reasoning: string;
+  createdAt: Date;
+}
+
 // ============================================================================
 // Helper Functions
 // ============================================================================
 
-function getOpenStatus(
-  regularHours: LocationDetail["regularHours"],
-  t: (key: string, params?: Record<string, string>) => string,
-): { isOpen: boolean; text: string } | null {
-  if (!regularHours) return null;
+function getMessageText(message: UIMessage): string {
+  if (
+    message.parts &&
+    Array.isArray(message.parts) &&
+    message.parts.length > 0
+  ) {
+    const textParts = message.parts
+      .filter((part) => {
+        if (part.type === "text") return true;
+        if (part.type === "tool-invocation" || part.type === "step-start")
+          return false;
+        return false;
+      })
+      .map((part) => {
+        const textPart = part as { type: "text"; text: string };
+        return textPart.text || "";
+      })
+      .filter(Boolean)
+      .join("");
 
-  const hours = regularHours as {
-    periods?: Array<{
-      openDay?: string | null;
-      closeDay?: string | null;
-      openTime?: { hours?: number; minutes?: number } | null;
-      closeTime?: { hours?: number; minutes?: number } | null;
-    }> | null;
-  } | null;
-
-  if (!hours?.periods?.length) return null;
-
-  const now = new Date();
-  const days = [
-    "SUNDAY",
-    "MONDAY",
-    "TUESDAY",
-    "WEDNESDAY",
-    "THURSDAY",
-    "FRIDAY",
-    "SATURDAY",
-  ];
-  const today = days[now.getDay()];
-  const currentMinutes = now.getHours() * 60 + now.getMinutes();
-
-  const todayPeriods = hours.periods.filter((p) => p.openDay === today);
-  if (todayPeriods.length === 0)
-    return { isOpen: false, text: t("closed_today") };
-
-  for (const period of todayPeriods) {
-    const openHours = period.openTime?.hours ?? 0;
-    const openMinutes = period.openTime?.minutes ?? 0;
-    const closeHours = period.closeTime?.hours ?? 24;
-    const closeMinutes = period.closeTime?.minutes ?? 0;
-
-    const openTime = openHours * 60 + openMinutes;
-    const closeTime = closeHours * 60 + closeMinutes;
-
-    if (openHours === 0 && closeHours === 24) {
-      return { isOpen: true, text: t("open_24h") };
-    }
-
-    if (currentMinutes >= openTime && currentMinutes < closeTime) {
-      const closeFormatted = `${closeHours > 12 ? closeHours - 12 : closeHours}:${closeMinutes.toString().padStart(2, "0")} ${closeHours >= 12 ? "PM" : "AM"}`;
-      return { isOpen: true, text: t("closes_at", { time: closeFormatted }) };
+    if (textParts) {
+      return textParts;
     }
   }
 
-  return { isOpen: false, text: t("closed_today") };
+  const msgWithContent = message as unknown as { content?: string };
+  if (msgWithContent.content && typeof msgWithContent.content === "string") {
+    return msgWithContent.content;
+  }
+
+  return "";
 }
 
 function formatNumber(num: number): string {
@@ -105,775 +109,326 @@ function formatNumber(num: number): string {
   return num.toString();
 }
 
-function getScoreStatus(
-  score: number,
-  t: (key: string) => string,
-): { label: string; color: string; bgColor: string; message: string } {
-  if (score >= 85) {
-    return {
-      label: t("excellent"),
-      color: "text-emerald-400",
-      bgColor: "bg-emerald-500/20 border-emerald-500/30",
-      message: t("profile_optimized"),
-    };
-  }
-  if (score >= 70) {
-    return {
-      label: t("good"),
-      color: "text-blue-400",
-      bgColor: "bg-blue-500/20 border-blue-500/30",
-      message: t("profile_solid"),
-    };
-  }
-  if (score >= 50) {
-    return {
-      label: t("needs_work"),
-      color: "text-amber-400",
-      bgColor: "bg-amber-500/20 border-amber-500/30",
-      message: t("profile_needs_work"),
-    };
-  }
-  return {
-    label: t("poor"),
-    color: "text-red-400",
-    bgColor: "bg-red-500/20 border-red-500/30",
-    message: t("profile_poor"),
-  };
-}
-
 // ============================================================================
-// Loading Skeleton
+// Quick Actions Config
 // ============================================================================
 
-function OverviewSkeleton() {
-  return (
-    <div className="p-6 space-y-5">
-      <div className="grid grid-cols-3 gap-5">
-        <Skeleton className="col-span-2 h-44 rounded-2xl bg-zinc-900" />
-        <Skeleton className="h-44 rounded-2xl bg-zinc-900" />
-      </div>
-      <div className="grid grid-cols-3 gap-5">
-        <Skeleton className="h-48 rounded-2xl bg-zinc-900" />
-        <Skeleton className="col-span-2 h-48 rounded-2xl bg-zinc-900" />
-      </div>
-      <div className="grid grid-cols-3 gap-5">
-        <Skeleton className="col-span-2 h-40 rounded-2xl bg-zinc-900" />
-        <Skeleton className="h-40 rounded-2xl bg-zinc-900" />
-      </div>
-    </div>
-  );
-}
+const QUICK_ACTIONS = [
+  {
+    icon: Newspaper,
+    color: "text-primary",
+    labelKey: "action_create_post",
+    promptKey: "prompt_create_post",
+  },
+  {
+    icon: BarChart3,
+    color: "text-blue-400",
+    labelKey: "action_daily_briefing",
+    promptKey: "prompt_daily_briefing",
+  },
+  {
+    icon: MessageSquare,
+    color: "text-emerald-400",
+    labelKey: "action_reply_pending",
+    promptKey: "prompt_reply_pending",
+  },
+  {
+    icon: Bot,
+    color: "text-purple-400",
+    labelKey: "action_activate_autoreply",
+    promptKey: "prompt_activate_autoreply",
+  },
+  {
+    icon: User,
+    color: "text-cyan-400",
+    labelKey: "action_complete_profile",
+    promptKey: "prompt_complete_profile",
+  },
+  {
+    icon: Star,
+    color: "text-amber-400",
+    labelKey: "action_weekly_priorities",
+    promptKey: "prompt_weekly_priorities",
+  },
+];
 
 // ============================================================================
-// Business Score Hero Component (Unified Score)
+// Sidebar Components
 // ============================================================================
 
-function BusinessScoreHero({
-  profileScore,
-  rating,
-  views,
-  viewsTrend,
-  actions,
-  actionsTrend,
+function QuickStats({
+  stats,
+  metrics,
 }: {
-  profileScore: number;
-  rating: number;
-  views: number;
-  viewsTrend: number;
-  actions: number;
-  actionsTrend: number;
+  stats: LocationStats | null;
+  metrics: PerformanceMetrics | null;
 }) {
   const t = useTranslations("location_overview");
-  const status = getScoreStatus(profileScore, t);
-
   return (
-    <div
-      className={cn(
-        "col-span-2 bg-gradient-to-br from-amber-500/10 via-zinc-900/50 to-zinc-900/50 border rounded-2xl p-5 relative overflow-hidden",
-        status.bgColor,
-      )}
-    >
-      {/* Background Glow */}
-      <div className="absolute top-0 right-0 w-48 h-48 bg-amber-500/10 rounded-full blur-3xl animate-pulse" />
-
-      <div className="relative flex items-start justify-between">
-        <div className="flex-1">
-          {/* Status Badge */}
-          <div
-            className={cn(
-              "inline-flex items-center gap-2 px-3 py-1.5 border rounded-full mb-3",
-              status.bgColor,
-            )}
-          >
-            <span
-              className={cn(
-                "w-2 h-2 rounded-full animate-pulse",
-                status.color.replace("text-", "bg-"),
-              )}
-            />
-            <span className={cn("text-xs font-medium", status.color)}>
-              {t("profile")} {status.label}
+    <div className="p-4 border-b border-white/5">
+      <div className="text-[10px] text-zinc-500 uppercase tracking-wider mb-3">
+        {t("quick_glance")}
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <div className="bg-zinc-900/50 border border-white/5 rounded-xl p-3 text-center">
+          <div className="flex items-center justify-center gap-1 mb-1">
+            <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+            <span className="text-lg font-bold text-white">
+              {stats?.rating ? stats.rating.toFixed(1) : "—"}
             </span>
           </div>
-
-          <h2 className="text-xl font-bold text-white mb-2">
-            {status.message}
-          </h2>
-          <p className="text-zinc-400 text-sm mb-4 max-w-md">
-            {profileScore >= 85
-              ? t("great_job_profile", {
-                  rating: rating > 0 ? rating.toFixed(1) : "",
-                })
-              : t("complete_profile_hint")}
-          </p>
-
-          {/* Key Metrics Inline */}
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
-              <div className="w-10 h-10 bg-amber-500/20 rounded-lg flex items-center justify-center">
-                <Star className="w-5 h-5 text-amber-400" fill="currentColor" />
-              </div>
-              <div>
-                <p className="text-xl font-bold text-white">
-                  {rating > 0 ? rating.toFixed(1) : "—"}
-                </p>
-                <p className="text-[10px] text-zinc-500">{t("rating")}</p>
-              </div>
-            </div>
-
-            <div className="w-px h-8 bg-white/10" />
-
-            <div className="flex items-center gap-2">
-              <div className="w-10 h-10 bg-blue-500/20 rounded-lg flex items-center justify-center">
-                <Eye className="w-5 h-5 text-blue-400" />
-              </div>
-              <div>
-                <p className="text-xl font-bold text-white">
-                  {formatNumber(views)}
-                </p>
-                <p className="text-[10px] text-zinc-500">
-                  {t("views")}{" "}
-                  {viewsTrend !== 0 && (
-                    <span
-                      className={
-                        viewsTrend >= 0 ? "text-emerald-400" : "text-red-400"
-                      }
-                    >
-                      {viewsTrend >= 0 ? "↑" : "↓"}
-                      {Math.abs(viewsTrend)}%
-                    </span>
-                  )}
-                </p>
-              </div>
-            </div>
-
-            <div className="w-px h-8 bg-white/10" />
-
-            <div className="flex items-center gap-2">
-              <div className="w-10 h-10 bg-emerald-500/20 rounded-lg flex items-center justify-center">
-                <Zap className="w-5 h-5 text-emerald-400" />
-              </div>
-              <div>
-                <p className="text-xl font-bold text-white">
-                  {formatNumber(actions)}
-                </p>
-                <p className="text-[10px] text-zinc-500">
-                  {t("actions")}{" "}
-                  {actionsTrend !== 0 && (
-                    <span
-                      className={
-                        actionsTrend >= 0 ? "text-emerald-400" : "text-red-400"
-                      }
-                    >
-                      {actionsTrend >= 0 ? "↑" : "↓"}
-                      {Math.abs(actionsTrend)}%
-                    </span>
-                  )}
-                </p>
-              </div>
-            </div>
-          </div>
+          <div className="text-[10px] text-zinc-500">{t("rating")}</div>
         </div>
-
-        {/* Profile Score Circle */}
-        <div className="relative flex-shrink-0">
-          <div className="w-28 h-28 relative">
-            <svg className="w-28 h-28 transform -rotate-90">
-              <circle
-                cx="56"
-                cy="56"
-                r="48"
-                stroke="#27272a"
-                strokeWidth="8"
-                fill="none"
-              />
-              <circle
-                cx="56"
-                cy="56"
-                r="48"
-                stroke="url(#scoreGradient)"
-                strokeWidth="8"
-                fill="none"
-                strokeDasharray="302"
-                strokeDashoffset={302 - (302 * profileScore) / 100}
-                strokeLinecap="round"
-              />
-              <defs>
-                <linearGradient
-                  id="scoreGradient"
-                  x1="0%"
-                  y1="0%"
-                  x2="100%"
-                  y2="0%"
-                >
-                  <stop offset="0%" style={{ stopColor: "#f59e0b" }} />
-                  <stop offset="100%" style={{ stopColor: "#f97316" }} />
-                </linearGradient>
-              </defs>
-            </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-3xl font-extrabold text-white">
-                {profileScore}%
-              </span>
-              <span className="text-[10px] text-zinc-500">{t("profile")}</span>
-            </div>
+        <div className="bg-zinc-900/50 border border-white/5 rounded-xl p-3 text-center">
+          <div className="text-lg font-bold text-emerald-400 mb-1">
+            {stats?.totalReviews ?? 0}
           </div>
+          <div className="text-[10px] text-zinc-500">{t("reviews")}</div>
+        </div>
+        <div className="bg-zinc-900/50 border border-white/5 rounded-xl p-3 text-center">
+          <div className="text-lg font-bold text-blue-400 mb-1">
+            {formatNumber(metrics?.views.total ?? 0)}
+          </div>
+          <div className="text-[10px] text-zinc-500">{t("views")}</div>
+        </div>
+        <div className="bg-zinc-900/50 border border-white/5 rounded-xl p-3 text-center">
+          <div className="text-lg font-bold text-primary mb-1">
+            {stats?.totalPosts ?? 0}
+          </div>
+          <div className="text-[10px] text-zinc-500">{t("posts")}</div>
         </div>
       </div>
     </div>
   );
 }
 
-// ============================================================================
-// Reviews Summary Card (replaces ProfileCompletenessCard)
-// ============================================================================
-
-function ReviewsSummaryCard({
-  totalReviews,
-  rating,
-  pendingReviews,
-  locationId,
+function PendingActionsSection({
+  actions,
+  onActionClick,
 }: {
-  totalReviews: number;
-  rating: number;
-  pendingReviews: number;
-  locationId: string;
+  actions: PendingAction[];
+  onActionClick: (action: PendingAction) => void;
 }) {
-  const t = useTranslations("location_overview");
-  return (
-    <Link
-      href={`/dashboard/locations/${locationId}/reviews`}
-      className={cn(
-        "bg-gradient-to-br border rounded-2xl p-5 flex flex-col transition-all hover:border-primary/50",
-        pendingReviews > 0
-          ? "from-amber-500/10 to-zinc-900/30 border-amber-500/30"
-          : "from-zinc-900/50 to-zinc-900/30 border-white/10",
-      )}
-    >
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="text-white font-semibold text-sm">{t("reviews")}</h3>
-        {pendingReviews > 0 && (
-          <span className="px-2 py-0.5 bg-amber-500/20 text-amber-400 text-[10px] font-medium rounded-full">
-            {pendingReviews} {t("pending")}
-          </span>
-        )}
-      </div>
+  const t = useTranslations("agent");
 
-      <div className="flex items-center gap-3 mb-3">
-        <div className="flex items-center gap-1">
-          {[1, 2, 3, 4, 5].map((star) => (
-            <Star
-              key={star}
-              className={cn(
-                "w-4 h-4",
-                star <= Math.floor(rating)
-                  ? "text-amber-400 fill-amber-400"
-                  : "text-zinc-600",
-              )}
-            />
-          ))}
-        </div>
-        <span className="text-xl font-bold text-white">
-          {rating > 0 ? rating.toFixed(1) : "—"}
+  if (actions.length === 0) return null;
+
+  return (
+    <div className="p-4 border-b border-white/5">
+      <div className="flex items-center justify-between mb-3">
+        <span className="text-[10px] text-zinc-500 uppercase tracking-wider">
+          {t("pending_approval")}
+        </span>
+        <span className="px-2 py-0.5 bg-amber-500/10 text-amber-400 text-[10px] font-medium rounded-full">
+          {actions.length}
         </span>
       </div>
-
-      <p className="text-zinc-400 text-sm mb-2">
-        {t("total_reviews", { count: totalReviews })}
-      </p>
-
-      <div className="mt-auto flex items-center gap-2 text-primary text-xs font-medium">
-        <MessageSquare className="w-3.5 h-3.5" />
-        {pendingReviews > 0 ? t("reply_to_reviews") : t("view_all_reviews")}
-        <ArrowRight className="w-3 h-3" />
-      </div>
-    </Link>
-  );
-}
-
-// ============================================================================
-// Priority Actions Component
-// ============================================================================
-
-function PriorityActionsCard({
-  pendingReviews,
-  lastPhotoDate,
-  locationId,
-}: {
-  pendingReviews: number;
-  lastPhotoDate?: Date | null;
-  locationId: string;
-}) {
-  const t = useTranslations("location_overview");
-  const daysSincePhoto = lastPhotoDate
-    ? Math.floor(
-        (Date.now() - new Date(lastPhotoDate).getTime()) /
-          (1000 * 60 * 60 * 24),
-      )
-    : 30;
-
-  return (
-    <div className="bg-zinc-900/50 border border-white/10 rounded-2xl p-5">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-white font-semibold text-sm">
-          {t("priority_actions")}
-        </h3>
-        <span className="text-zinc-600 text-xs">{t("today")}</span>
-      </div>
-
       <div className="space-y-2">
-        {/* Reviews Status */}
-        <Link
-          href={`/dashboard/locations/${locationId}/reviews`}
-          className={cn(
-            "flex items-center gap-3 p-2.5 border rounded-xl transition-colors",
-            pendingReviews === 0
-              ? "bg-emerald-500/10 border-emerald-500/20"
-              : "bg-amber-500/10 border-amber-500/20 cursor-pointer hover:bg-amber-500/15",
-          )}
-        >
-          <div
-            className={cn(
-              "w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0",
-              pendingReviews === 0 ? "bg-emerald-500/20" : "bg-amber-500/20",
-            )}
-          >
-            {pendingReviews === 0 ? (
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-            ) : (
-              <MessageSquare className="w-3.5 h-3.5 text-amber-400" />
-            )}
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-white text-xs font-medium">{t("reviews")}</p>
-            <p
-              className={cn(
-                "text-[10px]",
-                pendingReviews === 0 ? "text-emerald-400" : "text-zinc-500",
-              )}
-            >
-              {pendingReviews === 0
-                ? t("all_caught_up")
-                : t("need_response", { count: pendingReviews })}
-            </p>
-          </div>
-          {pendingReviews > 0 && (
-            <ArrowRight className="w-3.5 h-3.5 text-zinc-600" />
-          )}
-        </Link>
-
-        {/* Photos Status */}
-        <Link
-          href={`/dashboard/locations/${locationId}/media`}
-          className={cn(
-            "flex items-center gap-3 p-2.5 border rounded-xl cursor-pointer transition-colors",
-            daysSincePhoto < 7
-              ? "bg-emerald-500/10 border-emerald-500/20 hover:bg-emerald-500/15"
-              : "bg-amber-500/10 border-amber-500/20 hover:bg-amber-500/15",
-          )}
-        >
-          <div
-            className={cn(
-              "w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0",
-              daysSincePhoto < 7 ? "bg-emerald-500/20" : "bg-amber-500/20",
-            )}
-          >
-            <ImageIcon
-              className={cn(
-                "w-3.5 h-3.5",
-                daysSincePhoto < 7 ? "text-emerald-400" : "text-amber-400",
-              )}
-            />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-white text-xs font-medium">
-              {t("add_fresh_photos")}
-            </p>
-            <p className="text-zinc-500 text-[10px]">
-              {daysSincePhoto < 7
-                ? t("recently_updated")
-                : t("last_days_ago", { days: daysSincePhoto })}
-            </p>
-          </div>
-          <ArrowRight className="w-3.5 h-3.5 text-zinc-600" />
-        </Link>
-
-        {/* Post Suggestion */}
-        <Link
-          href={`/dashboard/locations/${locationId}/posts`}
-          className="flex items-center gap-3 p-2.5 bg-blue-500/10 border border-blue-500/20 rounded-xl cursor-pointer hover:bg-blue-500/15 transition-colors"
-        >
-          <div className="w-7 h-7 bg-blue-500/20 rounded-lg flex items-center justify-center flex-shrink-0">
-            <Edit className="w-3.5 h-3.5 text-blue-400" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-white text-xs font-medium">
-              {t("create_a_post")}
-            </p>
-            <p className="text-zinc-500 text-[10px]">{t("boost_visibility")}</p>
-          </div>
-          <ArrowRight className="w-3.5 h-3.5 text-zinc-600" />
-        </Link>
-      </div>
-    </div>
-  );
-}
-
-// ============================================================================
-// Week Comparison Component
-// ============================================================================
-
-function WeekComparisonCard({
-  metrics,
-}: {
-  metrics: PerformanceMetrics | null;
-}) {
-  const t = useTranslations("location_overview");
-
-  if (!metrics) {
-    return (
-      <div className="col-span-2 bg-zinc-900/50 border border-white/10 rounded-2xl p-5">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-white font-semibold text-sm">
-            {t("this_week_vs_last")}
-          </h3>
-        </div>
-        <div className="flex items-center justify-center h-32 text-zinc-500 text-sm">
-          {t("loading_performance")}
-        </div>
-      </div>
-    );
-  }
-
-  const comparisons = [
-    {
-      label: t("profile_views"),
-      current: metrics.views.total,
-      previous: metrics.previousPeriod.views,
-      trend: metrics.views.trend,
-    },
-    {
-      label: t("search_appearances"),
-      current: metrics.views.desktop.search + metrics.views.mobile.search,
-      previous: Math.round(
-        (metrics.views.desktop.search + metrics.views.mobile.search) /
-          (1 + metrics.views.trend / 100),
-      ),
-      trend: metrics.views.trend,
-    },
-    {
-      label: t("total_actions"),
-      current: metrics.actions.total,
-      previous: metrics.previousPeriod.actions,
-      trend: metrics.actions.trend,
-    },
-  ];
-
-  return (
-    <div className="col-span-2 bg-zinc-900/50 border border-white/10 rounded-2xl p-5">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-white font-semibold text-sm">
-          {t("this_week_vs_last")}
-        </h3>
-        <div className="flex items-center gap-3 text-[10px]">
-          <span className="flex items-center gap-1">
-            <span className="w-2.5 h-2.5 bg-primary rounded-full" />{" "}
-            {t("this_week")}
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="w-2.5 h-2.5 bg-zinc-600 rounded-full" />{" "}
-            {t("last_week")}
-          </span>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-3 gap-3">
-        {comparisons.map((item) => (
-          <div key={item.label} className="bg-zinc-800/50 rounded-xl p-3">
-            <p className="text-zinc-500 text-[10px] mb-1.5">{item.label}</p>
-            <div className="flex items-end justify-between mb-1.5">
-              <div>
-                <p className="text-lg font-bold text-white">
-                  {formatNumber(item.current)}
-                </p>
-                <p className="text-[10px] text-zinc-600">
-                  {formatNumber(item.previous)}
-                </p>
-              </div>
-              <span
-                className={cn(
-                  "text-[10px] font-medium",
-                  item.trend >= 0 ? "text-emerald-400" : "text-red-400",
-                )}
-              >
-                {item.trend >= 0 ? "+" : ""}
-                {item.trend}%
-              </span>
-            </div>
-            <div className="space-y-1">
-              <div
-                className={cn(
-                  "h-1.5 rounded-full",
-                  item.trend >= 0 ? "bg-primary" : "bg-red-500",
-                )}
-                style={{
-                  width: `${Math.min(100, Math.max(10, (item.current / Math.max(item.current, item.previous)) * 100))}%`,
-                }}
-              />
-              <div
-                className="h-1.5 bg-zinc-600 rounded-full"
-                style={{
-                  width: `${Math.min(100, Math.max(10, (item.previous / Math.max(item.current, item.previous)) * 100))}%`,
-                }}
-              />
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ============================================================================
-// Actions Breakdown Component
-// ============================================================================
-
-function ActionsBreakdownCard({
-  metrics,
-}: {
-  metrics: PerformanceMetrics | null;
-}) {
-  const t = useTranslations("location_overview");
-
-  if (!metrics) {
-    return (
-      <div className="col-span-2 bg-zinc-900/50 border border-white/10 rounded-2xl p-5">
-        <h3 className="text-white font-semibold text-sm mb-4">
-          {t("how_customers_interact")}
-        </h3>
-        <div className="flex items-center justify-center h-24 text-zinc-500 text-sm">
-          {t("loading")}
-        </div>
-      </div>
-    );
-  }
-
-  const actions = [
-    {
-      label: t("directions"),
-      value: metrics.actions.directions,
-      icon: Map,
-      color: "emerald",
-      trend: metrics.actions.trend,
-    },
-    {
-      label: t("phone_calls"),
-      value: metrics.actions.calls,
-      icon: Phone,
-      color: "blue",
-      trend: metrics.actions.trend,
-    },
-    {
-      label: t("website"),
-      value: metrics.actions.website,
-      icon: Globe,
-      color: "purple",
-      trend: metrics.actions.trend,
-    },
-    {
-      label: t("bookings"),
-      value: metrics.actions.bookings,
-      icon: Calendar,
-      color: "amber",
-      trend: metrics.actions.trend,
-    },
-  ];
-
-  return (
-    <div className="col-span-2 bg-zinc-900/50 border border-white/10 rounded-2xl p-5">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-white font-semibold text-sm">
-          {t("how_customers_interact")}
-        </h3>
-        <span className="text-zinc-600 text-xs">{t("last_7_days")}</span>
-      </div>
-
-      <div className="grid grid-cols-4 gap-3">
         {actions.map((action) => (
-          <div
-            key={action.label}
-            className="text-center p-3 bg-zinc-800/30 rounded-xl hover:bg-zinc-800/50 transition-colors cursor-pointer group"
+          <button
+            key={action.id}
+            onClick={() => onActionClick(action)}
+            className="w-full p-3 rounded-xl bg-zinc-900/50 border border-white/5 cursor-pointer hover:border-white/10 transition text-left"
           >
-            <div
-              className={cn(
-                "w-10 h-10 rounded-xl flex items-center justify-center mx-auto mb-2 group-hover:scale-110 transition-transform",
-                `bg-${action.color}-500/20`,
-              )}
-            >
-              <action.icon
-                className={cn("w-5 h-5", `text-${action.color}-400`)}
+            <div className="flex items-center gap-2 mb-1">
+              <MessageSquare
+                className={cn(
+                  "w-3.5 h-3.5",
+                  action.actionType === "reply_to_review"
+                    ? "text-emerald-400"
+                    : "text-primary",
+                )}
               />
+              <span className="text-xs font-medium text-white">
+                {action.actionType === "reply_to_review"
+                  ? t("reply_to_review")
+                  : t("create_post")}
+              </span>
             </div>
-            <p className="text-xl font-bold text-white">
-              {formatNumber(action.value)}
+            <p className="text-[11px] text-zinc-500 truncate">
+              {t("pending_action_desc")}
             </p>
-            <p className="text-[10px] text-zinc-500 mb-0.5">{action.label}</p>
-            <span
-              className={cn(
-                "text-[10px] font-medium",
-                action.trend >= 0 ? "text-emerald-400" : "text-red-400",
-              )}
-            >
-              {action.trend >= 0 ? "+" : ""}
-              {action.trend}%
-            </span>
-          </div>
+          </button>
         ))}
       </div>
     </div>
   );
 }
 
-// ============================================================================
-// Location Info Compact Component
-// ============================================================================
-
-function LocationInfoCard({ location }: { location: LocationDetail }) {
-  const t = useTranslations("location_overview");
-  const openStatus = getOpenStatus(location.regularHours, t);
-  const safeWebsiteUrl = sanitizeUrl(location.websiteUrl);
-
-  const metadata = location.metadata as {
-    mapsUri?: string | null;
-    placeId?: string | null;
-    logoUrl?: string | null;
-    coverUrl?: string | null;
-  } | null;
-
-  const address = location.address as {
-    addressLines?: string[] | null;
-    locality?: string | null;
-    administrativeArea?: string | null;
-    postalCode?: string | null;
-    regionCode?: string | null;
-  } | null;
-
-  const safeMapsUri = sanitizeUrl(metadata?.mapsUri);
+function ChatHistorySection({
+  messages,
+  onNewChat,
+}: {
+  locationId?: string;
+  messages: StoredMessage[];
+  onNewChat: () => void;
+}) {
+  const t = useTranslations("agent");
 
   return (
-    <div className="bg-zinc-900/50 border border-white/10 rounded-2xl overflow-hidden">
-      {/* Cover Image */}
-      <div className="h-20 relative">
-        {location.coverUrl ? (
-          <Image
-            src={location.coverUrl}
-            alt={location.locationName}
-            fill
-            className="object-cover"
-          />
-        ) : (
-          <div className="w-full h-full bg-gradient-to-br from-zinc-800 to-zinc-900" />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-zinc-900 to-transparent" />
-
-        {/* Logo & Name */}
-        <div className="absolute bottom-2 left-3 flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-zinc-900/80 border border-white/20 overflow-hidden">
-            {location.logoUrl ? (
-              <Image
-                src={location.logoUrl}
-                alt={location.locationName}
-                width={32}
-                height={32}
-                className="object-cover"
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center text-xs font-bold text-white/70">
-                {location.locationName.charAt(0)}
-              </div>
-            )}
-          </div>
-          <div>
-            <p className="text-white text-xs font-semibold truncate max-w-[140px]">
-              {location.locationName.split("|")[0].trim()}
-            </p>
-            <p className="text-zinc-400 text-[10px]">
-              {location.primaryCategory || t("business")}
-            </p>
-          </div>
+    <>
+      <div className="flex-1 overflow-y-auto p-4">
+        <div className="text-[10px] text-zinc-500 uppercase tracking-wider mb-3">
+          {t("chat_history")}
         </div>
+        <div className="space-y-1">
+          {messages.length > 0 ? (
+            <div className="p-3 rounded-xl bg-primary/10 border-e-2 border-primary cursor-pointer">
+              <div className="text-sm font-medium text-white mb-1">
+                {t("current_chat")}
+              </div>
+              <div className="text-[11px] text-zinc-500">
+                {messages.length} {t("messages")}
+              </div>
+            </div>
+          ) : (
+            <div className="p-3 rounded-xl bg-zinc-900/50 border border-white/5">
+              <div className="text-sm font-medium text-zinc-400 mb-1">
+                {t("no_messages")}
+              </div>
+              <div className="text-[11px] text-zinc-600">
+                {t("start_conversation")}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
 
-        {/* Status Badge */}
-        {openStatus && (
-          <div
-            className={cn(
-              "absolute top-2 right-2 px-1.5 py-0.5 rounded text-[9px] font-medium text-white",
-              openStatus.isOpen ? "bg-emerald-500/90" : "bg-zinc-600/90",
-            )}
-          >
-            {openStatus.text}
+      <div className="p-4 border-t border-white/5">
+        <button
+          onClick={onNewChat}
+          className="w-full p-3 rounded-xl border border-primary/30 bg-primary/5 text-primary text-sm font-medium hover:bg-primary/10 transition flex items-center justify-center gap-2"
+        >
+          <Plus className="w-4 h-4" />
+          {t("new_chat")}
+        </button>
+      </div>
+    </>
+  );
+}
+
+// ============================================================================
+// Empty State Component
+// ============================================================================
+
+function ChatEmptyState({
+  locationName,
+  onPromptClick,
+  upgradeRequired,
+}: {
+  locationName: string;
+  onPromptClick: (prompt: string) => void;
+  upgradeRequired: boolean;
+}) {
+  const t = useTranslations("agent");
+  const [input, setInput] = useState("");
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  const handleSubmit = () => {
+    if (!input.trim() || upgradeRequired) return;
+    onPromptClick(input);
+    setInput("");
+  };
+
+  return (
+    <div className="flex-1 flex flex-col items-center justify-center p-8">
+      {/* Logo + Title */}
+      <div className="text-center mb-10">
+        <div className="w-20 h-20 mx-auto mb-6">
+          <img
+            src="/nnh-logo.png"
+            alt="NNH AI Studio"
+            className="w-full h-full object-contain"
+          />
+        </div>
+        <h1 className="text-3xl font-bold text-white mb-2">
+          {t("how_can_help")}
+        </h1>
+        <p className="text-zinc-400 text-sm max-w-md">
+          {t("agent_intro_1")}{" "}
+          <span className="text-primary font-medium">{locationName}</span>.{" "}
+          {t("agent_intro_2")}
+        </p>
+      </div>
+
+      {/* Input Box */}
+      <div className="w-full max-w-2xl mb-8">
+        {upgradeRequired ? (
+          <div className="bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20 rounded-2xl p-4">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="w-12 h-12 rounded-2xl bg-amber-500/20 flex items-center justify-center shrink-0">
+                <Crown className="w-6 h-6 text-amber-400" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <h4 className="text-sm font-semibold text-white">
+                  {t("upgrade_unlock_ai")}
+                </h4>
+                <p className="text-xs text-zinc-400 mt-0.5">
+                  {t("upgrade_description")}
+                </p>
+              </div>
+            </div>
+            <Link href="/pricing" className="block">
+              <Button className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white rounded-xl h-10">
+                <Sparkles className="w-4 h-4 mr-2" />
+                {t("upgrade_cta")}
+              </Button>
+            </Link>
+          </div>
+        ) : (
+          <div className="bg-zinc-900/60 backdrop-blur-xl border border-white/10 rounded-2xl p-1 transition-all focus-within:border-primary/50 focus-within:shadow-[0_0_0_3px_rgba(255,107,0,0.1)]">
+            <div className="flex items-end gap-2 p-3">
+              <Textarea
+                ref={inputRef}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder={t("input_placeholder")}
+                rows={1}
+                className="flex-1 bg-transparent border-0 resize-none text-white placeholder-zinc-500 outline-none text-sm leading-relaxed py-2 min-h-[40px] max-h-[120px]"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSubmit();
+                  }
+                }}
+              />
+              <Button
+                onClick={handleSubmit}
+                disabled={!input.trim()}
+                size="icon"
+                className="p-3 rounded-xl bg-primary hover:bg-orange-600 text-white transition-all hover:scale-105 shadow-lg h-10 w-10"
+              >
+                <Send className="w-5 h-5" />
+              </Button>
+            </div>
           </div>
         )}
       </div>
 
-      {/* Info */}
-      <div className="p-3">
-        <div className="space-y-1.5 text-[11px]">
-          {address?.locality && (
-            <div className="flex items-center gap-2 text-zinc-400">
-              <MapPin className="w-3 h-3 flex-shrink-0" />
-              <span className="truncate">{address.locality}</span>
-            </div>
-          )}
-          {location.phone && (
-            <div className="flex items-center gap-2 text-zinc-400">
-              <Phone className="w-3 h-3 flex-shrink-0" />
-              <span>{location.phone}</span>
-            </div>
-          )}
-          {safeWebsiteUrl && (
-            <div className="flex items-center gap-2 text-primary">
-              <Globe className="w-3 h-3 flex-shrink-0" />
-              <span className="truncate">
-                {safeWebsiteUrl.replace(/^https?:\/\//, "").split("/")[0]}
-              </span>
-            </div>
-          )}
+      {/* Quick Actions */}
+      {!upgradeRequired && (
+        <div className="w-full max-w-3xl">
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {QUICK_ACTIONS.map((action, index) => (
+              <button
+                key={index}
+                onClick={() => onPromptClick(t(action.promptKey))}
+                className="flex items-center gap-2 px-4 py-2.5 rounded-full border border-white/10 bg-zinc-900/50 text-zinc-300 text-xs font-medium hover:border-primary/50 hover:bg-primary/10 transition"
+              >
+                <action.icon className={cn("w-4 h-4", action.color)} />
+                {t(action.labelKey)}
+              </button>
+            ))}
+          </div>
         </div>
+      )}
 
-        {safeMapsUri && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="w-full mt-2 h-7 text-[10px] bg-zinc-800 hover:bg-zinc-700"
-            asChild
-          >
-            <a href={safeMapsUri} target="_blank" rel="noopener noreferrer">
-              <ExternalLink className="w-3 h-3 mr-1.5" />
-              {t("view_on_google_maps")}
-            </a>
-          </Button>
-        )}
+      {/* Powered By */}
+      <div className="mt-10">
+        <p className="text-[11px] text-zinc-600">
+          Powered by <span className="text-zinc-500">Gemini 2.0</span> •{" "}
+          <span className="text-zinc-500">Claude</span>
+        </p>
       </div>
     </div>
   );
@@ -886,123 +441,635 @@ function LocationInfoCard({ location }: { location: LocationDetail }) {
 export function LocationOverviewClient({
   location,
 }: LocationOverviewClientProps) {
-  const t = useTranslations("location_overview");
+  const t = useTranslations("agent");
   const locationId = location.id;
 
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [input, setInput] = useState("");
+  const [stats, setStats] = useState<LocationStats | null>(null);
   const [metrics, setMetrics] = useState<PerformanceMetrics | null>(null);
-  const [isLoadingMetrics, setIsLoadingMetrics] = useState(true);
+  const [pendingActions, setPendingActions] = useState<PendingAction[]>([]);
+  const [upgradeRequired, setUpgradeRequired] = useState(false);
+  const [, setSubscriptionChecked] = useState(false);
+  const [initialMessagesLoaded, setInitialMessagesLoaded] = useState(false);
+  const [selectedAction, setSelectedAction] = useState<PendingAction | null>(
+    null,
+  );
+  const [pendingApproval, setPendingApproval] = useState<{
+    action: "reply_to_review" | "create_post";
+    preview: string;
+    data: Record<string, unknown>;
+  } | null>(null);
 
-  // Fetch performance metrics (client-side as it's async and may be updated)
+  // Zustand store
+  const pageContext = useAgentStore((state) => state.context);
+  const getTabMessages = useAgentStore((state) => state.getTabMessages);
+  const setTabMessages = useAgentStore((state) => state.setTabMessages);
+
+  // Transport for chat
+  const transport = useMemo(
+    () =>
+      new DefaultChatTransport({
+        api: "/api/chat",
+        body: {
+          locationId,
+          activeTab: "overview",
+          pageContext:
+            pageContext.pageType !== "general" ? pageContext : undefined,
+        },
+      }),
+    [locationId, pageContext],
+  );
+
+  // Chat hook
+  const {
+    messages,
+    sendMessage,
+    setMessages,
+    status,
+    error: _chatError,
+  } = useChat({
+    transport,
+    onError: (error) => {
+      const errorString = String(error);
+      if (
+        errorString.includes("AI_NOT_AVAILABLE") ||
+        errorString.includes("Upgrade to Starter") ||
+        errorString.includes("403") ||
+        errorString.includes("Forbidden")
+      ) {
+        setUpgradeRequired(true);
+        toast.error("Upgrade to Starter plan to use AI features", {
+          action: {
+            label: "Upgrade",
+            onClick: () => (window.location.href = "/pricing"),
+          },
+        });
+      } else {
+        toast.error("Failed to send message. Please try again.");
+      }
+    },
+  });
+
+  const isLoading = status === "streaming" || status === "submitted";
+
+  // Check subscription status
   useEffect(() => {
-    async function fetchMetrics() {
+    async function checkSubscription() {
       try {
+        const { getSubscriptionStatus } =
+          await import("@/app/actions/subscription");
+        const result = await getSubscriptionStatus({});
+        if (result.success && result.data) {
+          setUpgradeRequired(!result.data.canUseAI);
+        }
+      } catch (error) {
+        console.error("Failed to check subscription:", error);
+      } finally {
+        setSubscriptionChecked(true);
+      }
+    }
+    checkSubscription();
+  }, []);
+
+  // Load stats and metrics
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        // Fetch stats
+        const statsResult = await getAgentStatsAction({ locationId });
+        if (statsResult.success && statsResult.data) {
+          setStats(statsResult.data.stats);
+        }
+
+        // Fetch performance metrics
         const metricsResult = await getPerformanceMetrics({
           locationId,
           daysBack: 7,
         });
         if (metricsResult.success && metricsResult.data) {
           setMetrics(metricsResult.data);
-        } else if (metricsResult.error) {
-          console.warn("Performance metrics error:", metricsResult.error);
         }
-      } catch (metricsError) {
-        // Non-critical: metrics may not be available
-        // This can happen if Business Profile Performance API is not enabled
-        console.warn("Performance metrics not available:", metricsError);
-      } finally {
-        setIsLoadingMetrics(false);
+
+        // Fetch pending actions
+        const actionsResult = await getPendingActionsAction({
+          locationId,
+          limit: 10,
+        });
+        if (actionsResult.success && actionsResult.data) {
+          setPendingActions(actionsResult.data as PendingAction[]);
+        }
+      } catch (error) {
+        console.error("Failed to fetch data:", error);
       }
     }
 
-    fetchMetrics();
+    fetchData();
   }, [locationId]);
 
-  const rating = location.averageRating
-    ? parseFloat(location.averageRating)
-    : 0;
+  // Load saved messages from store
+  useEffect(() => {
+    const savedMessages = getTabMessages(locationId, "overview");
+    if (savedMessages.length > 0) {
+      const uiMessages: UIMessage[] = savedMessages.map((m) => ({
+        id: m.id,
+        role: m.role,
+        parts: [{ type: "text" as const, text: m.content }],
+        createdAt: new Date(m.createdAt),
+      }));
+      setMessages(uiMessages);
+    }
+    setInitialMessagesLoaded(true);
+  }, [locationId, setMessages, getTabMessages]);
 
-  const profileScore = calculateProfileScore({
-    locationName: location.locationName,
-    primaryCategory: location.primaryCategory,
-    additionalCategories: location.additionalCategories as Array<{
-      displayName: string;
-      categoryId: string;
-    }> | null,
-    phone: location.phone,
-    websiteUrl: location.websiteUrl,
-    description: location.description,
-    address: location.address as {
-      addressLines?: string[] | null;
-      locality?: string | null;
-      administrativeArea?: string | null;
-      postalCode?: string | null;
-      regionCode?: string | null;
-    } | null,
-    latitude: location.latitude ?? null,
-    longitude: location.longitude ?? null,
-    serviceArea: location.serviceArea ?? null,
-    socialProfiles: location.socialProfiles as Record<
-      string,
-      string | null
-    > | null,
-    metadata: location.metadata as {
-      logoUrl?: string | null;
-      coverUrl?: string | null;
-      mapsUri?: string | null;
-    } | null,
-  });
+  // Save messages when AI finishes
+  const prevStatusRef = useRef(status);
+  useEffect(() => {
+    const wasLoading =
+      prevStatusRef.current === "streaming" ||
+      prevStatusRef.current === "submitted";
+    const isNowReady = status === "ready";
 
-  const pendingReviews = location.pendingReviewsCount ?? 0;
+    if (wasLoading && isNowReady && messages.length > 0) {
+      const storedMsgs: StoredMessage[] = messages
+        .filter((m) => m.role === "user" || m.role === "assistant")
+        .map((m) => {
+          const msgWithDate = m as UIMessage & { createdAt?: Date };
+          return {
+            id: m.id,
+            role: m.role as "user" | "assistant",
+            content: getMessageText(m),
+            createdAt:
+              msgWithDate.createdAt?.toISOString() || new Date().toISOString(),
+          };
+        })
+        .filter((m) => m.content);
+
+      if (storedMsgs.length > 0) {
+        setTabMessages(locationId, "overview", storedMsgs);
+      }
+    }
+
+    prevStatusRef.current = status;
+  }, [status, locationId, messages, setTabMessages]);
+
+  // Auto-scroll
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [messages, isLoading]);
+
+  // Check for approval requests
+  useEffect(() => {
+    messages.forEach((msg) => {
+      if (msg.role === "assistant") {
+        const parts = msg.parts || [];
+        parts.forEach((part) => {
+          if (part.type === "tool-result" && "output" in part && part.output) {
+            const result = part.output as {
+              requiresApproval?: boolean;
+              action?: string;
+              preview?: string;
+              data?: Record<string, unknown>;
+            };
+
+            if (result?.requiresApproval && result.action && result.preview) {
+              setPendingApproval({
+                action: result.action as "reply_to_review" | "create_post",
+                preview: result.preview,
+                data: result.data || {},
+              });
+            }
+          }
+        });
+      }
+    });
+  }, [messages]);
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setInput(e.target.value);
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+      textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
+    }
+  };
+
+  const handleSubmit = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!input.trim() || isLoading || upgradeRequired) return;
+
+    sendMessage({
+      role: "user",
+      parts: [{ type: "text", text: input }],
+    });
+    setInput("");
+  };
+
+  const handleNewChat = () => {
+    setMessages([]);
+    setTabMessages(locationId, "overview", []);
+  };
+
+  const handleActionClick = (action: PendingAction) => {
+    setSelectedAction(action);
+    // Open approval modal
+    const actionData = action.actionData as Record<string, unknown> | null;
+    setPendingApproval({
+      action: action.actionType as "reply_to_review" | "create_post",
+      preview: action.reasoning || "",
+      data: actionData || {},
+    });
+  };
+
+  const handleApprove = async (editedContent?: string) => {
+    if (!pendingApproval) return;
+
+    const { action, data } = pendingApproval;
+
+    try {
+      if (action === "reply_to_review") {
+        await executeReplyToReview({
+          reviewId: data.reviewId as string,
+          replyText: editedContent || (data.replyText as string),
+        });
+        toast.success(t("reply_posted_successfully"));
+      } else if (action === "create_post") {
+        await executeCreatePost({
+          locationId: data.locationId as string,
+          content: editedContent || (data.content as string),
+          callToAction: data.callToAction as string | undefined,
+        });
+        toast.success(t("post_published"));
+      }
+
+      // Remove from pending actions
+      if (selectedAction) {
+        setPendingActions((prev) =>
+          prev.filter((a) => a.id !== selectedAction.id),
+        );
+        setSelectedAction(null);
+      }
+    } catch {
+      toast.error(t("error_executing_action"));
+    }
+
+    setPendingApproval(null);
+  };
+
+  const handleReject = () => {
+    setPendingApproval(null);
+    setSelectedAction(null);
+    toast.info(t("action_cancelled"));
+  };
+
+  // Get stored messages for sidebar
+  const storedMessages = getTabMessages(locationId, "overview");
 
   return (
-    <div className="p-6 space-y-5">
-      {/* TOP SECTION: Business Score Hero + Reviews Summary */}
-      <div className="grid grid-cols-3 gap-5">
-        <BusinessScoreHero
-          profileScore={profileScore.percentage}
-          rating={rating}
-          views={metrics?.views.total ?? 0}
-          viewsTrend={metrics?.views.trend ?? 0}
-          actions={metrics?.actions.total ?? 0}
-          actionsTrend={metrics?.actions.trend ?? 0}
+    <div className="flex flex-row w-full h-full min-h-0 overflow-hidden">
+      {/* Chat Area */}
+      <div className="flex-1 flex flex-col bg-mesh min-h-0 overflow-hidden relative">
+        {/* Watermark Logo - Always visible */}
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
+          <img
+            src="/nnh-logo.png"
+            alt=""
+            className="w-32 h-32 object-contain opacity-[0.12]"
+          />
+        </div>
+        {/* Empty State OR Messages */}
+        <div className="relative z-10 flex-1 flex flex-col min-h-0">
+          {messages.length === 0 && !isLoading && initialMessagesLoaded ? (
+            <ChatEmptyState
+              locationName={location.locationName}
+              onPromptClick={(prompt) => {
+                if (!upgradeRequired) {
+                  sendMessage({
+                    role: "user",
+                    parts: [{ type: "text", text: prompt }],
+                  });
+                }
+              }}
+              upgradeRequired={upgradeRequired}
+            />
+          ) : (
+            <>
+              {/* Messages */}
+              <div
+                className="flex-1 overflow-y-auto p-4 space-y-4"
+                ref={scrollRef}
+              >
+                {messages.map((message: UIMessage) => {
+                  if (message.role === "system") return null;
+
+                  const isUser = message.role === "user";
+                  const messageText = getMessageText(message);
+
+                  const toolInvocations = (
+                    message.parts?.filter(
+                      (part) => part.type === "tool-invocation",
+                    ) || []
+                  ).map((toolPart) => {
+                    const invocation = toolPart as unknown as {
+                      type: "tool-invocation";
+                      toolCallId: string;
+                      toolName: string;
+                      args: Record<string, unknown>;
+                      state: "partial-call" | "call" | "result";
+                      result?: unknown;
+                    };
+                    return {
+                      toolCallId: invocation.toolCallId,
+                      toolName: invocation.toolName,
+                      state: invocation.state,
+                      args: invocation.args,
+                      result: invocation.result,
+                    };
+                  });
+
+                  const hasToolParts = toolInvocations.length > 0;
+
+                  // Check for review reply approval
+                  const reviewContextData = toolInvocations.find(
+                    (tool) =>
+                      tool.state === "result" &&
+                      tool.toolName === "get_review_context" &&
+                      tool.result,
+                  );
+
+                  let dnaSettings: {
+                    tone: string;
+                    emojis: boolean;
+                    discount: boolean;
+                  } | null = null;
+                  let reviewId: string | null = null;
+
+                  if (reviewContextData?.result) {
+                    const result = reviewContextData.result as {
+                      reviewId?: string;
+                      dnaSettings?: {
+                        tone: string;
+                        useEmojis: boolean;
+                        allowDiscount: boolean;
+                      };
+                    };
+                    reviewId = result.reviewId || null;
+                    if (result.dnaSettings) {
+                      dnaSettings = {
+                        tone: result.dnaSettings.tone,
+                        emojis: result.dnaSettings.useEmojis,
+                        discount: result.dnaSettings.allowDiscount || false,
+                      };
+                    }
+                  }
+
+                  const isGeneratedReply =
+                    !isUser &&
+                    reviewId &&
+                    dnaSettings &&
+                    messageText &&
+                    messageText.length > 20;
+
+                  if (!messageText && !hasToolParts) return null;
+
+                  return (
+                    <div
+                      key={message.id}
+                      className={cn(
+                        "flex gap-3 animate-in slide-in-from-bottom-2 fade-in duration-300",
+                        isUser ? "justify-end" : "justify-start",
+                      )}
+                    >
+                      {!isUser && (
+                        <Avatar className="h-8 w-8 shrink-0">
+                          <AvatarFallback className="bg-zinc-800">
+                            <Bot className="h-4 w-4 text-white/70" />
+                          </AvatarFallback>
+                        </Avatar>
+                      )}
+
+                      <div
+                        className={cn(
+                          "flex flex-col gap-2 max-w-[80%] group",
+                          isUser && "items-end",
+                        )}
+                      >
+                        {!isUser && hasToolParts && (
+                          <ThoughtProcess tools={toolInvocations} />
+                        )}
+
+                        {messageText && (
+                          <div className="relative">
+                            <div
+                              className={cn(
+                                isUser
+                                  ? "whitespace-pre-wrap text-sm leading-relaxed bg-primary text-primary-foreground rounded-2xl rounded-te-sm px-4 py-3"
+                                  : "bg-zinc-900 text-foreground rounded-2xl rounded-ts-sm px-4 py-3",
+                              )}
+                            >
+                              {isUser ? (
+                                messageText
+                              ) : (
+                                <MarkdownRenderer
+                                  content={messageText}
+                                  basePath={`/dashboard/locations/${locationId}`}
+                                />
+                              )}
+                            </div>
+
+                            {/* Message Actions */}
+                            <div
+                              className={cn(
+                                "absolute top-0 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity",
+                                isUser ? "end-full me-2" : "start-full ms-2",
+                              )}
+                            >
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7 hover:bg-muted"
+                                onClick={() => {
+                                  navigator.clipboard.writeText(messageText);
+                                  toast.success(t("copied_to_clipboard"));
+                                }}
+                                title={t("copy_message")}
+                              >
+                                <Copy className="h-3.5 w-3.5" />
+                              </Button>
+                              {!isUser && (
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-7 w-7 hover:bg-muted"
+                                  onClick={() => {
+                                    toast.info(t("regenerating"));
+                                  }}
+                                  title={t("regenerate")}
+                                >
+                                  <RefreshCw className="h-3.5 w-3.5" />
+                                </Button>
+                              )}
+                              {isUser && (
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-7 w-7 hover:bg-muted"
+                                  onClick={() => {
+                                    setInput(messageText);
+                                    toast.info(t("message_copied_to_input"));
+                                  }}
+                                  title={t("edit_message")}
+                                >
+                                  <Edit2 className="h-3.5 w-3.5" />
+                                </Button>
+                              )}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Feedback buttons */}
+                        {!isUser && messageText && (
+                          <div className="flex items-center gap-1 mt-1">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 px-2 text-xs text-muted-foreground hover:text-green-600 hover:bg-green-50"
+                              onClick={() => {
+                                toast.success(t("thanks_feedback"));
+                              }}
+                            >
+                              <ThumbsUp className="h-3.5 w-3.5 mr-1" />
+                              {t("helpful")}
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 px-2 text-xs text-muted-foreground hover:text-red-600 hover:bg-red-50"
+                              onClick={() => {
+                                toast.info(t("thanks_feedback"));
+                              }}
+                            >
+                              <ThumbsDown className="h-3.5 w-3.5 mr-1" />
+                              {t("not_helpful")}
+                            </Button>
+                          </div>
+                        )}
+
+                        {/* Reply Approval Card */}
+                        {isGeneratedReply && reviewId && dnaSettings && (
+                          <div className="mt-2 w-full">
+                            <ReplyApprovalCard
+                              reviewId={reviewId}
+                              replyText={messageText}
+                              usedDNA={dnaSettings}
+                              onApprove={async (reviewId, replyText) => {
+                                try {
+                                  await executeReplyToReview({
+                                    reviewId,
+                                    replyText,
+                                  });
+                                  toast.success(t("reply_posted_successfully"));
+                                } catch (error) {
+                                  toast.error(t("error_posting_reply"));
+                                  throw error;
+                                }
+                              }}
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      {isUser && (
+                        <Avatar className="h-8 w-8 shrink-0">
+                          <AvatarFallback className="bg-zinc-700">
+                            <User className="h-4 w-4 text-white" />
+                          </AvatarFallback>
+                        </Avatar>
+                      )}
+                    </div>
+                  );
+                })}
+
+                {isLoading && <ChatLoading />}
+              </div>
+
+              {/* Input Area */}
+              <div
+                className={cn(
+                  "shrink-0 p-4 border-t border-white/5",
+                  upgradeRequired && "opacity-50 pointer-events-none",
+                )}
+              >
+                <form onSubmit={handleSubmit} className="flex items-end gap-2">
+                  <Textarea
+                    ref={textareaRef}
+                    value={input}
+                    onChange={handleInputChange}
+                    placeholder={
+                      upgradeRequired
+                        ? t("upgrade_to_use_ai")
+                        : t("ask_anything")
+                    }
+                    disabled={isLoading || upgradeRequired}
+                    className="flex-1 min-h-[40px] max-h-[120px] bg-zinc-900/50 border-white/10 rounded-xl resize-none text-sm py-2.5 px-3"
+                    rows={1}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        handleSubmit();
+                      }
+                    }}
+                  />
+                  <Button
+                    onClick={handleSubmit}
+                    disabled={isLoading || !input.trim() || upgradeRequired}
+                    size="icon"
+                    className="h-10 w-10 rounded-xl bg-primary shrink-0"
+                    type="button"
+                  >
+                    {isLoading ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Send className="h-4 w-4" />
+                    )}
+                  </Button>
+                </form>
+                <p className="text-[10px] text-muted-foreground text-center mt-2">
+                  {t("ai_disclaimer")}
+                </p>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Sidebar */}
+      <div className="w-80 shrink-0 border-s border-white/5 bg-zinc-950/30 flex flex-col min-h-0 overflow-hidden">
+        <QuickStats stats={stats} metrics={metrics} />
+        <PendingActionsSection
+          actions={pendingActions}
+          onActionClick={handleActionClick}
         />
-        <ReviewsSummaryCard
-          totalReviews={location.totalReviewCount ?? 0}
-          rating={rating}
-          pendingReviews={pendingReviews}
-          locationId={locationId}
+        <ChatHistorySection
+          messages={storedMessages}
+          onNewChat={handleNewChat}
         />
       </div>
 
-      {/* MIDDLE SECTION: Priority Actions + This Week */}
-      <div className="grid grid-cols-3 gap-5">
-        <PriorityActionsCard
-          pendingReviews={pendingReviews}
-          lastPhotoDate={location.lastPhotoDate}
-          locationId={locationId}
+      {/* Approval Dialog */}
+      {pendingApproval && (
+        <ApprovalDialog
+          open={!!pendingApproval}
+          onOpenChange={(open) => !open && setPendingApproval(null)}
+          action={pendingApproval.action}
+          preview={pendingApproval.preview}
+          data={pendingApproval.data}
+          onApprove={handleApprove}
+          onReject={handleReject}
         />
-        {isLoadingMetrics ? (
-          <div className="col-span-2 bg-zinc-900/50 border border-white/10 rounded-2xl p-5 flex items-center justify-center h-48">
-            <div className="text-zinc-500 text-sm">
-              {t("loading_performance")}
-            </div>
-          </div>
-        ) : (
-          <WeekComparisonCard metrics={metrics} />
-        )}
-      </div>
-
-      {/* BOTTOM SECTION: Actions Breakdown + Location Info */}
-      <div className="grid grid-cols-3 gap-5">
-        {isLoadingMetrics ? (
-          <div className="col-span-2 bg-zinc-900/50 border border-white/10 rounded-2xl p-5 flex items-center justify-center h-40">
-            <div className="text-zinc-500 text-sm">{t("loading")}</div>
-          </div>
-        ) : (
-          <ActionsBreakdownCard metrics={metrics} />
-        )}
-        <LocationInfoCard location={location} />
-      </div>
+      )}
     </div>
   );
 }

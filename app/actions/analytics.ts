@@ -890,6 +890,7 @@ const getAgentStatsSchema = z.object({
 export interface AgentStats {
   rating: number;
   totalReviews: number;
+  totalPosts: number;
   pendingReplies: number;
   ratingChange: number;
   positiveUnreplied: number;
@@ -909,8 +910,8 @@ export const getAgentStatsAction = createSafeAction(
     const startTime = Date.now();
 
     try {
-      // Import reviews schema
-      const { reviews } = await import("@/lib/db/schema");
+      // Import reviews and posts schema
+      const { reviews, posts } = await import("@/lib/db/schema");
       const { lt } = await import("drizzle-orm");
 
       // Get user's google account IDs for ownership check
@@ -955,6 +956,12 @@ export const getAgentStatsAction = createSafeAction(
         .select({ count: count() })
         .from(reviews)
         .where(eq(reviews.locationId, input.locationId));
+
+      // Get total posts count
+      const totalPostsResult = await db
+        .select({ count: count() })
+        .from(posts)
+        .where(eq(posts.locationId, input.locationId));
 
       // Get pending replies breakdown
       const pendingStats = await db
@@ -1016,6 +1023,7 @@ export const getAgentStatsAction = createSafeAction(
           Number(totalReviewsResult[0]?.count) ||
           location.totalReviewCount ||
           0,
+        totalPosts: Number(totalPostsResult[0]?.count) || 0,
         pendingReplies: Number(pendingStats[0]?.total) || 0,
         positiveUnreplied: Number(pendingStats[0]?.positive) || 0,
         negativeUnreplied: Number(pendingStats[0]?.negative) || 0,
