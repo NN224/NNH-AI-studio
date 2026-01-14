@@ -3,8 +3,17 @@ import { eq, sql } from "drizzle-orm";
 import { NonRetriableError } from "inngest";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
-import { locations, businessDna, keywords } from "@/lib/db/schema";
-import { createSmartDefaultDNA, extractKeywords } from "@/lib/business-dna/extractors";
+import {
+  locations,
+  businessDna,
+  keywords,
+  googleAccounts,
+  profiles,
+} from "@/lib/db/schema";
+import {
+  createSmartDefaultDNA,
+  extractKeywords,
+} from "@/lib/business-dna/extractors";
 import type { GoogleLocation } from "@/lib/google/api-client";
 
 /**
@@ -34,7 +43,8 @@ export const syncLocationDna = inngest.createFunction(
   },
   { event: "app/sync.location_dna" },
   async ({ event, step, logger }) => {
-    const { locationId, googleLocationId, accountId, forceRegenerate } = event.data;
+    const { locationId, googleLocationId, accountId, forceRegenerate } =
+      event.data;
 
     logger.info(`Starting DNA sync for location: ${locationId}`);
 
@@ -62,7 +72,30 @@ export const syncLocationDna = inngest.createFunction(
       return result[0];
     });
 
-    // Step 2: Check existing DNA
+    // Step 2: Get user's preferred business type (from onboarding)
+    const preferredBusinessType = await step.run(
+      "get-preferred-business-type",
+      async () => {
+        // Get the profile ID through location -> google_account -> profile
+        const result = await db
+          .select({
+            preferredBusinessType: profiles.preferredBusinessType,
+          })
+          .from(locations)
+          .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+          .innerJoin(profiles, eq(googleAccounts.profileId, profiles.id))
+          .where(eq(locations.id, locationId))
+          .limit(1);
+
+        return result[0]?.preferredBusinessType || null;
+      },
+    );
+
+    logger.info(
+      `User preferred business type: ${preferredBusinessType || "not set"}`,
+    );
+
+    // Step 3: Check existing DNA
     const existingDna = await step.run("check-existing-dna", async () => {
       const result = await db
         .select({
@@ -79,15 +112,18 @@ export const syncLocationDna = inngest.createFunction(
 
     // Step 3: Determine if we need to create/update DNA
     const needsCreate = !existingDna;
-    const needsUpdate = existingDna && (
-      forceRegenerate ||
-      existingDna.keyServices === null ||
-      (Array.isArray(existingDna.keyServices) && existingDna.keyServices.length === 0) ||
-      existingDna.businessType === "business"
-    );
+    const needsUpdate =
+      existingDna &&
+      (forceRegenerate ||
+        existingDna.keyServices === null ||
+        (Array.isArray(existingDna.keyServices) &&
+          existingDna.keyServices.length === 0) ||
+        existingDna.businessType === "business");
 
     if (!needsCreate && !needsUpdate) {
-      logger.info(`DNA already exists with valid data for location ${locationId}, skipping`);
+      logger.info(
+        `DNA already exists with valid data for location ${locationId}, skipping`,
+      );
 
       // Still dispatch KB sync to ensure KB exists
       await step.sendEvent("dispatch-kb-sync", {
@@ -113,29 +149,39 @@ export const syncLocationDna = inngest.createFunction(
     const dnaResult = await step.run("create-or-update-dna", async () => {
       // Build GoogleLocation data from stored location
       // Use category ID for matching (e.g., "night_club" instead of localized names)
-      const categoryForMatching = locationData.primaryCategoryId
-        ?.replace("gcid:", "")
-        || locationData.primaryCategory
-        || null;
+      const categoryForMatching =
+        locationData.primaryCategoryId?.replace("gcid:", "") ||
+        locationData.primaryCategory ||
+        null;
 
       const googleData: GoogleLocation = {
         name: googleLocationId,
         title: locationData.locationName,
-        storefrontAddress: locationData.address as GoogleLocation["storefrontAddress"],
-        categories: categoryForMatching ? {
-          primaryCategory: {
-            displayName: categoryForMatching,
-            name: locationData.primaryCategoryId || null,
-          },
-        } : null,
-        phoneNumbers: locationData.phone ? {
-          primaryPhone: locationData.phone,
-        } : null,
+        storefrontAddress:
+          locationData.address as GoogleLocation["storefrontAddress"],
+        categories: categoryForMatching
+          ? {
+              primaryCategory: {
+                displayName: categoryForMatching,
+                name: locationData.primaryCategoryId || null,
+              },
+            }
+          : null,
+        phoneNumbers: locationData.phone
+          ? {
+              primaryPhone: locationData.phone,
+            }
+          : null,
         websiteUri: locationData.websiteUrl,
-        regularHours: locationData.regularHours as GoogleLocation["regularHours"],
+        regularHours:
+          locationData.regularHours as GoogleLocation["regularHours"],
       };
 
-      const dnaDefaults = createSmartDefaultDNA(googleData);
+      // Pass user's preferred business type to customize DNA settings
+      const dnaDefaults = createSmartDefaultDNA(
+        googleData,
+        preferredBusinessType,
+      );
 
       if (needsUpdate && existingDna) {
         // Update existing DNA
@@ -198,7 +244,9 @@ export const syncLocationDna = inngest.createFunction(
           .where(eq(keywords.locationId, locationId));
 
         if ((existingKeywords[0]?.count || 0) > 0) {
-          logger.info(`Keywords already exist for location ${locationId}, skipping`);
+          logger.info(
+            `Keywords already exist for location ${locationId}, skipping`,
+          );
           return 0;
         }
 
@@ -207,7 +255,10 @@ export const syncLocationDna = inngest.createFunction(
           locationData.locationName,
           locationData.locationName,
           locationData.primaryCategory,
-          locationData.address as { locality?: string | null; administrativeArea?: string | null } | null
+          locationData.address as {
+            locality?: string | null;
+            administrativeArea?: string | null;
+          } | null,
         );
 
         if (keywordTerms.length === 0) {
@@ -219,10 +270,12 @@ export const syncLocationDna = inngest.createFunction(
             locationId,
             term,
             isActive: true,
-          }))
+          })),
         );
 
-        logger.info(`Created ${keywordTerms.length} keywords for location ${locationId}`);
+        logger.info(
+          `Created ${keywordTerms.length} keywords for location ${locationId}`,
+        );
         return keywordTerms.length;
       });
     }
@@ -248,5 +301,5 @@ export const syncLocationDna = inngest.createFunction(
       dnaId: dnaResult.id,
       keywordsCreated,
     };
-  }
+  },
 );

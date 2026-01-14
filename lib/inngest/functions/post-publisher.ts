@@ -8,7 +8,11 @@ import { db } from "@/lib/db";
 import { posts, locations, googleAccounts } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { NonRetriableError } from "inngest";
-import { getValidAccessToken, GoogleApiError, isGoogleApiError } from "@/lib/google/api-client";
+import {
+  getValidAccessToken,
+  GoogleApiError,
+  isGoogleApiError,
+} from "@/lib/google/api-client";
 import {
   createPost as googleCreatePost,
   deletePost as googleDeletePost,
@@ -67,14 +71,16 @@ export const publishPost = inngest.createFunction(
       const account = postData.location.account;
 
       if (!account.refreshToken) {
-        throw new NonRetriableError("No refresh token available - user needs to reconnect Google account");
+        throw new NonRetriableError(
+          "No refresh token available - user needs to reconnect Google account",
+        );
       }
 
       // Convert tokenExpiresAt to Date if it's a string (from Inngest serialization)
       const tokenExpiresAt = account.tokenExpiresAt
-        ? (typeof account.tokenExpiresAt === 'string'
-            ? new Date(account.tokenExpiresAt)
-            : account.tokenExpiresAt)
+        ? typeof account.tokenExpiresAt === "string"
+          ? new Date(account.tokenExpiresAt)
+          : account.tokenExpiresAt
         : null;
 
       const token = await getValidAccessToken({
@@ -99,29 +105,118 @@ export const publishPost = inngest.createFunction(
       // googleLocationId should be in format: accounts/{accountId}/locations/{locationId}
       const parentResourceName = buildParentResourceName(
         location.googleLocationId!,
-        location.account.googleAccountId || undefined
+        location.account.googleAccountId || undefined,
       );
 
       // Convert our post format to Google's format
       const googlePostRequest = convertToGooglePostRequest({
         summary: post.summary,
         topicType: post.topicType,
-        callToAction: post.callToAction as { actionType: string; url?: string } | null,
-        event: post.event as { title: string; schedule: { startDate: string; startTime?: string; endDate?: string; endTime?: string } } | null,
-        offer: post.offer as { couponCode?: string; redeemOnlineUrl?: string; termsConditions?: string } | null,
-        mediaItems: post.mediaItems as { googleUrl: string; mediaFormat: string }[] | null,
+        callToAction: post.callToAction as {
+          actionType: string;
+          url?: string;
+        } | null,
+        event: post.event as {
+          title: string;
+          schedule: {
+            startDate: string;
+            startTime?: string;
+            endDate?: string;
+            endTime?: string;
+          };
+        } | null,
+        offer: post.offer as {
+          couponCode?: string;
+          redeemOnlineUrl?: string;
+          termsConditions?: string;
+        } | null,
+        mediaItems: post.mediaItems as
+          | { googleUrl: string; mediaFormat: string }[]
+          | null,
       });
+
+      // Log the request for debugging
+      console.log("[PostPublisher] Creating Google post:", {
+        parentResourceName,
+        request: JSON.stringify(googlePostRequest, null, 2),
+      });
+
+      // Check if we have video media (Google API may not support video via API)
+      const hasVideoMedia = googlePostRequest.media?.some(
+        (m) => m.mediaFormat === "VIDEO",
+      );
 
       try {
         // Call Google API - throws GoogleApiError on failure
-        return await googleCreatePost(parentResourceName, accessToken, googlePostRequest);
+        return await googleCreatePost(
+          parentResourceName,
+          accessToken,
+          googlePostRequest,
+        );
       } catch (error) {
         if (isGoogleApiError(error)) {
           const apiError = error as GoogleApiError;
 
+          // Log full error details
+          console.error("[PostPublisher] Google API error:", {
+            code: apiError.code,
+            status: apiError.status,
+            message: apiError.message,
+            responseBody: apiError.responseBody,
+            hasVideoMedia,
+          });
+
+          // If it's a BAD_REQUEST and we have video, try without video
+          if (apiError.code === "BAD_REQUEST" && hasVideoMedia) {
+            console.log(
+              "[PostPublisher] Video upload failed, retrying without video...",
+            );
+
+            // Create request without video media (keep photos only)
+            const requestWithoutVideo = {
+              ...googlePostRequest,
+              media: googlePostRequest.media?.filter(
+                (m) => m.mediaFormat !== "VIDEO",
+              ),
+            };
+
+            // If no media left, remove the media field entirely
+            if (!requestWithoutVideo.media?.length) {
+              delete requestWithoutVideo.media;
+            }
+
+            try {
+              const result = await googleCreatePost(
+                parentResourceName,
+                accessToken,
+                requestWithoutVideo,
+              );
+
+              // Update post to note that video was skipped
+              await db
+                .update(posts)
+                .set({
+                  errorMessage:
+                    "Video could not be uploaded via API - Google Business Profile API may not support video uploads. Post published without video.",
+                  updatedAt: new Date(),
+                })
+                .where(eq(posts.id, postId));
+
+              console.log("[PostPublisher] Post published without video");
+              return result;
+            } catch (retryError) {
+              // If retry also fails, fall through to normal error handling
+              console.error(
+                "[PostPublisher] Retry without video also failed:",
+                retryError,
+              );
+            }
+          }
+
           // 400 errors - bad request data, don't retry
           if (apiError.code === "BAD_REQUEST") {
-            await db.update(posts)
+            await db
+              .update(posts)
               .set({
                 state: "REJECTED",
                 errorMessage: apiError.message,
@@ -129,18 +224,23 @@ export const publishPost = inngest.createFunction(
               })
               .where(eq(posts.id, postId));
 
-            throw new NonRetriableError(`Google API validation error: ${apiError.toUserMessage()}`);
+            throw new NonRetriableError(
+              `Google API error: ${apiError.message}`,
+            );
           }
 
           // Auth errors - mark account as expired, don't retry
-          if (apiError.code === "UNAUTHORIZED" || apiError.code === "FORBIDDEN") {
+          if (
+            apiError.code === "UNAUTHORIZED" ||
+            apiError.code === "FORBIDDEN"
+          ) {
             await db
               .update(googleAccounts)
               .set({ status: "expired", updatedAt: new Date() })
               .where(eq(googleAccounts.id, location.account.id));
 
             throw new NonRetriableError(
-              `Google account authorization failed: ${apiError.toUserMessage()}`
+              `Google account authorization failed: ${apiError.toUserMessage()}`,
             );
           }
 
@@ -150,7 +250,9 @@ export const publishPost = inngest.createFunction(
           }
 
           // Other non-retryable errors
-          throw new NonRetriableError(`Google API error: ${apiError.toUserMessage()}`);
+          throw new NonRetriableError(
+            `Google API error: ${apiError.toUserMessage()}`,
+          );
         }
 
         // Non-GoogleApiError - rethrow
@@ -160,7 +262,8 @@ export const publishPost = inngest.createFunction(
 
     // Step 4: Update post in database with Google response
     await step.run("update-post-status", async () => {
-      await db.update(posts)
+      await db
+        .update(posts)
         .set({
           googlePostId: googlePost.name,
           state: "LIVE",
@@ -178,7 +281,7 @@ export const publishPost = inngest.createFunction(
       googlePostId: googlePost.name,
       state: "LIVE",
     };
-  }
+  },
 );
 
 // ============================================================================
@@ -216,7 +319,10 @@ export const handleScheduledPost = inngest.createFunction(
     });
 
     if (!post) {
-      return { success: false, reason: "Post not found or no longer scheduled" };
+      return {
+        success: false,
+        reason: "Post not found or no longer scheduled",
+      };
     }
 
     // Trigger the publish event
@@ -233,7 +339,7 @@ export const handleScheduledPost = inngest.createFunction(
       postId,
       message: "Post publishing triggered",
     };
-  }
+  },
 );
 
 // ============================================================================
@@ -297,9 +403,12 @@ export const deletePost = inngest.createFunction(
           const apiError = error as GoogleApiError;
 
           // Auth errors - non-retryable
-          if (apiError.code === "UNAUTHORIZED" || apiError.code === "FORBIDDEN") {
+          if (
+            apiError.code === "UNAUTHORIZED" ||
+            apiError.code === "FORBIDDEN"
+          ) {
             throw new NonRetriableError(
-              `Google account authorization failed: ${apiError.toUserMessage()}`
+              `Google account authorization failed: ${apiError.toUserMessage()}`,
             );
           }
 
@@ -309,7 +418,9 @@ export const deletePost = inngest.createFunction(
           }
 
           // Other non-retryable errors
-          throw new NonRetriableError(`Google API error: ${apiError.toUserMessage()}`);
+          throw new NonRetriableError(
+            `Google API error: ${apiError.toUserMessage()}`,
+          );
         }
 
         // Non-GoogleApiError - rethrow
@@ -323,5 +434,5 @@ export const deletePost = inngest.createFunction(
       googlePostId,
       message: "Post deleted from Google",
     };
-  }
+  },
 );

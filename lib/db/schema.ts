@@ -216,6 +216,8 @@ export const profiles = pgTable(
     // Timestamps
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
+    // Business preferences (set during onboarding)
+    preferredBusinessType: text("preferred_business_type"), // medical, restaurant, retail, services, other
   },
   (table) => {
     return {

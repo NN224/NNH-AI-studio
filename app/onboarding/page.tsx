@@ -13,6 +13,11 @@ import {
   MapPin,
   Star,
   ImageIcon,
+  Stethoscope,
+  UtensilsCrossed,
+  ShoppingBag,
+  Briefcase,
+  Store,
 } from "lucide-react";
 import { createClient as createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { useTranslations } from "next-intl";
@@ -20,6 +25,8 @@ import {
   completeOnboardingAction,
   signInWithGoogleAction,
   disconnectGoogleAction,
+  setBusinessTypeAction,
+  getBusinessTypeAction,
 } from "@/app/actions/auth";
 import {
   triggerGlobalSync,
@@ -59,10 +66,61 @@ interface SyncProgress {
   progress: number;
 }
 
+// Business types for Step 1 selection
+const BUSINESS_TYPES = [
+  {
+    id: "medical" as const,
+    icon: Stethoscope,
+    labelKey: "business_type_medical",
+    descKey: "business_type_medical_desc",
+    color: "bg-blue-500/10 text-blue-500 border-blue-500/30",
+  },
+  {
+    id: "restaurant" as const,
+    icon: UtensilsCrossed,
+    labelKey: "business_type_restaurant",
+    descKey: "business_type_restaurant_desc",
+    color: "bg-orange-500/10 text-orange-500 border-orange-500/30",
+  },
+  {
+    id: "retail" as const,
+    icon: ShoppingBag,
+    labelKey: "business_type_retail",
+    descKey: "business_type_retail_desc",
+    color: "bg-purple-500/10 text-purple-500 border-purple-500/30",
+  },
+  {
+    id: "services" as const,
+    icon: Briefcase,
+    labelKey: "business_type_services",
+    descKey: "business_type_services_desc",
+    color: "bg-slate-500/10 text-slate-400 border-slate-500/30",
+  },
+  {
+    id: "other" as const,
+    icon: Store,
+    labelKey: "business_type_other",
+    descKey: "business_type_other_desc",
+    color: "bg-green-500/10 text-green-500 border-green-500/30",
+  },
+] as const;
+
+type BusinessType = (typeof BUSINESS_TYPES)[number]["id"];
+
 export default function OnboardingPage() {
   const t = useTranslations("onboarding");
   const router = useRouter();
   const searchParams = useSearchParams();
+
+  // Step 1: Business Type Selection
+  const [onboardingStep, setOnboardingStep] = useState<
+    "select-type" | "connect-google"
+  >("select-type");
+  const [selectedBusinessType, setSelectedBusinessType] =
+    useState<BusinessType | null>(null);
+  const [isSavingType, setIsSavingType] = useState(false);
+
+  // Step 2: Google Connection
   const [isConnecting, setIsConnecting] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
   const [isEmpty, setIsEmpty] = useState(false);
@@ -588,6 +646,7 @@ export default function OnboardingPage() {
   }, [terminalLogs]);
 
   // Guard: redirect if already onboarded (unless adding new location)
+  // Also check for saved business type to skip Step 1
   useEffect(() => {
     const supabase = createBrowserSupabaseClient();
     const isAddingLocation = searchParams.get("add") === "true";
@@ -604,7 +663,7 @@ export default function OnboardingPage() {
 
       const { data: profile } = await supabase
         .from("profiles")
-        .select("onboarding_completed")
+        .select("onboarding_completed, preferred_business_type")
         .eq("id", user.id)
         .single();
 
@@ -612,6 +671,14 @@ export default function OnboardingPage() {
       if (profile?.onboarding_completed && !isAddingLocation) {
         router.replace("/dashboard");
         return;
+      }
+
+      // If business type already selected, skip to Step 2
+      if (profile?.preferred_business_type) {
+        setSelectedBusinessType(
+          profile.preferred_business_type as BusinessType,
+        );
+        setOnboardingStep("connect-google");
       }
 
       // Check if returning from OAuth
@@ -630,6 +697,7 @@ export default function OnboardingPage() {
       );
 
       if (hasCode || isConnectedParam || hasConnectedAccount) {
+        setOnboardingStep("connect-google"); // Ensure we're on Step 2
         setIsConnected(true);
         startSyncProcess(googleAccount?.google_email || "your account");
       }
@@ -716,6 +784,46 @@ export default function OnboardingPage() {
     }
   };
 
+  // Handle Business Type Selection (Step 1)
+  const handleBusinessTypeSelect = async (type: BusinessType) => {
+    setSelectedBusinessType(type);
+  };
+
+  const handleContinueToConnect = async () => {
+    if (!selectedBusinessType) return;
+
+    setIsSavingType(true);
+    try {
+      // Save to database
+      const result = await setBusinessTypeAction({
+        businessType: selectedBusinessType,
+      });
+
+      if (result.success) {
+        // Log to terminal
+        addLog("", "info");
+        addLog("$ nnh config --set business-type", "command");
+        addLog(
+          `  ✓ ${t("terminal_business_type_set") || `Business type set to: ${selectedBusinessType}`}`,
+          "success",
+        );
+
+        // Move to Step 2
+        setOnboardingStep("connect-google");
+      } else {
+        addLog(
+          `  ✗ ${result.error || "Failed to save business type"}`,
+          "error",
+        );
+      }
+    } catch (error) {
+      console.error("Failed to save business type:", error);
+      addLog(`  ✗ Failed to save business type`, "error");
+    } finally {
+      setIsSavingType(false);
+    }
+  };
+
   // Handle Google Connect
   const handleConnectGoogle = async () => {
     setIsConnecting(true);
@@ -795,17 +903,124 @@ export default function OnboardingPage() {
             </span>
           </div>
 
-          {/* Heading */}
-          <h1 className="text-3xl lg:text-4xl font-semibold text-white tracking-tight mb-4">
-            {t("title")}
-          </h1>
-          <p className="text-zinc-400 text-lg mb-8">{t("subtitle")}</p>
-
-          {/* Features (show when not connected) */}
+          {/* Heading - Changes based on step */}
           <AnimatePresence mode="wait">
-            {!isConnected && (
+            {onboardingStep === "select-type" && !isConnected ? (
               <motion.div
-                initial={{ opacity: 1 }}
+                key="step1-heading"
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 10 }}
+              >
+                <h1 className="text-3xl lg:text-4xl font-semibold text-white tracking-tight mb-4">
+                  {t("step1_title") || "What's your business?"}
+                </h1>
+                <p className="text-zinc-400 text-lg mb-8">
+                  {t("step1_subtitle") ||
+                    "We'll customize your AI assistant based on your industry."}
+                </p>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="step2-heading"
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 10 }}
+              >
+                <h1 className="text-3xl lg:text-4xl font-semibold text-white tracking-tight mb-4">
+                  {t("title")}
+                </h1>
+                <p className="text-zinc-400 text-lg mb-8">{t("subtitle")}</p>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Step 1: Business Type Selection */}
+          <AnimatePresence mode="wait">
+            {onboardingStep === "select-type" && !isConnected && (
+              <motion.div
+                key="business-type-selection"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -20 }}
+                className="space-y-4 mb-8"
+              >
+                <div className="grid grid-cols-1 gap-3">
+                  {BUSINESS_TYPES.map((type) => {
+                    const Icon = type.icon;
+                    const isSelected = selectedBusinessType === type.id;
+
+                    return (
+                      <motion.div
+                        key={type.id}
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        onClick={() => handleBusinessTypeSelect(type.id)}
+                        className={cn(
+                          "relative cursor-pointer rounded-xl border p-4 transition-all",
+                          isSelected
+                            ? "border-primary bg-primary/10 shadow-lg shadow-primary/20"
+                            : "border-zinc-800 bg-zinc-900/50 hover:border-zinc-700 hover:bg-zinc-900",
+                        )}
+                      >
+                        <div className="flex items-center gap-4">
+                          <div
+                            className={cn(
+                              "rounded-lg p-2.5 border",
+                              type.color,
+                            )}
+                          >
+                            <Icon className="h-5 w-5" />
+                          </div>
+                          <div className="flex-1">
+                            <h3 className="font-medium text-white">
+                              {t(type.labelKey) || type.labelKey}
+                            </h3>
+                            <p className="text-xs text-zinc-500">
+                              {t(type.descKey) || type.descKey}
+                            </p>
+                          </div>
+                          {isSelected && (
+                            <div className="text-primary">
+                              <Check className="h-5 w-5" />
+                            </div>
+                          )}
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+
+                {/* Continue Button */}
+                <Button
+                  onClick={handleContinueToConnect}
+                  disabled={!selectedBusinessType || isSavingType}
+                  size="lg"
+                  className="w-full bg-white hover:bg-zinc-100 text-black font-medium h-12 text-base mt-6"
+                >
+                  {isSavingType ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      {t("saving") || "Saving..."}
+                    </>
+                  ) : (
+                    <>
+                      {t("continue") || "Continue"}
+                      <ArrowRight className="w-4 h-4 ml-2" />
+                    </>
+                  )}
+                </Button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Step 2: Features (show when on connect step and not connected) */}
+          <AnimatePresence mode="wait">
+            {onboardingStep === "connect-google" && !isConnected && (
+              <motion.div
+                key="features"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, height: 0 }}
                 className="space-y-4 mb-10"
               >
@@ -997,8 +1212,8 @@ export default function OnboardingPage() {
             )}
           </AnimatePresence>
 
-          {/* Connect Button */}
-          {!isConnected && (
+          {/* Connect Button - Only show on Step 2 */}
+          {onboardingStep === "connect-google" && !isConnected && (
             <Button
               onClick={handleConnectGoogle}
               isLoading={isConnecting}

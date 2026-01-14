@@ -67,6 +67,11 @@ import {
   getAcceptedFileTypes,
   MEDIA_REQUIREMENTS,
 } from "@/lib/validations/media";
+import {
+  extractVideoFrames,
+  frameToFile,
+  type VideoFrame,
+} from "@/lib/utils/video-frames";
 import { cn } from "@/lib/utils";
 import {
   Plus,
@@ -85,6 +90,8 @@ import {
   RefreshCw,
   AlertTriangle,
   Lock,
+  Film,
+  Check,
 } from "lucide-react";
 
 interface CreatePostModalProps {
@@ -116,6 +123,11 @@ export function CreatePostModal({
     [],
   );
   const [isValidatingMedia, setIsValidatingMedia] = useState(false);
+
+  // Video frame extraction state
+  const [videoFrames, setVideoFrames] = useState<VideoFrame[]>([]);
+  const [selectedFrame, setSelectedFrame] = useState<VideoFrame | null>(null);
+  const [isExtractingFrames, setIsExtractingFrames] = useState(false);
 
   // AI Generator
   const { generate, improve, isGenerating } = useAIPostGenerator();
@@ -156,7 +168,8 @@ export function CreatePostModal({
       "video/quicktime",
     ],
     maxFiles: 10,
-    maxFileSize: MEDIA_REQUIREMENTS.video.maxSizeBytes, // 75MB (largest allowed)
+    maxFileSize: MEDIA_REQUIREMENTS.video.maxSizeBytes, // 50MB (Supabase limit)
+    upsert: true, // Allow overwriting existing files with same name
   });
 
   // Validate media files when they are added
@@ -193,6 +206,39 @@ export function CreatePostModal({
     validateFiles();
   }, [uploadProps.files, t]);
 
+  // Extract frames from video when uploaded
+  useEffect(() => {
+    const extractFrames = async () => {
+      // Find video files
+      const videoFile = uploadProps.files.find((f) =>
+        f.type.startsWith("video/"),
+      );
+
+      if (!videoFile) {
+        setVideoFrames([]);
+        setSelectedFrame(null);
+        return;
+      }
+
+      setIsExtractingFrames(true);
+      try {
+        const frames = await extractVideoFrames(videoFile, 6);
+        setVideoFrames(frames);
+        // Auto-select first frame
+        if (frames.length > 0) {
+          setSelectedFrame(frames[0]);
+        }
+      } catch (error) {
+        console.error("Failed to extract video frames:", error);
+        toast.error("Could not extract frames from video");
+      } finally {
+        setIsExtractingFrames(false);
+      }
+    };
+
+    extractFrames();
+  }, [uploadProps.files]);
+
   // Reset form when modal closes
   useEffect(() => {
     if (!open) {
@@ -201,6 +247,8 @@ export function CreatePostModal({
       setMobileTab("edit");
       setIsPreviewExpanded(false);
       setMediaValidationErrors([]);
+      setVideoFrames([]);
+      setSelectedFrame(null);
     }
     // Only run when `open` changes - reset/setFiles are stable setState functions
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -300,12 +348,82 @@ export function CreatePostModal({
     try {
       // Upload media if any
       let mediaUrls: string[] = [];
-      if (uploadProps.files.length > 0) {
-        const uploadedFiles = await uploadProps.onUpload();
+
+      // Check if we have a video with selected frame - use frame instead
+      const hasVideo = uploadProps.files.some((f) =>
+        f.type.startsWith("video/"),
+      );
+
+      if (hasVideo && selectedFrame) {
+        // Upload the selected frame as an image instead of video
+        console.log("[Post] Video detected, uploading selected frame instead");
+
+        // Find the video file to get its name
+        const videoFile = uploadProps.files.find((f) =>
+          f.type.startsWith("video/"),
+        );
+        const frameFile = frameToFile(
+          selectedFrame,
+          videoFile?.name || "video.mp4",
+        );
+
+        // Get other non-video files (photos)
+        const photoFiles = uploadProps.files.filter(
+          (f) => !f.type.startsWith("video/"),
+        );
+
+        // Create a temporary files array with frame + photos
+        const filesToUpload = [frameFile, ...photoFiles];
+
+        // Upload using the same bucket path
+        const uploadPromises = filesToUpload.map(async (file) => {
+          const ext = file.name.split(".").pop() || "jpg";
+          const baseName = file.name
+            .replace(/\.[^/.]+$/, "")
+            .replace(/[^a-zA-Z0-9-_]/g, "_")
+            .substring(0, 50);
+          const timestamp = Date.now();
+          const sanitizedName = `${baseName}_${timestamp}.${ext}`;
+          const uploadPath = `locations/${locationId}/posts/${sanitizedName}`;
+
+          const { createClient } = await import("@/lib/supabase/client");
+          const supabase = createClient();
+
+          const { error } = await supabase.storage
+            .from("post-media")
+            .upload(uploadPath, file, { cacheControl: "3600", upsert: true });
+
+          if (error) {
+            console.error("[Post] Frame upload failed:", error);
+            throw error;
+          }
+
+          return sanitizedName;
+        });
+
+        const uploadedFiles = await Promise.all(uploadPromises);
+        console.log("[Post] Frame upload returned:", uploadedFiles);
+
         mediaUrls = uploadedFiles.map(
           (name) =>
             `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/post-media/locations/${locationId}/posts/${name}`,
         );
+        console.log("[Post] Media URLs (from frame):", mediaUrls);
+      } else if (uploadProps.files.length > 0) {
+        // No video or no selected frame - use regular upload
+        console.log(
+          "[Post] Starting upload for",
+          uploadProps.files.length,
+          "files",
+        );
+        const uploadedFiles = await uploadProps.onUpload();
+        console.log("[Post] Upload returned:", uploadedFiles);
+
+        mediaUrls = uploadedFiles.map(
+          (name) =>
+            `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/post-media/locations/${locationId}/posts/${name}`,
+        );
+        console.log("[Post] Media URLs:", mediaUrls);
       }
 
       // Build scheduled datetime with location timezone
@@ -314,14 +432,14 @@ export function CreatePostModal({
         scheduledAt = data.scheduledAt;
       }
 
-      // Use server action to create post
-      const result = await createPostAction({
+      // Build the post data
+      const postData = {
         locationId,
         topicType: data.topicType,
         summary: data.summary,
         callToAction:
           data.ctaType && data.ctaType !== "NONE"
-            ? { actionType: data.ctaType, url: data.ctaUrl }
+            ? { actionType: data.ctaType, url: data.ctaUrl || undefined }
             : undefined,
         event:
           data.topicType === "EVENT" && data.eventTitle && data.eventSchedule
@@ -333,16 +451,32 @@ export function CreatePostModal({
         offer:
           data.topicType === "OFFER"
             ? {
-                couponCode: data.offer?.couponCode,
-                redeemOnlineUrl: data.offer?.redeemOnlineUrl,
-                termsConditions: data.offer?.termsConditions,
+                couponCode: data.offer?.couponCode || undefined,
+                redeemOnlineUrl: data.offer?.redeemOnlineUrl || undefined,
+                termsConditions: data.offer?.termsConditions || undefined,
               }
             : undefined,
         scheduledAt,
-        mediaUrls,
-      });
+        mediaUrls: mediaUrls.length > 0 ? mediaUrls : undefined,
+      };
+
+      console.log(
+        "[Post] Sending to createPostAction:",
+        JSON.stringify(postData, null, 2),
+      );
+
+      // Use server action to create post
+      const result = await createPostAction(postData);
+
+      console.log("[Post] Create action result:", result);
 
       if (!result.success) {
+        console.error(
+          "[Post] Create failed:",
+          result.error,
+          "fieldErrors:",
+          JSON.stringify(result.fieldErrors, null, 2),
+        );
         throw new Error(result.error || "Failed to create post");
       }
 
@@ -355,6 +489,7 @@ export function CreatePostModal({
       setOpen(false);
       onSuccess?.();
     } catch (error) {
+      console.error("[Post] Error during submission:", error);
       toast.error(
         error instanceof Error ? error.message : t("failed_create_post"),
       );
@@ -476,7 +611,9 @@ export function CreatePostModal({
                 {/* Media Requirements Info */}
                 <div className="mt-2 text-[10px] text-zinc-500 space-y-0.5">
                   <p>Photos: JPG, PNG (10KB - 5MB)</p>
-                  <p>Videos: MP4, MOV (max 30s, 720p+, 75MB)</p>
+                  <p>
+                    Videos: MP4, MOV (max 30s, 50MB) - will extract thumbnail
+                  </p>
                 </div>
 
                 {/* Validation Errors */}
@@ -492,6 +629,66 @@ export function CreatePostModal({
                         ))}
                       </div>
                     </div>
+                  </div>
+                )}
+
+                {/* Video Frame Selection */}
+                {(isExtractingFrames || videoFrames.length > 0) && (
+                  <div className="mt-3 p-3 bg-gradient-to-r from-purple-500/10 to-blue-500/10 border border-purple-500/20 rounded-xl">
+                    <div className="flex items-center gap-2 mb-2">
+                      <Film className="w-4 h-4 text-purple-400" />
+                      <span className="text-xs font-medium text-purple-300">
+                        Select thumbnail from video
+                      </span>
+                      {isExtractingFrames && (
+                        <Loader2 className="w-3 h-3 animate-spin text-purple-400 ml-auto" />
+                      )}
+                    </div>
+                    {isExtractingFrames ? (
+                      <div className="flex items-center justify-center py-4">
+                        <span className="text-xs text-zinc-500">
+                          Extracting frames...
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-3 gap-2">
+                        {videoFrames.map((frame, index) => (
+                          <button
+                            key={index}
+                            type="button"
+                            onClick={() => setSelectedFrame(frame)}
+                            className={cn(
+                              "relative aspect-video rounded-lg overflow-hidden border-2 transition-all hover:scale-105",
+                              selectedFrame?.timestamp === frame.timestamp
+                                ? "border-purple-500 ring-2 ring-purple-500/30"
+                                : "border-transparent hover:border-zinc-600",
+                            )}
+                          >
+                            <img
+                              src={frame.dataUrl}
+                              alt={`Frame at ${frame.timestamp.toFixed(1)}s`}
+                              className="w-full h-full object-cover"
+                            />
+                            {selectedFrame?.timestamp === frame.timestamp && (
+                              <div className="absolute inset-0 bg-purple-500/20 flex items-center justify-center">
+                                <div className="w-6 h-6 bg-purple-500 rounded-full flex items-center justify-center">
+                                  <Check className="w-4 h-4 text-white" />
+                                </div>
+                              </div>
+                            )}
+                            <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-1">
+                              <span className="text-[10px] text-white">
+                                {frame.timestamp.toFixed(1)}s
+                              </span>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    <p className="text-[10px] text-zinc-500 mt-2">
+                      This image will be used instead of video (Google API
+                      limitation)
+                    </p>
                   </div>
                 )}
               </div>
@@ -951,12 +1148,37 @@ export function CreatePostModal({
                       {/* Media Preview */}
                       {uploadProps.files.length > 0 ? (
                         <div className="aspect-[4/3] bg-zinc-100 relative">
-                          {uploadProps.files[0].preview && (
-                            <img
-                              src={uploadProps.files[0].preview}
-                              alt="Preview"
-                              className="w-full h-full object-cover"
-                            />
+                          {/* Show selected frame if available, otherwise show video/image */}
+                          {selectedFrame ? (
+                            <>
+                              <img
+                                src={selectedFrame.dataUrl}
+                                alt="Selected frame"
+                                className="w-full h-full object-cover"
+                              />
+                              <div className="absolute top-2 left-2 bg-purple-500/90 text-white text-[10px] px-2 py-0.5 rounded-full flex items-center gap-1">
+                                <Film className="w-3 h-3" />
+                                Frame {selectedFrame.timestamp.toFixed(1)}s
+                              </div>
+                            </>
+                          ) : (
+                            uploadProps.files[0].preview &&
+                            (uploadProps.files[0].type.startsWith("video/") ? (
+                              <video
+                                src={uploadProps.files[0].preview}
+                                className="w-full h-full object-cover"
+                                muted
+                                playsInline
+                                autoPlay
+                                loop
+                              />
+                            ) : (
+                              <img
+                                src={uploadProps.files[0].preview}
+                                alt="Preview"
+                                className="w-full h-full object-cover"
+                              />
+                            ))
                           )}
                           {uploadProps.files.length > 1 && (
                             <div className="absolute bottom-2 right-2 bg-black/70 text-white text-[10px] px-1.5 py-0.5 rounded-full">

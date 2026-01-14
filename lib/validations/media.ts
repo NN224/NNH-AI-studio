@@ -8,8 +8,8 @@
 export const MEDIA_REQUIREMENTS = {
   video: {
     maxDurationSeconds: 30,
-    maxSizeBytes: 75 * 1024 * 1024, // 75 MB
-    minResolution: { width: 1280, height: 720 }, // 720p
+    maxSizeBytes: 50 * 1024 * 1024, // 50 MB (Supabase Storage limit)
+    minResolution: { width: 480, height: 270 }, // 480p minimum (Google accepts lower quality)
     allowedMimeTypes: ["video/mp4", "video/quicktime"], // MP4, MOV
     allowedExtensions: [".mp4", ".mov"],
   },
@@ -80,7 +80,7 @@ export function validatePhoto(file: File): MediaValidationResult {
       message: `Image too small. Minimum: 10 KB`,
       details: {
         actual: formatBytes(file.size),
-        limit: "10 KB"
+        limit: "10 KB",
       },
     });
   }
@@ -91,7 +91,7 @@ export function validatePhoto(file: File): MediaValidationResult {
       message: `Image too large. Maximum: 5 MB`,
       details: {
         actual: formatBytes(file.size),
-        limit: "5 MB"
+        limit: "5 MB",
       },
     });
   }
@@ -110,7 +110,9 @@ export function validatePhoto(file: File): MediaValidationResult {
  * Validate a video file against Google Business Profile requirements
  * Note: Duration and resolution validation is async as it requires loading the video
  */
-export async function validateVideo(file: File): Promise<MediaValidationResult> {
+export async function validateVideo(
+  file: File,
+): Promise<MediaValidationResult> {
   const errors: MediaValidationError[] = [];
   const { video } = MEDIA_REQUIREMENTS;
 
@@ -127,10 +129,10 @@ export async function validateVideo(file: File): Promise<MediaValidationResult> 
   if (file.size > video.maxSizeBytes) {
     errors.push({
       code: "FILE_TOO_LARGE",
-      message: `Video too large. Maximum: 75 MB`,
+      message: `Video too large. Maximum: 50 MB`,
       details: {
         actual: formatBytes(file.size),
-        limit: "75 MB"
+        limit: "50 MB",
       },
     });
   }
@@ -152,22 +154,22 @@ export async function validateVideo(file: File): Promise<MediaValidationResult> 
         message: `Video too long. Maximum: 30 seconds`,
         details: {
           actual: `${Math.round(videoMetadata.duration)}s`,
-          limit: "30s"
+          limit: "30s",
         },
       });
     }
 
-    // Check resolution
+    // Check resolution (very lenient - Google accepts most mobile videos)
     if (
       videoMetadata.width < video.minResolution.width ||
       videoMetadata.height < video.minResolution.height
     ) {
       errors.push({
         code: "VIDEO_LOW_RESOLUTION",
-        message: `Video resolution too low. Minimum: 720p (1280×720)`,
+        message: `Video resolution too low. Minimum: 480×270`,
         details: {
           actual: `${videoMetadata.width}×${videoMetadata.height}`,
-          limit: "1280×720"
+          limit: "480×270",
         },
       });
     }
@@ -186,7 +188,9 @@ export async function validateVideo(file: File): Promise<MediaValidationResult> 
 /**
  * Validate any media file (auto-detects type)
  */
-export async function validateMediaFile(file: File): Promise<MediaValidationResult> {
+export async function validateMediaFile(
+  file: File,
+): Promise<MediaValidationResult> {
   if (file.type.startsWith("video/")) {
     return validateVideo(file);
   } else if (file.type.startsWith("image/")) {
@@ -195,11 +199,13 @@ export async function validateMediaFile(file: File): Promise<MediaValidationResu
 
   return {
     valid: false,
-    errors: [{
-      code: "INVALID_FORMAT",
-      message: `Unsupported file type. Allowed: JPG, PNG, MP4, MOV`,
-      details: { actual: file.type },
-    }],
+    errors: [
+      {
+        code: "INVALID_FORMAT",
+        message: `Unsupported file type. Allowed: JPG, PNG, MP4, MOV`,
+        details: { actual: file.type },
+      },
+    ],
   };
 }
 
@@ -210,7 +216,9 @@ export async function validateMediaFile(file: File): Promise<MediaValidationResu
 /**
  * Get video metadata (duration, width, height) using HTML5 video element
  */
-function getVideoMetadata(file: File): Promise<{ duration: number; width: number; height: number }> {
+function getVideoMetadata(
+  file: File,
+): Promise<{ duration: number; width: number; height: number }> {
   return new Promise((resolve, reject) => {
     const video = document.createElement("video");
     video.preload = "metadata";

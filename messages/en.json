@@ -3901,7 +3901,22 @@
     "terminal_continuing_background": "Continuing in background...",
     "terminal_initializing_oauth": "Initializing OAuth 2.0...",
     "terminal_redirecting_google": "Redirecting to Google...",
-    "terminal_oauth_failed": "Failed to initialize OAuth"
+    "terminal_oauth_failed": "Failed to initialize OAuth",
+    "terminal_business_type_set": "Business type configured",
+    "step1_title": "What's your business?",
+    "step1_subtitle": "We'll customize your AI assistant based on your industry.",
+    "business_type_medical": "Healthcare & Clinics",
+    "business_type_medical_desc": "Dentists, Dermatologists, Aesthetic Clinics",
+    "business_type_restaurant": "Food & Beverage",
+    "business_type_restaurant_desc": "Restaurants, Cafes, Bakeries",
+    "business_type_retail": "Retail & Shopping",
+    "business_type_retail_desc": "Stores, Boutiques, Showrooms",
+    "business_type_services": "Professional Services",
+    "business_type_services_desc": "Lawyers, Real Estate, Agencies",
+    "business_type_other": "Other Business",
+    "business_type_other_desc": "General Business, Local Services",
+    "continue": "Continue",
+    "saving": "Saving..."
   },
   "owner": {
     "admin_dashboard": "Admin Dashboard",

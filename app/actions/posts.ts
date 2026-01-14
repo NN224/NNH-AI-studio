@@ -256,10 +256,14 @@ export const createPostAction = createSafeAction(
         event: event || null,
         offer: offer || null,
         mediaItems:
-          mediaUrls?.map((url) => ({
-            googleUrl: url,
-            mediaFormat: "PHOTO",
-          })) || [],
+          mediaUrls?.map((url) => {
+            // Detect video from URL extension
+            const isVideo = /\.(mp4|mov|avi|webm)$/i.test(url);
+            return {
+              googleUrl: url,
+              mediaFormat: isVideo ? "VIDEO" : "PHOTO",
+            };
+          }) || [],
         state: initialState,
         scheduledAt: scheduledAt ? new Date(scheduledAt) : null,
       })
