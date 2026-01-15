@@ -160,10 +160,10 @@ export const approveReviewDraft = createSafeAction(
         throw new Error("Failed to update draft");
       }
 
-      // 3. Revalidate the overview page cache
+      // 3. Revalidate the location-specific page cache
       if (locationId) {
-        revalidatePath(`/dashboard/overview`);
-        revalidatePath(`/dashboard/reviews`);
+        revalidatePath(`/dashboard/locations/${locationId}`);
+        revalidatePath(`/dashboard/locations/${locationId}/reviews`);
       }
 
       console.warn("✅ [Approve Draft] Success", {
@@ -239,8 +239,8 @@ export const rejectReviewDraft = createSafeAction(
 
       // 3. Revalidate cache
       if (locationId) {
-        revalidatePath(`/dashboard/overview`);
-        revalidatePath(`/dashboard/reviews`);
+        revalidatePath(`/dashboard/locations/${locationId}`);
+        revalidatePath(`/dashboard/locations/${locationId}/reviews`);
       }
 
       console.warn("❌ [Reject Draft] Success", {
@@ -321,9 +321,8 @@ export const batchApproveReviewDrafts = createSafeAction(
         .where(sql`${reviewDrafts.id} = ANY(${input.draftIds})`)
         .returning();
 
-      // 3. Revalidate cache
-      revalidatePath(`/dashboard/overview`);
-      revalidatePath(`/dashboard/reviews`);
+      // 3. Revalidate cache (we don't have locationId here, so revalidate all)
+      revalidatePath(`/dashboard/locations`, "layout");
 
       console.warn("✅ [Batch Approve] Success", {
         requestId,
@@ -402,8 +401,8 @@ export const updateReviewDraft = createSafeAction(
 
       // 3. Revalidate cache
       if (locationId) {
-        revalidatePath(`/dashboard/overview`);
-        revalidatePath(`/dashboard/reviews`);
+        revalidatePath(`/dashboard/locations/${locationId}`);
+        revalidatePath(`/dashboard/locations/${locationId}/reviews`);
       }
 
       console.warn("✏️ [Update Draft] Success", {
@@ -477,10 +476,10 @@ export const approveSuggestedPost = createSafeAction(
         throw new Error("Failed to update post");
       }
 
-      // 3. Revalidate cache
+      // 3. Revalidate cache for location-specific pages
       if (locationId) {
-        revalidatePath(`/dashboard/overview`);
-        revalidatePath(`/dashboard/posts`);
+        revalidatePath(`/dashboard/locations/${locationId}`);
+        revalidatePath(`/dashboard/locations/${locationId}/posts`);
       }
 
       console.warn("✅ [Approve Post] Success", {
@@ -555,8 +554,8 @@ export const rejectSuggestedPost = createSafeAction(
 
       // 3. Revalidate cache
       if (locationId) {
-        revalidatePath(`/dashboard/overview`);
-        revalidatePath(`/dashboard/posts`);
+        revalidatePath(`/dashboard/locations/${locationId}`);
+        revalidatePath(`/dashboard/locations/${locationId}/posts`);
       }
 
       console.warn("❌ [Reject Post] Success", {

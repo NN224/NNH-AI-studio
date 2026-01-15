@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Star, MessageCircle, TrendingUp, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 
 interface StatsOverviewProps {
   /**
@@ -55,6 +56,8 @@ export function StatsOverview({
   averageRating24h,
   urgentReviews,
 }: StatsOverviewProps) {
+  const t = useTranslations("daily_brief");
+
   // Determine rating color based on average
   const getRatingColor = (rating: number | null) => {
     if (rating === null) return "text-muted-foreground";
@@ -70,10 +73,12 @@ export function StatsOverview({
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm font-medium text-muted-foreground">
-              New Reviews
+              {t("new_reviews")}
             </p>
             <p className="text-2xl font-bold mt-1">{newReviews24h}</p>
-            <p className="text-xs text-muted-foreground mt-1">Last 24 hours</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              {t("last_24_hours")}
+            </p>
           </div>
           <div className="size-12 rounded-lg bg-blue-500/10 flex items-center justify-center">
             <MessageCircle className="size-6 text-blue-500" />
@@ -86,12 +91,12 @@ export function StatsOverview({
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm font-medium text-muted-foreground">
-              Pending Replies
+              {t("pending_replies")}
             </p>
             <p className="text-2xl font-bold mt-1">{pendingReplies}</p>
             {pendingReplies > 0 && (
               <Badge variant="outline" className="mt-1 text-xs">
-                Action Needed
+                {t("action_needed")}
               </Badge>
             )}
           </div>
@@ -106,7 +111,7 @@ export function StatsOverview({
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm font-medium text-muted-foreground">
-              Average Rating
+              {t("average_rating")}
             </p>
             <p
               className={cn(
@@ -116,7 +121,9 @@ export function StatsOverview({
             >
               {averageRating24h !== null ? averageRating24h.toFixed(1) : "N/A"}
             </p>
-            <p className="text-xs text-muted-foreground mt-1">Last 24 hours</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              {t("last_24_hours")}
+            </p>
           </div>
           <div className="size-12 rounded-lg bg-yellow-500/10 flex items-center justify-center">
             <Star className="size-6 text-yellow-500 fill-yellow-500" />
@@ -135,17 +142,24 @@ export function StatsOverview({
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm font-medium text-muted-foreground">
-              Urgent Reviews
+              {t("urgent_reviews")}
             </p>
-            <p className="text-2xl font-bold mt-1 text-red-500">
+            <p
+              className={cn(
+                "text-2xl font-bold mt-1",
+                urgentReviews > 0 ? "text-red-500" : "text-green-500",
+              )}
+            >
               {urgentReviews}
             </p>
             {urgentReviews > 0 ? (
               <Badge variant="destructive" className="mt-1 text-xs">
-                Needs Attention
+                {t("needs_attention")}
               </Badge>
             ) : (
-              <p className="text-xs text-muted-foreground mt-1">All good</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                {t("all_good")}
+              </p>
             )}
           </div>
           <div
@@ -153,10 +167,15 @@ export function StatsOverview({
               "size-12 rounded-lg flex items-center justify-center",
               urgentReviews > 0
                 ? "bg-red-500/20 animate-pulse"
-                : "bg-red-500/10",
+                : "bg-green-500/10",
             )}
           >
-            <AlertCircle className="size-6 text-red-500" />
+            <AlertCircle
+              className={cn(
+                "size-6",
+                urgentReviews > 0 ? "text-red-500" : "text-green-500",
+              )}
+            />
           </div>
         </div>
       </Card>

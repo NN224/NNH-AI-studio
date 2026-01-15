@@ -35,20 +35,20 @@ const RECOMMENDED_MIN_LENGTH = 250;
 const TONE_OPTIONS = [
   {
     value: "professional" as const,
-    label: "Professional",
-    description: "Formal & trustworthy",
+    labelKey: "tone_professional",
+    descriptionKey: "tone_professional_desc",
     icon: "💼",
   },
   {
     value: "friendly" as const,
-    label: "Friendly",
-    description: "Warm & welcoming",
+    labelKey: "tone_friendly",
+    descriptionKey: "tone_friendly_desc",
     icon: "😊",
   },
   {
     value: "luxury" as const,
-    label: "Luxury",
-    description: "Elegant & premium",
+    labelKey: "tone_luxury",
+    descriptionKey: "tone_luxury_desc",
     icon: "✨",
   },
 ];
@@ -186,9 +186,11 @@ export function DescriptionSection({
                     >
                       <span className="mr-2">{tone.icon}</span>
                       <div className="flex-1">
-                        <p className="text-sm font-medium">{tone.label}</p>
+                        <p className="text-sm font-medium">
+                          {t(tone.labelKey)}
+                        </p>
                         <p className="text-[10px] text-zinc-500">
-                          {tone.description}
+                          {t(tone.descriptionKey)}
                         </p>
                       </div>
                     </DropdownMenuItem>

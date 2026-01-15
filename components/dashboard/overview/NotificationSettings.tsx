@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Bell, Clock, Mail, AlertCircle, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
@@ -57,6 +58,7 @@ const timeOptions = [
 // ============================================================================
 
 export function NotificationSettings() {
+  const t = useTranslations("notification_settings");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -92,7 +94,7 @@ export function NotificationSettings() {
         }
       } catch (error) {
         console.error("Failed to load notification settings:", error);
-        toast.error("Failed to load notification settings");
+        toast.error(t("failed_to_save"));
       } finally {
         setIsLoading(false);
       }
@@ -109,13 +111,13 @@ export function NotificationSettings() {
       const result = await updateNotificationSettings(data);
 
       if (result.success) {
-        toast.success("Notification settings saved!");
+        toast.success(t("settings_saved"));
       } else {
-        throw new Error(result.error || "Failed to save settings");
+        throw new Error(result.error || t("failed_to_save"));
       }
     } catch (error) {
       console.error("Failed to save notification settings:", error);
-      toast.error("Failed to save notification settings");
+      toast.error(t("failed_to_save"));
     } finally {
       setIsSaving(false);
     }
@@ -129,7 +131,7 @@ export function NotificationSettings() {
             <div className="size-8 rounded-lg bg-violet-500/10 flex items-center justify-center">
               <Bell className="size-4 text-violet-400" />
             </div>
-            <span>Notification Settings</span>
+            <span>{t("title")}</span>
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -148,7 +150,7 @@ export function NotificationSettings() {
           <div className="size-8 rounded-lg bg-violet-500/10 flex items-center justify-center">
             <Bell className="size-4 text-violet-400" />
           </div>
-          <span>Notification Settings</span>
+          <span>{t("title")}</span>
         </CardTitle>
       </CardHeader>
 
@@ -163,10 +165,10 @@ export function NotificationSettings() {
                   htmlFor="urgentReviews"
                   className="text-sm font-medium text-white cursor-pointer"
                 >
-                  Urgent Review Alerts (1-2 Stars)
+                  {t("urgent_alerts")}
                 </Label>
                 <p className="text-xs text-zinc-400 mt-1">
-                  Get instant push and email notifications for negative reviews
+                  {t("urgent_alerts_desc")}
                 </p>
               </div>
             </div>
@@ -188,10 +190,10 @@ export function NotificationSettings() {
                   htmlFor="dailyDigest"
                   className="text-sm font-medium text-white cursor-pointer"
                 >
-                  Daily Digest Email
+                  {t("daily_digest")}
                 </Label>
                 <p className="text-xs text-zinc-400 mt-1">
-                  Receive a morning summary of pending drafts and posts
+                  {t("daily_digest_desc")}
                 </p>
               </div>
             </div>
@@ -210,7 +212,7 @@ export function NotificationSettings() {
               <div className="flex items-center gap-3 p-3 rounded-lg bg-zinc-800/20 border border-zinc-700/20">
                 <Clock className="size-4 text-zinc-400 flex-shrink-0" />
                 <Label htmlFor="digestTime" className="text-xs text-zinc-400">
-                  Send digest at:
+                  {t("send_digest_at")}
                 </Label>
                 <Select
                   value={formValues.digestTime}
@@ -245,10 +247,10 @@ export function NotificationSettings() {
                   htmlFor="weeklyReport"
                   className="text-sm font-medium text-white cursor-pointer"
                 >
-                  Weekly Performance Report
+                  {t("weekly_report")}
                 </Label>
                 <p className="text-xs text-zinc-400 mt-1">
-                  Get a weekly summary of reviews, ratings, and performance
+                  {t("weekly_report_desc")}
                 </p>
               </div>
             </div>
@@ -267,7 +269,7 @@ export function NotificationSettings() {
               type="submit"
               disabled={!isDirty || isSaving}
               isLoading={isSaving}
-              loadingText="Saving..."
+              loadingText={t("saving")}
               className={cn(
                 "w-full",
                 isDirty &&
@@ -275,7 +277,7 @@ export function NotificationSettings() {
                   "shadow-[0_0_15px_rgba(139,92,246,0.3)]",
               )}
             >
-              {isSaving ? "Saving..." : "Save Notification Settings"}
+              {t("save_settings")}
             </Button>
           </div>
         </form>

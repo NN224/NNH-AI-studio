@@ -16,6 +16,16 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 
 // ============================================================================
+// Constants
+// ============================================================================
+
+/**
+ * Number of preferences needed to reach "expert level" in AI learning
+ * Used to calculate learning progress percentage
+ */
+export const PREFERENCES_FOR_MASTERY = 30;
+
+// ============================================================================
 // Types
 // ============================================================================
 
@@ -364,11 +374,11 @@ export const getAiLearningStats = cache(
         : 0;
 
     // Learning progress based on total preferences
-    // Formula: min(100, (totalPreferences / 30) * 100)
+    // Formula: min(100, (totalPreferences / PREFERENCES_FOR_MASTERY) * 100)
     // Assumes "expert level" at 30+ preferences
     const learningProgress = Math.min(
       100,
-      Math.round((totalPreferences / 30) * 100),
+      Math.round((totalPreferences / PREFERENCES_FOR_MASTERY) * 100),
     );
 
     // Transform preferences for display

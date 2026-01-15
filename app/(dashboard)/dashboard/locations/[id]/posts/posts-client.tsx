@@ -380,10 +380,20 @@ function PostCard({
         <div className="flex items-center justify-between text-xs text-zinc-500">
           <span>
             {post.state === "SCHEDULED" && post.scheduledAt
-              ? `Publishes ${formatDistanceToNow(new Date(post.scheduledAt), { addSuffix: true })}`
+              ? t("publishes_in", {
+                  time: formatDistanceToNow(new Date(post.scheduledAt), {
+                    addSuffix: true,
+                  }),
+                })
               : post.state === "EXPIRED"
-                ? `Expired ${format(new Date(post.updateTime), "MMM d")}`
-                : `Posted ${formatDistanceToNow(new Date(post.createTime), { addSuffix: true })}`}
+                ? t("expired_on", {
+                    date: format(new Date(post.updateTime), "MMM d"),
+                  })
+                : t("posted_ago", {
+                    time: formatDistanceToNow(new Date(post.createTime), {
+                      addSuffix: true,
+                    }),
+                  })}
           </span>
 
           <div className="flex items-center gap-3">
@@ -622,7 +632,7 @@ export function PostsClient({ location, initialData }: PostsClientProps) {
         throw new Error(result.error || "Failed to delete post");
       }
 
-      toast.success("Post deleted");
+      toast.success(t("post_deleted"));
       setPosts((prev) => prev.filter((p) => p.id !== postId));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to delete post");
@@ -658,9 +668,9 @@ export function PostsClient({ location, initialData }: PostsClientProps) {
         pageType: "posts",
         data: contextData,
         suggestedActions: [
-          "Generate post ideas for next week",
-          "Write a post about upcoming holiday",
-          "Improve engagement for last post",
+          t("suggestion_generate_ideas"),
+          t("suggestion_write_holiday"),
+          t("suggestion_improve_engagement"),
         ],
       }}
     >

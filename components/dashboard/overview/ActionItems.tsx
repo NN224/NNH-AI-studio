@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Card,
   CardContent,
@@ -29,6 +29,7 @@ import {
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { learnFromEdit } from "@/app/actions/ai-learning";
 
 // ==================== TYPES ====================
@@ -112,11 +113,18 @@ function ReviewDraftCard({
   onReject?: (draftId: string) => Promise<void>;
   onEdit?: (draftId: string, newReply: string) => Promise<void>;
 }) {
+  const t = useTranslations("daily_brief");
   const [isEditing, setIsEditing] = useState(false);
   const [editedReply, setEditedReply] = useState(draft.draftReply);
   const [isLoading, setIsLoading] = useState(false);
-  // Store original AI text to compare against user edits
-  const [originalAiText] = useState(draft.draftReply);
+  // Store original AI text to compare against user edits (trimmed for accurate comparison)
+  const [originalAiText, setOriginalAiText] = useState(draft.draftReply.trim());
+
+  // Sync state with draft prop when it changes
+  useEffect(() => {
+    setEditedReply(draft.draftReply);
+    setOriginalAiText(draft.draftReply.trim());
+  }, [draft.draftReply]);
 
   const confidence = draft.confidence ? parseFloat(draft.confidence) : 0;
   const isHighConfidence = confidence >= 0.85;
@@ -133,6 +141,7 @@ function ReviewDraftCard({
       const hasChanges = originalAiText !== finalText;
 
       // Call AI Learning action to analyze edits and store preferences
+      // Note: originalAiText is already trimmed in state
       const learningResult = await learnFromEdit({
         draftId: draft.id,
         originalText: originalAiText,
@@ -149,7 +158,7 @@ function ReviewDraftCard({
           <div className="flex items-start gap-2">
             <Brain className="size-4 text-[#FF8C00] mt-0.5" />
             <div>
-              <p className="font-semibold">Draft approved!</p>
+              <p className="font-semibold">{t("draft_approved")}</p>
               <p className="text-xs text-muted-foreground">
                 AI learned {patternsLearned} pattern
                 {patternsLearned > 1 ? "s" : ""} from your edits (
@@ -159,11 +168,11 @@ function ReviewDraftCard({
           </div>,
         );
       } else {
-        toast.success("Draft approved!");
+        toast.success(t("draft_approved"));
       }
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Failed to approve draft",
+        error instanceof Error ? error.message : t("failed_to_approve"),
       );
     } finally {
       setIsLoading(false);
@@ -175,12 +184,12 @@ function ReviewDraftCard({
     setIsLoading(true);
     try {
       await onReject(draft.id);
-      toast.success("Draft rejected");
+      toast.success(t("draft_rejected"));
       // Note: Rejection is tracked in the database status
       // AI will learn from the pattern of rejections over time
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Failed to reject draft",
+        error instanceof Error ? error.message : t("failed_to_reject"),
       );
     } finally {
       setIsLoading(false);
@@ -193,10 +202,10 @@ function ReviewDraftCard({
     try {
       await onEdit(draft.id, editedReply);
       setIsEditing(false);
-      toast.success("Draft updated!");
+      toast.success(t("draft_updated"));
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Failed to update draft",
+        error instanceof Error ? error.message : t("failed_to_update"),
       );
     } finally {
       setIsLoading(false);
@@ -243,7 +252,7 @@ function ReviewDraftCard({
                 )}
                 {isHighConfidence && (
                   <Badge variant="outline" className="text-xs bg-green-500/10">
-                    High Confidence
+                    {t("high_confidence")}
                   </Badge>
                 )}
               </div>
@@ -266,7 +275,7 @@ function ReviewDraftCard({
 
           {/* Confidence Badge */}
           <Badge variant="secondary" className="text-xs">
-            {Math.round(confidence * 100)}% AI
+            {Math.round(confidence * 100)}% {t("ai_confidence")}
           </Badge>
         </div>
       </CardHeader>
@@ -278,7 +287,7 @@ function ReviewDraftCard({
         <div className="space-y-2">
           <div className="flex items-center gap-2">
             <MessageCircle className="size-4 text-[#FF8C00]" />
-            <p className="text-sm font-semibold">AI-Generated Reply</p>
+            <p className="text-sm font-semibold">{t("ai_generated_reply")}</p>
           </div>
 
           {isEditing ? (
@@ -308,7 +317,7 @@ function ReviewDraftCard({
               }}
               disabled={isLoading}
             >
-              Cancel
+              {t("cancel")}
             </Button>
             <Button
               size="sm"
@@ -319,7 +328,7 @@ function ReviewDraftCard({
               {isLoading ? (
                 <Loader2 className="size-4 animate-spin" />
               ) : (
-                "Save Changes"
+                t("save_changes")
               )}
             </Button>
           </>
@@ -333,7 +342,7 @@ function ReviewDraftCard({
                 disabled={isLoading}
               >
                 <Edit3 className="size-4 mr-1" />
-                Edit
+                {t("edit")}
               </Button>
               <Button
                 variant="ghost"
@@ -346,7 +355,7 @@ function ReviewDraftCard({
                 ) : (
                   <>
                     <X className="size-4 mr-1" />
-                    Reject
+                    {t("reject")}
                   </>
                 )}
               </Button>
@@ -362,7 +371,7 @@ function ReviewDraftCard({
               ) : (
                 <>
                   <CheckCircle2 className="size-4 mr-1" />
-                  Approve
+                  {t("approve")}
                 </>
               )}
             </Button>
@@ -386,17 +395,19 @@ function SuggestedPostCard({
   onApprove?: (postId: string) => Promise<void>;
   onReject?: (postId: string) => Promise<void>;
 }) {
+  const t = useTranslations("daily_brief");
   const [isLoading, setIsLoading] = useState(false);
+  const [imageError, setImageError] = useState(false);
 
   const handleApprove = async () => {
     if (!onApprove) return;
     setIsLoading(true);
     try {
       await onApprove(post.id);
-      toast.success("Post approved!");
+      toast.success(t("post_approved"));
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Failed to approve post",
+        error instanceof Error ? error.message : t("failed_to_approve"),
       );
     } finally {
       setIsLoading(false);
@@ -408,10 +419,10 @@ function SuggestedPostCard({
     setIsLoading(true);
     try {
       await onReject(post.id);
-      toast.success("Post rejected");
+      toast.success(t("post_rejected"));
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Failed to reject post",
+        error instanceof Error ? error.message : t("failed_to_reject"),
       );
     } finally {
       setIsLoading(false);
@@ -426,7 +437,7 @@ function SuggestedPostCard({
             <div className="size-8 rounded-lg bg-purple-500/10 flex items-center justify-center">
               <FileText className="size-4 text-purple-500" />
             </div>
-            <CardTitle className="text-base">Suggested Post</CardTitle>
+            <CardTitle className="text-base">{t("suggested_post")}</CardTitle>
           </div>
           {post.topicType && (
             <Badge variant="outline" className="text-xs">
@@ -439,7 +450,8 @@ function SuggestedPostCard({
         {post.scheduledFor && (
           <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
             <Calendar className="size-3" />
-            Suggested for: {format(new Date(post.scheduledFor), "MMM d, yyyy")}
+            {t("suggested_for")}{" "}
+            {format(new Date(post.scheduledFor), "MMM d, yyyy")}
           </div>
         )}
       </CardHeader>
@@ -447,28 +459,33 @@ function SuggestedPostCard({
       <Separator />
 
       <CardContent className="pt-4">
-        {/* Post Content */}
-        <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+        {/* Post Content - truncated for sidebar view */}
+        <p className="text-sm text-muted-foreground line-clamp-4">
           {post.content}
         </p>
 
         {/* Image Preview */}
-        {post.imageUrl && (
+        {post.imageUrl && !imageError && (
           <div className="mt-4">
             <div className="flex items-center gap-2 mb-2">
               <ImageIcon className="size-4 text-muted-foreground" />
-              <p className="text-xs text-muted-foreground">Suggested Image</p>
+              <p className="text-xs text-muted-foreground">
+                {t("suggested_image")}
+              </p>
             </div>
             <img
               src={post.imageUrl}
               alt="Post preview"
               className="w-full rounded-lg border border-zinc-800 object-cover max-h-64"
+              onError={() => setImageError(true)}
             />
-            {post.imagePrompt && (
-              <p className="text-xs text-muted-foreground mt-2 italic">
-                Prompt: {post.imagePrompt}
-              </p>
-            )}
+          </div>
+        )}
+        {/* Fallback for broken images */}
+        {post.imageUrl && imageError && (
+          <div className="mt-4 p-4 rounded-lg border border-zinc-800 bg-zinc-900/50 text-center">
+            <ImageIcon className="size-8 text-muted-foreground mx-auto mb-2 opacity-50" />
+            <p className="text-xs text-muted-foreground">{t("image_failed")}</p>
           </div>
         )}
       </CardContent>
@@ -485,7 +502,7 @@ function SuggestedPostCard({
           ) : (
             <>
               <X className="size-4 mr-1" />
-              Reject
+              {t("reject")}
             </>
           )}
         </Button>
@@ -500,7 +517,7 @@ function SuggestedPostCard({
           ) : (
             <>
               <CheckCircle2 className="size-4 mr-1" />
-              Approve
+              {t("approve")}
             </>
           )}
         </Button>
@@ -541,6 +558,7 @@ export function ActionItems({
   onApprovePost,
   onRejectPost,
 }: ActionItemsProps) {
+  const t = useTranslations("daily_brief");
   const hasDrafts = reviewDrafts.length > 0;
   const hasPosts = suggestedPosts.length > 0;
   const hasAnyItems = hasDrafts || hasPosts;
@@ -551,10 +569,11 @@ export function ActionItems({
         <div className="size-20 rounded-full bg-green-500/10 flex items-center justify-center mb-4">
           <CheckCircle2 className="size-10 text-green-500" />
         </div>
-        <h3 className="text-xl font-semibold mb-2">No Pending Actions</h3>
+        <h3 className="text-xl font-semibold mb-2">
+          {t("no_pending_actions")}
+        </h3>
         <p className="text-sm text-muted-foreground max-w-md">
-          You're all caught up! The AI will generate new suggestions as new
-          reviews come in or content opportunities are identified.
+          {t("all_caught_up_desc")}
         </p>
       </div>
     );
@@ -568,7 +587,7 @@ export function ActionItems({
           <div className="flex items-center gap-2 mb-4">
             <MessageCircle className="size-5 text-blue-500" />
             <h3 className="text-lg font-semibold">
-              Review Drafts ({reviewDrafts.length})
+              {t("review_drafts")} ({reviewDrafts.length})
             </h3>
           </div>
           <div className="grid gap-4">
@@ -591,10 +610,10 @@ export function ActionItems({
           <div className="flex items-center gap-2 mb-4">
             <FileText className="size-5 text-purple-500" />
             <h3 className="text-lg font-semibold">
-              Suggested Posts ({suggestedPosts.length})
+              {t("suggested_posts_title")} ({suggestedPosts.length})
             </h3>
           </div>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4">
             {suggestedPosts.map((post) => (
               <SuggestedPostCard
                 key={post.id}

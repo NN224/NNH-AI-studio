@@ -11,17 +11,29 @@
  * - Toast notifications
  */
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Sparkles, CheckCircle2, Clock, Send, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import {
   approveAllDraftsAction,
   approvePostAction,
 } from "@/app/actions/dashboard-bridge";
+
+// ============================================================================
+// Helper Functions
+// ============================================================================
+
+function getGreetingKey(): "good_morning" | "good_afternoon" | "good_evening" {
+  const hour = new Date().getHours();
+  if (hour < 12) return "good_morning";
+  if (hour < 18) return "good_afternoon";
+  return "good_evening";
+}
 
 // ============================================================================
 // Types
@@ -64,9 +76,22 @@ export function DailyBriefCard({
   posts,
   onRefresh,
 }: DailyBriefCardProps) {
-  const [isPending, startTransition] = useTransition();
+  const t = useTranslations("daily_brief");
+
+  // Separate transitions for different actions to avoid conflicts
+  const [isApprovingAll, startApprovingAllTransition] = useTransition();
+  const [isApprovingPost, startApprovingPostTransition] = useTransition();
   const [optimisticDrafts, setOptimisticDrafts] = useState(drafts);
   const [optimisticPosts, setOptimisticPosts] = useState(posts);
+
+  // Sync state with props when they change
+  useEffect(() => {
+    setOptimisticDrafts(drafts);
+  }, [drafts]);
+
+  useEffect(() => {
+    setOptimisticPosts(posts);
+  }, [posts]);
 
   const pendingDrafts = optimisticDrafts.filter((d) => d.status === "pending");
   const pendingPosts = optimisticPosts.filter((p) => p.status === "pending");
@@ -89,7 +114,7 @@ export function DailyBriefCard({
 
     toast.promise(
       new Promise((resolve, reject) => {
-        startTransition(async () => {
+        startApprovingAllTransition(async () => {
           try {
             const result = await approveAllDraftsAction({
               locationId,
@@ -110,9 +135,9 @@ export function DailyBriefCard({
         });
       }),
       {
-        loading: `جاري اعتماد ${highConfidenceDrafts.length} ردود...`,
-        success: `تم اعتماد ${highConfidenceDrafts.length} ردود بنجاح! 🎉`,
-        error: "فشل الاعتماد. حاول مرة أخرى",
+        loading: t("approving"),
+        success: t("draft_approved"),
+        error: t("failed_to_approve"),
       },
     );
   };
@@ -128,7 +153,7 @@ export function DailyBriefCard({
 
     toast.promise(
       new Promise((resolve, reject) => {
-        startTransition(async () => {
+        startApprovingPostTransition(async () => {
           try {
             const result = await approvePostAction({ postId });
 
@@ -146,9 +171,9 @@ export function DailyBriefCard({
         });
       }),
       {
-        loading: "جاري اعتماد المنشور...",
-        success: "تم اعتماد المنشور بنجاح! 🎉",
-        error: "فشل اعتماد المنشور. حاول مرة أخرى",
+        loading: t("approving"),
+        success: t("post_approved"),
+        error: t("failed_to_approve"),
       },
     );
   };
@@ -168,9 +193,9 @@ export function DailyBriefCard({
                 <CheckCircle2 className="h-6 w-6 text-green-500" />
               </div>
               <div>
-                <h3 className="text-lg font-semibold">كل شيء محدّث! ✨</h3>
+                <h3 className="text-lg font-semibold">{t("all_updated")} ✨</h3>
                 <p className="text-sm text-muted-foreground">
-                  لا توجد مهام معلقة الآن
+                  {t("no_pending_tasks")}
                 </p>
               </div>
             </div>
@@ -209,17 +234,17 @@ export function DailyBriefCard({
               </motion.div>
               <div>
                 <h2 className="text-2xl font-bold">
-                  صباح الخير، {userName}! ☀️
+                  {t(getGreetingKey())}، {userName}! ☀️
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                  جهزت لك بعض المهام السريعة
+                  {t("prepared_tasks")}
                 </p>
               </div>
             </div>
             {highConfidenceDrafts.length > 0 && (
               <Badge variant="secondary" className="text-xs">
                 <Clock className="mr-1 h-3 w-3" />
-                معلق
+                {t("action_needed")}
               </Badge>
             )}
           </div>
@@ -236,11 +261,12 @@ export function DailyBriefCard({
             >
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-muted-foreground">
-                  📬 {pendingDrafts.length} ردود جاهزة
+                  📬 {pendingDrafts.length} {t("replies_ready")}
                 </h3>
                 {highConfidenceDrafts.length > 0 && (
                   <span className="text-xs text-muted-foreground">
-                    {highConfidenceDrafts.length} بثقة عالية ({">"} 85%)
+                    {highConfidenceDrafts.length} {t("high_confidence")} ({">"}
+                    85%)
                   </span>
                 )}
               </div>
@@ -248,22 +274,22 @@ export function DailyBriefCard({
               {highConfidenceDrafts.length > 0 && (
                 <div className="rounded-lg border border-green-500/20 bg-green-500/5 p-4">
                   <p className="mb-3 text-sm text-muted-foreground">
-                    {highConfidenceDrafts.length} ردود جاهزة للنشر مباشرة
+                    {highConfidenceDrafts.length} {t("ready_to_publish")}
                   </p>
                   <Button
                     onClick={handleApproveAll}
-                    disabled={isPending}
+                    disabled={isApprovingAll}
                     className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700"
                   >
-                    {isPending ? (
+                    {isApprovingAll ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        جاري الاعتماد...
+                        {t("approving")}
                       </>
                     ) : (
                       <>
                         <CheckCircle2 className="mr-2 h-4 w-4" />
-                        اعتمد {highConfidenceDrafts.length} ردود
+                        {t("approve_all")} ({highConfidenceDrafts.length})
                       </>
                     )}
                   </Button>
@@ -271,10 +297,10 @@ export function DailyBriefCard({
               )}
 
               {pendingDrafts.length > highConfidenceDrafts.length && (
-                <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-3">
+                <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-4">
                   <p className="text-sm text-amber-700 dark:text-amber-400">
-                    ⚠️ {pendingDrafts.length - highConfidenceDrafts.length} ردود
-                    تحتاج نظرتك
+                    ⚠️ {pendingDrafts.length - highConfidenceDrafts.length}{" "}
+                    {t("needs_your_review")}
                   </p>
                 </div>
               )}
@@ -290,7 +316,10 @@ export function DailyBriefCard({
               className="space-y-3"
             >
               <h3 className="text-sm font-semibold text-muted-foreground">
-                📝 {pendingPosts.length} منشور مقترح
+                📝 {pendingPosts.length}{" "}
+                {pendingPosts.length === 1
+                  ? t("suggested_post")
+                  : t("suggested_posts")}
               </h3>
 
               {pendingPosts.slice(0, 1).map((post) => (
@@ -299,26 +328,28 @@ export function DailyBriefCard({
                   className="rounded-lg border border-blue-500/20 bg-blue-500/5 p-4"
                 >
                   <p className="mb-3 line-clamp-2 text-sm">
-                    {post.content.substring(0, 150)}...
+                    {post.content?.length > 150
+                      ? `${post.content.substring(0, 150)}...`
+                      : post.content || "No content"}
                   </p>
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-muted-foreground">
                       {post.scheduledFor
-                        ? `مجدول: ${new Date(post.scheduledFor).toLocaleDateString("ar")}`
-                        : "غير مجدول"}
+                        ? `${t("scheduled")}: ${new Date(post.scheduledFor).toLocaleDateString()}`
+                        : t("not_scheduled")}
                     </span>
                     <Button
                       size="sm"
                       onClick={() => handleApprovePost(post.id)}
-                      disabled={isPending}
+                      disabled={isApprovingPost}
                       variant="outline"
                     >
-                      {isPending ? (
+                      {isApprovingPost ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
                       ) : (
                         <>
                           <Send className="mr-2 h-4 w-4" />
-                          اعتمد ونشر
+                          {t("approve_and_publish")}
                         </>
                       )}
                     </Button>
@@ -336,7 +367,7 @@ export function DailyBriefCard({
             className="border-t pt-4"
           >
             <p className="text-center text-xs text-muted-foreground">
-              💡 كل اعتماد يساعدني على فهمك أكثر وتحسين المسودات القادمة
+              💡 {t("every_approval_helps")}
             </p>
           </motion.div>
         </CardContent>

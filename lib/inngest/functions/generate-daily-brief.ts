@@ -393,8 +393,7 @@ export const generateDailyBrief = inngest.createFunction(
               stats.draftsCreated++;
             }
 
-            // Rate limiting: 1 second between generations
-            await new Promise((resolve) => setTimeout(resolve, 1000));
+            // Note: Rate limiting handled by inngest concurrency
           }
 
           // Generate one post suggestion per location
@@ -415,8 +414,7 @@ export const generateDailyBrief = inngest.createFunction(
 
           stats.locationsProcessed++;
 
-          // Rate limiting between locations
-          await new Promise((resolve) => setTimeout(resolve, 2000));
+          // Note: Rate limiting handled by inngest concurrency
         } catch (error) {
           console.error(
             `❌ [Daily Brief] Error processing location ${location.id}:`,

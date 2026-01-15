@@ -11,7 +11,7 @@ import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
 import { revalidatePath } from "next/cache";
 import { reviewDrafts, suggestedPosts } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 // Services
 import { generateDailyBrief } from "@/lib/services/daily-brief-service";
@@ -87,8 +87,11 @@ export const getDailyBriefAction = createSafeAction(
         .from(suggestedPosts)
         .where(eq(suggestedPosts.locationId, input.locationId));
 
-      // If no data, trigger generation
-      if (existingDrafts.count === 0 && existingPosts.count === 0) {
+      // If no data, trigger generation (use Number() to handle BigInt from some DBs)
+      if (
+        Number(existingDrafts.count) === 0 &&
+        Number(existingPosts.count) === 0
+      ) {
         console.warn("[Dashboard Bridge] No data found, triggering generation");
         const result = await generateDailyBrief({
           locationId: input.locationId,
@@ -202,20 +205,14 @@ export const approveAllDraftsAction = createSafeAction(
         throw new Error("Access denied");
       }
 
-      // 2. Update all drafts
-      const updatedDrafts = [];
-
-      for (const draftId of input.draftIds) {
-        await ctx.db
-          .update(reviewDrafts)
-          .set({
-            status: "approved",
-            updatedAt: new Date(),
-          })
-          .where(eq(reviewDrafts.id, draftId));
-
-        updatedDrafts.push(draftId);
-      }
+      // 2. Update all drafts in a single query (more efficient than N queries)
+      await ctx.db
+        .update(reviewDrafts)
+        .set({
+          status: "approved",
+          updatedAt: new Date(),
+        })
+        .where(inArray(reviewDrafts.id, input.draftIds));
 
       // 3. TODO: Send batch to Inngest
       // await inngest.send({
@@ -228,7 +225,7 @@ export const approveAllDraftsAction = createSafeAction(
 
       return {
         success: true,
-        approvedCount: updatedDrafts.length,
+        approvedCount: input.draftIds.length,
       };
     } catch (error) {
       console.error("[Dashboard Bridge] Approve all drafts error:", error);

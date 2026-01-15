@@ -14,6 +14,35 @@ import {
   Loader2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+import { useTranslations } from "next-intl";
+
+// Step change interval in milliseconds
+const STEP_INTERVAL_MS = 2500;
+
+// Progress steps for loading animation - uses translation keys
+const PROGRESS_STEPS = [
+  {
+    icon: MessageCircle,
+    labelKey: "analyzing_reviews",
+    descKey: "reading_feedback",
+  },
+  {
+    icon: Brain,
+    labelKey: "learning_dna",
+    descKey: "understanding_voice",
+  },
+  {
+    icon: FileText,
+    labelKey: "crafting_replies",
+    descKey: "generating_responses",
+  },
+  {
+    icon: TrendingUp,
+    labelKey: "creating_posts",
+    descKey: "designing_content",
+  },
+];
 
 interface EmptyStateOnboardingProps {
   /**
@@ -55,44 +84,39 @@ export function EmptyStateOnboarding({
   onStartAnalysis,
   isAnalyzing = false,
 }: EmptyStateOnboardingProps) {
+  const t = useTranslations("empty_state");
   const [currentStep, setCurrentStep] = useState(0);
-
-  // Progress steps for loading animation
-  const progressSteps = [
-    {
-      icon: MessageCircle,
-      label: "Analyzing your reviews",
-      description: "Reading customer feedback...",
-    },
-    {
-      icon: Brain,
-      label: "Learning your business DNA",
-      description: "Understanding your voice and tone...",
-    },
-    {
-      icon: FileText,
-      label: "Crafting AI replies",
-      description: "Generating personalized responses...",
-    },
-    {
-      icon: TrendingUp,
-      label: "Creating post suggestions",
-      description: "Designing engaging content...",
-    },
-  ];
+  const [isStarting, setIsStarting] = useState(false);
 
   // Cycle through steps during analysis
   useEffect(() => {
     if (isAnalyzing) {
       const interval = setInterval(() => {
-        setCurrentStep((prev) => (prev + 1) % progressSteps.length);
-      }, 2500); // Change step every 2.5 seconds
+        setCurrentStep((prev) => (prev + 1) % PROGRESS_STEPS.length);
+      }, STEP_INTERVAL_MS);
 
       return () => clearInterval(interval);
     } else {
       setCurrentStep(0);
     }
-  }, [isAnalyzing, progressSteps.length]);
+  }, [isAnalyzing]);
+
+  // Handle start analysis with error handling
+  const handleStartAnalysis = async () => {
+    if (isStarting || isAnalyzing) return;
+
+    setIsStarting(true);
+    try {
+      await onStartAnalysis();
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Failed to start analysis. Please try again.",
+      );
+      setIsStarting(false);
+    }
+  };
 
   if (isAnalyzing) {
     return (
@@ -104,18 +128,15 @@ export function EmptyStateOnboarding({
               <div className="size-20 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-[#FF8C00] to-orange-600 flex items-center justify-center shadow-lg shadow-[#FF8C00]/30 animate-pulse">
                 <Sparkles className="size-10 text-white" />
               </div>
-              <h2 className="text-2xl font-bold mb-2">
-                AI is Working Its Magic
-              </h2>
+              <h2 className="text-2xl font-bold mb-2">{t("ai_working")}</h2>
               <p className="text-muted-foreground">
-                Analyzing {locationName} and creating personalized
-                suggestions...
+                {t("analyzing_location", { location: locationName })}
               </p>
             </div>
 
             {/* Progress Steps */}
             <div className="space-y-4">
-              {progressSteps.map((step, index) => {
+              {PROGRESS_STEPS.map((step, index) => {
                 const Icon = step.icon;
                 const isActive = index === currentStep;
                 const isCompleted = index < currentStep && isAnalyzing;
@@ -161,7 +182,7 @@ export function EmptyStateOnboarding({
                           !isActive && !isCompleted && "text-gray-400",
                         )}
                       >
-                        {step.label}
+                        {t(step.labelKey)}
                       </h4>
                       <p
                         className={cn(
@@ -170,7 +191,7 @@ export function EmptyStateOnboarding({
                           !isActive && "text-gray-500",
                         )}
                       >
-                        {step.description}
+                        {t(step.descKey)}
                       </p>
                     </div>
 
@@ -200,10 +221,9 @@ export function EmptyStateOnboarding({
                 <div>
                   <p className="text-sm text-gray-300">
                     <span className="font-semibold text-blue-400">
-                      Pro Tip:
+                      {t("pro_tip")}:
                     </span>{" "}
-                    The AI is learning your business voice. Every edit you make
-                    helps it improve future suggestions!
+                    {t("pro_tip_text")}
                   </p>
                 </div>
               </div>
@@ -224,15 +244,9 @@ export function EmptyStateOnboarding({
             <div className="size-24 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-[#FF8C00] to-orange-600 flex items-center justify-center shadow-2xl shadow-[#FF8C00]/30">
               <Sparkles className="size-12 text-white" />
             </div>
-            <h2 className="text-3xl font-bold mb-3">
-              Welcome to Your AI Assistant
-            </h2>
+            <h2 className="text-3xl font-bold mb-3">{t("welcome_title")}</h2>
             <p className="text-lg text-muted-foreground max-w-md mx-auto">
-              Let's analyze{" "}
-              <span className="text-[#FF8C00] font-semibold">
-                {locationName}
-              </span>{" "}
-              and create personalized AI suggestions for you
+              {t("analyze_location", { location: locationName })}
             </p>
           </div>
 
@@ -242,9 +256,9 @@ export function EmptyStateOnboarding({
               <div className="size-12 mx-auto mb-3 rounded-lg bg-blue-500/10 flex items-center justify-center">
                 <MessageCircle className="size-6 text-blue-400" />
               </div>
-              <h4 className="font-semibold mb-1">Smart Replies</h4>
+              <h4 className="font-semibold mb-1">{t("smart_replies")}</h4>
               <p className="text-xs text-muted-foreground">
-                AI-generated responses for your reviews
+                {t("smart_replies_desc")}
               </p>
             </div>
 
@@ -252,9 +266,9 @@ export function EmptyStateOnboarding({
               <div className="size-12 mx-auto mb-3 rounded-lg bg-purple-500/10 flex items-center justify-center">
                 <FileText className="size-6 text-purple-400" />
               </div>
-              <h4 className="font-semibold mb-1">Post Ideas</h4>
+              <h4 className="font-semibold mb-1">{t("post_ideas")}</h4>
               <p className="text-xs text-muted-foreground">
-                Engaging content suggestions
+                {t("post_ideas_desc")}
               </p>
             </div>
 
@@ -262,9 +276,9 @@ export function EmptyStateOnboarding({
               <div className="size-12 mx-auto mb-3 rounded-lg bg-green-500/10 flex items-center justify-center">
                 <TrendingUp className="size-6 text-green-400" />
               </div>
-              <h4 className="font-semibold mb-1">Daily Insights</h4>
+              <h4 className="font-semibold mb-1">{t("daily_insights")}</h4>
               <p className="text-xs text-muted-foreground">
-                Track performance metrics
+                {t("daily_insights_desc")}
               </p>
             </div>
           </div>
@@ -272,16 +286,26 @@ export function EmptyStateOnboarding({
           {/* CTA Button */}
           <div className="text-center">
             <Button
-              onClick={onStartAnalysis}
+              onClick={handleStartAnalysis}
+              disabled={isStarting}
               size="lg"
-              className="bg-gradient-to-r from-[#FF8C00] to-orange-600 hover:from-[#FF8C00]/90 hover:to-orange-600/90 text-white font-semibold px-8 py-6 text-lg shadow-xl shadow-[#FF8C00]/30 hover:shadow-2xl hover:shadow-[#FF8C00]/40 transition-all duration-300 hover:scale-105"
+              className="bg-gradient-to-r from-[#FF8C00] to-orange-600 hover:from-[#FF8C00]/90 hover:to-orange-600/90 text-white font-semibold px-8 py-6 text-lg shadow-xl shadow-[#FF8C00]/30 hover:shadow-2xl hover:shadow-[#FF8C00]/40 transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Zap className="size-6 mr-3" />
-              Start AI Analysis
-              <Sparkles className="size-5 ml-3" />
+              {isStarting ? (
+                <>
+                  <Loader2 className="size-6 mr-3 animate-spin" />
+                  {t("starting")}
+                </>
+              ) : (
+                <>
+                  <Zap className="size-6 mr-3" />
+                  {t("start_ai_analysis")}
+                  <Sparkles className="size-5 ml-3" />
+                </>
+              )}
             </Button>
             <p className="text-sm text-muted-foreground mt-4">
-              This will take about 30 seconds
+              {t("takes_about")}
             </p>
           </div>
 
@@ -290,8 +314,7 @@ export function EmptyStateOnboarding({
             <div className="flex items-center justify-center gap-2 text-sm text-gray-400">
               <CheckCircle2 className="size-4 text-green-400" />
               <span>
-                Your data is secure • Analysis runs in real-time • No daily
-                limits
+                {t("data_secure")} • {t("real_time")} • {t("no_limits")}
               </span>
             </div>
           </div>

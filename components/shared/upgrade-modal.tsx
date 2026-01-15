@@ -82,6 +82,12 @@ export function UpgradeModal({
   const router = useRouter();
   const [isRedirecting, setIsRedirecting] = useState(false);
 
+  // Reset redirecting state when modal closes
+  const handleClose = () => {
+    setIsRedirecting(false);
+    onClose();
+  };
+
   const handleUpgrade = () => {
     setIsRedirecting(true);
     router.push(`/pricing?feature=${encodeURIComponent(featureName)}`);
@@ -103,7 +109,7 @@ export function UpgradeModal({
       "Priority Support",
     ],
     agency: [
-      "Everything in Growth",
+      "Everything in Pro",
       "Unlimited Locations",
       "White-label Reports",
       "Dedicated Account Manager",
@@ -125,7 +131,7 @@ export function UpgradeModal({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onClose}>
+    <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-[600px] bg-gradient-to-br from-zinc-900 to-black border-[#FF8C00]/30">
         <DialogHeader>
           <div className="flex items-center gap-3 mb-2">
@@ -223,7 +229,7 @@ export function UpgradeModal({
 
           <Button
             variant="ghost"
-            onClick={onClose}
+            onClick={handleClose}
             className="text-gray-400 hover:text-white"
           >
             Maybe Later

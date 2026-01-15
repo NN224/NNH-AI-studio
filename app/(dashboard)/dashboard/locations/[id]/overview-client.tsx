@@ -15,13 +15,13 @@ import { toast } from "sonner";
 
 // Overview Components
 import {
+  DailyBriefCard,
   ActionItems,
   StatsOverview,
   EmptyStateOnboarding,
+  AILearningIndicator,
   NotificationSettings,
 } from "@/components/dashboard/overview";
-import { DailyBriefCard } from "@/components/dashboard/overview/DailyBriefCard";
-import { AILearningIndicator } from "@/components/dashboard/overview/AILearningIndicator";
 
 // Actions
 import {
@@ -59,7 +59,7 @@ export function LocationOverviewClient({
   briefData,
   learningStats: _learningStats,
 }: LocationOverviewClientProps) {
-  const _t = useTranslations("agent");
+  const t = useTranslations("overview_page");
   const router = useRouter();
   const locationId = location.id;
 
@@ -83,11 +83,15 @@ export function LocationOverviewClient({
     ? briefData.reviewDrafts.length > 0 || briefData.suggestedPosts.length > 0
     : false;
 
-  // Check if this is an empty state (new user onboarding)
-  const isEmptyState =
+  // Check if this is a NEW user who needs onboarding
+  // Only show onboarding if: no pending tasks AND no reviews at all (truly new)
+  // Don't show onboarding just because user approved all their tasks!
+  const isNewUserNeedingOnboarding =
     briefData !== null &&
     briefData.reviewDrafts.length === 0 &&
-    briefData.suggestedPosts.length === 0;
+    briefData.suggestedPosts.length === 0 &&
+    briefData.quickStats.newReviews24h === 0 &&
+    briefData.quickStats.pendingReplies === 0;
 
   const highConfidenceDrafts = briefData
     ? briefData.reviewDrafts.filter((d) => {
@@ -118,14 +122,14 @@ export function LocationOverviewClient({
         errorString.includes("AI_NOT_AVAILABLE") ||
         errorString.includes("Upgrade")
       ) {
-        toast.error("Upgrade to access AI features", {
+        toast.error(t("upgrade_required"), {
           action: {
-            label: "Upgrade",
+            label: t("upgrade"),
             onClick: () => (window.location.href = "/pricing"),
           },
         });
       } else {
-        toast.error("Failed to send message. Please try again.");
+        toast.error(t("failed_send_message"));
       }
     },
   });
@@ -135,7 +139,7 @@ export function LocationOverviewClient({
   // Empty state - add welcome message
   useEffect(() => {
     if (messages.length === 0 && briefData !== null) {
-      const welcomeMessage = getWelcomeMessage(briefData);
+      const welcomeMessage = getWelcomeMessage(briefData, t);
       setMessages([
         {
           id: "welcome",
@@ -144,7 +148,7 @@ export function LocationOverviewClient({
         },
       ]);
     }
-  }, [briefData, messages.length, setMessages]);
+  }, [briefData, messages.length, setMessages, t]);
 
   // Auto-scroll to bottom
   useEffect(() => {
@@ -185,11 +189,11 @@ export function LocationOverviewClient({
       const result = await batchApproveReviewDrafts({ draftIds });
 
       if (result.success) {
-        toast.success(`${draftIds.length} drafts approved!`);
+        toast.success(t("drafts_approved", { count: draftIds.length }));
         // Refresh page to update data
-        window.location.reload();
+        router.refresh();
       } else {
-        toast.error(result.error || "Failed to approve drafts");
+        toast.error(result.error || t("failed_approve_draft"));
       }
     });
   };
@@ -198,30 +202,30 @@ export function LocationOverviewClient({
   const handleApproveDraft = async (draftId: string) => {
     const result = await approveReviewDraft({ draftId });
     if (result.success) {
-      toast.success("Draft approved!");
-      window.location.reload();
+      toast.success(t("draft_approved"));
+      router.refresh();
     } else {
-      toast.error(result.error || "Failed to approve draft");
+      toast.error(result.error || t("failed_approve_draft"));
     }
   };
 
   const handleRejectDraft = async (draftId: string) => {
     const result = await rejectReviewDraft({ draftId });
     if (result.success) {
-      toast.success("Draft rejected");
-      window.location.reload();
+      toast.success(t("draft_rejected"));
+      router.refresh();
     } else {
-      toast.error(result.error || "Failed to reject draft");
+      toast.error(result.error || t("failed_reject_draft"));
     }
   };
 
   const handleEditDraft = async (draftId: string, newReply: string) => {
     const result = await updateReviewDraft({ draftId, draftReply: newReply });
     if (result.success) {
-      toast.success("Draft updated!");
-      window.location.reload();
+      toast.success(t("draft_updated"));
+      router.refresh();
     } else {
-      toast.error(result.error || "Failed to update draft");
+      toast.error(result.error || t("failed_update_draft"));
     }
   };
 
@@ -229,20 +233,20 @@ export function LocationOverviewClient({
   const handleApprovePost = async (postId: string) => {
     const result = await approveSuggestedPost({ postId });
     if (result.success) {
-      toast.success("Post approved!");
-      window.location.reload();
+      toast.success(t("post_approved"));
+      router.refresh();
     } else {
-      toast.error(result.error || "Failed to approve post");
+      toast.error(result.error || t("failed_approve_post"));
     }
   };
 
   const handleRejectPost = async (postId: string) => {
     const result = await rejectSuggestedPost({ postId });
     if (result.success) {
-      toast.success("Post rejected");
-      window.location.reload();
+      toast.success(t("post_rejected"));
+      router.refresh();
     } else {
-      toast.error(result.error || "Failed to reject post");
+      toast.error(result.error || t("failed_reject_post"));
     }
   };
 
@@ -258,28 +262,28 @@ export function LocationOverviewClient({
 
         toast.success(
           <div>
-            <p className="font-semibold">Analysis Complete! 🎉</p>
+            <p className="font-semibold">{t("analysis_complete")} 🎉</p>
             <p className="text-xs mt-1">
-              Generated {draftsCreated} reply draft
-              {draftsCreated !== 1 ? "s" : ""} and {postsCreated} post
-              suggestion{postsCreated !== 1 ? "s" : ""}
+              {t("generated_count", {
+                drafts: draftsCreated,
+                posts: postsCreated,
+              })}
             </p>
           </div>,
         );
 
-        // Reload page to show new data
+        // Refresh page to show new data
         setTimeout(() => {
-          window.location.reload();
+          router.refresh();
+          setIsAnalyzing(false);
         }, 1500);
       } else {
-        toast.error(result.error || "Failed to generate suggestions");
+        toast.error(result.error || t("failed_generate"));
         setIsAnalyzing(false);
       }
     } catch (error) {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "Failed to start analysis. Please try again.",
+        error instanceof Error ? error.message : t("failed_start_analysis"),
       );
       setIsAnalyzing(false);
     }
@@ -290,7 +294,8 @@ export function LocationOverviewClient({
   // ============================================================================
 
   // 🎯 ONBOARDING: Show empty state with "Start Analysis" button
-  if (isEmptyState || isAnalyzing) {
+  // Show ONLY for truly new users OR when currently analyzing
+  if (isNewUserNeedingOnboarding || isAnalyzing) {
     return (
       <EmptyStateOnboarding
         locationName={location.locationName}
@@ -301,13 +306,13 @@ export function LocationOverviewClient({
   }
 
   return (
-    <div className="h-full flex flex-col lg:flex-row gap-6 p-4 lg:p-6">
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col gap-6 min-w-0">
+    <div className="h-full flex flex-col lg:flex-row gap-6 p-4 lg:p-6 overflow-y-auto lg:overflow-hidden">
+      {/* Main Content Area - independently scrollable */}
+      <div className="flex-1 flex flex-col gap-6 min-w-0 lg:overflow-y-auto">
         {/* Daily Brief - Only show if there are pending tasks */}
         {briefData && hasPendingTasks && (
           <DailyBriefCard
-            userName={location.locationName.split(" ")[0]} // First word of location name
+            userName={location.locationName?.split(" ")[0] || "there"} // First word of location name
             locationId={locationId}
             drafts={briefData.reviewDrafts.map((d) => ({
               id: d.id,
@@ -352,7 +357,7 @@ export function LocationOverviewClient({
                 <Sparkles className="size-5 text-white" />
               </div>
               <div>
-                <h2 className="text-lg font-semibold">AI Assistant</h2>
+                <h2 className="text-lg font-semibold">{t("ai_assistant")}</h2>
                 <p className="text-xs text-muted-foreground">
                   {location.locationName}
                 </p>
@@ -434,7 +439,7 @@ export function LocationOverviewClient({
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder="Ask me anything about your business..."
+                placeholder={t("chat_placeholder")}
                 className="min-h-[60px] resize-none"
                 disabled={isLoading}
               />
@@ -451,7 +456,7 @@ export function LocationOverviewClient({
               </Button>
             </div>
             <p className="text-xs text-muted-foreground mt-2">
-              Press Enter to send, Shift+Enter for new line
+              {t("press_enter")}
             </p>
           </div>
         </Card>
@@ -460,7 +465,7 @@ export function LocationOverviewClient({
       {/* Sidebar - Action Items (Desktop: always visible, Mobile: toggle) */}
       <aside
         className={cn(
-          "w-full lg:w-96 space-y-6 shrink-0",
+          "w-full lg:w-[400px] space-y-6 shrink-0 lg:overflow-y-auto",
           "lg:block", // Always visible on desktop
           sidebarOpen ? "block" : "hidden", // Toggle on mobile
         )}
@@ -498,20 +503,22 @@ export function LocationOverviewClient({
  * Shown when there's no data yet (new location)
  */
 function EmptyStateSidebar({ locationName }: { locationName: string }) {
+  const t = useTranslations("overview_page");
   return (
     <Card className="p-6 text-center border-dashed">
       <div className="size-16 mx-auto rounded-full bg-[#FF8C00]/10 flex items-center justify-center mb-4">
         <Sparkles className="size-8 text-[#FF8C00]" />
       </div>
-      <h3 className="text-lg font-semibold mb-2">Welcome to {locationName}!</h3>
+      <h3 className="text-lg font-semibold mb-2">
+        {t("welcome_to", { location: locationName })}
+      </h3>
       <p className="text-sm text-muted-foreground mb-4">
-        Your AI assistant is ready to help. As reviews come in, you'll see
-        AI-generated drafts and suggestions here.
+        {t("assistant_ready")}
       </p>
       <div className="text-xs text-muted-foreground space-y-1">
-        <p>✓ Auto-reply suggestions</p>
-        <p>✓ Post content ideas</p>
-        <p>✓ Smart insights</p>
+        <p>✓ {t("auto_reply")}</p>
+        <p>✓ {t("post_ideas")}</p>
+        <p>✓ {t("smart_insights")}</p>
       </div>
     </Card>
   );
@@ -556,7 +563,10 @@ function getMessageText(message: UIMessage): string {
 /**
  * Generate welcome message based on brief data
  */
-function getWelcomeMessage(briefData: DailyBriefData): string {
+function getWelcomeMessage(
+  briefData: DailyBriefData,
+  t: (key: string, params?: Record<string, string | number>) => string,
+): string {
   const { reviewDrafts, suggestedPosts, quickStats } = briefData;
 
   // New location - no data yet
@@ -565,22 +575,20 @@ function getWelcomeMessage(briefData: DailyBriefData): string {
     suggestedPosts.length === 0 &&
     quickStats.newReviews24h === 0
   ) {
-    return `# Welcome! 👋
+    return `# ${t("welcome_greeting")} 👋
 
-I'm your AI assistant, here to help you manage your business profile.
+${t("what_can_help")}
+- 🌟 ${t("draft_replies")}
+- 📝 ${t("create_posts")}
+- 📊 ${t("analyze_performance")}
+- 💡 ${t("suggest_improvements")}
 
-**What I can help with:**
-- 🌟 Draft replies to customer reviews
-- 📝 Create engaging posts
-- 📊 Analyze your performance
-- 💡 Suggest improvements
+**${t("getting_started")}**
+- ${t("ask_anything")}
+- ${t("start_generating")}
+- ${t("approve_edit_reject")}
 
-**Getting Started:**
-- Ask me anything about your business
-- I'll start generating suggestions as reviews come in
-- You can approve, edit, or reject my suggestions
-
-Try asking: "What should I post about this week?" or "How can I improve my ratings?"`;
+${t("try_asking")}`;
   }
 
   // Has pending tasks
@@ -589,37 +597,41 @@ Try asking: "What should I post about this week?" or "How can I improve my ratin
 
     if (reviewDrafts.length > 0) {
       parts.push(
-        `📝 **${reviewDrafts.length} review draft${reviewDrafts.length > 1 ? "s" : ""}** ready for your review`,
+        `📝 **${t("review_drafts_ready", { count: reviewDrafts.length })}**`,
       );
     }
 
     if (suggestedPosts.length > 0) {
       parts.push(
-        `📱 **${suggestedPosts.length} post suggestion${suggestedPosts.length > 1 ? "s" : ""}** waiting for approval`,
+        `📱 **${t("post_suggestions_waiting", { count: suggestedPosts.length })}**`,
       );
     }
 
     if (quickStats.urgentReviews > 0) {
       parts.push(
-        `⚠️ **${quickStats.urgentReviews} urgent review${quickStats.urgentReviews > 1 ? "s" : ""}** need${quickStats.urgentReviews === 1 ? "s" : ""} attention`,
+        `⚠️ **${t("urgent_needs_attention", { count: quickStats.urgentReviews })}**`,
       );
     }
 
-    return `# Let's tackle today's tasks! 🚀
+    return `# ${t("lets_tackle")} 🚀
 
 ${parts.join("\n")}
 
-Check the sidebar to review my suggestions. I learn from every edit you make to provide better drafts in the future.
+${t("check_sidebar")}
 
-What would you like to focus on today?`;
+${t("what_focus_today")}`;
   }
 
   // Has activity but no pending tasks
-  return `# All caught up! ✅
+  const ratingPart = quickStats.averageRating24h
+    ? ` ${t("with_avg_rating", { rating: quickStats.averageRating24h.toFixed(1) })}`
+    : "";
 
-You have **${quickStats.newReviews24h} new review${quickStats.newReviews24h !== 1 ? "s" : ""}** in the last 24 hours${quickStats.averageRating24h ? ` with an average rating of **${quickStats.averageRating24h.toFixed(1)}** stars` : ""}.
+  return `# ${t("all_caught_up")} ✅
 
-No pending tasks right now. I'll keep monitoring for new reviews and opportunities.
+${t("new_reviews_24h", { count: quickStats.newReviews24h })}${ratingPart}.
 
-How can I help you today?`;
+${t("no_pending_now")}
+
+${t("how_help_today")}`;
 }

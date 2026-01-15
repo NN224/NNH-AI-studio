@@ -377,7 +377,7 @@ export default function LocationDetailLayout({
   }, [fetchLocation]);
 
   return (
-    <div className="h-screen flex flex-col overflow-hidden bg-zinc-950">
+    <div className="h-full flex flex-col overflow-hidden">
       {/* Fixed Header with Tabs */}
       <div className="shrink-0 z-30 bg-zinc-950">
         {/* Location Header Row */}

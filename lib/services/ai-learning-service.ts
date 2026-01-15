@@ -129,7 +129,9 @@ function detectPatterns(original: string, edited: string): DetectedPattern[] {
   const originalLength = original.length;
   const editedLength = edited.length;
   const lengthDiff = editedLength - originalLength;
-  const lengthChangePercent = (lengthDiff / originalLength) * 100;
+  // Avoid division by zero
+  const lengthChangePercent =
+    originalLength > 0 ? (lengthDiff / originalLength) * 100 : 0;
 
   if (lengthChangePercent > 20) {
     patterns.push({

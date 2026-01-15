@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Brain, TrendingUp, Sparkles, Info, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 import {
   Tooltip,
   TooltipContent,
@@ -14,6 +15,10 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { getAILearningStatsAction } from "@/app/actions/dashboard-bridge";
+
+// Number of edits needed to reach "Expert Level"
+// Note: This value should match PREFERENCES_FOR_MASTERY in app/data/overview.ts
+const EDITS_FOR_MASTERY = 30;
 
 interface AILearningIndicatorProps {
   /**
@@ -55,9 +60,17 @@ interface AILearningIndicatorProps {
 export function AILearningIndicator({
   data: propData,
 }: AILearningIndicatorProps) {
+  const t = useTranslations("ai_learning");
   const [data, setData] = useState(propData);
   const [isLoading, setIsLoading] = useState(!propData);
   const [error, setError] = useState<string | null>(null);
+
+  // Sync state with props when they change
+  useEffect(() => {
+    if (propData) {
+      setData(propData);
+    }
+  }, [propData]);
 
   // Fetch data on mount if not provided
   useEffect(() => {
@@ -85,15 +98,15 @@ export function AILearningIndicator({
             })),
             learningProgress: Math.min(
               100,
-              Math.round((result.data.totalEdits / 30) * 100),
+              Math.round((result.data.totalEdits / EDITS_FOR_MASTERY) * 100),
             ),
           });
         } else {
-          setError(result.error || "Failed to load AI learning stats");
+          setError(result.error || "");
         }
       } catch (err) {
         console.error("[AILearningIndicator] Error:", err);
-        setError("فشل تحميل البيانات");
+        setError("");
       } finally {
         setIsLoading(false);
       }
@@ -111,13 +124,12 @@ export function AILearningIndicator({
             <div className="size-8 rounded-lg bg-violet-500/10 flex items-center justify-center">
               <Brain className="size-4 text-violet-400" />
             </div>
-            <span>تقدم التعلم</span>
+            <span>{t("learning_progress")}</span>
           </CardTitle>
         </CardHeader>
         <CardContent className="flex items-center justify-center py-12">
           <div className="flex flex-col items-center gap-3">
             <Loader2 className="size-8 animate-spin text-violet-400" />
-            <p className="text-sm text-muted-foreground">جاري التحميل...</p>
           </div>
         </CardContent>
       </Card>
@@ -133,13 +145,11 @@ export function AILearningIndicator({
             <div className="size-8 rounded-lg bg-violet-500/10 flex items-center justify-center">
               <Brain className="size-4 text-violet-400" />
             </div>
-            <span>تقدم التعلم</span>
+            <span>{t("learning_progress")}</span>
           </CardTitle>
         </CardHeader>
         <CardContent className="text-center py-8">
-          <p className="text-sm text-muted-foreground">
-            {error || "لا توجد بيانات"}
-          </p>
+          <p className="text-sm text-muted-foreground">{error || ""}</p>
         </CardContent>
       </Card>
     );
@@ -166,13 +176,13 @@ export function AILearningIndicator({
     return "bg-orange-500";
   };
 
-  // Get learning stage message
-  const getLearningStage = (progress: number) => {
-    if (progress >= 80) return "Expert Level";
-    if (progress >= 60) return "Advanced";
-    if (progress >= 40) return "Intermediate";
-    if (progress >= 20) return "Learning";
-    return "Just Started";
+  // Get learning stage key for translation
+  const getLearningStageKey = (progress: number): string => {
+    if (progress >= 80) return "expert_level";
+    if (progress >= 60) return "advanced";
+    if (progress >= 40) return "intermediate";
+    if (progress >= 20) return "learning";
+    return "just_started";
   };
 
   // Format preference for display
@@ -223,7 +233,7 @@ export function AILearningIndicator({
               >
                 <Brain className="size-4 text-violet-400" />
               </motion.div>
-              <span>تقدم التعلم</span>
+              <span>{t("learning_progress")}</span>
             </CardTitle>
 
             {/* Info Tooltip */}
@@ -235,10 +245,7 @@ export function AILearningIndicator({
                   </button>
                 </TooltipTrigger>
                 <TooltipContent className="max-w-xs">
-                  <p className="text-xs">
-                    أتعلم من كل تعديل تقوم به لتحسين الاقتراحات المستقبلية. كلما
-                    استخدمتني أكثر، أصبحت أفضل!
-                  </p>
+                  <p className="text-xs">{t("every_edit_helps")}</p>
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
@@ -261,19 +268,23 @@ export function AILearningIndicator({
                 {accuracyScore}%
               </p>
             </div>
-            <p className="text-sm text-muted-foreground">مستوى الفهم</p>
+            <p className="text-sm text-muted-foreground">
+              {t("understanding_level")}
+            </p>
             <Badge
               variant="outline"
               className="mt-2 text-xs border-violet-500/30 text-violet-300"
             >
-              {getLearningStage(learningProgress)}
+              {t(getLearningStageKey(learningProgress))}
             </Badge>
           </div>
 
           {/* Learning Progress Bar */}
           <div>
             <div className="flex items-center justify-between text-sm mb-2">
-              <span className="text-muted-foreground">رحلة التعلم</span>
+              <span className="text-muted-foreground">
+                {t("learning_journey")}
+              </span>
               <span className="font-semibold">{learningProgress}%</span>
             </div>
             <Progress
@@ -285,8 +296,10 @@ export function AILearningIndicator({
               )}
             />
             <div className="flex items-center justify-between text-xs text-muted-foreground mt-1.5">
-              <span>من {totalEdits} تعديل</span>
-              <span>{totalPreferences} تفضيلات</span>
+              <span>{t("from_edits", { count: totalEdits })}</span>
+              <span>
+                {totalPreferences} {t("preferences")}
+              </span>
             </div>
           </div>
 
@@ -296,7 +309,7 @@ export function AILearningIndicator({
               <div className="flex items-center gap-2 mb-2">
                 <Sparkles className="size-3 text-violet-400" />
                 <p className="text-xs font-semibold text-muted-foreground tracking-wide">
-                  ✨ ما تعلمته عنك
+                  ✨ {t("what_learned")}
                 </p>
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -314,12 +327,13 @@ export function AILearningIndicator({
                       <TooltipContent>
                         <p className="text-xs">
                           <span className="font-semibold">
-                            {pref.category.replace("_", " ")}:
+                            {pref.category.replaceAll("_", " ")}:
                           </span>{" "}
                           {pref.observation}
                         </p>
                         <p className="text-xs text-muted-foreground mt-1">
-                          Confidence: {Math.round(pref.confidence * 100)}%
+                          {t("confidence")}: {Math.round(pref.confidence * 100)}
+                          %
                         </p>
                       </TooltipContent>
                     </Tooltip>
@@ -331,7 +345,7 @@ export function AILearningIndicator({
                     variant="outline"
                     className="text-xs border-violet-500/30 text-violet-300"
                   >
-                    +{learnedPreferences.length - 6} more
+                    +{learnedPreferences.length - 6} {t("more")}
                   </Badge>
                 )}
               </div>
@@ -343,20 +357,22 @@ export function AILearningIndicator({
             <div className="text-center p-4 rounded-lg bg-zinc-900/30 border border-dashed border-zinc-800">
               <Brain className="size-8 text-muted-foreground mx-auto mb-2 opacity-50" />
               <p className="text-sm text-muted-foreground">
-                ابدأ بتعديل مقترحاتي
+                {t("start_editing")}
               </p>
               <p className="text-xs text-muted-foreground mt-1">
-                سأتعلم من كل تغيير تقوم به
+                {t("will_learn")}
               </p>
             </div>
           )}
 
           {/* Motivational Footer */}
           {hasPreferences && (
-            <div className="p-3 rounded-lg bg-violet-500/5 border border-violet-500/20">
+            <div className="p-4 rounded-lg bg-violet-500/5 border border-violet-500/20">
               <p className="text-xs text-center text-muted-foreground">
-                <span className="font-semibold text-violet-300">استمر! 💜</span>{" "}
-                كل تعديل يساعدني على فهمك بشكل أفضل
+                <span className="font-semibold text-violet-300">
+                  {t("keep_going")} 💜
+                </span>{" "}
+                {t("every_edit_helps")}
               </p>
             </div>
           )}

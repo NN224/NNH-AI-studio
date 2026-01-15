@@ -493,7 +493,7 @@ Post:`;
         locationId,
         content: postContent,
         topicType: "STANDARD",
-        scheduledFor: tomorrow.toISOString(),
+        scheduledFor: tomorrow.toISOString().split("T")[0], // Date only (YYYY-MM-DD)
         status: "pending",
       });
     });
