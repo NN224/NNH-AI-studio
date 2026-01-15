@@ -1,37 +1,27 @@
 "use client";
 
 import { useState, useEffect, useRef, useMemo, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { useTranslations } from "next-intl";
-import {
-  Send,
-  Bot,
-  User,
-  Loader2,
-  Sparkles,
-  RefreshCw,
-  Menu,
-  X,
-} from "lucide-react";
+import { Send, Bot, User, Loader2, Sparkles, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
-import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
 
 // Overview Components
 import {
-  DailyBrief,
   ActionItems,
   StatsOverview,
   EmptyStateOnboarding,
-  AILearningIndicator,
   NotificationSettings,
 } from "@/components/dashboard/overview";
+import { DailyBriefCard } from "@/components/dashboard/overview/DailyBriefCard";
+import { AILearningIndicator } from "@/components/dashboard/overview/AILearningIndicator";
 
 // Actions
 import {
@@ -67,16 +57,22 @@ interface LocationOverviewClientProps {
 export function LocationOverviewClient({
   location,
   briefData,
-  learningStats,
+  learningStats: _learningStats,
 }: LocationOverviewClientProps) {
-  const t = useTranslations("agent");
+  const _t = useTranslations("agent");
+  const router = useRouter();
   const locationId = location.id;
 
   // State
   const [input, setInput] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const [_isPending, startTransition] = useTransition();
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+
+  // Refresh callback for components
+  const handleRefresh = () => {
+    router.refresh();
+  };
 
   // Refs
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -114,7 +110,7 @@ export function LocationOverviewClient({
   );
 
   // Chat hook
-  const { messages, sendMessage, setMessages, status, error } = useChat({
+  const { messages, sendMessage, setMessages, status } = useChat({
     transport,
     onError: (error) => {
       const errorString = String(error);
@@ -179,8 +175,8 @@ export function LocationOverviewClient({
     }
   };
 
-  // Handle batch approve all high-confidence drafts
-  const handleBatchApprove = async () => {
+  // Handle batch approve all high-confidence drafts (legacy - not used with DailyBriefCard)
+  const _handleBatchApprove = async () => {
     if (!briefData || highConfidenceDrafts.length === 0) return;
 
     const draftIds = highConfidenceDrafts.map((d) => d.id);
@@ -258,7 +254,7 @@ export function LocationOverviewClient({
       const result = await triggerDailyBrief({ locationId });
 
       if (result.success && result.data) {
-        const { draftsCreated, postsCreated, totalGenerated } = result.data;
+        const { draftsCreated, postsCreated } = result.data;
 
         toast.success(
           <div>
@@ -310,14 +306,30 @@ export function LocationOverviewClient({
       <div className="flex-1 flex flex-col gap-6 min-w-0">
         {/* Daily Brief - Only show if there are pending tasks */}
         {briefData && hasPendingTasks && (
-          <DailyBrief
+          <DailyBriefCard
             userName={location.locationName.split(" ")[0]} // First word of location name
-            pendingDrafts={briefData.reviewDrafts.length}
-            highConfidenceDrafts={highConfidenceDrafts.length}
-            pendingSuggestedPosts={briefData.suggestedPosts.length}
-            urgentReviews={briefData.quickStats.urgentReviews}
-            onApproveAll={handleBatchApprove}
-            isApprovingAll={isPending}
+            locationId={locationId}
+            drafts={briefData.reviewDrafts.map((d) => ({
+              id: d.id,
+              reviewId: d.reviewId,
+              draftReply: d.draftReply,
+              confidence: d.confidence || "0.5",
+              status: d.status as
+                | "pending"
+                | "approved"
+                | "rejected"
+                | "edited",
+              createdAt: d.createdAt,
+            }))}
+            posts={briefData.suggestedPosts.map((p) => ({
+              id: p.id,
+              content: p.content,
+              status: p.status as "pending" | "approved" | "rejected",
+              scheduledFor: p.scheduledFor,
+              topicType: p.topicType,
+              createdAt: p.createdAt,
+            }))}
+            onRefresh={handleRefresh}
           />
         )}
 
@@ -467,16 +479,8 @@ export function LocationOverviewClient({
           <EmptyStateSidebar locationName={location.locationName} />
         )}
 
-        {/* AI Learning Indicator */}
-        {learningStats && (
-          <AILearningIndicator
-            accuracyScore={learningStats.accuracyScore}
-            totalEdits={learningStats.totalEdits}
-            totalPreferences={learningStats.totalPreferences}
-            learnedPreferences={learningStats.learnedPreferences}
-            learningProgress={learningStats.learningProgress}
-          />
-        )}
+        {/* AI Learning Indicator - Now fetches its own data */}
+        <AILearningIndicator />
 
         {/* Notification Settings */}
         <NotificationSettings />
@@ -517,15 +521,25 @@ function EmptyStateSidebar({ locationName }: { locationName: string }) {
 // Helper Functions
 // ============================================================================
 
+interface MessagePart {
+  type: string;
+  text?: string;
+}
+
+interface UIMessage {
+  parts?: MessagePart[];
+  content?: string | unknown;
+}
+
 /**
  * Extract text content from UIMessage
  */
-function getMessageText(message: any): string {
+function getMessageText(message: UIMessage): string {
   // Try parts first
   if (message.parts && Array.isArray(message.parts)) {
     const textParts = message.parts
-      .filter((part: any) => part.type === "text")
-      .map((part: any) => part.text || "")
+      .filter((part) => part.type === "text")
+      .map((part) => part.text || "")
       .filter(Boolean)
       .join("");
     if (textParts) return textParts;
