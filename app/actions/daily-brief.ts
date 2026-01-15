@@ -13,6 +13,7 @@ import {
 import { generateText } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
 import { revalidatePath } from "next/cache";
+import { checkAIAccess } from "@/lib/billing-gate";
 
 // ============================================================================
 // Schemas
@@ -176,7 +177,10 @@ export const triggerDailyBrief = createSafeAction(
       throw new Error("Location not found or you don't have access");
     }
 
-    // 2. Get location with Business DNA
+    // 2. Check AI access based on subscription plan
+    await checkAIAccess(user.id);
+
+    // 3. Get location with Business DNA
     const [locationData] = await dbClient
       .select({
         id: locations.id,

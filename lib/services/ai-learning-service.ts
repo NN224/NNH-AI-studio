@@ -225,11 +225,8 @@ export async function learnFromEdit(
     // 1. Calculate similarity
     const similarity = calculateSimilarity(originalDraft, editedDraft);
 
-    console.log(`[AI Learning] Similarity: ${similarity}%`);
-
     // If changes are minimal (>95% similar), no need to learn
     if (similarity > 95) {
-      console.log("[AI Learning] Changes too minimal to learn from");
       return {
         success: true,
         data: {
@@ -242,11 +239,6 @@ export async function learnFromEdit(
 
     // 2. Detect patterns
     const patterns = detectPatterns(originalDraft, editedDraft);
-
-    console.warn(
-      `[AI Learning] Detected ${patterns.length} patterns:`,
-      patterns.map((p) => `${p.type}:${p.value}`),
-    );
 
     // 3. Update preferences in database
     let preferencesUpdated = 0;
@@ -285,10 +277,6 @@ export async function learnFromEdit(
             updatedAt: new Date(),
           })
           .where(eq(userPreferences.id, existing.id));
-
-        console.warn(
-          `[AI Learning] Updated ${pattern.type}: ${pattern.value} (confidence: ${newConfidence})`,
-        );
       } else {
         // Create new preference
         await db.insert(userPreferences).values({
@@ -302,10 +290,6 @@ export async function learnFromEdit(
             created: new Date().toISOString(),
           },
         });
-
-        console.warn(
-          `[AI Learning] Created ${pattern.type}: ${pattern.value} (confidence: ${pattern.confidence})`,
-        );
       }
 
       preferencesUpdated++;

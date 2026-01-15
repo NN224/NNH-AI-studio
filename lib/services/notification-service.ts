@@ -55,8 +55,6 @@ export async function getNotificationSettings(
   userId: string,
 ): Promise<NotificationServiceResult<NotificationSettings>> {
   try {
-    console.warn(`[Notification Service] Getting settings for user: ${userId}`);
-
     // Try to get existing settings
     const [existing] = await db
       .select()
@@ -65,7 +63,6 @@ export async function getNotificationSettings(
       .limit(1);
 
     if (existing) {
-      console.log("[Notification Service] Found existing settings");
       return {
         success: true,
         data: {
@@ -83,8 +80,6 @@ export async function getNotificationSettings(
     }
 
     // Create default settings if they don't exist
-    console.log("[Notification Service] Creating default settings");
-
     const [newSettings] = await db
       .insert(notificationSettings)
       .values({
@@ -131,11 +126,6 @@ export async function updateNotificationSettings(
   const { userId, ...updates } = options;
 
   try {
-    console.warn(
-      `[Notification Service] Updating settings for user: ${userId}`,
-    );
-    console.warn(`[Notification Service] Updates:`, updates);
-
     // Check if settings exist
     const [existing] = await db
       .select()
@@ -156,8 +146,6 @@ export async function updateNotificationSettings(
           weeklyReport: updates.weeklyReport ?? true,
         })
         .returning();
-
-      console.log("[Notification Service] Created new settings");
 
       return {
         success: true,
@@ -184,8 +172,6 @@ export async function updateNotificationSettings(
       })
       .where(eq(notificationSettings.id, existing.id))
       .returning();
-
-    console.log("[Notification Service] Updated settings successfully");
 
     return {
       success: true,

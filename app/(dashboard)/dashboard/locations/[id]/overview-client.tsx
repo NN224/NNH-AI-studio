@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
@@ -91,6 +91,8 @@ export function LocationOverviewClient({
   // Refs
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const welcomeInitializedRef = useRef(false);
+  const analysisTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Calculate counts
   const hasPendingTasks = briefData
@@ -172,7 +174,13 @@ export function LocationOverviewClient({
   // Empty state - add welcome message (runs once when briefData loads)
   useEffect(() => {
     // Only run once when component mounts and no messages exist
-    if (messages.length === 0 && briefData !== null) {
+    // Use ref to prevent re-initialization on re-renders
+    if (
+      !welcomeInitializedRef.current &&
+      messages.length === 0 &&
+      briefData !== null
+    ) {
+      welcomeInitializedRef.current = true;
       const welcomeMessage = getWelcomeMessage(briefData, t);
       setMessages([
         {
@@ -182,8 +190,7 @@ export function LocationOverviewClient({
         },
       ]);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- Only run when briefData changes, not on every message
-  }, [briefData]);
+  }, [briefData, messages.length, setMessages, t]);
 
   // Auto-scroll to bottom
   useEffect(() => {
@@ -192,19 +199,34 @@ export function LocationOverviewClient({
     }
   }, [messages]);
 
+  // Cleanup timeout on unmount to prevent memory leaks
+  useEffect(() => {
+    return () => {
+      if (analysisTimeoutRef.current) {
+        clearTimeout(analysisTimeoutRef.current);
+      }
+    };
+  }, []);
+
   // Handle send message
-  const handleSend = async () => {
+  const handleSend = useCallback(async () => {
     if (!input.trim() || isLoading) return;
 
     const userMessage = input.trim();
     setInput("");
     textareaRef.current?.focus();
 
-    await sendMessage({
-      role: "user",
-      parts: [{ type: "text", text: userMessage }],
-    });
-  };
+    try {
+      await sendMessage({
+        role: "user",
+        parts: [{ type: "text", text: userMessage }],
+      });
+    } catch (error) {
+      // useChat's onError handles most errors, but catch any unexpected ones
+      console.error("[Chat] Unexpected error:", error);
+      toast.error(t("failed_send_message"));
+    }
+  }, [input, isLoading, sendMessage, t]);
 
   // Handle keyboard shortcuts
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -288,8 +310,8 @@ export function LocationOverviewClient({
           </div>,
         );
 
-        // Refresh page to show new data
-        setTimeout(() => {
+        // Refresh page to show new data (with cleanup ref)
+        analysisTimeoutRef.current = setTimeout(() => {
           router.refresh();
           setIsAnalyzing(false);
         }, 1500);

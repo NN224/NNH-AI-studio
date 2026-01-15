@@ -122,12 +122,6 @@ export const approveReviewDraft = createSafeAction(
   async (input, ctx) => {
     const { user, db, requestId } = ctx;
 
-    console.log("✅ [Approve Draft] Starting", {
-      requestId,
-      userId: user.id,
-      draftId: input.draftId,
-    });
-
     try {
       // 1. Verify ownership
       const { isOwner, locationId } = await verifyDraftOwnership(
@@ -160,11 +154,6 @@ export const approveReviewDraft = createSafeAction(
         revalidatePath(`/dashboard/locations/${locationId}/reviews`);
       }
 
-      console.log("✅ [Approve Draft] Success", {
-        requestId,
-        draftId: input.draftId,
-      });
-
       return {
         success: true,
         data: {
@@ -173,7 +162,7 @@ export const approveReviewDraft = createSafeAction(
         },
       };
     } catch (error) {
-      console.error("❌ [Approve Draft] Error", {
+      console.error("[Approve Draft] Error", {
         requestId,
         error: error instanceof Error ? error.message : String(error),
       });
@@ -197,12 +186,6 @@ export const rejectReviewDraft = createSafeAction(
   rejectReviewDraftSchema,
   async (input, ctx) => {
     const { user, db, requestId } = ctx;
-
-    console.log("❌ [Reject Draft] Starting", {
-      requestId,
-      userId: user.id,
-      draftId: input.draftId,
-    });
 
     try {
       // 1. Verify ownership
@@ -237,11 +220,6 @@ export const rejectReviewDraft = createSafeAction(
         revalidatePath(`/dashboard/locations/${locationId}/reviews`);
       }
 
-      console.log("❌ [Reject Draft] Success", {
-        requestId,
-        draftId: input.draftId,
-      });
-
       return {
         success: true,
         data: {
@@ -250,7 +228,7 @@ export const rejectReviewDraft = createSafeAction(
         },
       };
     } catch (error) {
-      console.error("❌ [Reject Draft] Error", {
+      console.error("[Reject Draft] Error", {
         requestId,
         error: error instanceof Error ? error.message : String(error),
       });
@@ -276,12 +254,6 @@ export const updateReviewDraft = createSafeAction(
   updateReviewDraftSchema,
   async (input, ctx) => {
     const { user, db, requestId } = ctx;
-
-    console.log("✏️ [Update Draft] Starting", {
-      requestId,
-      userId: user.id,
-      draftId: input.draftId,
-    });
 
     try {
       // 1. Verify ownership
@@ -316,11 +288,6 @@ export const updateReviewDraft = createSafeAction(
         revalidatePath(`/dashboard/locations/${locationId}/reviews`);
       }
 
-      console.log("✏️ [Update Draft] Success", {
-        requestId,
-        draftId: input.draftId,
-      });
-
       return {
         success: true,
         data: {
@@ -330,7 +297,7 @@ export const updateReviewDraft = createSafeAction(
         },
       };
     } catch (error) {
-      console.error("❌ [Update Draft] Error", {
+      console.error("[Update Draft] Error", {
         requestId,
         error: error instanceof Error ? error.message : String(error),
       });
@@ -354,12 +321,6 @@ export const approveSuggestedPost = createSafeAction(
   approveSuggestedPostSchema,
   async (input, ctx) => {
     const { user, db, requestId } = ctx;
-
-    console.log("✅ [Approve Post] Starting", {
-      requestId,
-      userId: user.id,
-      postId: input.postId,
-    });
 
     try {
       // 1. Verify ownership
@@ -393,11 +354,6 @@ export const approveSuggestedPost = createSafeAction(
         revalidatePath(`/dashboard/locations/${locationId}/posts`);
       }
 
-      console.log("✅ [Approve Post] Success", {
-        requestId,
-        postId: input.postId,
-      });
-
       return {
         success: true,
         data: {
@@ -406,7 +362,7 @@ export const approveSuggestedPost = createSafeAction(
         },
       };
     } catch (error) {
-      console.error("❌ [Approve Post] Error", {
+      console.error("[Approve Post] Error", {
         requestId,
         error: error instanceof Error ? error.message : String(error),
       });
@@ -430,12 +386,6 @@ export const rejectSuggestedPost = createSafeAction(
   rejectSuggestedPostSchema,
   async (input, ctx) => {
     const { user, db, requestId } = ctx;
-
-    console.log("❌ [Reject Post] Starting", {
-      requestId,
-      userId: user.id,
-      postId: input.postId,
-    });
 
     try {
       // 1. Verify ownership
@@ -469,11 +419,6 @@ export const rejectSuggestedPost = createSafeAction(
         revalidatePath(`/dashboard/locations/${locationId}/posts`);
       }
 
-      console.log("❌ [Reject Post] Success", {
-        requestId,
-        postId: input.postId,
-      });
-
       return {
         success: true,
         data: {
@@ -482,7 +427,7 @@ export const rejectSuggestedPost = createSafeAction(
         },
       };
     } catch (error) {
-      console.error("❌ [Reject Post] Error", {
+      console.error("[Reject Post] Error", {
         requestId,
         error: error instanceof Error ? error.message : String(error),
       });
