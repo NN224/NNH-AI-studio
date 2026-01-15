@@ -6,7 +6,13 @@
  */
 
 import { db } from "@/lib/db";
-import { locations, reviews, reviewDrafts, businessDna } from "@/lib/db/schema";
+import {
+  locations,
+  reviews,
+  reviewDrafts,
+  suggestedPosts,
+  businessDna,
+} from "@/lib/db/schema";
 import { eq, and, desc, gte } from "drizzle-orm";
 import { generateText } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
@@ -85,6 +91,48 @@ Reply:`;
   }
 }
 
+/**
+ * Helper: Generate Post Suggestion
+ */
+async function generatePostSuggestion(
+  locationName: string,
+  dna: {
+    voiceTone: string | null;
+    languageStyle: string | null;
+    useEmojis: boolean | null;
+    keyServices: string[] | null;
+  },
+): Promise<string | null> {
+  try {
+    const prompt = `You are creating a Google Business Post for "${locationName}".
+
+**Business DNA:**
+- Voice Tone: ${dna.voiceTone || "Professional"}
+- Language Style: ${dna.languageStyle || "Formal"}
+- Use Emojis: ${dna.useEmojis ? "Yes" : "No"}
+- Key Services: ${dna.keyServices?.join(", ") || "N/A"}
+
+Create an engaging post (100-150 words) that:
+1. Highlights one of the key services or a general benefit
+2. Encourages customer engagement
+3. Matches the business voice and tone
+4. ${dna.useEmojis ? "Includes relevant emojis" : "No emojis"}
+
+Post:`;
+
+    const result = await generateText({
+      model: AI_CONFIG.chatModel,
+      prompt,
+      temperature: 0.8,
+    });
+
+    return result.text.trim();
+  } catch (error) {
+    console.error("Error generating post suggestion:", error);
+    return null;
+  }
+}
+
 export interface GenerateBriefOptions {
   locationId: string;
   userId?: string; // Optional, for RLS bypass in tests
@@ -95,6 +143,7 @@ export interface GenerateBriefResult {
   data?: {
     draftsCreated: number;
     draftsSkipped: number;
+    postsCreated: number;
     totalReviews: number;
   };
   error?: string;
@@ -156,11 +205,13 @@ export async function generateDailyBrief(
       .limit(50);
 
     if (unrepliedReviews.length === 0) {
+      console.warn("[Daily Brief Service] No unreplied reviews found");
       return {
         success: true,
         data: {
           draftsCreated: 0,
           draftsSkipped: 0,
+          postsCreated: 0,
           totalReviews: 0,
         },
       };
@@ -211,11 +262,41 @@ export async function generateDailyBrief(
       draftsCreated++;
     }
 
+    console.warn(
+      `[Daily Brief Service] Created ${draftsCreated} drafts, skipped ${draftsSkipped}`,
+    );
+
+    // 4. Generate one post suggestion
+    let postsCreated = 0;
+    const postContent = await generatePostSuggestion(
+      locationData.locationName,
+      dna,
+    );
+
+    if (postContent) {
+      // Calculate suggested schedule (tomorrow at 10 AM)
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrow.setHours(10, 0, 0, 0);
+
+      await db.insert(suggestedPosts).values({
+        locationId: locationId,
+        content: postContent,
+        topicType: "STANDARD",
+        scheduledFor: tomorrow.toISOString().split("T")[0], // Date only (YYYY-MM-DD)
+        status: "pending",
+      });
+
+      postsCreated = 1;
+      console.warn("[Daily Brief Service] Created 1 post suggestion");
+    }
+
     return {
       success: true,
       data: {
         draftsCreated,
         draftsSkipped,
+        postsCreated,
         totalReviews: unrepliedReviews.length,
       },
     };

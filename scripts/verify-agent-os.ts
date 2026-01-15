@@ -27,7 +27,12 @@ import {
   businessDna,
 } from "@/lib/db/schema";
 import { eq, and, sql, desc } from "drizzle-orm";
-// import { generateDailyBrief } from "@/lib/services/daily-brief-service";
+import { generateDailyBrief } from "@/lib/services/daily-brief-service";
+import { learnFromEdit } from "@/lib/services/ai-learning-service";
+import {
+  getNotificationSettings,
+  updateNotificationSettings,
+} from "@/lib/services/notification-service";
 
 // ============================================================================
 // Color Utilities
@@ -341,13 +346,19 @@ async function testDay0OnboardingFlow() {
       throw new Error(`generateDailyBrief failed: ${result.error}`);
     }
 
-    const { draftsCreated, postsCreated, totalGenerated } = result.data!;
+    const { draftsCreated, draftsSkipped, postsCreated, totalReviews } =
+      result.data!;
 
     success(`Generation completed in ${duration}ms`);
     console.table([
       { Type: "Review Drafts", Count: draftsCreated, Status: "✅ Created" },
+      {
+        Type: "Drafts Skipped",
+        Count: draftsSkipped,
+        Status: "ℹ️  Already Exist",
+      },
       { Type: "Post Suggestions", Count: postsCreated, Status: "✅ Created" },
-      { Type: "Total Generated", Count: totalGenerated, Status: "✅ Done" },
+      { Type: "Total Reviews", Count: totalReviews, Status: "ℹ️  Processed" },
     ]);
 
     // 2.3: Store created IDs for cleanup
@@ -558,9 +569,10 @@ async function testAILearning() {
 
     const learnStartTime = Date.now();
     const learnResult = await learnFromEdit({
-      draftId: draft.id,
-      originalReply,
-      editedReply,
+      userId: testUserId,
+      originalDraft: originalReply,
+      editedDraft: editedReply,
+      reviewId: draft.reviewId,
     });
 
     const learnDuration = Date.now() - learnStartTime;
@@ -570,7 +582,23 @@ async function testAILearning() {
     }
 
     success(`Learning completed in ${learnDuration}ms`);
-    info(`Preferences created: ${learnResult.data?.preferencesCreated || 0}`);
+    console.table([
+      {
+        Metric: "Similarity",
+        Value: `${learnResult.data?.similarity.toFixed(1)}%`,
+        Status: "ℹ️  Measured",
+      },
+      {
+        Metric: "Patterns Detected",
+        Value: learnResult.data?.patternsDetected || 0,
+        Status: "✅ Found",
+      },
+      {
+        Metric: "Preferences Updated",
+        Value: learnResult.data?.preferencesUpdated || 0,
+        Status: "✅ Saved",
+      },
+    ]);
 
     // 4.4: Verify preferences were saved
     subsection("Verifying learned preferences");
@@ -623,30 +651,32 @@ async function testNotificationSettings() {
     // 5.1: Get current settings
     subsection("Fetching current settings");
 
-    const getCurrentResult = await getNotificationSettings({});
+    const getCurrentResult = await getNotificationSettings(testUserId);
 
-    if (getCurrentResult.success) {
+    if (getCurrentResult.success && getCurrentResult.data) {
       success("Retrieved existing settings");
       console.table([
         {
-          Setting: "Urgent Reviews Alert",
-          Value: getCurrentResult.data?.urgentReviewsEnabled
-            ? "✅ Enabled"
-            : "❌ Disabled",
+          Setting: "Urgent Reviews Channels",
+          Value: getCurrentResult.data.urgentReviews.join(", "),
+        },
+        {
+          Setting: "New Reviews Channels",
+          Value: getCurrentResult.data.newReviews.join(", "),
         },
         {
           Setting: "Daily Digest",
-          Value: getCurrentResult.data?.dailyDigestEnabled
+          Value: getCurrentResult.data.dailyDigest
             ? "✅ Enabled"
             : "❌ Disabled",
         },
         {
           Setting: "Digest Time",
-          Value: getCurrentResult.data?.digestTime || "Not set",
+          Value: getCurrentResult.data.digestTime,
         },
         {
           Setting: "Weekly Report",
-          Value: getCurrentResult.data?.weeklyReportEnabled
+          Value: getCurrentResult.data.weeklyReport
             ? "✅ Enabled"
             : "❌ Disabled",
         },
@@ -659,15 +689,18 @@ async function testNotificationSettings() {
     subsection("Updating notification settings");
 
     const newSettings = {
-      urgentReviewsEnabled: true,
-      dailyDigestEnabled: true,
+      userId: testUserId,
+      urgentReviews: ["push", "email"] as const,
+      newReviews: ["in-app"] as const,
+      dailyDigest: true,
       digestTime: "09:30",
-      weeklyReportEnabled: true,
+      weeklyReport: true,
     };
 
     info("New settings:");
     console.table([
-      { Setting: "Urgent Reviews Alert", Value: "✅ Enabled" },
+      { Setting: "Urgent Reviews", Value: "push, email" },
+      { Setting: "New Reviews", Value: "in-app" },
       { Setting: "Daily Digest", Value: "✅ Enabled" },
       { Setting: "Digest Time", Value: "09:30" },
       { Setting: "Weekly Report", Value: "✅ Enabled" },
@@ -936,14 +969,29 @@ async function main() {
       throw err;
     }
 
-    // TODO: Re-enable when service layer is ready
-    info("Skipping Day 0 onboarding test (service layer needs fixing)");
-    info("Skipping data verification test (depends on Day 0)");
+    try {
+      await testDay0OnboardingFlow();
+    } catch (err) {
+      warning("Day 0 flow failed - continuing with other tests");
+    }
 
-    // TODO: AI Learning and Notification Settings tests require server action context
-    // Skip for now - these need service layer implementations
-    info("Skipping AI Learning test (requires service layer)");
-    info("Skipping Notification Settings test (requires service layer)");
+    try {
+      await verifyGeneratedData();
+    } catch (err) {
+      warning("Data verification failed - continuing with other tests");
+    }
+
+    try {
+      await testAILearning();
+    } catch (err) {
+      warning("AI learning test failed - continuing with other tests");
+    }
+
+    try {
+      await testNotificationSettings();
+    } catch (err) {
+      warning("Notification settings test failed - continuing with cleanup");
+    }
 
     try {
       await cleanup();
