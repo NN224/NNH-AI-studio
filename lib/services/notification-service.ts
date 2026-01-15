@@ -65,7 +65,7 @@ export async function getNotificationSettings(
       .limit(1);
 
     if (existing) {
-      console.warn("[Notification Service] Found existing settings");
+      console.log("[Notification Service] Found existing settings");
       return {
         success: true,
         data: {
@@ -83,7 +83,7 @@ export async function getNotificationSettings(
     }
 
     // Create default settings if they don't exist
-    console.warn("[Notification Service] Creating default settings");
+    console.log("[Notification Service] Creating default settings");
 
     const [newSettings] = await db
       .insert(notificationSettings)
@@ -157,7 +157,7 @@ export async function updateNotificationSettings(
         })
         .returning();
 
-      console.warn("[Notification Service] Created new settings");
+      console.log("[Notification Service] Created new settings");
 
       return {
         success: true,
@@ -185,7 +185,7 @@ export async function updateNotificationSettings(
       .where(eq(notificationSettings.id, existing.id))
       .returning();
 
-    console.warn("[Notification Service] Updated settings successfully");
+    console.log("[Notification Service] Updated settings successfully");
 
     return {
       success: true,

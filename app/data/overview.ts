@@ -14,6 +14,10 @@ import {
 import { eq, and, desc, sql, gte } from "drizzle-orm";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { z } from "zod";
+
+// UUID validation schema
+const uuidSchema = z.string().uuid();
 
 // ============================================================================
 // Constants
@@ -140,6 +144,16 @@ export type AiLearningStats = {
  */
 export const getDailyBriefData = cache(
   async (locationId: string): Promise<DailyBriefData | null> => {
+    // 0. Validate UUID format to prevent malformed queries
+    const validationResult = uuidSchema.safeParse(locationId);
+    if (!validationResult.success) {
+      console.error(
+        "[getDailyBriefData] Invalid locationId format:",
+        locationId,
+      );
+      return null;
+    }
+
     // 1. Verify authentication
     const supabase = createClient();
     const {

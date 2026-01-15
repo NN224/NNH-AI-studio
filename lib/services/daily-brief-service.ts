@@ -205,7 +205,7 @@ export async function generateDailyBrief(
       .limit(50);
 
     if (unrepliedReviews.length === 0) {
-      console.warn("[Daily Brief Service] No unreplied reviews found");
+      console.log("[Daily Brief Service] No unreplied reviews found");
       return {
         success: true,
         data: {
@@ -288,7 +288,7 @@ export async function generateDailyBrief(
       });
 
       postsCreated = 1;
-      console.warn("[Daily Brief Service] Created 1 post suggestion");
+      console.log("[Daily Brief Service] Created 1 post suggestion");
     }
 
     return {

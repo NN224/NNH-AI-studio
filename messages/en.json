@@ -5764,7 +5764,9 @@
     "new_reviews_24h": "You have {count} new review(s) in the last 24 hours",
     "with_avg_rating": "with an average rating of {rating} stars",
     "no_pending_now": "No pending tasks right now. I'll keep monitoring for new reviews and opportunities.",
-    "how_help_today": "How can I help you today?"
+    "how_help_today": "How can I help you today?",
+    "ai_thinking": "AI is thinking...",
+    "send_message": "Send message"
   },
   "reviews": {
     "replied": "Replied",

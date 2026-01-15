@@ -11,7 +11,7 @@
  * - Toast notifications
  */
 
-import { useState, useTransition, useEffect } from "react";
+import { useState, useTransition, useMemo, useCallback } from "react";
 import { motion } from "framer-motion";
 import { Sparkles, CheckCircle2, Clock, Send, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -95,36 +95,57 @@ export function DailyBriefCard({
   // Separate transitions for different actions to avoid conflicts
   const [isApprovingAll, startApprovingAllTransition] = useTransition();
   const [isApprovingPost, startApprovingPostTransition] = useTransition();
-  const [optimisticDrafts, setOptimisticDrafts] = useState(drafts);
-  const [optimisticPosts, setOptimisticPosts] = useState(posts);
 
-  // Sync state with props when they change
-  useEffect(() => {
-    setOptimisticDrafts(drafts);
-  }, [drafts]);
+  // Track optimistically approved IDs to avoid race conditions with prop updates
+  const [approvedDraftIds, setApprovedDraftIds] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const [approvedPostIds, setApprovedPostIds] = useState<Set<string>>(
+    () => new Set(),
+  );
 
-  useEffect(() => {
-    setOptimisticPosts(posts);
-  }, [posts]);
+  // Filter out optimistically approved items from props
+  const visibleDrafts = useMemo(
+    () => drafts.filter((d) => !approvedDraftIds.has(d.id)),
+    [drafts, approvedDraftIds],
+  );
 
-  const pendingDrafts = optimisticDrafts.filter((d) => d.status === "pending");
-  const pendingPosts = optimisticPosts.filter((p) => p.status === "pending");
+  const visiblePosts = useMemo(
+    () => posts.filter((p) => !approvedPostIds.has(p.id)),
+    [posts, approvedPostIds],
+  );
+
+  const pendingDrafts = visibleDrafts.filter((d) => d.status === "pending");
+  const pendingPosts = visiblePosts.filter((p) => p.status === "pending");
   const highConfidenceDrafts = pendingDrafts.filter(
     (d) => parseConfidence(d.confidence) >= 0.85,
   );
+
+  // Clear optimistic state when props actually reflect the change
+  const clearApprovedDraftIds = useCallback((ids: string[]) => {
+    setApprovedDraftIds((prev) => {
+      const next = new Set(prev);
+      ids.forEach((id) => next.delete(id));
+      return next;
+    });
+  }, []);
+
+  const clearApprovedPostIds = useCallback((ids: string[]) => {
+    setApprovedPostIds((prev) => {
+      const next = new Set(prev);
+      ids.forEach((id) => next.delete(id));
+      return next;
+    });
+  }, []);
 
   // Handle approve all drafts
   const handleApproveAll = () => {
     if (highConfidenceDrafts.length === 0) return;
 
-    // Optimistic update
-    setOptimisticDrafts((prev) =>
-      prev.map((d) =>
-        highConfidenceDrafts.some((hd) => hd.id === d.id)
-          ? { ...d, status: "approved" as const }
-          : d,
-      ),
-    );
+    const draftIds = highConfidenceDrafts.map((d) => d.id);
+
+    // Optimistic update - add IDs to approved set
+    setApprovedDraftIds((prev) => new Set([...prev, ...draftIds]));
 
     toast.promise(
       new Promise((resolve, reject) => {
@@ -132,19 +153,21 @@ export function DailyBriefCard({
           try {
             const result = await approveAllDraftsAction({
               locationId,
-              draftIds: highConfidenceDrafts.map((d) => d.id),
+              draftIds,
             });
 
             if (result.success) {
               resolve(result);
               onRefresh?.();
+              // Clear optimistic IDs after successful refresh
+              clearApprovedDraftIds(draftIds);
             } else {
               reject(new Error(result.error || "Failed"));
             }
           } catch (error) {
             reject(error);
-            // Revert optimistic update
-            setOptimisticDrafts(drafts);
+            // Revert optimistic update on error
+            clearApprovedDraftIds(draftIds);
           }
         });
       }),
@@ -158,12 +181,8 @@ export function DailyBriefCard({
 
   // Handle approve single post
   const handleApprovePost = (postId: string) => {
-    // Optimistic update
-    setOptimisticPosts((prev) =>
-      prev.map((p) =>
-        p.id === postId ? { ...p, status: "approved" as const } : p,
-      ),
-    );
+    // Optimistic update - add ID to approved set
+    setApprovedPostIds((prev) => new Set([...prev, postId]));
 
     toast.promise(
       new Promise((resolve, reject) => {
@@ -174,13 +193,15 @@ export function DailyBriefCard({
             if (result.success) {
               resolve(result);
               onRefresh?.();
+              // Clear optimistic ID after successful refresh
+              clearApprovedPostIds([postId]);
             } else {
               reject(new Error(result.error || "Failed"));
             }
           } catch (error) {
             reject(error);
-            // Revert optimistic update
-            setOptimisticPosts(posts);
+            // Revert optimistic update on error
+            clearApprovedPostIds([postId]);
           }
         });
       }),

@@ -225,11 +225,11 @@ export async function learnFromEdit(
     // 1. Calculate similarity
     const similarity = calculateSimilarity(originalDraft, editedDraft);
 
-    console.warn(`[AI Learning] Similarity: ${similarity}%`);
+    console.log(`[AI Learning] Similarity: ${similarity}%`);
 
     // If changes are minimal (>95% similar), no need to learn
     if (similarity > 95) {
-      console.warn("[AI Learning] Changes too minimal to learn from");
+      console.log("[AI Learning] Changes too minimal to learn from");
       return {
         success: true,
         data: {

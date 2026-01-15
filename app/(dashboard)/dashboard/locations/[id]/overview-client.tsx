@@ -169,8 +169,9 @@ export function LocationOverviewClient({
 
   const isLoading = status === "streaming" || status === "submitted";
 
-  // Empty state - add welcome message
+  // Empty state - add welcome message (runs once when briefData loads)
   useEffect(() => {
+    // Only run once when component mounts and no messages exist
     if (messages.length === 0 && briefData !== null) {
       const welcomeMessage = getWelcomeMessage(briefData, t);
       setMessages([
@@ -181,7 +182,8 @@ export function LocationOverviewClient({
         },
       ]);
     }
-  }, [briefData, messages.length, setMessages, t]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Only run when briefData changes, not on every message
+  }, [briefData]);
 
   // Auto-scroll to bottom
   useEffect(() => {

@@ -7,6 +7,15 @@ import { Skeleton } from "@/components/ui/skeleton";
  * Used for loading states when fetching/refreshing data
  */
 
+// Constants for skeleton counts (type-safe, prevents accidental changes)
+const SKELETON_COUNTS = {
+  STATS_CARDS: 4,
+  ACTION_ITEMS: 2,
+  LEARNING_BADGES: 4,
+  NOTIFICATION_SETTINGS: 3,
+  CHAT_MESSAGES: 3,
+} as const;
+
 export function DailyBriefSkeleton() {
   return (
     <Card className="border-orange-500/20 bg-gradient-to-br from-orange-500/5 to-yellow-500/5">
@@ -36,8 +45,8 @@ export function DailyBriefSkeleton() {
 export function StatsOverviewSkeleton() {
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-      {Array.from({ length: 4 }).map((_, i) => (
-        <Card key={i} className="p-4">
+      {Array.from({ length: SKELETON_COUNTS.STATS_CARDS }).map((_, i) => (
+        <Card key={`stat-skeleton-${i}`} className="p-4">
           <div className="flex items-center justify-between">
             <div className="space-y-2">
               <Skeleton className="h-4 w-24" />
@@ -59,8 +68,8 @@ export function ActionItemsSkeleton() {
         <Skeleton className="size-5 rounded" />
         <Skeleton className="h-5 w-32" />
       </div>
-      {Array.from({ length: 2 }).map((_, i) => (
-        <Card key={i} className="border-blue-500/20">
+      {Array.from({ length: SKELETON_COUNTS.ACTION_ITEMS }).map((_, i) => (
+        <Card key={`action-skeleton-${i}`} className="border-blue-500/20">
           <CardHeader>
             <div className="flex items-start gap-3">
               <Skeleton className="size-10 rounded-full" />
@@ -112,9 +121,14 @@ export function AILearningSkeleton() {
           <Skeleton className="h-2 w-full rounded" />
         </div>
         <div className="flex flex-wrap gap-2">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-6 w-20 rounded-full" />
-          ))}
+          {Array.from({ length: SKELETON_COUNTS.LEARNING_BADGES }).map(
+            (_, i) => (
+              <Skeleton
+                key={`badge-skeleton-${i}`}
+                className="h-6 w-20 rounded-full"
+              />
+            ),
+          )}
         </div>
       </CardContent>
     </Card>
@@ -131,21 +145,23 @@ export function NotificationSettingsSkeleton() {
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        {Array.from({ length: 3 }).map((_, i) => (
-          <div
-            key={i}
-            className="flex items-center justify-between p-4 rounded-lg bg-zinc-800/30"
-          >
-            <div className="flex items-start gap-3">
-              <Skeleton className="size-5 rounded" />
-              <div className="space-y-2">
-                <Skeleton className="h-4 w-28" />
-                <Skeleton className="h-3 w-48" />
+        {Array.from({ length: SKELETON_COUNTS.NOTIFICATION_SETTINGS }).map(
+          (_, i) => (
+            <div
+              key={`notification-skeleton-${i}`}
+              className="flex items-center justify-between p-4 rounded-lg bg-zinc-800/30"
+            >
+              <div className="flex items-start gap-3">
+                <Skeleton className="size-5 rounded" />
+                <div className="space-y-2">
+                  <Skeleton className="h-4 w-28" />
+                  <Skeleton className="h-3 w-48" />
+                </div>
               </div>
+              <Skeleton className="h-6 w-10 rounded-full" />
             </div>
-            <Skeleton className="h-6 w-10 rounded-full" />
-          </div>
-        ))}
+          ),
+        )}
         <Skeleton className="h-10 w-full rounded mt-4" />
       </CardContent>
     </Card>
@@ -166,9 +182,9 @@ export function ChatSkeleton() {
       </CardHeader>
       <CardContent className="flex-1 p-4">
         <div className="space-y-4">
-          {Array.from({ length: 3 }).map((_, i) => (
+          {Array.from({ length: SKELETON_COUNTS.CHAT_MESSAGES }).map((_, i) => (
             <div
-              key={i}
+              key={`chat-skeleton-${i}`}
               className={`flex gap-3 ${i % 2 === 0 ? "justify-start" : "justify-end"}`}
             >
               {i % 2 === 0 && <Skeleton className="size-8 rounded-full" />}

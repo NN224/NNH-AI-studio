@@ -398,6 +398,29 @@ function shouldFallback(error: unknown): boolean {
 }
 
 /**
+ * Safely formats an embedding array for pgvector operations
+ * Validates that all elements are valid numbers to prevent injection risks
+ */
+function formatEmbeddingForPgvector(embedding: number[]): string {
+  if (!Array.isArray(embedding)) {
+    throw new Error("Invalid embedding: must be an array");
+  }
+  if (embedding.length === 0) {
+    throw new Error("Invalid embedding: array cannot be empty");
+  }
+  // Validate all elements are finite numbers
+  for (let i = 0; i < embedding.length; i++) {
+    const val = embedding[i];
+    if (typeof val !== "number" || !Number.isFinite(val)) {
+      throw new Error(
+        `Invalid embedding: element at index ${i} is not a valid number`,
+      );
+    }
+  }
+  return `[${embedding.join(",")}]`;
+}
+
+/**
  * Fetches similar learned patterns based on user question
  * Uses vector similarity to find patterns that worked before
  */
@@ -413,10 +436,10 @@ async function fetchLearnedPatterns(
 
     // Generate embedding for user question
     const questionEmbedding = await generateEmbedding(userQuestion);
-    const embeddingVector = `[${questionEmbedding.join(",")}]`;
+    // Security: Validate and format embedding to prevent any injection risks
+    const embeddingVector = formatEmbeddingForPgvector(questionEmbedding);
 
     // Find similar patterns using cosine similarity
-    // Security: embeddingVector is a numeric array from AI model, not raw user input
     const similarPatterns = await db
       .select({
         questionPattern: learnedPatterns.questionPattern,
@@ -712,19 +735,18 @@ export async function POST(req: Request) {
       !chatId ? firstMessageContent : undefined,
     );
 
-    let locationContext: LocationContext | null = null;
-    if (locationId) {
-      locationContext = await fetchLocationContext(locationId, user.id);
-    }
-
     // ========================================
-    // SEMANTIC ROUTING (NEW!)
+    // PARALLEL DATA FETCHING (Performance Optimization)
     // ========================================
-    // Initialize intent embeddings (lazy, cached after first call)
-    await initializeIntentEmbeddings();
-
-    // Build chat history for shared context (last 3 messages)
-    const historyForContext = chatId ? await loadChatHistory(chat.id, 10) : [];
+    // Run independent queries in parallel to reduce latency
+    const [locationContext, , historyForContext] = await Promise.all([
+      // Fetch location context if locationId provided
+      locationId ? fetchLocationContext(locationId, user.id) : null,
+      // Initialize intent embeddings (lazy, cached after first call)
+      initializeIntentEmbeddings(),
+      // Build chat history for shared context (last 10 messages)
+      chatId ? loadChatHistory(chat.id, 10) : Promise.resolve([]),
+    ]);
     const chatHistoryForRouter: ChatMessage[] = historyForContext
       .filter((m) => m.role === "user" || m.role === "assistant")
       .map((m) => ({
@@ -945,37 +967,33 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
     };
 
     // ========================================
-    // MEMORY CONTEXT: Load AI memories for personalization
+    // PARALLEL: Memory Context + Learned Patterns (Performance Optimization)
     // ========================================
     let memoryContext: string | undefined;
+    let learnedPatternsContext: string | undefined;
+
     if (locationId) {
-      try {
-        memoryContext = await buildMemoryContextSection(locationId, {
+      // Run memory and learned patterns queries in parallel
+      const [memoryResult, learnedPatsResult] = await Promise.all([
+        // Memory context for personalization
+        buildMemoryContextSection(locationId, {
           userMessage: firstMessageContent,
           maxPerSection: 5,
           language: "en", // TODO: Detect from user preferences or DNA
-        });
-      } catch {
-        // Silent fail - memory is not critical
-      }
-    }
+        }).catch(() => undefined), // Silent fail - not critical
 
-    // ========================================
-    // SELF-LEARNING: Fetch and inject learned patterns
-    // ========================================
-    let learnedPatternsContext: string | undefined;
-    if (locationId && firstMessageContent) {
-      try {
-        const learnedPats = await fetchLearnedPatterns(
-          locationId,
-          firstMessageContent,
-          3,
-        );
-        if (learnedPats.length > 0) {
-          learnedPatternsContext = buildLearnedPatternsContext(learnedPats);
-        }
-      } catch {
-        // Silent fail - learned patterns are not critical
+        // Learned patterns for self-learning
+        firstMessageContent
+          ? fetchLearnedPatterns(locationId, firstMessageContent, 3).catch(
+              () => [],
+            )
+          : Promise.resolve([]),
+      ]);
+
+      memoryContext = memoryResult;
+
+      if (learnedPatsResult.length > 0) {
+        learnedPatternsContext = buildLearnedPatternsContext(learnedPatsResult);
       }
     }
 

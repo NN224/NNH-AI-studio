@@ -2,11 +2,14 @@
 
 import { Bot } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { useTranslations } from "next-intl";
 
 /**
  * Typing Indicator - Shows when AI is generating a response
  */
 export function ChatLoading() {
+  const t = useTranslations("overview_page");
+
   return (
     <div className="flex w-full justify-start">
       <div className="flex gap-3 items-start">
@@ -32,7 +35,7 @@ export function ChatLoading() {
             />
           </div>
           <span className="text-xs text-muted-foreground ml-1">
-            AI is thinking...
+            {t("ai_thinking")}
           </span>
         </div>
       </div>
