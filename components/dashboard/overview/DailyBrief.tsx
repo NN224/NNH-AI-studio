@@ -95,7 +95,8 @@ export function DailyBrief({
 
   // Get user's subscription plan
   const { planId, features, isLoading: isPlanLoading } = useUserPlan();
-  const isPro = planId === "starter" || planId === "pro" || planId === "agency";
+  const _isPro =
+    planId === "starter" || planId === "pro" || planId === "agency";
   const canUseAI = features.ai;
 
   // Get time-based greeting

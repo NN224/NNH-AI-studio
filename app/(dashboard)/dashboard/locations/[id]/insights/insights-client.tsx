@@ -40,7 +40,7 @@ interface InsightsClientProps {
 }
 
 export function InsightsClient({
-  locationId,
+  locationId: _locationId,
   initialData,
 }: InsightsClientProps) {
   const [data] = useState(initialData);

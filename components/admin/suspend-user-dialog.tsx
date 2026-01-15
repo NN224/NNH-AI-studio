@@ -58,7 +58,7 @@ export function SuspendUserDialog({
       } else {
         toast.error(result.error || "Failed to suspend user");
       }
-    } catch (error) {
+    } catch {
       toast.error("An error occurred");
     } finally {
       setLoading(false);

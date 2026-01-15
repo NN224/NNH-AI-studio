@@ -105,7 +105,7 @@ export const sendDailySummary = inngest.createFunction(
       });
     });
 
-    console.log("📧 [Daily Summary] Email sent");
+    console.warn("📧 [Daily Summary] Email sent");
     return { success: true };
   },
 );

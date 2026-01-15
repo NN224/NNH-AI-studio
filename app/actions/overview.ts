@@ -3,14 +3,15 @@
 
 import { revalidatePath } from "next/cache";
 import { eq, and, sql } from "drizzle-orm";
+import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { z } from "zod";
 import {
   reviewDrafts,
   suggestedPosts,
-  reviews,
   locations,
   googleAccounts,
 } from "@/lib/db/schema";
+import type * as schema from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
 
 // ==================== ZOD SCHEMAS ====================
@@ -54,7 +55,7 @@ const updateReviewDraftSchema = z.object({
  * reviewDraft → location → googleAccount → profile
  */
 async function verifyDraftOwnership(
-  db: any,
+  db: PostgresJsDatabase<typeof schema>,
   userId: string,
   draftId: string,
 ): Promise<{ isOwner: boolean; locationId?: string }> {
@@ -82,7 +83,7 @@ async function verifyDraftOwnership(
  * suggestedPost → location → googleAccount → profile
  */
 async function verifyPostOwnership(
-  db: any,
+  db: PostgresJsDatabase<typeof schema>,
   userId: string,
   postId: string,
 ): Promise<{ isOwner: boolean; locationId?: string }> {
@@ -127,7 +128,7 @@ export const approveReviewDraft = createSafeAction(
   async (input, ctx) => {
     const { user, db, requestId } = ctx;
 
-    console.log("✅ [Approve Draft] Starting", {
+    console.warn("✅ [Approve Draft] Starting", {
       requestId,
       userId: user.id,
       draftId: input.draftId,
@@ -165,7 +166,7 @@ export const approveReviewDraft = createSafeAction(
         revalidatePath(`/dashboard/reviews`);
       }
 
-      console.log("✅ [Approve Draft] Success", {
+      console.warn("✅ [Approve Draft] Success", {
         requestId,
         draftId: input.draftId,
       });
@@ -203,7 +204,7 @@ export const rejectReviewDraft = createSafeAction(
   async (input, ctx) => {
     const { user, db, requestId } = ctx;
 
-    console.log("❌ [Reject Draft] Starting", {
+    console.warn("❌ [Reject Draft] Starting", {
       requestId,
       userId: user.id,
       draftId: input.draftId,
@@ -242,7 +243,7 @@ export const rejectReviewDraft = createSafeAction(
         revalidatePath(`/dashboard/reviews`);
       }
 
-      console.log("❌ [Reject Draft] Success", {
+      console.warn("❌ [Reject Draft] Success", {
         requestId,
         draftId: input.draftId,
       });
@@ -280,7 +281,7 @@ export const batchApproveReviewDrafts = createSafeAction(
   async (input, ctx) => {
     const { user, db, requestId } = ctx;
 
-    console.log("✅ [Batch Approve] Starting", {
+    console.warn("✅ [Batch Approve] Starting", {
       requestId,
       userId: user.id,
       count: input.draftIds.length,
@@ -324,7 +325,7 @@ export const batchApproveReviewDrafts = createSafeAction(
       revalidatePath(`/dashboard/overview`);
       revalidatePath(`/dashboard/reviews`);
 
-      console.log("✅ [Batch Approve] Success", {
+      console.warn("✅ [Batch Approve] Success", {
         requestId,
         approvedCount: updatedDrafts.length,
       });
@@ -366,7 +367,7 @@ export const updateReviewDraft = createSafeAction(
   async (input, ctx) => {
     const { user, db, requestId } = ctx;
 
-    console.log("✏️ [Update Draft] Starting", {
+    console.warn("✏️ [Update Draft] Starting", {
       requestId,
       userId: user.id,
       draftId: input.draftId,
@@ -405,7 +406,7 @@ export const updateReviewDraft = createSafeAction(
         revalidatePath(`/dashboard/reviews`);
       }
 
-      console.log("✏️ [Update Draft] Success", {
+      console.warn("✏️ [Update Draft] Success", {
         requestId,
         draftId: input.draftId,
       });
@@ -444,7 +445,7 @@ export const approveSuggestedPost = createSafeAction(
   async (input, ctx) => {
     const { user, db, requestId } = ctx;
 
-    console.log("✅ [Approve Post] Starting", {
+    console.warn("✅ [Approve Post] Starting", {
       requestId,
       userId: user.id,
       postId: input.postId,
@@ -482,7 +483,7 @@ export const approveSuggestedPost = createSafeAction(
         revalidatePath(`/dashboard/posts`);
       }
 
-      console.log("✅ [Approve Post] Success", {
+      console.warn("✅ [Approve Post] Success", {
         requestId,
         postId: input.postId,
       });
@@ -520,7 +521,7 @@ export const rejectSuggestedPost = createSafeAction(
   async (input, ctx) => {
     const { user, db, requestId } = ctx;
 
-    console.log("❌ [Reject Post] Starting", {
+    console.warn("❌ [Reject Post] Starting", {
       requestId,
       userId: user.id,
       postId: input.postId,
@@ -558,7 +559,7 @@ export const rejectSuggestedPost = createSafeAction(
         revalidatePath(`/dashboard/posts`);
       }
 
-      console.log("❌ [Reject Post] Success", {
+      console.warn("❌ [Reject Post] Success", {
         requestId,
         postId: input.postId,
       });

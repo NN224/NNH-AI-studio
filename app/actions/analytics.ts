@@ -1703,9 +1703,7 @@ const categoryDistributionSchema = z.object({
  */
 export const getRecommendationsAction = createSafeAction(
   recommendationsSchema,
-  async (input, ctx) => {
-    const { user } = ctx;
-
+  async (input, _ctx) => {
     try {
       // Verify ownership (simplified - full check done in memory functions)
       const recommendations = await getRecommendations(

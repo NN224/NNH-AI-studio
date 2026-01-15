@@ -124,7 +124,7 @@ function useInfiniteReviews(
 
           if (isFeatureError) {
             // Handle gracefully - reviews page should still work without AI features
-            console.log(
+            console.warn(
               "AI features require upgrade - reviews page available in basic mode",
             );
             // Show empty state with upgrade prompt instead of throwing error
@@ -361,7 +361,7 @@ export default function LocationReviewsPage() {
           if (isFeatureError) {
             // Silently handle - topics are optional, page should still work
             // User can still view reviews without AI insights
-            console.log(
+            console.warn(
               "AI features require upgrade - review topics unavailable",
             );
           } else {

@@ -156,7 +156,7 @@ export const updateLocation = createSafeAction(
     const { db, user, requestId, helpers } = ctx;
     const startTime = Date.now();
 
-    console.log("✏️ [Update Location] Starting", {
+    console.warn("✏️ [Update Location] Starting", {
       requestId,
       userId: user.id,
       locationId: input.locationId,
@@ -211,7 +211,7 @@ export const updateLocation = createSafeAction(
       revalidatePath(`/dashboard/locations/${input.locationId}/profile`);
       revalidatePath("/dashboard");
 
-      console.log("✅ [Update Location] Success", {
+      console.warn("✅ [Update Location] Success", {
         userId: user.id,
         locationId: input.locationId,
         duration: `${Date.now() - startTime}ms`,
@@ -255,7 +255,7 @@ export const syncLocationToGoogle = createSafeAction(
     const { db, user, requestId, helpers } = ctx;
     const startTime = Date.now();
 
-    console.log("✏️ [Sync Location to Google] Starting", {
+    console.warn("✏️ [Sync Location to Google] Starting", {
       requestId,
       userId: user.id,
       locationId: input.locationId,
@@ -507,7 +507,7 @@ export const syncLocationToGoogle = createSafeAction(
       revalidatePath("/dashboard/locations");
       revalidatePath(`/dashboard/locations/${input.locationId}`);
 
-      console.log("✅ [Sync Location to Google] Success", {
+      console.warn("✅ [Sync Location to Google] Success", {
         userId: user.id,
         locationId: input.locationId,
         syncedFields: updateMaskFields,
@@ -723,7 +723,7 @@ export const deleteLocationAction = createSafeAction(
     const { db, helpers, requestId, user } = ctx;
     const startTime = Date.now();
 
-    console.log("🗑️ [Delete Location] Starting", {
+    console.warn("🗑️ [Delete Location] Starting", {
       requestId,
       userId: user.id,
       locationId: input.locationId,
@@ -744,7 +744,7 @@ export const deleteLocationAction = createSafeAction(
       // Revalidate locations page
       revalidatePath("/dashboard/locations");
 
-      console.log("✅ [Delete Location] Success", {
+      console.warn("✅ [Delete Location] Success", {
         requestId,
         userId: user.id,
         locationId: input.locationId,

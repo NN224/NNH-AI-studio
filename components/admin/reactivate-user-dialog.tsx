@@ -44,7 +44,7 @@ export function ReactivateUserDialog({
       } else {
         toast.error(result.error || "Failed to reactivate user");
       }
-    } catch (error) {
+    } catch {
       toast.error("An error occurred while reactivating user");
     } finally {
       setIsLoading(false);

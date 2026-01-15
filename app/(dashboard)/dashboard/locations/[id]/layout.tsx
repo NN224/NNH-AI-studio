@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams, usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
@@ -343,7 +343,7 @@ export default function LocationDetailLayout({
   const activeTab = getActiveTab(pathname, locationId);
 
   // Fetch location basic info
-  const fetchLocation = async () => {
+  const fetchLocation = useCallback(async () => {
     setIsLoading(true);
     setError(null);
     try {
@@ -370,11 +370,11 @@ export default function LocationDetailLayout({
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [locationId]);
 
   useEffect(() => {
     fetchLocation();
-  }, [locationId]);
+  }, [fetchLocation]);
 
   return (
     <div className="h-screen flex flex-col overflow-hidden bg-zinc-950">

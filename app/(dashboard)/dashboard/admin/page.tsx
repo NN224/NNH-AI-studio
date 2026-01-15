@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import {
   Card,
-  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
@@ -16,7 +15,7 @@ import { AlertsCard } from "@/components/admin/alerts-card";
 import { ActivityFeed } from "@/components/admin/activity-feed";
 import { RefreshButton } from "@/components/admin/refresh-button";
 import { AutoRefreshWrapper } from "@/components/admin/auto-refresh-wrapper";
-import { Activity, AlertCircle, CheckCircle2, TrendingUp } from "lucide-react";
+import { AlertCircle, CheckCircle2 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;

@@ -10,7 +10,7 @@ import {
   type DailyMetric,
   type DailyMetricTimeSeries,
 } from "@/lib/google/api-client";
-import { performanceCache, CacheTTL } from "@/lib/cache";
+import { performanceCache } from "@/lib/cache";
 
 // ============================================================================
 // Schema
@@ -128,11 +128,11 @@ export const getPerformanceMetrics = createEnhancedAction(
       input.daysBack,
     );
     if (cached) {
-      console.log("[Performance] Cache hit for location:", input.locationId);
+      console.warn("[Performance] Cache hit for location:", input.locationId);
       return cached;
     }
 
-    console.log(
+    console.warn(
       "[Performance] Cache miss, fetching from API:",
       input.locationId,
     );
@@ -309,7 +309,7 @@ export const getPerformanceMetrics = createEnhancedAction(
 
       // Cache the result for 15 minutes
       await performanceCache.set(input.locationId, input.daysBack, result);
-      console.log(
+      console.warn(
         "[Performance] Cached result for location:",
         input.locationId,
       );

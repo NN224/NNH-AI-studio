@@ -27,7 +27,7 @@ export const sendCriticalAlert = inngest.createFunction(
       });
     });
 
-    console.log("📧 [Critical Alert] Email sent");
+    console.warn("📧 [Critical Alert] Email sent");
     return { success: true };
   },
 );

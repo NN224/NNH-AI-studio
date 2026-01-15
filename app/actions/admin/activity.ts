@@ -4,7 +4,7 @@ import { createSafeAction } from "@/lib/safe-action";
 import { db } from "@/lib/db";
 import { adminActivityLogs } from "@/lib/db/schema";
 import { isOwnerEmail } from "@/lib/config/owner";
-import { desc, eq, and, gte, lte, like } from "drizzle-orm";
+import { desc, eq, and, gte, lte } from "drizzle-orm";
 import { z } from "zod";
 
 /**

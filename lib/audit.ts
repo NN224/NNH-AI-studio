@@ -56,7 +56,7 @@ export async function logAudit(entry: AuditEntry): Promise<void> {
   const timestamp = new Date().toISOString();
 
   // Always log to console for debugging
-  console.log("[Audit]", {
+  console.warn("[Audit]", {
     timestamp,
     ...entry,
   });

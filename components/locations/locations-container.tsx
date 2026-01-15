@@ -546,7 +546,7 @@ export function LocationsContainer({
 
 function formatTimeAgo(
   date: Date,
-  t: (key: string, params?: any) => string,
+  t: (key: string, params?: Record<string, string | number>) => string,
 ): string {
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();

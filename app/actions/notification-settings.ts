@@ -2,7 +2,6 @@
 
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
-import { db } from "@/lib/db";
 import { notificationSettings } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -35,7 +34,7 @@ const updateNotificationSettingsSchema = z.object({
  * ```tsx
  * const result = await getNotificationSettings({});
  * if (result.success) {
- *   console.log(result.data.urgentReviewsEnabled);
+ *   console.warn(result.data.urgentReviewsEnabled);
  * }
  * ```
  */
@@ -44,7 +43,9 @@ export const getNotificationSettings = createSafeAction(
   async (input, ctx) => {
     const { user, db: dbClient } = ctx;
 
-    console.log(`[Notification Settings] Getting settings for user ${user.id}`);
+    console.warn(
+      `[Notification Settings] Getting settings for user ${user.id}`,
+    );
 
     // Get user's notification settings
     const [settings] = await dbClient
@@ -101,7 +102,7 @@ export const updateNotificationSettings = createSafeAction(
   async (input, ctx) => {
     const { user, db: dbClient } = ctx;
 
-    console.log(
+    console.warn(
       `[Notification Settings] Updating settings for user ${user.id}`,
       input,
     );
@@ -144,7 +145,7 @@ export const updateNotificationSettings = createSafeAction(
     // Revalidate settings page
     revalidatePath("/dashboard/settings");
 
-    console.log(`[Notification Settings] Settings updated successfully`);
+    console.warn(`[Notification Settings] Settings updated successfully`);
 
     return {
       success: true,

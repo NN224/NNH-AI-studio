@@ -6,7 +6,7 @@
 
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
-import { briefingHistory, locations, googleAccounts } from "@/lib/db/schema";
+import { briefingHistory } from "@/lib/db/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { db } from "@/lib/db";
 
@@ -59,7 +59,7 @@ export const checkBriefingCooldown = createSafeAction(
   async (input, ctx) => {
     const { user, requestId } = ctx;
 
-    console.log("\n🔍 [Check Briefing Cooldown] Starting", {
+    console.warn("\n🔍 [Check Briefing Cooldown] Starting", {
       requestId,
       userId: user.id,
       locationId: input.locationId,
@@ -93,9 +93,12 @@ export const checkBriefingCooldown = createSafeAction(
 
       // Step 3: Check if cooldown period has passed
       if (!lastBriefing) {
-        console.log("✅ [Check Briefing Cooldown] No previous briefing found", {
-          requestId,
-        });
+        console.warn(
+          "✅ [Check Briefing Cooldown] No previous briefing found",
+          {
+            requestId,
+          },
+        );
         return {
           canTrigger: true,
           lastBriefingAt: null,
@@ -116,7 +119,7 @@ export const checkBriefingCooldown = createSafeAction(
             lastBriefingTime.getTime() + input.cooldownHours * 60 * 60 * 1000,
           );
 
-      console.log("✅ [Check Briefing Cooldown] Result", {
+      console.warn("✅ [Check Briefing Cooldown] Result", {
         requestId,
         canTrigger,
         hoursSinceLastBriefing: Math.round(hoursSinceLastBriefing * 10) / 10,
@@ -149,7 +152,7 @@ export const saveBriefing = createSafeAction(
   async (input, ctx) => {
     const { user, requestId } = ctx;
 
-    console.log("\n💾 [Save Briefing] Starting", {
+    console.warn("\n💾 [Save Briefing] Starting", {
       requestId,
       userId: user.id,
       locationId: input.locationId,
@@ -179,7 +182,7 @@ export const saveBriefing = createSafeAction(
           createdAt: briefingHistory.createdAt,
         });
 
-      console.log("✅ [Save Briefing] Success", {
+      console.warn("✅ [Save Briefing] Success", {
         requestId,
         briefingId: newBriefing.id,
       });
@@ -210,7 +213,7 @@ export const getBriefingHistory = createSafeAction(
   async (input, ctx) => {
     const { user, requestId } = ctx;
 
-    console.log("\n📜 [Get Briefing History] Starting", {
+    console.warn("\n📜 [Get Briefing History] Starting", {
       requestId,
       userId: user.id,
       locationId: input.locationId,
@@ -244,7 +247,7 @@ export const getBriefingHistory = createSafeAction(
         .orderBy(desc(briefingHistory.createdAt))
         .limit(input.limit);
 
-      console.log("✅ [Get Briefing History] Success", {
+      console.warn("✅ [Get Briefing History] Success", {
         requestId,
         count: history.length,
       });
@@ -282,7 +285,7 @@ export const getLastBriefingContent = createSafeAction(
   async (input, ctx) => {
     const { user, requestId } = ctx;
 
-    console.log("\n📋 [Get Last Briefing Content] Starting", {
+    console.warn("\n📋 [Get Last Briefing Content] Starting", {
       requestId,
       userId: user.id,
       locationId: input.locationId,
@@ -315,7 +318,7 @@ export const getLastBriefingContent = createSafeAction(
         .limit(1);
 
       if (!lastBriefing) {
-        console.log("✅ [Get Last Briefing Content] No briefing found", {
+        console.warn("✅ [Get Last Briefing Content] No briefing found", {
           requestId,
         });
         return { messages: null, createdAt: null };
@@ -328,7 +331,7 @@ export const getLastBriefingContent = createSafeAction(
         (now.getTime() - lastBriefingTime.getTime()) / (1000 * 60 * 60);
 
       if (hoursSinceLastBriefing >= input.cooldownHours) {
-        console.log("✅ [Get Last Briefing Content] Briefing expired", {
+        console.warn("✅ [Get Last Briefing Content] Briefing expired", {
           requestId,
           hoursSinceLastBriefing: Math.round(hoursSinceLastBriefing * 10) / 10,
         });
@@ -345,7 +348,7 @@ export const getLastBriefingContent = createSafeAction(
         }>;
       } | null;
 
-      console.log("✅ [Get Last Briefing Content] Returning content", {
+      console.warn("✅ [Get Last Briefing Content] Returning content", {
         requestId,
         hasMessages: !!summary?.messages,
         messageCount: summary?.messages?.length ?? 0,
@@ -374,7 +377,7 @@ export const checkAndLoadBriefing = createSafeAction(
   async (input, ctx) => {
     const { user, requestId } = ctx;
 
-    console.log("\n⚡ [Check & Load Briefing] Starting", {
+    console.warn("\n⚡ [Check & Load Briefing] Starting", {
       requestId,
       userId: user.id,
       locationId: input.locationId,
@@ -409,7 +412,7 @@ export const checkAndLoadBriefing = createSafeAction(
 
       // No previous briefing
       if (!lastBriefing) {
-        console.log("✅ [Check & Load Briefing] No previous briefing", {
+        console.warn("✅ [Check & Load Briefing] No previous briefing", {
           requestId,
         });
         return {
@@ -438,7 +441,7 @@ export const checkAndLoadBriefing = createSafeAction(
 
       const messages = !canTrigger ? (summary?.messages ?? null) : null;
 
-      console.log("✅ [Check & Load Briefing] Result", {
+      console.warn("✅ [Check & Load Briefing] Result", {
         requestId,
         canTrigger,
         hoursSinceLastBriefing: Math.round(hoursSinceLastBriefing * 10) / 10,

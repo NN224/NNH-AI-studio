@@ -18,7 +18,7 @@ import {
   profiles,
   googleAccounts,
 } from "@/lib/db/schema";
-import { eq, and, desc, sql } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import { generateText } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
 
@@ -129,7 +129,7 @@ export const generateReviewDraft = inngest.createFunction(
     const { reviewId, locationId, starRating, reviewerName, comment } =
       event.data;
 
-    console.log(`[Overview Draft] Processing review ${reviewId}`);
+    console.warn(`[Overview Draft] Processing review ${reviewId}`);
 
     // Step 1: Check if draft already exists
     const existingDraft = await step.run("check-existing-draft", async () => {
@@ -207,7 +207,7 @@ export const generateReviewDraft = inngest.createFunction(
       });
     });
 
-    console.log(`[Overview Draft] Created draft for review ${reviewId}`);
+    console.warn(`[Overview Draft] Created draft for review ${reviewId}`);
 
     return {
       status: "success",
@@ -257,7 +257,7 @@ export const urgentReviewAlert = inngest.createFunction(
       };
     }
 
-    console.log(
+    console.warn(
       `[Urgent Alert] Processing urgent review ${reviewId} (${starRating} stars)`,
     );
 
@@ -301,7 +301,7 @@ export const urgentReviewAlert = inngest.createFunction(
       },
     });
 
-    console.log(`[Urgent Alert] Sent notification for review ${reviewId}`);
+    console.warn(`[Urgent Alert] Sent notification for review ${reviewId}`);
 
     return {
       status: "success",
@@ -336,7 +336,7 @@ export const generateDailyPostSuggestions = inngest.createFunction(
   },
   { cron: "0 7 * * *" }, // 7 AM daily (runs before Daily Brief at 7:30 AM)
   async ({ step }) => {
-    console.log("[Daily Posts] Starting daily post generation");
+    console.warn("[Daily Posts] Starting daily post generation");
 
     // Step 1: Get all active locations
     const activeLocations = await step.run("get-active-locations", async () => {
@@ -363,7 +363,9 @@ export const generateDailyPostSuggestions = inngest.createFunction(
       };
     }
 
-    console.log(`[Daily Posts] Processing ${activeLocations.length} locations`);
+    console.warn(
+      `[Daily Posts] Processing ${activeLocations.length} locations`,
+    );
 
     // Step 2: Fan out post generation for each location
     const events = activeLocations.map((location) => ({
@@ -412,7 +414,7 @@ export const generateSinglePostSuggestion = inngest.createFunction(
       keyServices?: string[] | null;
     } | null;
 
-    console.log(`[Post Gen] Generating post for ${locationName}`);
+    console.warn(`[Post Gen] Generating post for ${locationName}`);
 
     // Step 1: Check if there's already a pending post for today
     const existingPost = await step.run("check-existing-post", async () => {
@@ -496,7 +498,7 @@ Post:`;
       });
     });
 
-    console.log(`[Post Gen] Created post suggestion for ${locationName}`);
+    console.warn(`[Post Gen] Created post suggestion for ${locationName}`);
 
     return {
       status: "success",
@@ -525,7 +527,7 @@ export const overviewDailyDigestScheduler = inngest.createFunction(
   },
   { cron: "0 8 * * *" }, // 8 AM daily
   async ({ step }) => {
-    console.log("[Overview Digest] Starting daily digest scheduler");
+    console.warn("[Overview Digest] Starting daily digest scheduler");
 
     // Get all active locations with their owners
     const locationsData = await step.run("get-locations", async () => {
@@ -583,7 +585,7 @@ export const overviewDailyDigestScheduler = inngest.createFunction(
 
     await step.sendEvent("fan-out-digests", events);
 
-    console.log(`[Overview Digest] Scheduled ${events.length} digest emails`);
+    console.warn(`[Overview Digest] Scheduled ${events.length} digest emails`);
 
     return {
       status: "scheduled",
@@ -610,7 +612,7 @@ export const sendOverviewDailyDigest = inngest.createFunction(
   async ({ event, step }) => {
     const { profileId, locations } = event.data;
 
-    console.log(`[Digest] Processing digest for profile ${profileId}`);
+    console.warn(`[Digest] Processing digest for profile ${profileId}`);
 
     // Step 1: Get user profile
     const profile = await step.run("get-profile", async () => {
@@ -712,7 +714,7 @@ export const sendOverviewDailyDigest = inngest.createFunction(
       digestData.totalPendingPosts === 0 &&
       digestData.totalNewReviews === 0
     ) {
-      console.log(`[Digest] No activity for profile ${profileId}, skipping`);
+      console.warn(`[Digest] No activity for profile ${profileId}, skipping`);
       return {
         status: "skipped",
         message: "No activity to report",
@@ -723,7 +725,7 @@ export const sendOverviewDailyDigest = inngest.createFunction(
     const emailSent = await step.run("send-email", async () => {
       // TODO: Implement sendOverviewDigestEmail function
       // For now, send via notification system
-      console.log(`[Digest] Would send email to ${profile.email}:`, {
+      console.warn(`[Digest] Would send email to ${profile.email}:`, {
         totalPendingDrafts: digestData.totalPendingDrafts,
         totalPendingPosts: digestData.totalPendingPosts,
         totalNewReviews: digestData.totalNewReviews,
@@ -735,7 +737,7 @@ export const sendOverviewDailyDigest = inngest.createFunction(
       return true;
     });
 
-    console.log(`[Digest] Email sent to ${profile.email}`);
+    console.warn(`[Digest] Email sent to ${profile.email}`);
 
     return {
       status: "success",

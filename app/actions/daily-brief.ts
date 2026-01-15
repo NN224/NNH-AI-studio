@@ -2,12 +2,9 @@
 
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
-import { db } from "@/lib/db";
 import { eq, and, desc, sql } from "drizzle-orm";
 import {
   locations,
-  googleAccounts,
-  profiles,
   reviews,
   reviewDrafts,
   suggestedPosts,
@@ -158,7 +155,7 @@ Post:`;
  * ```tsx
  * const result = await triggerDailyBrief({ locationId: "..." });
  * if (result.success) {
- *   console.log(`Generated ${result.data.draftsCreated} drafts`);
+ *   console.warn(`Generated ${result.data.draftsCreated} drafts`);
  * }
  * ```
  */
@@ -167,7 +164,7 @@ export const triggerDailyBrief = createSafeAction(
   async (input, ctx) => {
     const { user, db: dbClient, requestId, helpers } = ctx;
 
-    console.log("🚀 [Daily Brief On-Demand] Starting", {
+    console.warn("🚀 [Daily Brief On-Demand] Starting", {
       requestId,
       userId: user.id,
       locationId: input.locationId,
@@ -225,7 +222,7 @@ export const triggerDailyBrief = createSafeAction(
       .orderBy(desc(reviews.reviewDate))
       .limit(5); // Max 5 drafts for onboarding
 
-    console.log(
+    console.warn(
       `📊 [Daily Brief] Found ${unrepliedReviews.length} unreplied reviews`,
     );
 
@@ -250,7 +247,7 @@ export const triggerDailyBrief = createSafeAction(
       await new Promise((resolve) => setTimeout(resolve, 1000));
     }
 
-    console.log(`✅ [Daily Brief] Created ${draftsCreated} reply drafts`);
+    console.warn(`✅ [Daily Brief] Created ${draftsCreated} reply drafts`);
 
     // 5. Generate one post suggestion
     let postsCreated = 0;
@@ -276,12 +273,12 @@ export const triggerDailyBrief = createSafeAction(
       postsCreated = 1;
     }
 
-    console.log(`✅ [Daily Brief] Created ${postsCreated} post suggestion`);
+    console.warn(`✅ [Daily Brief] Created ${postsCreated} post suggestion`);
 
     // 6. Revalidate overview page
     revalidatePath(`/dashboard/locations/${input.locationId}/overview`);
 
-    console.log("🎉 [Daily Brief On-Demand] Complete", {
+    console.warn("🎉 [Daily Brief On-Demand] Complete", {
       requestId,
       draftsCreated,
       postsCreated,

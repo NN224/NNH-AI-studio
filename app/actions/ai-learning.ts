@@ -268,7 +268,7 @@ export const learnFromEdit = createSafeAction(
   async (input, ctx) => {
     const { user, db: dbClient, requestId } = ctx;
 
-    console.log("🧠 [AI Learning] Starting analysis", {
+    console.warn("🧠 [AI Learning] Starting analysis", {
       requestId,
       userId: user.id,
       draftId: input.draftId,
@@ -281,7 +281,7 @@ export const learnFromEdit = createSafeAction(
         input.editedText,
       );
 
-      console.log(
+      console.warn(
         `📊 [AI Learning] Similarity: ${(similarity * 100).toFixed(1)}%`,
       );
 
@@ -292,7 +292,7 @@ export const learnFromEdit = createSafeAction(
         // Only analyze if less than 95% similar
         analysis = await analyzeEdit(input.originalText, input.editedText);
 
-        console.log("🔍 [AI Learning] Patterns found:", {
+        console.warn("🔍 [AI Learning] Patterns found:", {
           patterns: analysis.patterns.length,
           severity: analysis.editSeverity,
           feedback: analysis.overallFeedback,
@@ -344,7 +344,7 @@ export const learnFromEdit = createSafeAction(
         })
         .where(eq(reviewDrafts.id, input.draftId));
 
-      console.log("✅ [AI Learning] Learning complete", {
+      console.warn("✅ [AI Learning] Learning complete", {
         requestId,
         similarity: `${(similarity * 100).toFixed(1)}%`,
         finalConfidence: `${(finalConfidence * 100).toFixed(1)}%`,

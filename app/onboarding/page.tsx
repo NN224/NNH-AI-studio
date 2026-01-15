@@ -26,7 +26,6 @@ import {
   signInWithGoogleAction,
   disconnectGoogleAction,
   setBusinessTypeAction,
-  getBusinessTypeAction,
 } from "@/app/actions/auth";
 import {
   triggerGlobalSync,

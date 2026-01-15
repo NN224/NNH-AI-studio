@@ -28,7 +28,7 @@ export function SEOOptimizerExample() {
   const { features } = useUserPlan();
   const [isApplying, setIsApplying] = useState(false);
 
-  const currentSEO: SEOSuggestion = {
+  const _currentSEO: SEOSuggestion = {
     title: "My Business",
     description: "We offer services",
     keywords: [],
@@ -46,7 +46,7 @@ export function SEOOptimizerExample() {
     try {
       // Apply SEO changes via API
       await new Promise((resolve) => setTimeout(resolve, 1000));
-      console.log("SEO applied!");
+      console.warn("SEO applied!");
     } finally {
       setIsApplying(false);
     }
@@ -133,7 +133,7 @@ export function ProfileUpdateExample() {
     try {
       // Apply profile changes via API
       await new Promise((resolve) => setTimeout(resolve, 1000));
-      console.log("Profile updated!");
+      console.warn("Profile updated!");
       setShowPreview(false);
     } finally {
       setIsUpdating(false);
@@ -248,7 +248,7 @@ export function BatchApprovalExample() {
     try {
       // Approve all drafts via API
       await new Promise((resolve) => setTimeout(resolve, 1500));
-      console.log("All drafts approved!");
+      console.warn("All drafts approved!");
     } finally {
       setIsApproving(false);
     }
@@ -314,7 +314,7 @@ Book your consultation today and get 20% off your first order!
     setIsPublishing(true);
     try {
       await new Promise((resolve) => setTimeout(resolve, 1000));
-      console.log("Post published!");
+      console.warn("Post published!");
     } finally {
       setIsPublishing(false);
     }

@@ -305,7 +305,7 @@ export const getDailyBriefData = cache(
  * // In a Server Component
  * const stats = await getAiLearningStats();
  * if (stats) {
- *   console.log(`AI learned from ${stats.totalEditsLearned} edits`);
+ *   console.warn(`AI learned from ${stats.totalEditsLearned} edits`);
  * }
  * ```
  */

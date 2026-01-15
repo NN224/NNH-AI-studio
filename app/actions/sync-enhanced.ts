@@ -3,8 +3,8 @@
 
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
-import { eq, and, sql } from "drizzle-orm";
-import { locations, googleAccounts, reviews } from "@/lib/db/schema";
+import { eq, sql } from "drizzle-orm";
+import { locations, googleAccounts } from "@/lib/db/schema";
 import { createSafeAction, createEnhancedAction } from "@/lib/safe-action";
 import { syncProgressCache, type SyncProgress } from "@/lib/cache";
 
@@ -67,7 +67,7 @@ export const triggerInitialSync = createSafeAction(
     const { user, requestId } = ctx;
     const startTime = Date.now();
 
-    console.log("✏️ [Trigger Initial Sync] Starting", {
+    console.warn("✏️ [Trigger Initial Sync] Starting", {
       requestId,
       userId: user.id,
     });
@@ -92,7 +92,7 @@ export const triggerInitialSync = createSafeAction(
       // Revalidate locations page to show sync state
       revalidatePath("/dashboard/locations");
 
-      console.log("✅ [Trigger Initial Sync] Success", {
+      console.warn("✅ [Trigger Initial Sync] Success", {
         userId: user.id,
         duration: `${Date.now() - startTime}ms`,
         requestId,
@@ -507,7 +507,7 @@ export const syncLocationAction = createSafeAction(
     const { db, helpers, requestId, user } = ctx;
     const startTime = Date.now();
 
-    console.log("✏️ [Sync Location Action] Starting", {
+    console.warn("✏️ [Sync Location Action] Starting", {
       requestId,
       userId: user.id,
       locationId: input.locationId,
@@ -528,7 +528,7 @@ export const syncLocationAction = createSafeAction(
         .set({ lastSyncAt: new Date() })
         .where(eq(locations.id, input.locationId));
 
-      console.log("✅ [Sync Location Action] Success", {
+      console.warn("✅ [Sync Location Action] Success", {
         requestId,
         userId: user.id,
         locationId: input.locationId,

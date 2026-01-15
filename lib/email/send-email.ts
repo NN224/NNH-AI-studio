@@ -11,7 +11,7 @@ interface SendEmailParams {
 export async function sendEmail({ to, subject, html }: SendEmailParams) {
   // Skip email sending in development if no API key
   if (!process.env.RESEND_API_KEY) {
-    console.log("[sendEmail] Skipping (no API key):", { to, subject });
+    console.warn("[sendEmail] Skipping (no API key):", { to, subject });
     return { success: true, id: "dev-skip" };
   }
 
@@ -28,7 +28,7 @@ export async function sendEmail({ to, subject, html }: SendEmailParams) {
       return { success: false, error };
     }
 
-    console.log("[sendEmail] Success:", data?.id);
+    console.warn("[sendEmail] Success:", data?.id);
     return { success: true, id: data?.id };
   } catch (error) {
     console.error("[sendEmail] Exception:", error);

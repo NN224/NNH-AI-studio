@@ -21,7 +21,7 @@ import {
   profiles,
   googleAccounts,
 } from "@/lib/db/schema";
-import { eq, and, desc, gte, isNull, sql } from "drizzle-orm";
+import { eq, and, desc, gte } from "drizzle-orm";
 import { generateText } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
 
@@ -342,14 +342,14 @@ export const generateDailyBrief = inngest.createFunction(
   },
   { cron: "0 7 * * *" }, // Daily at 7 AM (before users wake up)
   async ({ step }) => {
-    console.log("🌅 [Daily Brief] Starting generation...");
+    console.warn("🌅 [Daily Brief] Starting generation...");
 
     // Step 1: Get all active locations
     const activeLocations = await step.run("get-active-locations", async () => {
       return getActiveLocations();
     });
 
-    console.log(
+    console.warn(
       `📍 [Daily Brief] Found ${activeLocations.length} active locations`,
     );
 
@@ -429,7 +429,7 @@ export const generateDailyBrief = inngest.createFunction(
       return stats;
     });
 
-    console.log("✅ [Daily Brief] Generation complete:", results);
+    console.warn("✅ [Daily Brief] Generation complete:", results);
 
     return {
       success: true,

@@ -280,7 +280,7 @@ export const deleteChatAction = createSafeAction(
     const { user, db: database, requestId } = ctx;
 
     try {
-      console.log("[deleteChatAction] Starting delete", {
+      console.warn("[deleteChatAction] Starting delete", {
         requestId,
         chatId: input.chatId,
         userId: user.id,
@@ -292,7 +292,7 @@ export const deleteChatAction = createSafeAction(
         .where(and(eq(chats.id, input.chatId), eq(chats.userId, user.id)))
         .returning({ id: chats.id });
 
-      console.log("[deleteChatAction] Delete result", {
+      console.warn("[deleteChatAction] Delete result", {
         requestId,
         deletedCount: result.length,
         deletedIds: result.map((r) => r.id),

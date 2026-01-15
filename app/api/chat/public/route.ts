@@ -263,7 +263,7 @@ export async function POST(request: NextRequest) {
       }
     } catch {
       // Auth check failed - continue without user context (visitor mode)
-      console.log("Widget: No auth session, continuing as visitor");
+      console.warn("Widget: No auth session, continuing as visitor");
     }
 
     // 5. Get or create session

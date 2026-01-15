@@ -4,7 +4,7 @@
 
 import { db } from "@/lib/db";
 import { reviews, locations, googleAccounts } from "@/lib/db/schema";
-import { eq, and, desc, sql, count, lt, or, ilike } from "drizzle-orm";
+import { eq, and, desc, count, lt, or, ilike } from "drizzle-orm";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 

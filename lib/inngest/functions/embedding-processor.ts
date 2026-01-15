@@ -16,16 +16,13 @@ import {
   reviewPatterns,
   businessMemory,
 } from "@/lib/db/schema";
-import {
-  generateEmbedding,
-  generateBatchEmbeddings,
-} from "@/lib/ai/embeddings";
+import { generateBatchEmbeddings } from "@/lib/ai/embeddings";
 
 // ============================================================================
 // Types
 // ============================================================================
 
-interface EmbeddingResult {
+interface _EmbeddingResult {
   table: string;
   processed: number;
   failed: number;
