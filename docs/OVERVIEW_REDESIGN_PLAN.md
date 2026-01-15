@@ -1,257 +1,573 @@
 # Overview Page Redesign Plan
 
-## 🎯 الهدف
+## 🎯 الرؤية الجديدة
 
-تحويل صفحة Overview من صفحة عرض بيانات إلى **مركز تحكم ذكي** يركز على الأولويات والإجراءات.
-
-**الفرق الجوهري:**
-
-- ❌ المنافسون يقدمون "Dashboard" = العميل يرى أرقام ويضيع
-- ✅ نحن نقدم "Solution" = العميل يرى "3 مراجعات تحتاج رد، هل أرد؟" → نعم → انتهى
-
-## 📐 التصميم المرجعي
-
-`/design-mock-v2.html` - افتح الملف بالمتصفح لرؤية التصميم
+**من:** Dashboard تفاعلي (العميل يرى أرقام ويضيع)
+**إلى:** مركز تحكم ذكي مع "مدير" يبادر ويعمل
 
 ---
 
-## 🔑 المبادئ الأساسية (قبل أي كود)
+## ⭐ لحظة الـ "واو" (The Wow Moment)
 
-### 1. قتل "شلل التحليل" (Analysis Paralysis)
-
-- لا 50 زر ورسم بياني
-- شيء واحد في كل لحظة: "هناك مشكلة → هل أحلها؟"
-- العميل يدفع مقابل **توفير الوقت**
-
-### 2. Empty States = أهم لحظة
-
-أخطر لحظة: العميل الجديد يدخل لأول مرة
-
-**المشكلة:** الشات فارغ، لا مراجعات، AI صامت
-**الحل:** `initialMessage` قوية وتفاعلية
-
-```
-"أهلاً بك! أنا مدير فرعك الجديد.
-لكي أبدأ العمل، أحتاج أن أعرف:
-ما هو أكثر طبق/منتج تحب بيعه؟"
-```
-
-→ هذا يملأ الـ Business DNA فوراً ويخلق تفاعل
-
-### 3. سرعة الاستجابة (Perceived Performance)
-
-الـ LLM يتأخر 3-5 ثوانٍ = دهر في عالم الويب
-
-**الحلول:**
-
-- **Optimistic UI:** عند الضغط "نشر" → أظهر فوراً "جاري النشر..."
-- **Thinking State:** الـ AI يرسل "جاري التفكير..." قبل أن يبدأ فعلياً
-- **Skeleton loaders** للمحتوى
-
-### 4. الثقة والأمان (Trust & Safety)
-
-العملاء يخافون "هلوسة" الـ AI
-
-**الحل:**
-
-- الوضع الافتراضي: AI يقترح → العميل يعتمد
-- استخدام `approval-dialog.tsx` و `reply-approval-card.tsx` الموجودين
-- لاحقاً: خيار "Auto-approve for 5-star reviews" للعملاء الواثقين
+> "اللحظة التي يفتح فيها العميل التطبيق ليجد أن 'المدير الذكي' قد قام بالفعل بتحليل مراجعات الأمس، وتجهيز الردود المناسبة، وتصميم منشور اليوم، وينتظر فقط ضغطة زر 'موافق' للنشر."
 
 ---
 
-## المراحل
+## 🥊 لماذا لن يستخدم العميل ChatGPT بدلاً منا؟
 
-### Phase 1: إعادة هيكلة Layout الرئيسي
+| ChatGPT                  | نظامنا                                |
+| ------------------------ | ------------------------------------- |
+| يعطي نصاً ويقول "تفضل"   | ينفذ بضغطة زر واحدة                   |
+| يبدأ "صفحة بيضاء" كل مرة | يحتفظ بـ Business DNA ويحدثها         |
+| لا يبادر                 | يستيقظ ويقول "انتبه! 3 مراجعات سلبية" |
 
-**الملف:** `app/(dashboard)/dashboard/locations/[id]/overview-client.tsx`
+---
 
-#### التغييرات:
+## 🏰 الخندق (The Moat) - لماذا لا يغادر بعد 3 أشهر؟
 
-1. **Chat Area** → يصبح العنصر الرئيسي (flex-1)
-2. **Priority Banner** → شريط علوي مضغوط فوق الـ Chat
-3. **Sidebar** → تصغير من 320px إلى 256px
+**تأثير تراكم البيانات:**
 
-#### الهيكل الجديد:
+- كل تعديل على مسودة → يحدث الـ Embeddings
+- بعد 3 أشهر → الـ AI "يفهم نظرات عينيه"
+- المغادرة = العودة لـ AI "غبي" يحتاج تدريب من الصفر
+
+---
+
+## 🔑 المبادئ الأساسية
+
+### 1. Daily Brief أولاً (ليس Chat فارغ)
+
+أول شي يراه العميل:
+
+```
+☀️ صباح الخير يا أحمد!
+
+أثناء نومك:
+├── 📥 وصلتك 4 مراجعات جديدة
+│   ├── ⭐⭐⭐⭐⭐ من سارة → جهزت رد شكر
+│   ├── ⭐⭐⭐⭐⭐ من خالد → جهزت رد شكر
+│   ├── ⭐⭐⭐ من محمد → جهزت رد اعتذار (يشتكي من الانتظار)
+│   └── ⭐⭐ من فاطمة → ⚠️ يحتاج انتباهك
+│
+├── 📝 جهزت لك بوست اليوم
+│   └── [صورة قهوة + نص عن العرض الصباحي]
+│
+└── [✅ اعتمد الكل] [👁️ راجع التفاصيل]
+```
+
+### 2. Batch Approval (ضغطة واحدة)
+
+- الردود عالية الثقة (>85%) → اعتماد جماعي
+- الردود المنخفضة → تحتاج نظرة
+- لا عرض كل مراجعة منفصلة
+
+### 3. AI Learning مرئي للعميل
+
+```
+🧠 أفهمك بنسبة 73%
+   تعلمت من 23 تعديل قمت به
+
+   [نبرة ودودة] [تحب تذكر اسم العميل] [تتجنب الاعتذار المبالغ]
+```
+
+### 4. Proactive Notifications
+
+- Push للمراجعات السلبية (1-2 نجوم)
+- Email Digest يومي
+- WhatsApp للعاجل (اختياري)
+
+---
+
+## 💎 استراتيجية الـ Freemium
+
+### المبدأ: "المدير الذكي موجود، لكنه مكبل اليدين"
+
+```
+يحلل؟ ✅ نعم
+يقترح؟ ✅ نعم
+يكتب؟ ✅ نعم
+ينفذ؟ ⛔ هنا يدفع المال
+```
+
+### جدول الصلاحيات
+
+| النوع          | المحتوى        | زر النسخ | زر التنفيذ |
+| -------------- | -------------- | -------- | ---------- |
+| **بوستات**     | مشوش/جزئي      | ❌       | 🔒         |
+| **ردود**       | كامل           | ✅       | 🔒         |
+| **صور**        | blur/watermark | ❌       | 🔒         |
+| **SEO**        | جزئي           | -        | 🔒         |
+| **Categories** | كامل           | -        | 🔒         |
+
+**المنطق:**
+
+- البوستات = عمل إبداعي → احمِه
+- المراجعات = عمل روتيني → العميل يدفع للأتمتة
+
+---
+
+## 📐 الهيكل الجديد للصفحة
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│                    Priority Banner                       │
-│  [🔴 5 Reviews] [📝 2 Posts] [❓ 3 Q&A]                  │
+│                     Daily Brief                          │
+│  "صباح الخير! جهزت لك 4 ردود وبوست جديد"                │
+│  [✅ اعتمد الكل]                                         │
 ├─────────────────────────────────────┬───────────────────┤
 │                                     │                   │
-│                                     │   AI Insights     │
-│           Chat Area                 │   ─────────────   │
-│         (Main Focus)                │   Recent Activity │
-│                                     │   ─────────────   │
-│                                     │   Quick Stats     │
+│         Pending Actions             │   AI Learning     │
+│    (ما يحتاج انتباهك)               │   "أفهمك 73%"     │
+│                                     │                   │
+│  ─────────────────────────          │   Quick Stats     │
+│                                     │   ⭐ 4.6 | 127📝   │
+│         Chat Area                   │                   │
+│    (للطلبات الخاصة)                 │   Notification    │
+│                                     │   Settings        │
 │                                     │                   │
 └─────────────────────────────────────┴───────────────────┘
 ```
 
 ---
 
-### Phase 2: Priority Banner Component
+## المراحل
 
-**ملف جديد:** `components/dashboard/priority-banner.tsx`
+### Phase 1: Daily Brief + Batch Approval
 
-#### المميزات:
-
-- عرض عدد المهام المعلقة حسب النوع
-- ألوان تدل على الأولوية (أحمر = عاجل)
-- نقر على البطاقة = يفتح الـ tab المناسب
-- Animation للتحديثات الجديدة
-
-#### Props:
+**ملفات جديدة:**
 
 ```typescript
-interface PriorityBannerProps {
-  pendingReviews: number;
-  pendingPosts: number;
-  pendingQA: number;
-  onItemClick: (type: "reviews" | "posts" | "qa") => void;
+// components/dashboard/daily-brief.tsx
+
+interface DailyBriefProps {
+  userName: string;
+  pendingReviews: ReviewWithDraft[];
+  suggestedPost: GeneratedPost | null;
+  overnightStats: {
+    newReviews: number;
+    avgRating: number;
+    profileViews: number;
+  };
+}
+
+export function DailyBrief({
+  userName,
+  pendingReviews,
+  suggestedPost,
+  overnightStats,
+}: DailyBriefProps) {
+  return (
+    <div className="space-y-6 p-6">
+      {/* الترحيب */}
+      <header>
+        <h1 className="text-2xl font-bold">صباح الخير يا {userName} ☀️</h1>
+        <p className="text-muted-foreground">
+          أثناء غيابك، جهزت لك {pendingReviews.length} رد
+          {suggestedPost && " وبوست جديد"}
+        </p>
+      </header>
+
+      {/* الردود الجاهزة */}
+      <BatchApprovalCard reviews={pendingReviews} />
+
+      {/* بوست اليوم */}
+      {suggestedPost && <TodayPostCard post={suggestedPost} />}
+
+      {/* زر الاعتماد الشامل */}
+      <Button size="lg" className="w-full">
+        ✅ اعتمد الكل وابدأ يومك
+      </Button>
+    </div>
+  );
+}
+```
+
+```typescript
+// components/dashboard/batch-approval-card.tsx
+
+interface BatchApprovalCardProps {
+  reviews: Array<{
+    review: Review;
+    draftReply: string;
+    confidence: number;
+  }>;
+}
+
+export function BatchApprovalCard({ reviews }: BatchApprovalCardProps) {
+  const highConfidence = reviews.filter((r) => r.confidence > 0.85);
+  const needsReview = reviews.filter((r) => r.confidence <= 0.85);
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>📬 {reviews.length} ردود جاهزة</CardTitle>
+      </CardHeader>
+      <CardContent>
+        {/* الردود عالية الثقة - اعتماد جماعي */}
+        {highConfidence.length > 0 && (
+          <div className="mb-4">
+            <p className="text-sm text-muted-foreground mb-2">
+              {highConfidence.length} ردود جاهزة للنشر مباشرة
+            </p>
+            <Button onClick={() => approveAll(highConfidence)}>
+              ✅ اعتمد {highConfidence.length} ردود
+            </Button>
+          </div>
+        )}
+
+        {/* الردود التي تحتاج مراجعة */}
+        {needsReview.length > 0 && (
+          <div className="border-t pt-4">
+            <p className="text-sm text-amber-600 mb-2">
+              ⚠️ {needsReview.length} ردود تحتاج نظرتك
+            </p>
+            {needsReview.map((r) => (
+              <ReviewDraftCard key={r.review.id} {...r} />
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
 }
 ```
 
 ---
 
-### Phase 3: Sidebar الجديد
+### Phase 2: AI Learning Indicator
 
-#### الأقسام (من فوق لتحت):
+**ملف جديد:**
 
-1. **AI Insights** (جديد)
-   - اقتراحات ذكية من الـ AI
-   - مثال: "3 reviews need response within 24h"
-   - زر Quick Action لكل insight
+```typescript
+// components/dashboard/ai-learning-indicator.tsx
 
-2. **Recent Activity** (بديل عن Chat History)
-   - آخر 5 أحداث/تغييرات
-   - مثال: "New 5-star review - 2h ago"
-   - Timeline style مضغوط
+interface AILearningIndicatorProps {
+  totalEdits: number;
+  learnedPreferences: string[];
+  accuracyScore: number; // 0-100
+}
 
-3. **Quick Stats** (مضغوط)
-   - Rating + Reviews count + Profile completion
-   - في سطر واحد أو سطرين
+export function AILearningIndicator({
+  totalEdits,
+  learnedPreferences,
+  accuracyScore,
+}: AILearningIndicatorProps) {
+  return (
+    <Card className="bg-gradient-to-br from-violet-500/10 to-purple-500/10">
+      <CardContent className="p-4">
+        <div className="flex items-center gap-3">
+          <Brain className="w-8 h-8 text-violet-500" />
+          <div>
+            <p className="font-medium">أفهمك بنسبة {accuracyScore}%</p>
+            <p className="text-xs text-muted-foreground">
+              تعلمت من {totalEdits} تعديل قمت به
+            </p>
+          </div>
+        </div>
 
-#### ملفات جديدة:
+        {/* ما تعلمه */}
+        <div className="mt-3 flex flex-wrap gap-1">
+          {learnedPreferences.slice(0, 5).map((pref) => (
+            <Badge key={pref} variant="secondary" className="text-xs">
+              {pref}
+            </Badge>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+```
 
-- `components/dashboard/ai-insights-sidebar.tsx`
-- `components/dashboard/recent-activity.tsx`
+**متطلبات Backend:**
+
+- جدول `user_preferences` لتخزين التفضيلات المتعلمة
+- حساب `accuracyScore` بناءً على نسبة القبول بدون تعديل
+- استخراج `learnedPreferences` من الـ Embeddings
 
 ---
 
-### Phase 4: تحسين Chat UI
+### Phase 3: Notification Preferences
 
-#### التغييرات:
+**ملف جديد:**
 
-1. **Chat Header**
-   - عنوان + Status indicator (Online/Thinking)
-   - زر Clear Chat
+```typescript
+// lib/notifications/notification-service.ts
 
-2. **Message Cards المحسنة**
-   - رسائل AI مع أزرار Action
-   - مثال: عرض Review مع أزرار [Approve & Send] [Edit] [Skip]
+type NotificationChannel = "push" | "email" | "whatsapp" | "in-app";
 
-3. **Input Area**
-   - Textarea أكبر
-   - زر إرسال واضح
-   - Quick Actions (اختصارات)
+interface NotificationPreferences {
+  urgentReviews: NotificationChannel[]; // 1-2 نجوم
+  newReviews: NotificationChannel[]; // 3-5 نجوم
+  dailyDigest: boolean;
+  digestTime: string; // "08:00"
+}
+```
 
-4. **Empty State للشات** ⭐ مهم جداً
-   - رسالة ترحيبية تفاعلية
-   - أسئلة تملأ الـ Business DNA
-   - Suggested prompts للبداية
+**Inngest Job للإشعارات:**
 
-5. **Loading States** ⭐
-   - "جاري التفكير..." فوري
-   - Skeleton للردود الطويلة
-   - Optimistic UI للإجراءات
+```typescript
+// lib/inngest/functions/urgent-review-alert.ts
+
+export const sendUrgentReviewAlert = inngest.createFunction(
+  { id: "urgent-review-alert" },
+  { event: "review/negative.received" },
+  async ({ event, step }) => {
+    const { review, location, user } = event.data;
+
+    // إذا المراجعة 1-2 نجوم → إشعار فوري
+    if (review.rating <= 2) {
+      await step.run("send-alert", async () => {
+        await sendPushNotification(user.id, {
+          title: "⚠️ مراجعة سلبية جديدة",
+          body: `${review.authorName} أعطاك ${review.rating} نجوم. جهزت رد سريع.`,
+          action: `/dashboard/locations/${location.id}/reviews/${review.id}`,
+        });
+      });
+    }
+  },
+);
+```
+
+**UI Component:**
+
+```typescript
+// components/dashboard/notification-settings.tsx
+
+export function NotificationSettings() {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Bell className="w-4 h-4" />
+          إعدادات التنبيهات
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="flex items-center justify-between">
+          <Label>المراجعات السلبية (1-2 نجوم)</Label>
+          <Switch defaultChecked />
+        </div>
+        <div className="flex items-center justify-between">
+          <Label>ملخص يومي</Label>
+          <Switch defaultChecked />
+        </div>
+        <div className="flex items-center justify-between">
+          <Label>وقت الملخص</Label>
+          <Select defaultValue="08:00">
+            <SelectTrigger className="w-24">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="08:00">8:00 ص</SelectItem>
+              <SelectItem value="09:00">9:00 ص</SelectItem>
+              <SelectItem value="10:00">10:00 ص</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+```
 
 ---
 
-### Phase 5: الحذف والتنظيف
+### Phase 4: Chat Improvements
 
-#### يُحذف:
+كما كان في الخطة السابقة:
 
-- `ChatHistorySection` component
-- `CONVERSATIONS` section من Sidebar
-- الأقسام الزائدة
+1. **Chat Header** - عنوان + Status indicator
+2. **Empty State** - رسالة ترحيبية تفاعلية
+3. **Loading States** - "جاري التفكير..."
+4. **Action Buttons** - [Approve & Send] [Edit] [Skip]
 
-#### يُنقل:
+---
 
-- بعض الـ logic من overview-client.tsx لـ components منفصلة
+### Phase 5: Proactive Alerts (Inngest)
+
+**الـ Jobs المطلوبة:**
+
+```typescript
+// lib/inngest/functions/proactive-alerts.ts
+
+// 1. توليد ردود المراجعات الجديدة تلقائياً
+export const generateReviewReplies = inngest.createFunction(
+  { id: "generate-review-replies" },
+  { event: "review/new.received" },
+  async ({ event, step }) => {
+    // توليد رد مقترح باستخدام AI
+    // حفظه في review_drafts
+    // إرسال إشعار للعميل
+  },
+);
+
+// 2. توليد بوست يومي
+export const generateDailyPost = inngest.createFunction(
+  { id: "generate-daily-post" },
+  { cron: "0 6 * * *" }, // 6 صباحاً
+  async ({ step }) => {
+    // لكل location نشطة
+    // توليد بوست مقترح
+    // حفظه في suggested_posts
+  },
+);
+
+// 3. إرسال Daily Digest
+export const sendDailyDigest = inngest.createFunction(
+  { id: "send-daily-digest" },
+  { cron: "0 8 * * *" }, // 8 صباحاً
+  async ({ step }) => {
+    // لكل user
+    // تجميع ما حدث أثناء الليل
+    // إرسال email/push
+  },
+);
+```
+
+---
+
+## ToolGuard Component (للـ Freemium)
+
+```typescript
+// components/agent/tool-ui/tool-guard.tsx
+
+interface ToolGuardProps {
+  isPro: boolean;
+  preview: React.ReactNode;
+  action: React.ReactNode;
+  blurData?: boolean;
+}
+
+export function ToolGuard({
+  isPro,
+  preview,
+  action,
+  blurData = false,
+}: ToolGuardProps) {
+  if (isPro) {
+    return (
+      <div className="border rounded-lg p-4 bg-card">
+        {preview}
+        <div className="mt-4">{action}</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="border border-yellow-500/20 rounded-lg p-4 bg-gradient-to-b from-card to-yellow-500/5">
+      <div className={blurData ? "blur-sm select-none" : ""}>{preview}</div>
+
+      <div className="mt-4 flex flex-col items-center gap-3 border-t pt-4">
+        <p className="text-sm text-muted-foreground text-center">
+          أنا جاهز لتنفيذ هذا التغيير فوراً على حسابك في Google.
+        </p>
+        <Button className="w-full bg-gradient-to-r from-yellow-600 to-orange-600">
+          <Lock className="w-4 h-4 mr-2" />
+          ترقية للاعتماد والمزامنة
+        </Button>
+      </div>
+    </div>
+  );
+}
+```
 
 ---
 
 ## الملفات المتأثرة
 
-### تعديل:
-
-- `app/(dashboard)/dashboard/locations/[id]/overview-client.tsx` (الملف الرئيسي)
-- `components/dashboard/sidebar/` (إعادة هيكلة)
-
 ### إنشاء جديد:
 
-- `components/dashboard/priority-banner.tsx`
-- `components/dashboard/ai-insights-sidebar.tsx`
-- `components/dashboard/recent-activity.tsx`
-- `components/dashboard/chat/chat-header.tsx`
-- `components/dashboard/chat/action-message.tsx`
-- `components/dashboard/chat/empty-state.tsx` ⭐
+| الملف                                            | الوصف                      |
+| ------------------------------------------------ | -------------------------- |
+| `components/dashboard/daily-brief.tsx`           | الترحيب الصباحي            |
+| `components/dashboard/batch-approval-card.tsx`   | اعتماد جماعي               |
+| `components/dashboard/ai-learning-indicator.tsx` | مؤشر تعلم الـ AI           |
+| `components/dashboard/notification-settings.tsx` | إعدادات التنبيهات          |
+| `components/agent/tool-ui/tool-guard.tsx`        | حماية الأدوات للـ Freemium |
+| `lib/inngest/functions/proactive-alerts.ts`      | الإشعارات الاستباقية       |
+| `lib/notifications/notification-service.ts`      | خدمة الإشعارات             |
 
-### حذف:
+### تعديل:
 
-- `components/dashboard/sidebar/chat-history-section.tsx` (إذا موجود)
+| الملف                 | التعديل           |
+| --------------------- | ----------------- |
+| `overview-client.tsx` | إعادة هيكلة كاملة |
+| `lib/db/schema.ts`    | إضافة جداول جديدة |
 
-### موجود ويُستخدم:
+### جداول Database جديدة:
 
-- `components/agent/tool-ui/approval-dialog.tsx` ✅
-- `components/agent/tool-ui/reply-approval-card.tsx` ✅
+```sql
+-- مسودات الردود المولدة
+CREATE TABLE review_drafts (
+  id UUID PRIMARY KEY,
+  review_id UUID REFERENCES reviews(id),
+  draft_reply TEXT,
+  confidence DECIMAL,
+  status ENUM('pending', 'approved', 'rejected', 'edited'),
+  created_at TIMESTAMP
+);
+
+-- البوستات المقترحة
+CREATE TABLE suggested_posts (
+  id UUID PRIMARY KEY,
+  location_id UUID REFERENCES locations(id),
+  content TEXT,
+  image_url TEXT,
+  status ENUM('pending', 'approved', 'rejected'),
+  scheduled_for DATE,
+  created_at TIMESTAMP
+);
+
+-- تفضيلات المستخدم المتعلمة
+CREATE TABLE user_preferences (
+  id UUID PRIMARY KEY,
+  user_id UUID REFERENCES profiles(id),
+  preference_key TEXT,
+  preference_value TEXT,
+  confidence DECIMAL,
+  learned_from_edits INTEGER,
+  updated_at TIMESTAMP
+);
+
+-- إعدادات الإشعارات
+CREATE TABLE notification_settings (
+  id UUID PRIMARY KEY,
+  user_id UUID REFERENCES profiles(id),
+  urgent_reviews JSONB, -- ['push', 'email']
+  new_reviews JSONB,
+  daily_digest BOOLEAN,
+  digest_time TIME,
+  updated_at TIMESTAMP
+);
+```
 
 ---
 
 ## ترتيب التنفيذ
 
-```
-1. Layout restructure (1.5h)
-   └── تغيير هيكل الصفحة الأساسي
+| المرحلة | المحتوى                         | الوقت |
+| ------- | ------------------------------- | ----- |
+| **1**   | Daily Brief + Batch Approval    | 2.5h  |
+| **2**   | AI Learning Indicator           | 1.5h  |
+| **3**   | Notification Settings + Inngest | 2h    |
+| **4**   | Chat Improvements               | 1.5h  |
+| **5**   | Proactive Alerts Backend        | 2h    |
+| **6**   | ToolGuard + Freemium Logic      | 1h    |
+| **7**   | Testing + Polish                | 1.5h  |
 
-2. Priority Banner (1h)
-   └── Component جديد + ربطه
-
-3. Sidebar redesign (2h)
-   └── AI Insights + Recent Activity + Stats
-
-4. Chat improvements (2h) ← زيادة للـ Empty State و Loading
-   └── Header + Action buttons + Better UI
-   └── Empty State + Loading States
-
-5. Cleanup & polish (1h)
-   └── حذف القديم + تنظيف + اختبار
-```
-
-**المجموع: ~7.5 ساعات**
-
----
-
-## ملاحظات للتنفيذ
-
-1. **لا تحذف أي functionality** - فقط نقل وإعادة ترتيب
-2. **الـ Chat functionality** يبقى كما هو - فقط UI changes
-3. **اختبر كل phase** قبل الانتقال للتالي
-4. **Mobile responsive** - لا تنسى التجاوب
-5. **Empty States أولاً** - اختبر تجربة المستخدم الجديد ⭐
-6. **Loading states في كل مكان** - لا شاشة فارغة أبداً ⭐
+**المجموع: ~12 ساعة**
 
 ---
 
 ## Checklist قبل الـ Production
 
-- [ ] Empty state للشات يعمل بشكل ممتاز
-- [ ] Loading states موجودة في كل مكان
-- [ ] Approval flow يعمل (AI يقترح → العميل يعتمد)
+- [ ] Daily Brief يعمل بشكل ممتاز
+- [ ] Batch Approval يعتمد الردود عالية الثقة
+- [ ] AI Learning يظهر التقدم للعميل
+- [ ] Notifications تصل في الوقت المناسب
+- [ ] ToolGuard يحمي الأدوات للـ Freemium
+- [ ] Inngest Jobs تعمل بشكل صحيح
 - [ ] Mobile responsive
-- [ ] لا أخطاء TypeScript
 - [ ] اختبار مع location جديدة (بدون بيانات)
 - [ ] اختبار مع location قديمة (ببيانات كثيرة)
 
@@ -266,5 +582,5 @@ git checkout feature/overview-redesign
 # افتح التصميم للمرجع
 open design-mock-v2.html
 
-# ابدأ من Phase 1
+# ابدأ من Phase 1: Daily Brief
 ```
