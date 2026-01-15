@@ -184,7 +184,7 @@ export function PreviewModal({
             {hasAccess ? (
               <CheckCircle2 className="size-5 text-green-400" />
             ) : (
-              <Lock className="size-5 text-[#FF8C00]" />
+              <Lock className="size-5 text-brand" />
             )}
             {labels.title}
           </DialogTitle>
@@ -212,7 +212,7 @@ export function PreviewModal({
 
           {/* Arrow */}
           <div className="hidden md:flex items-center justify-center absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
-            <div className="size-10 rounded-full bg-[#FF8C00] flex items-center justify-center shadow-lg">
+            <div className="size-10 rounded-full bg-brand flex items-center justify-center shadow-lg">
               <ArrowRight className="size-5 text-white" />
             </div>
           </div>
@@ -223,7 +223,7 @@ export function PreviewModal({
               <p className="text-sm font-medium text-zinc-400 uppercase tracking-wide">
                 {labels.after}
               </p>
-              <Badge className="text-xs bg-gradient-to-r from-[#FF8C00] to-orange-600 border-0">
+              <Badge className="text-xs bg-gradient-to-r from-brand to-orange-600 border-0">
                 <Sparkles className="size-3 mr-1" />
                 AI Generated
               </Badge>
@@ -236,10 +236,10 @@ export function PreviewModal({
 
         {/* Free User - Upgrade Prompt */}
         {!hasAccess && (
-          <div className="p-4 rounded-lg bg-gradient-to-br from-[#FF8C00]/10 to-orange-600/5 border border-[#FF8C00]/20">
+          <div className="p-4 rounded-lg bg-gradient-to-br from-brand/10 to-orange-600/5 border border-brand/20">
             <div className="flex items-start gap-3">
-              <div className="size-10 rounded-lg bg-[#FF8C00]/20 flex items-center justify-center flex-shrink-0">
-                <Lock className="size-5 text-[#FF8C00]" />
+              <div className="size-10 rounded-lg bg-brand/20 flex items-center justify-center flex-shrink-0">
+                <Lock className="size-5 text-brand" />
               </div>
               <div className="flex-1">
                 <h4 className="text-sm font-semibold text-white mb-1">
@@ -280,8 +280,8 @@ export function PreviewModal({
             disabled={isConfirming || isRedirecting}
             className={cn(
               "min-w-[200px]",
-              !hasAccess && "bg-gradient-to-r from-[#FF8C00] to-orange-600",
-              hasAccess && "bg-[#FF8C00] hover:bg-[#FF8C00]/90",
+              !hasAccess && "bg-gradient-to-r from-brand to-orange-600",
+              hasAccess && "bg-brand hover:bg-brand/90",
             )}
           >
             {isConfirming || isRedirecting ? (

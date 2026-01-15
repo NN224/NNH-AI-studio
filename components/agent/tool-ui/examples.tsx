@@ -88,7 +88,7 @@ export function SEOOptimizerExample() {
             {suggestedSEO.keywords.map((keyword) => (
               <span
                 key={keyword}
-                className="text-xs px-2 py-1 rounded bg-[#FF8C00]/20 text-[#FF8C00]"
+                className="text-xs px-2 py-1 rounded bg-brand/20 text-brand"
               >
                 {keyword}
               </span>
@@ -144,9 +144,9 @@ export function ProfileUpdateExample() {
     <>
       {/* AI Suggestions Display */}
       <div className="space-y-4">
-        <div className="p-4 rounded-lg bg-gradient-to-br from-[#FF8C00]/10 to-orange-600/5 border border-[#FF8C00]/20">
+        <div className="p-4 rounded-lg bg-gradient-to-br from-brand/10 to-orange-600/5 border border-brand/20">
           <div className="flex items-start gap-3">
-            <Sparkles className="size-5 text-[#FF8C00] flex-shrink-0 mt-0.5" />
+            <Sparkles className="size-5 text-brand flex-shrink-0 mt-0.5" />
             <div className="flex-1">
               <h4 className="text-sm font-semibold text-white mb-1">
                 AI Profile Optimization Ready
@@ -156,7 +156,7 @@ export function ProfileUpdateExample() {
               </p>
               <Button
                 onClick={() => setShowPreview(true)}
-                className="bg-gradient-to-r from-[#FF8C00] to-orange-600 h-9"
+                className="bg-gradient-to-r from-brand to-orange-600 h-9"
               >
                 <Sparkles className="size-4 mr-2" />
                 Preview Changes
@@ -279,7 +279,7 @@ export function BatchApprovalExample() {
               <p className="text-xs font-medium text-white">
                 {draft.reviewerName}
               </p>
-              <span className="text-xs text-[#FF8C00]">
+              <span className="text-xs text-brand">
                 {"⭐".repeat(draft.rating)}
               </span>
             </div>

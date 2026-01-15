@@ -151,7 +151,7 @@ function ReviewDraftCard({
       if (learningResult.success && hasChanges && patternsLearned > 0) {
         toast.success(
           <div className="flex items-start gap-2">
-            <Brain className="size-4 text-[#FF8C00] mt-0.5" />
+            <Brain className="size-4 text-brand mt-0.5" />
             <div>
               <p className="font-semibold">{t("draft_approved")}</p>
               <p className="text-xs text-muted-foreground">
@@ -281,7 +281,7 @@ function ReviewDraftCard({
         {/* AI Generated Reply */}
         <div className="space-y-2">
           <div className="flex items-center gap-2">
-            <MessageCircle className="size-4 text-[#FF8C00]" />
+            <MessageCircle className="size-4 text-brand" />
             <p className="text-sm font-semibold">{t("ai_generated_reply")}</p>
           </div>
 
@@ -318,7 +318,7 @@ function ReviewDraftCard({
               size="sm"
               onClick={handleSaveEdit}
               disabled={isLoading || editedReply.trim() === ""}
-              className="bg-[#FF8C00] hover:bg-[#FF8C00]/90"
+              className="bg-brand hover:bg-brand/90"
             >
               {isLoading ? (
                 <Loader2 className="size-4 animate-spin" />

@@ -172,13 +172,13 @@ export function ToolGuard({
         {!hasAccess && blurContent && (
           <div className="absolute inset-0 backdrop-blur-[2px] bg-zinc-950/30 rounded-lg flex items-center justify-center">
             <div className="text-center p-4">
-              <Lock className="size-8 text-[#FF8C00] mx-auto mb-2" />
+              <Lock className="size-8 text-brand mx-auto mb-2" />
               <p className="text-sm font-medium text-white mb-1">
                 {lockedMessage || "Upgrade to unlock"}
               </p>
               <Badge
                 variant="outline"
-                className="text-xs border-[#FF8C00]/30 text-[#FF8C00]"
+                className="text-xs border-brand/30 text-brand"
               >
                 <Sparkles className="size-3 mr-1" />
                 Pro Feature
@@ -215,8 +215,8 @@ export function ToolGuard({
               className={cn(
                 "flex-1",
                 !hasAccess &&
-                  "bg-gradient-to-r from-[#FF8C00] to-orange-600 relative",
-                hasAccess && "bg-[#FF8C00] hover:bg-[#FF8C00]/90",
+                  "bg-gradient-to-r from-brand to-orange-600 relative",
+                hasAccess && "bg-brand hover:bg-brand/90",
               )}
             >
               {/* Icon */}
@@ -243,9 +243,9 @@ export function ToolGuard({
 
         {/* Locked Badge (for free users) */}
         {!hasAccess && !blurContent && (
-          <div className="mt-3 p-3 rounded-lg bg-gradient-to-br from-[#FF8C00]/10 to-orange-600/5 border border-[#FF8C00]/20">
+          <div className="mt-3 p-3 rounded-lg bg-gradient-to-br from-brand/10 to-orange-600/5 border border-brand/20">
             <div className="flex items-start gap-2 text-sm">
-              <Lock className="size-4 text-[#FF8C00] mt-0.5 flex-shrink-0" />
+              <Lock className="size-4 text-brand mt-0.5 flex-shrink-0" />
               <div className="flex-1">
                 <p className="font-medium text-white mb-1">
                   {lockedMessage || `Upgrade to unlock ${featureName}`}
@@ -258,7 +258,7 @@ export function ToolGuard({
               <Button
                 size="sm"
                 onClick={() => setShowUpgradeModal(true)}
-                className="bg-gradient-to-r from-[#FF8C00] to-orange-600 h-8"
+                className="bg-gradient-to-r from-brand to-orange-600 h-8"
               >
                 <Sparkles className="size-3 mr-1.5" />
                 Upgrade

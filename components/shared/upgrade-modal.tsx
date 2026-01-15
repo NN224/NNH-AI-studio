@@ -132,10 +132,10 @@ export function UpgradeModal({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[600px] bg-gradient-to-br from-zinc-900 to-black border-[#FF8C00]/30">
+      <DialogContent className="sm:max-w-[600px] bg-gradient-to-br from-zinc-900 to-black border-brand/30">
         <DialogHeader>
           <div className="flex items-center gap-3 mb-2">
-            <div className="size-12 rounded-xl bg-gradient-to-br from-[#FF8C00] to-orange-600 flex items-center justify-center">
+            <div className="size-12 rounded-xl bg-gradient-to-br from-brand to-orange-600 flex items-center justify-center">
               <Lock className="size-6 text-white" />
             </div>
             <div>
@@ -158,7 +158,7 @@ export function UpgradeModal({
             </div>
             <div className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm">
               <div className="text-center">
-                <Lock className="size-8 text-[#FF8C00] mx-auto mb-2" />
+                <Lock className="size-8 text-brand mx-auto mb-2" />
                 <p className="text-sm font-semibold text-white">
                   Upgrade to unlock
                 </p>
@@ -169,9 +169,9 @@ export function UpgradeModal({
 
         {/* Value Proposition */}
         <div className="space-y-4">
-          <div className="p-4 rounded-lg bg-[#FF8C00]/5 border border-[#FF8C00]/20">
+          <div className="p-4 rounded-lg bg-brand/5 border border-brand/20">
             <div className="flex items-start gap-3">
-              <Sparkles className="size-5 text-[#FF8C00] mt-0.5" />
+              <Sparkles className="size-5 text-brand mt-0.5" />
               <div>
                 <h4 className="font-semibold text-white mb-1">
                   Why Upgrade to {planNames[recommendedPlan]}?
@@ -209,7 +209,7 @@ export function UpgradeModal({
           <Button
             onClick={handleUpgrade}
             disabled={isRedirecting}
-            className="w-full bg-gradient-to-r from-[#FF8C00] to-orange-600 hover:from-[#FF8C00]/90 hover:to-orange-600/90 text-white font-semibold py-6"
+            className="w-full bg-gradient-to-r from-brand to-orange-600 hover:from-brand/90 hover:to-orange-600/90 text-white font-semibold py-6"
             size="lg"
           >
             {isRedirecting ? (

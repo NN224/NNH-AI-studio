@@ -170,7 +170,7 @@ export function NotificationSettingsSkeleton() {
 
 export function ChatSkeleton() {
   return (
-    <Card className="flex-1 min-h-[400px] border-[#FF8C00]/20 bg-gradient-to-br from-[#0B0B0F] to-zinc-900/50">
+    <Card className="flex-1 min-h-[400px] border-brand/20 bg-gradient-to-br from-surface-dark to-zinc-900/50">
       <CardHeader className="border-b border-zinc-800">
         <div className="flex items-center gap-3">
           <Skeleton className="size-10 rounded-xl" />

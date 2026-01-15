@@ -101,15 +101,15 @@ export function PostPreviewCard({
     <>
       <Card
         className={cn(
-          "p-4 border-[#FF8C00]/30 bg-gradient-to-br from-[#0B0B0F] to-zinc-900/50",
+          "p-4 border-brand/30 bg-gradient-to-br from-surface-dark to-zinc-900/50",
           isPublished &&
             "border-green-500/30 bg-gradient-to-br from-green-950/20 to-zinc-900/50",
         )}
       >
         {/* Header */}
         <div className="flex items-center gap-2 mb-3">
-          <div className="size-8 rounded-lg bg-[#FF8C00]/20 flex items-center justify-center">
-            <FileText className="size-4 text-[#FF8C00]" />
+          <div className="size-8 rounded-lg bg-brand/20 flex items-center justify-center">
+            <FileText className="size-4 text-brand" />
           </div>
           <div className="flex-1">
             <h4 className="text-sm font-semibold text-white flex items-center gap-2">
@@ -121,7 +121,7 @@ export function PostPreviewCard({
             {callToAction && (
               <Badge
                 variant="outline"
-                className="text-[10px] px-1.5 py-0 mt-0.5 border-[#FF8C00]/40 text-[#FF8C00]"
+                className="text-[10px] px-1.5 py-0 mt-0.5 border-brand/40 text-brand"
               >
                 {ctaLabels[callToAction] || callToAction}
               </Badge>
@@ -135,7 +135,7 @@ export function PostPreviewCard({
             <Textarea
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              className="min-h-[120px] bg-zinc-900/50 border-white/10 text-gray-300 focus:border-[#FF8C00]/50"
+              className="min-h-[120px] bg-zinc-900/50 border-white/10 text-gray-300 focus:border-brand/50"
               placeholder={t("write_post_placeholder")}
               maxLength={1500}
             />
@@ -156,7 +156,7 @@ export function PostPreviewCard({
           {!canUseAI && !isEditing && (
             <div className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-[2px] rounded-lg">
               <div className="text-center">
-                <Lock className="size-6 text-[#FF8C00] mx-auto mb-2" />
+                <Lock className="size-6 text-brand mx-auto mb-2" />
                 <p className="text-xs font-semibold text-white">
                   Upgrade to unlock
                 </p>
@@ -200,7 +200,7 @@ export function PostPreviewCard({
                   onClick={handlePublish}
                   disabled={isPublishing || !content.trim()}
                   className={cn(
-                    "flex-1 bg-[#FF8C00] hover:bg-[#FF6B00] text-white gap-2",
+                    "flex-1 bg-brand hover:bg-brand-hover text-white gap-2",
                     !canUseAI && "relative",
                   )}
                   size="sm"
@@ -240,7 +240,7 @@ export function PostPreviewCard({
                   onClick={handlePublish}
                   disabled={isPublishing}
                   className={cn(
-                    "flex-1 bg-[#FF8C00] hover:bg-[#FF6B00] text-white gap-2",
+                    "flex-1 bg-brand hover:bg-brand-hover text-white gap-2",
                     !canUseAI && "relative",
                   )}
                   size="sm"
@@ -290,11 +290,11 @@ export function PostPreviewCard({
                 </p>
               </div>
               <div className="absolute inset-0 flex items-center justify-center">
-                <ImageIcon className="size-8 text-[#FF8C00]/50" />
+                <ImageIcon className="size-8 text-brand/50" />
               </div>
             </div>
             <div className="flex items-center gap-2 text-xs text-gray-400">
-              <Sparkles className="size-3 text-[#FF8C00]" />
+              <Sparkles className="size-3 text-brand" />
               <span>Unlock unlimited posts with AI-generated images</span>
             </div>
           </div>

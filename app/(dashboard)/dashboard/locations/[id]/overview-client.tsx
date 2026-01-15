@@ -370,11 +370,11 @@ export function LocationOverviewClient({
 
         {/* Agent Chat Interface - Takes flex-1 to fill remaining space */}
         <OverviewErrorBoundary>
-          <Card className="flex-1 flex flex-col min-h-[500px] border-[#FF8C00]/20 bg-gradient-to-br from-[#0B0B0F] to-zinc-900/50">
+          <Card className="flex-1 flex flex-col min-h-[500px] border-brand/20 bg-gradient-to-br from-surface-dark to-zinc-900/50">
             {/* Chat Header */}
             <div className="flex items-center justify-between p-4 border-b border-zinc-800">
               <div className="flex items-center gap-3">
-                <div className="size-10 rounded-xl bg-gradient-to-br from-[#FF8C00] to-orange-600 flex items-center justify-center shadow-lg shadow-[#FF8C00]/20">
+                <div className="size-10 rounded-xl bg-gradient-to-br from-brand to-orange-600 flex items-center justify-center shadow-lg shadow-brand/20">
                   <Sparkles className="size-5 text-white" />
                 </div>
                 <div>
@@ -416,7 +416,7 @@ export function LocationOverviewClient({
                   {/* Assistant Avatar */}
                   {message.role === "assistant" && (
                     <Avatar className="size-8 shrink-0">
-                      <AvatarFallback className="bg-gradient-to-br from-[#FF8C00] to-orange-600">
+                      <AvatarFallback className="bg-gradient-to-br from-brand to-orange-600">
                         <Bot className="size-4 text-white" />
                       </AvatarFallback>
                     </Avatar>
@@ -427,7 +427,7 @@ export function LocationOverviewClient({
                     className={cn(
                       "max-w-[80%] rounded-2xl px-4 py-3",
                       message.role === "user"
-                        ? "bg-[#FF8C00] text-white"
+                        ? "bg-brand text-white"
                         : "bg-zinc-900/50 border border-zinc-800",
                     )}
                   >
@@ -472,7 +472,7 @@ export function LocationOverviewClient({
                 <Button
                   onClick={handleSend}
                   disabled={!input.trim() || isLoading}
-                  className="shrink-0 bg-gradient-to-r from-[#FF8C00] to-orange-600 hover:from-[#FF8C00]/90 hover:to-orange-600/90"
+                  className="shrink-0 bg-gradient-to-r from-brand to-orange-600 hover:from-brand/90 hover:to-orange-600/90"
                   aria-label={t("send_message")}
                 >
                   {isLoading ? (
@@ -541,8 +541,8 @@ function EmptyStateSidebar({ locationName }: { locationName: string }) {
   const t = useTranslations("overview_page");
   return (
     <Card className="p-6 text-center border-dashed">
-      <div className="size-16 mx-auto rounded-full bg-[#FF8C00]/10 flex items-center justify-center mb-4">
-        <Sparkles className="size-8 text-[#FF8C00]" />
+      <div className="size-16 mx-auto rounded-full bg-brand/10 flex items-center justify-center mb-4">
+        <Sparkles className="size-8 text-brand" />
       </div>
       <h3 className="text-lg font-semibold mb-2">
         {t("welcome_to", { location: locationName })}

@@ -127,11 +127,11 @@ export function EmptyStateOnboarding({
   if (isAnalyzing) {
     return (
       <div className="flex-1 flex items-center justify-center p-8">
-        <Card className="max-w-2xl w-full border-[#FF8C00]/20 bg-gradient-to-br from-[#0B0B0F] to-zinc-900/50">
+        <Card className="max-w-2xl w-full border-brand/20 bg-gradient-to-br from-surface-dark to-zinc-900/50">
           <CardContent className="p-8">
             {/* Header */}
             <div className="text-center mb-8">
-              <div className="size-20 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-[#FF8C00] to-orange-600 flex items-center justify-center shadow-lg shadow-[#FF8C00]/30 animate-pulse">
+              <div className="size-20 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-brand to-orange-600 flex items-center justify-center shadow-lg shadow-brand/30 animate-pulse">
                 <Sparkles className="size-10 text-white" />
               </div>
               <h2 className="text-2xl font-bold mb-2">{t("ai_working")}</h2>
@@ -153,7 +153,7 @@ export function EmptyStateOnboarding({
                     className={cn(
                       "flex items-start gap-4 p-4 rounded-lg transition-all duration-500",
                       isActive &&
-                        "bg-[#FF8C00]/10 border border-[#FF8C00]/30 scale-105",
+                        "bg-brand/10 border border-brand/30 scale-105",
                       !isActive && "bg-zinc-900/30 border border-zinc-800",
                     )}
                   >
@@ -162,7 +162,7 @@ export function EmptyStateOnboarding({
                       className={cn(
                         "size-10 rounded-lg flex items-center justify-center flex-shrink-0 transition-all duration-300",
                         isActive &&
-                          "bg-gradient-to-br from-[#FF8C00] to-orange-600 shadow-lg shadow-[#FF8C00]/30",
+                          "bg-gradient-to-br from-brand to-orange-600 shadow-lg shadow-brand/30",
                         isCompleted && "bg-green-500/20",
                         !isActive && !isCompleted && "bg-zinc-800",
                       )}
@@ -183,7 +183,7 @@ export function EmptyStateOnboarding({
                       <h4
                         className={cn(
                           "font-semibold mb-1 transition-colors",
-                          isActive && "text-[#FF8C00]",
+                          isActive && "text-brand",
                           isCompleted && "text-green-400",
                           !isActive && !isCompleted && "text-gray-400",
                         )}
@@ -204,13 +204,13 @@ export function EmptyStateOnboarding({
                     {/* Status Indicator */}
                     {isActive && (
                       <div className="flex items-center gap-1">
-                        <div className="size-2 rounded-full bg-[#FF8C00] animate-pulse" />
+                        <div className="size-2 rounded-full bg-brand animate-pulse" />
                         <div
-                          className="size-2 rounded-full bg-[#FF8C00] animate-pulse"
+                          className="size-2 rounded-full bg-brand animate-pulse"
                           style={{ animationDelay: "0.2s" }}
                         />
                         <div
-                          className="size-2 rounded-full bg-[#FF8C00] animate-pulse"
+                          className="size-2 rounded-full bg-brand animate-pulse"
                           style={{ animationDelay: "0.4s" }}
                         />
                       </div>
@@ -243,11 +243,11 @@ export function EmptyStateOnboarding({
   // Empty state - before analysis
   return (
     <div className="flex-1 flex items-center justify-center p-8">
-      <Card className="max-w-2xl w-full border-[#FF8C00]/20 bg-gradient-to-br from-[#0B0B0F] to-zinc-900/50">
+      <Card className="max-w-2xl w-full border-brand/20 bg-gradient-to-br from-surface-dark to-zinc-900/50">
         <CardContent className="p-12">
           {/* Icon */}
           <div className="text-center mb-8">
-            <div className="size-24 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-[#FF8C00] to-orange-600 flex items-center justify-center shadow-2xl shadow-[#FF8C00]/30">
+            <div className="size-24 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-brand to-orange-600 flex items-center justify-center shadow-2xl shadow-brand/30">
               <Sparkles className="size-12 text-white" />
             </div>
             <h2 className="text-3xl font-bold mb-3">{t("welcome_title")}</h2>
@@ -295,7 +295,7 @@ export function EmptyStateOnboarding({
               onClick={handleStartAnalysis}
               disabled={isStarting}
               size="lg"
-              className="bg-gradient-to-r from-[#FF8C00] to-orange-600 hover:from-[#FF8C00]/90 hover:to-orange-600/90 text-white font-semibold px-8 py-6 text-lg shadow-xl shadow-[#FF8C00]/30 hover:shadow-2xl hover:shadow-[#FF8C00]/40 transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="bg-gradient-to-r from-brand to-orange-600 hover:from-brand/90 hover:to-orange-600/90 text-white font-semibold px-8 py-6 text-lg shadow-xl shadow-brand/30 hover:shadow-2xl hover:shadow-brand/40 transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isStarting ? (
                 <>

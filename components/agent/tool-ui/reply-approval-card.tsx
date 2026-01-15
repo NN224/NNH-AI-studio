@@ -111,15 +111,15 @@ export function ReplyApprovalCard({
     <>
       <Card
         className={cn(
-          "p-4 border-[#FF8C00]/30 bg-gradient-to-br from-[#0B0B0F] to-zinc-900/50",
+          "p-4 border-brand/30 bg-gradient-to-br from-surface-dark to-zinc-900/50",
           isApproved &&
             "border-green-500/30 bg-gradient-to-br from-green-950/20 to-zinc-900/50",
         )}
       >
         {/* Header */}
         <div className="flex items-center gap-2 mb-3">
-          <div className="size-8 rounded-lg bg-[#FF8C00]/20 flex items-center justify-center">
-            <MessageSquare className="size-4 text-[#FF8C00]" />
+          <div className="size-8 rounded-lg bg-brand/20 flex items-center justify-center">
+            <MessageSquare className="size-4 text-brand" />
           </div>
           <div className="flex-1">
             <h4 className="text-sm font-semibold text-white flex items-center gap-2">
@@ -129,7 +129,7 @@ export function ReplyApprovalCard({
             <div className="flex items-center gap-1.5 mt-0.5">
               <Badge
                 variant="outline"
-                className="text-[10px] px-1.5 py-0 border-[#FF8C00]/40 text-[#FF8C00]"
+                className="text-[10px] px-1.5 py-0 border-brand/40 text-brand"
               >
                 {usedDNA.tone}
               </Badge>
@@ -159,7 +159,7 @@ export function ReplyApprovalCard({
             <Textarea
               value={editedReply}
               onChange={(e) => setEditedReply(e.target.value)}
-              className="min-h-[120px] bg-zinc-900/50 border-white/10 text-gray-300 text-sm resize-none focus:border-[#FF8C00]/50 focus:ring-[#FF8C00]/20"
+              className="min-h-[120px] bg-zinc-900/50 border-white/10 text-gray-300 text-sm resize-none focus:border-brand/50 focus:ring-brand/20"
               placeholder={t("edit_reply_placeholder")}
               aria-label={t("edit_reply_label")}
             />
@@ -217,7 +217,7 @@ export function ReplyApprovalCard({
               onClick={handleApprove}
               disabled={isApproving || (isEditing && !editedReply.trim())}
               className={cn(
-                "flex-1 bg-[#FF8C00] hover:bg-[#FF6B00] text-white gap-2",
+                "flex-1 bg-brand hover:bg-brand-hover text-white gap-2",
                 !canUseAI && "relative",
               )}
               size="sm"

@@ -143,6 +143,14 @@
   --color-chart-4: rgb(var(--chart-4));
   --color-chart-5: rgb(var(--chart-5));
 
+  /* Brand Colors - NNH AI Studio */
+  --color-brand: #ff8c00; /* Deep Orange - Main brand color */
+  --color-brand-hover: #ff6b00; /* Electric Orange - Hover state */
+  --color-brand-light: rgba(255, 140, 0, 0.1); /* Brand with 10% opacity */
+  --color-brand-muted: rgba(255, 140, 0, 0.2); /* Brand with 20% opacity */
+  --color-brand-border: rgba(255, 140, 0, 0.3); /* Brand border */
+  --color-surface-dark: #0b0b0f; /* Ultra-dark surface */
+
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
