@@ -30,7 +30,6 @@ import {
   agentActions,
   agentGuardrails,
   anomalyDetections,
-  profiles,
   type Location,
   type AgentAction,
   type NewAgentAction,
@@ -49,7 +48,6 @@ import {
 import { checkForAnomalies, type AnomalyResult } from "./anomaly-detector";
 import { runReviewMonitor } from "./monitors/review-monitor";
 import { runRatingMonitor } from "./monitors/rating-monitor";
-import { executeAction } from "./action-executor";
 import { inngest } from "@/lib/inngest/client";
 
 // Types for autonomous settings
@@ -106,32 +104,10 @@ export async function checkActionRequiresApproval(
   locationId: string,
   actionType: ActionType,
   confidenceScore: number,
-  location?: Location,
+  _location?: Location,
 ): Promise<boolean> {
-  // For reply_to_review actions, check auto-reply settings
-  if (actionType === "reply_to_review") {
-    // Get location settings if not provided
-    let locationSettings: AutonomousSettings;
-    if (location) {
-      locationSettings =
-        (location.autonomousSettings as AutonomousSettings) ??
-        DEFAULT_AUTONOMOUS_SETTINGS;
-    } else {
-      const [locationData] = await db
-        .select({ autonomousSettings: locations.autonomousSettings })
-        .from(locations)
-        .where(eq(locations.id, locationId))
-        .limit(1);
-
-      locationSettings =
-        (locationData?.autonomousSettings as AutonomousSettings) ??
-        DEFAULT_AUTONOMOUS_SETTINGS;
-    }
-
-    // Get star rating from action data if available (will be passed from review-monitor)
-    // For now, we'll check guardrails first, then auto-reply settings in createPendingAction
-    // This allows us to pass starRating from the action data
-  }
+  // Note: Auto-reply settings are checked in createPendingAction function
+  // This function focuses on guardrails-based approval requirements
 
   // Get guardrails for this location and action type
   const guardrails = await db
@@ -351,9 +327,11 @@ export async function createPendingAction(
 
   if (isDuplicate) {
     // Skip creating duplicate action
-    console.log(
-      `[AutonomousAgent] Skipping duplicate ${action.type} action for location ${locationId}`,
-    );
+    if (process.env.NODE_ENV === "development") {
+      console.warn(
+        `[AutonomousAgent] Skipping duplicate ${action.type} action for location ${locationId}`,
+      );
+    }
     return null;
   }
 
@@ -421,9 +399,11 @@ export async function runAutonomousCheck(location: Location): Promise<{
             },
           });
 
-          console.log(
-            `[AutonomousAgent] Auto-executing ${created.actionType} action ${created.id} (auto-reply enabled)`,
-          );
+          if (process.env.NODE_ENV === "development") {
+            console.warn(
+              `[AutonomousAgent] Auto-executing ${created.actionType} action ${created.id} (auto-reply enabled)`,
+            );
+          }
         } catch (error) {
           console.error(
             `[AutonomousAgent] Error triggering auto-execution for action ${created.id}:`,

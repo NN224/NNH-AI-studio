@@ -3,5 +3,21 @@
   "geminicodeassist.agentDebugMode": true,
   "geminicodeassist.agentYoloMode": true,
   "geminicodeassist.inlineSuggestions.nextEditPredictions": true,
-  "kiroAgent.configureMCP": "Enabled"
+  "kiroAgent.configureMCP": "Enabled",
+
+  "files.encoding": "utf8",
+
+  "terminal.integrated.fontFamily": "JetBrains Mono, Fira Code, Cascadia Mono, monospace",
+
+  "terminal.integrated.env.osx": {
+    "LANG": "ar_AE.UTF-8",
+    "LC_ALL": "ar_AE.UTF-8"
+  },
+  "terminal.integrated.env.linux": {
+    "LANG": "ar_AE.UTF-8",
+    "LC_ALL": "ar_AE.UTF-8"
+  },
+  "snyk.advanced.organization": "7bbc8439-2f87-4f1b-ab2a-debe53161752",
+  "snyk.advanced.autoSelectOrganization": true,
+  "claudeCode.useTerminal": true
 }

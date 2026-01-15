@@ -826,6 +826,7 @@ export const chats = pgTable(
       onDelete: "set null",
     }),
     title: text("title").notNull(),
+    metadata: jsonb("metadata"), // Store tab name and other context
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },

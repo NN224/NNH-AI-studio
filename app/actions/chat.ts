@@ -24,6 +24,7 @@ const getChatMessagesSchema = z.object({
 const createChatSchema = z.object({
   locationId: z.string().uuid("Invalid location ID"),
   title: z.string().min(1).max(200).default("New Chat"),
+  metadata: z.record(z.string(), z.unknown()).optional(), // { tabName?: string, ... }
 });
 
 const saveChatMessagesSchema = z.object({
@@ -199,6 +200,7 @@ export const createChatAction = createSafeAction(
           userId: user.id,
           locationId: input.locationId,
           title: input.title,
+          metadata: input.metadata || null,
         })
         .returning({
           id: chats.id,
@@ -301,6 +303,100 @@ export const deleteChatAction = createSafeAction(
       console.error("[deleteChatAction] Failed", {
         requestId,
         chatId: input.chatId,
+        error,
+      });
+      throw error;
+    }
+  },
+);
+
+/**
+ * Get or create a chat for a specific tab
+ * This ensures each tab has its own persistent chat history
+ */
+export const getOrCreateTabChatAction = createSafeAction(
+  z.object({
+    locationId: z.string().uuid("Invalid location ID"),
+    tabName: z.string().min(1).max(50),
+  }),
+  async (input, ctx) => {
+    const { user, db: database, requestId } = ctx;
+
+    try {
+      // Step 1: Verify ownership
+      const [location] = await database
+        .select({ id: locations.id, locationName: locations.locationName })
+        .from(locations)
+        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+        .where(
+          and(
+            eq(locations.id, input.locationId),
+            eq(googleAccounts.profileId, user.id),
+          ),
+        )
+        .limit(1);
+
+      if (!location) {
+        throw new Error("Location not found or access denied");
+      }
+
+      // Step 2: Look for existing chat for this tab
+      const existingChats = await database
+        .select()
+        .from(chats)
+        .where(
+          and(
+            eq(chats.locationId, input.locationId),
+            eq(chats.userId, user.id),
+          ),
+        );
+
+      // Find chat with matching tabName in metadata
+      const existingChat = existingChats.find((chat) => {
+        const metadata = chat.metadata as { tabName?: string } | null;
+        return metadata?.tabName === input.tabName;
+      });
+
+      if (existingChat) {
+        return {
+          id: existingChat.id,
+          title: existingChat.title,
+          createdAt: existingChat.createdAt,
+        };
+      }
+
+      // Step 3: Create new chat for this tab
+      const tabTitles: Record<string, string> = {
+        overview: "Overview Chat",
+        reviews: "Reviews Chat",
+        posts: "Posts Chat",
+        insights: "Insights Chat",
+        profile: "Profile Chat",
+        "knowledge-base": "Knowledge Base Chat",
+      };
+
+      const title = tabTitles[input.tabName] || `${input.tabName} Chat`;
+
+      const [newChat] = await database
+        .insert(chats)
+        .values({
+          userId: user.id,
+          locationId: input.locationId,
+          title,
+          metadata: { tabName: input.tabName },
+        })
+        .returning({
+          id: chats.id,
+          title: chats.title,
+          createdAt: chats.createdAt,
+        });
+
+      return newChat;
+    } catch (error) {
+      console.error("[getOrCreateTabChatAction] Failed", {
+        requestId,
+        locationId: input.locationId,
+        tabName: input.tabName,
         error,
       });
       throw error;

@@ -22,7 +22,6 @@ import {
   Crown,
   BarChart3,
   Trash2,
-  MessageCircle,
   AlertTriangle,
   TrendingUp,
   TrendingDown,
@@ -42,19 +41,23 @@ import { ChatLoading } from "@/components/agent/chat-loading";
 import { ThoughtProcess } from "@/components/agent/thought-process";
 import { MarkdownRenderer } from "@/components/agent/markdown-renderer";
 import { ReplyApprovalCard } from "@/components/agent/tool-ui/reply-approval-card";
-import { executeReplyToReview, executeCreatePost } from "@/lib/agent/actions";
+import { executeReplyToReview } from "@/lib/agent/actions";
 import { ApprovalDialog } from "@/components/agent/approval-dialog";
 import { getAgentStatsAction } from "@/app/actions/analytics";
 import {
   getPerformanceMetrics,
   type PerformanceMetrics,
 } from "@/app/actions/performance";
+import {
+  getOrCreateTabChatAction,
+  getChatMessagesAction,
+} from "@/app/actions/chat";
 import type { LocationDetail } from "@/app/data/locations";
 import { getPendingActionsAction } from "@/app/actions/agent-actions";
+import { approveAgentAction, rejectAgentAction } from "@/app/actions/agent";
 import { checkAndLoadBriefing, saveBriefing } from "@/app/actions/briefing";
 import {
   getChatsAction,
-  getChatMessagesAction,
   createChatAction,
   saveChatMessagesAction,
   deleteChatAction,
@@ -680,8 +683,6 @@ export function LocationOverviewClient({
 
   // Zustand store
   const pageContext = useAgentStore((state) => state.context);
-  const getTabMessages = useAgentStore((state) => state.getTabMessages);
-  const setTabMessages = useAgentStore((state) => state.setTabMessages);
 
   // Transport for chat
   const transport = useMemo(
@@ -690,12 +691,13 @@ export function LocationOverviewClient({
         api: "/api/chat",
         body: {
           locationId,
+          chatId: currentChatId,
           activeTab: "overview",
           pageContext:
             pageContext.pageType !== "general" ? pageContext : undefined,
         },
       }),
-    [locationId, pageContext],
+    [locationId, currentChatId, pageContext],
   );
 
   // Chat hook
@@ -1095,8 +1097,6 @@ export function LocationOverviewClient({
         .filter((m) => m.content);
 
       if (storedMsgs.length > 0) {
-        setTabMessages(locationId, "overview", storedMsgs);
-
         // Save auto-briefing to database for cooldown tracking
         if (isAutoBriefingRef.current) {
           isAutoBriefingRef.current = false; // Reset flag
@@ -1120,7 +1120,57 @@ export function LocationOverviewClient({
     }
 
     prevStatusRef.current = status;
-  }, [status, locationId, messages, setTabMessages]);
+  }, [status, locationId, messages]);
+
+  // Initialize tab chat (load or create)
+  useEffect(() => {
+    async function initTabChat() {
+      try {
+        // Get or create chat for overview tab
+        const chat = await getOrCreateTabChatAction({
+          locationId,
+          tabName: "overview",
+        });
+
+        if (chat && chat.success && chat.data) {
+          setCurrentChatId(chat.data.id);
+
+          // Load chat history
+          const historyResult = await getChatMessagesAction({
+            chatId: chat.data.id,
+          });
+          if (
+            historyResult &&
+            historyResult.success &&
+            historyResult.data &&
+            historyResult.data.length > 0
+          ) {
+            const uiMessages = historyResult.data.map(
+              (msg: {
+                id: string;
+                role: "user" | "assistant" | "system" | "data";
+                content: string | null;
+                createdAt: Date;
+              }) => ({
+                id: msg.id,
+                role: msg.role,
+                content: msg.content || "",
+                createdAt: msg.createdAt,
+              }),
+            ) as unknown as UIMessage[];
+            setMessages(uiMessages);
+          }
+
+          setInitialMessagesLoaded(true);
+        }
+      } catch (error) {
+        console.error("[Tab Chat] Failed to initialize:", error);
+        setInitialMessagesLoaded(true); // Continue even if failed
+      }
+    }
+
+    initTabChat();
+  }, [locationId, setMessages]);
 
   // Auto-scroll
   useEffect(() => {
@@ -1184,48 +1234,81 @@ export function LocationOverviewClient({
   };
 
   const handleApprove = async (editedContent?: string) => {
-    if (!pendingApproval) return;
+    if (!pendingApproval || !selectedAction) return;
 
-    const { action, data } = pendingApproval;
+    const { action } = pendingApproval;
 
     try {
-      if (action === "reply_to_review") {
-        await executeReplyToReview({
-          reviewId: data.reviewId as string,
-          replyText: editedContent || (data.replyText as string),
-        });
-        toast.success(t("reply_posted_successfully"));
-      } else if (action === "create_post") {
-        await executeCreatePost({
-          locationId: data.locationId as string,
-          content: editedContent || (data.content as string),
-          callToAction: data.callToAction as string | undefined,
-        });
-        toast.success(t("post_published"));
+      // Build modifications if content was edited
+      const modifications: Record<string, unknown> = {};
+      if (editedContent) {
+        if (action === "reply_to_review") {
+          modifications.suggestedReply = editedContent;
+        } else if (action === "create_post") {
+          modifications.content = editedContent;
+        }
       }
 
-      // Remove from pending actions
-      if (selectedAction) {
+      // Approve the action via the proper server action
+      const result = await approveAgentAction({
+        actionId: selectedAction.id,
+        modifications:
+          Object.keys(modifications).length > 0 ? modifications : undefined,
+      });
+
+      if (result.success) {
+        toast.success(
+          action === "reply_to_review"
+            ? t("reply_posted_successfully")
+            : t("post_published"),
+        );
+
+        // Remove from pending actions
         setPendingActions((prev) =>
           prev.filter((a) => a.id !== selectedAction.id),
         );
         setSelectedAction(null);
+      } else {
+        toast.error(result.error || t("error_executing_action"));
       }
-    } catch {
+    } catch (error) {
+      console.error("Error approving action:", error);
       toast.error(t("error_executing_action"));
     }
 
     setPendingApproval(null);
   };
 
-  const handleReject = () => {
+  const handleReject = async (reason?: string) => {
+    if (!selectedAction) return;
+
+    try {
+      // Reject the action via the proper server action
+      const result = await rejectAgentAction({
+        actionId: selectedAction.id,
+        reason: reason || undefined,
+      });
+
+      if (result.success) {
+        toast.info(t("action_cancelled"));
+
+        // Remove from pending actions
+        setPendingActions((prev) =>
+          prev.filter((a) => a.id !== selectedAction.id),
+        );
+        setSelectedAction(null);
+      } else {
+        toast.error(result.error || t("error_rejecting_action"));
+      }
+    } catch (error) {
+      console.error("Error rejecting action:", error);
+      toast.error(t("error_rejecting_action"));
+    }
+
     setPendingApproval(null);
-    setSelectedAction(null);
-    toast.info(t("action_cancelled"));
   };
 
-  // Get stored messages for sidebar
-  const storedMessages = getTabMessages(locationId, "overview");
+  // Note: Stored messages available via getTabMessages if needed
 
   return (
     <div className="flex flex-row w-full h-full min-h-0 overflow-hidden">

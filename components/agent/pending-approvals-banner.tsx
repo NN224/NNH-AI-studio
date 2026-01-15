@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { X, Clock, CheckCircle2, XCircle, AlertCircle } from "lucide-react";
+import { X, Clock, CheckCircle2, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -34,7 +34,7 @@ export function PendingApprovalsBanner({
   type,
   className,
 }: PendingApprovalsBannerProps) {
-  const t = useTranslations("agent");
+  const _t = useTranslations("agent");
   const [isDismissed, setIsDismissed] = useState(false);
   const [pendingActions, setPendingActions] = useState<PendingAction[]>([]);
   const [isLoading, setIsLoading] = useState(true);

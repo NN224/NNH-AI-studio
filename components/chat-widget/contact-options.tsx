@@ -1,6 +1,6 @@
 "use client";
 
-import { MessageCircle, FileText } from "lucide-react";
+import { FileText } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
