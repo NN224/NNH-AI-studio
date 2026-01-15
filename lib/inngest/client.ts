@@ -365,6 +365,36 @@ const eventSchemas = new EventSchemas().fromRecord<{
   };
 
   // ===========================================
+  // OVERVIEW (DAILY BRIEF) EVENTS
+  // ===========================================
+
+  /**
+   * Generate Post Suggestion - Generate a single post suggestion for a location
+   * Fanned out from daily post generation scheduler
+   */
+  "app/overview.generate_post": {
+    data: {
+      locationId: string; // Required: Location ID
+      locationName: string; // Required: Location name
+      dna: unknown; // Required: Business DNA object
+    };
+  };
+
+  /**
+   * Send Overview Digest - Send overview/daily brief email to a user
+   * Triggered by scheduler or manually
+   */
+  "app/overview.send_digest": {
+    data: {
+      profileId: string; // Required: User profile ID
+      locations: Array<{
+        locationId: string;
+        locationName: string;
+      }>; // Required: Locations to include in digest
+    };
+  };
+
+  // ===========================================
   // EMBEDDING PROCESSOR EVENTS
   // ===========================================
 
@@ -613,6 +643,23 @@ export type InngestEvents = {
       locationId: string;
       reviewIds: string[];
       userId: string;
+    };
+  };
+  // Overview Events
+  "app/overview.generate_post": {
+    data: {
+      locationId: string;
+      locationName: string;
+      dna: unknown;
+    };
+  };
+  "app/overview.send_digest": {
+    data: {
+      profileId: string;
+      locations: Array<{
+        locationId: string;
+        locationName: string;
+      }>;
     };
   };
   // Embedding Processor Events

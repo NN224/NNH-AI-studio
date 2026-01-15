@@ -55,6 +55,17 @@ export {
   triggerEmbeddingProcessing,
 } from "./embedding-processor";
 
+// Phase 8: Overview Automation
+export { generateDailyBrief } from "./generate-daily-brief";
+export {
+  generateReviewDraft,
+  urgentReviewAlert,
+  generateDailyPostSuggestions,
+  generateSinglePostSuggestion,
+  overviewDailyDigestScheduler,
+  sendOverviewDailyDigest,
+} from "./overview-automation";
+
 // Admin: System Health Monitoring
 export { monitorSystemHealth } from "./monitor-system-health";
 export { cleanupOldLogs } from "./cleanup-old-logs";

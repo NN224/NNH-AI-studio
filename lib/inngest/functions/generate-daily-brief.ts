@@ -1,0 +1,439 @@
+/**
+ * NNH AI Studio - Daily Brief Generator
+ *
+ * Automated function that runs every morning to:
+ * 1. Find new reviews without replies
+ * 2. Generate AI reply drafts
+ * 3. Generate post suggestions
+ * 4. Save to database for user approval
+ *
+ * This ensures users always have fresh suggestions waiting when they log in.
+ */
+
+import { inngest } from "@/lib/inngest/client";
+import { db } from "@/lib/db";
+import {
+  locations,
+  reviews,
+  reviewDrafts,
+  suggestedPosts,
+  businessDna,
+  profiles,
+  googleAccounts,
+} from "@/lib/db/schema";
+import { eq, and, desc, gte, isNull, sql } from "drizzle-orm";
+import { generateText } from "ai";
+import { AI_CONFIG } from "@/lib/ai/config";
+
+// ============================================================================
+// Types
+// ============================================================================
+
+interface LocationWithDna {
+  id: string;
+  locationName: string;
+  googleLocationId: string;
+  accountId: string;
+  dna: {
+    id: string;
+    voiceTone: string;
+    languageStyle: string;
+    useEmojis: boolean;
+    businessType: string;
+    keyServices: string[];
+  } | null;
+}
+
+// ============================================================================
+// Helper Functions
+// ============================================================================
+
+/**
+ * Get all active locations with their Business DNA
+ */
+async function getActiveLocations(): Promise<LocationWithDna[]> {
+  const results = await db
+    .select({
+      id: locations.id,
+      locationName: locations.locationName,
+      googleLocationId: locations.googleLocationId,
+      accountId: locations.accountId,
+      dnaId: businessDna.id,
+      voiceTone: businessDna.voiceTone,
+      languageStyle: businessDna.languageStyle,
+      useEmojis: businessDna.useEmojis,
+      businessType: businessDna.businessType,
+      keyServices: businessDna.keyServices,
+    })
+    .from(locations)
+    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+    .innerJoin(profiles, eq(googleAccounts.profileId, profiles.id))
+    .leftJoin(businessDna, eq(locations.id, businessDna.locationId))
+    .where(and(eq(profiles.isDeleted, false), eq(profiles.isSuspended, false)));
+
+  return results.map((r) => ({
+    id: r.id,
+    locationName: r.locationName,
+    googleLocationId: r.googleLocationId,
+    accountId: r.accountId,
+    dna: r.dnaId
+      ? {
+          id: r.dnaId,
+          voiceTone: r.voiceTone || "friendly",
+          languageStyle: r.languageStyle || "modern",
+          useEmojis: r.useEmojis ?? true,
+          businessType: r.businessType || "business",
+          keyServices: (r.keyServices as string[]) || [],
+        }
+      : null,
+  }));
+}
+
+/**
+ * Get unreplied reviews from the last 48 hours
+ */
+async function getUnrepliedReviews(locationId: string) {
+  const twoDaysAgo = new Date();
+  twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
+
+  return db
+    .select()
+    .from(reviews)
+    .where(
+      and(
+        eq(reviews.locationId, locationId),
+        eq(reviews.isReplied, false),
+        gte(reviews.createdAt, twoDaysAgo),
+      ),
+    )
+    .orderBy(desc(reviews.starRating)); // Process low ratings first
+}
+
+/**
+ * Check if a draft already exists for this review
+ */
+async function hasDraftForReview(reviewId: string): Promise<boolean> {
+  const existing = await db
+    .select({ id: reviewDrafts.id })
+    .from(reviewDrafts)
+    .where(eq(reviewDrafts.reviewId, reviewId))
+    .limit(1);
+
+  return existing.length > 0;
+}
+
+/**
+ * Generate AI reply for a review
+ */
+async function generateReplyDraft(
+  review: {
+    id: string;
+    reviewerName: string;
+    starRating: number | null;
+    comment: string | null;
+  },
+  location: LocationWithDna,
+): Promise<{ reply: string; confidence: number }> {
+  const rating = review.starRating ?? 3;
+  const isPositive = rating >= 4;
+  const isNegative = rating <= 2;
+
+  // Build prompt based on Business DNA
+  const toneMap = {
+    formal: "professional and courteous",
+    casual: "friendly and relaxed",
+    friendly: "warm and welcoming",
+    witty: "clever and engaging",
+    empathetic: "understanding and compassionate",
+  };
+
+  const tone = location.dna?.voiceTone
+    ? toneMap[location.dna.voiceTone as keyof typeof toneMap]
+    : "professional";
+
+  const prompt = `You are crafting a reply to a customer review for "${location.locationName}", a ${location.dna?.businessType || "business"}.
+
+**Voice Guidelines:**
+- Tone: ${tone}
+- Style: ${location.dna?.languageStyle || "modern"}
+- Emojis: ${location.dna?.useEmojis ? "Use sparingly (1-2 max)" : "Do not use"}
+${location.dna?.keyServices && location.dna.keyServices.length > 0 ? `- Services: ${location.dna.keyServices.join(", ")}` : ""}
+
+**Review Details:**
+- Rating: ${rating}/5 stars
+- Reviewer: ${review.reviewerName}
+- Comment: "${review.comment || "No comment provided"}"
+
+**Your Task:**
+Generate a ${isPositive ? "grateful and appreciative" : isNegative ? "empathetic and solution-focused" : "balanced and professional"} reply.
+
+**Requirements:**
+1. Keep it concise (2-3 sentences, max 150 words)
+2. Be genuine and personal
+3. ${isNegative ? "Acknowledge the concern, apologize sincerely, offer to resolve" : isPositive ? "Express genuine gratitude and encourage return visit" : "Thank them for feedback"}
+4. Write in the same language as the review
+5. Match the business voice (${tone})
+6. DO NOT make promises you can't keep
+7. DO NOT be overly formal or robotic
+
+Reply:`;
+
+  try {
+    const result = await generateText({
+      model: AI_CONFIG.chatModel,
+      prompt,
+      temperature: 0.8, // Higher creativity for more personalized replies
+    });
+
+    // Calculate confidence based on rating and comment length
+    let confidence = 0.7;
+
+    if (isPositive) {
+      confidence = 0.88; // High confidence for positive reviews
+    } else if (isNegative) {
+      confidence = 0.65; // Lower confidence for negative (needs human review)
+    } else {
+      confidence = 0.75; // Medium confidence for neutral
+    }
+
+    // Adjust based on comment presence
+    if (!review.comment) {
+      confidence -= 0.05; // Lower if no comment to work with
+    }
+
+    return {
+      reply: result.text.trim(),
+      confidence: Math.min(confidence, 0.99), // Cap at 99%
+    };
+  } catch (error) {
+    console.error("[Daily Brief] Error generating reply:", error);
+    return {
+      reply: "",
+      confidence: 0,
+    };
+  }
+}
+
+/**
+ * Generate post suggestion for a location
+ */
+async function generatePostSuggestion(location: LocationWithDna): Promise<{
+  content: string;
+  topicType: "STANDARD" | "EVENT" | "OFFER" | "ALERT";
+  imagePrompt: string;
+} | null> {
+  // Check if we already have a pending post from last 7 days
+  const sevenDaysAgo = new Date();
+  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+  const recentPosts = await db
+    .select({ id: suggestedPosts.id })
+    .from(suggestedPosts)
+    .where(
+      and(
+        eq(suggestedPosts.locationId, location.id),
+        eq(suggestedPosts.status, "pending"),
+        gte(suggestedPosts.createdAt, sevenDaysAgo),
+      ),
+    )
+    .limit(1);
+
+  // Don't generate if there's already a pending post
+  if (recentPosts.length > 0) {
+    return null;
+  }
+
+  // Get recent reviews for context
+  const recentReviews = await db
+    .select({
+      starRating: reviews.starRating,
+      comment: reviews.comment,
+    })
+    .from(reviews)
+    .where(eq(reviews.locationId, location.id))
+    .orderBy(desc(reviews.createdAt))
+    .limit(10);
+
+  const avgRating =
+    recentReviews.length > 0
+      ? recentReviews.reduce((sum, r) => sum + (r.starRating || 0), 0) /
+        recentReviews.length
+      : 4.5;
+
+  const prompt = `You are creating a Google Business Post for "${location.locationName}", a ${location.dna?.businessType || "business"}.
+
+**Business Context:**
+${location.dna?.keyServices && location.dna.keyServices.length > 0 ? `- Services: ${location.dna.keyServices.join(", ")}` : ""}
+- Recent Average Rating: ${avgRating.toFixed(1)}/5 stars
+- Voice: ${location.dna?.voiceTone || "friendly"}
+
+**Your Task:**
+Create an engaging post that:
+1. Highlights your services or offers
+2. Encourages customer engagement
+3. Stays relevant to current season/trends
+4. Includes a clear call-to-action
+
+**Post Type:** Choose ONE:
+- STANDARD: General update or highlight
+- EVENT: Special event or occasion
+- OFFER: Promotion or special deal
+- ALERT: Important announcement
+
+**Requirements:**
+- Length: 50-150 words
+- Engaging opening
+- Clear benefit to customer
+- Call-to-action at end
+- ${location.dna?.useEmojis ? "Use 2-3 relevant emojis" : "No emojis"}
+- Professional yet approachable
+
+**Output Format:**
+TYPE: [STANDARD/EVENT/OFFER/ALERT]
+CONTENT: [Your post text here]
+IMAGE_PROMPT: [Brief description for image generation, e.g., "Professional photo of a cafe interior with customers"]`;
+
+  try {
+    const result = await generateText({
+      model: AI_CONFIG.chatModel,
+      prompt,
+      temperature: 0.9, // Higher creativity for varied content
+    });
+
+    const text = result.text.trim();
+
+    // Parse the response
+    const typeMatch = text.match(/TYPE:\s*(STANDARD|EVENT|OFFER|ALERT)/i);
+    const contentMatch = text.match(/CONTENT:\s*([\s\S]+?)(?=IMAGE_PROMPT:|$)/);
+    const imageMatch = text.match(/IMAGE_PROMPT:\s*([\s\S]+?)$/);
+
+    const topicType = (typeMatch?.[1]?.toUpperCase() || "STANDARD") as
+      | "STANDARD"
+      | "EVENT"
+      | "OFFER"
+      | "ALERT";
+    const content = contentMatch?.[1]?.trim() || text;
+    const imagePrompt =
+      imageMatch?.[1]?.trim() ||
+      `Professional photo of ${location.dna?.businessType || "business"}`;
+
+    return {
+      content,
+      topicType,
+      imagePrompt,
+    };
+  } catch (error) {
+    console.error("[Daily Brief] Error generating post:", error);
+    return null;
+  }
+}
+
+// ============================================================================
+// Main Function
+// ============================================================================
+
+export const generateDailyBrief = inngest.createFunction(
+  {
+    id: "generate-daily-brief",
+    name: "Generate Daily Brief (Review Drafts & Post Suggestions)",
+    concurrency: {
+      limit: 5, // Process 5 locations at a time
+    },
+  },
+  { cron: "0 7 * * *" }, // Daily at 7 AM (before users wake up)
+  async ({ step }) => {
+    console.log("🌅 [Daily Brief] Starting generation...");
+
+    // Step 1: Get all active locations
+    const activeLocations = await step.run("get-active-locations", async () => {
+      return getActiveLocations();
+    });
+
+    console.log(
+      `📍 [Daily Brief] Found ${activeLocations.length} active locations`,
+    );
+
+    // Step 2: Process each location
+    const results = await step.run("process-locations", async () => {
+      const stats = {
+        locationsProcessed: 0,
+        draftsCreated: 0,
+        postsCreated: 0,
+        errors: 0,
+      };
+
+      for (const location of activeLocations) {
+        try {
+          // Get unreplied reviews
+          const unrepliedReviews = await getUnrepliedReviews(location.id);
+
+          // Generate drafts for each review (max 5 per location per day)
+          const reviewsToProcess = unrepliedReviews.slice(0, 5);
+
+          for (const review of reviewsToProcess) {
+            // Skip if draft already exists
+            const hasExisting = await hasDraftForReview(review.id);
+            if (hasExisting) {
+              continue;
+            }
+
+            // Generate reply
+            const draft = await generateReplyDraft(review, location);
+
+            if (draft.reply) {
+              // Save to database
+              await db.insert(reviewDrafts).values({
+                reviewId: review.id,
+                locationId: location.id,
+                draftReply: draft.reply,
+                confidence: draft.confidence.toString(),
+                status: "pending",
+              });
+
+              stats.draftsCreated++;
+            }
+
+            // Rate limiting: 1 second between generations
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+          }
+
+          // Generate one post suggestion per location
+          const postSuggestion = await generatePostSuggestion(location);
+
+          if (postSuggestion) {
+            await db.insert(suggestedPosts).values({
+              locationId: location.id,
+              content: postSuggestion.content,
+              topicType: postSuggestion.topicType,
+              imagePrompt: postSuggestion.imagePrompt,
+              status: "pending",
+              scheduledFor: null, // User can set this when approving
+            });
+
+            stats.postsCreated++;
+          }
+
+          stats.locationsProcessed++;
+
+          // Rate limiting between locations
+          await new Promise((resolve) => setTimeout(resolve, 2000));
+        } catch (error) {
+          console.error(
+            `❌ [Daily Brief] Error processing location ${location.id}:`,
+            error,
+          );
+          stats.errors++;
+        }
+      }
+
+      return stats;
+    });
+
+    console.log("✅ [Daily Brief] Generation complete:", results);
+
+    return {
+      success: true,
+      stats: results,
+    };
+  },
+);

@@ -1,11 +1,12 @@
-import { getLocation } from "@/app/data/locations"; // Import from DAL
+import { getLocation } from "@/app/data/locations";
+import { getDailyBriefData, getAiLearningStats } from "@/app/data/overview";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import { LocationOverviewClient } from "./overview-client";
 
 export const metadata: Metadata = {
-  title: "AI Agent | NNH AI Studio",
-  description: "Chat with your AI assistant to manage your business",
+  title: "Overview | NNH AI Studio",
+  description: "Your AI-powered business management dashboard",
 };
 
 interface PageProps {
@@ -17,14 +18,24 @@ interface PageProps {
 export default async function LocationDashboardPage({ params }: PageProps) {
   const { id: locationId } = await params;
 
-  // ✅ Direct database call using DAL (cached via React cache)
-  const location = await getLocation(locationId);
+  // Fetch all data in parallel for optimal performance
+  const [location, briefData, learningStats] = await Promise.all([
+    getLocation(locationId),
+    getDailyBriefData(locationId),
+    getAiLearningStats(),
+  ]);
 
   // Handle not found - Next.js will display 404 page
   if (!location) {
     notFound();
   }
 
-  // Pass location data to Client Component for interactivity
-  return <LocationOverviewClient location={location} />;
+  // Pass data to Client Component for interactivity
+  return (
+    <LocationOverviewClient
+      location={location}
+      briefData={briefData}
+      learningStats={learningStats}
+    />
+  );
 }

@@ -41,6 +41,7 @@ import {
   SUBSCRIPTION_PLANS,
   type PlanId,
 } from "@/lib/config/subscription-plans";
+import { NotificationSettings as OverviewNotificationSettings } from "@/components/dashboard/overview";
 
 // Types
 interface UserProfile {
@@ -1207,6 +1208,23 @@ export function SettingsClient() {
                     {t("save_notification_settings")}
                   </Button>
                 </div>
+              </section>
+
+              {/* ═══════════════════════════════════════════════════════════════
+                  OVERVIEW NOTIFICATIONS SECTION
+              ═══════════════════════════════════════════════════════════════ */}
+              <section className="space-y-5 pt-8 border-t border-white/5">
+                <div>
+                  <h2 className="text-lg font-medium text-white tracking-tight">
+                    Daily Brief & Overview Alerts
+                  </h2>
+                  <p className="text-sm text-zinc-500 mt-0.5">
+                    Configure notifications for your AI-powered overview
+                    dashboard
+                  </p>
+                </div>
+
+                <OverviewNotificationSettings />
               </section>
 
               {/* ═══════════════════════════════════════════════════════════════

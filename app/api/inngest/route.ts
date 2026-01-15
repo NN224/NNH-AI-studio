@@ -23,6 +23,8 @@ import {
   autonomousActionExecutor,
   triggerAutonomousCheck,
   handleNewReview,
+  // Phase 8: Overview Automation
+  generateDailyBrief,
 } from "@/lib/inngest/functions";
 
 /**
@@ -103,5 +105,7 @@ export const { GET, POST, PUT } = serve({
     autonomousActionExecutor, // Autonomous: Execute approved actions
     triggerAutonomousCheck, // Autonomous: Manual trigger
     handleNewReview, // Autonomous: Handle new reviews (event-driven)
+    // Phase 8: Overview Automation
+    generateDailyBrief, // Overview: Generate daily brief (7 AM cron)
   ],
 });

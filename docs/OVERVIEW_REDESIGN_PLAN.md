@@ -76,6 +76,174 @@
 - Email Digest يومي
 - WhatsApp للعاجل (اختياري)
 
+### 5. Day 0 Experience (المستخدم الجديد) 🆕
+
+**المشكلة:** الـ Daily Brief يعتمد على "ما حدث أثناء نومك" - لكن المستخدم الجديد ليس لديه "أمس"
+
+**الحل:** `generateWelcomeBrief` function
+
+```
+☀️ أهلاً بك يا أحمد!
+
+حللت آخر 50 مراجعة سابقة لديك:
+├── 📊 التقييم العام: ⭐ 4.2
+├── 💚 ما يحبه العملاء: القهوة، الجو، الخدمة
+├── ⚠️ ما يشتكون منه: المواقف، الانتظار
+│
+├── 📝 جهزت لك خطة تحسين
+│   └── [عرض الخطة]
+│
+└── [✅ ابدأ الآن]
+```
+
+→ هذا يملأ الفراغ فوراً ويخلق "واو" من أول لحظة
+
+### 6. Database Indexes (للأداء السريع) 🆕
+
+**المشكلة:** الاستعلام "الردود المعلقة لهذا اللوكيشن" يجب أن يكون سريع جداً
+
+**الحل:** إضافة index مركب في Drizzle schema
+
+```typescript
+// lib/db/schema.ts
+
+export const reviewDrafts = pgTable(
+  "review_drafts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    reviewId: uuid("review_id").references(() => reviews.id),
+    locationId: uuid("location_id").references(() => locations.id),
+    draftReply: text("draft_reply"),
+    confidence: decimal("confidence"),
+    status: text("status")
+      .$type<"pending" | "approved" | "rejected" | "edited">()
+      .default("pending"),
+    createdAt: timestamp("created_at").defaultNow(),
+  },
+  (t) => ({
+    // Index للاستعلامات السريعة: "أعطني كل الردود المعلقة لهذا اللوكيشن"
+    pendingByLocationIdx: index("pending_review_drafts_idx").on(
+      t.locationId,
+      t.status,
+    ),
+  }),
+);
+
+export const suggestedPosts = pgTable(
+  "suggested_posts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    locationId: uuid("location_id").references(() => locations.id),
+    content: text("content"),
+    imageUrl: text("image_url"),
+    status: text("status")
+      .$type<"pending" | "approved" | "rejected">()
+      .default("pending"),
+    scheduledFor: date("scheduled_for"),
+    createdAt: timestamp("created_at").defaultNow(),
+  },
+  (t) => ({
+    // Index للاستعلامات السريعة: "أعطني كل البوستات المعلقة لهذا اللوكيشن"
+    pendingByLocationIdx: index("pending_suggested_posts_idx").on(
+      t.locationId,
+      t.status,
+    ),
+  }),
+);
+```
+
+→ هذا يضمن أن الـ Daily Brief يحمّل في < 100ms
+
+### 7. Preview Trick (قبل الدفع) 🆕
+
+**المشكلة:** عندما يضغط المستخدم "تنفيذ" (المقفل)، نرسله مباشرة لصفحة الدفع = conversion ضعيف
+
+**الحل:** أظهر له Preview أولاً قبل صفحة الدفع
+
+```
+المستخدم يضغط [تنفيذ 🔒]
+         ↓
+┌─────────────────────────────────────┐
+│   معاينة التغيير على Google Maps    │
+│                                      │
+│   ┌───────────────────────────────┐ │
+│   │  [صورة البروفايل كما سيظهر]   │ │
+│   │                               │ │
+│   │  اسم المحل: مقهى الصباح       │ │
+│   │  الوصف: (النص الجديد هنا)     │ │
+│   │  ← هذا ما سيراه عملاؤك       │ │
+│   └───────────────────────────────┘ │
+│                                      │
+│   [تأكيد التحديث 🔒] ← هنا يدفع    │
+│                                      │
+└─────────────────────────────────────┘
+```
+
+**لماذا هذا أفضل:**
+
+```
+AIDA Model:
+A - Attention: الـ AI اقترح تحسين ✅
+I - Interest: المستخدم قرأ الاقتراح ✅
+D - Desire: المستخدم يرى كيف سيبدو! ← هذه الخطوة المفقودة
+A - Action: يدفع ويشتري
+```
+
+**الـ Preview يحقق Desire قبل طلب المال**
+
+```typescript
+// components/agent/tool-ui/preview-modal.tsx
+
+interface PreviewModalProps {
+  type: 'profile' | 'post' | 'reply';
+  before: React.ReactNode;
+  after: React.ReactNode;
+  onConfirm: () => void; // يفتح صفحة الدفع
+}
+
+export function PreviewModal({ type, before, after, onConfirm }: PreviewModalProps) {
+  return (
+    <Dialog>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>معاينة التغيير</DialogTitle>
+          <DialogDescription>
+            هذا ما سيراه عملاؤك بعد التحديث
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <p className="text-sm text-muted-foreground mb-2">الآن</p>
+            <div className="border rounded-lg p-4 opacity-60">
+              {before}
+            </div>
+          </div>
+          <div>
+            <p className="text-sm text-muted-foreground mb-2">بعد التحديث</p>
+            <div className="border rounded-lg p-4 border-green-500 bg-green-500/5">
+              {after}
+            </div>
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button
+            onClick={onConfirm}
+            className="w-full bg-gradient-to-r from-yellow-600 to-orange-600"
+          >
+            <Lock className="w-4 h-4 mr-2" />
+            تأكيد التحديث - اشترك الآن
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+```
+
+→ هذا يزيد الـ conversion لأن المستخدم "يشعر" بالقيمة قبل الدفع
+
 ---
 
 ## 💎 استراتيجية الـ Freemium
@@ -484,6 +652,7 @@ export function ToolGuard({
 | `components/dashboard/ai-learning-indicator.tsx` | مؤشر تعلم الـ AI           |
 | `components/dashboard/notification-settings.tsx` | إعدادات التنبيهات          |
 | `components/agent/tool-ui/tool-guard.tsx`        | حماية الأدوات للـ Freemium |
+| `components/agent/tool-ui/preview-modal.tsx`     | معاينة التغيير قبل الدفع   |
 | `lib/inngest/functions/proactive-alerts.ts`      | الإشعارات الاستباقية       |
 | `lib/notifications/notification-service.ts`      | خدمة الإشعارات             |
 
@@ -494,52 +663,113 @@ export function ToolGuard({
 | `overview-client.tsx` | إعادة هيكلة كاملة |
 | `lib/db/schema.ts`    | إضافة جداول جديدة |
 
-### جداول Database جديدة:
+### جداول Database جديدة (Drizzle Schema):
 
-```sql
--- مسودات الردود المولدة
-CREATE TABLE review_drafts (
-  id UUID PRIMARY KEY,
-  review_id UUID REFERENCES reviews(id),
-  draft_reply TEXT,
-  confidence DECIMAL,
-  status ENUM('pending', 'approved', 'rejected', 'edited'),
-  created_at TIMESTAMP
+```typescript
+// lib/db/schema.ts
+
+import {
+  pgTable,
+  uuid,
+  text,
+  decimal,
+  timestamp,
+  date,
+  boolean,
+  time,
+  jsonb,
+  index,
+} from "drizzle-orm/pg-core";
+
+// مسودات الردود المولدة
+export const reviewDrafts = pgTable(
+  "review_drafts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    reviewId: uuid("review_id").references(() => reviews.id, {
+      onDelete: "cascade",
+    }),
+    locationId: uuid("location_id").references(() => locations.id, {
+      onDelete: "cascade",
+    }),
+    draftReply: text("draft_reply"),
+    confidence: decimal("confidence", { precision: 3, scale: 2 }),
+    status: text("status")
+      .$type<"pending" | "approved" | "rejected" | "edited">()
+      .default("pending"),
+    createdAt: timestamp("created_at").defaultNow(),
+  },
+  (t) => ({
+    // Index للاستعلام السريع: "الردود المعلقة لهذا اللوكيشن"
+    pendingByLocationIdx: index("pending_review_drafts_idx").on(
+      t.locationId,
+      t.status,
+    ),
+  }),
 );
 
--- البوستات المقترحة
-CREATE TABLE suggested_posts (
-  id UUID PRIMARY KEY,
-  location_id UUID REFERENCES locations(id),
-  content TEXT,
-  image_url TEXT,
-  status ENUM('pending', 'approved', 'rejected'),
-  scheduled_for DATE,
-  created_at TIMESTAMP
+// البوستات المقترحة
+export const suggestedPosts = pgTable(
+  "suggested_posts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    locationId: uuid("location_id").references(() => locations.id, {
+      onDelete: "cascade",
+    }),
+    content: text("content"),
+    imageUrl: text("image_url"),
+    status: text("status")
+      .$type<"pending" | "approved" | "rejected">()
+      .default("pending"),
+    scheduledFor: date("scheduled_for"),
+    createdAt: timestamp("created_at").defaultNow(),
+  },
+  (t) => ({
+    // Index للاستعلام السريع: "البوستات المعلقة لهذا اللوكيشن"
+    pendingByLocationIdx: index("pending_suggested_posts_idx").on(
+      t.locationId,
+      t.status,
+    ),
+  }),
 );
 
--- تفضيلات المستخدم المتعلمة
-CREATE TABLE user_preferences (
-  id UUID PRIMARY KEY,
-  user_id UUID REFERENCES profiles(id),
-  preference_key TEXT,
-  preference_value TEXT,
-  confidence DECIMAL,
-  learned_from_edits INTEGER,
-  updated_at TIMESTAMP
+// تفضيلات المستخدم المتعلمة
+export const userPreferences = pgTable(
+  "user_preferences",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").references(() => profiles.id, {
+      onDelete: "cascade",
+    }),
+    preferenceKey: text("preference_key").notNull(),
+    preferenceValue: text("preference_value"),
+    confidence: decimal("confidence", { precision: 3, scale: 2 }),
+    learnedFromEdits: integer("learned_from_edits").default(0),
+    updatedAt: timestamp("updated_at").defaultNow(),
+  },
+  (t) => ({
+    // Index للاستعلام السريع: "تفضيلات هذا المستخدم"
+    userPrefsIdx: index("user_preferences_idx").on(t.userId),
+  }),
 );
 
--- إعدادات الإشعارات
-CREATE TABLE notification_settings (
-  id UUID PRIMARY KEY,
-  user_id UUID REFERENCES profiles(id),
-  urgent_reviews JSONB, -- ['push', 'email']
-  new_reviews JSONB,
-  daily_digest BOOLEAN,
-  digest_time TIME,
-  updated_at TIMESTAMP
-);
+// إعدادات الإشعارات
+export const notificationSettings = pgTable("notification_settings", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .references(() => profiles.id, { onDelete: "cascade" })
+    .unique(),
+  urgentReviews: jsonb("urgent_reviews")
+    .$type<string[]>()
+    .default(["push", "email"]),
+  newReviews: jsonb("new_reviews").$type<string[]>().default(["in-app"]),
+  dailyDigest: boolean("daily_digest").default(true),
+  digestTime: time("digest_time").default("08:00"),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
 ```
+
+**ملاحظة مهمة:** الـ Indexes على `(locationId, status)` تضمن أن استعلامات الـ Daily Brief سريعة جداً (< 100ms)
 
 ---
 
@@ -566,7 +796,10 @@ CREATE TABLE notification_settings (
 - [ ] AI Learning يظهر التقدم للعميل
 - [ ] Notifications تصل في الوقت المناسب
 - [ ] ToolGuard يحمي الأدوات للـ Freemium
+- [ ] PreviewModal يعرض التغييرات قبل الدفع
 - [ ] Inngest Jobs تعمل بشكل صحيح
+- [ ] Database Indexes تعمل (< 100ms للـ Daily Brief)
+- [ ] Day 0 Experience للمستخدمين الجدد
 - [ ] Mobile responsive
 - [ ] اختبار مع location جديدة (بدون بيانات)
 - [ ] اختبار مع location قديمة (ببيانات كثيرة)
