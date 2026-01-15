@@ -35,6 +35,20 @@ function getGreetingKey(): "good_morning" | "good_afternoon" | "good_evening" {
   return "good_evening";
 }
 
+/**
+ * Safely parse confidence value to number
+ * Returns 0 for null, undefined, or invalid values
+ */
+function parseConfidence(value: string | null | undefined): number {
+  if (!value) return 0;
+  const parsed = Number.parseFloat(value);
+  if (Number.isNaN(parsed)) {
+    console.warn("[DailyBriefCard] Invalid confidence value:", value);
+    return 0;
+  }
+  return parsed;
+}
+
 // ============================================================================
 // Types
 // ============================================================================
@@ -43,7 +57,7 @@ interface ReviewDraft {
   id: string;
   reviewId: string;
   draftReply: string;
-  confidence: string;
+  confidence: string | null;
   status: "pending" | "approved" | "rejected" | "edited";
   createdAt: Date;
 }
@@ -96,7 +110,7 @@ export function DailyBriefCard({
   const pendingDrafts = optimisticDrafts.filter((d) => d.status === "pending");
   const pendingPosts = optimisticPosts.filter((p) => p.status === "pending");
   const highConfidenceDrafts = pendingDrafts.filter(
-    (d) => parseFloat(d.confidence) >= 0.85,
+    (d) => parseConfidence(d.confidence) >= 0.85,
   );
 
   // Handle approve all drafts

@@ -66,6 +66,7 @@ export function NotificationSettings() {
   const {
     watch,
     setValue,
+    reset,
     handleSubmit,
     formState: { isDirty },
   } = useForm<NotificationFormData>({
@@ -80,28 +81,45 @@ export function NotificationSettings() {
 
   const formValues = watch();
 
+  // Error message for loading failure
+  const loadErrorMessage = t("failed_to_save");
+
   // Load settings on mount
   useEffect(() => {
+    let isMounted = true;
+
     async function loadSettings() {
       try {
         const result = await getNotificationSettings({});
 
+        if (!isMounted) return;
+
         if (result.success && result.data) {
-          setValue("urgentReviewsEnabled", result.data.urgentReviewsEnabled);
-          setValue("dailyDigestEnabled", result.data.dailyDigestEnabled);
-          setValue("digestTime", result.data.digestTime);
-          setValue("weeklyReportEnabled", result.data.weeklyReportEnabled);
+          // Use reset to properly set values without marking form as dirty
+          reset({
+            urgentReviewsEnabled: result.data.urgentReviewsEnabled,
+            dailyDigestEnabled: result.data.dailyDigestEnabled,
+            digestTime: result.data.digestTime,
+            weeklyReportEnabled: result.data.weeklyReportEnabled,
+          });
         }
       } catch (error) {
+        if (!isMounted) return;
         console.error("Failed to load notification settings:", error);
-        toast.error(t("failed_to_save"));
+        toast.error(loadErrorMessage);
       } finally {
-        setIsLoading(false);
+        if (isMounted) {
+          setIsLoading(false);
+        }
       }
     }
 
     loadSettings();
-  }, [setValue, t]);
+
+    return () => {
+      isMounted = false;
+    };
+  }, [reset, loadErrorMessage]);
 
   // Save settings
   const onSubmit = async (data: NotificationFormData) => {

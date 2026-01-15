@@ -116,6 +116,7 @@ export function EmptyStateOnboarding({
             ? error.message
             : "Failed to start analysis. Please try again.",
         );
+      } finally {
         setIsStarting(false);
       }
     },

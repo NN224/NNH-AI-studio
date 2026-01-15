@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   Card,
   CardContent,
@@ -118,13 +118,8 @@ function ReviewDraftCard({
   const [editedReply, setEditedReply] = useState(draft.draftReply);
   const [isLoading, setIsLoading] = useState(false);
   // Store original AI text to compare against user edits (trimmed for accurate comparison)
-  const [originalAiText, setOriginalAiText] = useState(draft.draftReply.trim());
-
-  // Sync state with draft prop when it changes
-  useEffect(() => {
-    setEditedReply(draft.draftReply);
-    setOriginalAiText(draft.draftReply.trim());
-  }, [draft.draftReply]);
+  // Note: State is re-initialized when key changes (draft.id-draft.status) in parent
+  const originalAiText = draft.draftReply.trim();
 
   const confidence = draft.confidence ? parseFloat(draft.confidence) : 0;
   const isHighConfidence = confidence >= 0.85;
@@ -591,9 +586,10 @@ export function ActionItems({
             </h3>
           </div>
           <div className="grid gap-4">
+            {/* Key includes status to re-initialize component state when draft is edited */}
             {reviewDrafts.map((draft) => (
               <ReviewDraftCard
-                key={draft.id}
+                key={`${draft.id}-${draft.status}`}
                 draft={draft}
                 onApprove={onApproveDraft}
                 onReject={onRejectDraft}

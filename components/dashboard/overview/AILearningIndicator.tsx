@@ -76,6 +76,7 @@ export function AILearningIndicator({
   useEffect(() => {
     if (propData) return;
 
+    const controller = new AbortController();
     let isMounted = true;
 
     async function fetchData() {
@@ -85,8 +86,8 @@ export function AILearningIndicator({
 
         const result = await getAILearningStatsAction({});
 
-        // Prevent state updates if component unmounted
-        if (!isMounted) return;
+        // Double-check: prevent state updates if component unmounted or aborted
+        if (!isMounted || controller.signal.aborted) return;
 
         if (result.success && result.data) {
           // Transform API data to component format
@@ -110,11 +111,11 @@ export function AILearningIndicator({
           setError(result.error || "");
         }
       } catch (err) {
-        if (!isMounted) return;
+        if (!isMounted || controller.signal.aborted) return;
         console.error("[AILearningIndicator] Error:", err);
         setError("");
       } finally {
-        if (isMounted) {
+        if (isMounted && !controller.signal.aborted) {
           setIsLoading(false);
         }
       }
@@ -124,6 +125,7 @@ export function AILearningIndicator({
 
     return () => {
       isMounted = false;
+      controller.abort();
     };
   }, [propData]);
 

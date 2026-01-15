@@ -345,123 +345,134 @@ export function LocationOverviewClient({
         )}
 
         {/* Agent Chat Interface - Takes flex-1 to fill remaining space */}
-        <Card className="flex-1 flex flex-col min-h-[500px] border-[#FF8C00]/20 bg-gradient-to-br from-[#0B0B0F] to-zinc-900/50">
-          {/* Chat Header */}
-          <div className="flex items-center justify-between p-4 border-b border-zinc-800">
-            <div className="flex items-center gap-3">
-              <div className="size-10 rounded-xl bg-gradient-to-br from-[#FF8C00] to-orange-600 flex items-center justify-center shadow-lg shadow-[#FF8C00]/20">
-                <Sparkles className="size-5 text-white" />
-              </div>
-              <div>
-                <h2 className="text-lg font-semibold">{t("ai_assistant")}</h2>
-                <p className="text-xs text-muted-foreground">
-                  {location.locationName}
-                </p>
-              </div>
-            </div>
-
-            {/* Mobile sidebar toggle */}
-            <Button
-              variant="ghost"
-              size="sm"
-              className="lg:hidden"
-              onClick={() => setSidebarOpen(!sidebarOpen)}
-            >
-              {sidebarOpen ? (
-                <X className="size-5" />
-              ) : (
-                <Menu className="size-5" />
-              )}
-            </Button>
-          </div>
-
-          {/* Chat Messages */}
-          <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-4">
-            {messages.map((message, index) => (
-              <div
-                key={message.id || index}
-                className={cn(
-                  "flex gap-3",
-                  message.role === "user" ? "justify-end" : "justify-start",
-                )}
-              >
-                {/* Assistant Avatar */}
-                {message.role === "assistant" && (
-                  <Avatar className="size-8 shrink-0">
-                    <AvatarFallback className="bg-gradient-to-br from-[#FF8C00] to-orange-600">
-                      <Bot className="size-4 text-white" />
-                    </AvatarFallback>
-                  </Avatar>
-                )}
-
-                {/* Message Content */}
-                <div
-                  className={cn(
-                    "max-w-[80%] rounded-2xl px-4 py-3",
-                    message.role === "user"
-                      ? "bg-[#FF8C00] text-white"
-                      : "bg-zinc-900/50 border border-zinc-800",
-                  )}
-                >
-                  {message.role === "assistant" ? (
-                    <MarkdownRenderer content={getMessageText(message)} />
-                  ) : (
-                    <p className="text-sm whitespace-pre-wrap">
-                      {getMessageText(message)}
-                    </p>
-                  )}
+        <OverviewErrorBoundary>
+          <Card className="flex-1 flex flex-col min-h-[500px] border-[#FF8C00]/20 bg-gradient-to-br from-[#0B0B0F] to-zinc-900/50">
+            {/* Chat Header */}
+            <div className="flex items-center justify-between p-4 border-b border-zinc-800">
+              <div className="flex items-center gap-3">
+                <div className="size-10 rounded-xl bg-gradient-to-br from-[#FF8C00] to-orange-600 flex items-center justify-center shadow-lg shadow-[#FF8C00]/20">
+                  <Sparkles className="size-5 text-white" />
                 </div>
-
-                {/* User Avatar */}
-                {message.role === "user" && (
-                  <Avatar className="size-8 shrink-0">
-                    <AvatarFallback className="bg-blue-500">
-                      <User className="size-4 text-white" />
-                    </AvatarFallback>
-                  </Avatar>
-                )}
+                <div>
+                  <h2 className="text-lg font-semibold">{t("ai_assistant")}</h2>
+                  <p className="text-xs text-muted-foreground">
+                    {location.locationName}
+                  </p>
+                </div>
               </div>
-            ))}
 
-            {/* Loading Indicator */}
-            {isLoading && <ChatLoading />}
-          </div>
-
-          {/* Chat Input */}
-          <div className="p-4 border-t border-zinc-800">
-            <div className="flex gap-2">
-              <Textarea
-                ref={textareaRef}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder={t("chat_placeholder")}
-                className="min-h-[60px] resize-none"
-                disabled={isLoading}
-              />
+              {/* Mobile sidebar toggle */}
               <Button
-                onClick={handleSend}
-                disabled={!input.trim() || isLoading}
-                className="shrink-0 bg-gradient-to-r from-[#FF8C00] to-orange-600 hover:from-[#FF8C00]/90 hover:to-orange-600/90"
+                variant="ghost"
+                size="sm"
+                className="lg:hidden"
+                onClick={() => setSidebarOpen(!sidebarOpen)}
               >
-                {isLoading ? (
-                  <Loader2 className="size-5 animate-spin" />
+                {sidebarOpen ? (
+                  <X className="size-5" />
                 ) : (
-                  <Send className="size-5" />
+                  <Menu className="size-5" />
                 )}
               </Button>
             </div>
-            <p className="text-xs text-muted-foreground mt-2">
-              {t("press_enter")}
-            </p>
-          </div>
-        </Card>
+
+            {/* Chat Messages */}
+            <div
+              ref={scrollRef}
+              className="flex-1 overflow-y-auto p-4 space-y-4"
+            >
+              {messages.map((message, index) => (
+                <div
+                  key={message.id || index}
+                  className={cn(
+                    "flex gap-3",
+                    message.role === "user" ? "justify-end" : "justify-start",
+                  )}
+                >
+                  {/* Assistant Avatar */}
+                  {message.role === "assistant" && (
+                    <Avatar className="size-8 shrink-0">
+                      <AvatarFallback className="bg-gradient-to-br from-[#FF8C00] to-orange-600">
+                        <Bot className="size-4 text-white" />
+                      </AvatarFallback>
+                    </Avatar>
+                  )}
+
+                  {/* Message Content */}
+                  <div
+                    className={cn(
+                      "max-w-[80%] rounded-2xl px-4 py-3",
+                      message.role === "user"
+                        ? "bg-[#FF8C00] text-white"
+                        : "bg-zinc-900/50 border border-zinc-800",
+                    )}
+                  >
+                    {message.role === "assistant" ? (
+                      <MarkdownRenderer content={getMessageText(message)} />
+                    ) : (
+                      <p className="text-sm whitespace-pre-wrap">
+                        {getMessageText(message)}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* User Avatar */}
+                  {message.role === "user" && (
+                    <Avatar className="size-8 shrink-0">
+                      <AvatarFallback className="bg-blue-500">
+                        <User className="size-4 text-white" />
+                      </AvatarFallback>
+                    </Avatar>
+                  )}
+                </div>
+              ))}
+
+              {/* Loading Indicator */}
+              {isLoading && <ChatLoading />}
+            </div>
+
+            {/* Chat Input */}
+            <div className="p-4 border-t border-zinc-800">
+              <div className="flex gap-2">
+                <Textarea
+                  ref={textareaRef}
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder={t("chat_placeholder")}
+                  className="min-h-[60px] resize-none"
+                  disabled={isLoading}
+                  aria-label={t("chat_placeholder")}
+                  aria-describedby="chat-instructions"
+                />
+                <Button
+                  onClick={handleSend}
+                  disabled={!input.trim() || isLoading}
+                  className="shrink-0 bg-gradient-to-r from-[#FF8C00] to-orange-600 hover:from-[#FF8C00]/90 hover:to-orange-600/90"
+                  aria-label={t("send_message")}
+                >
+                  {isLoading ? (
+                    <Loader2 className="size-5 animate-spin" />
+                  ) : (
+                    <Send className="size-5" />
+                  )}
+                </Button>
+              </div>
+              <p
+                id="chat-instructions"
+                className="text-xs text-muted-foreground mt-2"
+              >
+                {t("press_enter")}
+              </p>
+            </div>
+          </Card>
+        </OverviewErrorBoundary>
       </div>
 
       {/* Sidebar - Action Items (Desktop: always visible, Mobile: toggle) */}
       <aside
         className={cn(
-          "w-full md:w-[320px] lg:w-[380px] xl:w-[400px] space-y-6 shrink-0 lg:overflow-y-auto",
+          "w-full md:max-w-sm lg:max-w-md space-y-6 shrink-0 lg:overflow-y-auto",
           "lg:block", // Always visible on desktop
           sidebarOpen ? "block" : "hidden", // Toggle on mobile
         )}
