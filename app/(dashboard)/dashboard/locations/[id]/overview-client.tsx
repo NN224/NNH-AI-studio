@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useMemo, useTransition } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
@@ -21,6 +21,7 @@ import {
   EmptyStateOnboarding,
   AILearningIndicator,
   NotificationSettings,
+  OverviewErrorBoundary,
 } from "@/components/dashboard/overview";
 
 // Actions
@@ -30,7 +31,6 @@ import {
   updateReviewDraft,
   approveSuggestedPost,
   rejectSuggestedPost,
-  batchApproveReviewDrafts,
 } from "@/app/actions/overview";
 import { triggerDailyBrief } from "@/app/actions/daily-brief";
 
@@ -41,8 +41,23 @@ import { MarkdownRenderer } from "@/components/agent/markdown-renderer";
 import { ChatLoading } from "@/components/agent/chat-loading";
 
 // ============================================================================
-// Types
+// Types & Validators
 // ============================================================================
+
+// Valid status values for drafts and posts
+const DRAFT_STATUSES = ["pending", "approved", "rejected", "edited"] as const;
+const POST_STATUSES = ["pending", "approved", "rejected"] as const;
+
+type DraftStatus = (typeof DRAFT_STATUSES)[number];
+type PostStatus = (typeof POST_STATUSES)[number];
+
+function isValidDraftStatus(s: string): s is DraftStatus {
+  return DRAFT_STATUSES.includes(s as DraftStatus);
+}
+
+function isValidPostStatus(s: string): s is PostStatus {
+  return POST_STATUSES.includes(s as PostStatus);
+}
 
 interface LocationOverviewClientProps {
   location: LocationDetail;
@@ -57,7 +72,7 @@ interface LocationOverviewClientProps {
 export function LocationOverviewClient({
   location,
   briefData,
-  learningStats: _learningStats,
+  learningStats,
 }: LocationOverviewClientProps) {
   const t = useTranslations("overview_page");
   const router = useRouter();
@@ -66,7 +81,6 @@ export function LocationOverviewClient({
   // State
   const [input, setInput] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [_isPending, startTransition] = useTransition();
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   // Refresh callback for components
@@ -84,21 +98,40 @@ export function LocationOverviewClient({
     : false;
 
   // Check if this is a NEW user who needs onboarding
-  // Only show onboarding if: no pending tasks AND no reviews at all (truly new)
-  // Don't show onboarding just because user approved all their tasks!
+  // Show onboarding only if: no pending tasks AND no unreplied reviews (truly new)
+  // pendingReplies is now ALL TIME (not just 24h) for accurate detection
   const isNewUserNeedingOnboarding =
     briefData !== null &&
     briefData.reviewDrafts.length === 0 &&
     briefData.suggestedPosts.length === 0 &&
-    briefData.quickStats.newReviews24h === 0 &&
     briefData.quickStats.pendingReplies === 0;
 
-  const highConfidenceDrafts = briefData
-    ? briefData.reviewDrafts.filter((d) => {
-        const conf = parseFloat(d.confidence || "0");
-        return conf >= 0.85;
-      })
-    : [];
+  // Memoize transformed arrays to prevent unnecessary re-renders
+  const memoizedDrafts = useMemo(
+    () =>
+      briefData?.reviewDrafts.map((d) => ({
+        id: d.id,
+        reviewId: d.reviewId,
+        draftReply: d.draftReply,
+        confidence: d.confidence || "0.5",
+        status: isValidDraftStatus(d.status) ? d.status : ("pending" as const),
+        createdAt: d.createdAt,
+      })) ?? [],
+    [briefData?.reviewDrafts],
+  );
+
+  const memoizedPosts = useMemo(
+    () =>
+      briefData?.suggestedPosts.map((p) => ({
+        id: p.id,
+        content: p.content,
+        status: isValidPostStatus(p.status) ? p.status : ("pending" as const),
+        scheduledFor: p.scheduledFor,
+        topicType: p.topicType,
+        createdAt: p.createdAt,
+      })) ?? [],
+    [briefData?.suggestedPosts],
+  );
 
   // Chat transport
   const transport = useMemo(
@@ -177,25 +210,6 @@ export function LocationOverviewClient({
       e.preventDefault();
       handleSend();
     }
-  };
-
-  // Handle batch approve all high-confidence drafts (legacy - not used with DailyBriefCard)
-  const _handleBatchApprove = async () => {
-    if (!briefData || highConfidenceDrafts.length === 0) return;
-
-    const draftIds = highConfidenceDrafts.map((d) => d.id);
-
-    startTransition(async () => {
-      const result = await batchApproveReviewDrafts({ draftIds });
-
-      if (result.success) {
-        toast.success(t("drafts_approved", { count: draftIds.length }));
-        // Refresh page to update data
-        router.refresh();
-      } else {
-        toast.error(result.error || t("failed_approve_draft"));
-      }
-    });
   };
 
   // Handle individual draft actions
@@ -312,28 +326,10 @@ export function LocationOverviewClient({
         {/* Daily Brief - Only show if there are pending tasks */}
         {briefData && hasPendingTasks && (
           <DailyBriefCard
-            userName={location.locationName?.split(" ")[0] || "there"} // First word of location name
+            userName={location.locationName?.trim().split(" ")[0] || "there"}
             locationId={locationId}
-            drafts={briefData.reviewDrafts.map((d) => ({
-              id: d.id,
-              reviewId: d.reviewId,
-              draftReply: d.draftReply,
-              confidence: d.confidence || "0.5",
-              status: d.status as
-                | "pending"
-                | "approved"
-                | "rejected"
-                | "edited",
-              createdAt: d.createdAt,
-            }))}
-            posts={briefData.suggestedPosts.map((p) => ({
-              id: p.id,
-              content: p.content,
-              status: p.status as "pending" | "approved" | "rejected",
-              scheduledFor: p.scheduledFor,
-              topicType: p.topicType,
-              createdAt: p.createdAt,
-            }))}
+            drafts={memoizedDrafts}
+            posts={memoizedPosts}
             onRefresh={handleRefresh}
           />
         )}
@@ -465,7 +461,7 @@ export function LocationOverviewClient({
       {/* Sidebar - Action Items (Desktop: always visible, Mobile: toggle) */}
       <aside
         className={cn(
-          "w-full lg:w-[400px] space-y-6 shrink-0 lg:overflow-y-auto",
+          "w-full md:w-[320px] lg:w-[380px] xl:w-[400px] space-y-6 shrink-0 lg:overflow-y-auto",
           "lg:block", // Always visible on desktop
           sidebarOpen ? "block" : "hidden", // Toggle on mobile
         )}
@@ -484,11 +480,15 @@ export function LocationOverviewClient({
           <EmptyStateSidebar locationName={location.locationName} />
         )}
 
-        {/* AI Learning Indicator - Now fetches its own data */}
-        <AILearningIndicator />
+        {/* AI Learning Indicator */}
+        <OverviewErrorBoundary>
+          <AILearningIndicator data={learningStats ?? undefined} />
+        </OverviewErrorBoundary>
 
         {/* Notification Settings */}
-        <NotificationSettings />
+        <OverviewErrorBoundary>
+          <NotificationSettings />
+        </OverviewErrorBoundary>
       </aside>
     </div>
   );

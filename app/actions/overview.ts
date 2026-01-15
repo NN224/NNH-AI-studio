@@ -2,7 +2,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { z } from "zod";
 import {
@@ -23,12 +23,6 @@ const approveReviewDraftSchema = z.object({
 const rejectReviewDraftSchema = z.object({
   draftId: z.string().uuid("Invalid draft ID"),
   reason: z.string().optional(),
-});
-
-const batchApproveReviewDraftsSchema = z.object({
-  draftIds: z
-    .array(z.string().uuid("Invalid draft ID"))
-    .min(1, "At least one draft ID required"),
 });
 
 const approveSuggestedPostSchema = z.object({
@@ -265,89 +259,6 @@ export const rejectReviewDraft = createSafeAction(
         success: false,
         error:
           error instanceof Error ? error.message : "Failed to reject draft",
-      };
-    }
-  },
-);
-
-/**
- * Batch approve multiple review drafts
- *
- * Approves multiple drafts at once for efficiency.
- * This is useful for the "Approve All High-Confidence" feature.
- */
-export const batchApproveReviewDrafts = createSafeAction(
-  batchApproveReviewDraftsSchema,
-  async (input, ctx) => {
-    const { user, db, requestId } = ctx;
-
-    console.warn("✅ [Batch Approve] Starting", {
-      requestId,
-      userId: user.id,
-      count: input.draftIds.length,
-    });
-
-    try {
-      // 1. Verify ownership for all drafts
-      // We'll verify ownership by checking each draft belongs to user's locations
-      const draftsCheck = await db
-        .select({
-          draftId: reviewDrafts.id,
-          locationId: reviewDrafts.locationId,
-        })
-        .from(reviewDrafts)
-        .innerJoin(locations, eq(reviewDrafts.locationId, locations.id))
-        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-        .where(
-          and(
-            eq(googleAccounts.profileId, user.id),
-            // Only check drafts in the provided list
-            sql`${reviewDrafts.id} = ANY(${input.draftIds})`,
-          ),
-        );
-
-      // Check if all provided drafts were found and owned by user
-      if (draftsCheck.length !== input.draftIds.length) {
-        throw new Error("Some drafts not found or permission denied");
-      }
-
-      // 2. Update all drafts to 'approved'
-      const updatedDrafts = await db
-        .update(reviewDrafts)
-        .set({
-          status: "approved",
-          updatedAt: new Date(),
-        })
-        .where(sql`${reviewDrafts.id} = ANY(${input.draftIds})`)
-        .returning();
-
-      // 3. Revalidate cache (we don't have locationId here, so revalidate all)
-      revalidatePath(`/dashboard/locations`, "layout");
-
-      console.warn("✅ [Batch Approve] Success", {
-        requestId,
-        approvedCount: updatedDrafts.length,
-      });
-
-      return {
-        success: true,
-        data: {
-          approvedCount: updatedDrafts.length,
-          draftIds: updatedDrafts.map((d) => d.id),
-        },
-      };
-    } catch (error) {
-      console.error("❌ [Batch Approve] Error", {
-        requestId,
-        error: error instanceof Error ? error.message : String(error),
-      });
-
-      return {
-        success: false,
-        error:
-          error instanceof Error
-            ? error.message
-            : "Failed to batch approve drafts",
       };
     }
   },

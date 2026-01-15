@@ -76,12 +76,17 @@ export function AILearningIndicator({
   useEffect(() => {
     if (propData) return;
 
+    let isMounted = true;
+
     async function fetchData() {
       try {
         setIsLoading(true);
         setError(null);
 
         const result = await getAILearningStatsAction({});
+
+        // Prevent state updates if component unmounted
+        if (!isMounted) return;
 
         if (result.success && result.data) {
           // Transform API data to component format
@@ -105,14 +110,21 @@ export function AILearningIndicator({
           setError(result.error || "");
         }
       } catch (err) {
+        if (!isMounted) return;
         console.error("[AILearningIndicator] Error:", err);
         setError("");
       } finally {
-        setIsLoading(false);
+        if (isMounted) {
+          setIsLoading(false);
+        }
       }
     }
 
     fetchData();
+
+    return () => {
+      isMounted = false;
+    };
   }, [propData]);
 
   // Loading state

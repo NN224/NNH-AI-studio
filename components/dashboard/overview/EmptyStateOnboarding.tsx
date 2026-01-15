@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useDebouncedCallback } from "use-debounce";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -101,22 +102,26 @@ export function EmptyStateOnboarding({
     }
   }, [isAnalyzing]);
 
-  // Handle start analysis with error handling
-  const handleStartAnalysis = async () => {
-    if (isStarting || isAnalyzing) return;
+  // Handle start analysis with debounce to prevent rapid clicks
+  const handleStartAnalysis = useDebouncedCallback(
+    async () => {
+      if (isStarting || isAnalyzing) return;
 
-    setIsStarting(true);
-    try {
-      await onStartAnalysis();
-    } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "Failed to start analysis. Please try again.",
-      );
-      setIsStarting(false);
-    }
-  };
+      setIsStarting(true);
+      try {
+        await onStartAnalysis();
+      } catch (error) {
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "Failed to start analysis. Please try again.",
+        );
+        setIsStarting(false);
+      }
+    },
+    1000,
+    { leading: true, trailing: false },
+  );
 
   if (isAnalyzing) {
     return (

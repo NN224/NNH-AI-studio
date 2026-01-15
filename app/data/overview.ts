@@ -172,73 +172,87 @@ export const getDailyBriefData = cache(
     yesterday.setHours(yesterday.getHours() - 24);
 
     // 4. Fetch data in parallel for performance
-    const [draftsData, postsData, statsData] = await Promise.all([
-      // Fetch pending review drafts with review details
-      db
-        .select({
-          id: reviewDrafts.id,
-          reviewId: reviewDrafts.reviewId,
-          locationId: reviewDrafts.locationId,
-          draftReply: reviewDrafts.draftReply,
-          confidence: reviewDrafts.confidence,
-          status: reviewDrafts.status,
-          createdAt: reviewDrafts.createdAt,
-          // Join review details
-          reviewerName: reviews.reviewerName,
-          starRating: reviews.starRating,
-          comment: reviews.comment,
-          reviewDate: reviews.reviewDate,
-        })
-        .from(reviewDrafts)
-        .leftJoin(reviews, eq(reviewDrafts.reviewId, reviews.id))
-        .where(
-          and(
-            eq(reviewDrafts.locationId, locationId),
-            eq(reviewDrafts.status, "pending"),
-          ),
-        )
-        .orderBy(desc(reviewDrafts.createdAt))
-        .limit(20), // Limit to 20 most recent drafts
+    const [draftsData, postsData, stats24hData, pendingRepliesData] =
+      await Promise.all([
+        // Fetch pending review drafts with review details
+        db
+          .select({
+            id: reviewDrafts.id,
+            reviewId: reviewDrafts.reviewId,
+            locationId: reviewDrafts.locationId,
+            draftReply: reviewDrafts.draftReply,
+            confidence: reviewDrafts.confidence,
+            status: reviewDrafts.status,
+            createdAt: reviewDrafts.createdAt,
+            // Join review details
+            reviewerName: reviews.reviewerName,
+            starRating: reviews.starRating,
+            comment: reviews.comment,
+            reviewDate: reviews.reviewDate,
+          })
+          .from(reviewDrafts)
+          .leftJoin(reviews, eq(reviewDrafts.reviewId, reviews.id))
+          .where(
+            and(
+              eq(reviewDrafts.locationId, locationId),
+              eq(reviewDrafts.status, "pending"),
+            ),
+          )
+          .orderBy(desc(reviewDrafts.createdAt))
+          .limit(20), // Limit to 20 most recent drafts
 
-      // Fetch pending suggested posts
-      db
-        .select({
-          id: suggestedPosts.id,
-          locationId: suggestedPosts.locationId,
-          content: suggestedPosts.content,
-          imageUrl: suggestedPosts.imageUrl,
-          imagePrompt: suggestedPosts.imagePrompt,
-          status: suggestedPosts.status,
-          scheduledFor: suggestedPosts.scheduledFor,
-          topicType: suggestedPosts.topicType,
-          createdAt: suggestedPosts.createdAt,
-        })
-        .from(suggestedPosts)
-        .where(
-          and(
-            eq(suggestedPosts.locationId, locationId),
-            eq(suggestedPosts.status, "pending"),
-          ),
-        )
-        .orderBy(desc(suggestedPosts.createdAt))
-        .limit(10), // Limit to 10 most recent posts
+        // Fetch pending suggested posts
+        db
+          .select({
+            id: suggestedPosts.id,
+            locationId: suggestedPosts.locationId,
+            content: suggestedPosts.content,
+            imageUrl: suggestedPosts.imageUrl,
+            imagePrompt: suggestedPosts.imagePrompt,
+            status: suggestedPosts.status,
+            scheduledFor: suggestedPosts.scheduledFor,
+            topicType: suggestedPosts.topicType,
+            createdAt: suggestedPosts.createdAt,
+          })
+          .from(suggestedPosts)
+          .where(
+            and(
+              eq(suggestedPosts.locationId, locationId),
+              eq(suggestedPosts.status, "pending"),
+            ),
+          )
+          .orderBy(desc(suggestedPosts.createdAt))
+          .limit(10), // Limit to 10 most recent posts
 
-      // Fetch quick stats for last 24 hours
-      db
-        .select({
-          totalReviews: sql<number>`COUNT(*)::int`,
-          averageRating: sql<number>`AVG(CAST(${reviews.starRating} AS DECIMAL))`,
-          urgentReviews: sql<number>`COUNT(CASE WHEN ${reviews.starRating} <= 2 THEN 1 END)::int`,
-          pendingReplies: sql<number>`COUNT(CASE WHEN ${reviews.isReplied} = false THEN 1 END)::int`,
-        })
-        .from(reviews)
-        .where(
-          and(
-            eq(reviews.locationId, locationId),
-            gte(reviews.createdAt, yesterday),
+        // Fetch quick stats for last 24 hours (newReviews, averageRating, urgentReviews)
+        db
+          .select({
+            totalReviews: sql<number>`COUNT(*)::int`,
+            averageRating: sql<number>`AVG(CAST(${reviews.starRating} AS DECIMAL))`,
+            urgentReviews: sql<number>`COUNT(CASE WHEN ${reviews.starRating} <= 2 THEN 1 END)::int`,
+          })
+          .from(reviews)
+          .where(
+            and(
+              eq(reviews.locationId, locationId),
+              gte(reviews.createdAt, yesterday),
+            ),
           ),
-        ),
-    ]);
+
+        // Fetch pending replies count for ALL TIME (not just 24h)
+        // This is needed for accurate onboarding detection
+        db
+          .select({
+            pendingReplies: sql<number>`COUNT(*)::int`,
+          })
+          .from(reviews)
+          .where(
+            and(
+              eq(reviews.locationId, locationId),
+              eq(reviews.isReplied, false),
+            ),
+          ),
+      ]);
 
     // 5. Transform data
     const reviewDraftsFormatted: ReviewDraftData[] = draftsData.map(
@@ -275,20 +289,21 @@ export const getDailyBriefData = cache(
       }),
     );
 
-    const stats = statsData[0] || {
+    const stats24h = stats24hData[0] || {
       totalReviews: 0,
       averageRating: null,
       urgentReviews: 0,
-      pendingReplies: 0,
     };
 
+    const pendingRepliesCount = pendingRepliesData[0]?.pendingReplies || 0;
+
     const quickStats: QuickStats = {
-      newReviews24h: stats.totalReviews,
-      pendingReplies: stats.pendingReplies,
-      averageRating24h: stats.averageRating
-        ? parseFloat(stats.averageRating.toFixed(2))
+      newReviews24h: stats24h.totalReviews,
+      pendingReplies: pendingRepliesCount, // All time, not just 24h
+      averageRating24h: stats24h.averageRating
+        ? parseFloat(stats24h.averageRating.toFixed(2))
         : null,
-      urgentReviews: stats.urgentReviews,
+      urgentReviews: stats24h.urgentReviews,
     };
 
     return {

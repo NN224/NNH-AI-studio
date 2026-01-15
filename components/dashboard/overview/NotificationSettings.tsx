@@ -101,7 +101,7 @@ export function NotificationSettings() {
     }
 
     loadSettings();
-  }, [setValue]);
+  }, [setValue, t]);
 
   // Save settings
   const onSubmit = async (data: NotificationFormData) => {

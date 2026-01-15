@@ -279,6 +279,7 @@ export function DailyBriefCard({
                   <Button
                     onClick={handleApproveAll}
                     disabled={isApprovingAll}
+                    aria-label={`${t("approve_all")} ${highConfidenceDrafts.length} ${t("replies_ready")}`}
                     className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700"
                   >
                     {isApprovingAll ? (
@@ -343,6 +344,7 @@ export function DailyBriefCard({
                       onClick={() => handleApprovePost(post.id)}
                       disabled={isApprovingPost}
                       variant="outline"
+                      aria-label={t("approve_and_publish")}
                     >
                       {isApprovingPost ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
