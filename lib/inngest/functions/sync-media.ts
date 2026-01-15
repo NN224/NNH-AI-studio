@@ -3,13 +3,23 @@ import { eq, and, inArray } from "drizzle-orm";
 import { NonRetriableError } from "inngest";
 import { inngest } from "../client";
 import { inngestDb as db } from "@/lib/db/inngest-db";
-import { locations, googleAccounts, media as mediaTable } from "@/lib/db/schema";
+import {
+  locations,
+  googleAccounts,
+  media as mediaTable,
+} from "@/lib/db/schema";
 import {
   fetchLocationMedia,
   buildResourceName,
   type MediaItem,
 } from "@/lib/google/api-client";
 import { getValidAccessToken } from "../utils/auth";
+import {
+  uploadLogoToStorage,
+  uploadCoverToStorage,
+  batchUploadMediaToStorage,
+  deleteMediaFromStorage,
+} from "@/lib/supabase/media-storage";
 
 // ============================================================================
 // Dead Letter Handler for Media Sync
@@ -21,11 +31,17 @@ import { getValidAccessToken } from "../utils/auth";
 async function handleMediaSyncFailure(
   locationId: string,
   error: Error,
-  logger: { error: (msg: string, data?: unknown) => void; info: (msg: string) => void }
+  logger: {
+    error: (msg: string, data?: unknown) => void;
+    info: (msg: string) => void;
+  },
 ) {
-  logger.error(`🚨 [Dead Letter] Media sync failed permanently for location: ${locationId}`, {
-    error: error.message,
-  });
+  logger.error(
+    `🚨 [Dead Letter] Media sync failed permanently for location: ${locationId}`,
+    {
+      error: error.message,
+    },
+  );
 
   try {
     await db
@@ -133,7 +149,7 @@ export const syncLocationMedia = inngest.createFunction(
 
       if (account[0].status !== "connected") {
         throw new NonRetriableError(
-          `Account is not connected: ${accountId}. User needs to reconnect their Google account.`
+          `Account is not connected: ${accountId}. User needs to reconnect their Google account.`,
         );
       }
 
@@ -159,7 +175,7 @@ export const syncLocationMedia = inngest.createFunction(
           .where(eq(googleAccounts.id, accountId));
 
         throw new NonRetriableError(
-          `Failed to get valid token for account: ${accountId}. User needs to reconnect their Google account.`
+          `Failed to get valid token for account: ${accountId}. User needs to reconnect their Google account.`,
         );
       }
 
@@ -174,7 +190,7 @@ export const syncLocationMedia = inngest.createFunction(
 
       if (!googleAccountId || !googleLocationId) {
         throw new NonRetriableError(
-          "Missing Google Account ID or Location ID. Location may not be fully synced."
+          "Missing Google Account ID or Location ID. Location may not be fully synced.",
         );
       }
 
@@ -187,7 +203,7 @@ export const syncLocationMedia = inngest.createFunction(
       return await fetchLocationMedia(resourceName, accessToken);
     });
 
-    // Step 4: Update database with media URLs and items
+    // Step 4: Update database with media URLs and items (Google URLs first)
     const updateResult = await step.run("update-db", async () => {
       const hasLogoOrCover = mediaData.logoUrl || mediaData.coverUrl;
       const hasMediaItems = mediaData.mediaItems.length > 0;
@@ -208,11 +224,12 @@ export const syncLocationMedia = inngest.createFunction(
 
       if (hasLogoOrCover) {
         logger.info(
-          `Updated location ${locationId}: logo=${!!mediaData.logoUrl}, cover=${!!mediaData.coverUrl}`
+          `Updated location ${locationId}: logo=${!!mediaData.logoUrl}, cover=${!!mediaData.coverUrl}`,
         );
       }
 
       // Store all media items in the media table
+      const newMediaIds: string[] = [];
       if (hasMediaItems) {
         // Get existing media IDs to avoid duplicates
         const existingMedia = await db
@@ -222,9 +239,12 @@ export const syncLocationMedia = inngest.createFunction(
 
         const existingIds = new Set(existingMedia.map((m) => m.googleMediaId));
 
-        // Prepare new media items for insertion
+        // Prepare new media items for insertion (filter out items without URL)
         const newMediaItems = mediaData.mediaItems
-          .filter((item: MediaItem) => item.name && !existingIds.has(item.name))
+          .filter((item: MediaItem) => {
+            const hasUrl = item.googleUrl || item.thumbnailUrl;
+            return item.name && !existingIds.has(item.name) && hasUrl;
+          })
           .map((item: MediaItem) => ({
             locationId,
             googleMediaId: item.name!,
@@ -236,8 +256,14 @@ export const syncLocationMedia = inngest.createFunction(
           }));
 
         if (newMediaItems.length > 0) {
-          await db.insert(mediaTable).values(newMediaItems).onConflictDoNothing();
-          logger.info(`Inserted ${newMediaItems.length} new media items for location ${locationId}`);
+          await db
+            .insert(mediaTable)
+            .values(newMediaItems)
+            .onConflictDoNothing();
+          logger.info(
+            `Inserted ${newMediaItems.length} new media items for location ${locationId}`,
+          );
+          newMediaIds.push(...newMediaItems.map((m) => m.googleMediaId));
         }
 
         // Remove media items that no longer exist in Google
@@ -245,7 +271,9 @@ export const syncLocationMedia = inngest.createFunction(
           .filter((item: MediaItem) => item.name)
           .map((item: MediaItem) => item.name!);
 
-        const orphanedIds = [...existingIds].filter((id) => !currentGoogleIds.includes(id));
+        const orphanedIds = [...existingIds].filter(
+          (id) => !currentGoogleIds.includes(id),
+        );
 
         if (orphanedIds.length > 0) {
           await db
@@ -253,10 +281,12 @@ export const syncLocationMedia = inngest.createFunction(
             .where(
               and(
                 eq(mediaTable.locationId, locationId),
-                inArray(mediaTable.googleMediaId, orphanedIds)
-              )
+                inArray(mediaTable.googleMediaId, orphanedIds),
+              ),
             );
-          logger.info(`Removed ${orphanedIds.length} orphaned media items from location ${locationId}`);
+          logger.info(
+            `Removed ${orphanedIds.length} orphaned media items from location ${locationId}`,
+          );
         }
       }
 
@@ -265,14 +295,131 @@ export const syncLocationMedia = inngest.createFunction(
         logoUrl: mediaData.logoUrl,
         coverUrl: mediaData.coverUrl,
         mediaItemsCount: mediaData.mediaItems.length,
+        newMediaIds,
       };
     });
 
-    // Step 5: Add small delay to avoid hammering the API
+    // Step 5: Upload images to Supabase Storage (cache to avoid Google CDN rate limits)
+    const supabaseUrls = await step.run("upload-to-supabase", async () => {
+      const results = {
+        logoUrl: null as string | null,
+        coverUrl: null as string | null,
+        mediaUploaded: 0,
+      };
+
+      // Upload logo if exists
+      if (mediaData.logoUrl) {
+        logger.info(
+          `Uploading logo to Supabase Storage for location ${locationId}`,
+        );
+        const logoResult = await uploadLogoToStorage(
+          locationId,
+          mediaData.logoUrl,
+        );
+        if (logoResult.success && logoResult.url) {
+          results.logoUrl = logoResult.url;
+          logger.info(`Logo uploaded successfully: ${logoResult.url}`);
+        } else {
+          logger.error(`Failed to upload logo: ${logoResult.error}`);
+        }
+      }
+
+      // Upload cover if exists
+      if (mediaData.coverUrl) {
+        logger.info(
+          `Uploading cover to Supabase Storage for location ${locationId}`,
+        );
+        const coverResult = await uploadCoverToStorage(
+          locationId,
+          mediaData.coverUrl,
+        );
+        if (coverResult.success && coverResult.url) {
+          results.coverUrl = coverResult.url;
+          logger.info(`Cover uploaded successfully: ${coverResult.url}`);
+        } else {
+          logger.error(`Failed to upload cover: ${coverResult.error}`);
+        }
+      }
+
+      // Upload gallery media items (only items without supabase_url)
+      const mediaToUpload = await db
+        .select({
+          googleMediaId: mediaTable.googleMediaId,
+          googleUrl: mediaTable.googleUrl,
+          supabaseUrl: mediaTable.supabaseUrl,
+        })
+        .from(mediaTable)
+        .where(eq(mediaTable.locationId, locationId));
+
+      const itemsNeedingUpload = mediaToUpload.filter(
+        (m) => !m.supabaseUrl && m.googleUrl,
+      );
+
+      if (itemsNeedingUpload.length > 0) {
+        logger.info(
+          `Uploading ${itemsNeedingUpload.length} media items to Supabase Storage`,
+        );
+
+        const uploadMap = await batchUploadMediaToStorage(
+          locationId,
+          itemsNeedingUpload.map((m) => ({
+            mediaId: m.googleMediaId,
+            googleUrl: m.googleUrl,
+          })),
+        );
+
+        // Update media records with Supabase URLs
+        for (const [googleMediaId, supabaseUrl] of uploadMap) {
+          await db
+            .update(mediaTable)
+            .set({ supabaseUrl, updatedAt: new Date() })
+            .where(
+              and(
+                eq(mediaTable.locationId, locationId),
+                eq(mediaTable.googleMediaId, googleMediaId),
+              ),
+            );
+        }
+
+        results.mediaUploaded = uploadMap.size;
+        logger.info(
+          `Uploaded ${uploadMap.size} media items to Supabase Storage`,
+        );
+      }
+
+      return results;
+    });
+
+    // Step 6: Update location with Supabase URLs for logo and cover
+    if (supabaseUrls.logoUrl || supabaseUrls.coverUrl) {
+      await step.run("update-supabase-urls", async () => {
+        await db
+          .update(locations)
+          .set({
+            ...(supabaseUrls.logoUrl && {
+              supabaseLogoUrl: supabaseUrls.logoUrl,
+            }),
+            ...(supabaseUrls.coverUrl && {
+              supabaseCoverUrl: supabaseUrls.coverUrl,
+            }),
+            updatedAt: new Date(),
+          })
+          .where(eq(locations.id, locationId));
+
+        logger.info(
+          `Updated location ${locationId} with Supabase URLs: logo=${!!supabaseUrls.logoUrl}, cover=${!!supabaseUrls.coverUrl}`,
+        );
+      });
+    }
+
+    // Step 7: Cleanup orphaned files from Supabase Storage
+    // Note: This is done asynchronously to not block the main flow
+
+    // Step 8: Add small delay to avoid hammering the API
     await step.sleep("rate-limit-cooldown", "500ms");
 
     logger.info(
-      `✅ Media sync complete for location ${locationId}: ${mediaData.mediaItems.length} items found`
+      `✅ Media sync complete for location ${locationId}: ${mediaData.mediaItems.length} items found`,
     );
 
     return {
@@ -282,7 +429,10 @@ export const syncLocationMedia = inngest.createFunction(
       mediaFound: mediaData.mediaItems.length,
       logoUrl: mediaData.logoUrl,
       coverUrl: mediaData.coverUrl,
+      supabaseLogoUrl: supabaseUrls.logoUrl,
+      supabaseCoverUrl: supabaseUrls.coverUrl,
+      mediaUploadedToSupabase: supabaseUrls.mediaUploaded,
       updated: updateResult.updated,
     };
-  }
+  },
 );

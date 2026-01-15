@@ -365,6 +365,30 @@ const eventSchemas = new EventSchemas().fromRecord<{
   };
 
   // ===========================================
+  // EMBEDDING PROCESSOR EVENTS
+  // ===========================================
+
+  /**
+   * Process Table Embeddings - Process pending embeddings for a specific table
+   * Fanned out from the scheduler
+   */
+  "app/embeddings.process_table": {
+    data: {
+      table: string; // Required: Table name to process
+    };
+  };
+
+  /**
+   * Trigger Embedding Processing - Manual trigger for embedding processing
+   * Can be called from admin dashboard or API
+   */
+  "app/embeddings.trigger": {
+    data: {
+      table?: string; // Optional: Specific table to process, or all if not provided
+    };
+  };
+
+  // ===========================================
   // ADMIN EVENTS - System Monitoring
   // ===========================================
 
@@ -589,6 +613,17 @@ export type InngestEvents = {
       locationId: string;
       reviewIds: string[];
       userId: string;
+    };
+  };
+  // Embedding Processor Events
+  "app/embeddings.process_table": {
+    data: {
+      table: string;
+    };
+  };
+  "app/embeddings.trigger": {
+    data: {
+      table?: string;
     };
   };
   // Admin Events

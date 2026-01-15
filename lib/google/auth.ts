@@ -1,10 +1,10 @@
 // lib/google/auth.ts
 import { google } from "googleapis";
 
-// ✅ التصحيح: إضافة Scopes الخاصة بمعلومات المستخدم
+// ✅ Scopes فقط لـ Google My Business (بدون YouTube)
 const SCOPES = [
-  "https://www.googleapis.com/auth/business.manage",
-  "https://www.googleapis.com/auth/userinfo.email",   // ضروري لجلب الإيميل
+  "https://www.googleapis.com/auth/business.manage", // Google My Business فقط
+  "https://www.googleapis.com/auth/userinfo.email", // ضروري لجلب الإيميل
   "https://www.googleapis.com/auth/userinfo.profile", // ضروري لجلب الاسم والصورة
 ];
 
@@ -18,7 +18,7 @@ export function getOAuth2Client() {
 
   if (!clientId || !clientSecret || !redirectUri) {
     throw new Error(
-      "Missing required Google OAuth environment variables: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI"
+      "Missing required Google OAuth environment variables: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI",
     );
   }
 
@@ -35,7 +35,7 @@ export function getAuthUrl(): string {
     return oauth2Client.generateAuthUrl({
       access_type: "offline", // Required to get refresh_token
       scope: SCOPES,
-      include_granted_scopes: true, // ممارسة جيدة لدمج الصلاحيات القديمة والجديدة
+      // ❌ إزالة include_granted_scopes لمنع إضافة صلاحيات YouTube القديمة
       prompt: "consent", // Force consent to always get refresh_token
     });
   } catch (error) {
@@ -54,7 +54,9 @@ export async function exchangeCodeForTokens(code: string) {
     return tokens;
   } catch (error) {
     console.error("Failed to exchange code for tokens:", error);
-    throw new Error("Failed to authenticate with Google. The code might be invalid or expired.");
+    throw new Error(
+      "Failed to authenticate with Google. The code might be invalid or expired.",
+    );
   }
 }
 

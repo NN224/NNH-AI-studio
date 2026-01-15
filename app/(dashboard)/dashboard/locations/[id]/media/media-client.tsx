@@ -4,12 +4,67 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertCircle, ImageIcon, Loader2, Filter } from "lucide-react";
+import {
+  AlertCircle,
+  ImageIcon,
+  Loader2,
+  Filter,
+  ImageOff,
+} from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { InfiniteList } from "@/components/ui/infinite-list";
 import { cn } from "@/lib/utils";
 import { getMediaAction } from "@/app/actions/media";
+
+// ============================================================================
+// Media Image with Error Handling
+// ============================================================================
+
+function MediaImage({
+  src,
+  alt,
+  priority = false,
+}: {
+  src: string;
+  alt: string;
+  priority?: boolean;
+}) {
+  const [hasError, setHasError] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  if (hasError) {
+    return (
+      <div className="w-full h-full flex items-center justify-center bg-zinc-800">
+        <ImageOff className="w-8 h-8 text-zinc-600" />
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {isLoading && (
+        <div className="absolute inset-0 bg-zinc-800 animate-pulse" />
+      )}
+      <Image
+        src={src}
+        alt={alt}
+        fill
+        className={cn(
+          "object-cover transition-all duration-300 group-hover:scale-105",
+          isLoading && "opacity-0",
+        )}
+        sizes="(max-width: 768px) 50vw, 33vw"
+        priority={priority}
+        onLoad={() => setIsLoading(false)}
+        onError={() => {
+          setHasError(true);
+          setIsLoading(false);
+        }}
+      />
+    </>
+  );
+}
 
 // ============================================================================
 // Types
@@ -19,6 +74,7 @@ interface MediaItem {
   id: string;
   googleMediaId: string;
   googleUrl: string;
+  supabaseUrl: string | null; // Cached URL (preferred)
   category: string | null;
   mediaFormat: string | null;
   description: string | null;
@@ -90,9 +146,10 @@ function useInfiniteMedia(locationId: string, category: string) {
           setTotalCount(data.totalCount);
         }
 
-        // Append or reset media - serialize dates
+        // Append or reset media - serialize dates and include supabaseUrl
         const serializedItems = data.mediaItems.map((item) => ({
           ...item,
+          supabaseUrl: item.supabaseUrl || null,
           createdAt:
             item.createdAt instanceof Date
               ? item.createdAt.toISOString()
@@ -263,37 +320,40 @@ export function MediaClient({ location }: MediaClientProps) {
           }
         >
           <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-            {mediaItems.map((item, index) => (
-              <div
-                key={item.id}
-                className={cn(
-                  "group relative aspect-square overflow-hidden rounded-xl",
-                  "bg-zinc-800 border border-white/10",
-                  "hover:border-primary/50 transition-all duration-300",
-                )}
-              >
-                <Image
-                  src={item.googleUrl}
-                  alt={item.description || "Gallery Image"}
-                  fill
-                  className="object-cover transition-transform duration-300 group-hover:scale-105"
-                  sizes="(max-width: 768px) 50vw, 33vw"
-                  priority={index < 8}
-                />
+            {mediaItems
+              .filter((item) => item.supabaseUrl || item.googleUrl)
+              .map((item, index) => {
+                // Prefer Supabase URL (cached, no rate limiting) over Google CDN
+                const imageUrl = item.supabaseUrl || item.googleUrl;
+                return (
+                  <div
+                    key={item.id}
+                    className={cn(
+                      "group relative aspect-square overflow-hidden rounded-xl",
+                      "bg-zinc-800 border border-white/10",
+                      "hover:border-primary/50 transition-all duration-300",
+                    )}
+                  >
+                    <MediaImage
+                      src={imageUrl}
+                      alt={item.description || "Gallery Image"}
+                      priority={index < 8}
+                    />
 
-                {/* Category Badge */}
-                {item.category && (
-                  <div className="absolute top-2 left-2 px-2 py-1 rounded-md bg-black/60 backdrop-blur-sm">
-                    <span className="text-[10px] font-medium text-white uppercase tracking-wider">
-                      {item.category.replace(/_/g, " ")}
-                    </span>
+                    {/* Category Badge */}
+                    {item.category && (
+                      <div className="absolute top-2 left-2 px-2 py-1 rounded-md bg-black/60 backdrop-blur-sm">
+                        <span className="text-[10px] font-medium text-white uppercase tracking-wider">
+                          {item.category.replace(/_/g, " ")}
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Hover Overlay */}
+                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors duration-300" />
                   </div>
-                )}
-
-                {/* Hover Overlay */}
-                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors duration-300" />
-              </div>
-            ))}
+                );
+              })}
           </div>
         </InfiniteList>
       ) : (

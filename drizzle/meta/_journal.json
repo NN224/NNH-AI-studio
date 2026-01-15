@@ -253,6 +253,27 @@
       "when": 1768358673829,
       "tag": "0035_eminent_baron_zemo",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1768385027477,
+      "tag": "0036_glorious_jazinda",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1768421627660,
+      "tag": "0037_fresh_talos",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1768430492595,
+      "tag": "0038_heavy_lady_mastermind",
+      "breakpoints": true
     }
   ]
 }

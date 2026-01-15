@@ -117,8 +117,6 @@ interface AgentStore {
   context: PageContext;
   selectedReviews: SelectedReview[];
   pendingPrompt: string | null; // Auto-send this prompt when agent opens
-  // Per-tab message storage: key is "locationId_tabName"
-  tabMessages: Record<string, StoredMessage[]>;
   toggle: () => void;
   open: () => void;
   close: () => void;
@@ -133,14 +131,6 @@ interface AgentStore {
   // Prompt methods
   setPendingPrompt: (prompt: string | null) => void;
   consumePendingPrompt: () => string | null;
-  // Tab messages methods
-  getTabMessages: (locationId: string, tabName: string) => StoredMessage[];
-  setTabMessages: (
-    locationId: string,
-    tabName: string,
-    messages: StoredMessage[],
-  ) => void;
-  clearTabMessages: (locationId: string, tabName: string) => void;
 }
 
 /**
@@ -185,7 +175,6 @@ export const useAgentStore = create<AgentStore>((set, get) => ({
   context: defaultContext,
   selectedReviews: [],
   pendingPrompt: null,
-  tabMessages: {},
 
   toggle: () => set((state) => ({ isOpen: !state.isOpen })),
 
@@ -243,29 +232,4 @@ export const useAgentStore = create<AgentStore>((set, get) => ({
     set({ pendingPrompt: null });
     return prompt;
   },
-
-  // Tab messages methods - persist messages per location+tab
-  getTabMessages: (locationId: string, tabName: string) => {
-    const key = `${locationId}_${tabName}`;
-    return get().tabMessages[key] || [];
-  },
-
-  setTabMessages: (
-    locationId: string,
-    tabName: string,
-    messages: StoredMessage[],
-  ) =>
-    set((state) => ({
-      tabMessages: {
-        ...state.tabMessages,
-        [`${locationId}_${tabName}`]: messages,
-      },
-    })),
-
-  clearTabMessages: (locationId: string, tabName: string) =>
-    set((state) => {
-      const key = `${locationId}_${tabName}`;
-      const { [key]: _, ...rest } = state.tabMessages;
-      return { tabMessages: rest };
-    }),
 }));

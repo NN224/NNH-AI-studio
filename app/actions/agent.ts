@@ -11,7 +11,6 @@ import { approveAction, rejectAction } from "@/lib/ai/autonomous";
 import { inngest } from "@/lib/inngest/client";
 import { agentActions, locations, googleAccounts } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
-import { db } from "@/lib/db";
 
 // ============================================================================
 // Zod Schemas
@@ -49,11 +48,14 @@ export const approveAgentAction = createSafeAction(
     const { user, db: database, requestId } = ctx;
     const startTime = Date.now();
 
-    console.log("\n✏️ [Approve Agent Action] Starting", {
-      requestId,
-      userId: user.id,
-      actionId: input.actionId,
-    });
+    // Log action approval start
+    if (process.env.NODE_ENV === "development") {
+      console.warn("\n✏️ [Approve Agent Action] Starting", {
+        requestId,
+        userId: user.id,
+        actionId: input.actionId,
+      });
+    }
 
     try {
       // Step 1: Get action and verify ownership
@@ -107,11 +109,13 @@ export const approveAgentAction = createSafeAction(
         input.modifications,
       );
 
-      console.log("✅ [Approve Agent Action] Action approved", {
-        actionId: approvedAction.id,
-        status: approvedAction.status,
-        requiresApproval: approvedAction.requiresApproval,
-      });
+      if (process.env.NODE_ENV === "development") {
+        console.warn("✅ [Approve Agent Action] Action approved", {
+          actionId: approvedAction.id,
+          status: approvedAction.status,
+          requiresApproval: approvedAction.requiresApproval,
+        });
+      }
 
       // Step 5: Trigger execution via Inngest (approved actions should be executed)
       await inngest.send({
@@ -123,17 +127,21 @@ export const approveAgentAction = createSafeAction(
         },
       });
 
-      console.log("🚀 [Approve Agent Action] Execution triggered", {
-        actionId: approvedAction.id,
-      });
+      if (process.env.NODE_ENV === "development") {
+        console.warn("🚀 [Approve Agent Action] Execution triggered", {
+          actionId: approvedAction.id,
+        });
+      }
 
       // Step 6: Revalidate the agent dashboard path
       revalidatePath(`/dashboard/locations/${action.locationId}/agent`);
 
-      console.log("✅ [Approve Agent Action] Success", {
-        duration: `${Date.now() - startTime}ms`,
-        actionId: approvedAction.id,
-      });
+      if (process.env.NODE_ENV === "development") {
+        console.warn("✅ [Approve Agent Action] Success", {
+          duration: `${Date.now() - startTime}ms`,
+          actionId: approvedAction.id,
+        });
+      }
 
       return {
         success: true,
@@ -170,11 +178,14 @@ export const rejectAgentAction = createSafeAction(
     const { user, db: database, requestId } = ctx;
     const startTime = Date.now();
 
-    console.log("\n✏️ [Reject Agent Action] Starting", {
-      requestId,
-      userId: user.id,
-      actionId: input.actionId,
-    });
+    // Log action rejection start
+    if (process.env.NODE_ENV === "development") {
+      console.warn("\n✏️ [Reject Agent Action] Starting", {
+        requestId,
+        userId: user.id,
+        actionId: input.actionId,
+      });
+    }
 
     try {
       // Step 1: Get action and verify ownership
@@ -229,19 +240,23 @@ export const rejectAgentAction = createSafeAction(
         input.reason,
       );
 
-      console.log("✅ [Reject Agent Action] Action rejected", {
-        actionId: rejectedAction.id,
-        status: rejectedAction.status,
-        hasReason: !!input.reason,
-      });
+      if (process.env.NODE_ENV === "development") {
+        console.warn("✅ [Reject Agent Action] Action rejected", {
+          actionId: rejectedAction.id,
+          status: rejectedAction.status,
+          hasReason: !!input.reason,
+        });
+      }
 
       // Step 6: Revalidate the agent dashboard path
       revalidatePath(`/dashboard/locations/${action.locationId}/agent`);
 
-      console.log("✅ [Reject Agent Action] Success", {
-        duration: `${Date.now() - startTime}ms`,
-        actionId: rejectedAction.id,
-      });
+      if (process.env.NODE_ENV === "development") {
+        console.warn("✅ [Reject Agent Action] Success", {
+          duration: `${Date.now() - startTime}ms`,
+          actionId: rejectedAction.id,
+        });
+      }
 
       return {
         success: true,

@@ -627,6 +627,11 @@ export const getLocationAction = createSafeAction(
         longitude: locations.longitude,
         autonomousEnabled: locations.autonomousEnabled,
         autonomousSettings: locations.autonomousSettings,
+        // Supabase cached URLs (preferred over Google CDN)
+        logoUrl: locations.logoUrl,
+        coverUrl: locations.coverUrl,
+        supabaseLogoUrl: locations.supabaseLogoUrl,
+        supabaseCoverUrl: locations.supabaseCoverUrl,
       })
       .from(locations)
       .where(eq(locations.id, input.locationId))

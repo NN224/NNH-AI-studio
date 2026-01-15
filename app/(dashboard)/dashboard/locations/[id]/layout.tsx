@@ -78,6 +78,9 @@ interface LocationBasicInfo {
   metadata: {
     logoUrl?: string | null;
   } | null;
+  // Supabase cached URLs (preferred)
+  supabaseLogoUrl?: string | null;
+  logoUrl?: string | null;
 }
 
 // ============================================================================
@@ -215,11 +218,18 @@ function LocationHeader({ location }: LocationHeaderProps) {
 
       {/* Location Info */}
       <div className="flex items-center gap-3">
-        {/* Logo */}
+        {/* Logo - Prefer Supabase URL (cached) over Google CDN */}
         <div className="w-9 h-9 rounded-lg overflow-hidden bg-zinc-800 flex items-center justify-center">
-          {location.metadata?.logoUrl ? (
+          {location.supabaseLogoUrl ||
+          location.logoUrl ||
+          location.metadata?.logoUrl ? (
             <Image
-              src={location.metadata.logoUrl}
+              src={
+                location.supabaseLogoUrl ||
+                location.logoUrl ||
+                location.metadata?.logoUrl ||
+                ""
+              }
               alt={location.locationName}
               width={36}
               height={36}
@@ -350,6 +360,9 @@ export default function LocationDetailLayout({
         totalReviewCount: loc.totalReviewCount,
         address: loc.address as LocationBasicInfo["address"],
         metadata: loc.metadata as LocationBasicInfo["metadata"],
+        // Supabase cached URLs (preferred)
+        supabaseLogoUrl: loc.supabaseLogoUrl,
+        logoUrl: loc.logoUrl,
       });
     } catch (err) {
       console.error("Failed to load location:", err);

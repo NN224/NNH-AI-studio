@@ -17,13 +17,17 @@ export async function generateEmbedding(text: string): Promise<number[]> {
     const embedding = result.embedding;
 
     if (!embedding || embedding.values.length !== 768) {
-      throw new Error(`Invalid embedding dimensions: expected 768, got ${embedding?.values?.length || 0}`);
+      throw new Error(
+        `Invalid embedding dimensions: expected 768, got ${embedding?.values?.length || 0}`,
+      );
     }
 
     return embedding.values;
   } catch (error) {
     console.error("Error generating embedding:", error);
-    throw new Error(`Failed to generate embedding: ${error instanceof Error ? error.message : "Unknown error"}`);
+    throw new Error(
+      `Failed to generate embedding: ${error instanceof Error ? error.message : "Unknown error"}`,
+    );
   }
 }
 
@@ -35,7 +39,7 @@ export async function generateEmbedding(text: string): Promise<number[]> {
  */
 async function generateEmbeddingWithRetry(
   text: string,
-  maxRetries: number = 3
+  maxRetries: number = 3,
 ): Promise<number[] | null> {
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
@@ -45,7 +49,7 @@ async function generateEmbeddingWithRetry(
       if (attempt < maxRetries) {
         // Exponential backoff: 1s, 2s, 4s
         const delay = Math.pow(2, attempt - 1) * 1000;
-        await new Promise(resolve => setTimeout(resolve, delay));
+        await new Promise((resolve) => setTimeout(resolve, delay));
       }
     }
   }
@@ -61,21 +65,21 @@ async function generateEmbeddingWithRetry(
  */
 export async function generateBatchEmbeddings(
   texts: string[],
-  batchSize: number = 5
+  batchSize: number = 5,
 ): Promise<(number[] | null)[]> {
   const embeddings: (number[] | null)[] = [];
 
   for (let i = 0; i < texts.length; i += batchSize) {
     const batch = texts.slice(i, i + batchSize);
     // Process each item with retry mechanism
-    const batchPromises = batch.map(text => generateEmbeddingWithRetry(text));
+    const batchPromises = batch.map((text) => generateEmbeddingWithRetry(text));
 
     const batchResults = await Promise.all(batchPromises);
     embeddings.push(...batchResults);
 
     // Add delay to avoid rate limiting
     if (i + batchSize < texts.length) {
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      await new Promise((resolve) => setTimeout(resolve, 1000));
     }
   }
 
@@ -176,3 +180,176 @@ export const DEFAULT_SEARCH_OPTIONS: Required<SemanticSearchOptions> = {
   threshold: 0.7,
   includeMetadata: true,
 };
+
+// =============================================================================
+// MULTI-MODAL SEARCH (Phase 6)
+// =============================================================================
+
+/**
+ * Analyze image and generate text description using Gemini Vision
+ * This is used to create searchable text from images
+ * @param imageUrl - URL of the image to analyze
+ * @returns Promise<string> - Text description of the image
+ */
+export async function analyzeImageForSearch(imageUrl: string): Promise<{
+  description: string;
+  objects: string[];
+  text: string[];
+  sentiment: "positive" | "neutral" | "negative";
+  businessRelevance: number;
+}> {
+  try {
+    const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash-exp" });
+
+    // Fetch image as base64
+    const imageResponse = await fetch(imageUrl);
+    const imageBuffer = await imageResponse.arrayBuffer();
+    const base64Image = Buffer.from(imageBuffer).toString("base64");
+    const mimeType = imageResponse.headers.get("content-type") || "image/jpeg";
+
+    const result = await model.generateContent([
+      {
+        inlineData: {
+          mimeType,
+          data: base64Image,
+        },
+      },
+      `Analyze this image for a business review/post context. Return JSON:
+{
+  "description": "Brief description of what's in the image",
+  "objects": ["list", "of", "main", "objects"],
+  "text": ["any", "text", "visible", "in", "image"],
+  "sentiment": "positive|neutral|negative (based on image mood)",
+  "businessRelevance": 0.0-1.0 (how relevant to business/product)
+}`,
+    ]);
+
+    const text = result.response.text();
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+
+    if (!jsonMatch) {
+      return {
+        description: "Image analysis unavailable",
+        objects: [],
+        text: [],
+        sentiment: "neutral",
+        businessRelevance: 0.5,
+      };
+    }
+
+    return JSON.parse(jsonMatch[0]);
+  } catch (error) {
+    console.error("Error analyzing image:", error);
+    return {
+      description: "Image analysis failed",
+      objects: [],
+      text: [],
+      sentiment: "neutral",
+      businessRelevance: 0,
+    };
+  }
+}
+
+/**
+ * Generate multimodal embedding by combining image analysis with text
+ * @param imageUrl - URL of the image
+ * @param contextText - Optional context text (e.g., review text)
+ * @returns Promise<number[]> - Combined embedding vector
+ */
+export async function generateMultimodalEmbedding(
+  imageUrl: string,
+  contextText?: string,
+): Promise<{
+  embedding: number[];
+  analysis: {
+    description: string;
+    objects: string[];
+    sentiment: "positive" | "neutral" | "negative";
+  };
+}> {
+  // Analyze image to get text representation
+  const imageAnalysis = await analyzeImageForSearch(imageUrl);
+
+  // Combine image description with context
+  const combinedText = [
+    imageAnalysis.description,
+    imageAnalysis.objects.join(", "),
+    imageAnalysis.text.join(" "),
+    contextText || "",
+  ]
+    .filter(Boolean)
+    .join(". ");
+
+  // Generate embedding from combined text
+  const embedding = await generateEmbedding(
+    prepareTextForEmbedding(combinedText),
+  );
+
+  return {
+    embedding,
+    analysis: {
+      description: imageAnalysis.description,
+      objects: imageAnalysis.objects,
+      sentiment: imageAnalysis.sentiment,
+    },
+  };
+}
+
+/**
+ * Search images by text query
+ * Creates embedding for query and compares with stored image embeddings
+ */
+export interface ImageSearchResult {
+  imageUrl: string;
+  similarity: number;
+  description: string;
+  objects: string[];
+  sentiment: "positive" | "neutral" | "negative";
+  relatedReviewId?: string;
+  relatedPostId?: string;
+}
+
+/**
+ * Compare two images for similarity
+ * Uses image analysis and embedding comparison
+ */
+export async function compareImages(
+  imageUrl1: string,
+  imageUrl2: string,
+): Promise<{
+  visualSimilarity: number;
+  semanticSimilarity: number;
+  sharedObjects: string[];
+}> {
+  const [analysis1, analysis2] = await Promise.all([
+    generateMultimodalEmbedding(imageUrl1),
+    generateMultimodalEmbedding(imageUrl2),
+  ]);
+
+  const semanticSimilarity = cosineSimilarity(
+    analysis1.embedding,
+    analysis2.embedding,
+  );
+
+  // Find shared objects
+  const objects1 = new Set(
+    analysis1.analysis.objects.map((o) => o.toLowerCase()),
+  );
+  const sharedObjects = analysis2.analysis.objects.filter((o) =>
+    objects1.has(o.toLowerCase()),
+  );
+
+  // Visual similarity based on object overlap
+  const totalObjects = new Set([
+    ...analysis1.analysis.objects,
+    ...analysis2.analysis.objects,
+  ]).size;
+  const visualSimilarity =
+    totalObjects > 0 ? sharedObjects.length / totalObjects : 0;
+
+  return {
+    visualSimilarity,
+    semanticSimilarity,
+    sharedObjects,
+  };
+}

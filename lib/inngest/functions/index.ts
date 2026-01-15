@@ -48,6 +48,13 @@ export {
   cleanupOldNotifications,
 } from "./notifications";
 
+// Phase 7: Embedding Processor
+export {
+  embeddingProcessorScheduler,
+  processTableEmbeddings,
+  triggerEmbeddingProcessing,
+} from "./embedding-processor";
+
 // Admin: System Health Monitoring
 export { monitorSystemHealth } from "./monitor-system-health";
 export { cleanupOldLogs } from "./cleanup-old-logs";

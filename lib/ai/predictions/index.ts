@@ -134,6 +134,30 @@ export async function recordDailyMetrics(locationId: string): Promise<{
     recordedDate: today,
   });
 
+  // 4. Sentiment Score (average from reviews with sentiment analysis)
+  const sentimentResult = await db
+    .select({
+      avgSentiment: sql<number>`AVG((${reviews.sentimentAnalysis}->>'score')::numeric)`,
+    })
+    .from(reviews)
+    .where(
+      and(
+        eq(reviews.locationId, locationId),
+        sql`${reviews.sentimentAnalysis} IS NOT NULL`,
+        sql`${reviews.sentimentAnalysis}->>'score' IS NOT NULL`,
+      ),
+    );
+
+  if (sentimentResult[0]?.avgSentiment !== null) {
+    metricsToRecord.push({
+      locationId,
+      metricType: "sentiment_score",
+      metricValue: Number(sentimentResult[0].avgSentiment),
+      recordedDate: today,
+      breakdown: await getSentimentBreakdown(locationId),
+    });
+  }
+
   // Insert all metrics
   if (metricsToRecord.length > 0) {
     await db.insert(historicalMetrics).values(metricsToRecord);
@@ -142,6 +166,33 @@ export async function recordDailyMetrics(locationId: string): Promise<{
   return {
     recorded: metricsToRecord.length,
     metrics: metricsToRecord.map((m) => m.metricType as MetricType),
+  };
+}
+
+/**
+ * Get sentiment breakdown for a location
+ */
+async function getSentimentBreakdown(
+  locationId: string,
+): Promise<Record<string, number>> {
+  const result = await db
+    .select({
+      positive: sql<number>`COUNT(CASE WHEN (${reviews.sentimentAnalysis}->>'score')::numeric > 0.3 THEN 1 END)`,
+      neutral: sql<number>`COUNT(CASE WHEN (${reviews.sentimentAnalysis}->>'score')::numeric BETWEEN -0.3 AND 0.3 THEN 1 END)`,
+      negative: sql<number>`COUNT(CASE WHEN (${reviews.sentimentAnalysis}->>'score')::numeric < -0.3 THEN 1 END)`,
+    })
+    .from(reviews)
+    .where(
+      and(
+        eq(reviews.locationId, locationId),
+        sql`${reviews.sentimentAnalysis} IS NOT NULL`,
+      ),
+    );
+
+  return {
+    positive: Number(result[0]?.positive ?? 0),
+    neutral: Number(result[0]?.neutral ?? 0),
+    negative: Number(result[0]?.negative ?? 0),
   };
 }
 
@@ -393,6 +444,126 @@ export async function predictReviewVolume(
 }
 
 /**
+ * Generate sentiment trend prediction
+ */
+export async function predictSentimentTrend(
+  locationId: string,
+  timeframe: Timeframe = "14d",
+): Promise<PredictionResult | null> {
+  const metrics = await getHistoricalMetrics(locationId, "sentiment_score", 30);
+
+  if (metrics.length < 7) {
+    return null; // Not enough data
+  }
+
+  const values = metrics.map((m) => m.metricValue).reverse();
+  const trend = calculateTrend(values);
+  const currentValue = values[values.length - 1];
+
+  const factors: PredictionFactor[] = [];
+  let probability = 0.5;
+  let predictedValue = currentValue;
+
+  // Factor 1: Trend direction
+  if (trend.direction === "down") {
+    factors.push({
+      factor: "Declining Sentiment",
+      impact: -0.4,
+      description: `Sentiment has been declining at ${Math.abs(trend.slope).toFixed(3)} points per day`,
+    });
+    probability += 0.25;
+    predictedValue -= Math.abs(trend.slope) * parseInt(timeframe);
+  } else if (trend.direction === "up") {
+    factors.push({
+      factor: "Improving Sentiment",
+      impact: 0.4,
+      description: `Sentiment has been improving at ${trend.slope.toFixed(3)} points per day`,
+    });
+    probability += 0.2;
+    predictedValue += trend.slope * parseInt(timeframe);
+  }
+
+  // Factor 2: Recent sentiment breakdown
+  const latestMetric = metrics[0];
+  if (latestMetric?.breakdown) {
+    const breakdown = latestMetric.breakdown as {
+      positive: number;
+      neutral: number;
+      negative: number;
+    };
+    const total = breakdown.positive + breakdown.neutral + breakdown.negative;
+
+    if (total > 0) {
+      const negativeRatio = breakdown.negative / total;
+      if (negativeRatio > 0.3) {
+        factors.push({
+          factor: "High Negative Review Ratio",
+          impact: -0.3,
+          description: `${Math.round(negativeRatio * 100)}% of reviews have negative sentiment`,
+        });
+        probability += 0.15;
+      }
+    }
+  }
+
+  // Factor 3: Volatility in sentiment
+  if (trend.volatility > 0.3) {
+    factors.push({
+      factor: "Sentiment Volatility",
+      impact: -0.2,
+      description: "Customer sentiment has been inconsistent",
+    });
+    probability -= 0.1;
+  }
+
+  // Determine prediction type
+  const predictionType: PredictionType =
+    predictedValue < currentValue - 0.1 ? "negative_trend" : "positive_trend";
+
+  // Generate suggested actions
+  const suggestedActions: SuggestedAction[] = [];
+
+  if (predictionType === "negative_trend") {
+    suggestedActions.push({
+      action: "Identify and address common complaints",
+      priority: "high",
+      expectedImpact: "Reverse negative sentiment trend",
+    });
+    suggestedActions.push({
+      action: "Train staff on customer service improvements",
+      priority: "medium",
+      expectedImpact: "Improve customer experience",
+    });
+    suggestedActions.push({
+      action: "Respond empathetically to negative reviews",
+      priority: "high",
+      expectedImpact: "Show customers you care",
+    });
+  } else {
+    suggestedActions.push({
+      action: "Maintain current service quality",
+      priority: "medium",
+      expectedImpact: "Sustain positive sentiment",
+    });
+    suggestedActions.push({
+      action: "Encourage happy customers to share their experience",
+      priority: "low",
+      expectedImpact: "Amplify positive feedback",
+    });
+  }
+
+  return {
+    type: predictionType,
+    predictedValue: Math.max(-1, Math.min(1, predictedValue)),
+    currentValue,
+    probability: Math.min(0.95, Math.max(0.1, probability)),
+    timeframe,
+    factors,
+    suggestedActions,
+  };
+}
+
+/**
  * Save prediction to database
  */
 export async function savePrediction(
@@ -440,6 +611,13 @@ export async function generatePredictions(locationId: string): Promise<{
   const volumePrediction = await predictReviewVolume(locationId);
   if (volumePrediction && volumePrediction.probability > 0.3) {
     const saved = await savePrediction(locationId, volumePrediction);
+    results.push(saved);
+  }
+
+  // Generate sentiment trend prediction
+  const sentimentPrediction = await predictSentimentTrend(locationId);
+  if (sentimentPrediction && sentimentPrediction.probability > 0.3) {
+    const saved = await savePrediction(locationId, sentimentPrediction);
     results.push(saved);
   }
 

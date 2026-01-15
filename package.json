@@ -63,6 +63,7 @@
     "audit:quick": "tsx scripts/pre-deploy-audit.ts --quick",
     "audit:full": "tsx scripts/pre-deploy-audit.ts --verbose",
     "check-all": "pnpm run type-check && pnpm run audit",
+    "db:advanced": "npx tsx scripts/run-advanced-sql.ts",
     "postinstall": "npx msw init public/ --save",
     "prepare": "husky",
     "sentry:sourcemaps": "sentry-cli sourcemaps inject --org nnh-ai-studio --project nnh-ai-studio .next && sentry-cli sourcemaps upload --org nnh-ai-studio --project nnh-ai-studio .next"
