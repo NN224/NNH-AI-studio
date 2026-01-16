@@ -14,6 +14,8 @@ import {
   customType,
   numeric,
   date,
+  decimal,
+  time,
 } from "drizzle-orm/pg-core";
 import { relations, sql } from "drizzle-orm";
 
@@ -3810,6 +3812,746 @@ export const briefingHistory = pgTable(
   },
 );
 
+// ============================================================================
+// INSIGHTS ENGINE v3.0 - Business Intelligence Layer
+// ============================================================================
+
+// SECTION 1: PERFORMANCE DATA - Cache for Google Performance API
+export const locationPerformanceCache = pgTable(
+  "location_performance_cache",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    locationId: uuid("location_id")
+      .references(() => locations.id, { onDelete: "cascade" })
+      .notNull(),
+    periodStart: timestamp("period_start").notNull(),
+    periodEnd: timestamp("period_end").notNull(),
+
+    // Raw metrics from Google stored as JSONB
+    metrics: jsonb("metrics").notNull(),
+    /*
+    {
+      "views": { "maps_desktop": 100, "maps_mobile": 200, "search_desktop": 50, "search_mobile": 150 },
+      "actions": { "calls": 45, "directions": 32, "website": 28, "bookings": 12 },
+      "searches": { "direct": 234, "discovery": 333, "branded": 45 }
+    }
+    */
+
+    // Calculated aggregates for quick access
+    totalViews: integer("total_views"),
+    totalActions: integer("total_actions"),
+
+    source: text("source").default("google_api"),
+    fetchedAt: timestamp("fetched_at").defaultNow(),
+    expiresAt: timestamp("expires_at").notNull(),
+  },
+  (table) => ({
+    locationIdx: index("idx_perf_cache_location").on(table.locationId),
+    expiresIdx: index("idx_perf_cache_expires").on(table.expiresAt),
+    periodIdx: index("idx_perf_cache_period").on(
+      table.periodStart,
+      table.periodEnd,
+    ),
+    uniquePeriod: uniqueIndex("unique_perf_period").on(
+      table.locationId,
+      table.periodStart,
+      table.periodEnd,
+    ),
+
+    // RLS: Users can only see their own location data
+    selectOwn: pgPolicy("perf_cache_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        JOIN google_accounts ga ON l.google_account_id = ga.id
+        WHERE ga.user_id = auth.uid()
+      )`,
+    }),
+  }),
+);
+
+// SECTION 2: GEO-GRID TRACKING ⭐ (Game Changer Feature)
+export const geoGridConfigs = pgTable(
+  "geo_grid_configs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    keywordId: uuid("keyword_id")
+      .references(() => keywords.id, { onDelete: "cascade" })
+      .unique() // One config per keyword
+      .notNull(),
+
+    // Grid settings
+    gridSize: integer("grid_size").default(5).notNull(), // 3, 5, or 7
+    radiusKm: decimal("radius_km", { precision: 5, scale: 2 })
+      .default("5.0")
+      .notNull(),
+    centerLat: decimal("center_lat", { precision: 10, scale: 7 }).notNull(),
+    centerLng: decimal("center_lng", { precision: 10, scale: 7 }).notNull(),
+
+    // Scheduling
+    checkFrequency: text("check_frequency", {
+      enum: ["daily", "twice_weekly", "weekly"],
+    }).default("weekly"),
+    nextCheckAt: timestamp("next_check_at"),
+
+    isActive: boolean("is_active").default(true),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    keywordIdx: index("idx_geo_grid_configs_keyword").on(table.keywordId),
+
+    // RLS through keyword ownership chain
+    selectOwn: pgPolicy("geo_grid_configs_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.keywordId} IN (
+        SELECT k.id FROM keywords k
+        JOIN locations l ON k.location_id = l.id
+        JOIN google_accounts ga ON l.google_account_id = ga.id
+        WHERE ga.user_id = auth.uid()
+      )`,
+    }),
+    insertOwn: pgPolicy("geo_grid_configs_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.keywordId} IN (
+        SELECT k.id FROM keywords k
+        JOIN locations l ON k.location_id = l.id
+        JOIN google_accounts ga ON l.google_account_id = ga.id
+        WHERE ga.user_id = auth.uid()
+      )`,
+    }),
+    updateOwn: pgPolicy("geo_grid_configs_update_own", {
+      for: "update",
+      to: authenticatedRole,
+      using: sql`${table.keywordId} IN (
+        SELECT k.id FROM keywords k
+        JOIN locations l ON k.location_id = l.id
+        JOIN google_accounts ga ON l.google_account_id = ga.id
+        WHERE ga.user_id = auth.uid()
+      )`,
+    }),
+    deleteOwn: pgPolicy("geo_grid_configs_delete_own", {
+      for: "delete",
+      to: authenticatedRole,
+      using: sql`${table.keywordId} IN (
+        SELECT k.id FROM keywords k
+        JOIN locations l ON k.location_id = l.id
+        JOIN google_accounts ga ON l.google_account_id = ga.id
+        WHERE ga.user_id = auth.uid()
+      )`,
+    }),
+  }),
+);
+
+export const geoGridResults = pgTable(
+  "geo_grid_results",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    configId: uuid("config_id")
+      .references(() => geoGridConfigs.id, { onDelete: "cascade" })
+      .notNull(),
+
+    // Grid metadata at time of check
+    gridSize: integer("grid_size").notNull(),
+    totalPoints: integer("total_points").notNull(),
+
+    // Results - array of points [{lat, lng, rank, competitors...}]
+    points: jsonb("points").notNull(),
+    /*
+    [
+      { "lat": 25.2048, "lng": 55.2708, "rank": 3, "competitors": [{"name": "Pizza Hut", "rank": 1}] },
+      { "lat": 25.2148, "lng": 55.2808, "rank": null, "competitors": [...] }, // null = not ranking
+    ]
+    */
+
+    // Aggregated statistics
+    avgRank: decimal("avg_rank", { precision: 5, scale: 2 }),
+    medianRank: decimal("median_rank", { precision: 5, scale: 2 }),
+    bestRank: integer("best_rank"),
+    worstRank: integer("worst_rank"),
+
+    // Coverage metrics
+    top3Count: integer("top3_count").default(0),
+    top3Percentage: decimal("top3_percentage", { precision: 5, scale: 2 }),
+    top10Count: integer("top10_count").default(0),
+    top10Percentage: decimal("top10_percentage", { precision: 5, scale: 2 }),
+    notRankingCount: integer("not_ranking_count").default(0),
+    coverageScore: integer("coverage_score"), // 0-100
+
+    // Comparison with previous
+    prevResultId: uuid("prev_result_id"), // Reference to previous result
+    rankImprovedCount: integer("rank_improved_count").default(0),
+    rankDeclinedCount: integer("rank_declined_count").default(0),
+    coverageChange: decimal("coverage_change", { precision: 5, scale: 2 }),
+
+    // Metadata
+    checkedAt: timestamp("checked_at").defaultNow(),
+    checkDurationMs: integer("check_duration_ms"),
+    taskIds: text("task_ids").array(), // DataForSEO task IDs
+    creditsUsed: decimal("credits_used", { precision: 8, scale: 4 }),
+  },
+  (table) => ({
+    configIdx: index("idx_grid_results_config").on(table.configId),
+    checkedIdx: index("idx_grid_results_checked").on(table.checkedAt),
+
+    // RLS through config → keyword → location chain
+    selectOwn: pgPolicy("geo_grid_results_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.configId} IN (
+        SELECT gc.id FROM geo_grid_configs gc
+        JOIN keywords k ON gc.keyword_id = k.id
+        JOIN locations l ON k.location_id = l.id
+        JOIN google_accounts ga ON l.google_account_id = ga.id
+        WHERE ga.user_id = auth.uid()
+      )`,
+    }),
+  }),
+);
+
+// SECTION 3: CORRELATION ENGINE 🔗 (The "Why" Feature)
+export const insightEvents = pgTable(
+  "insight_events",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    locationId: uuid("location_id")
+      .references(() => locations.id, { onDelete: "cascade" })
+      .notNull(),
+
+    // Event classification
+    eventType: text("event_type").notNull(),
+    // 'post_published', 'review_received', 'review_responded', 'profile_updated',
+    // 'photo_added', 'rank_change', 'competitor_change', 'grid_coverage_change'
+
+    eventCategory: text("event_category").notNull(),
+    // 'content', 'engagement', 'ranking', 'competitor'
+
+    // Event details
+    eventDate: timestamp("event_date").notNull(),
+    title: text("title").notNull(),
+    description: text("description"),
+
+    // Impact analysis (calculated by AI)
+    impactScore: integer("impact_score"), // -100 to 100
+    impactMetrics: jsonb("impact_metrics"), // { views_change: +15, correlation_confidence: 0.85 }
+
+    // Reference to source
+    sourceType: text("source_type"), // 'post', 'review', 'profile', 'keyword'
+    sourceId: uuid("source_id"),
+
+    // Metadata
+    metadata: jsonb("metadata"),
+    isSignificant: boolean("is_significant").default(false),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    locationIdx: index("idx_events_location").on(table.locationId),
+    dateIdx: index("idx_events_date").on(table.eventDate),
+    typeIdx: index("idx_events_type").on(table.eventType),
+    significantIdx: index("idx_events_significant").on(
+      table.locationId,
+      table.isSignificant,
+    ),
+
+    // RLS through location ownership
+    selectOwn: pgPolicy("insight_events_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        JOIN google_accounts ga ON l.google_account_id = ga.id
+        WHERE ga.user_id = auth.uid()
+      )`,
+    }),
+  }),
+);
+
+// SECTION 4: PREDICTIVE ANALYTICS 🔮 (The "Future" Feature)
+export const insightPredictions = pgTable(
+  "insight_predictions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    locationId: uuid("location_id")
+      .references(() => locations.id, { onDelete: "cascade" })
+      .notNull(),
+
+    // Prediction target
+    metricName: text("metric_name").notNull(), // 'total_views', 'calls', 'keyword_rank'
+    targetKeywordId: uuid("target_keyword_id").references(() => keywords.id),
+
+    // Prediction details
+    predictionDate: date("prediction_date").notNull(),
+    predictedValue: decimal("predicted_value", {
+      precision: 10,
+      scale: 2,
+    }).notNull(),
+    confidenceIntervalLow: decimal("confidence_interval_low", {
+      precision: 10,
+      scale: 2,
+    }),
+    confidenceIntervalHigh: decimal("confidence_interval_high", {
+      precision: 10,
+      scale: 2,
+    }),
+    confidenceScore: decimal("confidence_score", { precision: 3, scale: 2 }), // 0.00 to 1.00
+
+    // Model info
+    modelType: text("model_type").default("linear_regression"),
+    trainingDataPoints: integer("training_data_points"),
+
+    // Validation (filled in later for accuracy tracking)
+    actualValue: decimal("actual_value", { precision: 10, scale: 2 }),
+    predictionError: decimal("prediction_error", { precision: 10, scale: 2 }),
+
+    // Warning system
+    isWarning: boolean("is_warning").default(false),
+    warningMessage: text("warning_message"),
+    rescuePlan: jsonb("rescue_plan"), // AI-generated action items
+
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    locationIdx: index("idx_predictions_location").on(table.locationId),
+    dateIdx: index("idx_predictions_date").on(table.predictionDate),
+    warningIdx: index("idx_predictions_warning").on(
+      table.locationId,
+      table.isWarning,
+    ),
+
+    // RLS through location ownership
+    selectOwn: pgPolicy("insight_predictions_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        JOIN google_accounts ga ON l.google_account_id = ga.id
+        WHERE ga.user_id = auth.uid()
+      )`,
+    }),
+  }),
+);
+
+// SECTION 5: CONVERSATIONAL AI 💬 (Ask AI Feature)
+export const insightConversations = pgTable(
+  "insight_conversations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    locationId: uuid("location_id")
+      .references(() => locations.id, { onDelete: "cascade" })
+      .notNull(),
+    userId: uuid("user_id").references(() => profiles.id, {
+      onDelete: "cascade",
+    }),
+
+    userMessage: text("user_message").notNull(),
+    aiResponse: text("ai_response").notNull(),
+
+    // Context used by AI
+    dataContext: jsonb("data_context"),
+    functionsCalled: jsonb("functions_called"),
+    /*
+    [
+      { "name": "get_geo_grid_data", "args": { "keyword_id": "..." } },
+      { "name": "compare_periods", "args": { ... } }
+    ]
+    */
+
+    wasHelpful: boolean("was_helpful"), // User feedback
+    responseTimeMs: integer("response_time_ms"),
+
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    locationIdx: index("idx_conversations_location").on(table.locationId),
+    userIdx: index("idx_conversations_user").on(table.userId),
+
+    // RLS: Users can only see their own conversations
+    selectOwn: pgPolicy("insight_conversations_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.userId} = auth.uid()`,
+    }),
+    insertOwn: pgPolicy("insight_conversations_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.userId} = auth.uid()`,
+    }),
+  }),
+);
+
+// SECTION 6: AUTOMATED REPORTS 📄 (White-Label Feature)
+export const scheduledReports = pgTable(
+  "scheduled_reports",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    locationId: uuid("location_id")
+      .references(() => locations.id, { onDelete: "cascade" })
+      .notNull(),
+    createdBy: uuid("created_by").references(() => profiles.id),
+
+    // Schedule configuration
+    frequency: text("frequency", {
+      enum: ["weekly", "biweekly", "monthly"],
+    }).notNull(),
+    dayOfWeek: integer("day_of_week"), // 0-6 for weekly
+    dayOfMonth: integer("day_of_month"), // 1-28 for monthly
+    sendTime: time("send_time").default("09:00:00"),
+    timezone: text("timezone").default("UTC"),
+
+    // Recipients
+    recipients: text("recipients").array().notNull(),
+
+    // Report content configuration
+    reportName: text("report_name"),
+    includeSections: jsonb("include_sections").notNull(),
+    /*
+    {
+      "executiveSummary": true,
+      "performanceOverview": true,
+      "geoGrid": true,
+      "rankings": true,
+      "reviews": true,
+      "aiInsights": true,
+      "predictions": true,
+      "competitors": false
+    }
+    */
+
+    // White-label branding (Agency feature)
+    branding: jsonb("branding"),
+    /*
+    {
+      "logoUrl": "https://...",
+      "primaryColor": "#FF6B00",
+      "companyName": "My Agency",
+      "footerText": "Powered by My Agency"
+    }
+    */
+
+    // Status
+    isActive: boolean("is_active").default(true),
+    lastSentAt: timestamp("last_sent_at"),
+    nextSendAt: timestamp("next_send_at"),
+    sendCount: integer("send_count").default(0),
+
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    locationIdx: index("idx_reports_location").on(table.locationId),
+    nextSendIdx: index("idx_reports_next_send").on(table.nextSendAt),
+
+    // RLS through location ownership
+    selectOwn: pgPolicy("scheduled_reports_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        JOIN google_accounts ga ON l.google_account_id = ga.id
+        WHERE ga.user_id = auth.uid()
+      )`,
+    }),
+    insertOwn: pgPolicy("scheduled_reports_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        JOIN google_accounts ga ON l.google_account_id = ga.id
+        WHERE ga.user_id = auth.uid()
+      )`,
+    }),
+    updateOwn: pgPolicy("scheduled_reports_update_own", {
+      for: "update",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        JOIN google_accounts ga ON l.google_account_id = ga.id
+        WHERE ga.user_id = auth.uid()
+      )`,
+    }),
+    deleteOwn: pgPolicy("scheduled_reports_delete_own", {
+      for: "delete",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        JOIN google_accounts ga ON l.google_account_id = ga.id
+        WHERE ga.user_id = auth.uid()
+      )`,
+    }),
+  }),
+);
+
+export const reportHistory = pgTable(
+  "report_history",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    scheduledReportId: uuid("scheduled_report_id")
+      .references(() => scheduledReports.id, { onDelete: "cascade" })
+      .notNull(),
+
+    reportPeriodStart: date("report_period_start").notNull(),
+    reportPeriodEnd: date("report_period_end").notNull(),
+
+    pdfUrl: text("pdf_url"),
+    pdfSizeBytes: integer("pdf_size_bytes"),
+
+    sentTo: text("sent_to").array(),
+    sentAt: timestamp("sent_at"),
+    deliveryStatus: text("delivery_status").default("pending"), // pending, sent, failed, bounced
+    errorMessage: text("error_message"),
+
+    // Engagement tracking (future: opened tracking)
+    openedAt: timestamp("opened_at"),
+    openedBy: text("opened_by"),
+
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    scheduledReportIdx: index("idx_report_history_scheduled").on(
+      table.scheduledReportId,
+    ),
+    sentAtIdx: index("idx_report_history_sent").on(table.sentAt),
+
+    // RLS through scheduled_reports → location chain
+    selectOwn: pgPolicy("report_history_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.scheduledReportId} IN (
+        SELECT sr.id FROM scheduled_reports sr
+        JOIN locations l ON sr.location_id = l.id
+        JOIN google_accounts ga ON l.google_account_id = ga.id
+        WHERE ga.user_id = auth.uid()
+      )`,
+    }),
+  }),
+);
+
+// SECTION 7: ENHANCED COMPETITOR TRACKING
+export const competitorTracking = pgTable(
+  "competitor_tracking",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    locationId: uuid("location_id")
+      .references(() => locations.id, { onDelete: "cascade" })
+      .notNull(),
+
+    // Competitor info from Google
+    competitorPlaceId: text("competitor_place_id").notNull(),
+    competitorName: text("competitor_name").notNull(),
+    competitorAddress: text("competitor_address"),
+    competitorCategory: text("competitor_category"),
+
+    // Current stats (updated periodically)
+    currentRating: decimal("current_rating", { precision: 2, scale: 1 }),
+    currentReviewCount: integer("current_review_count"),
+
+    // Tracking options
+    trackReviews: boolean("track_reviews").default(true),
+    trackRankings: boolean("track_rankings").default(true),
+
+    // Status
+    isActive: boolean("is_active").default(true),
+    addedAt: timestamp("added_at").defaultNow(),
+    lastCheckedAt: timestamp("last_checked_at"),
+  },
+  (table) => ({
+    locationIdx: index("idx_competitor_tracking_location").on(table.locationId),
+    uniqueCompetitor: uniqueIndex("unique_competitor_per_location").on(
+      table.locationId,
+      table.competitorPlaceId,
+    ),
+
+    // RLS through location ownership
+    selectOwn: pgPolicy("competitor_tracking_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        JOIN google_accounts ga ON l.google_account_id = ga.id
+        WHERE ga.user_id = auth.uid()
+      )`,
+    }),
+    insertOwn: pgPolicy("competitor_tracking_insert_own", {
+      for: "insert",
+      to: authenticatedRole,
+      withCheck: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        JOIN google_accounts ga ON l.google_account_id = ga.id
+        WHERE ga.user_id = auth.uid()
+      )`,
+    }),
+    deleteOwn: pgPolicy("competitor_tracking_delete_own", {
+      for: "delete",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        JOIN google_accounts ga ON l.google_account_id = ga.id
+        WHERE ga.user_id = auth.uid()
+      )`,
+    }),
+  }),
+);
+
+export const competitorSnapshots = pgTable(
+  "competitor_snapshots",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    trackingId: uuid("tracking_id")
+      .references(() => competitorTracking.id, { onDelete: "cascade" })
+      .notNull(),
+
+    // Snapshot data
+    rating: decimal("rating", { precision: 2, scale: 1 }),
+    reviewCount: integer("review_count"),
+    reviewCountChange: integer("review_count_change"), // vs previous snapshot
+
+    // Recent reviews (last 5)
+    recentReviews: jsonb("recent_reviews"),
+
+    // Ranking for tracked keywords
+    rankForKeywords: jsonb("rank_for_keywords"),
+    /*
+    {
+      "keyword_id_1": { "rank": 2, "in_top3": true },
+      "keyword_id_2": { "rank": 8, "in_top3": false }
+    }
+    */
+
+    capturedAt: timestamp("captured_at").defaultNow(),
+  },
+  (table) => ({
+    trackingIdx: index("idx_competitor_snapshots_tracking").on(
+      table.trackingId,
+    ),
+    capturedIdx: index("idx_competitor_snapshots_date").on(table.capturedAt),
+
+    // RLS through tracking → location chain
+    selectOwn: pgPolicy("competitor_snapshots_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.trackingId} IN (
+        SELECT ct.id FROM competitor_tracking ct
+        JOIN locations l ON ct.location_id = l.id
+        JOIN google_accounts ga ON l.google_account_id = ga.id
+        WHERE ga.user_id = auth.uid()
+      )`,
+    }),
+  }),
+);
+
+// ============================================================================
+// INSIGHTS ENGINE v3.0 - Relations
+// ============================================================================
+
+export const locationPerformanceCacheRelations = relations(
+  locationPerformanceCache,
+  ({ one }) => ({
+    location: one(locations, {
+      fields: [locationPerformanceCache.locationId],
+      references: [locations.id],
+    }),
+  }),
+);
+
+export const geoGridConfigsRelations = relations(
+  geoGridConfigs,
+  ({ one, many }) => ({
+    keyword: one(keywords, {
+      fields: [geoGridConfigs.keywordId],
+      references: [keywords.id],
+    }),
+    results: many(geoGridResults),
+  }),
+);
+
+export const geoGridResultsRelations = relations(geoGridResults, ({ one }) => ({
+  config: one(geoGridConfigs, {
+    fields: [geoGridResults.configId],
+    references: [geoGridConfigs.id],
+  }),
+}));
+
+export const insightEventsRelations = relations(insightEvents, ({ one }) => ({
+  location: one(locations, {
+    fields: [insightEvents.locationId],
+    references: [locations.id],
+  }),
+}));
+
+export const insightPredictionsRelations = relations(
+  insightPredictions,
+  ({ one }) => ({
+    location: one(locations, {
+      fields: [insightPredictions.locationId],
+      references: [locations.id],
+    }),
+    keyword: one(keywords, {
+      fields: [insightPredictions.targetKeywordId],
+      references: [keywords.id],
+    }),
+  }),
+);
+
+export const insightConversationsRelations = relations(
+  insightConversations,
+  ({ one }) => ({
+    location: one(locations, {
+      fields: [insightConversations.locationId],
+      references: [locations.id],
+    }),
+    user: one(profiles, {
+      fields: [insightConversations.userId],
+      references: [profiles.id],
+    }),
+  }),
+);
+
+export const scheduledReportsRelations = relations(
+  scheduledReports,
+  ({ one, many }) => ({
+    location: one(locations, {
+      fields: [scheduledReports.locationId],
+      references: [locations.id],
+    }),
+    createdByUser: one(profiles, {
+      fields: [scheduledReports.createdBy],
+      references: [profiles.id],
+    }),
+    history: many(reportHistory),
+  }),
+);
+
+export const reportHistoryRelations = relations(reportHistory, ({ one }) => ({
+  scheduledReport: one(scheduledReports, {
+    fields: [reportHistory.scheduledReportId],
+    references: [scheduledReports.id],
+  }),
+}));
+
+export const competitorTrackingRelations = relations(
+  competitorTracking,
+  ({ one, many }) => ({
+    location: one(locations, {
+      fields: [competitorTracking.locationId],
+      references: [locations.id],
+    }),
+    snapshots: many(competitorSnapshots),
+  }),
+);
+
+export const competitorSnapshotsRelations = relations(
+  competitorSnapshots,
+  ({ one }) => ({
+    tracking: one(competitorTracking, {
+      fields: [competitorSnapshots.trackingId],
+      references: [competitorTracking.id],
+    }),
+  }),
+);
+
 // Export all schemas for convenience
 export const schemas = {
   profiles,
@@ -3861,6 +4603,17 @@ export const schemas = {
   widgetHandoffRequests,
   // Briefing History
   briefingHistory,
+  // Insights Engine v3.0
+  locationPerformanceCache,
+  geoGridConfigs,
+  geoGridResults,
+  insightEvents,
+  insightPredictions,
+  insightConversations,
+  scheduledReports,
+  reportHistory,
+  competitorTracking,
+  competitorSnapshots,
 };
 
 // Export types for convenience
@@ -3974,3 +4727,43 @@ export type NewWidgetHandoffRequest = typeof widgetHandoffRequests.$inferInsert;
 // Briefing History types
 export type BriefingHistory = typeof briefingHistory.$inferSelect;
 export type NewBriefingHistory = typeof briefingHistory.$inferInsert;
+
+// ============================================================================
+// Insights Engine v3.0 Types
+// ============================================================================
+
+// Performance Cache types
+export type LocationPerformanceCache =
+  typeof locationPerformanceCache.$inferSelect;
+export type NewLocationPerformanceCache =
+  typeof locationPerformanceCache.$inferInsert;
+
+// Geo-Grid types
+export type GeoGridConfig = typeof geoGridConfigs.$inferSelect;
+export type NewGeoGridConfig = typeof geoGridConfigs.$inferInsert;
+export type GeoGridResult = typeof geoGridResults.$inferSelect;
+export type NewGeoGridResult = typeof geoGridResults.$inferInsert;
+
+// Correlation Engine types
+export type InsightEvent = typeof insightEvents.$inferSelect;
+export type NewInsightEvent = typeof insightEvents.$inferInsert;
+
+// Predictive Analytics types
+export type InsightPrediction = typeof insightPredictions.$inferSelect;
+export type NewInsightPrediction = typeof insightPredictions.$inferInsert;
+
+// Conversational AI types
+export type InsightConversation = typeof insightConversations.$inferSelect;
+export type NewInsightConversation = typeof insightConversations.$inferInsert;
+
+// Automated Reports types
+export type ScheduledReport = typeof scheduledReports.$inferSelect;
+export type NewScheduledReport = typeof scheduledReports.$inferInsert;
+export type ReportHistoryEntry = typeof reportHistory.$inferSelect;
+export type NewReportHistoryEntry = typeof reportHistory.$inferInsert;
+
+// Enhanced Competitor Tracking types
+export type CompetitorTrackingEntry = typeof competitorTracking.$inferSelect;
+export type NewCompetitorTrackingEntry = typeof competitorTracking.$inferInsert;
+export type CompetitorSnapshot = typeof competitorSnapshots.$inferSelect;
+export type NewCompetitorSnapshot = typeof competitorSnapshots.$inferInsert;

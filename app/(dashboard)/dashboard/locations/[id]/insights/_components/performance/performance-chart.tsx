@@ -1,0 +1,222 @@
+"use client";
+
+// app/(dashboard)/dashboard/locations/[id]/insights/_components/performance/performance-chart.tsx
+// Interactive line chart showing views and actions over time
+
+import { useMemo } from "react";
+import { useTranslations } from "next-intl";
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  Legend,
+} from "recharts";
+import type { Period } from "../insights-header";
+import type {
+  ViewMetrics,
+  ActionMetrics,
+} from "@/lib/google/types/performance";
+
+// ============================================================================
+// Types
+// ============================================================================
+
+interface DailyData {
+  date: string;
+  views: ViewMetrics;
+  actions: ActionMetrics;
+}
+
+interface PerformanceChartProps {
+  data: DailyData[];
+  period: Period;
+}
+
+// ============================================================================
+// Component
+// ============================================================================
+
+export function PerformanceChart({ data, period }: PerformanceChartProps) {
+  const t = useTranslations("insights");
+
+  // Transform data for chart
+  const chartData = useMemo(() => {
+    return data.map((item) => {
+      const mapsViews =
+        (item.views.maps_desktop || 0) + (item.views.maps_mobile || 0);
+      const searchViews =
+        (item.views.search_desktop || 0) + (item.views.search_mobile || 0);
+
+      return {
+        date: formatDate(item.date, period),
+        fullDate: item.date,
+        views: item.views.total,
+        mapsViews,
+        searchViews,
+        actions: item.actions.total,
+      };
+    });
+  }, [data, period]);
+
+  return (
+    <div className="h-[300px] w-full">
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart
+          data={chartData}
+          margin={{ top: 5, right: 10, left: 10, bottom: 5 }}
+        >
+          <CartesianGrid
+            strokeDasharray="3 3"
+            stroke="rgba(255,255,255,0.05)"
+            vertical={false}
+          />
+          <XAxis
+            dataKey="date"
+            stroke="#71717a"
+            fontSize={11}
+            tickLine={false}
+            axisLine={false}
+          />
+          <YAxis
+            stroke="#71717a"
+            fontSize={11}
+            tickLine={false}
+            axisLine={false}
+            tickFormatter={(value) => formatNumber(value)}
+          />
+          <Tooltip
+            content={<CustomTooltip />}
+            cursor={{ stroke: "rgba(255,255,255,0.1)" }}
+          />
+          <Legend
+            verticalAlign="top"
+            align="right"
+            iconType="circle"
+            iconSize={8}
+            formatter={(value) => (
+              <span className="text-xs text-zinc-400">{value}</span>
+            )}
+          />
+          <Line
+            type="monotone"
+            dataKey="views"
+            name={t("views")}
+            stroke="#6366f1"
+            strokeWidth={2}
+            dot={false}
+            activeDot={{ r: 4, fill: "#6366f1" }}
+          />
+          <Line
+            type="monotone"
+            dataKey="actions"
+            name={t("actions")}
+            stroke="#10b981"
+            strokeWidth={2}
+            dot={false}
+            activeDot={{ r: 4, fill: "#10b981" }}
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+// ============================================================================
+// Custom Tooltip Component
+// ============================================================================
+
+interface TooltipPayload {
+  value: number;
+  name: string;
+  color: string;
+  payload: {
+    fullDate: string;
+    mapsViews: number;
+    searchViews: number;
+  };
+}
+
+function CustomTooltip({
+  active,
+  payload,
+}: {
+  active?: boolean;
+  payload?: TooltipPayload[];
+}) {
+  const t = useTranslations("insights");
+
+  if (!active || !payload || payload.length === 0) {
+    return null;
+  }
+
+  const data = payload[0].payload;
+
+  return (
+    <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-3 shadow-xl">
+      <p className="text-xs text-zinc-400 mb-2">{data.fullDate}</p>
+      <div className="space-y-1">
+        {payload.map((item, index) => (
+          <div key={index} className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <div
+                className="w-2 h-2 rounded-full"
+                style={{ backgroundColor: item.color }}
+              />
+              <span className="text-xs text-zinc-300">{item.name}</span>
+            </div>
+            <span className="text-xs font-medium text-white">
+              {item.value.toLocaleString()}
+            </span>
+          </div>
+        ))}
+      </div>
+      {/* Show breakdown for views */}
+      {data.mapsViews !== undefined && (
+        <div className="mt-2 pt-2 border-t border-zinc-800">
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-xs text-zinc-500">{t("maps")}</span>
+            <span className="text-xs text-zinc-400">
+              {data.mapsViews.toLocaleString()}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-xs text-zinc-500">{t("search")}</span>
+            <span className="text-xs text-zinc-400">
+              {data.searchViews.toLocaleString()}
+            </span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ============================================================================
+// Helper Functions
+// ============================================================================
+
+function formatDate(dateString: string, period: Period): string {
+  const date = new Date(dateString);
+
+  if (period === "7d") {
+    // Show day name for 7 days
+    return date.toLocaleDateString("en-US", { weekday: "short" });
+  } else if (period === "30d") {
+    // Show day/month for 30 days
+    return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  } else {
+    // Show month for 90 days
+    return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  }
+}
+
+function formatNumber(value: number): string {
+  if (value >= 1000) {
+    return `${(value / 1000).toFixed(1)}k`;
+  }
+  return value.toString();
+}
