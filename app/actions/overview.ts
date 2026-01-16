@@ -2,7 +2,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { eq, and } from "drizzle-orm";
+import { eq, and, inArray } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { z } from "zod";
 import {
@@ -13,6 +13,8 @@ import {
 } from "@/lib/db/schema";
 import type * as schema from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
+import { ERROR_CODES } from "@/lib/errors";
+import { logger } from "@/lib/logger";
 
 // ==================== ZOD SCHEMAS ====================
 
@@ -22,7 +24,6 @@ const approveReviewDraftSchema = z.object({
 
 const rejectReviewDraftSchema = z.object({
   draftId: z.string().uuid("Invalid draft ID"),
-  reason: z.string().optional(),
 });
 
 const approveSuggestedPostSchema = z.object({
@@ -31,7 +32,6 @@ const approveSuggestedPostSchema = z.object({
 
 const rejectSuggestedPostSchema = z.object({
   postId: z.string().uuid("Invalid post ID"),
-  reason: z.string().optional(),
 });
 
 const updateReviewDraftSchema = z.object({
@@ -44,60 +44,50 @@ const updateReviewDraftSchema = z.object({
 
 // ==================== HELPER FUNCTIONS ====================
 
-/**
- * Verify user owns the review draft through ownership chain:
- * reviewDraft → location → googleAccount → profile
- */
-async function verifyDraftOwnership(
-  db: PostgresJsDatabase<typeof schema>,
-  userId: string,
-  draftId: string,
-): Promise<{ isOwner: boolean; locationId?: string }> {
-  const result = await db
-    .select({
-      locationId: reviewDrafts.locationId,
-    })
-    .from(reviewDrafts)
-    .innerJoin(locations, eq(reviewDrafts.locationId, locations.id))
-    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-    .where(
-      and(eq(reviewDrafts.id, draftId), eq(googleAccounts.profileId, userId)),
-    )
-    .limit(1);
-
-  if (result.length === 0) {
-    return { isOwner: false };
-  }
-
-  return { isOwner: true, locationId: result[0].locationId };
-}
+type OwnershipResult = { isOwner: boolean; locationId?: string };
 
 /**
- * Verify user owns the suggested post through ownership chain:
- * suggestedPost → location → googleAccount → profile
+ * Verify user owns a resource through ownership chain:
+ * resource → location → googleAccount → profile
+ *
+ * @param table - "drafts" | "posts"
  */
-async function verifyPostOwnership(
+async function verifyOwnership(
   db: PostgresJsDatabase<typeof schema>,
   userId: string,
-  postId: string,
-): Promise<{ isOwner: boolean; locationId?: string }> {
-  const result = await db
-    .select({
-      locationId: suggestedPosts.locationId,
-    })
-    .from(suggestedPosts)
-    .innerJoin(locations, eq(suggestedPosts.locationId, locations.id))
-    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-    .where(
-      and(eq(suggestedPosts.id, postId), eq(googleAccounts.profileId, userId)),
-    )
-    .limit(1);
+  recordId: string,
+  table: "drafts" | "posts",
+): Promise<OwnershipResult> {
+  const result =
+    table === "drafts"
+      ? await db
+          .select({ locationId: reviewDrafts.locationId })
+          .from(reviewDrafts)
+          .innerJoin(locations, eq(reviewDrafts.locationId, locations.id))
+          .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+          .where(
+            and(
+              eq(reviewDrafts.id, recordId),
+              eq(googleAccounts.profileId, userId),
+            ),
+          )
+          .limit(1)
+      : await db
+          .select({ locationId: suggestedPosts.locationId })
+          .from(suggestedPosts)
+          .innerJoin(locations, eq(suggestedPosts.locationId, locations.id))
+          .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+          .where(
+            and(
+              eq(suggestedPosts.id, recordId),
+              eq(googleAccounts.profileId, userId),
+            ),
+          )
+          .limit(1);
 
-  if (result.length === 0) {
-    return { isOwner: false };
-  }
-
-  return { isOwner: true, locationId: result[0].locationId };
+  return result.length === 0
+    ? { isOwner: false }
+    : { isOwner: true, locationId: result[0].locationId };
 }
 
 // ==================== SAFE ACTIONS ====================
@@ -124,28 +114,34 @@ export const approveReviewDraft = createSafeAction(
 
     try {
       // 1. Verify ownership
-      const { isOwner, locationId } = await verifyDraftOwnership(
+      const { isOwner, locationId } = await verifyOwnership(
         db,
         user.id,
         input.draftId,
+        "drafts",
       );
 
       if (!isOwner) {
-        throw new Error("Draft not found or permission denied");
+        throw new Error(ERROR_CODES.DRAFT_NOT_FOUND);
       }
 
-      // 2. Update draft status to 'approved'
+      // 2. Update draft status to 'approved' (atomic - only if still pending)
       const [updatedDraft] = await db
         .update(reviewDrafts)
         .set({
           status: "approved",
           updatedAt: new Date(),
         })
-        .where(eq(reviewDrafts.id, input.draftId))
+        .where(
+          and(
+            eq(reviewDrafts.id, input.draftId),
+            eq(reviewDrafts.status, "pending"),
+          ),
+        )
         .returning();
 
       if (!updatedDraft) {
-        throw new Error("Failed to update draft");
+        throw new Error(ERROR_CODES.DRAFT_ALREADY_PROCESSED);
       }
 
       // 3. Revalidate the location-specific page cache
@@ -162,15 +158,18 @@ export const approveReviewDraft = createSafeAction(
         },
       };
     } catch (error) {
-      console.error("[Approve Draft] Error", {
+      logger.error({
+        action: "approveReviewDraft",
         requestId,
+        draftId: input.draftId,
         error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
       });
 
       return {
         success: false,
         error:
-          error instanceof Error ? error.message : "Failed to approve draft",
+          error instanceof Error ? error.message : ERROR_CODES.UPDATE_FAILED,
       };
     }
   },
@@ -189,29 +188,34 @@ export const rejectReviewDraft = createSafeAction(
 
     try {
       // 1. Verify ownership
-      const { isOwner, locationId } = await verifyDraftOwnership(
+      const { isOwner, locationId } = await verifyOwnership(
         db,
         user.id,
         input.draftId,
+        "drafts",
       );
 
       if (!isOwner) {
-        throw new Error("Draft not found or permission denied");
+        throw new Error(ERROR_CODES.DRAFT_NOT_FOUND);
       }
 
-      // 2. Update draft status to 'rejected'
-      // Note: We could store the reason in a separate field or metadata in the future
+      // 2. Update draft status to 'rejected' (atomic - only if still pending)
       const [updatedDraft] = await db
         .update(reviewDrafts)
         .set({
           status: "rejected",
           updatedAt: new Date(),
         })
-        .where(eq(reviewDrafts.id, input.draftId))
+        .where(
+          and(
+            eq(reviewDrafts.id, input.draftId),
+            eq(reviewDrafts.status, "pending"),
+          ),
+        )
         .returning();
 
       if (!updatedDraft) {
-        throw new Error("Failed to update draft");
+        throw new Error(ERROR_CODES.DRAFT_ALREADY_PROCESSED);
       }
 
       // 3. Revalidate cache
@@ -228,15 +232,18 @@ export const rejectReviewDraft = createSafeAction(
         },
       };
     } catch (error) {
-      console.error("[Reject Draft] Error", {
+      logger.error({
+        action: "rejectReviewDraft",
         requestId,
+        draftId: input.draftId,
         error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
       });
 
       return {
         success: false,
         error:
-          error instanceof Error ? error.message : "Failed to reject draft",
+          error instanceof Error ? error.message : ERROR_CODES.UPDATE_FAILED,
       };
     }
   },
@@ -257,17 +264,18 @@ export const updateReviewDraft = createSafeAction(
 
     try {
       // 1. Verify ownership
-      const { isOwner, locationId } = await verifyDraftOwnership(
+      const { isOwner, locationId } = await verifyOwnership(
         db,
         user.id,
         input.draftId,
+        "drafts",
       );
 
       if (!isOwner) {
-        throw new Error("Draft not found or permission denied");
+        throw new Error(ERROR_CODES.DRAFT_NOT_FOUND);
       }
 
-      // 2. Update draft text and mark as 'edited'
+      // 2. Update draft text and mark as 'edited' (atomic - only if pending/edited)
       const [updatedDraft] = await db
         .update(reviewDrafts)
         .set({
@@ -275,11 +283,16 @@ export const updateReviewDraft = createSafeAction(
           status: "edited",
           updatedAt: new Date(),
         })
-        .where(eq(reviewDrafts.id, input.draftId))
+        .where(
+          and(
+            eq(reviewDrafts.id, input.draftId),
+            inArray(reviewDrafts.status, ["pending", "edited"]),
+          ),
+        )
         .returning();
 
       if (!updatedDraft) {
-        throw new Error("Failed to update draft");
+        throw new Error(ERROR_CODES.DRAFT_ALREADY_PROCESSED);
       }
 
       // 3. Revalidate cache
@@ -297,15 +310,18 @@ export const updateReviewDraft = createSafeAction(
         },
       };
     } catch (error) {
-      console.error("[Update Draft] Error", {
+      logger.error({
+        action: "updateReviewDraft",
         requestId,
+        draftId: input.draftId,
         error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
       });
 
       return {
         success: false,
         error:
-          error instanceof Error ? error.message : "Failed to update draft",
+          error instanceof Error ? error.message : ERROR_CODES.UPDATE_FAILED,
       };
     }
   },
@@ -324,28 +340,34 @@ export const approveSuggestedPost = createSafeAction(
 
     try {
       // 1. Verify ownership
-      const { isOwner, locationId } = await verifyPostOwnership(
+      const { isOwner, locationId } = await verifyOwnership(
         db,
         user.id,
         input.postId,
+        "posts",
       );
 
       if (!isOwner) {
-        throw new Error("Post not found or permission denied");
+        throw new Error(ERROR_CODES.POST_NOT_FOUND);
       }
 
-      // 2. Update post status to 'approved'
+      // 2. Update post status to 'approved' (atomic - only if still pending)
       const [updatedPost] = await db
         .update(suggestedPosts)
         .set({
           status: "approved",
           updatedAt: new Date(),
         })
-        .where(eq(suggestedPosts.id, input.postId))
+        .where(
+          and(
+            eq(suggestedPosts.id, input.postId),
+            eq(suggestedPosts.status, "pending"),
+          ),
+        )
         .returning();
 
       if (!updatedPost) {
-        throw new Error("Failed to update post");
+        throw new Error(ERROR_CODES.POST_ALREADY_PROCESSED);
       }
 
       // 3. Revalidate cache for location-specific pages
@@ -362,15 +384,18 @@ export const approveSuggestedPost = createSafeAction(
         },
       };
     } catch (error) {
-      console.error("[Approve Post] Error", {
+      logger.error({
+        action: "approveSuggestedPost",
         requestId,
+        postId: input.postId,
         error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
       });
 
       return {
         success: false,
         error:
-          error instanceof Error ? error.message : "Failed to approve post",
+          error instanceof Error ? error.message : ERROR_CODES.UPDATE_FAILED,
       };
     }
   },
@@ -389,28 +414,34 @@ export const rejectSuggestedPost = createSafeAction(
 
     try {
       // 1. Verify ownership
-      const { isOwner, locationId } = await verifyPostOwnership(
+      const { isOwner, locationId } = await verifyOwnership(
         db,
         user.id,
         input.postId,
+        "posts",
       );
 
       if (!isOwner) {
-        throw new Error("Post not found or permission denied");
+        throw new Error(ERROR_CODES.POST_NOT_FOUND);
       }
 
-      // 2. Update post status to 'rejected'
+      // 2. Update post status to 'rejected' (atomic - only if still pending)
       const [updatedPost] = await db
         .update(suggestedPosts)
         .set({
           status: "rejected",
           updatedAt: new Date(),
         })
-        .where(eq(suggestedPosts.id, input.postId))
+        .where(
+          and(
+            eq(suggestedPosts.id, input.postId),
+            eq(suggestedPosts.status, "pending"),
+          ),
+        )
         .returning();
 
       if (!updatedPost) {
-        throw new Error("Failed to update post");
+        throw new Error(ERROR_CODES.POST_ALREADY_PROCESSED);
       }
 
       // 3. Revalidate cache
@@ -427,14 +458,18 @@ export const rejectSuggestedPost = createSafeAction(
         },
       };
     } catch (error) {
-      console.error("[Reject Post] Error", {
+      logger.error({
+        action: "rejectSuggestedPost",
         requestId,
+        postId: input.postId,
         error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
       });
 
       return {
         success: false,
-        error: error instanceof Error ? error.message : "Failed to reject post",
+        error:
+          error instanceof Error ? error.message : ERROR_CODES.UPDATE_FAILED,
       };
     }
   },

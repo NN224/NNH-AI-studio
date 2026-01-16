@@ -160,7 +160,7 @@ export function LocationOverviewClient({
         toast.error(t("upgrade_required"), {
           action: {
             label: t("upgrade"),
-            onClick: () => (window.location.href = "/pricing"),
+            onClick: () => router.push("/pricing"),
           },
         });
       } else {
@@ -407,7 +407,7 @@ export function LocationOverviewClient({
             >
               {messages.map((message, index) => (
                 <div
-                  key={message.id || index}
+                  key={message.id ?? `msg-${index}`}
                   className={cn(
                     "flex gap-3",
                     message.role === "user" ? "justify-end" : "justify-start",
@@ -497,8 +497,13 @@ export function LocationOverviewClient({
       <aside
         className={cn(
           "w-full md:max-w-sm lg:max-w-md space-y-6 shrink-0 lg:overflow-y-auto",
-          "lg:block", // Always visible on desktop
-          sidebarOpen ? "block" : "hidden", // Toggle on mobile
+          "transition-all duration-300 ease-in-out",
+          // Desktop: always visible
+          "lg:block lg:opacity-100 lg:translate-x-0",
+          // Mobile: animated toggle
+          sidebarOpen
+            ? "block opacity-100 translate-x-0"
+            : "hidden opacity-0 translate-x-full",
         )}
       >
         {briefData ? (

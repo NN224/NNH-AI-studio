@@ -1637,7 +1637,10 @@
     "no_locations_found": "No locations found.",
     "select_location": "Select Location:",
     "select_a_location": "Select a location",
-    "close": "Close"
+    "close": "Close",
+    "something_went_wrong": "Something went wrong",
+    "unexpected_error": "An unexpected error occurred",
+    "try_again": "Try again"
   },
   "improvementPlan": {
     "title": "Improvement Plan",
@@ -4557,7 +4560,13 @@
     "link_dashboard": "Dashboard",
     "link_locations": "Locations",
     "link_analytics": "Analytics",
-    "link_settings": "Settings"
+    "link_settings": "Settings",
+    "draft_not_found": "Draft not found or you don't have permission to access it",
+    "draft_already_processed": "This draft has already been processed",
+    "post_not_found": "Post not found or you don't have permission to access it",
+    "post_already_processed": "This post has already been processed",
+    "permission_denied": "You don't have permission to perform this action",
+    "update_failed": "Failed to update. Please try again."
   },
   "landing": {
     "al_tayer": "Al Tayer",
@@ -4752,7 +4761,11 @@
     "location_not_found": "Location Not Found",
     "could_not_load_location": "Could not load the requested location. Please try again.",
     "retry": "Retry",
-    "disconnecting": "Disconnecting..."
+    "disconnecting": "Disconnecting...",
+    "system_status": "System Status",
+    "status_operational": "All systems operational",
+    "status_degraded": "Degraded performance",
+    "status_down": "System issues"
   },
   "locations": {
     "0_up_performancedata_performancedataactionstrend": "0 ? \"up\" : performanceData && performanceData.actionsTrend",
@@ -5622,6 +5635,7 @@
     "approving": "Approving...",
     "scheduled": "Scheduled",
     "not_scheduled": "Not scheduled",
+    "no_content": "No content",
     "needs_your_review": "needs your review",
     "ready_to_publish": "ready to publish directly",
     "every_approval_helps": "Every approval helps me understand you better and improve future drafts",
@@ -5631,6 +5645,7 @@
     "average_rating": "Average Rating",
     "urgent_reviews": "Urgent Reviews",
     "last_24_hours": "Last 24 hours",
+    "not_available": "N/A",
     "all_good": "All good",
     "action_needed": "Action Needed",
     "needs_attention": "Needs Attention",
@@ -5643,9 +5658,13 @@
     "cancel": "Cancel",
     "suggested_for": "Suggested for",
     "ai_generated_reply": "AI-Generated Reply",
+    "anonymous_reviewer": "Anonymous",
+    "edit_reply_placeholder": "Edit the reply...",
+    "post_preview_alt": "Post preview",
     "suggested_image": "Suggested Image",
     "image_failed": "Image failed to load",
     "draft_approved": "Draft approved!",
+    "ai_learned_patterns": "AI learned {count} pattern(s) from your edits ({similarity}% similarity)",
     "draft_rejected": "Draft rejected",
     "draft_updated": "Draft updated!",
     "post_approved": "Post approved!",
@@ -5700,7 +5719,8 @@
     "creating_posts": "Creating post suggestions",
     "designing_content": "Designing engaging content...",
     "pro_tip": "Pro Tip",
-    "pro_tip_text": "The AI is learning your business voice. Every edit you make helps it improve future suggestions!"
+    "pro_tip_text": "The AI is learning your business voice. Every edit you make helps it improve future suggestions!",
+    "failed_start_analysis": "Failed to start analysis. Please try again."
   },
   "notification_settings": {
     "title": "Notification Settings",

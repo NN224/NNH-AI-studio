@@ -1,11 +1,19 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
+// Skeleton counts - match actual UI for smooth transition
+const STATS_CARD_COUNT = 4;
+const CHAT_MESSAGE_COUNT = 3; // AI → User → AI pattern
+
 /**
  * Loading state for the Overview page
  *
  * Shows skeleton UI while data is being fetched server-side.
  * Matches the layout of the actual page for smooth transition.
+ *
+ * Note: This skeleton assumes the "returning user" layout (most common case).
+ * New users will see EmptyStateOnboarding instead, which loads quickly
+ * since it has minimal data requirements.
  */
 export default function OverviewLoading() {
   return (
@@ -33,7 +41,7 @@ export default function OverviewLoading() {
 
         {/* Stats Overview Skeleton */}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => (
+          {Array.from({ length: STATS_CARD_COUNT }).map((_, i) => (
             <Card key={i} className="p-4">
               <div className="flex items-center justify-between">
                 <div className="space-y-2">
@@ -60,7 +68,7 @@ export default function OverviewLoading() {
           </CardHeader>
           <CardContent className="flex-1 p-4">
             <div className="space-y-4">
-              {Array.from({ length: 3 }).map((_, i) => (
+              {Array.from({ length: CHAT_MESSAGE_COUNT }).map((_, i) => (
                 <div
                   key={i}
                   className={`flex gap-3 ${i % 2 === 0 ? "justify-start" : "justify-end"}`}
@@ -77,8 +85,8 @@ export default function OverviewLoading() {
         </Card>
       </div>
 
-      {/* Sidebar Skeleton */}
-      <aside className="hidden lg:flex w-80 flex-col gap-4 overflow-y-auto">
+      {/* Sidebar Skeleton - matches overview-client.tsx sidebar width */}
+      <aside className="hidden lg:flex w-full md:max-w-sm lg:max-w-md flex-col gap-4 shrink-0 overflow-y-auto">
         {/* Action Items Skeleton */}
         <Card className="p-4">
           <div className="space-y-3">

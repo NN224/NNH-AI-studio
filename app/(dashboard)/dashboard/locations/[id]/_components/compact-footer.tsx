@@ -1,0 +1,31 @@
+"use client";
+
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { SystemStatus } from "./system-status";
+
+export function CompactFooter() {
+  const t = useTranslations("location_layout");
+  const currentYear = new Date().getFullYear();
+
+  return (
+    <div className="shrink-0 px-4 py-2 border-t border-white/5 flex items-center justify-between text-[10px] text-zinc-500">
+      <div className="flex items-center gap-3">
+        <Link
+          href="/dashboard"
+          className="hover:text-zinc-300 transition-colors"
+        >
+          © {currentYear} NNH AI Studio
+        </Link>
+        <span>•</span>
+        <Link href="/privacy" className="hover:text-zinc-300 transition-colors">
+          {t("privacy")}
+        </Link>
+        <Link href="/terms" className="hover:text-zinc-300 transition-colors">
+          {t("terms")}
+        </Link>
+      </div>
+      <SystemStatus />
+    </div>
+  );
+}

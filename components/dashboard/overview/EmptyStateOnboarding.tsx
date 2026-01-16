@@ -21,6 +21,17 @@ import { useTranslations } from "next-intl";
 // Step change interval in milliseconds
 const STEP_INTERVAL_MS = 2500;
 
+// CTA Button styles - gradient with hover effects
+const CTA_BUTTON_CLASSES = cn(
+  "bg-gradient-to-r from-brand to-orange-600",
+  "hover:from-brand/90 hover:to-orange-600/90",
+  "text-white font-semibold px-8 py-6 text-lg",
+  "shadow-xl shadow-brand/30",
+  "hover:shadow-2xl hover:shadow-brand/40",
+  "transition-all duration-300 hover:scale-105",
+  "disabled:opacity-50 disabled:cursor-not-allowed",
+);
+
 // Progress steps for loading animation - uses translation keys
 const PROGRESS_STEPS = [
   {
@@ -112,9 +123,7 @@ export function EmptyStateOnboarding({
         await onStartAnalysis();
       } catch (error) {
         toast.error(
-          error instanceof Error
-            ? error.message
-            : "Failed to start analysis. Please try again.",
+          error instanceof Error ? error.message : t("failed_start_analysis"),
         );
       } finally {
         setIsStarting(false);
@@ -205,14 +214,8 @@ export function EmptyStateOnboarding({
                     {isActive && (
                       <div className="flex items-center gap-1">
                         <div className="size-2 rounded-full bg-brand animate-pulse" />
-                        <div
-                          className="size-2 rounded-full bg-brand animate-pulse"
-                          style={{ animationDelay: "0.2s" }}
-                        />
-                        <div
-                          className="size-2 rounded-full bg-brand animate-pulse"
-                          style={{ animationDelay: "0.4s" }}
-                        />
+                        <div className="size-2 rounded-full bg-brand animate-pulse [animation-delay:200ms]" />
+                        <div className="size-2 rounded-full bg-brand animate-pulse [animation-delay:400ms]" />
                       </div>
                     )}
                   </div>
@@ -295,7 +298,7 @@ export function EmptyStateOnboarding({
               onClick={handleStartAnalysis}
               disabled={isStarting}
               size="lg"
-              className="bg-gradient-to-r from-brand to-orange-600 hover:from-brand/90 hover:to-orange-600/90 text-white font-semibold px-8 py-6 text-lg shadow-xl shadow-brand/30 hover:shadow-2xl hover:shadow-brand/40 transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
+              className={CTA_BUTTON_CLASSES}
             >
               {isStarting ? (
                 <>

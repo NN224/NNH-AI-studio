@@ -25,6 +25,16 @@ import {
 } from "@/app/actions/dashboard-bridge";
 
 // ============================================================================
+// Constants
+// ============================================================================
+
+/**
+ * Minimum confidence score to qualify for "Approve All" batch action
+ * Drafts with confidence >= 85% are considered high-confidence
+ */
+const HIGH_CONFIDENCE_THRESHOLD = 0.85;
+
+// ============================================================================
 // Helper Functions
 // ============================================================================
 
@@ -118,7 +128,7 @@ export function DailyBriefCard({
   const pendingDrafts = visibleDrafts.filter((d) => d.status === "pending");
   const pendingPosts = visiblePosts.filter((p) => p.status === "pending");
   const highConfidenceDrafts = pendingDrafts.filter(
-    (d) => parseConfidence(d.confidence) >= 0.85,
+    (d) => parseConfidence(d.confidence) >= HIGH_CONFIDENCE_THRESHOLD,
   );
 
   // Clear optimistic state when props actually reflect the change
@@ -364,9 +374,7 @@ export function DailyBriefCard({
                   className="rounded-lg border border-blue-500/20 bg-blue-500/5 p-4"
                 >
                   <p className="mb-3 line-clamp-2 text-sm">
-                    {post.content?.length > 150
-                      ? `${post.content.substring(0, 150)}...`
-                      : post.content || "No content"}
+                    {post.content || t("no_content")}
                   </p>
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-muted-foreground">

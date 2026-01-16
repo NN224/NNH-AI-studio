@@ -11,10 +11,12 @@ import {
   googleAccounts,
   reviews,
 } from "@/lib/db/schema";
-import { eq, and, desc, sql, gte } from "drizzle-orm";
+import { eq, and, desc, sql, gte, count, avg } from "drizzle-orm";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { z } from "zod";
+import { logger } from "@/lib/logger";
+import { AI_LEARNING_CONFIG } from "@/lib/constants";
 
 // UUID validation schema
 const uuidSchema = z.string().uuid();
@@ -23,15 +25,46 @@ const uuidSchema = z.string().uuid();
 // Constants
 // ============================================================================
 
+// Re-export for backwards compatibility
+export const PREFERENCES_FOR_MASTERY = AI_LEARNING_CONFIG.EDITS_FOR_MASTERY;
+
 /**
- * Number of preferences needed to reach "expert level" in AI learning
- * Used to calculate learning progress percentage
+ * Maximum pending review drafts to fetch for the daily brief
+ * Limits UI clutter while showing most recent items
  */
-export const PREFERENCES_FOR_MASTERY = 30;
+export const MAX_PENDING_DRAFTS = 20;
+
+/**
+ * Maximum pending suggested posts to fetch for the daily brief
+ * Keeps the posts section manageable
+ */
+export const MAX_PENDING_POSTS = 10;
+
+/**
+ * Number of hours to look back for quick stats
+ * Used for "new reviews in last 24h" calculations
+ */
+export const STATS_LOOKBACK_HOURS = 24;
+
+/**
+ * Maximum number of learned preferences to display in the UI
+ * Shows the most recent preferences for readability
+ */
+export const MAX_DISPLAYED_PREFERENCES = 10;
 
 // ============================================================================
 // Types
 // ============================================================================
+
+/**
+ * Valid statuses for review drafts
+ */
+export type DraftStatus = "pending" | "approved" | "rejected" | "edited";
+
+/**
+ * Valid statuses for suggested posts
+ */
+export type PostStatus = "pending" | "approved" | "rejected";
 
 /**
  * Review Draft with Review Details
@@ -42,7 +75,7 @@ export type ReviewDraftData = {
   locationId: string;
   draftReply: string;
   confidence: string | null;
-  status: string;
+  status: DraftStatus;
   createdAt: Date;
   // Related review info
   review: {
@@ -62,7 +95,7 @@ export type SuggestedPostData = {
   content: string;
   imageUrl: string | null;
   imagePrompt: string | null;
-  status: string;
+  status: PostStatus;
   scheduledFor: string | null;
   topicType: string | null;
   createdAt: Date;
@@ -147,10 +180,11 @@ export const getDailyBriefData = cache(
     // 0. Validate UUID format to prevent malformed queries
     const validationResult = uuidSchema.safeParse(locationId);
     if (!validationResult.success) {
-      console.error(
-        "[getDailyBriefData] Invalid locationId format:",
+      logger.warn({
+        action: "getDailyBriefData",
+        error: "Invalid UUID format",
         locationId,
-      );
+      });
       return null;
     }
 
@@ -161,7 +195,21 @@ export const getDailyBriefData = cache(
       error: authError,
     } = await supabase.auth.getUser();
 
-    if (authError || !user) {
+    if (authError) {
+      logger.warn({
+        action: "getDailyBriefData",
+        error: authError.message,
+        locationId,
+      });
+      return null;
+    }
+
+    if (!user) {
+      logger.debug({
+        action: "getDailyBriefData",
+        error: "No authenticated user",
+        locationId,
+      });
       return null;
     }
 
@@ -178,12 +226,19 @@ export const getDailyBriefData = cache(
       .limit(1);
 
     if (ownershipCheck.length === 0) {
-      return null; // Unauthorized
+      logger.warn({
+        action: "getDailyBriefData",
+        error: "Unauthorized access attempt",
+        userId,
+        locationId,
+      });
+      return null;
     }
 
-    // 3. Calculate 24 hours ago timestamp
-    const yesterday = new Date();
-    yesterday.setHours(yesterday.getHours() - 24);
+    // 3. Calculate lookback timestamp (immutable)
+    const lookbackDate = new Date(
+      Date.now() - STATS_LOOKBACK_HOURS * 60 * 60 * 1000,
+    );
 
     // 4. Fetch data in parallel for performance
     const [draftsData, postsData, stats24hData, pendingRepliesData] =
@@ -213,7 +268,7 @@ export const getDailyBriefData = cache(
             ),
           )
           .orderBy(desc(reviewDrafts.createdAt))
-          .limit(20), // Limit to 20 most recent drafts
+          .limit(MAX_PENDING_DRAFTS),
 
         // Fetch pending suggested posts
         db
@@ -236,20 +291,21 @@ export const getDailyBriefData = cache(
             ),
           )
           .orderBy(desc(suggestedPosts.createdAt))
-          .limit(10), // Limit to 10 most recent posts
+          .limit(MAX_PENDING_POSTS),
 
         // Fetch quick stats for last 24 hours (newReviews, averageRating, urgentReviews)
         db
           .select({
-            totalReviews: sql<number>`COUNT(*)::int`,
-            averageRating: sql<number>`AVG(CAST(${reviews.starRating} AS DECIMAL))`,
+            totalReviews: count(),
+            averageRating: avg(reviews.starRating),
+            // Conditional count still needs raw SQL
             urgentReviews: sql<number>`COUNT(CASE WHEN ${reviews.starRating} <= 2 THEN 1 END)::int`,
           })
           .from(reviews)
           .where(
             and(
               eq(reviews.locationId, locationId),
-              gte(reviews.createdAt, yesterday),
+              gte(reviews.createdAt, lookbackDate),
             ),
           ),
 
@@ -257,7 +313,7 @@ export const getDailyBriefData = cache(
         // This is needed for accurate onboarding detection
         db
           .select({
-            pendingReplies: sql<number>`COUNT(*)::int`,
+            pendingReplies: count(),
           })
           .from(reviews)
           .where(
@@ -289,19 +345,9 @@ export const getDailyBriefData = cache(
       }),
     );
 
-    const suggestedPostsFormatted: SuggestedPostData[] = postsData.map(
-      (post) => ({
-        id: post.id,
-        locationId: post.locationId,
-        content: post.content,
-        imageUrl: post.imageUrl,
-        imagePrompt: post.imagePrompt,
-        status: post.status,
-        scheduledFor: post.scheduledFor,
-        topicType: post.topicType,
-        createdAt: post.createdAt,
-      }),
-    );
+    // Posts data matches SuggestedPostData shape exactly - cast directly
+    // (status is filtered to "pending" in query, satisfies PostStatus)
+    const suggestedPostsFormatted = postsData as SuggestedPostData[];
 
     const stats24h = stats24hData[0] || {
       totalReviews: 0,
@@ -311,12 +357,15 @@ export const getDailyBriefData = cache(
 
     const pendingRepliesCount = pendingRepliesData[0]?.pendingReplies || 0;
 
+    // Parse averageRating (avg() returns string from PostgreSQL)
+    const avgRating = stats24h.averageRating
+      ? Number(stats24h.averageRating)
+      : null;
+
     const quickStats: QuickStats = {
-      newReviews24h: stats24h.totalReviews,
-      pendingReplies: pendingRepliesCount, // All time, not just 24h
-      averageRating24h: stats24h.averageRating
-        ? parseFloat(stats24h.averageRating.toFixed(2))
-        : null,
+      newReviews24h: Number(stats24h.totalReviews),
+      pendingReplies: Number(pendingRepliesCount),
+      averageRating24h: avgRating ? Math.round(avgRating * 100) / 100 : null,
       urgentReviews: stats24h.urgentReviews,
     };
 
@@ -329,27 +378,26 @@ export const getDailyBriefData = cache(
 );
 
 /**
- * Get AI Learning Statistics for a user
+ * Get AI Learning Statistics for the current user
  *
  * Fetches learned preferences and calculates learning progress.
  * Shows how the AI is adapting to the user's editing patterns.
  *
  * Uses React cache to prevent duplicate queries.
  *
- * @param userId - The user UUID (optional - will use current user if not provided)
- * @returns {Promise<AiLearningStats | null>} Learning stats or null if unauthorized
+ * @returns {Promise<AiLearningStats | null>} Learning stats or null if not authenticated
  *
  * @example
  * ```tsx
  * // In a Server Component
  * const stats = await getAiLearningStats();
  * if (stats) {
- *   console.warn(`AI learned from ${stats.totalEditsLearned} edits`);
+ *   console.log(`AI learned from ${stats.totalEdits} edits`);
  * }
  * ```
  */
 export const getAiLearningStats = cache(
-  async (userId?: string): Promise<AiLearningStats | null> => {
+  async (): Promise<AiLearningStats | null> => {
     // 1. Verify authentication
     const supabase = createClient();
     const {
@@ -357,19 +405,25 @@ export const getAiLearningStats = cache(
       error: authError,
     } = await supabase.auth.getUser();
 
-    if (authError || !user) {
+    if (authError) {
+      logger.warn({
+        action: "getAiLearningStats",
+        error: authError.message,
+      });
       return null;
     }
 
-    // Use provided userId or current user
-    const targetUserId = userId || user.id;
-
-    // 2. Security: Only allow users to view their own stats
-    if (targetUserId !== user.id) {
+    if (!user) {
+      logger.debug({
+        action: "getAiLearningStats",
+        error: "No authenticated user",
+      });
       return null;
     }
 
-    // 3. Fetch all preferences for this user
+    const userId = user.id;
+
+    // 2. Fetch all preferences for this user
     const preferences = await db
       .select({
         preferenceKey: userPreferences.preferenceKey,
@@ -379,12 +433,18 @@ export const getAiLearningStats = cache(
         updatedAt: userPreferences.updatedAt,
       })
       .from(userPreferences)
-      .where(eq(userPreferences.userId, targetUserId))
+      .where(eq(userPreferences.userId, userId))
       .orderBy(desc(userPreferences.updatedAt));
 
+    // 3. Parse confidence values once (avoid repeated parseFloat)
+    const preferencesWithConfidence = preferences.map((p) => ({
+      ...p,
+      confidenceNum: parseFloat(p.confidence || "0"),
+    }));
+
     // 4. Calculate stats
-    const totalPreferences = preferences.length;
-    const totalEdits = preferences.reduce(
+    const totalPreferences = preferencesWithConfidence.length;
+    const totalEdits = preferencesWithConfidence.reduce(
       (sum, p) => sum + p.learnedFromEdits,
       0,
     );
@@ -393,8 +453,8 @@ export const getAiLearningStats = cache(
     const accuracyScore =
       totalPreferences > 0
         ? Math.round(
-            (preferences.reduce(
-              (sum, p) => sum + parseFloat(p.confidence || "0"),
+            (preferencesWithConfidence.reduce(
+              (sum, p) => sum + p.confidenceNum,
               0,
             ) /
               totalPreferences) *
@@ -404,18 +464,19 @@ export const getAiLearningStats = cache(
 
     // Learning progress based on total preferences
     // Formula: min(100, (totalPreferences / PREFERENCES_FOR_MASTERY) * 100)
-    // Assumes "expert level" at 30+ preferences
     const learningProgress = Math.min(
       100,
       Math.round((totalPreferences / PREFERENCES_FOR_MASTERY) * 100),
     );
 
-    // Transform preferences for display
-    const learnedPreferences = preferences.slice(0, 10).map((p) => ({
-      category: p.preferenceKey,
-      observation: p.preferenceValue,
-      confidence: parseFloat(p.confidence || "0"),
-    }));
+    // Transform preferences for display (most recent first)
+    const learnedPreferences = preferencesWithConfidence
+      .slice(0, MAX_DISPLAYED_PREFERENCES)
+      .map((p) => ({
+        category: p.preferenceKey,
+        observation: p.preferenceValue,
+        confidence: p.confidenceNum,
+      }));
 
     return {
       accuracyScore,

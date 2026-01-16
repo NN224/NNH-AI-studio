@@ -1637,7 +1637,10 @@
     "no_locations_found": "لم يتم العثور على مواقع.",
     "select_location": "اختر الموقع:",
     "select_a_location": "اختر موقعاً",
-    "close": "إغلاق"
+    "close": "إغلاق",
+    "something_went_wrong": "حدث خطأ ما",
+    "unexpected_error": "حدث خطأ غير متوقع",
+    "try_again": "حاول مرة أخرى"
   },
   "improvementPlan": {
     "title": "خطة التحسين",
@@ -4557,7 +4560,13 @@
     "link_dashboard": "لوحة التحكم",
     "link_locations": "المواقع",
     "link_analytics": "التحليلات",
-    "link_settings": "الإعدادات"
+    "link_settings": "الإعدادات",
+    "draft_not_found": "المسودة غير موجودة أو ليس لديك صلاحية الوصول إليها",
+    "draft_already_processed": "تمت معالجة هذه المسودة مسبقاً",
+    "post_not_found": "المنشور غير موجود أو ليس لديك صلاحية الوصول إليه",
+    "post_already_processed": "تمت معالجة هذا المنشور مسبقاً",
+    "permission_denied": "ليس لديك صلاحية لتنفيذ هذا الإجراء",
+    "update_failed": "فشل التحديث. يرجى المحاولة مرة أخرى."
   },
   "landing": {
     "al_tayer": "الطاير",
@@ -4752,7 +4761,11 @@
     "location_not_found": "الموقع غير موجود",
     "could_not_load_location": "تعذر تحميل الموقع المطلوب. يرجى المحاولة مرة أخرى.",
     "retry": "إعادة المحاولة",
-    "disconnecting": "جاري قطع الاتصال..."
+    "disconnecting": "جاري قطع الاتصال...",
+    "system_status": "حالة النظام",
+    "status_operational": "جميع الأنظمة تعمل",
+    "status_degraded": "أداء منخفض",
+    "status_down": "مشاكل في النظام"
   },
   "locations": {
     "0_up_performancedata_performancedataactionstrend": "0 ? \"up\" : performanceData && performanceData.actionsTrend",
@@ -5622,6 +5635,7 @@
     "approving": "جاري الاعتماد...",
     "scheduled": "مجدول",
     "not_scheduled": "غير مجدول",
+    "no_content": "لا يوجد محتوى",
     "needs_your_review": "تحتاج نظرتك",
     "ready_to_publish": "جاهزة للنشر مباشرة",
     "every_approval_helps": "كل اعتماد يساعدني على فهمك أكثر وتحسين المسودات القادمة",
@@ -5631,6 +5645,7 @@
     "average_rating": "متوسط التقييم",
     "urgent_reviews": "مراجعات عاجلة",
     "last_24_hours": "آخر 24 ساعة",
+    "not_available": "غير متوفر",
     "all_good": "ممتاز",
     "action_needed": "يحتاج إجراء",
     "needs_attention": "يحتاج اهتمام",
@@ -5643,9 +5658,13 @@
     "cancel": "إلغاء",
     "suggested_for": "مقترح لـ",
     "ai_generated_reply": "رد مُنشأ بالذكاء الاصطناعي",
+    "edit_reply_placeholder": "عدّل الرد...",
+    "post_preview_alt": "معاينة المنشور",
+    "anonymous_reviewer": "مجهول",
     "suggested_image": "صورة مقترحة",
     "image_failed": "فشل تحميل الصورة",
     "draft_approved": "تم اعتماد المسودة!",
+    "ai_learned_patterns": "الذكاء الاصطناعي تعلّم {count} نمط/أنماط من تعديلاتك (تشابه {similarity}%)",
     "draft_rejected": "تم رفض المسودة",
     "draft_updated": "تم تحديث المسودة!",
     "post_approved": "تم اعتماد المنشور!",
@@ -5700,7 +5719,8 @@
     "creating_posts": "إنشاء اقتراحات المنشورات",
     "designing_content": "تصميم محتوى جذاب...",
     "pro_tip": "نصيحة احترافية",
-    "pro_tip_text": "الذكاء الاصطناعي يتعلم صوت نشاطك التجاري. كل تعديل تقوم به يساعده على تحسين الاقتراحات المستقبلية!"
+    "pro_tip_text": "الذكاء الاصطناعي يتعلم صوت نشاطك التجاري. كل تعديل تقوم به يساعده على تحسين الاقتراحات المستقبلية!",
+    "failed_start_analysis": "فشل بدء التحليل. يرجى المحاولة مرة أخرى."
   },
   "notification_settings": {
     "title": "إعدادات الإشعارات",

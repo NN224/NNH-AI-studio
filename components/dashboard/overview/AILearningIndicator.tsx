@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Brain, TrendingUp, Sparkles, Info, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { AI_LEARNING_CONFIG } from "@/lib/constants";
 import { useTranslations } from "next-intl";
 import {
   Tooltip,
@@ -16,9 +17,26 @@ import {
 } from "@/components/ui/tooltip";
 import { getAILearningStatsAction } from "@/app/actions/dashboard-bridge";
 
-// Number of edits needed to reach "Expert Level"
-// Note: This value should match PREFERENCES_FOR_MASTERY in app/data/overview.ts
-const EDITS_FOR_MASTERY = 30;
+// Maximum preferences to display in the UI
+const MAX_DISPLAYED_PREFERENCES = 6;
+
+// Emoji mappings for preference categories
+const CATEGORY_EMOJIS: Record<string, string> = {
+  tone: "🗣️",
+  emoji_usage: "😊",
+  formality: "👔",
+  length: "📏",
+  personalization: "👤",
+  grammar: "✍️",
+  politeness: "🙏",
+  directness: "🎯",
+};
+
+// Format preference with emoji
+const formatPreference = (pref: { category: string; observation: string }) => {
+  const emoji = CATEGORY_EMOJIS[pref.category] || "📝";
+  return `${emoji} ${pref.observation}`;
+};
 
 interface AILearningIndicatorProps {
   /**
@@ -61,22 +79,18 @@ export function AILearningIndicator({
   data: propData,
 }: AILearningIndicatorProps) {
   const t = useTranslations("ai_learning");
-  const [data, setData] = useState(propData);
+  // Only maintain local state for fetched data (when propData not provided)
+  const [fetchedData, setFetchedData] = useState<typeof propData>(undefined);
   const [isLoading, setIsLoading] = useState(!propData);
   const [error, setError] = useState<string | null>(null);
 
-  // Sync state with props when they change
-  useEffect(() => {
-    if (propData) {
-      setData(propData);
-    }
-  }, [propData]);
+  // Use propData if provided, otherwise use fetched data
+  const data = propData ?? fetchedData;
 
-  // Fetch data on mount if not provided
+  // Fetch data on mount if not provided via props
   useEffect(() => {
     if (propData) return;
 
-    const controller = new AbortController();
     let isMounted = true;
 
     async function fetchData() {
@@ -86,14 +100,14 @@ export function AILearningIndicator({
 
         const result = await getAILearningStatsAction({});
 
-        // Double-check: prevent state updates if component unmounted or aborted
-        if (!isMounted || controller.signal.aborted) return;
+        // Prevent state updates if component unmounted
+        if (!isMounted) return;
 
         if (result.success && result.data) {
           // Transform API data to component format
           const preferences = result.data.preferences || [];
 
-          setData({
+          setFetchedData({
             accuracyScore: result.data.accuracyScore || 0,
             totalEdits: result.data.totalEdits || 0,
             totalPreferences: preferences.length,
@@ -104,18 +118,22 @@ export function AILearningIndicator({
             })),
             learningProgress: Math.min(
               100,
-              Math.round((result.data.totalEdits / EDITS_FOR_MASTERY) * 100),
+              Math.round(
+                (result.data.totalEdits /
+                  AI_LEARNING_CONFIG.EDITS_FOR_MASTERY) *
+                  100,
+              ),
             ),
           });
         } else {
           setError(result.error || "");
         }
       } catch (err) {
-        if (!isMounted || controller.signal.aborted) return;
+        if (!isMounted) return;
         console.error("[AILearningIndicator] Error:", err);
         setError("");
       } finally {
-        if (isMounted && !controller.signal.aborted) {
+        if (isMounted) {
           setIsLoading(false);
         }
       }
@@ -125,7 +143,6 @@ export function AILearningIndicator({
 
     return () => {
       isMounted = false;
-      controller.abort();
     };
   }, [propData]);
 
@@ -197,26 +214,6 @@ export function AILearningIndicator({
     if (progress >= 40) return "intermediate";
     if (progress >= 20) return "learning";
     return "just_started";
-  };
-
-  // Format preference for display
-  const formatPreference = (pref: {
-    category: string;
-    observation: string;
-  }) => {
-    const categoryEmojis: Record<string, string> = {
-      tone: "🗣️",
-      emoji_usage: "😊",
-      formality: "👔",
-      length: "📏",
-      personalization: "👤",
-      grammar: "✍️",
-      politeness: "🙏",
-      directness: "🎯",
-    };
-
-    const emoji = categoryEmojis[pref.category] || "📝";
-    return `${emoji} ${pref.observation}`;
   };
 
   const hasPreferences = learnedPreferences.length > 0;
@@ -326,43 +323,46 @@ export function AILearningIndicator({
                   ✨ {t("what_learned")}
                 </p>
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                {learnedPreferences.slice(0, 6).map((pref, idx) => (
-                  <TooltipProvider key={idx}>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Badge
-                          variant="secondary"
-                          className="text-xs bg-violet-500/10 hover:bg-violet-500/20 border-violet-500/20 cursor-help"
-                        >
-                          {formatPreference(pref)}
-                        </Badge>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p className="text-xs">
-                          <span className="font-semibold">
-                            {pref.category.replaceAll("_", " ")}:
-                          </span>{" "}
-                          {pref.observation}
-                        </p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          {t("confidence")}: {Math.round(pref.confidence * 100)}
-                          %
-                        </p>
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                ))}
+              <TooltipProvider>
+                <div className="flex flex-wrap gap-1.5">
+                  {learnedPreferences
+                    .slice(0, MAX_DISPLAYED_PREFERENCES)
+                    .map((pref, idx) => (
+                      <Tooltip key={idx}>
+                        <TooltipTrigger asChild>
+                          <Badge
+                            variant="secondary"
+                            className="text-xs bg-violet-500/10 hover:bg-violet-500/20 border-violet-500/20 cursor-help"
+                          >
+                            {formatPreference(pref)}
+                          </Badge>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p className="text-xs">
+                            <span className="font-semibold">
+                              {pref.category.replaceAll("_", " ")}:
+                            </span>{" "}
+                            {pref.observation}
+                          </p>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            {t("confidence")}:{" "}
+                            {Math.round(pref.confidence * 100)}%
+                          </p>
+                        </TooltipContent>
+                      </Tooltip>
+                    ))}
 
-                {learnedPreferences.length > 6 && (
-                  <Badge
-                    variant="outline"
-                    className="text-xs border-violet-500/30 text-violet-300"
-                  >
-                    +{learnedPreferences.length - 6} {t("more")}
-                  </Badge>
-                )}
-              </div>
+                  {learnedPreferences.length > MAX_DISPLAYED_PREFERENCES && (
+                    <Badge
+                      variant="outline"
+                      className="text-xs border-violet-500/30 text-violet-300"
+                    >
+                      +{learnedPreferences.length - MAX_DISPLAYED_PREFERENCES}{" "}
+                      {t("more")}
+                    </Badge>
+                  )}
+                </div>
+              </TooltipProvider>
             </div>
           )}
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
+import Image from "next/image";
 import {
   Card,
   CardContent,
@@ -14,11 +15,11 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
+import { StarRating } from "@/components/ui/star-rating";
 import {
   CheckCircle2,
   X,
   Edit3,
-  Star,
   MessageCircle,
   FileText,
   Loader2,
@@ -34,12 +35,15 @@ import { learnFromEdit } from "@/app/actions/ai-learning";
 
 // ==================== TYPES ====================
 
+type DraftStatus = "pending" | "approved" | "rejected" | "edited";
+type PostStatus = "pending" | "approved" | "rejected";
+
 interface ReviewDraft {
   id: string;
   reviewId: string;
   draftReply: string;
   confidence: string | null;
-  status: string;
+  status: DraftStatus;
   createdAt: Date;
   review: {
     reviewerName: string;
@@ -54,6 +58,7 @@ interface SuggestedPost {
   content: string;
   imageUrl: string | null;
   imagePrompt: string | null;
+  status: PostStatus;
   scheduledFor: string | null;
   topicType: string | null;
   createdAt: Date;
@@ -117,9 +122,11 @@ function ReviewDraftCard({
   const [isEditing, setIsEditing] = useState(false);
   const [editedReply, setEditedReply] = useState(draft.draftReply);
   const [isLoading, setIsLoading] = useState(false);
-  // Store original AI text to compare against user edits (trimmed for accurate comparison)
-  // Note: State is re-initialized when key changes (draft.id-draft.status) in parent
-  const originalAiText = draft.draftReply.trim();
+  // Store original AI text to compare against user edits (memoized, trimmed for accurate comparison)
+  const originalAiText = useMemo(
+    () => draft.draftReply.trim(),
+    [draft.draftReply],
+  );
 
   const confidence = draft.confidence ? parseFloat(draft.confidence) : 0;
   const isHighConfidence = confidence >= 0.85;
@@ -127,43 +134,46 @@ function ReviewDraftCard({
   const handleApprove = async () => {
     if (!onApprove) return;
     setIsLoading(true);
+
     try {
-      // First, approve the draft
+      // 1. Approve first (critical operation)
       await onApprove(draft.id);
 
-      // Then, learn from any edits the user made
+      // Show immediate success
+      toast.success(t("draft_approved"));
+
+      // 2. Learn in background (non-critical, fire-and-forget)
       const finalText = editedReply.trim();
       const hasChanges = originalAiText !== finalText;
 
-      // Call AI Learning action to analyze edits and store preferences
-      // Note: originalAiText is already trimmed in state
-      const learningResult = await learnFromEdit({
-        draftId: draft.id,
-        originalText: originalAiText,
-        editedText: finalText,
-        wasApproved: true,
-      });
+      if (hasChanges) {
+        learnFromEdit({
+          draftId: draft.id,
+          originalText: originalAiText,
+          editedText: finalText,
+          wasApproved: true,
+        })
+          .then((result) => {
+            const patternsLearned = result.data?.patternsLearned ?? 0;
+            const similarity = result.data?.similarity ?? 0;
 
-      // Show success with learning insights
-      const patternsLearned = learningResult.data?.patternsLearned ?? 0;
-      const similarity = learningResult.data?.similarity ?? 0;
-
-      if (learningResult.success && hasChanges && patternsLearned > 0) {
-        toast.success(
-          <div className="flex items-start gap-2">
-            <Brain className="size-4 text-brand mt-0.5" />
-            <div>
-              <p className="font-semibold">{t("draft_approved")}</p>
-              <p className="text-xs text-muted-foreground">
-                AI learned {patternsLearned} pattern
-                {patternsLearned > 1 ? "s" : ""} from your edits (
-                {similarity.toFixed(0)}% similarity)
-              </p>
-            </div>
-          </div>,
-        );
-      } else {
-        toast.success(t("draft_approved"));
+            if (result.success && patternsLearned > 0) {
+              toast.info(
+                <div className="flex items-start gap-2">
+                  <Brain className="size-4 text-brand mt-0.5" />
+                  <div>
+                    <p className="text-xs text-muted-foreground">
+                      {t("ai_learned_patterns", {
+                        count: patternsLearned,
+                        similarity: similarity.toFixed(0),
+                      })}
+                    </p>
+                  </div>
+                </div>,
+              );
+            }
+          })
+          .catch(console.error); // Log but don't fail the approve
       }
     } catch (error) {
       toast.error(
@@ -228,22 +238,10 @@ function ReviewDraftCard({
             <div className="flex-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <CardTitle className="text-base">
-                  {draft.review?.reviewerName || "Anonymous"}
+                  {draft.review?.reviewerName || t("anonymous_reviewer")}
                 </CardTitle>
                 {draft.review?.starRating && (
-                  <div className="flex items-center gap-1">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <Star
-                        key={i}
-                        className={cn(
-                          "size-3",
-                          i < (draft.review?.starRating || 0)
-                            ? "fill-yellow-500 text-yellow-500"
-                            : "text-muted-foreground",
-                        )}
-                      />
-                    ))}
-                  </div>
+                  <StarRating rating={draft.review.starRating} size="sm" />
                 )}
                 {isHighConfidence && (
                   <Badge variant="outline" className="text-xs bg-green-500/10">
@@ -290,7 +288,7 @@ function ReviewDraftCard({
               value={editedReply}
               onChange={(e) => setEditedReply(e.target.value)}
               className="min-h-[100px]"
-              placeholder="Edit the reply..."
+              placeholder={t("edit_reply_placeholder")}
             />
           ) : (
             <p className="text-sm text-muted-foreground bg-zinc-900/50 p-3 rounded-lg border border-zinc-800">
@@ -468,12 +466,17 @@ function SuggestedPostCard({
                 {t("suggested_image")}
               </p>
             </div>
-            <img
-              src={post.imageUrl}
-              alt="Post preview"
-              className="w-full rounded-lg border border-zinc-800 object-cover max-h-64"
-              onError={() => setImageError(true)}
-            />
+            <div className="relative w-full h-64 rounded-lg border border-zinc-800 overflow-hidden">
+              <Image
+                src={post.imageUrl}
+                alt={t("post_preview_alt")}
+                fill
+                className="object-cover"
+                sizes="(max-width: 768px) 100vw, 50vw"
+                onError={() => setImageError(true)}
+                unoptimized
+              />
+            </div>
           </div>
         )}
         {/* Fallback for broken images */}
