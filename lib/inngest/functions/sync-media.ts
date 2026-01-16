@@ -18,7 +18,6 @@ import {
   uploadLogoToStorage,
   uploadCoverToStorage,
   batchUploadMediaToStorage,
-  deleteMediaFromStorage,
 } from "@/lib/supabase/media-storage";
 
 // ============================================================================

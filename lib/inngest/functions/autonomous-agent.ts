@@ -21,7 +21,7 @@ import {
 } from "@/lib/ai/autonomous";
 import { executeAction } from "@/lib/ai/autonomous/action-executor";
 import { generateReviewReply } from "@/lib/ai/generate-reply";
-import type { BusinessDNA, Location } from "@/lib/db/schema";
+import type { Location } from "@/lib/db/schema";
 
 /**
  * Autonomous Agent Scheduler

@@ -137,7 +137,7 @@ export function ExportDialog({ selectedUserIds, trigger }: ExportDialogProps) {
   };
 
   const isAllSelected = selectedFields.length === AVAILABLE_FIELDS.length;
-  const isSomeSelected =
+  const _isSomeSelected =
     selectedFields.length > 0 &&
     selectedFields.length < AVAILABLE_FIELDS.length;
 

@@ -6,14 +6,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import {
-  Activity,
-  UserX,
-  UserCheck,
-  Trash2,
-  Ban,
-  Download,
-} from "lucide-react";
+import { Activity, UserCheck, Trash2, Ban, Download } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { getUserActivityLogs } from "@/app/actions/admin/activity";
 

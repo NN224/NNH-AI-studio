@@ -1482,8 +1482,7 @@ Examples:
 
       try {
         // Build the data object for the server action
-        // Using any type since server action will validate the schema
-        const updateData: any = {};
+        const updateData: Record<string, unknown> = {};
 
         const updatedFields: string[] = [];
 
@@ -1657,7 +1656,7 @@ Updates a single field in the business profile with proper validation and safety
         }
 
         // Build update data for server action
-        const updateData: any = {};
+        const updateData: Record<string, unknown> = {};
 
         if (field === "description") {
           updateData.description = value as string;

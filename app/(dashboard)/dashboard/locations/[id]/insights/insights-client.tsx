@@ -17,6 +17,7 @@ import {
   Info,
   Calendar,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -40,9 +41,10 @@ interface InsightsClientProps {
 }
 
 export function InsightsClient({
-  locationId,
+  locationId: _locationId,
   initialData,
 }: InsightsClientProps) {
+  const t = useTranslations("insights");
   const [data] = useState(initialData);
   const [activeSection, setActiveSection] = useState<
     "rankings" | "performance" | "competitors"
@@ -57,10 +59,10 @@ export function InsightsClient({
       <div className="shrink-0 px-6 py-5 border-b border-white/5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold">Insights & Rankings</h1>
+            <h1 className="text-2xl font-bold">{t("insights_and_rankings")}</h1>
             <Badge variant="secondary" className="gap-1.5">
               <BarChart3 className="h-3 w-3" />
-              BETA
+              {t("beta")}
             </Badge>
           </div>
           <div className="flex items-center gap-3">
@@ -70,21 +72,21 @@ export function InsightsClient({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="7d">Last 7 days</SelectItem>
-                <SelectItem value="30d">Last 30 days</SelectItem>
-                <SelectItem value="90d">Last 90 days</SelectItem>
+                <SelectItem value="7d">{t("last_7_days")}</SelectItem>
+                <SelectItem value="30d">{t("last_30_days")}</SelectItem>
+                <SelectItem value="90d">{t("last_90_days")}</SelectItem>
               </SelectContent>
             </Select>
             <Button variant="outline" size="sm">
               <Download className="h-4 w-4 mr-2" />
-              Export
+              {t("export")}
             </Button>
             <Button variant="outline" size="sm">
               <RefreshCw className="h-4 w-4" />
             </Button>
             <Button size="sm">
               <Plus className="h-4 w-4 mr-2" />
-              Add Keyword
+              {t("add_keyword")}
             </Button>
           </div>
         </div>
@@ -103,7 +105,7 @@ export function InsightsClient({
             )}
           >
             <Trophy className="h-4 w-4" />
-            Rank Tracking
+            {t("rank_tracking")}
             <Badge variant="secondary" className="ml-1">
               {keywords.length}
             </Badge>
@@ -118,7 +120,7 @@ export function InsightsClient({
             )}
           >
             <BarChart3 className="h-4 w-4" />
-            Performance
+            {t("performance")}
           </button>
           <button
             onClick={() => setActiveSection("competitors")}
@@ -130,9 +132,9 @@ export function InsightsClient({
             )}
           >
             <TrendingUp className="h-4 w-4" />
-            Competitors
+            {t("competitors")}
             <Badge variant="secondary" className="ml-1 text-xs">
-              Soon
+              {t("coming_soon")}
             </Badge>
           </button>
         </div>
@@ -182,7 +184,7 @@ export function InsightsClient({
               </div>
               {alert.type !== "success" && (
                 <Button size="sm" variant="outline">
-                  Fix This
+                  {t("fix_this")}
                 </Button>
               )}
             </motion.div>
@@ -209,7 +211,9 @@ export function InsightsClient({
                 </Badge>
               </div>
               <div className="text-3xl font-bold mb-1">{stats.avgPosition}</div>
-              <div className="text-sm text-muted-foreground">Avg Position</div>
+              <div className="text-sm text-muted-foreground">
+                {t("avg_position")}
+              </div>
             </CardContent>
           </Card>
 
@@ -229,7 +233,7 @@ export function InsightsClient({
               </div>
               <div className="text-3xl font-bold mb-1">{stats.top3Count}</div>
               <div className="text-sm text-muted-foreground">
-                Top 3 Keywords
+                {t("top_3_keywords")}
               </div>
             </CardContent>
           </Card>
@@ -267,7 +271,9 @@ export function InsightsClient({
               <div className="text-3xl font-bold mb-1">
                 {stats.profileViews.toLocaleString()}
               </div>
-              <div className="text-sm text-muted-foreground">Profile Views</div>
+              <div className="text-sm text-muted-foreground">
+                {t("profile_views")}
+              </div>
             </CardContent>
           </Card>
 
@@ -304,7 +310,9 @@ export function InsightsClient({
               <div className="text-3xl font-bold mb-1">
                 {stats.totalActions}
               </div>
-              <div className="text-sm text-muted-foreground">Total Actions</div>
+              <div className="text-sm text-muted-foreground">
+                {t("total_actions")}
+              </div>
             </CardContent>
           </Card>
         </div>
@@ -326,17 +334,17 @@ export function InsightsClient({
 
 // Rankings Section Component
 function RankingsSection({ keywords }: { keywords: KeywordData[] }) {
+  const t = useTranslations("insights");
+
   if (keywords.length === 0) {
     return (
       <Card className="flex flex-col items-center justify-center p-12 text-center">
         <Trophy className="h-12 w-12 text-muted-foreground mb-4" />
-        <h3 className="text-lg font-semibold mb-2">No Keywords Tracked Yet</h3>
-        <p className="text-muted-foreground mb-4">
-          Start tracking your rankings by adding keywords to monitor
-        </p>
+        <h3 className="text-lg font-semibold mb-2">{t("no_keywords_yet")}</h3>
+        <p className="text-muted-foreground mb-4">{t("no_keywords_hint")}</p>
         <Button>
           <Plus className="h-4 w-4 mr-2" />
-          Add Your First Keyword
+          {t("add_first_keyword")}
         </Button>
       </Card>
     );
@@ -347,19 +355,19 @@ function RankingsSection({ keywords }: { keywords: KeywordData[] }) {
       <CardHeader>
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle>Keyword Rankings</CardTitle>
+            <CardTitle>{t("keyword_rankings")}</CardTitle>
             <p className="text-sm text-muted-foreground mt-1">
-              {keywords.length} keywords tracked
+              {t("keywords_tracked", { count: keywords.length })}
             </p>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" size="sm">
               <RefreshCw className="h-4 w-4 mr-2" />
-              Refresh All
+              {t("refresh_all")}
             </Button>
             <Button size="sm">
               <Plus className="h-4 w-4 mr-2" />
-              Add Keyword
+              {t("add_keyword")}
             </Button>
           </div>
         </div>
@@ -380,10 +388,10 @@ function RankingsSection({ keywords }: { keywords: KeywordData[] }) {
                 <div className="flex-1">
                   <div className="font-medium mb-1">{keyword.term}</div>
                   <div className="text-xs text-muted-foreground">
-                    Last checked:{" "}
+                    {t("last_checked")}{" "}
                     {keyword.lastCheck
                       ? new Date(keyword.lastCheck).toLocaleDateString()
-                      : "Never"}
+                      : t("never")}
                   </div>
                 </div>
                 <div className="text-center min-w-[80px]">
@@ -438,54 +446,56 @@ function RankingsSection({ keywords }: { keywords: KeywordData[] }) {
 
 // Performance Section Component
 function PerformanceSection({ analytics }: { analytics: AnalyticsData }) {
+  const t = useTranslations("insights");
+
   return (
     <div className="grid grid-cols-2 gap-6">
       <Card className="col-span-2">
         <CardHeader>
-          <CardTitle>Profile Performance</CardTitle>
+          <CardTitle>{t("profile_performance")}</CardTitle>
           <p className="text-sm text-muted-foreground">
-            Views and searches over time
+            {t("views_searches_over_time")}
           </p>
         </CardHeader>
         <CardContent>
           <div className="h-[200px] flex items-center justify-center text-muted-foreground">
-            📊 Chart Coming Soon (Views & Searches Timeline)
+            📊 {t("chart_coming_soon")}
           </div>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Customer Actions</CardTitle>
+          <CardTitle>{t("customer_actions")}</CardTitle>
           <p className="text-sm text-muted-foreground">
-            How customers interact with you
+            {t("customer_actions_desc")}
           </p>
         </CardHeader>
         <CardContent className="space-y-4">
           <ActionRow
             icon="🗺️"
-            label="Direction Requests"
+            label={t("direction_requests")}
             value={analytics.actions.directions}
             percentage={51}
             color="cyan"
           />
           <ActionRow
             icon="📞"
-            label="Phone Calls"
+            label={t("phone_calls")}
             value={analytics.actions.calls}
             percentage={38}
             color="blue"
           />
           <ActionRow
             icon="🌐"
-            label="Website Visits"
+            label={t("website_visits")}
             value={analytics.actions.website}
             percentage={11}
             color="purple"
           />
           <ActionRow
             icon="📅"
-            label="Bookings"
+            label={t("bookings")}
             value={analytics.actions.bookings}
             percentage={0}
             color="amber"
@@ -495,14 +505,14 @@ function PerformanceSection({ analytics }: { analytics: AnalyticsData }) {
 
       <Card>
         <CardHeader>
-          <CardTitle>Week Comparison</CardTitle>
+          <CardTitle>{t("week_comparison")}</CardTitle>
           <p className="text-sm text-muted-foreground">
-            This week vs last week
+            {t("this_week_vs_last")}
           </p>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="text-center py-12 text-muted-foreground">
-            📈 Comparison data coming soon
+            📈 {t("comparison_coming_soon")}
           </div>
         </CardContent>
       </Card>
@@ -548,15 +558,17 @@ function ActionRow({
 
 // Competitors Section Component
 function CompetitorsSection() {
+  const t = useTranslations("insights");
+
   return (
     <Card className="flex flex-col items-center justify-center p-12 text-center">
       <Trophy className="h-12 w-12 text-muted-foreground mb-4" />
-      <h3 className="text-lg font-semibold mb-2">Competitor Analysis</h3>
+      <h3 className="text-lg font-semibold mb-2">{t("competitor_analysis")}</h3>
       <p className="text-muted-foreground mb-4">
-        Track your competitors and compare performance metrics
+        {t("competitor_analysis_desc")}
       </p>
       <Badge variant="secondary" className="text-xs">
-        Coming Soon
+        {t("coming_soon")}
       </Badge>
     </Card>
   );

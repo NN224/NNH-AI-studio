@@ -487,6 +487,28 @@ export type LocationDetail = {
 };
 
 /**
+ * Minimal location info for headers and navigation
+ * Used in layout components to avoid passing full LocationDetail
+ */
+export type LocationBasicInfo = Pick<
+  LocationDetail,
+  | "id"
+  | "locationName"
+  | "primaryCategory"
+  | "averageRating"
+  | "totalReviewCount"
+  | "logoUrl"
+> & {
+  address: {
+    locality?: string | null;
+    administrativeArea?: string | null;
+  } | null;
+  metadata: {
+    logoUrl?: string | null;
+  } | null;
+};
+
+/**
  * Get a single location by ID with ownership verification
  *
  * Uses React cache to prevent duplicate queries within the same request.

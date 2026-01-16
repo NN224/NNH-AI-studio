@@ -41,6 +41,7 @@ import {
   SUBSCRIPTION_PLANS,
   type PlanId,
 } from "@/lib/config/subscription-plans";
+import { NotificationSettings as OverviewNotificationSettings } from "@/components/dashboard/overview";
 
 // Types
 interface UserProfile {
@@ -461,13 +462,13 @@ export function SettingsClient() {
       });
 
       if (result.success) {
-        toast.success("Notification preferences saved!");
+        toast.success(t("notification_prefs_saved"));
       } else {
-        throw new Error(result.error || "Failed to save");
+        throw new Error(result.error || t("failed_to_save"));
       }
     } catch (error) {
       console.error("Failed to save notification preferences:", error);
-      toast.error("Failed to save notification preferences");
+      toast.error(t("notification_prefs_failed"));
     } finally {
       setIsSavingNotifications(false);
     }
@@ -1207,6 +1208,22 @@ export function SettingsClient() {
                     {t("save_notification_settings")}
                   </Button>
                 </div>
+              </section>
+
+              {/* ═══════════════════════════════════════════════════════════════
+                  OVERVIEW NOTIFICATIONS SECTION
+              ═══════════════════════════════════════════════════════════════ */}
+              <section className="space-y-5 pt-8 border-t border-white/5">
+                <div>
+                  <h2 className="text-lg font-medium text-white tracking-tight">
+                    {t("daily_brief_alerts")}
+                  </h2>
+                  <p className="text-sm text-zinc-500 mt-0.5">
+                    {t("daily_brief_alerts_desc")}
+                  </p>
+                </div>
+
+                <OverviewNotificationSettings />
               </section>
 
               {/* ═══════════════════════════════════════════════════════════════

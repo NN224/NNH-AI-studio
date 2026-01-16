@@ -677,7 +677,7 @@ export async function getRecommendations(
  */
 export async function getContentSuggestions(
   locationId: string,
-  contentType?: "post" | "offer" | "event" | "update",
+  _contentType?: "post" | "offer" | "event" | "update",
 ): Promise<
   {
     suggestion: string;

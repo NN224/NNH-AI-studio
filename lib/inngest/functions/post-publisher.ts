@@ -136,7 +136,7 @@ export const publishPost = inngest.createFunction(
       });
 
       // Log the request for debugging
-      console.log("[PostPublisher] Creating Google post:", {
+      console.warn("[PostPublisher] Creating Google post:", {
         parentResourceName,
         request: JSON.stringify(googlePostRequest, null, 2),
       });
@@ -168,7 +168,7 @@ export const publishPost = inngest.createFunction(
 
           // If it's a BAD_REQUEST and we have video, try without video
           if (apiError.code === "BAD_REQUEST" && hasVideoMedia) {
-            console.log(
+            console.warn(
               "[PostPublisher] Video upload failed, retrying without video...",
             );
 
@@ -202,7 +202,7 @@ export const publishPost = inngest.createFunction(
                 })
                 .where(eq(posts.id, postId));
 
-              console.log("[PostPublisher] Post published without video");
+              console.warn("[PostPublisher] Post published without video");
               return result;
             } catch (retryError) {
               // If retry also fails, fall through to normal error handling

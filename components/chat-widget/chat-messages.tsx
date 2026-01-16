@@ -49,7 +49,7 @@ interface MessageBubbleProps {
   isRTL: boolean;
 }
 
-function MessageBubble({ message, isRTL }: MessageBubbleProps) {
+function MessageBubble({ message, isRTL: _isRTL }: MessageBubbleProps) {
   const isUser = message.role === "user";
 
   return (

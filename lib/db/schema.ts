@@ -12,6 +12,8 @@ import {
   uniqueIndex,
   pgPolicy,
   customType,
+  numeric,
+  date,
 } from "drizzle-orm/pg-core";
 import { relations, sql } from "drizzle-orm";
 
@@ -1226,11 +1228,267 @@ export const learnedPatterns = pgTable(
   },
 );
 
+// --- Overview Redesign Tables --- //
+
+// Review Drafts - مسودات الردود المولدة تلقائياً
+export const reviewDrafts = pgTable(
+  "review_drafts",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    reviewId: uuid("review_id")
+      .references(() => reviews.id, { onDelete: "cascade" })
+      .notNull(),
+    locationId: uuid("location_id")
+      .references(() => locations.id, { onDelete: "cascade" })
+      .notNull(),
+    draftReply: text("draft_reply").notNull(),
+    confidence: numeric("confidence", { precision: 5, scale: 4 }), // 0.0000 to 1.0000
+    status: text("status")
+      .$type<"pending" | "approved" | "rejected" | "edited">()
+      .default("pending")
+      .notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => {
+    return {
+      // Index للاستعلام السريع: "الردود المعلقة لهذا اللوكيشن"
+      pendingByLocationIdx: index("review_drafts_location_status_idx").on(
+        table.locationId,
+        table.status,
+      ),
+      reviewIdIdx: index("review_drafts_review_id_idx").on(table.reviewId),
+
+      // RLS Policies: الملكية عبر locations -> google_accounts
+      selectOwn: pgPolicy("review_drafts_select_own", {
+        for: "select",
+        to: authenticatedRole,
+        using: sql`${table.locationId} IN (
+          SELECT l.id FROM locations l
+          INNER JOIN google_accounts ga ON l.account_id = ga.id
+          WHERE ga.profile_id = auth.uid()
+        )`,
+      }),
+      insertOwn: pgPolicy("review_drafts_insert_own", {
+        for: "insert",
+        to: authenticatedRole,
+        withCheck: sql`${table.locationId} IN (
+          SELECT l.id FROM locations l
+          INNER JOIN google_accounts ga ON l.account_id = ga.id
+          WHERE ga.profile_id = auth.uid()
+        )`,
+      }),
+      updateOwn: pgPolicy("review_drafts_update_own", {
+        for: "update",
+        to: authenticatedRole,
+        using: sql`${table.locationId} IN (
+          SELECT l.id FROM locations l
+          INNER JOIN google_accounts ga ON l.account_id = ga.id
+          WHERE ga.profile_id = auth.uid()
+        )`,
+      }),
+      deleteOwn: pgPolicy("review_drafts_delete_own", {
+        for: "delete",
+        to: authenticatedRole,
+        using: sql`${table.locationId} IN (
+          SELECT l.id FROM locations l
+          INNER JOIN google_accounts ga ON l.account_id = ga.id
+          WHERE ga.profile_id = auth.uid()
+        )`,
+      }),
+    };
+  },
+);
+
+// Suggested Posts - البوستات المقترحة
+export const suggestedPosts = pgTable(
+  "suggested_posts",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    locationId: uuid("location_id")
+      .references(() => locations.id, { onDelete: "cascade" })
+      .notNull(),
+    content: text("content").notNull(),
+    imageUrl: text("image_url"),
+    imagePrompt: text("image_prompt"), // النص المستخدم لتوليد الصورة
+    status: text("status")
+      .$type<"pending" | "approved" | "rejected">()
+      .default("pending")
+      .notNull(),
+    scheduledFor: date("scheduled_for"),
+    topicType: text("topic_type").$type<
+      "STANDARD" | "EVENT" | "OFFER" | "ALERT"
+    >(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => {
+    return {
+      // Index للاستعلام السريع: "البوستات المعلقة لهذا اللوكيشن"
+      pendingByLocationIdx: index("suggested_posts_location_status_idx").on(
+        table.locationId,
+        table.status,
+      ),
+      scheduledForIdx: index("suggested_posts_scheduled_for_idx").on(
+        table.scheduledFor,
+      ),
+
+      // RLS Policies
+      selectOwn: pgPolicy("suggested_posts_select_own", {
+        for: "select",
+        to: authenticatedRole,
+        using: sql`${table.locationId} IN (
+          SELECT l.id FROM locations l
+          INNER JOIN google_accounts ga ON l.account_id = ga.id
+          WHERE ga.profile_id = auth.uid()
+        )`,
+      }),
+      insertOwn: pgPolicy("suggested_posts_insert_own", {
+        for: "insert",
+        to: authenticatedRole,
+        withCheck: sql`${table.locationId} IN (
+          SELECT l.id FROM locations l
+          INNER JOIN google_accounts ga ON l.account_id = ga.id
+          WHERE ga.profile_id = auth.uid()
+        )`,
+      }),
+      updateOwn: pgPolicy("suggested_posts_update_own", {
+        for: "update",
+        to: authenticatedRole,
+        using: sql`${table.locationId} IN (
+          SELECT l.id FROM locations l
+          INNER JOIN google_accounts ga ON l.account_id = ga.id
+          WHERE ga.profile_id = auth.uid()
+        )`,
+      }),
+      deleteOwn: pgPolicy("suggested_posts_delete_own", {
+        for: "delete",
+        to: authenticatedRole,
+        using: sql`${table.locationId} IN (
+          SELECT l.id FROM locations l
+          INNER JOIN google_accounts ga ON l.account_id = ga.id
+          WHERE ga.profile_id = auth.uid()
+        )`,
+      }),
+    };
+  },
+);
+
+// User Preferences - التفضيلات المتعلمة من تعديلات المستخدم
+export const userPreferences = pgTable(
+  "user_preferences",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .references(() => profiles.id, { onDelete: "cascade" })
+      .notNull(),
+    preferenceKey: text("preference_key").notNull(), // e.g., "reply_tone", "emoji_usage", "formality_level"
+    preferenceValue: text("preference_value").notNull(),
+    confidence: numeric("confidence", { precision: 5, scale: 4 }), // 0.0000 to 1.0000
+    learnedFromEdits: integer("learned_from_edits").default(0).notNull(),
+    context: jsonb("context"), // سياق إضافي حول كيفية تعلم هذا التفضيل
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => {
+    return {
+      // Index للاستعلام السريع: "تفضيلات هذا المستخدم"
+      userIdIdx: index("user_preferences_user_id_idx").on(table.userId),
+      userIdKeyIdx: index("user_preferences_user_id_key_idx").on(
+        table.userId,
+        table.preferenceKey,
+      ),
+      confidenceIdx: index("user_preferences_confidence_idx").on(
+        table.confidence,
+      ),
+
+      // RLS Policies: المستخدم يمتلك تفضيلاته فقط
+      selectOwn: pgPolicy("user_preferences_select_own", {
+        for: "select",
+        to: authenticatedRole,
+        using: sql`${table.userId} = auth.uid()`,
+      }),
+      insertOwn: pgPolicy("user_preferences_insert_own", {
+        for: "insert",
+        to: authenticatedRole,
+        withCheck: sql`${table.userId} = auth.uid()`,
+      }),
+      updateOwn: pgPolicy("user_preferences_update_own", {
+        for: "update",
+        to: authenticatedRole,
+        using: sql`${table.userId} = auth.uid()`,
+      }),
+      deleteOwn: pgPolicy("user_preferences_delete_own", {
+        for: "delete",
+        to: authenticatedRole,
+        using: sql`${table.userId} = auth.uid()`,
+      }),
+    };
+  },
+);
+
+// Notification Settings - إعدادات الإشعارات لكل مستخدم
+export const notificationSettings = pgTable(
+  "notification_settings",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .references(() => profiles.id, { onDelete: "cascade" })
+      .notNull()
+      .unique(), // كل مستخدم له إعدادات واحدة فقط
+    urgentReviews: jsonb("urgent_reviews")
+      .$type<string[]>()
+      .default(sql`'["push", "email"]'::jsonb`)
+      .notNull(), // قنوات التنبيه للمراجعات السلبية (1-2 نجوم)
+    newReviews: jsonb("new_reviews")
+      .$type<string[]>()
+      .default(sql`'["in-app"]'::jsonb`)
+      .notNull(), // قنوات التنبيه للمراجعات العادية (3-5 نجوم)
+    dailyDigest: boolean("daily_digest").default(true).notNull(),
+    digestTime: text("digest_time").default("08:00").notNull(), // وقت إرسال الملخص اليومي بصيغة HH:MM
+    weeklyReport: boolean("weekly_report").default(true).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => {
+    return {
+      userIdIdx: index("notification_settings_user_id_idx").on(table.userId),
+
+      // RLS Policies: المستخدم يمتلك إعداداته فقط
+      selectOwn: pgPolicy("notification_settings_select_own", {
+        for: "select",
+        to: authenticatedRole,
+        using: sql`${table.userId} = auth.uid()`,
+      }),
+      insertOwn: pgPolicy("notification_settings_insert_own", {
+        for: "insert",
+        to: authenticatedRole,
+        withCheck: sql`${table.userId} = auth.uid()`,
+      }),
+      updateOwn: pgPolicy("notification_settings_update_own", {
+        for: "update",
+        to: authenticatedRole,
+        using: sql`${table.userId} = auth.uid()`,
+      }),
+      deleteOwn: pgPolicy("notification_settings_delete_own", {
+        for: "delete",
+        to: authenticatedRole,
+        using: sql`${table.userId} = auth.uid()`,
+      }),
+    };
+  },
+);
+
 // --- تعريف العلاقات (Relations) --- //
 
-export const profilesRelations = relations(profiles, ({ many }) => ({
+export const profilesRelations = relations(profiles, ({ one, many }) => ({
   googleAccounts: many(googleAccounts),
   chats: many(chats),
+  userPreferences: many(userPreferences),
+  notificationSettings: one(notificationSettings, {
+    fields: [profiles.id],
+    references: [notificationSettings.userId],
+  }),
 }));
 
 export const googleAccountsRelations = relations(
@@ -1254,6 +1512,8 @@ export const locationsRelations = relations(locations, ({ one, many }) => ({
     references: [businessDna.locationId],
   }),
   reviews: many(reviews),
+  reviewDrafts: many(reviewDrafts),
+  suggestedPosts: many(suggestedPosts),
   media: many(media),
   chats: many(chats),
   keywords: many(keywords),
@@ -1353,6 +1613,7 @@ export const reviewsRelations = relations(reviews, ({ one, many }) => ({
     fields: [reviews.locationId],
     references: [locations.id],
   }),
+  drafts: many(reviewDrafts),
   tickets: many(internalTickets),
 }));
 
@@ -3227,6 +3488,45 @@ export const notificationsRelations = relations(notifications, ({ one }) => ({
   }),
 }));
 
+// Overview Redesign Relations
+export const reviewDraftsRelations = relations(reviewDrafts, ({ one }) => ({
+  review: one(reviews, {
+    fields: [reviewDrafts.reviewId],
+    references: [reviews.id],
+  }),
+  location: one(locations, {
+    fields: [reviewDrafts.locationId],
+    references: [locations.id],
+  }),
+}));
+
+export const suggestedPostsRelations = relations(suggestedPosts, ({ one }) => ({
+  location: one(locations, {
+    fields: [suggestedPosts.locationId],
+    references: [locations.id],
+  }),
+}));
+
+export const userPreferencesRelations = relations(
+  userPreferences,
+  ({ one }) => ({
+    user: one(profiles, {
+      fields: [userPreferences.userId],
+      references: [profiles.id],
+    }),
+  }),
+);
+
+export const notificationSettingsRelations = relations(
+  notificationSettings,
+  ({ one }) => ({
+    user: one(profiles, {
+      fields: [notificationSettings.userId],
+      references: [profiles.id],
+    }),
+  }),
+);
+
 // System Health Logs - for recording system health checks
 export const systemHealthLogs = pgTable("system_health_logs", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -3572,6 +3872,10 @@ export type KnowledgeBase = typeof knowledgeBase.$inferSelect;
 export type DnaVersion = typeof dnaVersions.$inferSelect;
 export type DnaPerformanceMetric = typeof dnaPerformanceMetrics.$inferSelect;
 export type Review = typeof reviews.$inferSelect;
+export type ReviewDraft = typeof reviewDrafts.$inferSelect;
+export type SuggestedPost = typeof suggestedPosts.$inferSelect;
+export type UserPreference = typeof userPreferences.$inferSelect;
+export type NotificationSettings = typeof notificationSettings.$inferSelect;
 export type Media = typeof media.$inferSelect;
 export type Chat = typeof chats.$inferSelect;
 export type Message = typeof messages.$inferSelect;
@@ -3592,6 +3896,10 @@ export type NewKnowledgeBase = typeof knowledgeBase.$inferInsert;
 export type NewDnaVersion = typeof dnaVersions.$inferInsert;
 export type NewDnaPerformanceMetric = typeof dnaPerformanceMetrics.$inferInsert;
 export type NewReview = typeof reviews.$inferInsert;
+export type NewReviewDraft = typeof reviewDrafts.$inferInsert;
+export type NewSuggestedPost = typeof suggestedPosts.$inferInsert;
+export type NewUserPreference = typeof userPreferences.$inferInsert;
+export type NewNotificationSettings = typeof notificationSettings.$inferInsert;
 export type NewMedia = typeof media.$inferInsert;
 export type NewChat = typeof chats.$inferInsert;
 export type NewMessage = typeof messages.$inferInsert;

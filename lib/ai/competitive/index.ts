@@ -683,7 +683,7 @@ export async function generateSWOTAnalysis(
     .orderBy(desc(competitorChanges.detectedAt))
     .limit(30);
 
-  const [location] = await db
+  const [_location] = await db
     .select()
     .from(locations)
     .where(eq(locations.id, locationId));
@@ -995,7 +995,7 @@ Write a 2-3 sentence executive summary of competitive position.`;
 
   // Generate action plan
   const actionPlan = [
-    ...scorecard.recommendations.map((r, i) => ({
+    ...scorecard.recommendations.map((r) => ({
       priority: r.priority === "high" ? 1 : r.priority === "medium" ? 2 : 3,
       action: r.action,
       rationale: `${r.area}: ${r.expectedImpact}`,

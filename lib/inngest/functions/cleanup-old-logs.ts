@@ -15,7 +15,7 @@ export const cleanupOldLogs = inngest.createFunction(
   },
   { cron: "0 2 * * *" }, // Daily at 2 AM
   async ({ step }) => {
-    console.log("\n🧹 [Cleanup] Starting...");
+    console.warn("\n🧹 [Cleanup] Starting...");
 
     // Delete logs older than 7 days
     const sevenDaysAgo = new Date();
@@ -57,7 +57,7 @@ export const cleanupOldLogs = inngest.createFunction(
       }
     });
 
-    console.log(
+    console.warn(
       `✅ [Cleanup] Complete: ${deletedLogs} logs, ${deletedAlerts} alerts deleted`,
     );
 

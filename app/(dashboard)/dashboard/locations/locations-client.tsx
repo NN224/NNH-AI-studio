@@ -120,6 +120,7 @@ function LocationsEmptyState({
 }: {
   hasGoogleAccount: boolean;
 }) {
+  const t = useTranslations("dashboard");
   const [isDisconnecting, setIsDisconnecting] = useState(false);
 
   const handleDisconnect = async () => {
@@ -131,7 +132,7 @@ function LocationsEmptyState({
       window.location.href = "/onboarding";
     } catch (error) {
       console.error("Failed to disconnect:", error);
-      toast.error("Failed to disconnect account");
+      toast.error(t("failed_to_disconnect"));
       setIsDisconnecting(false);
     }
   };

@@ -17,10 +17,9 @@ export function estimateTokens(text: string): number {
  * Log prompt breakdown for debugging
  */
 export function logPromptBreakdown(
-  sections: { name: string; content: string }[]
+  sections: { name: string; content: string }[],
 ): void {
-  /* eslint-disable no-console */
-  console.log("\n========== PROMPT BREAKDOWN ==========");
+  console.warn("\n========== PROMPT BREAKDOWN ==========");
 
   let totalChars = 0;
   let totalTokens = 0;
@@ -31,16 +30,15 @@ export function logPromptBreakdown(
     totalChars += chars;
     totalTokens += tokens;
 
-    console.log(`${section.name}:`);
-    console.log(`  - Characters: ${chars.toLocaleString()}`);
-    console.log(`  - Est. Tokens: ~${tokens.toLocaleString()}`);
+    console.warn(`${section.name}:`);
+    console.warn(`  - Characters: ${chars.toLocaleString()}`);
+    console.warn(`  - Est. Tokens: ~${tokens.toLocaleString()}`);
   }
 
-  console.log("\n----- TOTAL -----");
-  console.log(`Total Characters: ${totalChars.toLocaleString()}`);
-  console.log(`Est. Total Tokens: ~${totalTokens.toLocaleString()}`);
-  console.log("=====================================\n");
-  /* eslint-enable no-console */
+  console.warn("\n----- TOTAL -----");
+  console.warn(`Total Characters: ${totalChars.toLocaleString()}`);
+  console.warn(`Est. Total Tokens: ~${totalTokens.toLocaleString()}`);
+  console.warn("=====================================\n");
 }
 
 /**
@@ -48,18 +46,18 @@ export function logPromptBreakdown(
  */
 export function logPromptComparison(
   oldPrompt: string,
-  newPrompt: string
+  newPrompt: string,
 ): void {
   const oldTokens = estimateTokens(oldPrompt);
   const newTokens = estimateTokens(newPrompt);
   const savings = oldTokens - newTokens;
   const savingsPercent = Math.round((savings / oldTokens) * 100);
 
-  /* eslint-disable no-console */
-  console.log("\n========== PROMPT COMPARISON ==========");
-  console.log(`Old Prompt: ~${oldTokens.toLocaleString()} tokens`);
-  console.log(`New Prompt: ~${newTokens.toLocaleString()} tokens`);
-  console.log(`Savings: ~${savings.toLocaleString()} tokens (${savingsPercent}%)`);
-  console.log("========================================\n");
-  /* eslint-enable no-console */
+  console.warn("\n========== PROMPT COMPARISON ==========");
+  console.warn(`Old Prompt: ~${oldTokens.toLocaleString()} tokens`);
+  console.warn(`New Prompt: ~${newTokens.toLocaleString()} tokens`);
+  console.warn(
+    `Savings: ~${savings.toLocaleString()} tokens (${savingsPercent}%)`,
+  );
+  console.warn("========================================\n");
 }

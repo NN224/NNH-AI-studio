@@ -15,7 +15,7 @@ export function AutoRefreshWrapper({
   intervalSeconds = 60,
 }: AutoRefreshWrapperProps) {
   const router = useRouter();
-  const [lastRefresh, setLastRefresh] = useState(new Date());
+  const [_lastRefresh, setLastRefresh] = useState(new Date());
   const [countdown, setCountdown] = useState(intervalSeconds);
 
   useEffect(() => {

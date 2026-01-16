@@ -1,10 +1,9 @@
-import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { db } from "@/lib/db";
 import { systemHealthLogs } from "@/lib/db/schema";
-import { desc, eq, gte, sql } from "drizzle-orm";
+import { desc, sql } from "drizzle-orm";
 import {
   CheckCircle2,
   XCircle,

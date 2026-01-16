@@ -17,7 +17,7 @@ import { DollarSign, TrendingUp, Users, Activity } from "lucide-react";
 import { RevenueLineChart } from "@/components/admin/revenue-line-chart";
 import { RevenuePieChart } from "@/components/admin/revenue-pie-chart";
 import { TopCustomersTable } from "@/components/admin/top-customers-table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export const metadata = {
   title: "Revenue Dashboard | Admin",

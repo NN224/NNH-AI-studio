@@ -356,7 +356,7 @@ export function CreatePostModal({
 
       if (hasVideo && selectedFrame) {
         // Upload the selected frame as an image instead of video
-        console.log("[Post] Video detected, uploading selected frame instead");
+        console.warn("[Post] Video detected, uploading selected frame instead");
 
         // Find the video file to get its name
         const videoFile = uploadProps.files.find((f) =>
@@ -402,28 +402,28 @@ export function CreatePostModal({
         });
 
         const uploadedFiles = await Promise.all(uploadPromises);
-        console.log("[Post] Frame upload returned:", uploadedFiles);
+        console.warn("[Post] Frame upload returned:", uploadedFiles);
 
         mediaUrls = uploadedFiles.map(
           (name) =>
             `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/post-media/locations/${locationId}/posts/${name}`,
         );
-        console.log("[Post] Media URLs (from frame):", mediaUrls);
+        console.warn("[Post] Media URLs (from frame):", mediaUrls);
       } else if (uploadProps.files.length > 0) {
         // No video or no selected frame - use regular upload
-        console.log(
+        console.warn(
           "[Post] Starting upload for",
           uploadProps.files.length,
           "files",
         );
         const uploadedFiles = await uploadProps.onUpload();
-        console.log("[Post] Upload returned:", uploadedFiles);
+        console.warn("[Post] Upload returned:", uploadedFiles);
 
         mediaUrls = uploadedFiles.map(
           (name) =>
             `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/post-media/locations/${locationId}/posts/${name}`,
         );
-        console.log("[Post] Media URLs:", mediaUrls);
+        console.warn("[Post] Media URLs:", mediaUrls);
       }
 
       // Build scheduled datetime with location timezone
@@ -460,7 +460,7 @@ export function CreatePostModal({
         mediaUrls: mediaUrls.length > 0 ? mediaUrls : undefined,
       };
 
-      console.log(
+      console.warn(
         "[Post] Sending to createPostAction:",
         JSON.stringify(postData, null, 2),
       );
@@ -468,7 +468,7 @@ export function CreatePostModal({
       // Use server action to create post
       const result = await createPostAction(postData);
 
-      console.log("[Post] Create action result:", result);
+      console.warn("[Post] Create action result:", result);
 
       if (!result.success) {
         console.error(

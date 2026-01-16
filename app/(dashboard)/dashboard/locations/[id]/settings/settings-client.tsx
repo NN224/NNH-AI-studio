@@ -196,7 +196,7 @@ export function SettingsClient({
   const router = useRouter();
   const t = useTranslations("settings");
 
-  const [location, setLocation] = useState<LocationData | null>({
+  const [location, _setLocation] = useState<LocationData | null>({
     id: locationId,
     locationName: initialLocationName,
     lastSyncAt: initialLastSyncAt?.toISOString() ?? null,
@@ -204,16 +204,16 @@ export function SettingsClient({
     autonomousEnabled: autonomousState.enabled,
     autonomousSettings: autonomousState.settings,
   });
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, _setIsLoading] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   // Brand DNA state - initialize from initialDna
-  const [brandDNA, setBrandDNA] = useState<BusinessDNA | null>(
+  const [brandDNA, _setBrandDNA] = useState<BusinessDNA | null>(
     initialDna as BusinessDNA | null,
   );
-  const [isBrandDNALoading, setIsBrandDNALoading] = useState(false);
+  const [isBrandDNALoading, _setIsBrandDNALoading] = useState(false);
 
   // Autonomous Agent state - initialize from autonomousState
   const [autonomousEnabled, setAutonomousEnabled] = useState(

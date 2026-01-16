@@ -50,12 +50,12 @@ export function ActionListCard({
   };
 
   return (
-    <Card className="p-4 border-[#FF8C00]/30 bg-gradient-to-br from-[#0B0B0F] to-zinc-900/50">
+    <Card className="p-4 border-brand/30 bg-gradient-to-br from-surface-dark to-zinc-900/50">
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <div className="size-8 rounded-lg bg-[#FF8C00]/20 flex items-center justify-center">
-            <MessageSquare className="size-4 text-[#FF8C00]" />
+          <div className="size-8 rounded-lg bg-brand/20 flex items-center justify-center">
+            <MessageSquare className="size-4 text-brand" />
           </div>
           <div>
             <h4 className="text-sm font-semibold text-white">
@@ -80,8 +80,8 @@ export function ActionListCard({
                 className={cn(
                   "w-full p-3 rounded-lg border transition-all text-left",
                   "bg-zinc-900/50 border-white/10",
-                  "hover:bg-zinc-800/50 hover:border-[#FF8C00]/30",
-                  "focus:outline-none focus:ring-2 focus:ring-[#FF8C00]/50",
+                  "hover:bg-zinc-800/50 hover:border-brand/30",
+                  "focus:outline-none focus:ring-2 focus:ring-brand/50",
                 )}
               >
                 <div className="flex items-start gap-3">

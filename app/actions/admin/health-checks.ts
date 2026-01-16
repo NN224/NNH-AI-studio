@@ -1,6 +1,5 @@
 "use server";
 
-import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
 import { db } from "@/lib/db";
 import { isOwnerEmail } from "@/lib/config/owner";
@@ -21,7 +20,7 @@ export const checkSystemHealth = createSafeAction(
     const { user } = ctx;
     const startTime = Date.now();
 
-    console.log("\n🏥 [Health Check] Starting", { userId: user.id });
+    console.warn("\n🏥 [Health Check] Starting", { userId: user.id });
 
     // Verify owner
     if (!isOwnerEmail(user.email)) {
@@ -120,7 +119,7 @@ export const checkSystemHealth = createSafeAction(
       timestamp: new Date(),
     };
 
-    console.log("✅ [Health Check] Complete", {
+    console.warn("✅ [Health Check] Complete", {
       duration: `${Date.now() - startTime}ms`,
       overall,
       score,
@@ -198,7 +197,7 @@ async function checkAI(): Promise<HealthCheckResult> {
     const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash-exp" });
 
     // Simple test prompt
-    const result = await model.generateContent("Say 'OK'");
+    await model.generateContent("Say 'OK'");
     const responseTime = Date.now() - start;
 
     return {

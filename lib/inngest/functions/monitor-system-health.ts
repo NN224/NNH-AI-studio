@@ -15,7 +15,7 @@ export const monitorSystemHealth = inngest.createFunction(
   },
   { cron: "* * * * *" }, // Every minute
   async ({ step }) => {
-    console.log("\n🏥 [Health Monitor] Starting...");
+    console.warn("\n🏥 [Health Monitor] Starting...");
 
     // Step 1: Check Database
     const dbHealth = await step.run("check-database", async () => {
@@ -153,11 +153,11 @@ export const monitorSystemHealth = inngest.createFunction(
           details: { dbHealth, googleHealth, aiHealth, inngestHealth },
         });
 
-        console.log("🚨 [Health Monitor] Critical alert created");
+        console.warn("🚨 [Health Monitor] Critical alert created");
       }
     });
 
-    console.log("✅ [Health Monitor] Complete");
+    console.warn("✅ [Health Monitor] Complete");
 
     // Step 6: Trigger email alert if critical
     await step.run("trigger-email-alert", async () => {

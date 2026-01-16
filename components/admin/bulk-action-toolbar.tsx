@@ -70,7 +70,7 @@ export function BulkActionToolbar({
       } else {
         toast.error(result.error || "Failed to suspend users");
       }
-    } catch (error) {
+    } catch {
       toast.error("An error occurred while suspending users");
     } finally {
       setIsProcessing(false);
@@ -106,7 +106,7 @@ export function BulkActionToolbar({
       } else {
         toast.error(result.error || "Failed to delete users");
       }
-    } catch (error) {
+    } catch {
       toast.error("An error occurred while deleting users");
     } finally {
       setIsProcessing(false);

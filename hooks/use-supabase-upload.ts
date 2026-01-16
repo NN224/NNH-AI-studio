@@ -135,7 +135,7 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
         const sanitizedName = `${baseName}_${timestamp}.${ext}`;
 
         const uploadPath = path ? `${path}/${sanitizedName}` : sanitizedName;
-        console.log("[Upload] Starting upload:", {
+        console.warn("[Upload] Starting upload:", {
           bucket: bucketName,
           path: uploadPath,
           fileSize: file.size,
@@ -154,7 +154,7 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
           console.error("[Upload] Failed:", {
             path: uploadPath,
             error: error.message,
-            statusCode: (error as any).statusCode,
+            statusCode: (error as { statusCode?: number }).statusCode,
             details: error,
           });
           return {
@@ -163,7 +163,7 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
             uploadedName: null,
           };
         } else {
-          console.log("[Upload] Success:", uploadPath);
+          console.warn("[Upload] Success:", uploadPath);
           return {
             name: file.name,
             message: undefined,

@@ -2,11 +2,27 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## 📚 Complete AI Documentation
+
+**For comprehensive project documentation, see `.ai-docs/` folder:**
+
+| File                                        | Purpose                            |
+| ------------------------------------------- | ---------------------------------- |
+| [README.md](.ai-docs/README.md)             | Start here - overview & navigation |
+| [SKILL.md](.ai-docs/SKILL.md)               | Tech stack & architecture          |
+| [ARCHITECTURE.md](.ai-docs/ARCHITECTURE.md) | System design & data flow          |
+| [RULES.md](.ai-docs/RULES.md)               | Do's and Don'ts                    |
+| [PATTERNS.md](.ai-docs/PATTERNS.md)         | Code patterns with examples        |
+| [SCHEMA.md](.ai-docs/SCHEMA.md)             | Database reference                 |
+| [COMPONENTS.md](.ai-docs/COMPONENTS.md)     | UI component guide                 |
+| [ACTIONS.md](.ai-docs/ACTIONS.md)           | Server Actions reference           |
+
 ## IMPORTANT: First Steps
 
-1. **Read MEMORY.md** - Contains owner preferences and communication style
-2. **Check docs/CURRENT_STATE.md** - Current project status
-3. **Run `git status`** - See any uncommitted work
+1. **Read `.ai-docs/README.md`** - Complete project documentation
+2. **Read MEMORY.md** - Owner preferences and communication style
+3. **Check docs/CURRENT_STATE.md** - Current project status
+4. **Run `git status`** - See any uncommitted work
 
 ## Owner Context
 

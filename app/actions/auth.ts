@@ -216,7 +216,7 @@ export const handleGoogleCallbackAction = createSafeAction(
   async (input, ctx) => {
     const startTime = Date.now();
 
-    console.log("✏️ [Google Callback] Starting", {
+    console.warn("✏️ [Google Callback] Starting", {
       requestId: ctx.requestId,
       userId: ctx.user.id,
     });
@@ -277,7 +277,7 @@ export const handleGoogleCallbackAction = createSafeAction(
     revalidatePath("/dashboard");
     revalidatePath("/dashboard/settings");
 
-    console.log("✅ [Google Callback] Success", {
+    console.warn("✅ [Google Callback] Success", {
       userId: ctx.user.id,
       googleEmail: googleUser.email,
       duration: `${Date.now() - startTime}ms`,
@@ -339,7 +339,7 @@ export const disconnectGoogleAction = createSafeAction(
   async (_input, ctx) => {
     const startTime = Date.now();
 
-    console.log("✏️ [Disconnect Google] Starting", {
+    console.warn("✏️ [Disconnect Google] Starting", {
       requestId: ctx.requestId,
       userId: ctx.user.id,
     });
@@ -363,7 +363,7 @@ export const disconnectGoogleAction = createSafeAction(
     revalidatePath("/", "layout");
     revalidatePath("/dashboard/settings");
 
-    console.log("✅ [Disconnect Google] Success", {
+    console.warn("✅ [Disconnect Google] Success", {
       userId: ctx.user.id,
       duration: `${Date.now() - startTime}ms`,
       requestId: ctx.requestId,

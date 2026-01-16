@@ -79,7 +79,7 @@ A: You can reach us at support@nnh.ae or use the chat widget. Premium plans incl
 /**
  * Get the visitor mode prompt for unauthenticated users
  */
-export function getVisitorModePrompt(locale: "en" | "ar" = "en"): string {
+export function getVisitorModePrompt(_locale: "en" | "ar" = "en"): string {
   return `<critical_rule>
 🚨 MOST IMPORTANT RULE - LANGUAGE MATCHING 🚨
 You MUST respond in the EXACT SAME language the user writes in.

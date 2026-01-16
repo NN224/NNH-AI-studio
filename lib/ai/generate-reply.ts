@@ -1,6 +1,5 @@
 // lib/ai/generate-reply.ts
 import { generateObject } from "ai";
-import { google } from "@ai-sdk/google";
 import { z } from "zod";
 import { getGracefulReviewReply } from "./adapter";
 import { BusinessDNA } from "@/lib/db/schema";

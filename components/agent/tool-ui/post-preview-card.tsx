@@ -6,9 +6,20 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
-import { CheckCircle2, Loader2, FileText, Edit3 } from "lucide-react";
+import {
+  CheckCircle2,
+  Loader2,
+  FileText,
+  Edit3,
+  Lock,
+  Sparkles,
+  Copy,
+  Image as ImageIcon,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { useUserPlan } from "@/hooks/use-user-plan";
+import { UpgradeModal } from "@/components/shared/upgrade-modal";
 
 interface PostPreviewCardProps {
   locationId: string;
@@ -36,8 +47,19 @@ export function PostPreviewCard({
   const [content, setContent] = useState(initialContent);
   const [isPublishing, setIsPublishing] = useState(false);
   const [isPublished, setIsPublished] = useState(false);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+
+  // 🔒 FREEMIUM: Check user's plan
+  const { features } = useUserPlan();
+  const canUseAI = features.ai;
 
   const handlePublish = async () => {
+    // 🔒 FREEMIUM GATE: Block free users from auto-publishing
+    if (!canUseAI) {
+      setShowUpgradeModal(true);
+      return;
+    }
+
     if (!onPublish) {
       toast.error(t("error_publish_not_configured"));
       return;
@@ -58,6 +80,15 @@ export function PostPreviewCard({
     }
   };
 
+  // 📋 Allow copying text (even for free users)
+  const handleCopy = () => {
+    navigator.clipboard.writeText(content);
+    toast.success("Post copied to clipboard!", {
+      description: canUseAI ? "" : "Upgrade to publish automatically",
+      icon: canUseAI ? "✅" : "🔒",
+    });
+  };
+
   const ctaLabels: Record<string, string> = {
     BOOK: t("cta_book_now"),
     ORDER: t("cta_order_now"),
@@ -67,130 +98,208 @@ export function PostPreviewCard({
   };
 
   return (
-    <Card
-      className={cn(
-        "p-4 border-[#FF8C00]/30 bg-gradient-to-br from-[#0B0B0F] to-zinc-900/50",
-        isPublished &&
-          "border-green-500/30 bg-gradient-to-br from-green-950/20 to-zinc-900/50",
-      )}
-    >
-      {/* Header */}
-      <div className="flex items-center gap-2 mb-3">
-        <div className="size-8 rounded-lg bg-[#FF8C00]/20 flex items-center justify-center">
-          <FileText className="size-4 text-[#FF8C00]" />
+    <>
+      <Card
+        className={cn(
+          "p-4 border-brand/30 bg-gradient-to-br from-surface-dark to-zinc-900/50",
+          isPublished &&
+            "border-green-500/30 bg-gradient-to-br from-green-950/20 to-zinc-900/50",
+        )}
+      >
+        {/* Header */}
+        <div className="flex items-center gap-2 mb-3">
+          <div className="size-8 rounded-lg bg-brand/20 flex items-center justify-center">
+            <FileText className="size-4 text-brand" />
+          </div>
+          <div className="flex-1">
+            <h4 className="text-sm font-semibold text-white flex items-center gap-2">
+              {t("google_business_post")}
+              {isPublished && (
+                <CheckCircle2 className="size-4 text-green-400" />
+              )}
+            </h4>
+            {callToAction && (
+              <Badge
+                variant="outline"
+                className="text-[10px] px-1.5 py-0 mt-0.5 border-brand/40 text-brand"
+              >
+                {ctaLabels[callToAction] || callToAction}
+              </Badge>
+            )}
+          </div>
         </div>
-        <div className="flex-1">
-          <h4 className="text-sm font-semibold text-white flex items-center gap-2">
-            {t("google_business_post")}
-            {isPublished && <CheckCircle2 className="size-4 text-green-400" />}
-          </h4>
-          {callToAction && (
-            <Badge
-              variant="outline"
-              className="text-[10px] px-1.5 py-0 mt-0.5 border-[#FF8C00]/40 text-[#FF8C00]"
+
+        {/* Post Content */}
+        <div className="mb-4 relative">
+          {isEditing && canUseAI ? (
+            <Textarea
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              className="min-h-[120px] bg-zinc-900/50 border-white/10 text-gray-300 focus:border-brand/50"
+              placeholder={t("write_post_placeholder")}
+              maxLength={1500}
+            />
+          ) : (
+            <div
+              className={cn(
+                "p-3 rounded-lg bg-zinc-900/50 border border-white/5 relative",
+                !canUseAI && "blur-sm select-none pointer-events-none",
+              )}
             >
-              {ctaLabels[callToAction] || callToAction}
-            </Badge>
+              <p className="text-sm text-gray-300 leading-relaxed whitespace-pre-wrap">
+                {content}
+              </p>
+            </div>
+          )}
+
+          {/* 🔒 Blur Overlay for Free Users */}
+          {!canUseAI && !isEditing && (
+            <div className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-[2px] rounded-lg">
+              <div className="text-center">
+                <Lock className="size-6 text-brand mx-auto mb-2" />
+                <p className="text-xs font-semibold text-white">
+                  Upgrade to unlock
+                </p>
+              </div>
+            </div>
+          )}
+
+          {isEditing && (
+            <p className="text-xs text-gray-500 mt-1 text-right">
+              {t("characters_count", { count: content.length, max: 1500 })}
+            </p>
           )}
         </div>
-      </div>
 
-      {/* Post Content */}
-      <div className="mb-4">
-        {isEditing ? (
-          <Textarea
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            className="min-h-[120px] bg-zinc-900/50 border-white/10 text-gray-300 focus:border-[#FF8C00]/50"
-            placeholder={t("write_post_placeholder")}
-            maxLength={1500}
-          />
-        ) : (
-          <div className="p-3 rounded-lg bg-zinc-900/50 border border-white/5">
-            <p className="text-sm text-gray-300 leading-relaxed whitespace-pre-wrap">
-              {content}
-            </p>
+        {/* Actions */}
+        {!isPublished && (
+          <div className="flex items-center gap-2">
+            {/* 📋 Copy Button (Always Available) */}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleCopy}
+              className="border-white/10 text-gray-400 hover:text-white hover:bg-white/5 gap-1"
+              aria-label="Copy post text"
+            >
+              <Copy className="size-4" />
+              {t("copy") || "Copy"}
+            </Button>
+
+            {isEditing ? (
+              <>
+                <Button
+                  onClick={() => setIsEditing(false)}
+                  variant="outline"
+                  size="sm"
+                  className="flex-1 border-white/10 text-gray-400 hover:text-white hover:bg-white/5"
+                >
+                  {t("cancel")}
+                </Button>
+                <Button
+                  onClick={handlePublish}
+                  disabled={isPublishing || !content.trim()}
+                  className={cn(
+                    "flex-1 bg-brand hover:bg-brand-hover text-white gap-2",
+                    !canUseAI && "relative",
+                  )}
+                  size="sm"
+                >
+                  {isPublishing ? (
+                    <>
+                      <Loader2 className="size-4 animate-spin" />
+                      {t("publishing")}
+                    </>
+                  ) : (
+                    <>
+                      {!canUseAI && <Lock className="size-4" />}
+                      {canUseAI && <CheckCircle2 className="size-4" />}
+                      {t("publish_now")}
+                      {!canUseAI && (
+                        <Sparkles className="size-3 ml-1 text-yellow-400" />
+                      )}
+                    </>
+                  )}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  onClick={() =>
+                    canUseAI ? setIsEditing(true) : setShowUpgradeModal(true)
+                  }
+                  variant="outline"
+                  size="sm"
+                  className="flex-1 border-white/10 text-gray-400 hover:text-white hover:bg-white/5 gap-2"
+                >
+                  {!canUseAI && <Lock className="size-4" />}
+                  <Edit3 className="size-4" />
+                  {t("edit")}
+                </Button>
+                <Button
+                  onClick={handlePublish}
+                  disabled={isPublishing}
+                  className={cn(
+                    "flex-1 bg-brand hover:bg-brand-hover text-white gap-2",
+                    !canUseAI && "relative",
+                  )}
+                  size="sm"
+                >
+                  {isPublishing ? (
+                    <>
+                      <Loader2 className="size-4 animate-spin" />
+                      {t("publishing")}
+                    </>
+                  ) : (
+                    <>
+                      {!canUseAI && <Lock className="size-4" />}
+                      {canUseAI && <CheckCircle2 className="size-4" />}
+                      {t("approve_and_publish")}
+                      {!canUseAI && (
+                        <Sparkles className="size-3 ml-1 text-yellow-400" />
+                      )}
+                    </>
+                  )}
+                </Button>
+              </>
+            )}
           </div>
         )}
-        {isEditing && (
-          <p className="text-xs text-gray-500 mt-1 text-right">
-            {t("characters_count", { count: content.length, max: 1500 })}
-          </p>
+
+        {isPublished && (
+          <div className="flex items-center gap-2 text-green-400 text-sm">
+            <CheckCircle2 className="size-4" />
+            <span>{t("post_published_to_gbp")}</span>
+          </div>
         )}
-      </div>
+      </Card>
 
-      {/* Actions */}
-      {!isPublished && (
-        <div className="flex items-center gap-2">
-          {isEditing ? (
-            <>
-              <Button
-                onClick={() => setIsEditing(false)}
-                variant="outline"
-                size="sm"
-                className="flex-1 border-white/10 text-gray-400 hover:text-white hover:bg-white/5"
-              >
-                {t("cancel")}
-              </Button>
-              <Button
-                onClick={handlePublish}
-                disabled={isPublishing || !content.trim()}
-                className="flex-1 bg-[#FF8C00] hover:bg-[#FF6B00] text-white gap-2"
-                size="sm"
-              >
-                {isPublishing ? (
-                  <>
-                    <Loader2 className="size-4 animate-spin" />
-                    {t("publishing")}
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle2 className="size-4" />
-                    {t("publish_now")}
-                  </>
-                )}
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button
-                onClick={() => setIsEditing(true)}
-                variant="outline"
-                size="sm"
-                className="flex-1 border-white/10 text-gray-400 hover:text-white hover:bg-white/5 gap-2"
-              >
-                <Edit3 className="size-4" />
-                {t("edit")}
-              </Button>
-              <Button
-                onClick={handlePublish}
-                disabled={isPublishing}
-                className="flex-1 bg-[#FF8C00] hover:bg-[#FF6B00] text-white gap-2"
-                size="sm"
-              >
-                {isPublishing ? (
-                  <>
-                    <Loader2 className="size-4 animate-spin" />
-                    {t("publishing")}
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle2 className="size-4" />
-                    {t("approve_and_publish")}
-                  </>
-                )}
-              </Button>
-            </>
-          )}
-        </div>
-      )}
-
-      {isPublished && (
-        <div className="flex items-center gap-2 text-green-400 text-sm">
-          <CheckCircle2 className="size-4" />
-          <span>{t("post_published_to_gbp")}</span>
-        </div>
-      )}
-    </Card>
+      {/* 🔒 Upgrade Modal */}
+      <UpgradeModal
+        open={showUpgradeModal}
+        onClose={() => setShowUpgradeModal(false)}
+        featureName="AI Post Publishing"
+        featureDescription="Automatically publish AI-generated posts to your Google Business Profile"
+        recommendedPlan="starter"
+        previewContent={
+          <div className="space-y-3">
+            <div className="relative">
+              <div className="p-4 rounded-lg bg-zinc-900/50 border border-white/5 blur-sm">
+                <p className="text-sm text-gray-300 leading-relaxed">
+                  {content}
+                </p>
+              </div>
+              <div className="absolute inset-0 flex items-center justify-center">
+                <ImageIcon className="size-8 text-brand/50" />
+              </div>
+            </div>
+            <div className="flex items-center gap-2 text-xs text-gray-400">
+              <Sparkles className="size-3 text-brand" />
+              <span>Unlock unlimited posts with AI-generated images</span>
+            </div>
+          </div>
+        }
+      />
+    </>
   );
 }
