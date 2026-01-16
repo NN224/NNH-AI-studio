@@ -17,11 +17,13 @@ import { toast } from "sonner";
 import {
   DailyBriefCard,
   ActionItems,
-  StatsOverview,
   EmptyStateOnboarding,
   AILearningIndicator,
   NotificationSettings,
   OverviewErrorBoundary,
+  TonightsBrief,
+  ProfileHealthScore,
+  QuickActions,
 } from "@/components/dashboard/overview";
 
 // Actions
@@ -347,26 +349,35 @@ export function LocationOverviewClient({
     <div className="h-full flex flex-col lg:flex-row gap-6 p-4 lg:p-6 overflow-y-auto lg:overflow-hidden">
       {/* Main Content Area - independently scrollable */}
       <div className="flex-1 flex flex-col gap-6 min-w-0 lg:overflow-y-auto">
-        {/* Daily Brief - Only show if there are pending tasks */}
-        {briefData && hasPendingTasks && (
+        {/* Daily Brief - Only show if there are pending drafts */}
+        {briefData && memoizedDrafts.length > 0 && (
           <DailyBriefCard
             userName={location.locationName?.trim().split(" ")[0] || "there"}
             locationId={locationId}
             drafts={memoizedDrafts}
-            posts={memoizedPosts}
+            posts={[]} // Posts are handled in sidebar ActionItems only
             onRefresh={handleRefresh}
           />
         )}
 
-        {/* Stats Overview */}
-        {briefData && (
-          <StatsOverview
-            newReviews24h={briefData.quickStats.newReviews24h}
-            pendingReplies={briefData.quickStats.pendingReplies}
-            averageRating24h={briefData.quickStats.averageRating24h}
-            urgentReviews={briefData.quickStats.urgentReviews}
-          />
-        )}
+        {/* Profile Health + Tonight's Brief - Side by side */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <ProfileHealthScore location={location} />
+          {briefData && (
+            <TonightsBrief
+              stats={briefData.quickStats}
+              pendingDrafts={memoizedDrafts.length}
+              pendingPosts={memoizedPosts.length}
+              locationName={location.locationName}
+            />
+          )}
+        </div>
+
+        {/* Quick Actions */}
+        <QuickActions
+          locationId={locationId}
+          pendingReviewsCount={location.pendingReviewsCount}
+        />
 
         {/* Agent Chat Interface - Takes flex-1 to fill remaining space */}
         <OverviewErrorBoundary>

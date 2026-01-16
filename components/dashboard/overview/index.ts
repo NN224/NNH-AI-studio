@@ -8,6 +8,9 @@ export { EmptyStateOnboarding } from "./EmptyStateOnboarding";
 export { AILearningIndicator } from "./AILearningIndicator";
 export { NotificationSettings } from "./NotificationSettings";
 export { OverviewErrorBoundary } from "./OverviewErrorBoundary";
+export { TonightsBrief } from "./TonightsBrief";
+export { ProfileHealthScore } from "./ProfileHealthScore";
+export { QuickActions } from "./QuickActions";
 
 // Skeleton Loaders
 export {

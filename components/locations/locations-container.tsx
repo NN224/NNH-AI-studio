@@ -72,6 +72,7 @@ export function LocationsContainer({
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const pollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const hasTriggeredInitialSync = useRef(false); // Prevent multiple auto-sync triggers
+  const hasShownCompletionToast = useRef(false); // Prevent duplicate completion toasts
 
   // Use useServerAction hook for triggerInitialSync
   const { execute: triggerInitialSyncAction, isPending: isInitialSyncPending } =
@@ -99,16 +100,29 @@ export function LocationsContainer({
     // Only poll if we're currently syncing
     if (!isSyncing) return;
 
+    // Reset completion toast flag when starting a new sync
+    hasShownCompletionToast.current = false;
+
     const pollSyncStatus = async () => {
       try {
         const result = await checkSyncStatus();
         if (result?.data && !result.data.isSyncing) {
+          // Clear interval immediately to prevent duplicate calls
+          if (pollIntervalRef.current) {
+            clearInterval(pollIntervalRef.current);
+            pollIntervalRef.current = null;
+          }
+
           // Sync completed - refresh the page to get fresh data
           setIsSyncing(false);
           router.refresh();
 
-          // Show success toast if we got locations
-          if (result.data.locationsCount > 0) {
+          // Show success toast only once
+          if (
+            result.data.locationsCount > 0 &&
+            !hasShownCompletionToast.current
+          ) {
+            hasShownCompletionToast.current = true;
             toast.success(t("sync_completed"));
           }
         }
@@ -206,14 +220,15 @@ export function LocationsContainer({
       const result = await triggerGlobalSync({ manual: true });
       if (result.success) {
         toast.success(result.data?.message || t("sync_started"));
+        // Don't set isSyncing to false here - let polling detect completion
       } else {
         toast.error(result.error || t("sync_failed"));
+        setIsSyncing(false); // Only stop on error
       }
     } catch (err) {
       console.error("Sync failed:", err);
       toast.error(t("failed_to_start_sync"));
-    } finally {
-      setIsSyncing(false);
+      setIsSyncing(false); // Only stop on error
     }
   }, [t]);
 

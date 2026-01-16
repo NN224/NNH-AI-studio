@@ -605,23 +605,15 @@ export function ActionItems({
 
       {/* Suggested Posts Section */}
       {hasPosts && (
-        <div>
-          <div className="flex items-center gap-2 mb-4">
-            <FileText className="size-5 text-purple-500" />
-            <h3 className="text-lg font-semibold">
-              {t("suggested_posts_title")} ({suggestedPosts.length})
-            </h3>
-          </div>
-          <div className="grid gap-4">
-            {suggestedPosts.map((post) => (
-              <SuggestedPostCard
-                key={post.id}
-                post={post}
-                onApprove={onApprovePost}
-                onReject={onRejectPost}
-              />
-            ))}
-          </div>
+        <div className="grid gap-4">
+          {suggestedPosts.map((post) => (
+            <SuggestedPostCard
+              key={post.id}
+              post={post}
+              onApprove={onApprovePost}
+              onReject={onRejectPost}
+            />
+          ))}
         </div>
       )}
     </div>
