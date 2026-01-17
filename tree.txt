@@ -1,4 +1,4 @@
-.
+   .
 ├── ADMIN_DASHBOARD_SUMMARY.md
 ├── CLAUDE.md
 ├── MEMORY.md
