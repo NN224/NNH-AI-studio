@@ -19,5 +19,6 @@
   },
   "snyk.advanced.organization": "7bbc8439-2f87-4f1b-ab2a-debe53161752",
   "snyk.advanced.autoSelectOrganization": true,
-  "claudeCode.useTerminal": true
+  "claudeCode.useTerminal": true,
+  "coderabbit.autoReviewMode": "prompt"
 }
