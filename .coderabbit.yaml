@@ -1,0 +1,325 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+
+# =============================================================================
+# CodeRabbit Configuration - NNH AI Studio
+# =============================================================================
+
+language: "en-US"
+tone_instructions: "Be direct and technical. Focus on security, performance, and Next.js best practices. No fluff."
+early_access: true
+enable_free_tier: true
+
+# =============================================================================
+# Reviews Configuration
+# =============================================================================
+reviews:
+  profile: "assertive"
+  request_changes_workflow: true
+  high_level_summary: true
+  high_level_summary_placeholder: "@coderabbitai summary"
+  auto_title_placeholder: "@coderabbitai"
+  review_status: true
+  review_details: true
+  commit_status: true
+  fail_commit_status: false
+  collapse_walkthrough: true
+  changed_files_summary: true
+  sequence_diagrams: true
+  estimate_code_review_effort: true
+  assess_linked_issues: true
+  related_issues: true
+  related_prs: true
+  suggested_labels: true
+  auto_apply_labels: false
+  suggested_reviewers: false
+  auto_assign_reviewers: false
+  in_progress_fortune: false
+  poem: false
+  enable_prompt_for_ai_agents: true
+  abort_on_close: true
+  disable_cache: false
+
+  # ---------------------------------------------------------------------------
+  # Auto Review Settings
+  # ---------------------------------------------------------------------------
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    drafts: false
+    base_branches:
+      - main
+      - develop
+    ignore_title_keywords:
+      - "WIP"
+      - "DO NOT MERGE"
+      - "DRAFT"
+      - "[skip ci]"
+      - "[skip review]"
+
+  # ---------------------------------------------------------------------------
+  # Path Filters - Exclude non-essential files
+  # ---------------------------------------------------------------------------
+  path_filters:
+    - "!**/*.md"
+    - "!**/*.json"
+    - "!**/*.yaml"
+    - "!**/*.yml"
+    - "!**/package-lock.json"
+    - "!**/pnpm-lock.yaml"
+    - "!**/yarn.lock"
+    - "!**/.env*"
+    - "!**/coverage/**"
+    - "!**/.next/**"
+    - "!**/node_modules/**"
+    - "!**/dist/**"
+    - "!**/build/**"
+    - "!**/*.svg"
+    - "!**/*.png"
+    - "!**/*.jpg"
+    - "!**/*.ico"
+    - "!**/messages/*.json"
+    - "!**/*.d.ts"
+
+  # ---------------------------------------------------------------------------
+  # Path-specific Review Instructions
+  # ---------------------------------------------------------------------------
+  path_instructions:
+    - path: "app/actions/**/*.ts"
+      instructions: |
+        Review Server Actions with focus on:
+        - Must use createSafeAction wrapper
+        - Zod validation for all inputs
+        - Auth session check at start
+        - Return ActionState<T> type
+        - No direct database access without ownership verification
+        - Check for SQL injection in raw queries
+        - Verify RLS chain: profiles → google_accounts → locations → reviews
+
+    - path: "app/api/**/*.ts"
+      instructions: |
+        Review API routes for:
+        - Proper auth middleware usage
+        - Rate limiting considerations
+        - Input validation with Zod
+        - Proper error responses with correct HTTP status codes
+        - No sensitive data in error messages
+        - CORS headers if needed
+
+    - path: "lib/db/**/*.ts"
+      instructions: |
+        Review database code for:
+        - Drizzle ORM best practices
+        - Proper index usage
+        - N+1 query prevention
+        - Transaction usage for related operations
+        - RLS policy considerations
+        - No raw SQL without parameterization
+
+    - path: "lib/ai/**/*.ts"
+      instructions: |
+        Review AI integration code for:
+        - Proper error handling for API failures
+        - Token/cost optimization
+        - Rate limiting compliance
+        - Fallback strategies (Gemini → Claude)
+        - Input sanitization before AI calls
+        - Output validation
+
+    - path: "lib/inngest/**/*.ts"
+      instructions: |
+        Review Inngest functions for:
+        - Proper concurrency limits
+        - Idempotency
+        - Error handling and retries
+        - Fan-out pattern compliance
+        - Rate limiting (Google API: 10 req/min)
+        - Event payload validation
+
+    - path: "components/**/*.tsx"
+      instructions: |
+        Review React components for:
+        - Client vs Server component correctness
+        - "use client" directive when needed
+        - Proper hook usage
+        - Accessibility (aria labels, keyboard nav)
+        - Performance (memo, useMemo, useCallback)
+        - No inline styles, use Tailwind classes
+
+    - path: "app/**/page.tsx"
+      instructions: |
+        Review Next.js pages for:
+        - RSC data fetching patterns
+        - Proper metadata exports
+        - Loading/error states
+        - No "use client" in pages when avoidable
+        - Proper Suspense boundaries
+
+    - path: "lib/google/**/*.ts"
+      instructions: |
+        Review Google API code for:
+        - OAuth token refresh handling
+        - Proper error codes (RATE_LIMITED, UNAUTHORIZED, etc.)
+        - isRetryable flag for Inngest
+        - API quota awareness
+        - Proper resource name building
+
+    - path: "tests/**/*.ts"
+      instructions: |
+        Review tests for:
+        - Meaningful test descriptions
+        - Proper mock setup and cleanup
+        - Edge case coverage
+        - No flaky async patterns
+        - Proper assertion messages
+
+  # ---------------------------------------------------------------------------
+  # Finishing Touches (Code Generation)
+  # ---------------------------------------------------------------------------
+  finishing_touches:
+    docstrings:
+      enabled: true
+    unit_tests:
+      enabled: true
+
+  # ---------------------------------------------------------------------------
+  # Pre-Merge Checks
+  # ---------------------------------------------------------------------------
+  pre_merge_checks:
+    title:
+      mode: "warning"
+    description:
+      mode: "warning"
+    issue_assessment:
+      mode: "warning"
+    docstrings:
+      mode: "off"
+      threshold: 80
+
+  # ---------------------------------------------------------------------------
+  # Linting Tools
+  # ---------------------------------------------------------------------------
+  tools:
+    # JavaScript/TypeScript
+    eslint:
+      enabled: true
+    biome:
+      enabled: true
+
+    # Security
+    gitleaks:
+      enabled: true
+    semgrep:
+      enabled: true
+
+    # Shell
+    shellcheck:
+      enabled: true
+
+    # YAML
+    yamllint:
+      enabled: true
+    actionlint:
+      enabled: true
+
+    # Markdown
+    markdownlint:
+      enabled: true
+
+    # Language/Grammar
+    languagetool:
+      enabled: false
+
+    # Docker
+    hadolint:
+      enabled: true
+
+    # SQL
+    sqlfluff:
+      enabled: true
+
+    # GitHub
+    github-checks:
+      enabled: true
+      timeout_ms: 90000
+
+    # Disable unused tools
+    ruff:
+      enabled: false
+    phpstan:
+      enabled: false
+    swiftlint:
+      enabled: false
+    golangci-lint:
+      enabled: false
+    rubocop:
+      enabled: false
+    detekt:
+      enabled: false
+    clippy:
+      enabled: false
+
+# =============================================================================
+# Chat Configuration
+# =============================================================================
+chat:
+  auto_reply: true
+  art: false
+  integrations:
+    jira:
+      usage: "disabled"
+    linear:
+      usage: "disabled"
+
+# =============================================================================
+# Knowledge Base
+# =============================================================================
+knowledge_base:
+  opt_out: false
+  web_search:
+    enabled: true
+  learnings:
+    scope: "local"
+  issues:
+    scope: "local"
+  pull_requests:
+    scope: "local"
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "CLAUDE.md"
+      - ".ai-docs/**/*.md"
+
+# =============================================================================
+# Code Generation Settings
+# =============================================================================
+code_generation:
+  docstrings:
+    language: "en-US"
+    path_instructions:
+      - path: "lib/**/*.ts"
+        instructions: "Use JSDoc format with @param, @returns, @throws tags"
+      - path: "app/actions/**/*.ts"
+        instructions: "Document input schema, return type, and ownership verification steps"
+
+  unit_tests:
+    path_instructions:
+      - path: "lib/**/*.ts"
+        instructions: |
+          Generate Jest tests following project patterns:
+          - Use describe/it blocks
+          - Mock Supabase client
+          - Test success and error cases
+          - Use factories from tests/mocks/
+
+# =============================================================================
+# Issue Enrichment
+# =============================================================================
+issue_enrichment:
+  auto_enrich:
+    enabled: false
+  planning:
+    enabled: true
+    auto_planning:
+      enabled: false
+  labeling:
+    auto_apply_labels: false
