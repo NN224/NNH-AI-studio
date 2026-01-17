@@ -1376,59 +1376,6 @@ export const suggestedPosts = pgTable(
   },
 );
 
-// User Preferences - التفضيلات المتعلمة من تعديلات المستخدم
-export const userPreferences = pgTable(
-  "user_preferences",
-  {
-    id: uuid("id").defaultRandom().primaryKey(),
-    userId: uuid("user_id")
-      .references(() => profiles.id, { onDelete: "cascade" })
-      .notNull(),
-    preferenceKey: text("preference_key").notNull(), // e.g., "reply_tone", "emoji_usage", "formality_level"
-    preferenceValue: text("preference_value").notNull(),
-    confidence: numeric("confidence", { precision: 5, scale: 4 }), // 0.0000 to 1.0000
-    learnedFromEdits: integer("learned_from_edits").default(0).notNull(),
-    context: jsonb("context"), // سياق إضافي حول كيفية تعلم هذا التفضيل
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at").defaultNow().notNull(),
-  },
-  (table) => {
-    return {
-      // Index للاستعلام السريع: "تفضيلات هذا المستخدم"
-      userIdIdx: index("user_preferences_user_id_idx").on(table.userId),
-      userIdKeyIdx: index("user_preferences_user_id_key_idx").on(
-        table.userId,
-        table.preferenceKey,
-      ),
-      confidenceIdx: index("user_preferences_confidence_idx").on(
-        table.confidence,
-      ),
-
-      // RLS Policies: المستخدم يمتلك تفضيلاته فقط
-      selectOwn: pgPolicy("user_preferences_select_own", {
-        for: "select",
-        to: authenticatedRole,
-        using: sql`${table.userId} = auth.uid()`,
-      }),
-      insertOwn: pgPolicy("user_preferences_insert_own", {
-        for: "insert",
-        to: authenticatedRole,
-        withCheck: sql`${table.userId} = auth.uid()`,
-      }),
-      updateOwn: pgPolicy("user_preferences_update_own", {
-        for: "update",
-        to: authenticatedRole,
-        using: sql`${table.userId} = auth.uid()`,
-      }),
-      deleteOwn: pgPolicy("user_preferences_delete_own", {
-        for: "delete",
-        to: authenticatedRole,
-        using: sql`${table.userId} = auth.uid()`,
-      }),
-    };
-  },
-);
-
 // Notification Settings - إعدادات الإشعارات لكل مستخدم
 export const notificationSettings = pgTable(
   "notification_settings",
@@ -1486,7 +1433,6 @@ export const notificationSettings = pgTable(
 export const profilesRelations = relations(profiles, ({ one, many }) => ({
   googleAccounts: many(googleAccounts),
   chats: many(chats),
-  userPreferences: many(userPreferences),
   notificationSettings: one(notificationSettings, {
     fields: [profiles.id],
     references: [notificationSettings.userId],
@@ -3509,16 +3455,6 @@ export const suggestedPostsRelations = relations(suggestedPosts, ({ one }) => ({
   }),
 }));
 
-export const userPreferencesRelations = relations(
-  userPreferences,
-  ({ one }) => ({
-    user: one(profiles, {
-      fields: [userPreferences.userId],
-      references: [profiles.id],
-    }),
-  }),
-);
-
 export const notificationSettingsRelations = relations(
   notificationSettings,
   ({ one }) => ({
@@ -4627,7 +4563,6 @@ export type DnaPerformanceMetric = typeof dnaPerformanceMetrics.$inferSelect;
 export type Review = typeof reviews.$inferSelect;
 export type ReviewDraft = typeof reviewDrafts.$inferSelect;
 export type SuggestedPost = typeof suggestedPosts.$inferSelect;
-export type UserPreference = typeof userPreferences.$inferSelect;
 export type NotificationSettings = typeof notificationSettings.$inferSelect;
 export type Media = typeof media.$inferSelect;
 export type Chat = typeof chats.$inferSelect;
@@ -4651,7 +4586,6 @@ export type NewDnaPerformanceMetric = typeof dnaPerformanceMetrics.$inferInsert;
 export type NewReview = typeof reviews.$inferInsert;
 export type NewReviewDraft = typeof reviewDrafts.$inferInsert;
 export type NewSuggestedPost = typeof suggestedPosts.$inferInsert;
-export type NewUserPreference = typeof userPreferences.$inferInsert;
 export type NewNotificationSettings = typeof notificationSettings.$inferInsert;
 export type NewMedia = typeof media.$inferInsert;
 export type NewChat = typeof chats.$inferInsert;

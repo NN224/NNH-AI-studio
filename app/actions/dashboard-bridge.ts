@@ -16,7 +16,7 @@ import { eq, inArray } from "drizzle-orm";
 // Services
 import { generateDailyBrief } from "@/lib/services/daily-brief-service";
 import {
-  getUserPreferences,
+  getLocationPreferences,
   learnFromEdit,
 } from "@/lib/services/ai-learning-service";
 import {
@@ -297,16 +297,26 @@ export const approvePostAction = createSafeAction(
  * Learn from user edit
  *
  * When user edits a draft, analyze the changes and update preferences.
+ * Now stores preferences per-location in business_memory.
  */
 export const learnFromEditAction = createSafeAction(
   editDraftSchema,
   async (input, ctx) => {
-    const { user } = ctx;
-
     try {
-      // Call service
+      // Get locationId from the draft
+      const [draft] = await ctx.db
+        .select({ locationId: reviewDrafts.locationId })
+        .from(reviewDrafts)
+        .where(eq(reviewDrafts.id, input.draftId))
+        .limit(1);
+
+      if (!draft?.locationId) {
+        throw new Error("Draft not found or missing locationId");
+      }
+
+      // Call service with locationId
       const result = await learnFromEdit({
-        userId: user.id,
+        locationId: draft.locationId,
         originalDraft: input.originalDraft,
         editedDraft: input.editedDraft,
         reviewId: input.reviewId,
@@ -340,33 +350,45 @@ export const learnFromEditAction = createSafeAction(
 /**
  * Get AI learning stats
  *
- * Returns user preferences and learning progress.
+ * Returns location preferences and learning progress.
+ * Now uses business_memory system (location-based).
  */
 export const getAILearningStatsAction = createSafeAction(
-  z.object({}),
-  async (_, ctx) => {
-    const { user } = ctx;
+  z.object({ locationId: z.string().uuid().optional() }),
+  async (input, ctx) => {
+    const { user, db: dbClient } = ctx;
 
     try {
-      const preferences = await getUserPreferences(user.id);
+      // If locationId provided, get stats for that location
+      // Otherwise, get aggregate stats (via overview.ts getAiLearningStats)
+      if (input.locationId) {
+        const preferences = await getLocationPreferences(input.locationId);
 
-      // Calculate accuracy score (simplified)
-      const totalEdits = preferences.reduce(
-        (sum, p) => sum + p.learnedFromEdits,
-        0,
-      );
-      const avgConfidence =
-        preferences.reduce((sum, p) => sum + p.confidence, 0) /
-          (preferences.length || 1) || 0;
+        const totalEdits = preferences.reduce(
+          (sum, p) => sum + (p.usageCount || 0),
+          0,
+        );
+        const avgConfidence =
+          preferences.reduce((sum, p) => sum + p.confidence, 0) /
+            (preferences.length || 1) || 0;
 
+        return {
+          totalEdits,
+          accuracyScore: Math.round(avgConfidence * 100),
+          preferences: preferences.slice(0, 5).map((p) => ({
+            type: p.type,
+            value: p.value,
+            confidence: p.confidence,
+          })),
+        };
+      }
+
+      // Fallback: return empty stats for now
+      // Full user-level aggregation is available via getAiLearningStats in overview.ts
       return {
-        totalEdits,
-        accuracyScore: Math.round(avgConfidence * 100),
-        preferences: preferences.slice(0, 5).map((p) => ({
-          type: p.type,
-          value: p.value,
-          confidence: p.confidence,
-        })),
+        totalEdits: 0,
+        accuracyScore: 0,
+        preferences: [],
       };
     } catch (error) {
       console.error("[Dashboard Bridge] Get AI stats error:", error);

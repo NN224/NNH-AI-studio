@@ -22,7 +22,7 @@ import {
   reviews,
   reviewDrafts,
   suggestedPosts,
-  userPreferences,
+  businessMemory,
   notificationSettings,
   businessDna,
 } from "@/lib/db/schema";
@@ -569,7 +569,7 @@ async function testAILearning() {
 
     const learnStartTime = Date.now();
     const learnResult = await learnFromEdit({
-      userId: testUserId,
+      locationId: testLocationId,
       originalDraft: originalReply,
       editedDraft: editedReply,
       reviewId: draft.reviewId,
@@ -600,28 +600,41 @@ async function testAILearning() {
       },
     ]);
 
-    // 4.4: Verify preferences were saved
+    // 4.4: Verify preferences were saved in business_memory
     subsection("Verifying learned preferences");
 
-    const preferences = await db
+    const memories = await db
       .select()
-      .from(userPreferences)
-      .where(eq(userPreferences.userId, testUserId))
-      .orderBy(desc(userPreferences.updatedAt))
+      .from(businessMemory)
+      .where(
+        and(
+          eq(businessMemory.locationId, testLocationId),
+          eq(businessMemory.memoryType, "preference"),
+        ),
+      )
+      .orderBy(desc(businessMemory.updatedAt))
       .limit(10);
 
-    if (preferences.length === 0) {
-      warning("No preferences found - learning may not have created new ones");
+    if (memories.length === 0) {
+      warning("No memories found - learning may not have created new ones");
     } else {
-      success(`Found ${preferences.length} user preference(s)`);
+      success(
+        `Found ${memories.length} learned preference(s) in business_memory`,
+      );
 
       console.table(
-        preferences.slice(0, 5).map((p) => ({
-          Category: p.preferenceKey,
-          Value: p.preferenceValue.substring(0, 40),
-          Confidence: `${(parseFloat(p.confidence || "0") * 100).toFixed(0)}%`,
-          "Learned From": `${p.learnedFromEdits} edit(s)`,
-        })),
+        memories.slice(0, 5).map((m) => {
+          const value = m.value as {
+            value?: string;
+            observation?: string;
+          } | null;
+          return {
+            Key: m.key,
+            Value: (value?.observation || value?.value || "").substring(0, 40),
+            Confidence: `${((m.confidence || 0) * 100).toFixed(0)}%`,
+            "Usage Count": m.usageCount || 0,
+          };
+        }),
       );
     }
 

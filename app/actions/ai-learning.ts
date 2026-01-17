@@ -2,11 +2,11 @@
 
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
-import { db } from "@/lib/db";
-import { userPreferences, reviewDrafts } from "@/lib/db/schema";
-import { eq, and, desc } from "drizzle-orm";
+import { reviewDrafts } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
 import { generateObject } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
+import { recordMemory, recordInsight, type MemoryType } from "@/lib/ai/memory";
 
 // ============================================================================
 // Schemas
@@ -179,67 +179,6 @@ Identify specific patterns in the user's edits. Focus on:
   }
 }
 
-/**
- * Get or create a user preference
- */
-async function upsertUserPreference(
-  userId: string,
-  preferenceKey: string,
-  preferenceValue: string,
-  confidence: number,
-  context?: Record<string, unknown>,
-) {
-  // Check if preference exists
-  const existing = await db
-    .select()
-    .from(userPreferences)
-    .where(
-      and(
-        eq(userPreferences.userId, userId),
-        eq(userPreferences.preferenceKey, preferenceKey),
-      ),
-    )
-    .limit(1);
-
-  if (existing.length > 0) {
-    // Update existing preference
-    const current = existing[0];
-    const currentConfidence = parseFloat(current.confidence || "0");
-    const currentEdits = current.learnedFromEdits;
-
-    // Weighted average of confidence (more recent edits have higher weight)
-    const newConfidence = Math.min(
-      currentConfidence * 0.7 + confidence * 0.3,
-      0.99, // Cap at 99%
-    );
-
-    await db
-      .update(userPreferences)
-      .set({
-        preferenceValue,
-        confidence: newConfidence.toString(),
-        learnedFromEdits: currentEdits + 1,
-        context: context || current.context,
-        updatedAt: new Date(),
-      })
-      .where(eq(userPreferences.id, current.id));
-
-    return { created: false, updated: true };
-  } else {
-    // Create new preference
-    await db.insert(userPreferences).values({
-      userId,
-      preferenceKey,
-      preferenceValue,
-      confidence: confidence.toString(),
-      learnedFromEdits: 1,
-      context: context || {},
-    });
-
-    return { created: true, updated: false };
-  }
-}
-
 // ============================================================================
 // Main Action
 // ============================================================================
@@ -250,8 +189,8 @@ async function upsertUserPreference(
  * This action:
  * 1. Compares original AI text with user's edited version
  * 2. Uses AI to extract editing patterns
- * 3. Stores learned preferences in userPreferences table
- * 4. Updates confidence scores based on edit severity
+ * 3. Stores learned patterns in business_memory table (per location)
+ * 4. Records insights for substantial edits
  *
  * @example
  * ```tsx
@@ -275,6 +214,19 @@ export const learnFromEdit = createSafeAction(
     });
 
     try {
+      // Step 0: Get locationId from the draft
+      const draft = await dbClient
+        .select({ locationId: reviewDrafts.locationId })
+        .from(reviewDrafts)
+        .where(eq(reviewDrafts.id, input.draftId))
+        .limit(1);
+
+      if (!draft.length || !draft[0].locationId) {
+        throw new Error("Draft not found or missing locationId");
+      }
+
+      const locationId = draft[0].locationId;
+
       // Step 1: Calculate similarity
       const similarity = calculateSimilarity(
         input.originalText,
@@ -306,27 +258,53 @@ export const learnFromEdit = createSafeAction(
         };
       }
 
-      // Step 3: Store learned patterns
-      const updates = {
-        created: 0,
-        updated: 0,
-      };
+      // Step 3: Store learned patterns in the new memory system
+      const memoriesRecorded: string[] = [];
 
       for (const pattern of analysis.patterns) {
-        const result = await upsertUserPreference(
-          user.id,
-          pattern.category,
-          pattern.observation,
-          pattern.confidence,
+        // Map pattern category to memory type
+        const memoryType: MemoryType =
+          pattern.category === "tone" ||
+          pattern.category === "formality" ||
+          pattern.category === "emoji_usage" ||
+          pattern.category === "politeness"
+            ? "preference"
+            : "pattern";
+
+        await recordMemory(
+          locationId,
+          memoryType,
+          `edit_${pattern.category}`,
           {
-            lastSeen: new Date().toISOString(),
+            observation: pattern.observation,
+            confidence: pattern.confidence,
             editSeverity: analysis.editSeverity,
             draftId: input.draftId,
+            learnedAt: new Date().toISOString(),
+          },
+          {
+            sourceType: "observed",
+            sourceInteractionId: input.draftId,
+            confidence: pattern.confidence,
+            generateEmbedding: true, // ضروري لتفعيل Semantic Search (RAG)
           },
         );
 
-        if (result.created) updates.created++;
-        if (result.updated) updates.updated++;
+        memoriesRecorded.push(pattern.category);
+      }
+
+      // Step 3.5: Record insight for substantial edits (AI significantly missed the mark)
+      if (analysis.editSeverity === "substantial") {
+        await recordInsight(locationId, `correction_insight_${Date.now()}`, {
+          title: "AI Response Needed Major Correction",
+          description: `User significantly rewrote AI response (${(similarity * 100).toFixed(0)}% similarity). Patterns: ${analysis.patterns.map((p) => p.category).join(", ") || "none detected"}`,
+          confidence: 0.9,
+          actionable: true,
+          suggestedActions: [
+            "Review and update response style preferences",
+            "Consider adjusting AI tone settings",
+          ],
+        });
       }
 
       // Step 4: Update draft's final confidence score
@@ -346,17 +324,17 @@ export const learnFromEdit = createSafeAction(
 
       console.warn("✅ [AI Learning] Learning complete", {
         requestId,
+        locationId,
         similarity: `${(similarity * 100).toFixed(1)}%`,
         finalConfidence: `${(finalConfidence * 100).toFixed(1)}%`,
-        preferencesCreated: updates.created,
-        preferencesUpdated: updates.updated,
+        memoriesRecorded: memoriesRecorded.length,
+        categories: memoriesRecorded,
       });
 
       // Return just the data - createSafeAction will wrap it in { success: true, data: ... }
       return {
         patternsLearned: analysis.patterns.length,
-        preferencesCreated: updates.created,
-        preferencesUpdated: updates.updated,
+        memoriesRecorded: memoriesRecorded.length,
         similarity: parseFloat((similarity * 100).toFixed(1)),
         editSeverity: analysis.editSeverity,
         finalConfidence: parseFloat((finalConfidence * 100).toFixed(1)),
@@ -396,45 +374,6 @@ function calculateFinalConfidence(
 }
 
 // ============================================================================
-// Utility Actions
+// Note: User preferences are now managed via the business_memory system.
+// See lib/ai/memory/index.ts for the new memory management functions.
 // ============================================================================
-
-/**
- * Get learned preferences for a user
- */
-export const getUserPreferences = createSafeAction(
-  z.object({ limit: z.number().optional() }),
-  async (input, ctx) => {
-    const { user, db: dbClient } = ctx;
-
-    const preferences = await dbClient
-      .select()
-      .from(userPreferences)
-      .where(eq(userPreferences.userId, user.id))
-      .orderBy(desc(userPreferences.updatedAt))
-      .limit(input.limit || 50);
-
-    return preferences;
-  },
-);
-
-/**
- * Clear a specific preference
- */
-export const clearUserPreference = createSafeAction(
-  z.object({ preferenceId: z.string().uuid() }),
-  async (input, ctx) => {
-    const { user, db: dbClient } = ctx;
-
-    await dbClient
-      .delete(userPreferences)
-      .where(
-        and(
-          eq(userPreferences.id, input.preferenceId),
-          eq(userPreferences.userId, user.id),
-        ),
-      );
-
-    return { deleted: true };
-  },
-);
