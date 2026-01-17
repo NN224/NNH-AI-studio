@@ -9,8 +9,19 @@ import {
   businessDna,
   media,
   posts,
+  googleCategories,
 } from "@/lib/db/schema";
-import { eq, desc, sql, and, isNotNull, gte, lt, max } from "drizzle-orm";
+import {
+  eq,
+  desc,
+  sql,
+  and,
+  isNotNull,
+  gte,
+  lt,
+  max,
+  ilike,
+} from "drizzle-orm";
 import { generateEmbedding } from "./adapter";
 import {
   getAllMemories,
@@ -1506,22 +1517,44 @@ Examples:
           updatedFields.push("regularHours");
         }
 
-        // Handle primary category - we need to generate a categoryId
-        // For now, use the displayName as categoryId (Google will validate on sync)
+        // Handle primary category
+        // IMPORTANT: Expects Google category ID format (e.g., "categories/gcid:restaurant")
+        // The AI should use search_google_categories tool first to get valid category IDs
         if (primaryCategory !== undefined) {
-          updateData.primaryCategory = {
-            displayName: primaryCategory,
-            categoryId: primaryCategory.toLowerCase().replace(/\s+/g, "_"),
-          };
+          // Check if it's a valid Google category ID format
+          const isValidCategoryId =
+            primaryCategory.startsWith("categories/gcid:");
+          if (!isValidCategoryId) {
+            console.warn(
+              `[update_location_info] Warning: primaryCategory "${primaryCategory}" is not in Google category ID format. Use search_google_categories tool first.`,
+            );
+          }
+          updateData.primaryCategory = primaryCategory;
+          // Also set primaryCategoryId for compatibility
+          updateData.primaryCategoryId = primaryCategory;
           updatedFields.push("primaryCategory");
         }
 
         // Handle additional categories
+        // IMPORTANT: Expects array of Google category IDs (e.g., ["categories/gcid:bar", "categories/gcid:lounge"])
         if (additionalCategories !== undefined) {
-          updateData.additionalCategories = additionalCategories.map((cat) => ({
-            displayName: cat,
-            categoryId: cat.toLowerCase().replace(/\s+/g, "_"),
-          }));
+          updateData.additionalCategories = additionalCategories.map((cat) => {
+            const isValidCategoryId = cat.startsWith("categories/gcid:");
+            if (!isValidCategoryId) {
+              console.warn(
+                `[update_location_info] Warning: additionalCategory "${cat}" is not in Google category ID format. Use search_google_categories tool first.`,
+              );
+            }
+            // Extract display name from category ID if possible
+            const displayName = isValidCategoryId
+              ? cat.replace("categories/gcid:", "").replace(/_/g, " ")
+              : cat;
+            return {
+              displayName:
+                displayName.charAt(0).toUpperCase() + displayName.slice(1),
+              categoryId: cat,
+            };
+          });
           updatedFields.push("additionalCategories");
         }
 
@@ -1564,6 +1597,105 @@ Examples:
   }),
 
   /**
+   * Tool 4.4: Search Google Categories
+   *
+   * Searches the google_categories table for valid Google Business categories.
+   * ALWAYS use this tool before setting/updating categories!
+   *
+   * Returns:
+   * - name: The official Google category ID (e.g., "categories/gcid:restaurant")
+   * - displayName: Human-readable name (e.g., "Restaurant")
+   */
+  search_google_categories: tool({
+    description: `**SEARCH GOOGLE BUSINESS CATEGORIES**
+
+🔍 Search for valid Google Business Profile categories from the official database.
+
+**CRITICAL:** ALWAYS use this tool BEFORE setting primaryCategory or additionalCategories!
+The category names like "Restaurant" or "Night Club" won't work - you need the official Google category ID.
+
+**How it works:**
+1. Call this tool with a search term (e.g., "restaurant", "night club", "cafe")
+2. Get back a list of valid categories with their official IDs
+3. Use the "name" field (e.g., "categories/gcid:restaurant") when updating categories
+
+**Example Usage:**
+- User: "Add Night Club category"
+- You: First call search_google_categories with query="night club"
+- Response: [{name: "categories/gcid:night_club", displayName: "Night club"}]
+- Then: Call update_profile_field with the categoryId "categories/gcid:night_club"
+
+**Returns:**
+- name: Official Google category ID (USE THIS for updates)
+- displayName: Human-readable name (show this to user)`,
+    inputSchema: z.object({
+      query: z
+        .string()
+        .min(1)
+        .describe(
+          "Search term for categories (e.g., 'restaurant', 'cafe', 'night club')",
+        ),
+      regionCode: z
+        .string()
+        .optional()
+        .describe("Region code (default: AE for UAE)"),
+      languageCode: z
+        .string()
+        .optional()
+        .describe("Language code (default: en)"),
+      limit: z
+        .number()
+        .min(1)
+        .max(20)
+        .optional()
+        .describe("Maximum number of results to return (default: 10)"),
+    }),
+    execute: async (input) => {
+      const { query, regionCode, languageCode, limit } = input;
+      const region = regionCode || "AE";
+      const lang = languageCode || "en";
+      const maxResults = limit || 10;
+      try {
+        const results = await db
+          .select({
+            name: googleCategories.name,
+            displayName: googleCategories.displayName,
+          })
+          .from(googleCategories)
+          .where(
+            and(
+              ilike(googleCategories.displayName, `%${query}%`),
+              eq(googleCategories.regionCode, region),
+              eq(googleCategories.languageCode, lang),
+            ),
+          )
+          .limit(maxResults);
+
+        if (results.length === 0) {
+          return {
+            success: true,
+            categories: [],
+            message: `No categories found matching "${query}". Try a different search term.`,
+          };
+        }
+
+        return {
+          success: true,
+          categories: results,
+          message: `Found ${results.length} categories matching "${query}". Use the "name" field (e.g., "${results[0].name}") when setting categories.`,
+        };
+      } catch (error) {
+        console.error("[search_google_categories] Error:", error);
+        return {
+          success: false,
+          categories: [],
+          message: `Failed to search categories: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  /**
    * Tool 4.5: Update Profile Field (Granular, Safe Updates)
    *
    * SAFER alternative to update_location_info for single field updates.
@@ -1580,12 +1712,16 @@ Examples:
 
 Updates a single field in the business profile with proper validation and safety checks.
 
+**IMPORTANT FOR CATEGORIES:**
+⚠️ BEFORE setting categories, ALWAYS use \`search_google_categories\` tool first!
+You need the official Google category ID (e.g., "categories/gcid:restaurant"), not just the display name.
+
 **ALLOWED FIELDS:**
 ✅ description - Business description text (max 750 chars)
 ✅ phone - Phone number
 ✅ websiteUrl - Website URL (must be valid URL)
-✅ primaryCategory - Primary business category (string)
-✅ additionalCategories - Additional categories (array of strings)
+✅ primaryCategory - Primary business category (use category ID from search_google_categories)
+✅ additionalCategories - Additional categories (array of category IDs from search_google_categories)
 ✅ socialProfiles - Social media profiles (object with URLs)
 
 **FORBIDDEN FIELDS (Safety):**
@@ -1642,7 +1778,8 @@ Updates a single field in the business profile with proper validation and safety
             success: false,
             locationId,
             field,
-            message: "additionalCategories must be an array of category names",
+            message:
+              "additionalCategories must be an array of Google category IDs (e.g., ['categories/gcid:bar']). Use search_google_categories tool first!",
           };
         }
 
@@ -1651,8 +1788,37 @@ Updates a single field in the business profile with proper validation and safety
             success: false,
             locationId,
             field,
-            message: "primaryCategory must be a single category name (string)",
+            message:
+              "primaryCategory must be a Google category ID (e.g., 'categories/gcid:restaurant'). Use search_google_categories tool first!",
           };
+        }
+
+        // Validate category format for category fields
+        if (field === "primaryCategory") {
+          const categoryId = value as string;
+          if (!categoryId.startsWith("categories/gcid:")) {
+            return {
+              success: false,
+              locationId,
+              field,
+              message: `Invalid category format: "${categoryId}". Category IDs must be in format "categories/gcid:xxx". Use search_google_categories tool first to find valid category IDs!`,
+            };
+          }
+        }
+
+        if (field === "additionalCategories") {
+          const categories = value as string[];
+          const invalidCats = categories.filter(
+            (cat) => !cat.startsWith("categories/gcid:"),
+          );
+          if (invalidCats.length > 0) {
+            return {
+              success: false,
+              locationId,
+              field,
+              message: `Invalid category format: "${invalidCats.join(", ")}". Category IDs must be in format "categories/gcid:xxx". Use search_google_categories tool first!`,
+            };
+          }
         }
 
         // Build update data for server action
@@ -1665,15 +1831,23 @@ Updates a single field in the business profile with proper validation and safety
         } else if (field === "websiteUrl") {
           updateData.websiteUrl = value as string;
         } else if (field === "primaryCategory") {
-          updateData.primaryCategory = {
-            displayName: value as string,
-            categoryId: (value as string).toLowerCase().replace(/\s+/g, "_"),
-          };
+          // Store the proper Google category ID
+          const categoryId = value as string;
+          updateData.primaryCategory = categoryId;
+          updateData.primaryCategoryId = categoryId;
         } else if (field === "additionalCategories") {
-          updateData.additionalCategories = (value as string[]).map((cat) => ({
-            displayName: cat,
-            categoryId: cat.toLowerCase().replace(/\s+/g, "_"),
-          }));
+          // Store proper Google category IDs
+          updateData.additionalCategories = (value as string[]).map((cat) => {
+            // Extract display name from category ID
+            const displayName = cat
+              .replace("categories/gcid:", "")
+              .replace(/_/g, " ");
+            return {
+              displayName:
+                displayName.charAt(0).toUpperCase() + displayName.slice(1),
+              categoryId: cat,
+            };
+          });
         } else if (field === "socialProfiles") {
           updateData.socialProfiles = value;
         }

@@ -319,18 +319,41 @@ export const syncLocationToGoogle = createSafeAction(
 
       // === SAFE FIELDS (no re-verification needed) ===
 
-      // Phone numbers - only if we have a valid phone
+      // Phone numbers - only if we have a valid phone in E.164 format
       if (loc.phone && loc.phone.trim()) {
-        updatePayload.phoneNumbers = {
-          primaryPhone: loc.phone.trim(),
-        };
-        updateMaskFields.push("phoneNumbers");
+        let phone = loc.phone.trim();
+        // Ensure phone starts with + for E.164 format
+        if (!phone.startsWith("+")) {
+          // Try to add + if it looks like an international number
+          if (phone.match(/^[0-9]{10,15}$/)) {
+            phone = "+" + phone;
+          }
+        }
+        // Only send if it looks like a valid phone (has + and digits)
+        if (phone.startsWith("+") && phone.length >= 10) {
+          updatePayload.phoneNumbers = {
+            primaryPhone: phone,
+          };
+          updateMaskFields.push("phoneNumbers");
+        }
       }
 
-      // Website - only if we have a valid URL
+      // Website - only if we have a valid URL with proper protocol
       if (loc.websiteUrl && loc.websiteUrl.trim()) {
-        updatePayload.websiteUri = loc.websiteUrl.trim();
-        updateMaskFields.push("websiteUri");
+        let website = loc.websiteUrl.trim();
+        // Ensure URL has protocol
+        if (!website.startsWith("http://") && !website.startsWith("https://")) {
+          website = "https://" + website;
+        }
+        // Basic URL validation
+        try {
+          new URL(website);
+          updatePayload.websiteUri = website;
+          updateMaskFields.push("websiteUri");
+        } catch {
+          // Invalid URL, skip this field
+          console.warn("⚠️ [Sync] Invalid website URL, skipping:", website);
+        }
       }
 
       // Regular hours - only if we have valid periods
@@ -411,7 +434,7 @@ export const syncLocationToGoogle = createSafeAction(
         updateMaskFields.push("title");
       }
 
-      // Address (storefrontAddress)
+      // Address (storefrontAddress) - Google API is strict about empty fields
       const address = loc.address as {
         addressLines?: string[] | null;
         locality?: string | null;
@@ -422,14 +445,34 @@ export const syncLocationToGoogle = createSafeAction(
       } | null;
 
       if (address && (address.addressLines?.length || address.locality)) {
-        updatePayload.storefrontAddress = {
+        // Build address object, excluding empty/null fields
+        const storefrontAddress: Record<string, unknown> = {
           regionCode: address.regionCode || "AE",
           languageCode: address.languageCode || "en",
-          postalCode: address.postalCode || "",
-          administrativeArea: address.administrativeArea || "",
-          locality: address.locality || "",
-          addressLines: address.addressLines || [],
         };
+
+        // Only include non-empty optional fields
+        if (address.postalCode?.trim()) {
+          storefrontAddress.postalCode = address.postalCode.trim();
+        }
+        if (address.administrativeArea?.trim()) {
+          storefrontAddress.administrativeArea =
+            address.administrativeArea.trim();
+        }
+        if (address.locality?.trim()) {
+          storefrontAddress.locality = address.locality.trim();
+        }
+        if (address.addressLines && address.addressLines.length > 0) {
+          // Filter out empty address lines
+          const validLines = address.addressLines.filter(
+            (line) => line && line.trim(),
+          );
+          if (validLines.length > 0) {
+            storefrontAddress.addressLines = validLines.map((l) => l.trim());
+          }
+        }
+
+        updatePayload.storefrontAddress = storefrontAddress;
         updateMaskFields.push("storefrontAddress");
       }
 
@@ -480,6 +523,13 @@ export const syncLocationToGoogle = createSafeAction(
       const googleLocationId = loc.googleLocationId;
       const apiUrl = `https://mybusinessbusinessinformation.googleapis.com/v1/${googleLocationId}?updateMask=${updateMaskFields.join(",")}`;
 
+      // DEBUG: Log the payload being sent to Google
+      console.warn("📤 [Sync to Google] Request details:", {
+        apiUrl,
+        updateMaskFields,
+        payload: JSON.stringify(updatePayload, null, 2),
+      });
+
       const response = await fetch(apiUrl, {
         method: "PATCH",
         headers: {
@@ -491,10 +541,14 @@ export const syncLocationToGoogle = createSafeAction(
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        console.error("Google API error:", errorData);
-        throw new Error(
-          errorData.error?.message || `Google API error: ${response.status}`,
-        );
+        console.error("Google API error:", JSON.stringify(errorData, null, 2));
+        // Extract detailed error info if available
+        const errorDetails = errorData.error?.details?.[0];
+        const errorMessage =
+          errorDetails?.fieldViolations?.[0]?.description ||
+          errorData.error?.message ||
+          `Google API error: ${response.status}`;
+        throw new Error(errorMessage);
       }
 
       // Step 7: Update last sync time using db
