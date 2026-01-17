@@ -1655,6 +1655,17 @@ The category names like "Restaurant" or "Night Club" won't work - you need the o
       const region = regionCode || "AE";
       const lang = languageCode || "en";
       const maxResults = limit || 10;
+
+      // Escape LIKE-special characters to prevent pattern injection
+      const escapeLikePattern = (str: string): string => {
+        return str
+          .replace(/\\/g, "\\\\") // Escape backslashes first
+          .replace(/%/g, "\\%") // Escape %
+          .replace(/_/g, "\\_"); // Escape _
+      };
+
+      const escapedQuery = escapeLikePattern(query);
+
       try {
         const results = await db
           .select({
@@ -1664,7 +1675,7 @@ The category names like "Restaurant" or "Night Club" won't work - you need the o
           .from(googleCategories)
           .where(
             and(
-              ilike(googleCategories.displayName, `%${query}%`),
+              ilike(googleCategories.displayName, `%${escapedQuery}%`),
               eq(googleCategories.regionCode, region),
               eq(googleCategories.languageCode, lang),
             ),

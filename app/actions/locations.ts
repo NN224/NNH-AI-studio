@@ -523,11 +523,72 @@ export const syncLocationToGoogle = createSafeAction(
       const googleLocationId = loc.googleLocationId;
       const apiUrl = `https://mybusinessbusinessinformation.googleapis.com/v1/${googleLocationId}?updateMask=${updateMaskFields.join(",")}`;
 
+      // Sanitize payload for logging (redact sensitive fields)
+      const sanitizePayload = (
+        payload: Record<string, unknown>,
+      ): Record<string, unknown> => {
+        const sanitized = { ...payload };
+
+        // Redact phone numbers (keep structure, mask value)
+        if (sanitized.phoneNumbers) {
+          const phoneData = sanitized.phoneNumbers as {
+            primaryPhone?: string;
+          };
+          if (phoneData.primaryPhone) {
+            const phone = phoneData.primaryPhone;
+            const masked = phone.length > 4 ? `***${phone.slice(-4)}` : "***";
+            sanitized.phoneNumbers = {
+              primaryPhone: masked,
+            };
+          }
+        }
+
+        // Redact address details (keep structure, mask values)
+        if (sanitized.storefrontAddress) {
+          const address = sanitized.storefrontAddress as Record<
+            string,
+            unknown
+          >;
+          sanitized.storefrontAddress = {
+            ...address,
+            addressLines: address.addressLines
+              ? (address.addressLines as string[]).map(() => "[REDACTED]")
+              : undefined,
+            locality: address.locality ? "[REDACTED]" : undefined,
+            postalCode: address.postalCode ? "[REDACTED]" : undefined,
+            administrativeArea: address.administrativeArea
+              ? "[REDACTED]"
+              : undefined,
+            // Keep regionCode and languageCode as they're not sensitive
+          };
+        }
+
+        // Truncate description if too long (keep first 50 chars)
+        if (sanitized.profile) {
+          const profile = sanitized.profile as { description?: string };
+          if (profile.description && profile.description.length > 50) {
+            sanitized.profile = {
+              description: `${profile.description.slice(0, 50)}... [TRUNCATED]`,
+            };
+          }
+        }
+
+        return sanitized;
+      };
+
       // DEBUG: Log the payload being sent to Google
+      const isDevelopment = process.env.NODE_ENV !== "production";
       console.warn("📤 [Sync to Google] Request details:", {
         apiUrl,
         updateMaskFields,
-        payload: JSON.stringify(updatePayload, null, 2),
+        ...(isDevelopment
+          ? {
+              payload: JSON.stringify(updatePayload, null, 2),
+            }
+          : {
+              payload: JSON.stringify(sanitizePayload(updatePayload), null, 2),
+              note: "Payload sanitized for production (sensitive fields redacted)",
+            }),
       });
 
       const response = await fetch(apiUrl, {
