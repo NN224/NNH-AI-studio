@@ -20,6 +20,12 @@ export const generateAIResponse = createSafeAction(
   async (input, ctx) => {
     const { user, db } = ctx;
 
+    // Verify user owns this location
+    const isOwner = await ctx.helpers.verifyLocationOwnership(input.locationId);
+    if (!isOwner) {
+      throw new Error("Unauthorized: You don't have access to this location");
+    }
+
     // Check AI access based on subscription plan
     await checkAIAccess(user.id);
 
