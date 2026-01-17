@@ -15,10 +15,7 @@ import { eq, inArray } from "drizzle-orm";
 
 // Services
 import { generateDailyBrief } from "@/lib/services/daily-brief-service";
-import {
-  getLocationPreferences,
-  learnFromEdit,
-} from "@/lib/services/ai-learning-service";
+import { getLocationPreferences } from "@/lib/services/ai-learning-service";
 import {
   getNotificationSettings,
   updateNotificationSettings,
@@ -32,10 +29,6 @@ const getDailyBriefSchema = z.object({
   locationId: z.string().uuid(),
 });
 
-const approveDraftSchema = z.object({
-  draftId: z.string().uuid(),
-});
-
 const approveAllDraftsSchema = z.object({
   locationId: z.string().uuid(),
   draftIds: z.array(z.string().uuid()),
@@ -43,13 +36,6 @@ const approveAllDraftsSchema = z.object({
 
 const approvePostSchema = z.object({
   postId: z.string().uuid(),
-});
-
-const editDraftSchema = z.object({
-  draftId: z.string().uuid(),
-  originalDraft: z.string(),
-  editedDraft: z.string(),
-  reviewId: z.string().uuid(),
 });
 
 // ============================================================================
@@ -126,63 +112,6 @@ export const getDailyBriefAction = createSafeAction(
       };
     } catch (error) {
       console.error("[Dashboard Bridge] Error:", error);
-      throw error;
-    }
-  },
-);
-
-/**
- * Approve a single draft
- *
- * Marks the draft as approved and triggers actual posting to Google.
- */
-export const approveDraftAction = createSafeAction(
-  approveDraftSchema,
-  async (input, ctx) => {
-    try {
-      // 1. Get draft
-      const [draft] = await ctx.db
-        .select()
-        .from(reviewDrafts)
-        .where(eq(reviewDrafts.id, input.draftId))
-        .limit(1);
-
-      if (!draft) {
-        throw new Error("Draft not found");
-      }
-
-      // 2. Verify ownership
-      const isOwner = await ctx.helpers.verifyLocationOwnership(
-        draft.locationId,
-      );
-      if (!isOwner) {
-        throw new Error("Access denied");
-      }
-
-      // 3. Update status to approved
-      await ctx.db
-        .update(reviewDrafts)
-        .set({
-          status: "approved",
-          updatedAt: new Date(),
-        })
-        .where(eq(reviewDrafts.id, input.draftId));
-
-      // 4. TODO: Send to Inngest for actual posting to Google
-      // await inngest.send({
-      //   name: "review/reply.post",
-      //   data: { draftId: input.draftId }
-      // });
-
-      // 5. Revalidate
-      revalidatePath(`/dashboard/locations/${draft.locationId}`);
-
-      return {
-        success: true,
-        draftId: input.draftId,
-      };
-    } catch (error) {
-      console.error("[Dashboard Bridge] Approve draft error:", error);
       throw error;
     }
   },
@@ -292,60 +221,6 @@ export const approvePostAction = createSafeAction(
 // ============================================================================
 // AI Learning Actions
 // ============================================================================
-
-/**
- * Learn from user edit
- *
- * When user edits a draft, analyze the changes and update preferences.
- * Now stores preferences per-location in business_memory.
- */
-export const learnFromEditAction = createSafeAction(
-  editDraftSchema,
-  async (input, ctx) => {
-    try {
-      // Get locationId from the draft
-      const [draft] = await ctx.db
-        .select({ locationId: reviewDrafts.locationId })
-        .from(reviewDrafts)
-        .where(eq(reviewDrafts.id, input.draftId))
-        .limit(1);
-
-      if (!draft?.locationId) {
-        throw new Error("Draft not found or missing locationId");
-      }
-
-      // Call service with locationId
-      const result = await learnFromEdit({
-        locationId: draft.locationId,
-        originalDraft: input.originalDraft,
-        editedDraft: input.editedDraft,
-        reviewId: input.reviewId,
-      });
-
-      if (!result.success) {
-        throw new Error(result.error || "Failed to learn from edit");
-      }
-
-      // Update draft status
-      await ctx.db
-        .update(reviewDrafts)
-        .set({
-          status: "edited",
-          draftReply: input.editedDraft,
-          updatedAt: new Date(),
-        })
-        .where(eq(reviewDrafts.id, input.draftId));
-
-      return {
-        success: true,
-        ...result.data,
-      };
-    } catch (error) {
-      console.error("[Dashboard Bridge] Learn from edit error:", error);
-      throw error;
-    }
-  },
-);
 
 /**
  * Get AI learning stats
