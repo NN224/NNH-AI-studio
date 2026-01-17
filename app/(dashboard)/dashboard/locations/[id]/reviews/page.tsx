@@ -9,6 +9,7 @@ import {
   CheckSquare,
   RefreshCw,
   AlertCircle,
+  QrCode,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
@@ -762,6 +763,17 @@ ${reviewIdMapping}
                       className="w-32 bg-zinc-800/50 border-white/10 rounded-lg pl-8 pr-3 py-1.5 text-[11px] text-white placeholder-zinc-500"
                     />
                   </div>
+
+                  {/* Get Review Link / QR Poster Button */}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setReviewLinkDialogOpen(true)}
+                    className="text-xs gap-1 border-white/10 text-zinc-400 hover:text-white hover:border-orange-500/50 hover:bg-orange-500/10"
+                  >
+                    <QrCode className="w-3.5 h-3.5" />
+                    {t("get_reviews_btn")}
+                  </Button>
                 </div>
               </div>
 

@@ -38,6 +38,54 @@ interface GetReviewLinkDialogProps {
   logoUrl?: string | null;
 }
 
+// Poster Design Styles
+type PosterStyle = "modern" | "elegant" | "minimal";
+
+const posterStyles: Record<
+  PosterStyle,
+  {
+    name: string;
+    bg: string;
+    accent: string;
+    qrBg: string;
+    qrFg: string;
+    textPrimary: string;
+    textSecondary: string;
+    borderColor: string;
+  }
+> = {
+  modern: {
+    name: "Modern Dark",
+    bg: "#09090b",
+    accent: "#FF6B00",
+    qrBg: "#ffffff",
+    qrFg: "#FF6B00",
+    textPrimary: "#ffffff",
+    textSecondary: "#52525b",
+    borderColor: "#27272a",
+  },
+  elegant: {
+    name: "Elegant Gold",
+    bg: "#0a0a0a",
+    accent: "#FFD700",
+    qrBg: "#ffffff",
+    qrFg: "#B8860B",
+    textPrimary: "#ffffff",
+    textSecondary: "#6b7280",
+    borderColor: "#374151",
+  },
+  minimal: {
+    name: "Clean White",
+    bg: "#ffffff",
+    accent: "#2563eb",
+    qrBg: "#f3f4f6",
+    qrFg: "#2563eb",
+    textPrimary: "#18181b",
+    textSecondary: "#71717a",
+    borderColor: "#e5e7eb",
+  },
+};
+
 export function GetReviewLinkDialog({
   open,
   onOpenChange,
@@ -49,7 +97,10 @@ export function GetReviewLinkDialog({
   const t = useTranslations("reviewLink");
   const [copied, setCopied] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [selectedStyle, setSelectedStyle] = useState<PosterStyle>("modern");
   const posterRef = useRef<HTMLDivElement>(null);
+
+  const style = posterStyles[selectedStyle];
 
   // Generate the review link
   const reviewLink = placeId
@@ -101,7 +152,7 @@ export function GetReviewLinkDialog({
       const dataUrl = await toPng(posterRef.current, {
         quality: 1,
         pixelRatio: 3,
-        backgroundColor: "#09090b",
+        backgroundColor: style.bg,
       });
 
       const link = document.createElement("a");
@@ -116,7 +167,7 @@ export function GetReviewLinkDialog({
     } finally {
       setIsDownloading(false);
     }
-  }, [locationName, t]);
+  }, [locationName, t, style.bg]);
 
   const handlePrint = useCallback(() => {
     if (!posterRef.current) return;
@@ -140,7 +191,7 @@ export function GetReviewLinkDialog({
               justify-content: center;
               align-items: center;
               min-height: 100vh;
-              background: #f5f5f5;
+              background: ${selectedStyle === "minimal" ? "#f5f5f5" : "#18181b"};
             }
             @media print {
               body { background: white; }
@@ -161,7 +212,7 @@ export function GetReviewLinkDialog({
       </html>
     `);
     printWindow.document.close();
-  }, [locationName, t]);
+  }, [locationName, t, selectedStyle]);
 
   if (!reviewLink) {
     return (
@@ -227,11 +278,14 @@ export function GetReviewLinkDialog({
                   ref={posterRef}
                   style={{
                     width: "400px",
-                    background: "#09090b",
+                    background: style.bg,
                     borderRadius: "32px",
                     overflow: "hidden",
-                    border: "1px solid #27272a",
-                    boxShadow: "0 50px 100px rgba(0,0,0,0.8)",
+                    border: `1px solid ${style.borderColor}`,
+                    boxShadow:
+                      selectedStyle === "minimal"
+                        ? "0 25px 50px rgba(0,0,0,0.15)"
+                        : "0 50px 100px rgba(0,0,0,0.8)",
                     fontFamily: "Inter, system-ui, -apple-system, sans-serif",
                   }}
                 >
@@ -240,7 +294,9 @@ export function GetReviewLinkDialog({
                     style={{
                       height: "3px",
                       background:
-                        "linear-gradient(90deg, transparent, #FF6B00, #FFD700, #FF6B00, transparent)",
+                        selectedStyle === "elegant"
+                          ? `linear-gradient(90deg, transparent, ${style.accent}, #B8860B, ${style.accent}, transparent)`
+                          : `linear-gradient(90deg, transparent, ${style.accent}, transparent)`,
                     }}
                   />
 
@@ -257,8 +313,11 @@ export function GetReviewLinkDialog({
                           margin: "0 auto 20px",
                           borderRadius: "24px",
                           overflow: "hidden",
-                          border: "2px solid #27272a",
-                          boxShadow: "0 12px 40px rgba(0,0,0,0.5)",
+                          border: `2px solid ${style.borderColor}`,
+                          boxShadow:
+                            selectedStyle === "minimal"
+                              ? "0 8px 24px rgba(0,0,0,0.1)"
+                              : "0 12px 40px rgba(0,0,0,0.5)",
                         }}
                       >
                         <img
@@ -279,20 +338,24 @@ export function GetReviewLinkDialog({
                           height: "96px",
                           margin: "0 auto 20px",
                           borderRadius: "24px",
-                          background: "#18181b",
-                          border: "2px solid #27272a",
+                          background:
+                            selectedStyle === "minimal" ? "#f3f4f6" : "#18181b",
+                          border: `2px solid ${style.borderColor}`,
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
-                          boxShadow: "0 12px 40px rgba(0,0,0,0.5)",
+                          boxShadow:
+                            selectedStyle === "minimal"
+                              ? "0 8px 24px rgba(0,0,0,0.1)"
+                              : "0 12px 40px rgba(0,0,0,0.5)",
                         }}
                       >
                         <Star
                           style={{
                             width: "40px",
                             height: "40px",
-                            color: "#FFD700",
-                            fill: "#FFD700",
+                            color: style.accent,
+                            fill: style.accent,
                           }}
                         />
                       </div>
@@ -303,7 +366,7 @@ export function GetReviewLinkDialog({
                       style={{
                         fontSize: "26px",
                         fontWeight: "800",
-                        color: "#ffffff",
+                        color: style.textPrimary,
                         marginBottom: "8px",
                         lineHeight: "1.3",
                       }}
@@ -326,8 +389,8 @@ export function GetReviewLinkDialog({
                           style={{
                             width: "22px",
                             height: "22px",
-                            fill: "#FFD700",
-                            color: "#FFD700",
+                            fill: style.accent,
+                            color: style.accent,
                           }}
                         />
                       ))}
@@ -337,7 +400,7 @@ export function GetReviewLinkDialog({
                     <p
                       style={{
                         fontSize: "13px",
-                        color: "#52525b",
+                        color: style.textSecondary,
                         marginBottom: "24px",
                       }}
                     >
@@ -347,8 +410,9 @@ export function GetReviewLinkDialog({
                     {/* QR Section */}
                     <div
                       style={{
-                        background: "#18181b",
-                        border: "1px solid #27272a",
+                        background:
+                          selectedStyle === "minimal" ? "#f9fafb" : "#18181b",
+                        border: `1px solid ${style.borderColor}`,
                         borderRadius: "20px",
                         padding: "20px",
                         marginBottom: "16px",
@@ -356,7 +420,7 @@ export function GetReviewLinkDialog({
                     >
                       <div
                         style={{
-                          background: "#ffffff",
+                          background: style.qrBg,
                           padding: "14px",
                           borderRadius: "14px",
                           display: "inline-block",
@@ -365,8 +429,8 @@ export function GetReviewLinkDialog({
                         <QRCodeSVG
                           value={reviewLink}
                           size={150}
-                          bgColor="#ffffff"
-                          fgColor="#FF6B00"
+                          bgColor={style.qrBg}
+                          fgColor={style.qrFg}
                           level="H"
                           includeMargin={false}
                         />
@@ -377,7 +441,7 @@ export function GetReviewLinkDialog({
                           alignItems: "center",
                           justifyContent: "center",
                           gap: "8px",
-                          color: "#FF6B00",
+                          color: style.accent,
                           fontWeight: "700",
                           fontSize: "14px",
                           marginTop: "14px",
@@ -393,11 +457,12 @@ export function GetReviewLinkDialog({
                         display: "inline-flex",
                         alignItems: "center",
                         gap: "6px",
-                        background: "#18181b",
-                        border: "1px solid #27272a",
+                        background:
+                          selectedStyle === "minimal" ? "#f3f4f6" : "#18181b",
+                        border: `1px solid ${style.borderColor}`,
                         padding: "10px 18px",
                         borderRadius: "100px",
-                        color: "#71717a",
+                        color: style.textSecondary,
                         fontSize: "12px",
                         fontWeight: "500",
                       }}
@@ -410,8 +475,10 @@ export function GetReviewLinkDialog({
                   <div
                     style={{
                       background:
-                        "linear-gradient(180deg, #18181b 0%, #09090b 100%)",
-                      borderTop: "1px solid #27272a",
+                        selectedStyle === "minimal"
+                          ? "linear-gradient(180deg, #f9fafb 0%, #f3f4f6 100%)"
+                          : "linear-gradient(180deg, #18181b 0%, #09090b 100%)",
+                      borderTop: `1px solid ${style.borderColor}`,
                       padding: "18px 28px",
                       display: "flex",
                       alignItems: "center",
@@ -440,7 +507,7 @@ export function GetReviewLinkDialog({
                         style={{
                           fontSize: "16px",
                           fontWeight: "800",
-                          color: "#ffffff",
+                          color: style.textPrimary,
                           lineHeight: "1.2",
                         }}
                       >
@@ -449,7 +516,7 @@ export function GetReviewLinkDialog({
                       <p
                         style={{
                           fontSize: "11px",
-                          color: "#FF6B00",
+                          color: style.accent,
                           fontWeight: "500",
                         }}
                       >
@@ -462,6 +529,29 @@ export function GetReviewLinkDialog({
 
               {/* Controls Sidebar */}
               <div className="space-y-4">
+                {/* Style Selection */}
+                <div>
+                  <label className="text-xs text-zinc-500 font-medium uppercase tracking-wide">
+                    {t("poster_style")}
+                  </label>
+                  <div className="mt-2 space-y-2">
+                    {(Object.keys(posterStyles) as PosterStyle[]).map((key) => (
+                      <button
+                        key={key}
+                        onClick={() => setSelectedStyle(key)}
+                        className={cn(
+                          "w-full px-3 py-2 rounded-lg text-sm text-left transition-all",
+                          selectedStyle === key
+                            ? "bg-orange-500/20 border border-orange-500/50 text-white"
+                            : "bg-zinc-800 border border-white/10 text-zinc-400 hover:border-white/20",
+                        )}
+                      >
+                        {posterStyles[key].name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 {/* Download Actions */}
                 <div className="space-y-2">
                   <Button
