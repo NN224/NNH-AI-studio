@@ -11,8 +11,12 @@ import {
   reviews,
 } from "@/lib/db/schema";
 import { eq, and, desc } from "drizzle-orm";
+import { getClientIp, rateLimiters } from "@/lib/rate-limit";
+import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
+
+const pendingActionsRateLimiter = rateLimiters.strict;
 
 interface PendingAction {
   id: string;
@@ -25,6 +29,30 @@ interface PendingAction {
 
 export async function GET(req: NextRequest) {
   try {
+    const clientIp = getClientIp(req);
+    if (pendingActionsRateLimiter) {
+      const result = await pendingActionsRateLimiter.limit(clientIp);
+      if (!result.success) {
+        const retryAfter = Math.ceil((result.reset - Date.now()) / 1000);
+        return NextResponse.json(
+          {
+            error: "Too many requests",
+            message: "Rate limit exceeded. Please try again later.",
+            retryAfter,
+          },
+          {
+            status: 429,
+            headers: {
+              "X-RateLimit-Limit": result.limit.toString(),
+              "X-RateLimit-Remaining": "0",
+              "X-RateLimit-Reset": result.reset.toString(),
+              "Retry-After": retryAfter.toString(),
+            },
+          },
+        );
+      }
+    }
+
     const supabase = createClient();
     const {
       data: { user },
@@ -138,9 +166,16 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ actions });
   } catch (error) {
-    console.error("[Pending Actions API] Error:", error);
+    const errorId = crypto.randomUUID();
+    const stack = error instanceof Error ? error.stack : undefined;
+    logger.error({
+      action: "pendingActions.get",
+      errorId,
+      error: "Failed to fetch pending actions",
+      stack,
+    });
     return NextResponse.json(
-      { error: "Failed to fetch pending actions" },
+      { error: "Failed to fetch pending actions", errorId },
       { status: 500 },
     );
   }

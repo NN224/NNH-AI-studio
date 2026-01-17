@@ -55,12 +55,24 @@ interface Message {
 interface ToolMessageRendererProps {
   message: Message;
   locationId?: string;
+  /**
+   * These callbacks are expected to be stable (useCallback in parent) to avoid
+   * unnecessary re-renders in tool UI cards.
+   */
   onApproveReply?: (reviewId: string, replyText: string) => Promise<void>;
+  /**
+   * These callbacks are expected to be stable (useCallback in parent) to avoid
+   * unnecessary re-renders in tool UI cards.
+   */
   onPublishPost?: (
     locationId: string,
     content: string,
     callToAction?: string,
   ) => Promise<void>;
+  /**
+   * These callbacks are expected to be stable (useCallback in parent) to avoid
+   * unnecessary re-renders in tool UI cards.
+   */
   onActionClick?: (action: {
     reviewId: string;
     reviewerName: string;
