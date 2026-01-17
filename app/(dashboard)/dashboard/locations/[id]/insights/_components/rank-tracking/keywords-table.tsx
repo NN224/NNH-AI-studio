@@ -20,6 +20,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { KeywordData } from "@/app/data/insights";
+import { formatTimeAgo, type TranslateFn } from "@/lib/format-time-ago";
+import { useLocale } from "next-intl";
 
 // ============================================================================
 // Types
@@ -179,6 +181,7 @@ export function KeywordsTable({
   onViewGeoGrid,
 }: KeywordsTableProps) {
   const t = useTranslations("insights");
+  const locale = useLocale();
   // Use Set to track multiple concurrent refresh operations
   const [refreshingIds, setRefreshingIds] = useState<Set<string>>(new Set());
   // Pagination state (only used for large lists)
@@ -198,7 +201,7 @@ export function KeywordsTable({
   // Reset to first page when keywords list changes
   useEffect(() => {
     setCurrentPage(0);
-  }, [keywords]);
+  }, [keywords.length]);
 
   const handleRefreshKeyword = async (keywordId: string) => {
     // Skip if no handler or this keyword is already refreshing
@@ -277,7 +280,11 @@ export function KeywordsTable({
                   <div className="text-xs text-zinc-500">
                     {t("last_checked")}{" "}
                     {keyword.lastCheck
-                      ? formatTimeAgo(new Date(keyword.lastCheck), t)
+                      ? formatTimeAgo(
+                          new Date(keyword.lastCheck),
+                          t as TranslateFn,
+                          locale,
+                        )
                       : t("never")}
                   </div>
                 </td>
@@ -393,42 +400,4 @@ export function KeywordsTable({
       )}
     </div>
   );
-}
-
-// ============================================================================
-// Helper Functions
-// ============================================================================
-
-function formatTimeAgo(
-  date: Date,
-  t: (key: string, values?: Record<string, string | number | Date>) => string,
-): string {
-  // Validate date
-  if (!date || isNaN(date.getTime())) {
-    return t("never");
-  }
-
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-
-  // Handle future dates
-  if (diffMs < 0) {
-    return t("just_now");
-  }
-
-  const diffMins = Math.floor(diffMs / 60000);
-  const diffHours = Math.floor(diffMs / 3600000);
-  const diffDays = Math.floor(diffMs / 86400000);
-
-  if (diffMins < 1) {
-    return t("just_now");
-  } else if (diffMins < 60) {
-    return t("minutes_ago", { count: diffMins });
-  } else if (diffHours < 24) {
-    return t("hours_ago", { count: diffHours });
-  } else if (diffDays < 30) {
-    return t("days_ago", { count: diffDays });
-  } else {
-    return date.toLocaleDateString();
-  }
 }

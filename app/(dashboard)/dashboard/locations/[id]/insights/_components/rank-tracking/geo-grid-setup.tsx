@@ -3,7 +3,7 @@
 // app/(dashboard)/dashboard/locations/[id]/insights/_components/rank-tracking/geo-grid-setup.tsx
 // Dialog for configuring Geo-Grid tracking for a keyword
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Map as MapIcon, Settings2, Grid3X3, Loader2 } from "lucide-react";
 import {
@@ -150,11 +150,17 @@ export function GeoGridSetup({
   const [radiusKm, setRadiusKm] = useState(5);
   const [checkFrequency, setCheckFrequency] =
     useState<CheckFrequency>("weekly");
-  const [centerLat, setCenterLat] = useState(defaultCenter?.lat ?? 24.7136);
-  const [centerLng, setCenterLng] = useState(defaultCenter?.lng ?? 46.6753);
+  const [centerLat, setCenterLat] = useState<number | null>(
+    defaultCenter?.lat ?? null,
+  );
+  const [centerLng, setCenterLng] = useState<number | null>(
+    defaultCenter?.lng ?? null,
+  );
 
   const defaultLat = defaultCenter?.lat;
   const defaultLng = defaultCenter?.lng;
+  const hasValidCenter =
+    typeof defaultLat === "number" && typeof defaultLng === "number";
 
   // Sync center coordinates when defaultCenter prop changes (e.g., different location selected)
   useEffect(() => {
@@ -168,9 +174,18 @@ export function GeoGridSetup({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [previewPoints, setPreviewPoints] = useState<PreviewPoint[]>([]);
   const [isLoadingPreview, setIsLoadingPreview] = useState(false);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   // Load preview
   const loadPreview = useCallback(async () => {
+    if (!hasValidCenter || centerLat == null || centerLng == null) return;
+    // Cancel any in-flight request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setIsLoadingPreview(true);
     try {
       const result = await previewGridAction({
@@ -179,6 +194,8 @@ export function GeoGridSetup({
         gridSize,
         radiusKm,
       });
+
+      if (controller.signal.aborted) return;
 
       if (result.success && result.data) {
         setPreviewPoints(
@@ -195,16 +212,30 @@ export function GeoGridSetup({
         toast.error(t("failed_preview_grid"));
       }
     } catch (error) {
+      if (controller.signal.aborted) return;
       console.error("[GeoGridSetup] Preview error:", error);
       setPreviewPoints([]);
       toast.error(t("failed_preview_grid"));
     } finally {
-      setIsLoadingPreview(false);
+      if (!controller.signal.aborted) {
+        setIsLoadingPreview(false);
+      }
     }
-  }, [centerLat, centerLng, gridSize, radiusKm, t]);
+  }, [centerLat, centerLng, gridSize, radiusKm, t, hasValidCenter]);
+
+  useEffect(
+    () => () => {
+      abortControllerRef.current?.abort();
+    },
+    [],
+  );
 
   // Handle submit
   const handleSubmit = async () => {
+    if (!hasValidCenter || centerLat == null || centerLng == null) {
+      toast.error(t("failed_configure_geo_grid"));
+      return;
+    }
     setIsSubmitting(true);
 
     try {
@@ -212,8 +243,8 @@ export function GeoGridSetup({
         keywordId,
         gridSize,
         radiusKm,
-        centerLat,
-        centerLng,
+        centerLat: centerLat!,
+        centerLng: centerLng!,
         checkFrequency,
       });
 
@@ -307,6 +338,7 @@ export function GeoGridSetup({
               max={50}
               step={1}
               className="py-2"
+              disabled={!hasValidCenter}
             />
             <p className="text-xs text-zinc-500">{t("search_radius_hint")}</p>
           </div>
@@ -319,6 +351,7 @@ export function GeoGridSetup({
             <Select
               value={checkFrequency}
               onValueChange={(v) => setCheckFrequency(v as CheckFrequency)}
+              disabled={!hasValidCenter}
             >
               <SelectTrigger>
                 <SelectValue />
@@ -341,14 +374,27 @@ export function GeoGridSetup({
             <div className="p-3 bg-zinc-800/50 rounded-lg border border-zinc-700">
               <div className="flex items-center justify-between text-sm">
                 <span className="text-zinc-500">{t("latitude")}</span>
-                <span className="font-mono">{centerLat.toFixed(6)}</span>
+                <span className="font-mono">
+                  {hasValidCenter && centerLat !== null
+                    ? centerLat.toFixed(6)
+                    : t("coordinates_missing")}
+                </span>
               </div>
               <div className="flex items-center justify-between text-sm mt-1">
                 <span className="text-zinc-500">{t("longitude")}</span>
-                <span className="font-mono">{centerLng.toFixed(6)}</span>
+                <span className="font-mono">
+                  {hasValidCenter && centerLng !== null
+                    ? centerLng.toFixed(6)
+                    : t("coordinates_missing")}
+                </span>
               </div>
             </div>
             <p className="text-xs text-zinc-500">{t("center_location_hint")}</p>
+            {!hasValidCenter && (
+              <p className="text-xs text-amber-400">
+                {t("coordinates_missing")}
+              </p>
+            )}
           </div>
 
           {/* Preview Button */}
@@ -357,7 +403,7 @@ export function GeoGridSetup({
             variant="outline"
             size="sm"
             onClick={loadPreview}
-            disabled={isLoadingPreview}
+            disabled={isLoadingPreview || !hasValidCenter}
             className="w-full"
           >
             {isLoadingPreview ? (
@@ -378,7 +424,7 @@ export function GeoGridSetup({
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={isSubmitting}
+            disabled={isSubmitting || !hasValidCenter}
             className="bg-indigo-500 hover:bg-indigo-600"
           >
             {isSubmitting ? (

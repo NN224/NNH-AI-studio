@@ -42,7 +42,7 @@ export function CompetitorsSection() {
         </Badge>
 
         {/* Feature Preview */}
-        <div className="mt-8 grid grid-cols-3 gap-4 max-w-lg">
+        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 w-full max-w-4xl">
           <FeaturePreview
             title={t("competitor_tracking")}
             description={t("competitor_tracking_desc")}

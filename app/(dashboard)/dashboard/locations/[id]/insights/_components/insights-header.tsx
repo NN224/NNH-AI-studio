@@ -35,6 +35,12 @@ export interface InsightsHeaderProps {
 // Component
 // ============================================================================
 
+const periodOptions: { value: Period; labelKey: string }[] = [
+  { value: "7d", labelKey: "last_7_days" },
+  { value: "30d", labelKey: "last_30_days" },
+  { value: "90d", labelKey: "last_90_days" },
+];
+
 export function InsightsHeader({
   period,
   onPeriodChange,
@@ -57,18 +63,17 @@ export function InsightsHeader({
 
       <div className="flex items-center gap-3">
         {/* Period Selector */}
-        <Select
-          value={period}
-          onValueChange={(v) => onPeriodChange(v as Period)}
-        >
+        <Select value={period} onValueChange={onPeriodChange}>
           <SelectTrigger className="w-[140px]">
             <Calendar className="h-4 w-4 mr-2" />
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="7d">{t("last_7_days")}</SelectItem>
-            <SelectItem value="30d">{t("last_30_days")}</SelectItem>
-            <SelectItem value="90d">{t("last_90_days")}</SelectItem>
+            {periodOptions.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {t(option.labelKey)}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
 

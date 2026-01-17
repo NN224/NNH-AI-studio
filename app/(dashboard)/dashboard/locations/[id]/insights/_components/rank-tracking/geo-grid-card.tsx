@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { formatTimeAgo, type TranslateFn } from "@/lib/format-time-ago";
 import {
   getGeoGridResultsAction,
   runGeoGridCheckAction,
@@ -37,6 +38,19 @@ interface GridPointResult {
   rank: number | null;
 }
 
+function isGridPointResult(value: unknown): value is GridPointResult {
+  const candidate = value as Partial<GridPointResult>;
+  return (
+    typeof candidate === "object" &&
+    candidate !== null &&
+    typeof candidate.lat === "number" &&
+    typeof candidate.lng === "number" &&
+    (candidate.rank === undefined ||
+      candidate.rank === null ||
+      typeof candidate.rank === "number")
+  );
+}
+
 // ============================================================================
 // Grid Cell Component (Memoized for performance with large grids)
 // ============================================================================
@@ -53,7 +67,8 @@ const GridCell = memo(function GridCell({ rank }: { rank: number | null }) {
   const t = useTranslations("insights");
 
   return (
-    <motion.td
+    <motion.div
+      role="gridcell"
       aria-label={
         rank === null
           ? t("not_ranking_at_this_location")
@@ -71,7 +86,7 @@ const GridCell = memo(function GridCell({ rank }: { rank: number | null }) {
       style={{ zIndex: 1 }}
     >
       <span aria-hidden="true">{rank === null ? "-" : rank}</span>
-    </motion.td>
+    </motion.div>
   );
 });
 
@@ -165,7 +180,7 @@ function GridStats({ result }: { result: GeoGridDetailedResult }) {
         <div className="flex items-center justify-between text-sm">
           <span className="text-zinc-500">{t("last_checked")}</span>
           <span className="font-medium">
-            {formatTimeAgo(new Date(result.checkedAt))}
+            {formatTimeAgo(new Date(result.checkedAt), t as TranslateFn)}
           </span>
         </div>
         <div className="flex items-center justify-between text-sm">
@@ -409,7 +424,9 @@ export function GeoGridCard({ keywordId, keywordTerm }: GeoGridCardProps) {
 
   // Calculate grid dimensions
   const gridSize = result.gridSize;
-  const points = result.points as GridPointResult[];
+  const points = Array.isArray(result.points)
+    ? (result.points.filter(isGridPointResult) as GridPointResult[])
+    : [];
 
   return (
     <Card className="border-indigo-500/20 overflow-hidden">
@@ -459,34 +476,33 @@ export function GeoGridCard({ keywordId, keywordTerm }: GeoGridCardProps) {
                   {t("large_grid_warning")}
                 </div>
               )}
-              <table
+              <div
+                role="grid"
+                aria-label={t("geo_grid_visualization")}
                 className="grid gap-1.5 mb-4"
                 style={{
                   gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))`,
                 }}
-                aria-label={t("geo_grid_visualization")}
               >
-                <tbody>
-                  {Array.from({ length: gridSize }).map((_, rowIndex) => (
-                    <tr key={`row-${rowIndex}`} className="contents">
-                      {Array.from({ length: gridSize }).map((__, colIndex) => {
-                        const pointIndex = rowIndex * gridSize + colIndex;
-                        const point = points[pointIndex];
-                        return (
-                          <GridCell
-                            key={
-                              point
-                                ? `${point.lat}-${point.lng}`
-                                : `cell-${rowIndex}-${colIndex}`
-                            }
-                            rank={point?.rank ?? null}
-                          />
-                        );
-                      })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                {Array.from({ length: gridSize }).map((_, rowIndex) => (
+                  <div role="row" key={`row-${rowIndex}`} className="contents">
+                    {Array.from({ length: gridSize }).map((__, colIndex) => {
+                      const pointIndex = rowIndex * gridSize + colIndex;
+                      const point = points[pointIndex];
+                      return (
+                        <GridCell
+                          key={
+                            point
+                              ? `${point.lat}-${point.lng}`
+                              : `cell-${rowIndex}-${colIndex}`
+                          }
+                          rank={point?.rank ?? null}
+                        />
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
               <GridLegend />
             </div>
           </div>
@@ -502,20 +518,3 @@ export function GeoGridCard({ keywordId, keywordTerm }: GeoGridCardProps) {
 // ============================================================================
 // Helper Functions
 // ============================================================================
-
-function formatTimeAgo(date: Date): string {
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  if (diffMs <= 0 || diffMs < 60000) return "just now";
-  const diffMins = Math.floor(diffMs / 60000);
-  const diffHours = Math.floor(diffMs / 3600000);
-  const diffDays = Math.floor(diffMs / 86400000);
-
-  if (diffMins < 60) {
-    return `${diffMins}m ago`;
-  } else if (diffHours < 24) {
-    return `${diffHours}h ago`;
-  } else {
-    return `${diffDays}d ago`;
-  }
-}

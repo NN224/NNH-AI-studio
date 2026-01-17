@@ -52,6 +52,7 @@ export const PerformanceChart = memo(function PerformanceChart({
   // Cached date formatter to avoid repeated formatting of same values
   const dateFormatter = useMemo(() => {
     const cache = new Map<string, string>();
+    const MAX_CACHE_SIZE = 200;
 
     return (dateString: string, periodValue: Period) => {
       const cacheKey = `${dateString}-${periodValue}-${locale}`;
@@ -62,6 +63,12 @@ export const PerformanceChart = memo(function PerformanceChart({
 
       const formatted = formatDate(dateString, periodValue, locale);
       cache.set(cacheKey, formatted);
+      if (cache.size > MAX_CACHE_SIZE) {
+        const oldestKey = cache.keys().next().value;
+        if (oldestKey !== undefined) {
+          cache.delete(oldestKey);
+        }
+      }
       return formatted;
     };
   }, [locale]);

@@ -372,9 +372,7 @@ export function PerformanceSection({
 
   if (error || !data) {
     // CRITICAL: Don't expose raw error object to user
-    // Send detailed error to logging/monitoring, show generic message to user
-    console.error("[PerformanceSection] Error:", error);
-
+    // Send detailed error to logging/monitoring in fetchData; render generic message only
     return (
       <Card className="p-12 text-center">
         <BarChart3 className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
