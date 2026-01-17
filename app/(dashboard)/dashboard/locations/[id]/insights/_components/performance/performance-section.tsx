@@ -3,7 +3,7 @@
 // app/(dashboard)/dashboard/locations/[id]/insights/_components/performance/performance-section.tsx
 // Main Performance section with chart and action breakdown
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { motion } from "framer-motion";
 import {
@@ -13,6 +13,7 @@ import {
   Globe,
   CalendarDays,
   Lightbulb,
+  Sparkles,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -20,8 +21,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { getInsightsPerformance } from "@/app/actions/insights";
 import type { InsightsPerformanceResult } from "@/app/actions/insights";
+import { getInsightEvents } from "@/app/actions/insight-events";
 import type { Period } from "../insights-header";
 import { PerformanceChart } from "./performance-chart";
+import { PredictionsWidget } from "./predictions-widget";
+import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
 
 // ============================================================================
 // Types
@@ -30,6 +34,7 @@ import { PerformanceChart } from "./performance-chart";
 interface PerformanceSectionProps {
   locationId: string;
   period: Period;
+  onDataLoaded?: (data: CachedPerformanceMetrics) => void;
 }
 
 // ============================================================================
@@ -58,6 +63,18 @@ function calculateConversionRate(actions: number, views: number): number {
   if (views === 0 || !Number.isFinite(views)) return 0;
   const rate = (actions / views) * 100;
   return Number.isFinite(rate) ? rate : 0;
+}
+
+function formatImpact(score: number | null | undefined): {
+  label: string;
+  className: string;
+} {
+  if (score === null || score === undefined) {
+    return { label: "0", className: "text-zinc-400" };
+  }
+  if (score > 0) return { label: `+${score}`, className: "text-emerald-500" };
+  if (score < 0) return { label: `${score}`, className: "text-red-500" };
+  return { label: "0", className: "text-zinc-400" };
 }
 
 // ============================================================================
@@ -227,15 +244,27 @@ function PerformanceSkeleton() {
 export function PerformanceSection({
   locationId,
   period,
+  onDataLoaded,
 }: PerformanceSectionProps) {
   const t = useTranslations("insights");
   const [data, setData] = useState<InsightsPerformanceResult | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [events, setEvents] = useState<
+    {
+      id: string;
+      title: string;
+      eventDate: string | Date;
+      impactScore: number | null;
+      description: string | null;
+    }[]
+  >([]);
+  const [eventsLoading, setEventsLoading] = useState(false);
 
   useEffect(() => {
     let mounted = true;
     let controller: AbortController | null = null;
+    let eventsController: AbortController | null = null;
 
     async function fetchData() {
       // Create AbortController for this fetch
@@ -248,7 +277,6 @@ export function PerformanceSection({
           locationId,
           period,
           forceRefresh: false,
-          signal: controller.signal,
         });
 
         // Check if component is still mounted AND request wasn't aborted
@@ -256,6 +284,13 @@ export function PerformanceSection({
 
         if (result.success && result.data) {
           setData(result.data);
+          if (onDataLoaded) {
+            onDataLoaded({
+              views: result.data.views,
+              actions: result.data.actions,
+              dailyBreakdown: result.data.dailyBreakdown,
+            });
+          }
         } else {
           setError(result.error || "Failed to load performance data");
         }
@@ -274,13 +309,37 @@ export function PerformanceSection({
       }
     }
 
+    async function fetchEvents() {
+      eventsController = new AbortController();
+      setEventsLoading(true);
+      try {
+        const result = await getInsightEvents({
+          locationId,
+          days: 30,
+        });
+        if (!mounted || eventsController.signal.aborted) return;
+        if (result.success && result.data?.events) {
+          setEvents(result.data.events);
+        }
+      } catch (err) {
+        if (!mounted || eventsController?.signal.aborted) return;
+        console.error("[PerformanceSection] events error:", err);
+      } finally {
+        if (mounted && !eventsController?.signal.aborted) {
+          setEventsLoading(false);
+        }
+      }
+    }
+
     fetchData();
+    fetchEvents();
 
     return () => {
       mounted = false;
       controller?.abort(); // Cancel any pending request
+      eventsController?.abort();
     };
-  }, [locationId, period]);
+  }, [locationId, period, onDataLoaded]);
 
   // Memoize insights - MUST be before any conditional returns (Rules of Hooks)
   const insights = useMemo(() => {
@@ -487,7 +546,70 @@ export function PerformanceSection({
               </CardContent>
             </Card>
           )}
+
+          {/* Recent Events Card */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base flex items-center gap-2">
+                <CalendarDays className="h-4 w-4 text-sky-400" />
+                {t("recent_events")}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {eventsLoading ? (
+                <Skeleton className="h-12 w-full" />
+              ) : events.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  {t("no_events")}
+                </p>
+              ) : (
+                events.slice(0, 5).map((event) => {
+                  const { label, className } = formatImpact(event.impactScore);
+                  const date =
+                    event.eventDate instanceof Date
+                      ? event.eventDate
+                      : new Date(event.eventDate);
+                  return (
+                    <div
+                      key={event.id}
+                      className="flex items-start justify-between gap-3"
+                    >
+                      <div className="flex-1">
+                        <div className="text-sm font-medium">{event.title}</div>
+                        {event.description && (
+                          <div className="text-xs text-muted-foreground line-clamp-2">
+                            {event.description}
+                          </div>
+                        )}
+                        <div className="text-[11px] text-muted-foreground mt-1">
+                          {date.toLocaleDateString()}
+                        </div>
+                      </div>
+                      <span className={cn("text-sm font-semibold", className)}>
+                        {label}
+                      </span>
+                    </div>
+                  );
+                })
+              )}
+            </CardContent>
+          </Card>
         </div>
+      </div>
+
+      <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+        <PredictionsWidget locationId={locationId} />
+        <Card className="border-dashed border-2 border-border/40 bg-background/40">
+          <CardContent className="h-full flex flex-col items-center justify-center text-center text-muted-foreground">
+            <Sparkles className="h-6 w-6 text-indigo-500 mb-2" />
+            <p className="text-sm font-medium">
+              {t("insights_future_placeholder_title")}
+            </p>
+            <p className="text-xs mt-1">
+              {t("insights_future_placeholder_desc")}
+            </p>
+          </CardContent>
+        </Card>
       </div>
     </motion.div>
   );

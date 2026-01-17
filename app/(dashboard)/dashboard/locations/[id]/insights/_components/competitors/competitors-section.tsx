@@ -1,83 +1,145 @@
 "use client";
 
-// app/(dashboard)/dashboard/locations/[id]/insights/_components/competitors/competitors-section.tsx
-// Coming Soon placeholder for Competitors section
-
+import { useEffect, useState, useCallback } from "react";
 import { useTranslations } from "next-intl";
-import { motion } from "framer-motion";
-import { TrendingUp, Sparkles } from "lucide-react";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { getCompetitors } from "@/app/actions/competitors";
+import { AddCompetitorDialog } from "./add-competitor-dialog";
+import { CompetitorCard } from "./competitor-card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Loader2 } from "lucide-react";
 
-// ============================================================================
-// Component
-// ============================================================================
-
-export function CompetitorsSection() {
-  const t = useTranslations("insights");
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
-    >
-      <Card className="flex flex-col items-center justify-center p-16 text-center border-dashed">
-        <div className="relative mb-6">
-          <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-indigo-500/20 to-violet-500/20 flex items-center justify-center">
-            <TrendingUp className="h-10 w-10 text-indigo-400" />
-          </div>
-          <div className="absolute -top-2 -right-2 p-1.5 rounded-full bg-amber-500 motion-safe:animate-pulse motion-reduce:animate-none">
-            <Sparkles className="h-3 w-3 text-white" />
-          </div>
-        </div>
-
-        <h3 className="text-xl font-bold mb-2">{t("competitor_analysis")}</h3>
-        <p className="text-muted-foreground mb-6 max-w-md">
-          {t("competitor_analysis_desc")}
-        </p>
-
-        <Badge variant="secondary" className="text-sm px-4 py-1">
-          {t("coming_soon")}
-        </Badge>
-
-        {/* Feature Preview */}
-        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 w-full max-w-4xl">
-          <FeaturePreview
-            title={t("competitor_tracking")}
-            description={t("competitor_tracking_desc")}
-          />
-          <FeaturePreview
-            title={t("rank_comparison")}
-            description={t("rank_comparison_desc")}
-          />
-          <FeaturePreview
-            title={t("market_share")}
-            description={t("market_share_desc")}
-          />
-        </div>
-      </Card>
-    </motion.div>
-  );
+interface CompetitorsSectionProps {
+  locationId: string;
 }
 
-// ============================================================================
-// Feature Preview Component
-// ============================================================================
+export function CompetitorsSection({ locationId }: CompetitorsSectionProps) {
+  const t = useTranslations("insights");
+  const [data, setData] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
-function FeaturePreview({
-  title,
-  description,
-}: {
-  title: string;
-  description: string;
-}) {
+  const loadData = useCallback(async () => {
+    setError(null);
+    setLoading((prev) => (prev && !data ? true : prev));
+    setIsRefreshing(true);
+    try {
+      const result = await getCompetitors({ locationId });
+      if (result.success && result.data) {
+        setData(result.data.data);
+      } else {
+        setData(null);
+        setError(result.error || t("competitors_load_failed"));
+      }
+    } catch (error) {
+      console.error("[CompetitorsSection] Failed to load competitors", error);
+      setData(null);
+      setError(t("competitors_load_failed"));
+    } finally {
+      setLoading(false);
+      setIsRefreshing(false);
+    }
+  }, [data, locationId, t]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  if (loading) {
+    return (
+      <div className="flex justify-center py-12">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
   return (
-    <div className="p-4 rounded-lg bg-white dark:bg-zinc-900/50 border border-neutral-200 dark:border-zinc-800 text-left">
-      <h4 className="text-sm font-medium mb-1">{title}</h4>
-      <p className="text-xs text-neutral-700 dark:text-zinc-500">
-        {description}
-      </p>
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-lg font-semibold">
+            {t("competitor_analysis_title")}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {t("competitor_analysis_desc")}
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          {isRefreshing && (
+            <span className="text-xs text-muted-foreground">
+              {t("updating")}
+            </span>
+          )}
+          <AddCompetitorDialog
+            locationId={locationId}
+            onSuccess={loadData}
+            disabled={data?.competitors?.length >= 10}
+          />
+        </div>
+      </div>
+
+      {error && (
+        <Card className="border-destructive/40 bg-destructive/5">
+          <CardContent className="py-4 flex items-center justify-between">
+            <span className="text-sm text-destructive">{error}</span>
+            <Button size="sm" variant="outline" onClick={loadData}>
+              {t("retry")}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Your Business Stats Highlight */}
+      {data?.yourBusiness && (
+        <Card className="bg-primary/5 border-primary/20">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">
+              {t("your_business_label", {
+                name: data.yourBusiness.name || t("not_available"),
+              })}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex gap-6">
+              <div>
+                <div className="text-2xl font-bold">
+                  {data.yourBusiness.rating || "N/A"}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {t("avg_rating")}
+                </div>
+              </div>
+              <div>
+                <div className="text-2xl font-bold">
+                  {data.yourBusiness.reviews || 0}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {t("total_reviews")}
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Competitors Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {data?.competitors?.map((comp: any) => (
+          <CompetitorCard
+            key={comp.id}
+            competitor={comp}
+            locationId={locationId}
+            onRefresh={loadData}
+          />
+        ))}
+
+        {(!data?.competitors || data.competitors.length === 0) && (
+          <div className="col-span-full border-2 border-dashed rounded-lg p-12 text-center text-muted-foreground">
+            {t("competitors_empty_state")}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

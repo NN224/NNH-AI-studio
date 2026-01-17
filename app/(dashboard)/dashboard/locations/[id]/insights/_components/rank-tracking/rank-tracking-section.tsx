@@ -5,6 +5,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { Trophy, Plus, RefreshCw } from "lucide-react";
@@ -112,6 +113,7 @@ export function RankTrackingSection({
   onRefreshAll,
   isLoading = false,
 }: RankTrackingSectionProps) {
+  const router = useRouter();
   const t = useTranslations("insights");
   const [selectedKeywordId, setSelectedKeywordId] = useState<string | null>(
     null,
@@ -178,9 +180,9 @@ export function RankTrackingSection({
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle>{t("keyword_rankings")}</CardTitle>
+              <CardTitle>{t("tracked_keywords_title")}</CardTitle>
               <p className="text-sm text-muted-foreground mt-1">
-                {t("keywords_tracked", { count: keywords.length })}
+                {t("tracked_keywords_desc")}
               </p>
             </div>
             <div className="flex gap-2">
@@ -208,9 +210,15 @@ export function RankTrackingSection({
         </CardHeader>
         <CardContent>
           <KeywordsTable
+            locationId={locationId}
             keywords={keywords}
             selectedKeywordId={selectedKeywordId}
             onSelectKeyword={setSelectedKeywordId}
+            onKeywordDeleted={(id) => {
+              if (selectedKeywordId === id) setSelectedKeywordId(null);
+              onRefreshAll?.();
+              router.refresh();
+            }}
           />
         </CardContent>
       </Card>

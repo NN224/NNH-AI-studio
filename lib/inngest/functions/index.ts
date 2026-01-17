@@ -22,14 +22,6 @@ export {
 } from "./autonomous-agent";
 
 // Phase 4: Predictive Intelligence
-export {
-  recordHistoricalMetricsJob,
-  recordLocationMetrics,
-  generateDailyPredictionsJob,
-  generateLocationPredictions,
-  evaluatePredictionsJob,
-  triggerPredictionGeneration,
-} from "./predictions";
 
 // Phase 5: Competitive Intelligence
 export {
@@ -54,6 +46,8 @@ export {
   processTableEmbeddings,
   triggerEmbeddingProcessing,
 } from "./embedding-processor";
+export { generatePredictionsJob } from "./predictions";
+export { generateReportsJob } from "./generate-reports";
 
 // Phase 8: Overview Automation
 export { generateDailyBrief } from "./generate-daily-brief";
@@ -71,3 +65,4 @@ export { monitorSystemHealth } from "./monitor-system-health";
 export { cleanupOldLogs } from "./cleanup-old-logs";
 export { sendCriticalAlert } from "./send-critical-alert";
 export { sendDailySummary } from "./send-daily-summary";
+export { detectEventsJob } from "./detect-events";

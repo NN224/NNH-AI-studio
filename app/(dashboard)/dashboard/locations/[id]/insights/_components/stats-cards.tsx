@@ -28,6 +28,8 @@ import type { QuickStats } from "@/app/actions/insights";
 interface StatsCardsProps {
   stats: QuickStats | null;
   isLoading?: boolean;
+  lastUpdatedAt?: Date | null;
+  isRefreshing?: boolean;
 }
 
 type TrendDirection = "up" | "down" | "stable";
@@ -134,8 +136,19 @@ function StatCardSkeleton() {
 // Main Component
 // ============================================================================
 
-export function StatsCards({ stats, isLoading }: StatsCardsProps) {
+export function StatsCards({
+  stats,
+  isLoading,
+  lastUpdatedAt,
+  isRefreshing = false,
+}: StatsCardsProps) {
   const t = useTranslations("insights");
+  const formattedUpdatedAt = lastUpdatedAt
+    ? lastUpdatedAt.toLocaleTimeString(undefined, {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : null;
 
   // Memoize cards array to prevent recreation on every render
   const cards = useMemo(() => {
@@ -187,52 +200,79 @@ export function StatsCards({ stats, isLoading }: StatsCardsProps) {
 
   if (isLoading || !stats) {
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-        {[1, 2, 3, 4].map((i) => (
-          <StatCardSkeleton key={i} />
-        ))}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between text-xs text-muted-foreground">
+          <span>{t("loading")}</span>
+          {formattedUpdatedAt && (
+            <span>{t("last_updated_at", { time: formattedUpdatedAt })}</span>
+          )}
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map((i) => (
+            <StatCardSkeleton key={i} />
+          ))}
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-      {cards.map((card) => (
-        <Card key={card.id} className="relative overflow-hidden">
-          <div
-            className={cn(
-              "absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-transparent to-transparent",
-              card.gradient,
-            )}
-          />
-          <CardContent className="pt-6">
-            <div className="flex items-start justify-between mb-4">
-              <div
-                className={cn(
-                  "p-2.5 rounded-lg",
-                  card.color === "blue" && "bg-blue-500/10",
-                  card.color === "purple" && "bg-purple-500/10",
-                  card.color === "orange" && "bg-orange-500/10",
-                  card.color === "emerald" && "bg-emerald-500/10",
-                )}
-              >
-                <card.icon
+    <div className="space-y-3">
+      <div className="flex items-center justify-between text-xs text-muted-foreground">
+        <div className="flex items-center gap-2">
+          <span>{t("stats_snapshot")}</span>
+          {isRefreshing && (
+            <span className="inline-flex items-center gap-1">
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />
+              {t("refreshing")}
+            </span>
+          )}
+        </div>
+        {formattedUpdatedAt && (
+          <span>{t("last_updated_at", { time: formattedUpdatedAt })}</span>
+        )}
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        {cards.map((card) => (
+          <Card key={card.id} className="relative overflow-hidden">
+            <div
+              className={cn(
+                "absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-transparent to-transparent",
+                card.gradient,
+              )}
+            />
+            <CardContent className="pt-6">
+              <div className="flex items-start justify-between mb-4">
+                <div
                   className={cn(
-                    "h-5 w-5",
-                    card.color === "blue" && "text-blue-500",
-                    card.color === "purple" && "text-purple-500",
-                    card.color === "orange" && "text-orange-500",
-                    card.color === "emerald" && "text-emerald-500",
+                    "p-2.5 rounded-lg",
+                    card.color === "blue" && "bg-blue-500/10",
+                    card.color === "purple" && "bg-purple-500/10",
+                    card.color === "orange" && "bg-orange-500/10",
+                    card.color === "emerald" && "bg-emerald-500/10",
                   )}
+                >
+                  <card.icon
+                    className={cn(
+                      "h-5 w-5",
+                      card.color === "blue" && "text-blue-500",
+                      card.color === "purple" && "text-purple-500",
+                      card.color === "orange" && "text-orange-500",
+                      card.color === "emerald" && "text-emerald-500",
+                    )}
+                  />
+                </div>
+                <TrendBadge
+                  value={card.trend}
+                  direction={card.trendDirection}
                 />
               </div>
-              <TrendBadge value={card.trend} direction={card.trendDirection} />
-            </div>
-            <AnimatedNumber value={card.value} />
-            <div className="text-sm text-muted-foreground">{card.label}</div>
-          </CardContent>
-        </Card>
-      ))}
+              <AnimatedNumber value={card.value} />
+              <div className="text-sm text-muted-foreground">{card.label}</div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
     </div>
   );
 }

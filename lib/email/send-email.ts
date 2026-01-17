@@ -2,13 +2,24 @@ import { Resend } from "resend";
 
 const resend = new Resend(process.env.RESEND_API_KEY || "re_dev_placeholder");
 
+interface SendEmailAttachment {
+  filename: string;
+  content: string; // base64 or raw string accepted by Resend
+}
+
 interface SendEmailParams {
   to: string | string[];
   subject: string;
   html: string;
+  attachments?: SendEmailAttachment[];
 }
 
-export async function sendEmail({ to, subject, html }: SendEmailParams) {
+export async function sendEmail({
+  to,
+  subject,
+  html,
+  attachments,
+}: SendEmailParams) {
   // Skip email sending in development if no API key
   if (!process.env.RESEND_API_KEY) {
     console.warn("[sendEmail] Skipping (no API key):", { to, subject });
@@ -21,6 +32,7 @@ export async function sendEmail({ to, subject, html }: SendEmailParams) {
       to: Array.isArray(to) ? to : [to],
       subject,
       html,
+      attachments,
     });
 
     if (error) {

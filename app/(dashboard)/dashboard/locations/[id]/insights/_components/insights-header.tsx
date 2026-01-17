@@ -4,7 +4,7 @@
 // Header component for Insights page with title, badge, and action buttons
 
 import { useTranslations } from "next-intl";
-import { BarChart3, Download, RefreshCw, Plus, Calendar } from "lucide-react";
+import { BarChart3, RefreshCw, Plus, Calendar } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +15,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ExportMenu } from "./shared/export-menu";
+import { ReportSettingsDialog } from "./reports/report-settings-dialog";
+import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
 
 // ============================================================================
 // Types
@@ -26,9 +29,11 @@ export interface InsightsHeaderProps {
   period: Period;
   onPeriodChange: (period: Period) => void;
   onRefresh: () => void;
-  onExport?: () => void;
   onAddKeyword?: () => void;
   isRefreshing?: boolean;
+  locationId: string;
+  locationName?: string;
+  performanceData?: CachedPerformanceMetrics | null;
 }
 
 // ============================================================================
@@ -45,9 +50,11 @@ export function InsightsHeader({
   period,
   onPeriodChange,
   onRefresh,
-  onExport,
   onAddKeyword,
   isRefreshing = false,
+  locationId,
+  locationName = "Location",
+  performanceData = null,
 }: InsightsHeaderProps) {
   const t = useTranslations("insights");
 
@@ -77,19 +84,13 @@ export function InsightsHeader({
           </SelectContent>
         </Select>
 
-        {/* Export Button - Icon only on mobile, with text on larger screens */}
-        {onExport && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onExport}
-            aria-label={t("export_data")}
-          >
-            <Download className="h-4 w-4 sm:mr-2" aria-hidden="true" />
-            <span className="hidden sm:inline">{t("export")}</span>
-            <span className="sr-only sm:hidden">{t("export")}</span>
-          </Button>
-        )}
+        {/* Export Menu */}
+        <ExportMenu
+          locationName={locationName}
+          period={period}
+          data={performanceData ?? null}
+        />
+        <ReportSettingsDialog locationId={locationId} />
 
         {/* Refresh Button - Icon only on mobile, with text on larger screens */}
         <Button

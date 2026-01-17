@@ -19,10 +19,10 @@ This document outlines the complete implementation plan for all remaining Insigh
 | Performance API      | ✅ Done    | ✅       | ✅      | ✅  |
 | Geo-Grid Tracking    | ✅ Done    | ✅       | ✅      | ✅  |
 | Search Keywords      | ✅ Done    | ✅       | ✅      | ✅  |
-| Export Data          | ❌ Stub    | -        | ❌      | ❌  |
-| Add Keyword          | ❌ Stub    | ✅       | ❌      | ❌  |
+| Export Data          | ✅ Done    | -        | ✅      | ✅  |
+| Add Keyword          | ✅ Done    | ✅       | ✅      | ✅  |
 | Competitor Tracking  | ❌ Partial | ✅       | ❌      | ❌  |
-| Event Correlation    | ❌ Planned | ✅       | ❌      | ❌  |
+| Event Correlation    | 🚧 Partial | ✅       | ✅      | ❌  |
 | Predictive Analytics | ❌ Planned | ✅       | ❌      | ❌  |
 | Automated Reports    | ❌ Planned | ✅       | ❌      | ❌  |
 | Conversational AI    | ❌ Planned | ✅       | ❌      | ❌  |
@@ -477,7 +477,7 @@ app/(dashboard)/dashboard/locations/[id]/insights/
 // The table structure:
 // - id: uuid
 // - locationId: uuid (FK to locations)
-// - keyword: text
+// - term: text              // column name is term (not keyword)
 // - createdAt: timestamp
 // - updatedAt: timestamp
 ```
@@ -530,7 +530,7 @@ export const addKeyword = createSafeAction(
       .where(
         and(
           eq(keywords.locationId, locationId),
-          eq(keywords.keyword, keyword.toLowerCase().trim()),
+          eq(keywords.term, keyword.toLowerCase().trim()),
         ),
       )
       .limit(1);
@@ -556,7 +556,7 @@ export const addKeyword = createSafeAction(
       .insert(keywords)
       .values({
         locationId,
-        keyword: keyword.toLowerCase().trim(),
+        term: keyword.toLowerCase().trim(),
       })
       .returning();
 
@@ -772,12 +772,12 @@ app/(dashboard)/dashboard/locations/[id]/insights/
 // From lib/db/schema.ts
 // competitorTracking table:
 // - id, locationId, competitorPlaceId, competitorName
-// - currentRating, totalReviews, priceLevel
+// - currentRating, currentReviewCount, priceLevel
 // - lastCheckedAt, createdAt
 
 // competitorSnapshots table:
-// - id, competitorId, rating, reviewCount
-// - rankPosition, snapshotDate
+// - id, trackingId, rating, reviewCount
+// - rankPosition, capturedAt
 ```
 
 ### 3.3 Competitor Service
@@ -878,11 +878,9 @@ export async function getCompetitorDetails(
 /**
  * Refresh competitor data and create snapshot
  */
-export async function refreshCompetitorData(
-  competitorId: string,
-): Promise<void> {
+export async function refreshCompetitorData(trackingId: string): Promise<void> {
   const competitor = await db.query.competitorTracking.findFirst({
-    where: eq(competitorTracking.id, competitorId),
+    where: eq(competitorTracking.id, trackingId),
   });
 
   if (!competitor) {
@@ -899,17 +897,17 @@ export async function refreshCompetitorData(
     .update(competitorTracking)
     .set({
       currentRating: details.rating?.toString() || null,
-      totalReviews: details.userRatingCount || 0,
+      currentReviewCount: details.userRatingCount || 0,
       lastCheckedAt: new Date(),
     })
-    .where(eq(competitorTracking.id, competitorId));
+    .where(eq(competitorTracking.id, trackingId));
 
   // Create snapshot
   await db.insert(competitorSnapshots).values({
-    competitorId,
+    trackingId,
     rating: details.rating?.toString() || null,
     reviewCount: details.userRatingCount || 0,
-    snapshotDate: new Date(),
+    capturedAt: new Date(),
   });
 }
 
@@ -943,11 +941,11 @@ export async function getCompetitorComparison(locationId: string) {
         .from(competitorSnapshots)
         .where(
           and(
-            eq(competitorSnapshots.competitorId, comp.id),
-            gte(competitorSnapshots.snapshotDate, thirtyDaysAgo),
+            eq(competitorSnapshots.trackingId, comp.id),
+            gte(competitorSnapshots.capturedAt, thirtyDaysAgo),
           ),
         )
-        .orderBy(desc(competitorSnapshots.snapshotDate));
+        .orderBy(desc(competitorSnapshots.capturedAt));
 
       return {
         ...comp,
@@ -961,7 +959,7 @@ export async function getCompetitorComparison(locationId: string) {
     yourBusiness: {
       name: location.locationName,
       rating: location.averageRating,
-      reviews: location.totalReviews,
+      reviews: location.currentReviewCount,
     },
     competitors: competitorData,
   };
@@ -1008,7 +1006,7 @@ const addCompetitorSchema = z.object({
 });
 
 const removeCompetitorSchema = z.object({
-  competitorId: z.string().uuid(),
+  trackingId: z.string().uuid(),
   locationId: z.string().uuid(),
 });
 
@@ -1099,7 +1097,7 @@ export const addCompetitor = createSafeAction(
         competitorPlaceId: placeId,
         competitorName: name,
         currentRating: details?.rating?.toString() || null,
-        totalReviews: details?.userRatingCount || 0,
+        currentReviewCount: details?.userRatingCount || 0,
         lastCheckedAt: new Date(),
       })
       .returning();
@@ -1119,7 +1117,7 @@ export const addCompetitor = createSafeAction(
 export const removeCompetitor = createSafeAction(
   removeCompetitorSchema,
   async (input, ctx) => {
-    const { competitorId, locationId } = input;
+    const { trackingId, locationId } = input;
 
     if (!(await ctx.helpers.verifyLocationOwnership(locationId))) {
       throw new Error("Access denied");
@@ -1129,7 +1127,7 @@ export const removeCompetitor = createSafeAction(
       .delete(competitorTracking)
       .where(
         and(
-          eq(competitorTracking.id, competitorId),
+          eq(competitorTracking.id, trackingId),
           eq(competitorTracking.locationId, locationId),
         ),
       );
@@ -1519,13 +1517,17 @@ export async function savePredictions(
   for (const pred of predictions) {
     await db.insert(insightPredictions).values({
       locationId,
-      metric,
-      predictedDate: pred.date,
-      predictedValue: pred.value,
-      confidenceLow: Math.round(pred.value * (1 - (1 - pred.confidence))),
-      confidenceHigh: Math.round(pred.value * (1 + (1 - pred.confidence))),
-      confidence: pred.confidence.toString(),
-      generatedAt: new Date(),
+      metricName: metric, // schema: metricName
+      predictionDate: pred.date, // schema: predictionDate
+      predictedValue: pred.value.toString(),
+      confidenceIntervalLow: Math.round(
+        pred.value * (1 - (1 - pred.confidence)),
+      ),
+      confidenceIntervalHigh: Math.round(
+        pred.value * (1 + (1 - pred.confidence)),
+      ),
+      confidenceScore: pred.confidence.toString(),
+      createdAt: new Date(),
     });
   }
 }

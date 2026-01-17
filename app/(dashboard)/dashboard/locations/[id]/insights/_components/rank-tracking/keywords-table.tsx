@@ -7,6 +7,7 @@ import { useState, useMemo, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 import {
   TrendingUp,
   TrendingDown,
@@ -15,6 +16,7 @@ import {
   RefreshCw,
   ChevronLeft,
   ChevronRight,
+  Trash2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,17 +24,20 @@ import { cn } from "@/lib/utils";
 import type { KeywordData } from "@/app/data/insights";
 import { formatTimeAgo, type TranslateFn } from "@/lib/format-time-ago";
 import { useLocale } from "next-intl";
+import { deleteKeyword } from "@/app/actions/keywords";
 
 // ============================================================================
 // Types
 // ============================================================================
 
 interface KeywordsTableProps {
+  locationId?: string;
   keywords: KeywordData[];
   selectedKeywordId: string | null;
   onSelectKeyword: (id: string) => void;
   onRefreshKeyword?: (keywordId: string) => Promise<void>;
   onViewGeoGrid?: (keywordId: string) => void;
+  onKeywordDeleted?: (keywordId: string) => void;
 }
 
 // ============================================================================
@@ -174,16 +179,20 @@ function CoverageBar({ percentage }: { percentage: number }) {
 // ============================================================================
 
 export function KeywordsTable({
+  locationId,
   keywords,
   selectedKeywordId,
   onSelectKeyword,
   onRefreshKeyword,
   onViewGeoGrid,
+  onKeywordDeleted,
 }: KeywordsTableProps) {
   const t = useTranslations("insights");
   const locale = useLocale();
+  const router = useRouter();
   // Use Set to track multiple concurrent refresh operations
   const [refreshingIds, setRefreshingIds] = useState<Set<string>>(new Set());
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   // Pagination state (only used for large lists)
   const [currentPage, setCurrentPage] = useState(0);
 
@@ -223,6 +232,29 @@ export function KeywordsTable({
         next.delete(keywordId);
         return next;
       });
+    }
+  };
+
+  const handleDeleteKeyword = async (keywordId: string) => {
+    if (!locationId) {
+      toast.error(t("keyword_missing_location"));
+      return;
+    }
+    setDeletingId(keywordId);
+    try {
+      const result = await deleteKeyword({ keywordId, locationId });
+      if (result.success) {
+        toast.success(t("keyword_deleted"));
+        onKeywordDeleted?.(keywordId);
+        router.refresh();
+      } else {
+        toast.error(result.error || t("keyword_delete_failed"));
+      }
+    } catch (error) {
+      console.error("[KeywordsTable] Delete error:", error);
+      toast.error(t("keyword_delete_failed"));
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -352,6 +384,25 @@ export function KeywordsTable({
                         )}
                       />
                     </Button>
+                    {locationId && (
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        className="text-red-400 hover:text-red-500"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteKeyword(keyword.id);
+                        }}
+                        disabled={deletingId === keyword.id}
+                        aria-label={t("delete_keyword")}
+                      >
+                        {deletingId === keyword.id ? (
+                          <RefreshCw className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Trash2 className="h-4 w-4" />
+                        )}
+                      </Button>
+                    )}
                   </div>
                 </td>
               </motion.tr>
