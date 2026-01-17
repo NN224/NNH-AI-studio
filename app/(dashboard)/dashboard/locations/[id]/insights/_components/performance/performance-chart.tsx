@@ -4,7 +4,7 @@
 // Interactive line chart showing views and actions over time
 
 import { useMemo, memo } from "react";
-import { useTranslations } from "next-intl";
+import { useTranslations, useLocale } from "next-intl";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   LineChart,
@@ -46,23 +46,24 @@ export const PerformanceChart = memo(function PerformanceChart({
   period,
 }: PerformanceChartProps) {
   const t = useTranslations("insights");
+  const locale = useLocale(); // "en" or "ar"
 
   // Cached date formatter to avoid repeated formatting of same values
   const dateFormatter = useMemo(() => {
     const cache = new Map<string, string>();
 
     return (dateString: string, periodValue: Period) => {
-      const cacheKey = `${dateString}-${periodValue}`;
+      const cacheKey = `${dateString}-${periodValue}-${locale}`;
 
       if (cache.has(cacheKey)) {
         return cache.get(cacheKey)!;
       }
 
-      const formatted = formatDate(dateString, periodValue);
+      const formatted = formatDate(dateString, periodValue, locale);
       cache.set(cacheKey, formatted);
       return formatted;
     };
-  }, []);
+  }, [locale]);
 
   // Transform data for chart with early return for empty data
   const chartData = useMemo(() => {
@@ -272,7 +273,11 @@ const CustomTooltip = memo(function CustomTooltip({
 // Helper Functions
 // ============================================================================
 
-function formatDate(dateString: string, period: Period): string {
+function formatDate(
+  dateString: string,
+  period: Period,
+  locale: string,
+): string {
   const date = new Date(dateString);
 
   // Validate date - check for Invalid Date
@@ -281,19 +286,26 @@ function formatDate(dateString: string, period: Period): string {
     return dateString; // Fallback to original string
   }
 
+  // Map next-intl locale to BCP 47 format
+  const localeMap: Record<string, string> = {
+    en: "en-US",
+    ar: "ar-SA",
+  };
+  const bcp47Locale = localeMap[locale] || locale;
+
   try {
     if (period === "7d") {
-      // Show day name for 7 days
-      return date.toLocaleDateString("en-US", { weekday: "short" });
+      // Show day name for 7 days (e.g., "Mon" or "الاثنين")
+      return date.toLocaleDateString(bcp47Locale, { weekday: "short" });
     } else if (period === "30d") {
-      // Show day/month for 30 days
-      return date.toLocaleDateString("en-US", {
+      // Show day/month for 30 days (e.g., "Jan 15" or "15 يناير")
+      return date.toLocaleDateString(bcp47Locale, {
         month: "short",
         day: "numeric",
       });
     } else {
       // Show month for 90 days
-      return date.toLocaleDateString("en-US", {
+      return date.toLocaleDateString(bcp47Locale, {
         month: "short",
         day: "numeric",
       });

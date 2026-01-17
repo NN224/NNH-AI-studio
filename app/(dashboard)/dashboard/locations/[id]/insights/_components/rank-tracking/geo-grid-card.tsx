@@ -20,6 +20,7 @@ import type {
   GeoGridConfig,
 } from "@/app/actions/geo-grid";
 import { toast } from "sonner";
+import { GeoGridSetup } from "./geo-grid-setup";
 
 // ============================================================================
 // Types
@@ -220,7 +221,15 @@ function GeoGridSkeleton() {
 // No Config State
 // ============================================================================
 
-function NoConfigState({ keywordTerm }: { keywordTerm: string }) {
+function NoConfigState({
+  keywordId,
+  keywordTerm,
+  onConfigured,
+}: {
+  keywordId: string;
+  keywordTerm: string;
+  onConfigured: () => void;
+}) {
   const t = useTranslations("insights");
 
   return (
@@ -233,10 +242,11 @@ function NoConfigState({ keywordTerm }: { keywordTerm: string }) {
         <p className="text-muted-foreground mb-4 max-w-md mx-auto">
           {t("setup_geo_grid_desc", { keyword: keywordTerm })}
         </p>
-        <Button>
-          <Map className="h-4 w-4 mr-2" />
-          {t("configure_geo_grid")}
-        </Button>
+        <GeoGridSetup
+          keywordId={keywordId}
+          keywordTerm={keywordTerm}
+          onSetupComplete={onConfigured}
+        />
       </CardContent>
     </Card>
   );
@@ -324,12 +334,34 @@ export function GeoGridCard({ keywordId, keywordTerm }: GeoGridCardProps) {
     }
   };
 
+  // Refetch results after configuration (must be before early returns for hook rules)
+  const handleConfigured = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const response = await getGeoGridResultsAction({ keywordId });
+      if (response.success && response.data) {
+        setConfig(response.data.config);
+        setResult(response.data.result);
+      }
+    } catch (error) {
+      console.error("[GeoGrid] Refetch error:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [keywordId]);
+
   if (isLoading) {
     return <GeoGridSkeleton />;
   }
 
   if (!config) {
-    return <NoConfigState keywordTerm={keywordTerm} />;
+    return (
+      <NoConfigState
+        keywordId={keywordId}
+        keywordTerm={keywordTerm}
+        onConfigured={handleConfigured}
+      />
+    );
   }
 
   if (!result) {

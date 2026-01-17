@@ -4,7 +4,7 @@
 // Displays search keywords that customers used to find the business
 
 import { useState, useEffect, useMemo } from "react";
-import { useTranslations } from "next-intl";
+import { useTranslations, useLocale } from "next-intl";
 import { motion } from "framer-motion";
 import { Search, TrendingUp, ChevronLeft, ChevronRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -32,32 +32,34 @@ interface SearchKeywordsCardProps {
 
 const ITEMS_PER_PAGE = 10;
 
-// Month names for display
-const MONTH_NAMES = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-
 // ============================================================================
 // Helper Functions
 // ============================================================================
 
-function formatMonth(monthStr: string): string {
+/**
+ * Format month string (e.g., "2024-01") to localized display
+ */
+function formatMonth(monthStr: string, locale: string): string {
   const [year, month] = monthStr.split("-").map(Number);
-  return `${MONTH_NAMES[month - 1]} ${year}`;
+  const date = new Date(year, month - 1, 1);
+
+  // Map next-intl locale to BCP 47 format
+  const localeMap: Record<string, string> = {
+    en: "en-US",
+    ar: "ar-SA",
+  };
+  const bcp47Locale = localeMap[locale] || locale;
+
+  return date.toLocaleDateString(bcp47Locale, {
+    month: "long",
+    year: "numeric",
+  });
 }
 
-function getMonthOptions(): Array<{
+/**
+ * Get month options for the selector with localized labels
+ */
+function getMonthOptions(locale: string): Array<{
   year: number;
   month: number;
   label: string;
@@ -65,13 +67,23 @@ function getMonthOptions(): Array<{
   const options: Array<{ year: number; month: number; label: string }> = [];
   const now = new Date();
 
+  // Map next-intl locale to BCP 47 format
+  const localeMap: Record<string, string> = {
+    en: "en-US",
+    ar: "ar-SA",
+  };
+  const bcp47Locale = localeMap[locale] || locale;
+
   // Last 6 months (excluding current month which usually has incomplete data)
   for (let i = 1; i <= 6; i++) {
     const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
     options.push({
       year: date.getFullYear(),
       month: date.getMonth() + 1,
-      label: `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`,
+      label: date.toLocaleDateString(bcp47Locale, {
+        month: "long",
+        year: "numeric",
+      }),
     });
   }
 
@@ -216,6 +228,7 @@ function EmptyState() {
 
 export function SearchKeywordsCard({ locationId }: SearchKeywordsCardProps) {
   const t = useTranslations("insights");
+  const locale = useLocale(); // "en" or "ar"
   const [data, setData] = useState<SearchKeywordsActionResult | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -225,7 +238,7 @@ export function SearchKeywordsCard({ locationId }: SearchKeywordsCardProps) {
     month: number;
   } | null>(null);
 
-  const monthOptions = useMemo(() => getMonthOptions(), []);
+  const monthOptions = useMemo(() => getMonthOptions(locale), [locale]);
 
   // Fetch keywords data
   useEffect(() => {
@@ -323,7 +336,7 @@ export function SearchKeywordsCard({ locationId }: SearchKeywordsCardProps) {
                 {t("search_keywords")}
               </CardTitle>
               <p className="text-xs text-zinc-500 mt-0.5">
-                {data ? formatMonth(data.month) : ""}
+                {data ? formatMonth(data.month, locale) : ""}
               </p>
             </div>
           </div>
