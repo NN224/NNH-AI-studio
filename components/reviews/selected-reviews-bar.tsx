@@ -4,7 +4,15 @@ import { X, Star, MessageSquare } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import type { SelectedReview } from "@/lib/store/agent-store";
+
+// Type for selected reviews
+interface SelectedReview {
+  id: string;
+  reviewerName: string;
+  starRating: number;
+  comment: string | null;
+  isReplied: boolean;
+}
 
 interface SelectedReviewsBarProps {
   selectedReviews: SelectedReview[];

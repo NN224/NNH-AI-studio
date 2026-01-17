@@ -208,7 +208,7 @@ export function ReviewCardNew({
           )}
 
           {/* Action Buttons (compact) */}
-          {!review.isReplied && (
+          {!review.isReplied ? (
             <div className="flex items-center gap-2">
               {canUseAI ? (
                 <Button
@@ -247,6 +247,19 @@ export function ReviewCardNew({
                 {t("manual")}
               </Button>
             </div>
+          ) : (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={(e) => {
+                e.stopPropagation();
+                onEditReply?.(review);
+              }}
+              className="h-7 px-2.5 text-[10px] border-white/10 text-zinc-300"
+            >
+              <Edit3 className="w-3 h-3 mr-1" />
+              {t("edit_reply")}
+            </Button>
           )}
         </div>
       </div>

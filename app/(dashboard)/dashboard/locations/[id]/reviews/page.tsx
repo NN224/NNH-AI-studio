@@ -5,7 +5,6 @@ import { useParams, useRouter } from "next/navigation";
 import {
   Search,
   Loader2,
-  MessageSquare,
   CheckSquare,
   RefreshCw,
   AlertCircle,
@@ -20,9 +19,15 @@ import { Button } from "@/components/ui/button";
 import { ReviewCardNew } from "@/components/reviews/review-card-new";
 import { AIReplyDialog } from "@/components/reviews/ai-reply-dialog";
 import { InfiniteList } from "@/components/ui/infinite-list";
-import { ContextProvider } from "@/components/agent/context-provider";
-import type { ReviewsContextData } from "@/lib/store/agent-store";
-import { useAgentStore, type SelectedReview } from "@/lib/store/agent-store";
+
+// Type for selected reviews (moved from agent-store)
+interface SelectedReview {
+  id: string;
+  reviewerName: string;
+  starRating: number;
+  comment: string | null;
+  isReplied: boolean;
+}
 
 // New components for Rating Recovery design
 import { RatingRecoveryHero } from "@/components/reviews/rating-recovery-hero";
@@ -283,15 +288,26 @@ export default function LocationReviewsPage() {
   // AI access based on subscription plan
   const [canUseAI, setCanUseAI] = useState(false);
 
-  // Zustand store for selected reviews
-  const {
-    selectedReviews,
-    toggleReviewSelection,
-    clearSelectedReviews,
-    deselectReview,
-    open: openAgent,
-    setPendingPrompt,
-  } = useAgentStore();
+  // Local state for selected reviews (moved from agent-store)
+  const [selectedReviews, setSelectedReviews] = useState<SelectedReview[]>([]);
+
+  const toggleReviewSelection = useCallback((review: SelectedReview) => {
+    setSelectedReviews((prev) => {
+      const exists = prev.some((r) => r.id === review.id);
+      if (exists) {
+        return prev.filter((r) => r.id !== review.id);
+      }
+      return [...prev, review];
+    });
+  }, []);
+
+  const clearSelectedReviews = useCallback(() => {
+    setSelectedReviews([]);
+  }, []);
+
+  const deselectReview = useCallback((reviewId: string) => {
+    setSelectedReviews((prev) => prev.filter((r) => r.id !== reviewId));
+  }, []);
 
   // Debounce search
   useEffect(() => {
@@ -437,42 +453,6 @@ export default function LocationReviewsPage() {
     toggleReviewSelection(selectedReview);
   };
 
-  const handleAskAIAboutSelected = () => {
-    if (selectedReviews.length === 0) {
-      toast.error(t("select_at_least_one"));
-      return;
-    }
-
-    // Build a prompt with selected review details (user-facing)
-    const reviewSummary = selectedReviews
-      .map(
-        (r) =>
-          `- ${r.reviewerName} (${r.starRating}★): "${r.comment?.slice(0, 100) || t("no_comment")}..."`,
-      )
-      .join("\n");
-
-    // Build review ID mapping (for AI to use when posting replies)
-    const reviewIdMapping = selectedReviews
-      .map((r) => `${r.reviewerName}|${r.id}`)
-      .join("\n");
-
-    const prompt = `I've selected ${selectedReviews.length} reviews. Please analyze them and tell me:
-1. What are the common themes or issues?
-2. What's the overall sentiment?
-3. Any recommendations for improvement?
-
-Selected reviews:
-${reviewSummary}
-
-[REVIEW_IDS_FOR_POSTING]
-${reviewIdMapping}
-[/REVIEW_IDS_FOR_POSTING]`;
-
-    // Set the pending prompt and open agent
-    setPendingPrompt(prompt);
-    openAgent();
-  };
-
   const handleBatchGenerateReplies = async () => {
     if (selectedReviews.length === 0) {
       toast.error(t("select_at_least_one"));
@@ -587,394 +567,346 @@ ${reviewIdMapping}
     });
   }, [stats, hurtingTopics, unrepliedNegativeCount]);
 
-  // Reply rate calculation (memoized)
-  const replyRate = useMemo(() => {
-    return stats?.totalCount && stats.totalCount > 0
+  // Reply rate calculation
+  const replyRate =
+    stats?.totalCount && stats.totalCount > 0
       ? Math.round(((stats.repliedCount ?? 0) / stats.totalCount) * 100)
       : 100;
-  }, [stats]);
-
-  // Prepare context data for AI sidebar (memoized)
-  const contextData: ReviewsContextData = useMemo(
-    () => ({
-      reviews: reviews.map((review) => ({
-        id: review.id,
-        reviewerName: review.reviewerName,
-        starRating: review.starRating,
-        comment: review.comment,
-        isReplied: !!review.reply,
-        reviewDate: new Date(review.createTime),
-      })),
-      selectedReviews: selectedReviews.length > 0 ? selectedReviews : undefined,
-      filters:
-        filter !== "all"
-          ? { isReplied: filter === "replied" ? true : false }
-          : undefined,
-    }),
-    [reviews, filter, selectedReviews],
-  );
 
   if (isLoading && reviews.length === 0) return <PageSkeleton />;
 
   return (
-    <ContextProvider
-      context={{
-        pageType: "reviews",
-        data: contextData,
-        suggestedActions: [
-          t("suggested_generate_reply"),
-          t("suggested_analyze_sentiment"),
-          t("suggested_identify_complaints"),
-        ],
-      }}
-    >
-      <div className="p-6 space-y-6">
-        {/* ═══════════════════════════════════════════════════════
+    <div className="p-6 space-y-6">
+      {/* ═══════════════════════════════════════════════════════
             RATING RECOVERY HERO
         ═══════════════════════════════════════════════════════ */}
-        <RatingRecoveryHero
-          currentRating={stats?.averageRating ?? 0}
-          totalReviews={stats?.totalCount ?? 0}
-          replyRate={replyRate}
-          pendingCount={stats?.pendingCount ?? 0}
-          ratingChange={ratingChangeThisMonth}
-          ratingDistribution={ratingDistribution}
-        />
+      <RatingRecoveryHero
+        currentRating={stats?.averageRating ?? 0}
+        totalReviews={stats?.totalCount ?? 0}
+        replyRate={replyRate}
+        pendingCount={stats?.pendingCount ?? 0}
+        ratingChange={ratingChangeThisMonth}
+        ratingDistribution={ratingDistribution}
+      />
 
-        {/* ═══════════════════════════════════════════════════════
+      {/* ═══════════════════════════════════════════════════════
             RECOVERY ACTIONS
         ═══════════════════════════════════════════════════════ */}
-        {(stats?.averageRating ?? 5) < 4.0 && (
-          <RecoveryActions
-            actions={recoveryActions}
-            onActionClick={(action) => {
-              if (action.id === "reply-negative") {
-                setFilter("pending");
-              } else if (action.id === "fix-issue" && action.topic) {
-                setSelectedIssue({
-                  topic: action.topic,
-                  count: action.count || 1,
-                  impact: action.impact,
-                });
-                setViewPlanDialogOpen(true);
-              } else if (action.id === "get-reviews") {
-                setReviewLinkDialogOpen(true);
-              } else if (action.id === "maintain-replies") {
-                // Open AI chat with a tip about response time
-                openAgent();
-                toast.info(t("ask_tips_response_time"));
-              } else if (action.id === "enable-autonomous-agent") {
-                // Navigate to autonomous agent settings page
-                router.push(`/dashboard/locations/${locationId}/agent`);
-              }
-            }}
-          />
-        )}
+      {(stats?.averageRating ?? 5) < 4.0 && (
+        <RecoveryActions
+          actions={recoveryActions}
+          onActionClick={(action) => {
+            if (action.id === "reply-negative") {
+              setFilter("pending");
+            } else if (action.id === "fix-issue" && action.topic) {
+              setSelectedIssue({
+                topic: action.topic,
+                count: action.count || 1,
+                impact: action.impact,
+              });
+              setViewPlanDialogOpen(true);
+            } else if (action.id === "get-reviews") {
+              setReviewLinkDialogOpen(true);
+            } else if (action.id === "enable-autonomous-agent") {
+              // Navigate to autonomous agent settings page
+              router.push(`/dashboard/locations/${locationId}/agent`);
+            }
+          }}
+        />
+      )}
 
-        {/* ═══════════════════════════════════════════════════════
+      {/* ═══════════════════════════════════════════════════════
             MAIN CONTENT: Reviews List + Insights Sidebar
         ═══════════════════════════════════════════════════════ */}
-        <div className="flex gap-5">
-          {/* Reviews List Section */}
-          <div className="flex-1 min-w-0">
-            <div className="bg-zinc-900/30 border border-white/10 rounded-xl overflow-hidden">
-              {/* Header with filters */}
-              <div className="px-4 py-3 border-b border-white/5 flex items-center justify-between flex-wrap gap-3">
-                <div className="flex items-center gap-3">
-                  <h3 className="text-white font-semibold">
-                    {t("all_reviews")}
-                  </h3>
+      <div className="flex gap-5">
+        {/* Reviews List Section */}
+        <div className="flex-1 min-w-0">
+          <div className="bg-zinc-900/30 border border-white/10 rounded-xl overflow-hidden">
+            {/* Header with filters */}
+            <div className="px-4 py-3 border-b border-white/5 flex items-center justify-between flex-wrap gap-3">
+              <div className="flex items-center gap-3">
+                <h3 className="text-white font-semibold">{t("all_reviews")}</h3>
 
-                  {/* Filter Pills */}
-                  <div
-                    className="flex bg-zinc-800/50 rounded-lg p-0.5"
-                    role="tablist"
-                    aria-label={t("review_filters")}
-                  >
-                    {(["all", "pending", "replied", "negative"] as const).map(
-                      (f) => {
-                        const label =
-                          f === "all"
-                            ? t("filter_all_label")
+                {/* Filter Pills */}
+                <div
+                  className="flex bg-zinc-800/50 rounded-lg p-0.5"
+                  role="tablist"
+                  aria-label={t("review_filters")}
+                >
+                  {(["all", "pending", "replied", "negative"] as const).map(
+                    (f) => {
+                      const label =
+                        f === "all"
+                          ? t("filter_all_label")
+                          : f === "pending"
+                            ? t("filter_pending_label")
+                            : f === "replied"
+                              ? t("filter_replied_label")
+                              : t("filter_negative_label");
+                      return (
+                        <button
+                          key={f}
+                          onClick={() => setFilter(f)}
+                          role="tab"
+                          aria-selected={filter === f}
+                          aria-label={label}
+                          className={cn(
+                            "px-3 py-1 text-[10px] font-medium rounded-md transition-colors",
+                            filter === f
+                              ? "bg-zinc-700 text-white"
+                              : "text-zinc-400 hover:text-white",
+                          )}
+                        >
+                          {f === "negative" && (
+                            <span
+                              className="w-1 h-1 bg-red-400 rounded-full inline-block mr-1"
+                              aria-hidden="true"
+                            />
+                          )}
+                          {f === "all"
+                            ? t("all")
                             : f === "pending"
-                              ? t("filter_pending_label")
+                              ? t("pending")
                               : f === "replied"
-                                ? t("filter_replied_label")
-                                : t("filter_negative_label");
-                        return (
-                          <button
-                            key={f}
-                            onClick={() => setFilter(f)}
-                            role="tab"
-                            aria-selected={filter === f}
-                            aria-label={label}
-                            className={cn(
-                              "px-3 py-1 text-[10px] font-medium rounded-md transition-colors",
-                              filter === f
-                                ? "bg-zinc-700 text-white"
-                                : "text-zinc-400 hover:text-white",
-                            )}
-                          >
-                            {f === "negative" && (
-                              <span
-                                className="w-1 h-1 bg-red-400 rounded-full inline-block mr-1"
-                                aria-hidden="true"
-                              />
-                            )}
-                            {f === "all"
-                              ? t("all")
-                              : f === "pending"
-                                ? t("pending")
-                                : f === "replied"
-                                  ? t("replied")
-                                  : t("negative_stars")}
-                          </button>
-                        );
-                      },
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  {/* Selection Mode Toggle */}
-                  <Button
-                    variant={selectionMode ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => setSelectionMode(!selectionMode)}
-                    className={cn(
-                      "text-xs gap-1",
-                      selectionMode
-                        ? "bg-primary text-black"
-                        : "border-white/10 text-zinc-400",
-                    )}
-                  >
-                    <CheckSquare className="w-3.5 h-3.5" />
-                    {t("select")}
-                  </Button>
-
-                  {/* Search */}
-                  <div className="relative">
-                    <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                    <Input
-                      type="text"
-                      placeholder={t("search")}
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-32 bg-zinc-800/50 border-white/10 rounded-lg pl-8 pr-3 py-1.5 text-[11px] text-white placeholder-zinc-500"
-                    />
-                  </div>
-
-                  {/* Get Review Link / QR Poster Button */}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setReviewLinkDialogOpen(true)}
-                    className="text-xs gap-1 border-white/10 text-zinc-400 hover:text-white hover:border-orange-500/50 hover:bg-orange-500/10"
-                  >
-                    <QrCode className="w-3.5 h-3.5" />
-                    {t("get_reviews_btn")}
-                  </Button>
+                                ? t("replied")
+                                : t("negative_stars")}
+                        </button>
+                      );
+                    },
+                  )}
                 </div>
               </div>
 
-              {/* Selected Reviews Bar (when in selection mode) */}
-              {selectionMode && selectedReviews.length > 0 && (
-                <div className="px-5 py-3 border-b border-white/5 bg-primary/5">
-                  <SelectedReviewsBar
-                    selectedReviews={selectedReviews}
-                    onRemove={deselectReview}
-                    onClearAll={clearSelectedReviews}
+              <div className="flex items-center gap-2">
+                {/* Selection Mode Toggle */}
+                <Button
+                  variant={selectionMode ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setSelectionMode(!selectionMode)}
+                  className={cn(
+                    "text-xs gap-1",
+                    selectionMode
+                      ? "bg-primary text-black"
+                      : "border-white/10 text-zinc-400",
+                  )}
+                >
+                  <CheckSquare className="w-3.5 h-3.5" />
+                  {t("select")}
+                </Button>
+
+                {/* Search */}
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <Input
+                    type="text"
+                    placeholder={t("search")}
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-32 bg-zinc-800/50 border-white/10 rounded-lg pl-8 pr-3 py-1.5 text-[11px] text-white placeholder-zinc-500"
                   />
-                  <div className="flex gap-2 mt-2">
+                </div>
+
+                {/* Get Review Link / QR Poster Button */}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setReviewLinkDialogOpen(true)}
+                  className="text-xs gap-1 border-white/10 text-zinc-400 hover:text-white hover:border-orange-500/50 hover:bg-orange-500/10"
+                >
+                  <QrCode className="w-3.5 h-3.5" />
+                  {t("get_reviews_btn")}
+                </Button>
+              </div>
+            </div>
+
+            {/* Selected Reviews Bar (when in selection mode) */}
+            {selectionMode && selectedReviews.length > 0 && (
+              <div className="px-5 py-3 border-b border-white/5 bg-primary/5">
+                <SelectedReviewsBar
+                  selectedReviews={selectedReviews}
+                  onRemove={deselectReview}
+                  onClearAll={clearSelectedReviews}
+                />
+                <div className="flex gap-2 mt-2">
+                  <Button
+                    size="sm"
+                    className="text-xs bg-primary hover:bg-primary/80"
+                    onClick={handleBatchGenerateReplies}
+                    disabled={isBatchGenerating}
+                  >
+                    {isBatchGenerating ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />
+                        {t("generating")}
+                      </>
+                    ) : (
+                      t("generate_replies_all")
+                    )}
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* Reviews List */}
+            <div className="divide-y divide-white/5">
+              {/* Error State */}
+              {error && (
+                <div className="p-6 bg-red-500/10 border-b border-red-500/20">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3 text-red-400">
+                      <AlertCircle className="h-5 w-5 flex-shrink-0" />
+                      <div>
+                        <p className="font-medium">
+                          {t("failed_load_reviews")}
+                        </p>
+                        <p className="text-sm text-red-400/70">{error}</p>
+                      </div>
+                    </div>
                     <Button
-                      size="sm"
-                      onClick={handleAskAIAboutSelected}
-                      className="text-xs bg-primary hover:bg-primary/80"
-                    >
-                      <MessageSquare className="w-3.5 h-3.5 mr-1" />
-                      {t("ask_ai_about")}
-                    </Button>
-                    <Button
-                      size="sm"
                       variant="outline"
-                      className="text-xs border-white/10"
-                      onClick={handleBatchGenerateReplies}
-                      disabled={isBatchGenerating}
+                      size="sm"
+                      onClick={refresh}
+                      className="border-red-500/30 text-red-400 hover:bg-red-500/10"
                     >
-                      {isBatchGenerating ? (
-                        <>
-                          <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" />
-                          {t("generating")}
-                        </>
-                      ) : (
-                        t("generate_replies_all")
-                      )}
+                      <RefreshCw className="h-4 w-4 mr-2" />
+                      {t("retry")}
                     </Button>
                   </div>
                 </div>
               )}
 
-              {/* Reviews List */}
-              <div className="divide-y divide-white/5">
-                {/* Error State */}
-                {error && (
-                  <div className="p-6 bg-red-500/10 border-b border-red-500/20">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3 text-red-400">
-                        <AlertCircle className="h-5 w-5 flex-shrink-0" />
-                        <div>
-                          <p className="font-medium">
-                            {t("failed_load_reviews")}
-                          </p>
-                          <p className="text-sm text-red-400/70">{error}</p>
-                        </div>
-                      </div>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={refresh}
-                        className="border-red-500/30 text-red-400 hover:bg-red-500/10"
-                      >
-                        <RefreshCw className="h-4 w-4 mr-2" />
-                        {t("retry")}
-                      </Button>
+              {reviews.length > 0 ? (
+                <InfiniteList
+                  hasMore={hasMore}
+                  isFetching={isFetching}
+                  fetchNextPage={fetchNextPage}
+                  loadingIndicator={
+                    <div className="flex items-center justify-center gap-2 py-4 text-zinc-400">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span className="text-sm">{t("loading_more")}</span>
                     </div>
-                  </div>
-                )}
-
-                {reviews.length > 0 ? (
-                  <InfiniteList
-                    hasMore={hasMore}
-                    isFetching={isFetching}
-                    fetchNextPage={fetchNextPage}
-                    loadingIndicator={
-                      <div className="flex items-center justify-center gap-2 py-4 text-zinc-400">
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        <span className="text-sm">{t("loading_more")}</span>
-                      </div>
-                    }
-                    endMessage={
-                      reviews.length > 20 ? (
-                        <span>
-                          {t("seen_all_reviews", {
-                            count: stats?.totalCount ?? reviews.length,
-                          })}
-                        </span>
-                      ) : undefined
-                    }
-                  >
-                    {reviews.map((review) => {
-                      const isUrgentReview =
-                        review.starRating <= 2 && !review.reply;
-                      return (
-                        <div
-                          key={review.id}
-                          className={cn(
-                            "p-4",
-                            isUrgentReview &&
-                              "bg-red-500/5 border-l-2 border-red-500",
+                  }
+                  endMessage={
+                    reviews.length > 20 ? (
+                      <span>
+                        {t("seen_all_reviews", {
+                          count: stats?.totalCount ?? reviews.length,
+                        })}
+                      </span>
+                    ) : undefined
+                  }
+                >
+                  {reviews.map((review) => {
+                    const isUrgentReview =
+                      review.starRating <= 2 && !review.reply;
+                    return (
+                      <div
+                        key={review.id}
+                        className={cn(
+                          "p-4",
+                          isUrgentReview &&
+                            "bg-red-500/5 border-l-2 border-red-500",
+                        )}
+                      >
+                        <ReviewCardNew
+                          review={{
+                            id: review.id,
+                            locationId: locationId,
+                            reviewerName: review.reviewerName,
+                            reviewerPhotoUrl: review.reviewerPhotoUrl ?? null,
+                            starRating: review.starRating,
+                            comment: review.comment,
+                            reply: review.reply ?? null,
+                            isReplied: !!review.reply,
+                            reviewDate: new Date(review.createTime),
+                          }}
+                          compact={true}
+                          selectable={selectionMode}
+                          isSelected={selectedReviews.some(
+                            (r) => r.id === review.id,
                           )}
-                        >
-                          <ReviewCardNew
-                            review={{
-                              id: review.id,
-                              locationId: locationId,
-                              reviewerName: review.reviewerName,
-                              reviewerPhotoUrl: review.reviewerPhotoUrl ?? null,
-                              starRating: review.starRating,
-                              comment: review.comment,
-                              reply: review.reply ?? null,
-                              isReplied: !!review.reply,
-                              reviewDate: new Date(review.createTime),
-                            }}
-                            compact={true}
-                            selectable={selectionMode}
-                            isSelected={selectedReviews.some(
-                              (r) => r.id === review.id,
-                            )}
-                            onSelectionChange={(selected) =>
-                              handleReviewSelection(review, selected)
-                            }
-                            onGenerateAIReply={() => handleGenerateAI(review)}
-                            onWriteReply={() => handleGenerateAI(review)}
-                            onEditReply={() => handleEditReply(review)}
-                            canUseAI={canUseAI}
-                            onUpgradeClick={() => router.push("/pricing")}
-                          />
-                        </div>
-                      );
-                    })}
-                  </InfiniteList>
-                ) : isLoading ? (
-                  <div className="flex items-center justify-center py-12">
-                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                  </div>
-                ) : (
-                  <div className="p-8">
-                    <EmptyState
-                      icon={MessageSquare}
-                      title={t("no_reviews_found")}
-                      description={
-                        debouncedSearch || filter !== "all"
-                          ? t("adjust_filters")
-                          : t("reviews_appear_here")
-                      }
-                    />
-                  </div>
-                )}
-              </div>
+                          onSelectionChange={(selected) =>
+                            handleReviewSelection(review, selected)
+                          }
+                          onGenerateAIReply={() => handleGenerateAI(review)}
+                          onWriteReply={() => handleGenerateAI(review)}
+                          onEditReply={() => handleEditReply(review)}
+                          canUseAI={canUseAI}
+                          onUpgradeClick={() => router.push("/pricing")}
+                        />
+                      </div>
+                    );
+                  })}
+                </InfiniteList>
+              ) : isLoading ? (
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                </div>
+              ) : (
+                <div className="p-8">
+                  <EmptyState
+                    icon={Search}
+                    title={t("no_reviews_found")}
+                    description={
+                      debouncedSearch || filter !== "all"
+                        ? t("adjust_filters")
+                        : t("reviews_appear_here")
+                    }
+                  />
+                </div>
+              )}
             </div>
           </div>
-
-          {/* Insights Sidebar */}
-          <ReviewInsightsSidebar
-            ratingDistribution={ratingDistribution}
-            hurtingTopics={hurtingTopics}
-            helpingTopics={helpingTopics}
-            isLoadingTopics={isLoadingTopics}
-          />
         </div>
 
-        {/* ═══════════════════════════════════════════════════════
+        {/* Insights Sidebar */}
+        <ReviewInsightsSidebar
+          ratingDistribution={ratingDistribution}
+          hurtingTopics={hurtingTopics}
+          helpingTopics={helpingTopics}
+          isLoadingTopics={isLoadingTopics}
+        />
+      </div>
+
+      {/* ═══════════════════════════════════════════════════════
             AI Reply Dialog
         ═══════════════════════════════════════════════════════ */}
-        {selectedReview && (
-          <AIReplyDialog
-            open={aiReplyDialogOpen}
-            onOpenChange={setAiReplyDialogOpen}
-            review={selectedReview}
-            locationName="Your Business"
-            locationId={locationId}
-            existingReply={existingReply}
-            onSuccess={handleReplySuccess}
-          />
-        )}
+      {selectedReview && (
+        <AIReplyDialog
+          open={aiReplyDialogOpen}
+          onOpenChange={setAiReplyDialogOpen}
+          review={selectedReview}
+          locationName="Your Business"
+          locationId={locationId}
+          existingReply={existingReply}
+          onSuccess={handleReplySuccess}
+        />
+      )}
 
-        {/* ═══════════════════════════════════════════════════════
+      {/* ═══════════════════════════════════════════════════════
             GET REVIEW LINK / POSTER DIALOG
         ═══════════════════════════════════════════════════════ */}
-        <GetReviewLinkDialog
-          open={reviewLinkDialogOpen}
-          onOpenChange={setReviewLinkDialogOpen}
-          locationName={locationData?.name || "Your Business"}
-          placeId={locationData?.placeId}
-          mapsUri={locationData?.mapsUri}
-          logoUrl={locationData?.logoUrl}
-        />
+      <GetReviewLinkDialog
+        open={reviewLinkDialogOpen}
+        onOpenChange={setReviewLinkDialogOpen}
+        locationName={locationData?.name || "Your Business"}
+        placeId={locationData?.placeId}
+        mapsUri={locationData?.mapsUri}
+        logoUrl={locationData?.logoUrl}
+      />
 
-        {/* ═══════════════════════════════════════════════════════
+      {/* ═══════════════════════════════════════════════════════
             VIEW IMPROVEMENT PLAN DIALOG
         ═══════════════════════════════════════════════════════ */}
-        {selectedIssue && (
-          <ViewPlanDialog
-            open={viewPlanDialogOpen}
-            onOpenChange={setViewPlanDialogOpen}
-            locationId={locationId}
-            issue={selectedIssue}
-            onFilterNegative={() => setFilter("negative")}
-          />
-        )}
-      </div>
-    </ContextProvider>
+      {selectedIssue && (
+        <ViewPlanDialog
+          open={viewPlanDialogOpen}
+          onOpenChange={setViewPlanDialogOpen}
+          locationId={locationId}
+          issue={selectedIssue}
+          onFilterNegative={() => setFilter("negative")}
+        />
+      )}
+    </div>
   );
 }
