@@ -30,6 +30,7 @@ interface KeywordsTableProps {
   selectedKeywordId: string | null;
   onSelectKeyword: (id: string) => void;
   onRefreshKeyword?: (keywordId: string) => Promise<void>;
+  onViewGeoGrid?: (keywordId: string) => void;
 }
 
 // ============================================================================
@@ -175,6 +176,7 @@ export function KeywordsTable({
   selectedKeywordId,
   onSelectKeyword,
   onRefreshKeyword,
+  onViewGeoGrid,
 }: KeywordsTableProps) {
   const t = useTranslations("insights");
   // Use Set to track multiple concurrent refresh operations
@@ -196,7 +198,7 @@ export function KeywordsTable({
   // Reset to first page when keywords list changes
   useEffect(() => {
     setCurrentPage(0);
-  }, [keywords.length]);
+  }, [keywords]);
 
   const handleRefreshKeyword = async (keywordId: string) => {
     // Skip if no handler or this keyword is already refreshing
@@ -319,7 +321,7 @@ export function KeywordsTable({
                       )}
                       onClick={(e) => {
                         e.stopPropagation();
-                        // Selection handled by parent div
+                        onViewGeoGrid?.(keyword.id);
                       }}
                       aria-label={t("view_geo_grid")}
                     >

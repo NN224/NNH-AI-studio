@@ -404,8 +404,14 @@ export const getLocationInsights = cache(
         ) {
           alerts.push({
             type: "success",
-            title: `You're now #${RANKING_THRESHOLDS.FIRST_POSITION} for "${topKeyword.term}"!`,
-            description: `Great job! You moved up from position #${topKeyword.previousRank} to #${RANKING_THRESHOLDS.FIRST_POSITION}.`,
+            title: t("rankingDropped.topRanking", {
+              term: topKeyword.term,
+            }),
+            description: t("rankingDropped.topRankingDescription", {
+              term: topKeyword.term,
+              previousRank: topKeyword.previousRank,
+              currentRank: RANKING_THRESHOLDS.FIRST_POSITION,
+            }),
           });
         }
       }
@@ -417,9 +423,8 @@ export const getLocationInsights = cache(
       ) {
         alerts.push({
           type: "info",
-          title: "Boost your visibility",
-          description:
-            "Customer actions are lower than average. Consider adding fresh photos and creating engaging posts to attract more customers.",
+          title: t("boost_visibility"),
+          description: t("lowEngagement.description"),
         });
       }
 

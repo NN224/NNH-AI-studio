@@ -21,12 +21,18 @@ export default function InsightsError({ error, reset }: InsightsErrorProps) {
   const router = useRouter();
 
   useEffect(() => {
-    // Log error for debugging
-    console.error("[Insights Page Error]", {
-      message: error.message,
-      digest: error.digest,
-      stack: error.stack,
-    });
+    const isDev = process.env.NODE_ENV !== "production";
+
+    if (isDev) {
+      console.error("[Insights Page Error]", {
+        message: error.message,
+        digest: error.digest,
+        stack: error.stack,
+      });
+    } else if (error.digest) {
+      // Log minimal info in production
+      console.error("[Insights Page Error]", { digest: error.digest });
+    }
 
     // Report to Sentry for production monitoring
     Sentry.captureException(error, {

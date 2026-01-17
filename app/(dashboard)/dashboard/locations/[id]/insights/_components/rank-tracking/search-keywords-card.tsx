@@ -285,7 +285,11 @@ export function SearchKeywordsCard({ locationId }: SearchKeywordsCardProps) {
   }, [data, currentPage]);
 
   // Max impressions for bar scaling
-  const maxImpressions = data?.keywords[0]?.impressions || 0;
+  const maxImpressions =
+    data?.keywords.reduce(
+      (max, keyword) => Math.max(max, keyword.impressions),
+      0,
+    ) ?? 0;
 
   if (isLoading) {
     return <SearchKeywordsSkeleton />;

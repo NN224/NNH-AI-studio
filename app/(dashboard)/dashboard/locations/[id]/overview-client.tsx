@@ -335,9 +335,6 @@ export function LocationOverviewClient({
       if (analysisTimeoutRef.current) {
         clearTimeout(analysisTimeoutRef.current);
       }
-      if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current);
-      }
     };
   }, []);
 

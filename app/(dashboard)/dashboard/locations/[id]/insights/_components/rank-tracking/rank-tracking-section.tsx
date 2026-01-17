@@ -34,11 +34,10 @@ interface RankTrackingSectionProps {
 
 function LoadingSkeleton() {
   return (
-    <div
+    <section
       className="space-y-6"
       aria-busy="true"
       aria-label="Loading rank tracking data"
-      role="region"
     >
       {/* Geo Grid Skeleton */}
       <Card>
@@ -72,7 +71,7 @@ function LoadingSkeleton() {
           </div>
         </CardContent>
       </Card>
-    </div>
+    </section>
   );
 }
 

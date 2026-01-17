@@ -188,7 +188,7 @@ ALTER TABLE "insight_predictions" ADD CONSTRAINT "insight_predictions_target_key
 ALTER TABLE "location_performance_cache" ADD CONSTRAINT "location_performance_cache_location_id_locations_id_fk" FOREIGN KEY ("location_id") REFERENCES "public"."locations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "report_history" ADD CONSTRAINT "report_history_scheduled_report_id_scheduled_reports_id_fk" FOREIGN KEY ("scheduled_report_id") REFERENCES "public"."scheduled_reports"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "scheduled_reports" ADD CONSTRAINT "scheduled_reports_location_id_locations_id_fk" FOREIGN KEY ("location_id") REFERENCES "public"."locations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "scheduled_reports" ADD CONSTRAINT "scheduled_reports_created_by_profiles_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."profiles"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "scheduled_reports" ADD CONSTRAINT "scheduled_reports_created_by_profiles_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."profiles"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "idx_competitor_snapshots_tracking" ON "competitor_snapshots" USING btree ("tracking_id");--> statement-breakpoint
 CREATE INDEX "idx_competitor_snapshots_date" ON "competitor_snapshots" USING btree ("captured_at");--> statement-breakpoint
 CREATE INDEX "idx_competitor_tracking_location" ON "competitor_tracking" USING btree ("location_id");--> statement-breakpoint
@@ -219,95 +219,95 @@ CREATE INDEX "idx_reports_active_location" ON "scheduled_reports" USING btree ("
 CREATE POLICY "competitor_snapshots_select_own" ON "competitor_snapshots" AS PERMISSIVE FOR SELECT TO "authenticated" USING ("competitor_snapshots"."tracking_id" IN (
         SELECT ct.id FROM competitor_tracking ct
         JOIN locations l ON ct.location_id = l.id
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       ));--> statement-breakpoint
 CREATE POLICY "competitor_tracking_select_own" ON "competitor_tracking" AS PERMISSIVE FOR SELECT TO "authenticated" USING ("competitor_tracking"."location_id" IN (
         SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       ));--> statement-breakpoint
 CREATE POLICY "competitor_tracking_insert_own" ON "competitor_tracking" AS PERMISSIVE FOR INSERT TO "authenticated" WITH CHECK ("competitor_tracking"."location_id" IN (
         SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       ));--> statement-breakpoint
 CREATE POLICY "competitor_tracking_delete_own" ON "competitor_tracking" AS PERMISSIVE FOR DELETE TO "authenticated" USING ("competitor_tracking"."location_id" IN (
         SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       ));--> statement-breakpoint
 CREATE POLICY "geo_grid_configs_select_own" ON "geo_grid_configs" AS PERMISSIVE FOR SELECT TO "authenticated" USING ("geo_grid_configs"."keyword_id" IN (
         SELECT k.id FROM keywords k
         JOIN locations l ON k.location_id = l.id
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       ));--> statement-breakpoint
 CREATE POLICY "geo_grid_configs_insert_own" ON "geo_grid_configs" AS PERMISSIVE FOR INSERT TO "authenticated" WITH CHECK ("geo_grid_configs"."keyword_id" IN (
         SELECT k.id FROM keywords k
         JOIN locations l ON k.location_id = l.id
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       ));--> statement-breakpoint
 CREATE POLICY "geo_grid_configs_update_own" ON "geo_grid_configs" AS PERMISSIVE FOR UPDATE TO "authenticated" USING ("geo_grid_configs"."keyword_id" IN (
         SELECT k.id FROM keywords k
         JOIN locations l ON k.location_id = l.id
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       ));--> statement-breakpoint
 CREATE POLICY "geo_grid_configs_delete_own" ON "geo_grid_configs" AS PERMISSIVE FOR DELETE TO "authenticated" USING ("geo_grid_configs"."keyword_id" IN (
         SELECT k.id FROM keywords k
         JOIN locations l ON k.location_id = l.id
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       ));--> statement-breakpoint
 CREATE POLICY "geo_grid_results_select_own" ON "geo_grid_results" AS PERMISSIVE FOR SELECT TO "authenticated" USING ("geo_grid_results"."config_id" IN (
         SELECT gc.id FROM geo_grid_configs gc
         JOIN keywords k ON gc.keyword_id = k.id
         JOIN locations l ON k.location_id = l.id
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       ));--> statement-breakpoint
 CREATE POLICY "insight_conversations_select_own" ON "insight_conversations" AS PERMISSIVE FOR SELECT TO "authenticated" USING ("insight_conversations"."user_id" = auth.uid());--> statement-breakpoint
 CREATE POLICY "insight_conversations_insert_own" ON "insight_conversations" AS PERMISSIVE FOR INSERT TO "authenticated" WITH CHECK ("insight_conversations"."user_id" = auth.uid());--> statement-breakpoint
 CREATE POLICY "insight_events_select_own" ON "insight_events" AS PERMISSIVE FOR SELECT TO "authenticated" USING ("insight_events"."location_id" IN (
         SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       ));--> statement-breakpoint
 CREATE POLICY "insight_predictions_select_own" ON "insight_predictions" AS PERMISSIVE FOR SELECT TO "authenticated" USING ("insight_predictions"."location_id" IN (
         SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       ));--> statement-breakpoint
 CREATE POLICY "perf_cache_select_own" ON "location_performance_cache" AS PERMISSIVE FOR SELECT TO "authenticated" USING ("location_performance_cache"."location_id" IN (
         SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       ));--> statement-breakpoint
 CREATE POLICY "report_history_select_own" ON "report_history" AS PERMISSIVE FOR SELECT TO "authenticated" USING ("report_history"."scheduled_report_id" IN (
         SELECT sr.id FROM scheduled_reports sr
         JOIN locations l ON sr.location_id = l.id
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       ));--> statement-breakpoint
 CREATE POLICY "scheduled_reports_select_own" ON "scheduled_reports" AS PERMISSIVE FOR SELECT TO "authenticated" USING ("scheduled_reports"."location_id" IN (
         SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       ));--> statement-breakpoint
 CREATE POLICY "scheduled_reports_insert_own" ON "scheduled_reports" AS PERMISSIVE FOR INSERT TO "authenticated" WITH CHECK ("scheduled_reports"."location_id" IN (
         SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       ));--> statement-breakpoint
 CREATE POLICY "scheduled_reports_update_own" ON "scheduled_reports" AS PERMISSIVE FOR UPDATE TO "authenticated" USING ("scheduled_reports"."location_id" IN (
         SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       ));--> statement-breakpoint
 CREATE POLICY "scheduled_reports_delete_own" ON "scheduled_reports" AS PERMISSIVE FOR DELETE TO "authenticated" USING ("scheduled_reports"."location_id" IN (
         SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       ));

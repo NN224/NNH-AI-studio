@@ -431,6 +431,23 @@ export interface PendingActionsResult {
   message: string;
 }
 
+// ==================== HELPER FUNCTIONS ====================
+
+/**
+ * Formats a Google category display name from category ID.
+ * Converts "categories/gcid:night_club" or "night_club" to "Night Club".
+ * Used consistently across all tools that need category display names.
+ */
+function formatCategoryDisplayName(value: string): string {
+  // Remove prefix if present
+  const cleanValue = value.replace("categories/gcid:", "");
+  return cleanValue
+    .split(/[:/ _-]+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(" ");
+}
+
 // ==================== AGENT TOOLS ====================
 
 export const agentTools = {
@@ -1549,21 +1566,8 @@ Examples:
             );
           }
 
-          const toTitleCase = (value: string): string => {
-            return value
-              .split(/[:/ _-]+/)
-              .filter(Boolean)
-              .map(
-                (word) =>
-                  word.charAt(0).toUpperCase() + word.slice(1).toLowerCase(),
-              )
-              .join(" ");
-          };
-
           updateData.additionalCategories = additionalCategories.map((cat) => {
-            const displayName = toTitleCase(
-              cat.replace("categories/gcid:", ""),
-            );
+            const displayName = formatCategoryDisplayName(cat);
             return {
               displayName,
               categoryId: cat,
@@ -1646,8 +1650,9 @@ The category names like "Restaurant" or "Night Club" won't work - you need the o
       query: z
         .string()
         .min(1)
+        .max(256)
         .describe(
-          "Search term for categories (e.g., 'restaurant', 'cafe', 'night club')",
+          "Search term for categories (e.g., 'restaurant', 'cafe', 'night club'). Maximum 256 characters.",
         ),
       regionCode: z
         .string()
@@ -1669,6 +1674,14 @@ The category names like "Restaurant" or "Night Club" won't work - you need the o
       const region = (regionCode || "AE").toUpperCase();
       const lang = (languageCode || "en").toLowerCase();
       const maxResults = limit || 10;
+
+      if (query.length > 256) {
+        return {
+          success: false,
+          categories: [],
+          message: "Query too long. Maximum length is 256 characters.",
+        };
+      }
 
       // Escape LIKE-special characters to prevent pattern injection
       const escapeLikePattern = (str: string): string => {
@@ -1874,13 +1887,8 @@ You need the official Google category ID (e.g., "categories/gcid:restaurant"), n
         } else if (field === "additionalCategories") {
           // Store proper Google category IDs
           updateData.additionalCategories = (value as string[]).map((cat) => {
-            // Extract display name from category ID
-            const displayName = cat
-              .replace("categories/gcid:", "")
-              .replace(/_/g, " ");
             return {
-              displayName:
-                displayName.charAt(0).toUpperCase() + displayName.slice(1),
+              displayName: formatCategoryDisplayName(cat),
               categoryId: cat,
             };
           });

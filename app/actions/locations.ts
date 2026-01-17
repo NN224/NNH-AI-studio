@@ -321,18 +321,29 @@ export const syncLocationToGoogle = createSafeAction(
 
       // Phone numbers - only if we have a valid phone in E.164 format
       if (loc.phone && loc.phone.trim()) {
-        let phone = loc.phone.trim();
-        // Ensure phone starts with + for E.164 format
-        if (!phone.startsWith("+")) {
-          // Try to add + if it looks like an international number
-          if (phone.match(/^[0-9]{10,15}$/)) {
-            phone = "+" + phone;
-          }
+        const rawPhone = loc.phone.trim();
+        const e164Pattern = /^\+[1-9]\d{9,14}$/;
+        const digitsOnlyPattern = /^[1-9]\d{9,14}$/; // allows leading country code without +
+
+        let normalizedPhone: string | null = null;
+
+        if (e164Pattern.test(rawPhone)) {
+          normalizedPhone = rawPhone;
+        } else if (digitsOnlyPattern.test(rawPhone)) {
+          // Attempt normalization by prefixing +
+          normalizedPhone = `+${rawPhone}`;
+          console.warn(
+            "⚠️ [Sync] Normalized phone to E.164 by prefixing '+'.",
+            {
+              original: rawPhone,
+              normalized: normalizedPhone,
+            },
+          );
         }
-        // Only send if it looks like a valid phone (has + and digits)
-        if (phone.startsWith("+") && phone.length >= 10) {
+
+        if (normalizedPhone) {
           updatePayload.phoneNumbers = {
-            primaryPhone: phone,
+            primaryPhone: normalizedPhone,
           };
           updateMaskFields.push("phoneNumbers");
         }

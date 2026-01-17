@@ -4043,7 +4043,13 @@
     "refresh_failed": "فشل تحديث الكلمات المفتاحية",
     "rankingDropped": {
       "title": "انخفض الترتيب لـ \"{term}\"",
-      "description": "تغير الترتيب من #{previousRank} إلى #{currentRank} (انخفاض {drop} مراكز). يُنصح بتحديث وصف النشاط."
+      "description": "تغير الترتيب من #{previousRank} إلى #{currentRank} (انخفاض {drop} مراكز). يُنصح بتحديث وصف النشاط.",
+      "topRanking": "أنت الآن بالمركز الأول لـ \"{term}\"!",
+      "topRankingDescription": "عمل رائع! صعدت من المركز #{previousRank} إلى المركز الأول."
+    },
+    "lowEngagement": {
+      "title": "زيادة الظهور",
+      "description": "إجراءات العملاء أقل من المعدل. فكر في إضافة صور جديدة وإنشاء منشورات جذابة لجذب المزيد من العملاء."
     },
     "last_checked": "آخر فحص",
     "never": "أبداً",

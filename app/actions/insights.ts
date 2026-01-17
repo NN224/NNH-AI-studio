@@ -45,6 +45,7 @@ const getInsightsPerformanceSchema = z.object({
     .enum(["7d", "30d", "90d", "thisMonth", "lastMonth", "thisYear"])
     .default("30d"),
   forceRefresh: z.boolean().optional().default(false),
+  signal: z.any().optional(), // Optional AbortController signal
 });
 
 const getInsightsComparisonSchema = z.object({
@@ -389,12 +390,17 @@ export const getQuickStats = createSafeAction(
 // SEARCH KEYWORDS ACTIONS
 // ============================================================================
 
-const currentYear = new Date().getFullYear();
-const getSearchKeywordsSchema = z.object({
-  locationId: z.string().uuid("Invalid location ID"),
-  year: z.number().int().min(2020).max(currentYear + 5).optional(),
-  month: z.number().int().min(1).max(12).optional(),
-});
+/** Compute max year for validation (current year + 5 years) */
+function getMaxYear(): number {
+  return new Date().getFullYear() + 5;
+}
+
+const getSearchKeywordsSchema = () =>
+  z.object({
+    locationId: z.string().uuid("Invalid location ID"),
+    year: z.number().int().min(2020).max(getMaxYear()).optional(),
+    month: z.number().int().min(1).max(12).optional(),
+  });
 
 /**
  * Result type for search keywords action
@@ -411,7 +417,7 @@ export interface SearchKeywordsActionResult {
  * Returns monthly impressions data from Google's searchkeywords API
  */
 export const getSearchKeywordsAction = createSafeAction(
-  getSearchKeywordsSchema,
+  getSearchKeywordsSchema(),
   async (input, ctx) => {
     const { locationId, year, month } = input;
     const { db, user } = ctx;

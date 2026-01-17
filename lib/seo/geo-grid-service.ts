@@ -163,9 +163,9 @@ export function generateGridPoints(
   const latDegreesPerKm = 1 / 111;
   const lngDegreesPerKm = 1 / (111 * Math.cos((centerLat * Math.PI) / 180));
 
-  // Calculate grid bounds
+  // Calculate grid bounds - handle gridSize === 1 to avoid divide by zero
   const halfGrid = Math.floor(gridSize / 2);
-  const stepKm = (radiusKm * 2) / (gridSize - 1);
+  const stepKm = gridSize <= 1 ? 0 : (radiusKm * 2) / (gridSize - 1);
 
   for (let row = 0; row < gridSize; row++) {
     for (let col = 0; col < gridSize; col++) {
@@ -222,6 +222,10 @@ async function checkRankingAtPoint(
       },
     ];
 
+    // AbortController for timeout handling
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30000); // 30s timeout
+
     const response = await fetch(DATAFORSEO_MAPS_ENDPOINT, {
       method: "POST",
       headers: {
@@ -233,7 +237,10 @@ async function checkRankingAtPoint(
         "Content-Type": "application/json",
       },
       body: JSON.stringify(postData),
+      signal: controller.signal,
     });
+
+    clearTimeout(timeoutId);
 
     if (!response.ok) {
       return {

@@ -427,6 +427,15 @@ export const checkSyncStatus = createSafeAction(
 export const getSyncStatus = createSafeAction(
   getSyncStatusSchema,
   async (input, ctx) => {
+    if (input.locationId) {
+      const isOwner = await ctx.helpers.verifyLocationOwnership(
+        input.locationId,
+      );
+      if (!isOwner) {
+        throw new Error("Unauthorized: You don't have access to this location");
+      }
+    }
+
     // This would integrate with Inngest's run status API
     // For now, we'll return mock data showing the pattern
 

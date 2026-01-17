@@ -318,7 +318,9 @@ function formatDate(
 
 function formatNumber(value: number): string {
   if (value >= 1000) {
-    return `${(value / 1000).toFixed(1)}k`;
+    const v = value / 1000;
+    // Strip trailing ".0" for whole numbers
+    return `${Number.isInteger(v) ? v.toString() : v.toFixed(1)}k`;
   }
   return value.toString();
 }

@@ -274,8 +274,22 @@ export async function learnFromEdit(
       );
     });
 
-    await Promise.all(memoryWrites);
-    preferencesUpdated = patterns.length;
+    const memoryResults = await Promise.allSettled(memoryWrites);
+    preferencesUpdated = memoryResults.filter(
+      (
+        res,
+      ): res is PromiseFulfilledResult<
+        Awaited<ReturnType<typeof recordMemory>>
+      > => res.status === "fulfilled",
+    ).length;
+    const failures = memoryResults.filter(
+      (res): res is PromiseRejectedResult => res.status === "rejected",
+    );
+    if (failures.length > 0) {
+      failures.forEach((failure) =>
+        console.error("[AI Learning] Memory write failed:", failure.reason),
+      );
+    }
 
     return {
       success: true,

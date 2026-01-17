@@ -4093,6 +4093,10 @@
     "insight_good_conversion_desc": "Your {rate}% action rate is above average. Keep it up!",
     "insight_low_conversion": "Improve Engagement",
     "insight_low_conversion_desc": "Consider adding more photos or updating your business description to boost actions.",
+    "low_engagement": {
+      "title": "Boost visibility",
+      "description": "Customer actions are lower than average. Consider adding fresh photos and creating engaging posts to attract more customers."
+    },
     "insight_maps_dominant": "Maps Drives Traffic",
     "insight_maps_dominant_desc": "{percent}% of your views come from Google Maps. Ensure your location is accurate.",
     "geo_grid_tracker": "Geo-Grid Rank Tracker",

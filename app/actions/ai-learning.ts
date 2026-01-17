@@ -293,7 +293,7 @@ export const learnFromEdit = createSafeAction(
             sourceType: "observed",
             sourceInteractionId: input.draftId,
             confidence: pattern.confidence,
-            generateEmbedding: true, // ضروري لتفعيل Semantic Search (RAG)
+            generateEmbedding: true, // Required to enable Semantic Search (RAG)
           },
         );
 
@@ -302,7 +302,7 @@ export const learnFromEdit = createSafeAction(
 
       // Step 3.5: Record insight for substantial edits (AI significantly missed the mark)
       if (analysis.editSeverity === "substantial") {
-        await recordInsight(locationId, `correction_insight_${Date.now()}`, {
+        await recordInsight(locationId, `correction_insight_${input.draftId}`, {
           title: "AI Response Needed Major Correction",
           description: `User significantly rewrote AI response (${(similarity * 100).toFixed(0)}% similarity). Patterns: ${analysis.patterns.map((p) => p.category).join(", ") || "none detected"}`,
           confidence: 0.9,

@@ -281,25 +281,26 @@ export interface PeriodComparison {
 // ============================================================================
 
 /**
- * Convert Google date to JS Date
+ * Convert Google date to JS Date (UTC)
  */
 export function googleDateToDate(gDate: GoogleDate): Date {
-  return new Date(gDate.year, gDate.month - 1, gDate.day);
+  return new Date(Date.UTC(gDate.year, gDate.month - 1, gDate.day));
 }
 
 /**
- * Convert JS Date to Google date format
+ * Convert JS Date to Google date format (UTC)
  */
 export function dateToGoogleDate(date: Date): GoogleDate {
   return {
-    year: date.getFullYear(),
-    month: date.getMonth() + 1,
-    day: date.getDate(),
+    year: date.getUTCFullYear(),
+    month: date.getUTCMonth() + 1,
+    day: date.getUTCDate(),
   };
 }
 
 /**
- * Format date as YYYY-MM-DD using UTC date components
+ * Format date as YYYY-MM-DD using UTC date components.
+ * Note: Uses UTC to avoid timezone issues with Google's date format.
  */
 export function formatDateString(date: Date): string {
   const year = date.getUTCFullYear();
@@ -408,6 +409,7 @@ export interface SearchKeywordsServiceResult {
   data?: SearchKeywordsResult;
   cached: boolean;
   error?: string;
+  isRetryable?: boolean;
 }
 
 /**

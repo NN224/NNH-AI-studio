@@ -189,6 +189,10 @@ export function GeoGridSetup({
             }),
           ),
         );
+      } else {
+        setPreviewPoints([]);
+        console.error("[GeoGridSetup] Preview failed:", result.error);
+        toast.error(t("failed_preview_grid"));
       }
     } catch (error) {
       console.error("[GeoGridSetup] Preview error:", error);

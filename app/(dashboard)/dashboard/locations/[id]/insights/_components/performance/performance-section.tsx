@@ -33,6 +33,17 @@ interface PerformanceSectionProps {
 }
 
 // ============================================================================
+// Constants
+// ============================================================================
+
+/** High visibility threshold - number of views considered "high" */
+const HIGH_VISIBILITY_THRESHOLD = 1000;
+
+/** Conversion rate thresholds */
+const GOOD_CONVERSION_THRESHOLD = 5; // %
+const LOW_CONVERSION_THRESHOLD = 2; // %
+
+// ============================================================================
 // Helper Functions
 // ============================================================================
 
@@ -224,8 +235,11 @@ export function PerformanceSection({
 
   useEffect(() => {
     let mounted = true;
+    let controller: AbortController | null = null;
 
     async function fetchData() {
+      // Create AbortController for this fetch
+      controller = new AbortController();
       setIsLoading(true);
       setError(null);
 
@@ -234,10 +248,11 @@ export function PerformanceSection({
           locationId,
           period,
           forceRefresh: false,
+          signal: controller.signal,
         });
 
-        // Check if component is still mounted
-        if (!mounted) return;
+        // Check if component is still mounted AND request wasn't aborted
+        if (!mounted || controller.signal.aborted) return;
 
         if (result.success && result.data) {
           setData(result.data);
@@ -245,13 +260,15 @@ export function PerformanceSection({
           setError(result.error || "Failed to load performance data");
         }
       } catch (err) {
-        // Don't update state if unmounted
-        if (!mounted) return;
+        // Don't update state if unmounted or aborted
+        if (!mounted || controller?.signal.aborted) return;
 
-        setError(err instanceof Error ? err.message : "Unknown error");
+        // Log full error for debugging, but only show generic message to user
+        console.error("[PerformanceSection] Error:", err);
+        setError(err instanceof Error ? err.message : "Unknown error occurred");
       } finally {
-        // Only update loading state if still valid
-        if (mounted) {
+        // Only update loading state if still valid and not aborted
+        if (mounted && !controller?.signal.aborted) {
           setIsLoading(false);
         }
       }
@@ -261,6 +278,7 @@ export function PerformanceSection({
 
     return () => {
       mounted = false;
+      controller?.abort(); // Cancel any pending request
     };
   }, [locationId, period]);
 
@@ -283,7 +301,7 @@ export function PerformanceSection({
       (data.views.search_desktop || 0) + (data.views.search_mobile || 0);
 
     // Insight: Views trend
-    if (data.views.total > 1000) {
+    if (data.views.total > HIGH_VISIBILITY_THRESHOLD) {
       result.push({
         id: "high-visibility",
         type: "success",
@@ -300,7 +318,7 @@ export function PerformanceSection({
       data.views.total,
     );
 
-    if (conversionRate > 5) {
+    if (conversionRate > GOOD_CONVERSION_THRESHOLD) {
       result.push({
         id: "good-conversion",
         type: "success",
@@ -309,7 +327,7 @@ export function PerformanceSection({
           rate: conversionRate.toFixed(1),
         }),
       });
-    } else if (conversionRate < 2) {
+    } else if (conversionRate < LOW_CONVERSION_THRESHOLD) {
       result.push({
         id: "low-conversion",
         type: "warning",
@@ -353,13 +371,17 @@ export function PerformanceSection({
   }
 
   if (error || !data) {
+    // CRITICAL: Don't expose raw error object to user
+    // Send detailed error to logging/monitoring, show generic message to user
+    console.error("[PerformanceSection] Error:", error);
+
     return (
       <Card className="p-12 text-center">
         <BarChart3 className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
         <h3 className="text-lg font-semibold mb-2">
           {t("failed_load_performance")}
         </h3>
-        <p className="text-muted-foreground">{error || t("try_again_later")}</p>
+        <p className="text-muted-foreground">{t("try_again_later")}</p>
       </Card>
     );
   }

@@ -41,10 +41,14 @@ function readCookie(name: string): string | null {
 
 export function setLocaleCookie(locale: Locale): void {
   if (typeof document === "undefined") return;
+  const isSecureContext =
+    (typeof location !== "undefined" && location.protocol === "https:") ||
+    process.env.NODE_ENV === "production";
   const maxAge = 60 * 60 * 24 * 365;
+  const securePart = isSecureContext ? "; secure" : "";
   document.cookie = `${LOCALE_COOKIE_NAME}=${encodeURIComponent(
     locale,
-  )}; path=/; max-age=${maxAge}; samesite=lax`;
+  )}; path=/; max-age=${maxAge}; samesite=lax${securePart}`;
 }
 
 export function getBestLocale(): Locale {
@@ -54,10 +58,9 @@ export function getBestLocale(): Locale {
   }
 
   if (typeof navigator !== "undefined") {
-    const candidates = [
-      navigator.language,
-      ...(navigator.languages ?? []),
-    ].map((lang) => lang.split("-")[0].toLowerCase());
+    const candidates = [navigator.language, ...(navigator.languages ?? [])].map(
+      (lang) => lang.split("-")[0].toLowerCase(),
+    );
 
     for (const lang of candidates) {
       if (isValidLocale(lang)) {

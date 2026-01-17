@@ -13,6 +13,7 @@ import {
   MapPin,
   TrendingUp,
   TrendingDown,
+  Minus,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -92,6 +93,7 @@ function TrendBadge({
     >
       {isPositive && <TrendingUp className="h-3 w-3" aria-hidden="true" />}
       {isNegative && <TrendingDown className="h-3 w-3" aria-hidden="true" />}
+      {isNeutral && <Minus className="h-3 w-3" aria-hidden="true" />}
       {isPositive && "+"}
       {displayValue}%
     </Badge>

@@ -625,6 +625,7 @@ export async function getSearchKeywords(
         cached: false,
         error:
           "Failed to get valid access token. Please reconnect your Google account.",
+        isRetryable: false,
       };
     }
 
@@ -635,6 +636,7 @@ export async function getSearchKeywords(
         success: false,
         cached: false,
         error: "Location does not have a Google location ID",
+        isRetryable: false,
       };
     }
 
@@ -655,10 +657,18 @@ export async function getSearchKeywords(
     console.error("[Search Keywords] Error fetching keywords:", error);
 
     if (error instanceof GoogleApiError) {
+      // Determine if error is retryable based on error type
+      const isRetryable =
+        error.message.includes("timeout") ||
+        error.message.includes("rate limit") ||
+        error.message.includes("503") ||
+        error.message.includes("502");
+
       return {
         success: false,
         cached: false,
         error: `Google API Error: ${error.message}`,
+        isRetryable,
       };
     }
 
@@ -666,6 +676,7 @@ export async function getSearchKeywords(
       success: false,
       cached: false,
       error: error instanceof Error ? error.message : "Unknown error occurred",
+      isRetryable: false,
     };
   }
 }

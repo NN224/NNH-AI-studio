@@ -172,7 +172,18 @@ interface ToolResultRendererProps {
   }) => void;
 }
 
-function ToolResultRenderer({
+const toolResultPropsEqual = (
+  prev: ToolResultRendererProps,
+  next: ToolResultRendererProps,
+) =>
+  prev.toolName === next.toolName &&
+  prev.locationId === next.locationId &&
+  prev.result === next.result &&
+  prev.onApproveReply === next.onApproveReply &&
+  prev.onPublishPost === next.onPublishPost &&
+  prev.onActionClick === next.onActionClick;
+
+const ToolResultRenderer = memo(function ToolResultRenderer({
   toolName,
   result,
   locationId,
@@ -191,7 +202,11 @@ function ToolResultRenderer({
     );
   }
 
-  const data = result as Record<string, unknown>;
+  // Safe type guard: only cast to Record if it's actually an object (not array, null, primitive)
+  const data =
+    typeof result === "object" && result !== null && !Array.isArray(result)
+      ? (result as Record<string, unknown>)
+      : { success: true, message: "Completed" };
 
   // Handle reply generation tools
   if (
@@ -225,23 +240,37 @@ function ToolResultRenderer({
 
   // Handle post creation
   if (toolName === "create_post") {
-    if (data?.content && locationId) {
-      return (
-        <PostPreviewCard
-          locationId={locationId}
-          content={data.content as string}
-          callToAction={
-            data.callToAction as
-              | "BOOK"
-              | "ORDER"
-              | "LEARN_MORE"
-              | "SIGN_UP"
-              | "CALL"
-              | undefined
-          }
-          onPublish={onPublishPost}
-        />
-      );
+    if (data?.content) {
+      if (locationId) {
+        return (
+          <PostPreviewCard
+            locationId={locationId}
+            content={data.content as string}
+            callToAction={
+              data.callToAction as
+                | "BOOK"
+                | "ORDER"
+                | "LEARN_MORE"
+                | "SIGN_UP"
+                | "CALL"
+                | undefined
+            }
+            onPublish={onPublishPost}
+          />
+        );
+      } else {
+        // Missing locationId - show error fallback instead of silent fall-through
+        return (
+          <Card className="p-3 border-amber-500/20 bg-amber-950/10">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="size-4 text-amber-400 shrink-0" />
+              <span className="text-sm text-amber-300">
+                Post created but location ID is missing
+              </span>
+            </div>
+          </Card>
+        );
+      }
     }
   }
 
@@ -301,7 +330,7 @@ function ToolResultRenderer({
       </div>
     </Card>
   );
-}
+}, toolResultPropsEqual);
 
 // ============================================================================
 // Pending Tool Card (Loading State)
@@ -327,7 +356,7 @@ const MemoPendingToolCard = memo(PendingToolCard);
 // Main Component
 // ============================================================================
 
-export function ToolMessageRenderer({
+function ToolMessageRendererComponent({
   message,
   locationId,
   onApproveReply,
@@ -365,7 +394,7 @@ export function ToolMessageRenderer({
 
   // Render text + tool cards
   return (
-    <div className="space-y-3" aria-live="polite" aria-atomic="true">
+    <div className="space-y-3" aria-live="polite" aria-atomic="false">
       {/* Text content first */}
       {textContent && <MarkdownRenderer content={textContent} />}
 
@@ -398,3 +427,17 @@ export function ToolMessageRenderer({
     </div>
   );
 }
+
+// Memoize the main component to avoid unnecessary re-renders
+export const ToolMessageRenderer = memo(
+  ToolMessageRendererComponent,
+  (prev, next) =>
+    prev.message === next.message &&
+    prev.locationId === next.locationId &&
+    prev.onApproveReply === next.onApproveReply &&
+    prev.onPublishPost === next.onPublishPost &&
+    prev.onActionClick === next.onActionClick,
+);
+
+ToolMessageRenderer.displayName = "ToolMessageRenderer";
+export const MemoToolMessageRenderer = ToolMessageRenderer;

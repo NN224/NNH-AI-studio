@@ -19,15 +19,7 @@ import { Button } from "@/components/ui/button";
 import { ReviewCardNew } from "@/components/reviews/review-card-new";
 import { AIReplyDialog } from "@/components/reviews/ai-reply-dialog";
 import { InfiniteList } from "@/components/ui/infinite-list";
-
-// Type for selected reviews (moved from agent-store)
-interface SelectedReview {
-  id: string;
-  reviewerName: string;
-  starRating: number;
-  comment: string | null;
-  isReplied: boolean;
-}
+import type { SelectedReview } from "@/lib/types/reviews";
 
 // New components for Rating Recovery design
 import { RatingRecoveryHero } from "@/components/reviews/rating-recovery-hero";
@@ -446,16 +438,20 @@ export default function LocationReviewsPage() {
     refresh();
   };
 
-  const handleReviewSelection = (review: Review, _selected: boolean) => {
-    const selectedReview: SelectedReview = {
-      id: review.id,
-      reviewerName: review.reviewerName,
-      starRating: review.starRating,
-      comment: review.comment,
-      isReplied: !!review.reply,
-    };
-    toggleReviewSelection(selectedReview);
-  };
+  // Memoized handler factory to avoid inline arrow functions in render
+  const getReviewSelectionHandler = useCallback(
+    (review: Review) => (_selected: boolean) => {
+      const selectedReview: SelectedReview = {
+        id: review.id,
+        reviewerName: review.reviewerName,
+        starRating: review.starRating,
+        comment: review.comment,
+        isReplied: !!review.reply,
+      };
+      toggleReviewSelection(selectedReview);
+    },
+    [toggleReviewSelection],
+  );
 
   const handleBatchGenerateReplies = async () => {
     if (selectedReviews.length === 0) {
@@ -828,9 +824,7 @@ export default function LocationReviewsPage() {
                           compact={true}
                           selectable={selectionMode}
                           isSelected={selectedReviewIds.has(review.id)}
-                          onSelectionChange={(selected) =>
-                            handleReviewSelection(review, selected)
-                          }
+                          onSelectionChange={getReviewSelectionHandler(review)}
                           onGenerateAIReply={() => handleGenerateAI(review)}
                           onWriteReply={() => handleGenerateAI(review)}
                           onEditReply={() => handleEditReply(review)}

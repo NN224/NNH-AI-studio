@@ -4319,6 +4319,20 @@ export const competitorTracking = pgTable(
         WHERE ga.profile_id = auth.uid()
       )`,
     }),
+    updateOwn: pgPolicy("competitor_tracking_update_own", {
+      for: "update",
+      to: authenticatedRole,
+      using: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`,
+      withCheck: sql`${table.locationId} IN (
+        SELECT l.id FROM locations l
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )`,
+    }),
     deleteOwn: pgPolicy("competitor_tracking_delete_own", {
       for: "delete",
       to: authenticatedRole,

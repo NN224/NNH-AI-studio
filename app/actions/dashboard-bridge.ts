@@ -236,7 +236,14 @@ export const getAILearningStatsAction = createSafeAction(
       // Otherwise, get aggregate stats (via overview.ts getAiLearningStats)
       if (input.locationId) {
         // Verify ownership before fetching preferences
-        if (!(await ctx.helpers.verifyLocationOwnership(input.locationId))) {
+        const isOwner = await ctx.helpers.verifyLocationOwnership(
+          input.locationId,
+        );
+        if (!isOwner) {
+          console.warn("dashboard-bridge: denied location access", {
+            locationId: input.locationId,
+            userId: ctx.user?.id,
+          });
           // Return empty stats if user doesn't own the location
           return {
             totalEdits: 0,
