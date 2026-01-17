@@ -4,3 +4,4 @@
 export { RankTrackingSection } from "./rank-tracking-section";
 export { GeoGridCard } from "./geo-grid-card";
 export { KeywordsTable } from "./keywords-table";
+export { SearchKeywordsCard } from "./search-keywords-card";

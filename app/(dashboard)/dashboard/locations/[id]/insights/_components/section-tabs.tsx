@@ -3,6 +3,7 @@
 // app/(dashboard)/dashboard/locations/[id]/insights/_components/section-tabs.tsx
 // Tab navigation for switching between Performance, Rank Tracking, and Competitors sections
 
+import { useRef } from "react";
 import { useTranslations } from "next-intl";
 import { BarChart3, Trophy, TrendingUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +31,7 @@ export function SectionTabs({
   keywordsCount = 0,
 }: SectionTabsProps) {
   const t = useTranslations("insights");
+  const tabsRef = useRef<HTMLDivElement>(null);
 
   const tabs = [
     {
@@ -37,12 +39,14 @@ export function SectionTabs({
       label: t("performance"),
       icon: BarChart3,
       badge: null,
+      disabled: false,
     },
     {
       id: "rankings" as const,
       label: t("rank_tracking"),
       icon: Trophy,
       badge: keywordsCount > 0 ? keywordsCount : null,
+      disabled: false,
     },
     {
       id: "competitors" as const,
@@ -53,11 +57,72 @@ export function SectionTabs({
     },
   ];
 
+  // Handle keyboard navigation for tabs (WCAG 2.1 compliance)
+  const handleKeyDown = (e: React.KeyboardEvent, currentIndex: number) => {
+    let newIndex = currentIndex;
+
+    switch (e.key) {
+      case "ArrowLeft":
+        e.preventDefault();
+        newIndex = currentIndex > 0 ? currentIndex - 1 : tabs.length - 1;
+        break;
+      case "ArrowRight":
+        e.preventDefault();
+        newIndex = currentIndex < tabs.length - 1 ? currentIndex + 1 : 0;
+        break;
+      case "Home":
+        e.preventDefault();
+        newIndex = 0;
+        break;
+      case "End":
+        e.preventDefault();
+        newIndex = tabs.length - 1;
+        break;
+      default:
+        return;
+    }
+
+    // Skip disabled tabs
+    const maxIterations = tabs.length;
+    let iterations = 0;
+    while (tabs[newIndex].disabled && iterations < maxIterations) {
+      if (e.key === "ArrowLeft" || e.key === "End") {
+        newIndex = newIndex > 0 ? newIndex - 1 : tabs.length - 1;
+      } else {
+        newIndex = newIndex < tabs.length - 1 ? newIndex + 1 : 0;
+      }
+      iterations++;
+    }
+
+    // Don't change if all tabs are disabled (safety check)
+    if (tabs[newIndex].disabled) return;
+
+    onSectionChange(tabs[newIndex].id);
+
+    // Focus the new tab
+    const buttons = tabsRef.current?.querySelectorAll("button");
+    if (buttons?.[newIndex]) {
+      (buttons[newIndex] as HTMLButtonElement).focus();
+    }
+  };
+
   return (
-    <div className="flex items-center gap-2 p-1 bg-zinc-900/50 rounded-xl w-fit">
-      {tabs.map((tab) => (
+    <div
+      ref={tabsRef}
+      role="tablist"
+      aria-label={t("insights_sections")}
+      className="flex items-center gap-2 p-1 bg-zinc-900/50 rounded-xl w-fit"
+    >
+      {tabs.map((tab, index) => (
         <button
           key={tab.id}
+          role="tab"
+          id={`${tab.id}-tab`}
+          aria-selected={activeSection === tab.id}
+          aria-controls={`${tab.id}-panel`}
+          aria-disabled={tab.disabled}
+          tabIndex={activeSection === tab.id ? 0 : -1}
+          onKeyDown={(e) => handleKeyDown(e, index)}
           onClick={() => !tab.disabled && onSectionChange(tab.id)}
           disabled={tab.disabled}
           className={cn(
@@ -68,12 +133,17 @@ export function SectionTabs({
             tab.disabled && "opacity-50 cursor-not-allowed",
           )}
         >
-          <tab.icon className="h-4 w-4" />
+          <tab.icon className="h-4 w-4" aria-hidden="true" />
           {tab.label}
           {tab.badge !== null && (
             <Badge
               variant="secondary"
               className={cn("ml-1", typeof tab.badge === "string" && "text-xs")}
+              aria-label={
+                typeof tab.badge === "number"
+                  ? t("keywords_tracked", { count: tab.badge })
+                  : undefined
+              }
             >
               {tab.badge}
             </Badge>

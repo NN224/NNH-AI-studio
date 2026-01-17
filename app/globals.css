@@ -155,6 +155,9 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+
+  /* Custom Animations */
+  --animate-shimmer: shimmer 2s infinite linear;
 }
 
 @layer base {

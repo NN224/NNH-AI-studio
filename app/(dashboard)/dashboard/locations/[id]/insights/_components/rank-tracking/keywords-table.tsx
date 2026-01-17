@@ -3,8 +3,10 @@
 // app/(dashboard)/dashboard/locations/[id]/insights/_components/rank-tracking/keywords-table.tsx
 // Keywords table with rankings, trends, and grid coverage
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { motion } from "framer-motion";
+import { toast } from "sonner";
 import { TrendingUp, TrendingDown, Minus, Map, RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,6 +21,7 @@ interface KeywordsTableProps {
   keywords: KeywordData[];
   selectedKeywordId: string | null;
   onSelectKeyword: (id: string) => void;
+  onRefreshKeyword?: (keywordId: string) => Promise<void>;
 }
 
 // ============================================================================
@@ -153,90 +156,149 @@ export function KeywordsTable({
   keywords,
   selectedKeywordId,
   onSelectKeyword,
+  onRefreshKeyword,
 }: KeywordsTableProps) {
   const t = useTranslations("insights");
+  const [refreshingKeywordId, setRefreshingKeywordId] = useState<string | null>(
+    null,
+  );
+
+  const handleRefreshKeyword = async (keywordId: string) => {
+    if (!onRefreshKeyword || refreshingKeywordId) return;
+
+    setRefreshingKeywordId(keywordId);
+    try {
+      await onRefreshKeyword(keywordId);
+      toast.success(t("keyword_refreshed"));
+    } catch (error) {
+      console.error("[KeywordsTable] Refresh error:", error);
+      toast.error(t("keyword_refresh_failed"));
+    } finally {
+      setRefreshingKeywordId(null);
+    }
+  };
 
   return (
-    <div className="divide-y divide-zinc-800">
-      {keywords.map((keyword, index) => {
-        const isSelected = keyword.id === selectedKeywordId;
-        // Mock coverage - in real implementation, this comes from geo-grid results
-        const coverage = Math.floor(Math.random() * 40) + 60;
+    <div role="table" aria-label={t("keywords_rankings_table")}>
+      {/* Screen reader only header */}
+      <div role="rowgroup" className="sr-only">
+        <div role="row">
+          <div role="columnheader">{t("keyword")}</div>
+          <div role="columnheader">{t("current_rank")}</div>
+          <div role="columnheader">{t("change")}</div>
+          <div role="columnheader">{t("coverage")}</div>
+          <div role="columnheader">{t("actions")}</div>
+        </div>
+      </div>
 
-        return (
-          <motion.div
-            key={keyword.id}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.05 }}
-            className={cn(
-              "flex items-center gap-4 p-4 transition-all cursor-pointer",
-              isSelected
-                ? "bg-indigo-500/5 border-l-2 border-l-indigo-500"
-                : "hover:bg-white/[0.02]",
-            )}
-            onClick={() => onSelectKeyword(keyword.id)}
-          >
-            {/* Keyword Info */}
-            <div className="flex-1">
-              <div className="font-medium mb-1">{keyword.term}</div>
-              <div className="text-xs text-zinc-500">
-                {t("last_checked")}{" "}
-                {keyword.lastCheck
-                  ? formatTimeAgo(new Date(keyword.lastCheck))
-                  : t("never")}
-              </div>
-            </div>
+      {/* Table body */}
+      <div role="rowgroup" className="divide-y divide-zinc-800">
+        {keywords.map((keyword, index) => {
+          const isSelected = keyword.id === selectedKeywordId;
+          // Use actual coverage from geo-grid results, or null if not configured
+          const coverage = keyword.gridCoverage ?? null;
 
-            {/* Current Rank */}
-            <div className="text-center min-w-[80px]">
-              <RankBadge rank={keyword.currentRank} />
-            </div>
-
-            {/* Change */}
-            <div className="text-center min-w-[80px]">
-              <ChangeBadge
-                currentRank={keyword.currentRank}
-                previousRank={keyword.previousRank}
-              />
-            </div>
-
-            {/* Grid Coverage */}
-            <div className="min-w-[140px]">
-              <CoverageBar percentage={coverage} />
-            </div>
-
-            {/* Actions */}
-            <div className="flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className={cn(
-                  "text-zinc-400",
-                  isSelected && "text-indigo-400 bg-indigo-500/10",
-                )}
-                onClick={(e) => {
-                  e.stopPropagation();
+          return (
+            <motion.div
+              key={keyword.id}
+              role="row"
+              aria-selected={isSelected}
+              tabIndex={0}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: index * 0.05 }}
+              className={cn(
+                "flex items-center gap-4 p-4 transition-all",
+                isSelected
+                  ? "bg-indigo-500/5 border-l-2 border-l-indigo-500"
+                  : "hover:bg-white/[0.02] cursor-pointer",
+              )}
+              onClick={() => !isSelected && onSelectKeyword(keyword.id)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
                   onSelectKeyword(keyword.id);
-                }}
-              >
-                <Map className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className="text-zinc-400 hover:text-white"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  // TODO: Implement refresh single keyword
-                }}
-              >
-                <RefreshCw className="h-4 w-4" />
-              </Button>
-            </div>
-          </motion.div>
-        );
-      })}
+                }
+              }}
+            >
+              {/* Keyword Info */}
+              <div role="cell" className="flex-1">
+                <div className="font-medium mb-1">{keyword.term}</div>
+                <div className="text-xs text-zinc-500">
+                  {t("last_checked")}{" "}
+                  {keyword.lastCheck
+                    ? formatTimeAgo(new Date(keyword.lastCheck))
+                    : t("never")}
+                </div>
+              </div>
+
+              {/* Current Rank */}
+              <div role="cell" className="text-center min-w-[80px]">
+                <RankBadge rank={keyword.currentRank} />
+              </div>
+
+              {/* Change */}
+              <div role="cell" className="text-center min-w-[80px]">
+                <ChangeBadge
+                  currentRank={keyword.currentRank}
+                  previousRank={keyword.previousRank}
+                />
+              </div>
+
+              {/* Grid Coverage */}
+              <div role="cell" className="min-w-[140px]">
+                {coverage !== null ? (
+                  <CoverageBar percentage={coverage} />
+                ) : (
+                  <Badge
+                    variant="outline"
+                    className="text-xs text-zinc-500 border-zinc-700"
+                  >
+                    {t("grid_not_configured")}
+                  </Badge>
+                )}
+              </div>
+
+              {/* Actions */}
+              <div role="cell" className="flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className={cn(
+                    "text-zinc-400",
+                    isSelected && "text-indigo-400 bg-indigo-500/10",
+                  )}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    // Selection handled by parent div
+                  }}
+                  aria-label={t("view_geo_grid")}
+                >
+                  <Map className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className="text-zinc-400 hover:text-white"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleRefreshKeyword(keyword.id);
+                  }}
+                  disabled={refreshingKeywordId === keyword.id}
+                  aria-label={t("refresh_keyword")}
+                >
+                  <RefreshCw
+                    className={cn(
+                      "h-4 w-4",
+                      refreshingKeywordId === keyword.id && "animate-spin",
+                    )}
+                  />
+                </Button>
+              </div>
+            </motion.div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -246,17 +308,32 @@ export function KeywordsTable({
 // ============================================================================
 
 function formatTimeAgo(date: Date): string {
+  // Validate date
+  if (!date || isNaN(date.getTime())) {
+    return "Never";
+  }
+
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
+
+  // Handle future dates
+  if (diffMs < 0) {
+    return "Just now";
+  }
+
   const diffMins = Math.floor(diffMs / 60000);
   const diffHours = Math.floor(diffMs / 3600000);
   const diffDays = Math.floor(diffMs / 86400000);
 
-  if (diffMins < 60) {
+  if (diffMins < 1) {
+    return "Just now";
+  } else if (diffMins < 60) {
     return `${diffMins}m ago`;
   } else if (diffHours < 24) {
     return `${diffHours}h ago`;
-  } else {
+  } else if (diffDays < 30) {
     return `${diffDays}d ago`;
+  } else {
+    return date.toLocaleDateString();
   }
 }

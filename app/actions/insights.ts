@@ -6,18 +6,35 @@
 
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { locations, googleAccounts } from "@/lib/db/schema";
 import {
   getLocationPerformance,
   getPerformanceComparison,
   getDateRange,
+  getSearchKeywords,
 } from "@/lib/google/performance-service";
 import type {
   ViewMetrics,
   ActionMetrics,
   PeriodComparison,
+  SearchKeywordsResult,
+  ProcessedSearchKeyword,
 } from "@/lib/google/types/performance";
+
+// ============================================================================
+// CONSTANTS
+// ============================================================================
+
+/**
+ * Thresholds for determining trend direction
+ */
+const TREND_THRESHOLDS = {
+  /** Percentage change above this is considered "up" */
+  UP_THRESHOLD: 5,
+  /** Percentage change below this is considered "down" */
+  DOWN_THRESHOLD: -5,
+} as const;
 
 // ============================================================================
 // SCHEMAS
@@ -36,11 +53,16 @@ const getInsightsComparisonSchema = z.object({
   period: z.enum(["7d", "30d", "90d"]).default("30d"),
 });
 
-const customDateRangeSchema = z.object({
-  locationId: z.string().uuid("Invalid location ID"),
-  startDate: z.string(),
-  endDate: z.string(),
-});
+const customDateRangeSchema = z
+  .object({
+    locationId: z.string().uuid("Invalid location ID"),
+    startDate: z.string().datetime("Invalid start date format"),
+    endDate: z.string().datetime("Invalid end date format"),
+  })
+  .refine((data) => new Date(data.endDate) > new Date(data.startDate), {
+    message: "End date must be after start date",
+    path: ["endDate"],
+  });
 
 const quickStatsSchema = z.object({
   locationId: z.string().uuid("Invalid location ID"),
@@ -126,11 +148,16 @@ export const getInsightsPerformance = createSafeAction(
       })
       .from(locations)
       .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-      .where(eq(locations.id, locationId))
+      .where(
+        and(
+          eq(locations.id, locationId),
+          eq(googleAccounts.profileId, user.id), // Verify ownership
+        ),
+      )
       .limit(1);
 
     if (!location.length) {
-      throw new Error("Location not found");
+      throw new Error("Location not found or unauthorized");
     }
 
     // Get date range for the period
@@ -166,17 +193,23 @@ export const getInsightsComparison = createSafeAction(
   getInsightsComparisonSchema,
   async (input, ctx) => {
     const { locationId, period } = input;
-    const { db } = ctx;
+    const { db, user } = ctx;
 
-    // Verify location exists
+    // Verify user owns this location
     const location = await db
       .select({ id: locations.id })
       .from(locations)
-      .where(eq(locations.id, locationId))
+      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+      .where(
+        and(
+          eq(locations.id, locationId),
+          eq(googleAccounts.profileId, user.id),
+        ),
+      )
       .limit(1);
 
     if (!location.length) {
-      throw new Error("Location not found");
+      throw new Error("Location not found or unauthorized");
     }
 
     // Calculate date ranges
@@ -230,17 +263,23 @@ export const getInsightsCustomRange = createSafeAction(
   customDateRangeSchema,
   async (input, ctx) => {
     const { locationId, startDate, endDate } = input;
-    const { db } = ctx;
+    const { db, user } = ctx;
 
-    // Verify location exists
+    // Verify user owns this location
     const location = await db
       .select({ id: locations.id })
       .from(locations)
-      .where(eq(locations.id, locationId))
+      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+      .where(
+        and(
+          eq(locations.id, locationId),
+          eq(googleAccounts.profileId, user.id),
+        ),
+      )
       .limit(1);
 
     if (!location.length) {
-      throw new Error("Location not found");
+      throw new Error("Location not found or unauthorized");
     }
 
     const result = await getLocationPerformance(
@@ -274,17 +313,23 @@ export const getQuickStats = createSafeAction(
   quickStatsSchema,
   async (input, ctx) => {
     const { locationId } = input;
-    const { db } = ctx;
+    const { db, user } = ctx;
 
-    // Verify location exists
+    // Verify user owns this location
     const location = await db
       .select({ id: locations.id })
       .from(locations)
-      .where(eq(locations.id, locationId))
+      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+      .where(
+        and(
+          eq(locations.id, locationId),
+          eq(googleAccounts.profileId, user.id),
+        ),
+      )
       .limit(1);
 
     if (!location.length) {
-      throw new Error("Location not found");
+      throw new Error("Location not found or unauthorized");
     }
 
     // Get 30-day comparison
@@ -309,8 +354,8 @@ export const getQuickStats = createSafeAction(
     const { currentPeriod, changes } = comparison.data;
 
     const getTrendDirection = (value: number): "up" | "down" | "stable" => {
-      if (value > 5) return "up";
-      if (value < -5) return "down";
+      if (value > TREND_THRESHOLDS.UP_THRESHOLD) return "up";
+      if (value < TREND_THRESHOLDS.DOWN_THRESHOLD) return "down";
       return "stable";
     };
 
@@ -335,6 +380,71 @@ export const getQuickStats = createSafeAction(
         trend: changes.actions.directions,
         trendDirection: getTrendDirection(changes.actions.directions),
       },
+    };
+
+    return response;
+  },
+);
+
+// ============================================================================
+// SEARCH KEYWORDS ACTIONS
+// ============================================================================
+
+const getSearchKeywordsSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+  year: z.number().int().min(2020).max(2030).optional(),
+  month: z.number().int().min(1).max(12).optional(),
+});
+
+/**
+ * Result type for search keywords action
+ */
+export interface SearchKeywordsActionResult {
+  month: string;
+  totalImpressions: number;
+  keywords: ProcessedSearchKeyword[];
+  keywordCount: number;
+}
+
+/**
+ * Get search keywords that customers used to find the business
+ * Returns monthly impressions data from Google's searchkeywords API
+ */
+export const getSearchKeywordsAction = createSafeAction(
+  getSearchKeywordsSchema,
+  async (input, ctx) => {
+    const { locationId, year, month } = input;
+    const { db, user } = ctx;
+
+    // Verify user owns this location
+    const location = await db
+      .select({ id: locations.id })
+      .from(locations)
+      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+      .where(
+        and(
+          eq(locations.id, locationId),
+          eq(googleAccounts.profileId, user.id),
+        ),
+      )
+      .limit(1);
+
+    if (!location.length) {
+      throw new Error("Location not found or unauthorized");
+    }
+
+    // Fetch search keywords from Google API
+    const result = await getSearchKeywords(locationId, year, month);
+
+    if (!result.success || !result.data) {
+      throw new Error(result.error || "Failed to fetch search keywords");
+    }
+
+    const response: SearchKeywordsActionResult = {
+      month: result.data.month,
+      totalImpressions: result.data.totalImpressions,
+      keywords: result.data.keywords,
+      keywordCount: result.data.keywordCount,
     };
 
     return response;

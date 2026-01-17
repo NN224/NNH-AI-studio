@@ -336,3 +336,85 @@ export const CACHE_DURATION_HOURS = 6;
  * Maximum date range for a single API request (18 months per Google docs)
  */
 export const MAX_DATE_RANGE_DAYS = 540;
+
+// ============================================================================
+// SEARCH KEYWORDS TYPES
+// ============================================================================
+
+/**
+ * Raw response from Google Search Keywords API
+ * Endpoint: GET /v1/{name}/searchkeywords/impressions/monthly
+ * @see https://developers.google.com/my-business/reference/performance/rest/v1/locations.searchkeywords.impressions.monthly/list
+ */
+export interface GoogleSearchKeywordsResponse {
+  searchKeywordsCounts?: SearchKeywordCount[];
+  nextPageToken?: string;
+}
+
+/**
+ * Individual search keyword with monthly impressions
+ */
+export interface SearchKeywordCount {
+  /** The search keyword (e.g., "pizza near me", "best coffee shop") */
+  searchKeyword: string;
+  /** Insights value with impression count */
+  insightsValue: {
+    /** The number of impressions for this keyword */
+    value?: string;
+    /** Threshold indicator if value is below reporting threshold */
+    threshold?: string;
+  };
+}
+
+/**
+ * Processed search keyword for UI display
+ */
+export interface ProcessedSearchKeyword {
+  /** Unique identifier */
+  id: string;
+  /** The search keyword term */
+  keyword: string;
+  /** Number of impressions */
+  impressions: number;
+  /** Percentage of total impressions */
+  percentage: number;
+  /** Rank in the list (1-based) */
+  rank: number;
+}
+
+/**
+ * Aggregated search keywords result
+ */
+export interface SearchKeywordsResult {
+  /** Month and year of the data (format: YYYY-MM) */
+  month: string;
+  /** Total impressions across all keywords */
+  totalImpressions: number;
+  /** List of keywords sorted by impressions (descending) */
+  keywords: ProcessedSearchKeyword[];
+  /** Number of unique keywords */
+  keywordCount: number;
+}
+
+/**
+ * Service result for search keywords
+ */
+export interface SearchKeywordsServiceResult {
+  success: boolean;
+  data?: SearchKeywordsResult;
+  cached: boolean;
+  error?: string;
+}
+
+/**
+ * Parameters for fetching search keywords
+ */
+export interface FetchSearchKeywordsParams {
+  locationId: string;
+  googleLocationName: string;
+  accessToken: string;
+  /** Year for the monthly data (defaults to current year) */
+  year?: number;
+  /** Month for the monthly data (1-12, defaults to previous month) */
+  month?: number;
+}

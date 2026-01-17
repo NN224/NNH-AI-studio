@@ -72,3 +72,48 @@ app/api/
 ├── chat/route.ts
 └── inngest/route.ts
 ```
+
+---
+
+## Insights Tab Files
+
+```
+app/(dashboard)/dashboard/locations/[id]/insights/
+├── page.tsx                    # Server Component - Entry point
+├── insights-client.tsx         # Client Component - Main UI with tabs
+├── error.tsx                   # Error Boundary
+│
+└── _components/
+    ├── index.ts                # Barrel export
+    ├── insights-header.tsx     # Header with period selector, actions
+    ├── section-tabs.tsx        # Tab navigation
+    ├── stats-cards.tsx         # Quick stats grid
+    │
+    ├── performance/
+    │   ├── index.ts
+    │   ├── performance-section.tsx
+    │   └── performance-chart.tsx
+    │
+    ├── rank-tracking/
+    │   ├── index.ts
+    │   ├── rank-tracking-section.tsx
+    │   ├── keywords-table.tsx
+    │   └── geo-grid-card.tsx
+    │
+    └── competitors/
+        ├── index.ts
+        └── competitors-section.tsx
+
+app/actions/
+└── insights.ts                 # Server Actions (getQuickStats, etc.)
+
+app/data/
+└── insights.ts                 # DAL - Data Access Layer
+
+hooks/
+└── use-throttled-action.ts     # Rate limiting hook
+
+messages/
+├── en.json → insights.*        # English translations
+└── ar.json → insights.*        # Arabic translations
+```

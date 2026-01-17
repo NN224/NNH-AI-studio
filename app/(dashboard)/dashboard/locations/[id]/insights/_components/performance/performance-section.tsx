@@ -3,7 +3,7 @@
 // app/(dashboard)/dashboard/locations/[id]/insights/_components/performance/performance-section.tsx
 // Main Performance section with chart and action breakdown
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { motion } from "framer-motion";
 import {
@@ -33,6 +33,23 @@ interface PerformanceSectionProps {
 }
 
 // ============================================================================
+// Helper Functions
+// ============================================================================
+
+/** Safely calculate percentage avoiding division by zero */
+function calculatePercentage(value: number, total: number): number {
+  if (total === 0) return 0;
+  return Math.round((value / total) * 100);
+}
+
+/** Safely calculate conversion rate (actions/views) avoiding division by zero */
+function calculateConversionRate(actions: number, views: number): number {
+  if (views === 0 || !Number.isFinite(views)) return 0;
+  const rate = (actions / views) * 100;
+  return Number.isFinite(rate) ? rate : 0;
+}
+
+// ============================================================================
 // Action Row Component
 // ============================================================================
 
@@ -57,7 +74,11 @@ function ActionRow({
   };
 
   return (
-    <div className="flex items-center gap-4">
+    <div
+      className="flex items-center gap-4"
+      role="group"
+      aria-label={`${label}: ${value}`}
+    >
       <div
         className={cn(
           "p-2 rounded-lg",
@@ -66,6 +87,7 @@ function ActionRow({
           color === "purple" && "bg-purple-500/10",
           color === "amber" && "bg-amber-500/10",
         )}
+        aria-hidden="true"
       >
         <Icon
           className={cn(
@@ -79,7 +101,14 @@ function ActionRow({
       </div>
       <div className="flex-1">
         <div className="text-sm font-medium mb-2">{label}</div>
-        <div className="h-2 bg-zinc-800 rounded-full overflow-hidden">
+        <div
+          className="h-2 bg-zinc-800 rounded-full overflow-hidden"
+          role="progressbar"
+          aria-valuenow={percentage}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label={`${percentage}% of total actions`}
+        >
           <motion.div
             className={cn("h-full rounded-full", colorClasses[color])}
             initial={{ width: 0 }}
@@ -194,28 +223,139 @@ export function PerformanceSection({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let mounted = true;
+    const controller = new AbortController();
+
     async function fetchData() {
       setIsLoading(true);
       setError(null);
 
-      const result = await getInsightsPerformance({
-        locationId,
-        period,
-        forceRefresh: false,
-      });
+      try {
+        const result = await getInsightsPerformance({
+          locationId,
+          period,
+          forceRefresh: false,
+        });
 
-      if (result.success && result.data) {
-        setData(result.data);
-      } else {
-        setError(result.error || "Failed to load performance data");
+        // Check if component is still mounted AND request not aborted
+        if (!mounted || controller.signal.aborted) return;
+
+        if (result.success && result.data) {
+          setData(result.data);
+        } else {
+          setError(result.error || "Failed to load performance data");
+        }
+      } catch (err) {
+        // Don't update state if unmounted or aborted
+        if (!mounted || controller.signal.aborted) return;
+
+        // Handle abort errors silently
+        if (err instanceof Error && err.name === "AbortError") {
+          console.log("[Performance] Request aborted");
+          return;
+        }
+
+        setError(err instanceof Error ? err.message : "Unknown error");
+      } finally {
+        // Only update loading state if still valid
+        if (mounted && !controller.signal.aborted) {
+          setIsLoading(false);
+        }
       }
-
-      setIsLoading(false);
     }
 
     fetchData();
+
+    return () => {
+      mounted = false;
+      controller.abort(); // Cancel pending requests on cleanup
+    };
   }, [locationId, period]);
 
+  // Memoize insights - MUST be before any conditional returns (Rules of Hooks)
+  const insights = useMemo(() => {
+    // Return empty array if no data yet
+    if (!data) return [];
+
+    const result: Array<{
+      id: string;
+      type: "success" | "warning" | "info";
+      title: string;
+      description: string;
+    }> = [];
+
+    // Calculate maps and search views
+    const mapsViews =
+      (data.views.maps_desktop || 0) + (data.views.maps_mobile || 0);
+    const searchViews =
+      (data.views.search_desktop || 0) + (data.views.search_mobile || 0);
+
+    // Insight: Views trend
+    if (data.views.total > 1000) {
+      result.push({
+        id: "high-visibility",
+        type: "success",
+        title: t("insight_high_visibility"),
+        description: t("insight_high_visibility_desc", {
+          views: data.views.total.toLocaleString(),
+        }),
+      });
+    }
+
+    // Insight: Action conversion (safe from division by zero)
+    const conversionRate = calculateConversionRate(
+      data.actions.total,
+      data.views.total,
+    );
+
+    if (conversionRate > 5) {
+      result.push({
+        id: "good-conversion",
+        type: "success",
+        title: t("insight_good_conversion"),
+        description: t("insight_good_conversion_desc", {
+          rate: conversionRate.toFixed(1),
+        }),
+      });
+    } else if (conversionRate < 2) {
+      result.push({
+        id: "low-conversion",
+        type: "warning",
+        title: t("insight_low_conversion"),
+        description: t("insight_low_conversion_desc"),
+      });
+    }
+
+    // Insight: Channel breakdown
+    if (mapsViews > searchViews && data.views.total > 0) {
+      result.push({
+        id: "maps-dominant",
+        type: "info",
+        title: t("insight_maps_dominant"),
+        description: t("insight_maps_dominant_desc", {
+          percent: calculatePercentage(mapsViews, data.views.total),
+        }),
+      });
+    }
+
+    return result;
+  }, [data, t]);
+
+  // Calculate action percentages - also memoized to prevent recalculation
+  const actionPercentages = useMemo(() => {
+    if (!data) return { directions: 0, calls: 0, website: 0, bookings: 0 };
+    return {
+      directions: calculatePercentage(
+        data.actions.directions,
+        data.actions.total,
+      ),
+      calls: calculatePercentage(data.actions.calls, data.actions.total),
+      website: calculatePercentage(data.actions.website, data.actions.total),
+      bookings: calculatePercentage(data.actions.bookings, data.actions.total),
+    };
+  }, [data]);
+
+  // Early returns AFTER all hooks
   if (isLoading) {
     return <PerformanceSkeleton />;
   }
@@ -230,64 +370,6 @@ export function PerformanceSection({
         <p className="text-muted-foreground">{error || t("try_again_later")}</p>
       </Card>
     );
-  }
-
-  // Calculate action percentages for progress bars
-  const totalActions = data.actions.total || 1;
-  const actionPercentages = {
-    directions: Math.round((data.actions.directions / totalActions) * 100),
-    calls: Math.round((data.actions.calls / totalActions) * 100),
-    website: Math.round((data.actions.website / totalActions) * 100),
-    bookings: Math.round((data.actions.bookings / totalActions) * 100),
-  };
-
-  // Calculate maps and search views
-  const mapsViews =
-    (data.views.maps_desktop || 0) + (data.views.maps_mobile || 0);
-  const searchViews =
-    (data.views.search_desktop || 0) + (data.views.search_mobile || 0);
-
-  // Generate AI insights based on data
-  const insights = [];
-
-  // Insight: Views trend
-  if (data.views.total > 1000) {
-    insights.push({
-      type: "success" as const,
-      title: t("insight_high_visibility"),
-      description: t("insight_high_visibility_desc", {
-        views: data.views.total.toLocaleString(),
-      }),
-    });
-  }
-
-  // Insight: Action conversion
-  const conversionRate = (data.actions.total / data.views.total) * 100;
-  if (conversionRate > 5) {
-    insights.push({
-      type: "success" as const,
-      title: t("insight_good_conversion"),
-      description: t("insight_good_conversion_desc", {
-        rate: conversionRate.toFixed(1),
-      }),
-    });
-  } else if (conversionRate < 2) {
-    insights.push({
-      type: "warning" as const,
-      title: t("insight_low_conversion"),
-      description: t("insight_low_conversion_desc"),
-    });
-  }
-
-  // Insight: Channel breakdown
-  if (mapsViews > searchViews) {
-    insights.push({
-      type: "info" as const,
-      title: t("insight_maps_dominant"),
-      description: t("insight_maps_dominant_desc", {
-        percent: Math.round((mapsViews / data.views.total) * 100),
-      }),
-    });
   }
 
   return (
@@ -382,9 +464,9 @@ export function PerformanceSection({
                 </div>
               </CardHeader>
               <CardContent className="space-y-3">
-                {insights.slice(0, 3).map((insight, index) => (
+                {insights.slice(0, 3).map((insight) => (
                   <AIInsightCard
-                    key={index}
+                    key={insight.id}
                     type={insight.type}
                     title={insight.title}
                     description={insight.description}

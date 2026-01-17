@@ -3,7 +3,9 @@
 // app/(dashboard)/dashboard/locations/[id]/insights/_components/stats-cards.tsx
 // Stats cards grid showing key metrics: Views, Actions, Calls, Directions
 
+import { useMemo, useEffect } from "react";
 import { useTranslations } from "next-intl";
+import { motion, useSpring, useTransform } from "framer-motion";
 import {
   Eye,
   Zap,
@@ -33,6 +35,24 @@ type TrendDirection = "up" | "down" | "stable";
 // Helper Components
 // ============================================================================
 
+/** Animated number counter with spring physics */
+function AnimatedNumber({ value }: { value: number }) {
+  const spring = useSpring(0, {
+    stiffness: 100,
+    damping: 30,
+  });
+
+  const display = useTransform(spring, (latest) =>
+    Math.floor(latest).toLocaleString(),
+  );
+
+  useEffect(() => {
+    spring.set(value);
+  }, [spring, value]);
+
+  return <motion.div className="text-3xl font-bold mb-1">{display}</motion.div>;
+}
+
 function TrendBadge({
   value,
   direction,
@@ -44,6 +64,16 @@ function TrendBadge({
   const isNegative = direction === "down";
   const isNeutral = direction === "stable";
 
+  // Handle edge cases: NaN, Infinity, -Infinity
+  const displayValue = Number.isFinite(value) ? value.toFixed(0) : "0";
+
+  // Build aria-label for accessibility
+  const trendLabel = isPositive
+    ? "Increased"
+    : isNegative
+      ? "Decreased"
+      : "No change";
+
   return (
     <Badge
       variant="outline"
@@ -54,25 +84,40 @@ function TrendBadge({
         isNegative && "bg-red-500/10 text-red-500 border-red-500/20",
         isNeutral && "bg-zinc-500/10 text-zinc-400 border-zinc-500/20",
       )}
+      aria-label={`${trendLabel} by ${displayValue} percent`}
     >
-      {isPositive && <TrendingUp className="h-3 w-3" />}
-      {isNegative && <TrendingDown className="h-3 w-3" />}
+      {isPositive && <TrendingUp className="h-3 w-3" aria-hidden="true" />}
+      {isNegative && <TrendingDown className="h-3 w-3" aria-hidden="true" />}
       {isPositive && "+"}
-      {value.toFixed(0)}%
+      {displayValue}%
     </Badge>
   );
 }
 
 function StatCardSkeleton() {
   return (
-    <Card className="relative overflow-hidden">
-      <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-transparent via-zinc-700 to-transparent" />
+    <Card
+      className="relative overflow-hidden"
+      aria-busy="true"
+      aria-label="Loading statistic"
+    >
+      {/* Animated shimmer gradient line */}
+      <div
+        className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-transparent via-zinc-600 to-transparent bg-[length:200%_100%] animate-shimmer"
+        aria-hidden="true"
+      />
+
       <CardContent className="pt-6">
+        {/* Icon and trend badge */}
         <div className="flex items-start justify-between mb-4">
           <Skeleton className="w-10 h-10 rounded-lg" />
           <Skeleton className="w-16 h-6 rounded-md" />
         </div>
+
+        {/* Value - matches text-3xl size */}
         <Skeleton className="h-9 w-24 mb-1" />
+
+        {/* Label - matches text-sm size */}
         <Skeleton className="h-4 w-20" />
       </CardContent>
     </Card>
@@ -86,59 +131,63 @@ function StatCardSkeleton() {
 export function StatsCards({ stats, isLoading }: StatsCardsProps) {
   const t = useTranslations("insights");
 
+  // Memoize cards array to prevent recreation on every render
+  const cards = useMemo(() => {
+    if (!stats) return [];
+
+    return [
+      {
+        id: "views",
+        icon: Eye,
+        value: stats.views.total,
+        trend: stats.views.trend,
+        trendDirection: stats.views.trendDirection,
+        label: t("profile_views"),
+        color: "blue" as const,
+        gradient: "via-blue-500",
+      },
+      {
+        id: "actions",
+        icon: Zap,
+        value: stats.actions.total,
+        trend: stats.actions.trend,
+        trendDirection: stats.actions.trendDirection,
+        label: t("total_actions"),
+        color: "purple" as const,
+        gradient: "via-purple-500",
+      },
+      {
+        id: "calls",
+        icon: Phone,
+        value: stats.calls.total,
+        trend: stats.calls.trend,
+        trendDirection: stats.calls.trendDirection,
+        label: t("phone_calls"),
+        color: "orange" as const,
+        gradient: "via-orange-500",
+      },
+      {
+        id: "directions",
+        icon: MapPin,
+        value: stats.directions.total,
+        trend: stats.directions.trend,
+        trendDirection: stats.directions.trendDirection,
+        label: t("direction_requests"),
+        color: "emerald" as const,
+        gradient: "via-emerald-500",
+      },
+    ];
+  }, [stats, t]);
+
   if (isLoading || !stats) {
     return (
       <div className="grid grid-cols-4 gap-4">
-        <StatCardSkeleton />
-        <StatCardSkeleton />
-        <StatCardSkeleton />
-        <StatCardSkeleton />
+        {[1, 2, 3, 4].map((i) => (
+          <StatCardSkeleton key={i} />
+        ))}
       </div>
     );
   }
-
-  const cards = [
-    {
-      id: "views",
-      icon: Eye,
-      value: stats.views.total,
-      trend: stats.views.trend,
-      trendDirection: stats.views.trendDirection,
-      label: t("profile_views"),
-      color: "blue",
-      gradient: "via-blue-500",
-    },
-    {
-      id: "actions",
-      icon: Zap,
-      value: stats.actions.total,
-      trend: stats.actions.trend,
-      trendDirection: stats.actions.trendDirection,
-      label: t("total_actions"),
-      color: "purple",
-      gradient: "via-purple-500",
-    },
-    {
-      id: "calls",
-      icon: Phone,
-      value: stats.calls.total,
-      trend: stats.calls.trend,
-      trendDirection: stats.calls.trendDirection,
-      label: t("phone_calls"),
-      color: "orange",
-      gradient: "via-orange-500",
-    },
-    {
-      id: "directions",
-      icon: MapPin,
-      value: stats.directions.total,
-      trend: stats.directions.trend,
-      trendDirection: stats.directions.trendDirection,
-      label: t("direction_requests"),
-      color: "emerald",
-      gradient: "via-emerald-500",
-    },
-  ];
 
   return (
     <div className="grid grid-cols-4 gap-4">
@@ -173,9 +222,7 @@ export function StatsCards({ stats, isLoading }: StatsCardsProps) {
               </div>
               <TrendBadge value={card.trend} direction={card.trendDirection} />
             </div>
-            <div className="text-3xl font-bold mb-1">
-              {card.value.toLocaleString()}
-            </div>
+            <AnimatedNumber value={card.value} />
             <div className="text-sm text-muted-foreground">{card.label}</div>
           </CardContent>
         </Card>

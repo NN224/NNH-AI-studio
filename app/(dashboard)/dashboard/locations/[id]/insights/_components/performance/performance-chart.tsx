@@ -3,8 +3,9 @@
 // app/(dashboard)/dashboard/locations/[id]/insights/_components/performance/performance-chart.tsx
 // Interactive line chart showing views and actions over time
 
-import { useMemo } from "react";
+import { useMemo, memo } from "react";
 import { useTranslations } from "next-intl";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   LineChart,
   Line,
@@ -40,90 +41,151 @@ interface PerformanceChartProps {
 // Component
 // ============================================================================
 
-export function PerformanceChart({ data, period }: PerformanceChartProps) {
+export const PerformanceChart = memo(function PerformanceChart({
+  data,
+  period,
+}: PerformanceChartProps) {
   const t = useTranslations("insights");
 
-  // Transform data for chart
+  // Cached date formatter to avoid repeated formatting of same values
+  const dateFormatter = useMemo(() => {
+    const cache = new Map<string, string>();
+
+    return (dateString: string, periodValue: Period) => {
+      const cacheKey = `${dateString}-${periodValue}`;
+
+      if (cache.has(cacheKey)) {
+        return cache.get(cacheKey)!;
+      }
+
+      const formatted = formatDate(dateString, periodValue);
+      cache.set(cacheKey, formatted);
+      return formatted;
+    };
+  }, []);
+
+  // Transform data for chart with early return for empty data
   const chartData = useMemo(() => {
-    return data.map((item) => {
+    if (!data || data.length === 0) return [];
+
+    return data.map((item, index) => {
       const mapsViews =
         (item.views.maps_desktop || 0) + (item.views.maps_mobile || 0);
       const searchViews =
         (item.views.search_desktop || 0) + (item.views.search_mobile || 0);
 
       return {
-        date: formatDate(item.date, period),
+        date: dateFormatter(item.date, period),
         fullDate: item.date,
         views: item.views.total,
         mapsViews,
         searchViews,
         actions: item.actions.total,
+        index, // For stable rendering
       };
     });
-  }, [data, period]);
+  }, [data, period, dateFormatter]);
+
+  // Calculate min/max for accessibility label
+  const viewsRange = useMemo(() => {
+    if (chartData.length === 0) return { min: 0, max: 0 };
+    const views = chartData.map((d) => d.views);
+    return { min: Math.min(...views), max: Math.max(...views) };
+  }, [chartData]);
 
   return (
-    <div className="h-[300px] w-full">
-      <ResponsiveContainer width="100%" height="100%">
-        <LineChart
-          data={chartData}
-          margin={{ top: 5, right: 10, left: 10, bottom: 5 }}
-        >
-          <CartesianGrid
-            strokeDasharray="3 3"
-            stroke="rgba(255,255,255,0.05)"
-            vertical={false}
-          />
-          <XAxis
-            dataKey="date"
-            stroke="#71717a"
-            fontSize={11}
-            tickLine={false}
-            axisLine={false}
-          />
-          <YAxis
-            stroke="#71717a"
-            fontSize={11}
-            tickLine={false}
-            axisLine={false}
-            tickFormatter={(value) => formatNumber(value)}
-          />
-          <Tooltip
-            content={<CustomTooltip />}
-            cursor={{ stroke: "rgba(255,255,255,0.1)" }}
-          />
-          <Legend
-            verticalAlign="top"
-            align="right"
-            iconType="circle"
-            iconSize={8}
-            formatter={(value) => (
-              <span className="text-xs text-zinc-400">{value}</span>
-            )}
-          />
-          <Line
-            type="monotone"
-            dataKey="views"
-            name={t("views")}
-            stroke="#6366f1"
-            strokeWidth={2}
-            dot={false}
-            activeDot={{ r: 4, fill: "#6366f1" }}
-          />
-          <Line
-            type="monotone"
-            dataKey="actions"
-            name={t("actions")}
-            stroke="#10b981"
-            strokeWidth={2}
-            dot={false}
-            activeDot={{ r: 4, fill: "#10b981" }}
-          />
-        </LineChart>
-      </ResponsiveContainer>
+    <div
+      role="img"
+      aria-label={t("chart_aria_label", {
+        days: data.length,
+        minViews: viewsRange.min.toLocaleString(),
+        maxViews: viewsRange.max.toLocaleString(),
+      })}
+    >
+      <div className="h-[300px] w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart
+            data={chartData}
+            margin={{ top: 5, right: 10, left: 10, bottom: 5 }}
+            accessibilityLayer
+          >
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="rgba(255,255,255,0.05)"
+              vertical={false}
+            />
+            <XAxis
+              dataKey="date"
+              stroke="#71717a"
+              fontSize={11}
+              tickLine={false}
+              axisLine={false}
+            />
+            <YAxis
+              stroke="#71717a"
+              fontSize={11}
+              tickLine={false}
+              axisLine={false}
+              tickFormatter={(value) => formatNumber(value)}
+            />
+            <Tooltip
+              content={<CustomTooltip />}
+              cursor={{ stroke: "rgba(255,255,255,0.1)" }}
+            />
+            <Legend
+              verticalAlign="top"
+              align="right"
+              iconType="circle"
+              iconSize={8}
+              formatter={(value) => (
+                <span className="text-xs text-zinc-400">{value}</span>
+              )}
+            />
+            <Line
+              type="monotone"
+              dataKey="views"
+              name={t("views")}
+              stroke="#6366f1"
+              strokeWidth={2}
+              dot={false}
+              activeDot={{ r: 4, fill: "#6366f1" }}
+            />
+            <Line
+              type="monotone"
+              dataKey="actions"
+              name={t("actions")}
+              stroke="#10b981"
+              strokeWidth={2}
+              dot={false}
+              activeDot={{ r: 4, fill: "#10b981" }}
+            />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+
+      {/* Screen reader only table for accessibility */}
+      <table className="sr-only">
+        <caption>{t("performance_data_table")}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{t("date")}</th>
+            <th scope="col">{t("views")}</th>
+            <th scope="col">{t("actions")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {chartData.map((item) => (
+            <tr key={item.index}>
+              <td>{item.fullDate}</td>
+              <td>{item.views.toLocaleString()}</td>
+              <td>{item.actions.toLocaleString()}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
-}
+});
 
 // ============================================================================
 // Custom Tooltip Component
@@ -140,7 +202,7 @@ interface TooltipPayload {
   };
 }
 
-function CustomTooltip({
+const CustomTooltip = memo(function CustomTooltip({
   active,
   payload,
 }: {
@@ -149,51 +211,62 @@ function CustomTooltip({
 }) {
   const t = useTranslations("insights");
 
-  if (!active || !payload || payload.length === 0) {
-    return null;
-  }
-
-  const data = payload[0].payload;
+  const isVisible = active && payload && payload.length > 0;
+  const data = isVisible ? payload[0].payload : null;
 
   return (
-    <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-3 shadow-xl">
-      <p className="text-xs text-zinc-400 mb-2">{data.fullDate}</p>
-      <div className="space-y-1">
-        {payload.map((item, index) => (
-          <div key={index} className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
+    <AnimatePresence>
+      {isVisible && data && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.15 }}
+          className="bg-zinc-900 border border-zinc-800 rounded-lg p-3 shadow-xl"
+        >
+          <p className="text-xs text-zinc-400 mb-2">{data.fullDate}</p>
+          <div className="space-y-1">
+            {payload.map((item, index) => (
               <div
-                className="w-2 h-2 rounded-full"
-                style={{ backgroundColor: item.color }}
-              />
-              <span className="text-xs text-zinc-300">{item.name}</span>
+                key={index}
+                className="flex items-center justify-between gap-4"
+              >
+                <div className="flex items-center gap-2">
+                  <div
+                    className="w-2 h-2 rounded-full"
+                    style={{ backgroundColor: item.color }}
+                    aria-hidden="true"
+                  />
+                  <span className="text-xs text-zinc-300">{item.name}</span>
+                </div>
+                <span className="text-xs font-medium text-white">
+                  {item.value.toLocaleString()}
+                </span>
+              </div>
+            ))}
+          </div>
+          {/* Show breakdown for views */}
+          {data.mapsViews !== undefined && (
+            <div className="mt-2 pt-2 border-t border-zinc-800">
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-xs text-zinc-500">{t("maps")}</span>
+                <span className="text-xs text-zinc-400">
+                  {data.mapsViews.toLocaleString()}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-xs text-zinc-500">{t("search")}</span>
+                <span className="text-xs text-zinc-400">
+                  {data.searchViews.toLocaleString()}
+                </span>
+              </div>
             </div>
-            <span className="text-xs font-medium text-white">
-              {item.value.toLocaleString()}
-            </span>
-          </div>
-        ))}
-      </div>
-      {/* Show breakdown for views */}
-      {data.mapsViews !== undefined && (
-        <div className="mt-2 pt-2 border-t border-zinc-800">
-          <div className="flex items-center justify-between gap-4">
-            <span className="text-xs text-zinc-500">{t("maps")}</span>
-            <span className="text-xs text-zinc-400">
-              {data.mapsViews.toLocaleString()}
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-4">
-            <span className="text-xs text-zinc-500">{t("search")}</span>
-            <span className="text-xs text-zinc-400">
-              {data.searchViews.toLocaleString()}
-            </span>
-          </div>
-        </div>
+          )}
+        </motion.div>
       )}
-    </div>
+    </AnimatePresence>
   );
-}
+});
 
 // ============================================================================
 // Helper Functions
@@ -202,15 +275,32 @@ function CustomTooltip({
 function formatDate(dateString: string, period: Period): string {
   const date = new Date(dateString);
 
-  if (period === "7d") {
-    // Show day name for 7 days
-    return date.toLocaleDateString("en-US", { weekday: "short" });
-  } else if (period === "30d") {
-    // Show day/month for 30 days
-    return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  } else {
-    // Show month for 90 days
-    return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  // Validate date - check for Invalid Date
+  if (isNaN(date.getTime())) {
+    console.error(`[PerformanceChart] Invalid date: ${dateString}`);
+    return dateString; // Fallback to original string
+  }
+
+  try {
+    if (period === "7d") {
+      // Show day name for 7 days
+      return date.toLocaleDateString("en-US", { weekday: "short" });
+    } else if (period === "30d") {
+      // Show day/month for 30 days
+      return date.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+      });
+    } else {
+      // Show month for 90 days
+      return date.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+      });
+    }
+  } catch (error) {
+    console.error(`[PerformanceChart] Date formatting error:`, error);
+    return dateString; // Fallback to original string
   }
 }
 

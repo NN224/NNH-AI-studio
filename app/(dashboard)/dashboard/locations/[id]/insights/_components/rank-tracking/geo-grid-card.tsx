@@ -3,7 +3,7 @@
 // app/(dashboard)/dashboard/locations/[id]/insights/_components/rank-tracking/geo-grid-card.tsx
 // Geo-Grid visualization card showing local ranking coverage
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, memo, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { motion } from "framer-motion";
 import { Map, RefreshCw, TrendingUp } from "lucide-react";
@@ -37,32 +37,43 @@ interface GridPointResult {
 }
 
 // ============================================================================
-// Grid Cell Component
+// Grid Cell Component (Memoized for performance with large grids)
 // ============================================================================
 
-function GridCell({ rank }: { rank: number | null }) {
-  const getRankColor = (rank: number | null): string => {
+const GridCell = memo(function GridCell({ rank }: { rank: number | null }) {
+  const t = useTranslations("insights");
+
+  const getRankColor = useCallback((rank: number | null): string => {
     if (rank === null) return "bg-zinc-700 text-zinc-500";
     if (rank <= 3) return "bg-emerald-500 text-white";
     if (rank <= 10) return "bg-amber-500/80 text-zinc-900";
     if (rank <= 20) return "bg-orange-500/80 text-white";
     return "bg-red-500/80 text-white";
-  };
+  }, []);
 
   return (
     <motion.div
+      role="gridcell"
+      aria-label={
+        rank === null
+          ? t("not_ranking_at_this_location")
+          : t("rank_position", { rank })
+      }
+      tabIndex={0}
       initial={{ scale: 0, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
-      whileHover={{ scale: 1.15, zIndex: 10 }}
+      whileHover={{ scale: 1.15 }}
+      transition={{ duration: 0.15 }}
       className={cn(
-        "w-10 h-10 rounded-lg flex items-center justify-center text-xs font-bold cursor-pointer transition-shadow hover:shadow-lg",
+        "w-10 h-10 rounded-lg flex items-center justify-center text-xs font-bold cursor-pointer transition-shadow hover:shadow-lg will-change-transform",
         getRankColor(rank),
       )}
+      style={{ zIndex: 1 }}
     >
-      {rank === null ? "-" : rank}
+      <span aria-hidden="true">{rank === null ? "-" : rank}</span>
     </motion.div>
   );
-}
+});
 
 // ============================================================================
 // Legend Component
@@ -244,42 +255,73 @@ export function GeoGridCard({ keywordId, keywordTerm }: GeoGridCardProps) {
 
   // Fetch geo-grid results
   useEffect(() => {
+    let mounted = true;
+
     async function fetchResults() {
       setIsLoading(true);
 
-      const response = await getGeoGridResultsAction({ keywordId });
+      try {
+        const response = await getGeoGridResultsAction({ keywordId });
 
-      if (response.success && response.data) {
-        setConfig(response.data.config);
-        setResult(response.data.result);
+        if (!mounted) return;
+
+        if (response.success && response.data) {
+          setConfig(response.data.config);
+          setResult(response.data.result);
+        }
+      } catch (error) {
+        if (!mounted) return;
+        console.error("[GeoGrid] Fetch error:", error);
+        toast.error(t("failed_load_geo_grid"));
+      } finally {
+        if (mounted) {
+          setIsLoading(false);
+        }
       }
-
-      setIsLoading(false);
     }
 
     fetchResults();
-  }, [keywordId]);
+
+    return () => {
+      mounted = false;
+    };
+  }, [keywordId, t]);
 
   // Run new geo-grid check
   const handleRunCheck = async () => {
-    if (!config) return;
+    if (!config) {
+      toast.error(t("no_config_found"));
+      return;
+    }
 
     setIsRunning(true);
 
-    const response = await runGeoGridCheckAction({ configId: config.id });
+    try {
+      const response = await runGeoGridCheckAction({ configId: config.id });
 
-    if (response.success && response.data) {
-      // Refetch results after check
-      const newResults = await getGeoGridResultsAction({ keywordId });
-      if (newResults.success && newResults.data) {
-        setResult(newResults.data.result);
+      if (response.success && response.data) {
+        // Refetch results after check
+        const newResults = await getGeoGridResultsAction({ keywordId });
+
+        if (newResults.success && newResults.data) {
+          setResult(newResults.data.result);
+          toast.success(t("geo_grid_check_complete"));
+        } else {
+          throw new Error(
+            newResults.error || "Failed to fetch updated results",
+          );
+        }
+      } else {
+        throw new Error(response.error || "Geo-grid check failed");
       }
-      toast.success(t("geo_grid_check_complete"));
-    } else {
-      toast.error(response.error || t("geo_grid_check_failed"));
+    } catch (error) {
+      console.error("[GeoGrid] Run check error:", error);
+      toast.error(
+        error instanceof Error ? error.message : t("geo_grid_check_failed"),
+      );
+    } finally {
+      setIsRunning(false);
     }
-
-    setIsRunning(false);
   };
 
   if (isLoading) {
@@ -374,14 +416,24 @@ export function GeoGridCard({ keywordId, keywordTerm }: GeoGridCardProps) {
           {/* Grid Map */}
           <div className="flex-1 bg-zinc-950/50 rounded-xl p-6">
             <div className="flex flex-col items-center justify-center">
+              {gridSize > 15 && (
+                <div className="text-xs text-zinc-500 mb-2">
+                  {t("large_grid_warning")}
+                </div>
+              )}
               <div
                 className="grid gap-1.5 mb-4"
                 style={{
                   gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))`,
                 }}
+                role="grid"
+                aria-label={t("geo_grid_visualization")}
               >
-                {points.map((point, index) => (
-                  <GridCell key={index} rank={point.rank} />
+                {points.map((point) => (
+                  <GridCell
+                    key={`${point.lat}-${point.lng}`}
+                    rank={point.rank}
+                  />
                 ))}
               </div>
               <GridLegend />

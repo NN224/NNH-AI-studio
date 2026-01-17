@@ -24,6 +24,10 @@ import {
   type ActionMetrics,
   type PerformanceServiceResult,
   type PeriodComparison,
+  type GoogleSearchKeywordsResponse,
+  type SearchKeywordsResult,
+  type SearchKeywordsServiceResult,
+  type ProcessedSearchKeyword,
   DEFAULT_METRICS,
   CACHE_DURATION_HOURS,
   dateToGoogleDate,
@@ -522,6 +526,222 @@ export async function clearExpiredCache(): Promise<number> {
     .returning({ id: locationPerformanceCache.id });
 
   return result.length;
+}
+
+// ============================================================================
+// SEARCH KEYWORDS FUNCTIONS
+// ============================================================================
+
+/**
+ * Get search keywords that customers used to find the business
+ * Uses the searchkeywords.impressions.monthly API endpoint
+ *
+ * @param locationId - Our internal location ID
+ * @param year - Year for the monthly data (defaults to current year)
+ * @param month - Month for the monthly data (1-12, defaults to previous month)
+ */
+export async function getSearchKeywords(
+  locationId: string,
+  year?: number,
+  month?: number,
+): Promise<SearchKeywordsServiceResult> {
+  try {
+    // Default to previous month (current month usually has incomplete data)
+    const now = new Date();
+    const targetYear = year ?? now.getFullYear();
+    const targetMonth = month ?? (now.getMonth() === 0 ? 12 : now.getMonth()); // Previous month
+    const adjustedYear = month
+      ? targetYear
+      : now.getMonth() === 0
+        ? targetYear - 1
+        : targetYear;
+
+    // Get location details with Google account
+    const location = await db.query.locations.findFirst({
+      where: eq(locations.id, locationId),
+      with: {
+        account: true,
+      },
+    });
+
+    if (!location) {
+      return {
+        success: false,
+        cached: false,
+        error: "Location not found",
+      };
+    }
+
+    if (!location.account) {
+      return {
+        success: false,
+        cached: false,
+        error: "No Google account linked to this location",
+      };
+    }
+
+    // Get valid access token
+    const accessToken = await getValidAccessToken({
+      id: location.account.id,
+      accessToken: location.account.accessToken,
+      refreshToken: location.account.refreshToken,
+      tokenExpiresAt: location.account.tokenExpiresAt,
+    });
+
+    if (!accessToken) {
+      return {
+        success: false,
+        cached: false,
+        error:
+          "Failed to get valid access token. Please reconnect your Google account.",
+      };
+    }
+
+    // Get Google location name
+    const googleLocationName = location.googleLocationId;
+    if (!googleLocationName) {
+      return {
+        success: false,
+        cached: false,
+        error: "Location does not have a Google location ID",
+      };
+    }
+
+    // Fetch keywords from Google API
+    const keywords = await fetchSearchKeywordsFromGoogle(
+      googleLocationName,
+      accessToken,
+      adjustedYear,
+      targetMonth,
+    );
+
+    return {
+      success: true,
+      data: keywords,
+      cached: false,
+    };
+  } catch (error) {
+    console.error("[Search Keywords] Error fetching keywords:", error);
+
+    if (error instanceof GoogleApiError) {
+      return {
+        success: false,
+        cached: false,
+        error: `Google API Error: ${error.message}`,
+      };
+    }
+
+    return {
+      success: false,
+      cached: false,
+      error: error instanceof Error ? error.message : "Unknown error occurred",
+    };
+  }
+}
+
+/**
+ * Fetch search keywords directly from Google API
+ * Endpoint: GET /v1/locations/{locationId}/searchkeywords/impressions/monthly
+ */
+async function fetchSearchKeywordsFromGoogle(
+  googleLocationName: string,
+  accessToken: string,
+  year: number,
+  month: number,
+): Promise<SearchKeywordsResult> {
+  // Build the API URL
+  const locationPath = googleLocationName.startsWith("locations/")
+    ? googleLocationName
+    : `locations/${googleLocationName}`;
+
+  const url = new URL(
+    `${PERFORMANCE_API_BASE}/${locationPath}/searchkeywords/impressions/monthly`,
+  );
+
+  // Add month filter
+  url.searchParams.set("monthlyRange.startMonth.year", year.toString());
+  url.searchParams.set("monthlyRange.startMonth.month", month.toString());
+  url.searchParams.set("monthlyRange.endMonth.year", year.toString());
+  url.searchParams.set("monthlyRange.endMonth.month", month.toString());
+  url.searchParams.set("pageSize", "100"); // Get top 100 keywords
+
+  console.log("[Search Keywords API] Fetching:", url.toString());
+
+  // Fetch all pages
+  const allKeywords: Array<{ keyword: string; impressions: number }> = [];
+  let nextPageToken: string | undefined;
+
+  do {
+    if (nextPageToken) {
+      url.searchParams.set("pageToken", nextPageToken);
+    }
+
+    const data = await safeGoogleFetch<GoogleSearchKeywordsResponse>(
+      url.toString(),
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      },
+    );
+
+    // Process keywords from this page
+    if (data.searchKeywordsCounts) {
+      for (const item of data.searchKeywordsCounts) {
+        const impressions = item.insightsValue.value
+          ? parseInt(item.insightsValue.value, 10)
+          : 0;
+
+        // Skip keywords below threshold (Google hides exact counts for privacy)
+        if (impressions > 0) {
+          allKeywords.push({
+            keyword: item.searchKeyword,
+            impressions,
+          });
+        }
+      }
+    }
+
+    nextPageToken = data.nextPageToken;
+  } while (nextPageToken);
+
+  // Sort by impressions descending
+  allKeywords.sort((a, b) => b.impressions - a.impressions);
+
+  // Calculate total impressions
+  const totalImpressions = allKeywords.reduce(
+    (sum, k) => sum + k.impressions,
+    0,
+  );
+
+  // Process into final format with percentages and ranks
+  const processedKeywords: ProcessedSearchKeyword[] = allKeywords.map(
+    (k, index) => ({
+      id: `${year}-${month}-${index}`,
+      keyword: k.keyword,
+      impressions: k.impressions,
+      percentage:
+        totalImpressions > 0
+          ? Math.round((k.impressions / totalImpressions) * 100)
+          : 0,
+      rank: index + 1,
+    }),
+  );
+
+  // Format month string
+  const monthStr = `${year}-${month.toString().padStart(2, "0")}`;
+
+  console.log(
+    `[Search Keywords] Found ${processedKeywords.length} keywords for ${monthStr}`,
+  );
+
+  return {
+    month: monthStr,
+    totalImpressions,
+    keywords: processedKeywords,
+    keywordCount: processedKeywords.length,
+  };
 }
 
 // ============================================================================

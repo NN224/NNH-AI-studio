@@ -5,6 +5,7 @@
 
 import { useTranslations } from "next-intl";
 import { BarChart3, Download, RefreshCw, Plus, Calendar } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -71,23 +72,40 @@ export function InsightsHeader({
           </SelectContent>
         </Select>
 
-        {/* Export Button */}
+        {/* Export Button - Icon only on mobile, with text on larger screens */}
         {onExport && (
-          <Button variant="outline" size="sm" onClick={onExport}>
-            <Download className="h-4 w-4" />
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onExport}
+            aria-label={t("export_data")}
+          >
+            <Download className="h-4 w-4 sm:mr-2" aria-hidden="true" />
+            <span className="hidden sm:inline">{t("export")}</span>
+            <span className="sr-only sm:hidden">{t("export")}</span>
           </Button>
         )}
 
-        {/* Refresh Button */}
+        {/* Refresh Button - Icon only on mobile, with text on larger screens */}
         <Button
           variant="outline"
           size="sm"
           onClick={onRefresh}
           disabled={isRefreshing}
+          aria-label={isRefreshing ? t("refreshing") : t("refresh_data")}
+          aria-busy={isRefreshing}
+          className={cn(isRefreshing && "cursor-wait")}
         >
           <RefreshCw
-            className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`}
+            className={cn("h-4 w-4 sm:mr-2", isRefreshing && "animate-spin")}
+            aria-hidden="true"
           />
+          <span className="hidden sm:inline">
+            {isRefreshing ? t("refreshing") : t("refresh")}
+          </span>
+          <span className="sr-only sm:hidden">
+            {isRefreshing ? t("refreshing") : t("refresh_data")}
+          </span>
         </Button>
 
         {/* Add Keyword Button */}

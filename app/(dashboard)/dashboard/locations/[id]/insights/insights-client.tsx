@@ -3,7 +3,7 @@
 // app/(dashboard)/dashboard/locations/[id]/insights/insights-client.tsx
 // Main Insights page client component with tab navigation
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -18,7 +18,15 @@ import {
   type InsightsSection,
 } from "./_components";
 import { getQuickStats, type QuickStats } from "@/app/actions/insights";
+import { useThrottledAction } from "@/hooks/use-throttled-action";
 import type { LocationInsightsResult } from "@/app/data/insights";
+
+// ============================================================================
+// Constants
+// ============================================================================
+
+/** Minimum delay between refresh actions (prevents rapid clicking) */
+const REFRESH_THROTTLE_MS = 2000;
 
 // ============================================================================
 // Types
@@ -48,34 +56,78 @@ export function InsightsClient({
   const [quickStats, setQuickStats] = useState<QuickStats | null>(null);
   const [isStatsLoading, setIsStatsLoading] = useState(false);
 
+  // Ref for quickStats to avoid dependency loop in handleRefresh
+  const quickStatsRef = useRef(quickStats);
+  useEffect(() => {
+    quickStatsRef.current = quickStats;
+  }, [quickStats]);
+
   // Extract data from initialData
   const { keywords } = initialData;
 
-  // Handle refresh
+  // Handle refresh with optimistic updates and timeout protection
   const handleRefresh = useCallback(async () => {
+    // Create abort controller with 30s timeout
+    const controller = new AbortController();
+    const REFRESH_TIMEOUT_MS = 30000;
+    const abortTimeoutId = setTimeout(
+      () => controller.abort(),
+      REFRESH_TIMEOUT_MS,
+    );
+
+    // Optimistic update - show loading state immediately
     setIsRefreshing(true);
+    setIsStatsLoading(true);
+
+    // Store previous data for rollback (using ref to avoid dependency loop)
+    const previousStats = quickStatsRef.current;
 
     try {
-      // Refresh quick stats
-      setIsStatsLoading(true);
-      const result = await getQuickStats({ locationId });
+      // Use Promise.all for parallel data fetching (scalable for future additions)
+      const [statsResult] = await Promise.all([
+        getQuickStats({ locationId }),
+        // Add more parallel calls here as needed
+      ]);
 
-      if (result.success && result.data) {
-        setQuickStats(result.data);
-        toast.success(t("data_refreshed"));
-      } else {
-        toast.error(result.error || t("failed_refresh"));
+      // Check if request was aborted (timeout or component unmount)
+      if (controller.signal.aborted) {
+        return;
       }
-    } catch {
+
+      if (statsResult.success && statsResult.data) {
+        setQuickStats(statsResult.data);
+        toast.success(t("data_refreshed"));
+
+        // Trigger Next.js cache revalidation only on success
+        router.refresh();
+      } else {
+        // Rollback on error
+        setQuickStats(previousStats);
+        toast.error(statsResult.error || t("failed_refresh"));
+      }
+    } catch (error) {
+      // Check if it's an abort error (timeout)
+      if (error instanceof Error && error.name === "AbortError") {
+        toast.error(t("request_timeout"));
+        return;
+      }
+
+      // Rollback on network/unexpected error
+      setQuickStats(previousStats);
+      console.error("[Insights Refresh Error]", error);
       toast.error(t("failed_refresh"));
     } finally {
+      clearTimeout(abortTimeoutId);
       setIsStatsLoading(false);
       setIsRefreshing(false);
     }
+  }, [locationId, router, t]); // quickStats accessed via ref to avoid dependency loop
 
-    // Also trigger Next.js cache revalidation
-    router.refresh();
-  }, [locationId, router, t]);
+  // Throttle refresh to prevent rapid clicking
+  const throttledRefresh = useThrottledAction(
+    handleRefresh,
+    REFRESH_THROTTLE_MS,
+  );
 
   // Handle export
   const handleExport = useCallback(() => {
@@ -104,7 +156,7 @@ export function InsightsClient({
         <InsightsHeader
           period={period}
           onPeriodChange={handlePeriodChange}
-          onRefresh={handleRefresh}
+          onRefresh={throttledRefresh}
           onExport={handleExport}
           onAddKeyword={
             activeSection === "rankings" ? handleAddKeyword : undefined
@@ -129,16 +181,17 @@ export function InsightsClient({
         </div>
       )}
 
-      {/* Main Content Area */}
-      <div className="flex-1 px-6 pb-6 overflow-auto">
+      {/* Main Content Area - key forces remount on section change for clean state */}
+      <div key={activeSection} className="flex-1 px-6 pb-6 overflow-auto">
         {activeSection === "performance" && (
           <PerformanceSection locationId={locationId} period={period} />
         )}
         {activeSection === "rankings" && (
           <RankTrackingSection
+            locationId={locationId}
             keywords={keywords}
             onAddKeyword={handleAddKeyword}
-            onRefreshAll={handleRefresh}
+            onRefreshAll={throttledRefresh}
           />
         )}
         {activeSection === "competitors" && <CompetitorsSection />}
