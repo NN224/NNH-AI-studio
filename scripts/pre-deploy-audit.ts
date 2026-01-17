@@ -194,6 +194,32 @@ function printSection(title: string) {
   console.log(`\n${c.cyan}${c.bold}━━━ ${title} ━━━${c.reset}`);
 }
 
+function stripCommentsAndStrings(code: string): string {
+  // Remove block comments
+  let out = code.replace(/\/\*[\s\S]*?\*\//g, "");
+  // Remove line comments
+  out = out.replace(/(^|[^:])\/\/.*$/gm, "$1");
+  // Remove string literals (single, double, template) to reduce false positives
+  out = out
+    .replace(/'([^'\\]|\\.)*'/g, "''")
+    .replace(/\"([^\"\\]|\\.)*\"/g, '""')
+    .replace(/`([^`\\]|\\.|\$\{[\s\S]*?\})*`/g, "``");
+  return out;
+}
+
+function parseJsonLines(stdout: string): any[] {
+  const items: any[] = [];
+  const lines = stdout.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  for (const line of lines) {
+    try {
+      items.push(JSON.parse(line));
+    } catch {
+      // ignore non-JSON lines
+    }
+  }
+  return items;
+}
+
 function runCheck(
   name: string,
   fn: () => Issue[]
@@ -277,7 +303,7 @@ function checkTypeScript(): Issue[] {
   try {
     execSync("npx tsc --noEmit 2>&1", { encoding: "utf8" });
   } catch (error: any) {
-    const output = error.stdout || error.message || "";
+    const output = (error.stdout || error.stderr || error.message || "").toString();
     const errorLines = output.split("\n").filter((l: string) => l.includes("error TS"));
 
     errorLines.forEach((line: string) => {
@@ -293,11 +319,13 @@ function checkTypeScript(): Issue[] {
       }
     });
 
-    if (issues.length === 0 && output.includes("error")) {
+    // If we couldn't parse TS error lines (e.g., tsconfig parse failures), include a short excerpt
+    if (issues.length === 0) {
+      const excerpt = output.split("\n").slice(0, 20).join("\n").trim();
       issues.push({
         file: "project",
         rule: "typescript",
-        message: "TypeScript compilation failed",
+        message: excerpt ? `TypeScript compilation failed:\n${excerpt}` : "TypeScript compilation failed",
         severity: "error",
       });
     }
@@ -338,6 +366,18 @@ function checkESLint(): Issue[] {
         // ESLint output wasn't valid JSON
       }
     }
+    // If ESLint exited with an error but JSON parsing yielded no issues, surface stderr/stdout as a generic error
+    if (result.status !== 0 && issues.length === 0) {
+      const stderr = (result.stderr || "").toString().trim();
+      const stdout = (result.stdout || "").toString().trim();
+      const msg = stderr || stdout || "ESLint failed";
+      issues.push({
+        file: "project",
+        rule: "eslint",
+        message: msg,
+        severity: "error",
+      });
+    }
   } catch {
     // ESLint not available or failed
   }
@@ -372,6 +412,7 @@ function checkSafeActions(): Issue[] {
   for (const file of files) {
     const content = fs.readFileSync(file, "utf8");
     const lines = content.split("\n");
+    const scan = stripCommentsAndStrings(content);
 
     // Rule 1: Must have "use server"
     if (content.includes("createSafeAction") && !content.includes('"use server"')) {
@@ -443,34 +484,45 @@ function checkSafeActions(): Issue[] {
     }
 
     // Rule 6: Authorization check - actions with locationId should verify ownership
-    if (content.includes("createSafeAction")) {
-      // Check if action uses locationId but doesn't verify ownership
-      // Skip if locationId is optional (z.string().uuid().optional())
-      const hasRequiredLocationId =
-        (content.includes("locationId:") || content.includes("input.locationId")) &&
-        !content.includes("locationId: z.string().uuid().optional()");
+    if (scan.includes("createSafeAction")) {
+      // Detect locationId in schema or usage
+      const hasLocationIdSignal = scan.includes("locationId:") || scan.includes("input.locationId");
 
-      // Multiple valid ownership verification patterns:
-      // 1. Helper functions: ctx.helpers.verifyLocationOwnership, verifyOwnership, etc.
-      // 2. Direct DB check: eq(googleAccounts.profileId, user.id) in a join
-      // 3. Manual check: profileId === user.id
-      // 4. Owner-only actions: isOwnerEmail(user.email)
+      // Detect optional schema variants
+      const locationIdOptionalSchema =
+        /locationId\s*:\s*z\.[\w.()]+\.uuid\(\)\.(optional\(\)|nullish\(\)|nullable\(\))/m.test(scan) ||
+        scan.includes("locationId: z.string().uuid().optional()") ||
+        scan.includes("locationId: z.string().uuid().nullish()") ||
+        scan.includes("locationId: z.string().uuid().nullable()");
+
+      // If optional, only require auth if locationId is actually used in the handler body
+      const locationIdUsed =
+        scan.includes("input.locationId") ||
+        /\bconst\s*\{[^}]*\blocationId\b[^}]*\}\s*=\s*input\b/m.test(scan) ||
+        /\blocationId\b\s*=\s*input\.locationId\b/m.test(scan);
+
+      const requiresLocationAuth = hasLocationIdSignal && (!locationIdOptionalSchema || locationIdUsed);
+
+      // Multiple valid ownership verification patterns (heuristic)
+      const isOwnerScopedPath = file.includes(`${path.sep}app${path.sep}actions${path.sep}owner${path.sep}`);
+
       const hasOwnershipCheck =
-        content.includes("verifyLocationOwnership") ||
-        content.includes("verifyOwnership") ||
-        content.includes("verifyReviewOwnership") ||
-        content.includes("verifyAccountOwnership") ||
-        content.includes("googleAccounts.profileId, user.id") || // Drizzle eq() pattern
-        content.includes("profileId === user.id") || // Manual check
-        content.includes("profileId: user.id") || // Object property check
-        content.includes("isOwnerEmail"); // Owner-only action pattern
+        scan.includes("verifyLocationOwnership") ||
+        scan.includes("verifyOwnership") ||
+        scan.includes("verifyReviewOwnership") ||
+        scan.includes("verifyAccountOwnership") ||
+        scan.includes("googleAccounts.profileId, user.id") ||
+        scan.includes("profileId === user.id") ||
+        scan.includes("profileId: user.id") ||
+        (isOwnerScopedPath && scan.includes("isOwnerEmail"));
 
-      if (hasRequiredLocationId && !hasOwnershipCheck) {
+      if (requiresLocationAuth && !hasOwnershipCheck) {
         issues.push({
           file,
           line: 1,
           rule: "missing-authorization",
-          message: "Action uses locationId but doesn't call verifyOwnership. Add authorization check!",
+          message:
+            "Action uses locationId (or consumes it) but doesn't perform an ownership/authorization check. Add ctx.helpers.verifyLocationOwnership(locationId) (or equivalent) before any location-scoped access.",
           severity: "error",
         });
       }
@@ -1117,24 +1169,32 @@ function checkNpmAudit(): Issue[] {
 
     if (result.stdout) {
       try {
-        const auditData = JSON.parse(result.stdout);
+        const items = parseJsonLines(result.stdout);
 
-        // Check for vulnerabilities
-        const advisories = auditData.advisories || {};
-        const vulnCount = Object.keys(advisories).length;
+        // pnpm often emits JSON lines; try to find a summary object first
+        let critical = 0;
+        let high = 0;
+        let moderate = 0;
 
-        if (vulnCount > 0) {
-          // Count by severity
-          let critical = 0;
-          let high = 0;
-          let moderate = 0;
+        // Best-effort aggregation across possible shapes
+        for (const it of items) {
+          const summary = (it?.data?.vulnerabilities || it?.vulnerabilities || it?.data || it) as any;
+          if (!summary) continue;
 
-          for (const advisory of Object.values(advisories) as any[]) {
-            if (advisory.severity === "critical") critical++;
-            else if (advisory.severity === "high") high++;
-            else if (advisory.severity === "moderate") moderate++;
+          // Common shapes: { critical, high, moderate } or { vulnerabilities: { ... } }
+          if (typeof summary.critical === "number") critical = Math.max(critical, summary.critical);
+          if (typeof summary.high === "number") high = Math.max(high, summary.high);
+          if (typeof summary.moderate === "number") moderate = Math.max(moderate, summary.moderate);
+
+          if (summary.vulnerabilities) {
+            const v = summary.vulnerabilities;
+            if (typeof v.critical === "number") critical = Math.max(critical, v.critical);
+            if (typeof v.high === "number") high = Math.max(high, v.high);
+            if (typeof v.moderate === "number") moderate = Math.max(moderate, v.moderate);
           }
+        }
 
+        if (critical + high + moderate > 0) {
           if (critical > 0) {
             issues.push({
               file: "package.json",
@@ -1163,12 +1223,15 @@ function checkNpmAudit(): Issue[] {
           }
         }
       } catch {
-        // pnpm audit output format varies, try alternative parsing
-        if (result.stdout.includes("critical") || result.stdout.includes("high")) {
+        // pnpm audit output format varies; surface a short excerpt for debugging
+        const excerpt = (result.stdout || "").toString().split("\n").slice(0, 20).join("\n").trim();
+        if (excerpt.includes("critical") || excerpt.includes("high") || excerpt.includes("moderate")) {
           issues.push({
             file: "package.json",
             rule: "security-vulnerabilities",
-            message: "Security vulnerabilities detected. Run 'pnpm audit' for details.",
+            message: excerpt
+              ? `Security vulnerabilities detected (pnpm audit excerpt):\n${excerpt}`
+              : "Security vulnerabilities detected. Run 'pnpm audit' for details.",
             severity: "warn",
           });
         }

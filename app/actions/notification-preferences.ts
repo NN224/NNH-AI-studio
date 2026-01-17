@@ -40,6 +40,14 @@ export const getNotificationPreferencesAction = createSafeAction(
   async (input, ctx) => {
     const { user } = ctx;
 
+    // If locationId is provided, verify user owns it
+    if (input.locationId) {
+      const isOwner = await ctx.helpers.verifyLocationOwnership(input.locationId);
+      if (!isOwner) {
+        throw new Error("Unauthorized: You don't have access to this location");
+      }
+    }
+
     const prefs = await getOrCreatePreferences(user.id, input.locationId);
 
     return {
@@ -79,6 +87,14 @@ export const updateNotificationPreferencesAction = createSafeAction(
     const { user } = ctx;
     const { locationId, ...updates } = input;
     const _updates = updates; // Used destructured rest for clarity
+
+    // If locationId is provided, verify user owns it
+    if (locationId) {
+      const isOwner = await ctx.helpers.verifyLocationOwnership(locationId);
+      if (!isOwner) {
+        throw new Error("Unauthorized: You don't have access to this location");
+      }
+    }
 
     // Build updates object with only defined values
     const updateData: Record<string, boolean | string | undefined> = {};
