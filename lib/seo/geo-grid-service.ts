@@ -3,6 +3,7 @@
 // Uses DataForSEO Maps API to check rankings at multiple geographic points
 
 import { db } from "@/lib/db";
+import { logger } from "@/lib/logger";
 import {
   geoGridConfigs,
   geoGridResults,
@@ -448,9 +449,11 @@ export async function runGeoGridCheck(
       Number(config.radiusKm),
     );
 
-    console.log(
-      `[Geo-Grid] Checking ${gridPoints.length} points for "${keyword.term}"`,
-    );
+    logger.info({
+      action: "geo-grid-check-start",
+      keyword: keyword.term,
+      points: gridPoints.length,
+    });
 
     // 5. Check ranking at each point (with rate limiting)
     const results: GridPointResult[] = [];
@@ -528,9 +531,11 @@ export async function runGeoGridCheck(
       })
       .where(eq(geoGridConfigs.id, configId));
 
-    console.log(
-      `[Geo-Grid] Check complete. Coverage: ${stats.coverageScore}%, Duration: ${Date.now() - startTime}ms`,
-    );
+    logger.info({
+      action: "geo-grid-check-complete",
+      coverageScore: stats.coverageScore,
+      durationMs: Date.now() - startTime,
+    });
 
     return {
       success: true,

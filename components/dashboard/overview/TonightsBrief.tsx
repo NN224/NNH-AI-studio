@@ -114,7 +114,7 @@ export function TonightsBrief({
   pendingDrafts,
   pendingPosts,
   businessType,
-  locationName: _locationName,
+  locationName,
 }: TonightsBriefProps) {
   const t = useTranslations("tonights_brief");
 
@@ -224,12 +224,15 @@ export function TonightsBrief({
       <Card className="h-full border-indigo-500/20 bg-gradient-to-br from-indigo-950/20 to-violet-950/20 overflow-hidden">
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between">
-            <CardTitle className="text-base flex items-center gap-2">
-              <div className="size-8 rounded-lg bg-indigo-500/10 flex items-center justify-center">
-                <BarChart3 className="size-4 text-indigo-400" />
-              </div>
-              <span>{t(`brief_${timeOfDay}`)}</span>
-            </CardTitle>
+            <div>
+              <CardTitle className="text-base flex items-center gap-2">
+                <div className="size-8 rounded-lg bg-indigo-500/10 flex items-center justify-center">
+                  <BarChart3 className="size-4 text-indigo-400" />
+                </div>
+                <span>{t(`brief_${timeOfDay}`)}</span>
+              </CardTitle>
+              <p className="text-xs text-indigo-300/70">{locationName}</p>
+            </div>
             <Badge
               variant="outline"
               className="text-xs border-indigo-500/30 text-indigo-300"

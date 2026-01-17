@@ -184,7 +184,7 @@ ALTER TABLE "insight_conversations" ADD CONSTRAINT "insight_conversations_locati
 ALTER TABLE "insight_conversations" ADD CONSTRAINT "insight_conversations_user_id_profiles_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."profiles"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "insight_events" ADD CONSTRAINT "insight_events_location_id_locations_id_fk" FOREIGN KEY ("location_id") REFERENCES "public"."locations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "insight_predictions" ADD CONSTRAINT "insight_predictions_location_id_locations_id_fk" FOREIGN KEY ("location_id") REFERENCES "public"."locations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "insight_predictions" ADD CONSTRAINT "insight_predictions_target_keyword_id_keywords_id_fk" FOREIGN KEY ("target_keyword_id") REFERENCES "public"."keywords"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "insight_predictions" ADD CONSTRAINT "insight_predictions_target_keyword_id_keywords_id_fk" FOREIGN KEY ("target_keyword_id") REFERENCES "public"."keywords"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "location_performance_cache" ADD CONSTRAINT "location_performance_cache_location_id_locations_id_fk" FOREIGN KEY ("location_id") REFERENCES "public"."locations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "report_history" ADD CONSTRAINT "report_history_scheduled_report_id_scheduled_reports_id_fk" FOREIGN KEY ("scheduled_report_id") REFERENCES "public"."scheduled_reports"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "scheduled_reports" ADD CONSTRAINT "scheduled_reports_location_id_locations_id_fk" FOREIGN KEY ("location_id") REFERENCES "public"."locations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -193,7 +193,9 @@ CREATE INDEX "idx_competitor_snapshots_tracking" ON "competitor_snapshots" USING
 CREATE INDEX "idx_competitor_snapshots_date" ON "competitor_snapshots" USING btree ("captured_at");--> statement-breakpoint
 CREATE INDEX "idx_competitor_tracking_location" ON "competitor_tracking" USING btree ("location_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "unique_competitor_per_location" ON "competitor_tracking" USING btree ("location_id","competitor_place_id");--> statement-breakpoint
+CREATE INDEX "idx_competitor_tracking_active_location" ON "competitor_tracking" USING btree ("location_id") WHERE ("is_active" = true);--> statement-breakpoint
 CREATE INDEX "idx_geo_grid_configs_keyword" ON "geo_grid_configs" USING btree ("keyword_id");--> statement-breakpoint
+CREATE INDEX "idx_geo_grid_configs_active_keyword" ON "geo_grid_configs" USING btree ("keyword_id") WHERE ("is_active" = true);--> statement-breakpoint
 CREATE INDEX "idx_grid_results_config" ON "geo_grid_results" USING btree ("config_id");--> statement-breakpoint
 CREATE INDEX "idx_grid_results_checked" ON "geo_grid_results" USING btree ("checked_at");--> statement-breakpoint
 CREATE INDEX "idx_conversations_location" ON "insight_conversations" USING btree ("location_id");--> statement-breakpoint
@@ -213,6 +215,7 @@ CREATE INDEX "idx_report_history_scheduled" ON "report_history" USING btree ("sc
 CREATE INDEX "idx_report_history_sent" ON "report_history" USING btree ("sent_at");--> statement-breakpoint
 CREATE INDEX "idx_reports_location" ON "scheduled_reports" USING btree ("location_id");--> statement-breakpoint
 CREATE INDEX "idx_reports_next_send" ON "scheduled_reports" USING btree ("next_send_at");--> statement-breakpoint
+CREATE INDEX "idx_reports_active_location" ON "scheduled_reports" USING btree ("location_id") WHERE ("is_active" = true);--> statement-breakpoint
 CREATE POLICY "competitor_snapshots_select_own" ON "competitor_snapshots" AS PERMISSIVE FOR SELECT TO "authenticated" USING ("competitor_snapshots"."tracking_id" IN (
         SELECT ct.id FROM competitor_tracking ct
         JOIN locations l ON ct.location_id = l.id

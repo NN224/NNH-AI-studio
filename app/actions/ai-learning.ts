@@ -2,8 +2,8 @@
 
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
-import { reviewDrafts } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
+import { reviewDrafts, locations, googleAccounts } from "@/lib/db/schema";
+import { and, eq } from "drizzle-orm";
 import { generateObject } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
 import { recordMemory, recordInsight, type MemoryType } from "@/lib/ai/memory";
@@ -218,7 +218,14 @@ export const learnFromEdit = createSafeAction(
       const draft = await dbClient
         .select({ locationId: reviewDrafts.locationId })
         .from(reviewDrafts)
-        .where(eq(reviewDrafts.id, input.draftId))
+        .innerJoin(locations, eq(reviewDrafts.locationId, locations.id))
+        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+        .where(
+          and(
+            eq(reviewDrafts.id, input.draftId),
+            eq(googleAccounts.profileId, user.id),
+          ),
+        )
         .limit(1);
 
       if (!draft.length || !draft[0].locationId) {

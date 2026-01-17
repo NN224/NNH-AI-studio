@@ -5,7 +5,7 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { Map, Settings2, Grid3X3, Loader2 } from "lucide-react";
+import { Map as MapIcon, Settings2, Grid3X3, Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -153,13 +153,16 @@ export function GeoGridSetup({
   const [centerLat, setCenterLat] = useState(defaultCenter?.lat ?? 24.7136);
   const [centerLng, setCenterLng] = useState(defaultCenter?.lng ?? 46.6753);
 
+  const defaultLat = defaultCenter?.lat;
+  const defaultLng = defaultCenter?.lng;
+
   // Sync center coordinates when defaultCenter prop changes (e.g., different location selected)
   useEffect(() => {
-    if (defaultCenter) {
-      setCenterLat(defaultCenter.lat);
-      setCenterLng(defaultCenter.lng);
+    if (defaultLat !== undefined && defaultLng !== undefined) {
+      setCenterLat(defaultLat);
+      setCenterLng(defaultLng);
     }
-  }, [defaultCenter]);
+  }, [defaultLat, defaultLng]);
 
   // UI state
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -189,10 +192,12 @@ export function GeoGridSetup({
       }
     } catch (error) {
       console.error("[GeoGridSetup] Preview error:", error);
+      setPreviewPoints([]);
+      toast.error(t("failed_preview_grid"));
     } finally {
       setIsLoadingPreview(false);
     }
-  }, [centerLat, centerLng, gridSize, radiusKm]);
+  }, [centerLat, centerLng, gridSize, radiusKm, t]);
 
   // Handle submit
   const handleSubmit = async () => {
@@ -228,7 +233,7 @@ export function GeoGridSetup({
       <DialogTrigger asChild>
         {trigger || (
           <Button>
-            <Map className="h-4 w-4 mr-2" />
+            <MapIcon className="h-4 w-4 mr-2" />
             {t("configure_geo_grid")}
           </Button>
         )}
@@ -256,6 +261,7 @@ export function GeoGridSetup({
               {([3, 5, 7] as GridSize[]).map((size) => (
                 <label
                   key={size}
+                  htmlFor={`grid-${size}`}
                   className="flex flex-col items-center gap-2 cursor-pointer"
                 >
                   <RadioGroupItem
@@ -374,7 +380,7 @@ export function GeoGridSetup({
             {isSubmitting ? (
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
             ) : (
-              <Map className="h-4 w-4 mr-2" />
+              <MapIcon className="h-4 w-4 mr-2" />
             )}
             {t("save_configuration")}
           </Button>

@@ -5,6 +5,7 @@
 
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
 import * as Sentry from "@sentry/nextjs";
 import { AlertTriangle, RefreshCw, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ interface InsightsErrorProps {
 
 export default function InsightsError({ error, reset }: InsightsErrorProps) {
   const t = useTranslations("insights");
+  const router = useRouter();
 
   useEffect(() => {
     // Log error for debugging
@@ -66,7 +68,7 @@ export default function InsightsError({ error, reset }: InsightsErrorProps) {
             <Button
               variant="outline"
               className="gap-2"
-              onClick={() => (window.location.href = "/dashboard")}
+              onClick={() => router.push("/dashboard")}
             >
               <Home className="h-4 w-4" />
               {t("error.go_to_dashboard")}

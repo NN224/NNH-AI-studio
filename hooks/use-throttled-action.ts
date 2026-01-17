@@ -69,7 +69,7 @@ export function useThrottledAction<Args extends unknown[], R>(
   const { delay = 1000, leading = false, trailing = true } = normalizedOptions;
 
   const lastCallRef = useRef<number>(0);
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const actionRef = useRef<(...args: Args) => Promise<R>>(action);
 
   // Update action ref without causing re-creation of the throttled function
@@ -117,6 +117,10 @@ export function useThrottledAction<Args extends unknown[], R>(
             }, delay - timeSinceLastCall);
           });
         }
+      }
+
+      if (leading && !trailing && timeSinceLastCall < delay) {
+        return Promise.resolve(undefined as R);
       }
 
       // Default: immediate execution when enough time has passed

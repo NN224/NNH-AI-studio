@@ -231,8 +231,6 @@ export const approvePostAction = createSafeAction(
 export const getAILearningStatsAction = createSafeAction(
   z.object({ locationId: z.string().uuid().optional() }),
   async (input, ctx) => {
-    const { user, db: dbClient } = ctx;
-
     try {
       // If locationId provided, get stats for that location
       // Otherwise, get aggregate stats (via overview.ts getAiLearningStats)
@@ -253,8 +251,10 @@ export const getAILearningStatsAction = createSafeAction(
           0,
         );
         const avgConfidence =
-          preferences.reduce((sum, p) => sum + p.confidence, 0) /
-            (preferences.length || 1) || 0;
+          preferences.length === 0
+            ? 0
+            : preferences.reduce((sum, p) => sum + p.confidence, 0) /
+              preferences.length;
 
         return {
           totalEdits,

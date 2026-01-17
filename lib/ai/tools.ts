@@ -1525,8 +1525,8 @@ Examples:
           const isValidCategoryId =
             primaryCategory.startsWith("categories/gcid:");
           if (!isValidCategoryId) {
-            console.warn(
-              `[update_location_info] Warning: primaryCategory "${primaryCategory}" is not in Google category ID format. Use search_google_categories tool first.`,
+            throw new Error(
+              `Invalid primaryCategory. Expected "categories/gcid:..." but received "${primaryCategory}".`,
             );
           }
           updateData.primaryCategory = primaryCategory;
@@ -1538,20 +1538,34 @@ Examples:
         // Handle additional categories
         // IMPORTANT: Expects array of Google category IDs (e.g., ["categories/gcid:bar", "categories/gcid:lounge"])
         if (additionalCategories !== undefined) {
+          const invalidCategories = additionalCategories.filter(
+            (cat) => !cat.startsWith("categories/gcid:"),
+          );
+          if (invalidCategories.length > 0) {
+            throw new Error(
+              `Invalid additionalCategories. Each entry must start with "categories/gcid:". Invalid: ${invalidCategories.join(
+                ", ",
+              )}`,
+            );
+          }
+
+          const toTitleCase = (value: string): string => {
+            return value
+              .split(/[:/ _-]+/)
+              .filter(Boolean)
+              .map(
+                (word) =>
+                  word.charAt(0).toUpperCase() + word.slice(1).toLowerCase(),
+              )
+              .join(" ");
+          };
+
           updateData.additionalCategories = additionalCategories.map((cat) => {
-            const isValidCategoryId = cat.startsWith("categories/gcid:");
-            if (!isValidCategoryId) {
-              console.warn(
-                `[update_location_info] Warning: additionalCategory "${cat}" is not in Google category ID format. Use search_google_categories tool first.`,
-              );
-            }
-            // Extract display name from category ID if possible
-            const displayName = isValidCategoryId
-              ? cat.replace("categories/gcid:", "").replace(/_/g, " ")
-              : cat;
+            const displayName = toTitleCase(
+              cat.replace("categories/gcid:", ""),
+            );
             return {
-              displayName:
-                displayName.charAt(0).toUpperCase() + displayName.slice(1),
+              displayName,
               categoryId: cat,
             };
           });
@@ -1652,8 +1666,8 @@ The category names like "Restaurant" or "Night Club" won't work - you need the o
     }),
     execute: async (input) => {
       const { query, regionCode, languageCode, limit } = input;
-      const region = regionCode || "AE";
-      const lang = languageCode || "en";
+      const region = (regionCode || "AE").toUpperCase();
+      const lang = (languageCode || "en").toLowerCase();
       const maxResults = limit || 10;
 
       // Escape LIKE-special characters to prevent pattern injection
@@ -1665,6 +1679,17 @@ The category names like "Restaurant" or "Night Club" won't work - you need the o
       };
 
       const escapedQuery = escapeLikePattern(query);
+      const wildcardQuery = `%${escapedQuery}%`;
+      const isValidRegion = /^[A-Z]{2}$/.test(region);
+      const isValidLanguage = /^[a-z]{2}(-[a-z]{2})?$/.test(lang);
+
+      if (!isValidRegion || !isValidLanguage) {
+        return {
+          success: false,
+          categories: [],
+          message: "Invalid region or language code.",
+        };
+      }
 
       try {
         const results = await db
@@ -1675,7 +1700,7 @@ The category names like "Restaurant" or "Night Club" won't work - you need the o
           .from(googleCategories)
           .where(
             and(
-              ilike(googleCategories.displayName, `%${escapedQuery}%`),
+              ilike(googleCategories.displayName, wildcardQuery),
               eq(googleCategories.regionCode, region),
               eq(googleCategories.languageCode, lang),
             ),

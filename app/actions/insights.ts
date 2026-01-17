@@ -389,9 +389,10 @@ export const getQuickStats = createSafeAction(
 // SEARCH KEYWORDS ACTIONS
 // ============================================================================
 
+const currentYear = new Date().getFullYear();
 const getSearchKeywordsSchema = z.object({
   locationId: z.string().uuid("Invalid location ID"),
-  year: z.number().int().min(2020).max(2030).optional(),
+  year: z.number().int().min(2020).max(currentYear + 5).optional(),
   month: z.number().int().min(1).max(12).optional(),
 });
 

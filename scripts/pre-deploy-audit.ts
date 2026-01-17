@@ -27,6 +27,7 @@
 import fs from "fs";
 import path from "path";
 import { execSync, spawnSync } from "child_process";
+import ts from "typescript";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 🎨 CONFIGURATION
@@ -195,16 +196,39 @@ function printSection(title: string) {
 }
 
 function stripCommentsAndStrings(code: string): string {
-  // Remove block comments
-  let out = code.replace(/\/\*[\s\S]*?\*\//g, "");
-  // Remove line comments
-  out = out.replace(/(^|[^:])\/\/.*$/gm, "$1");
-  // Remove string literals (single, double, template) to reduce false positives
-  out = out
-    .replace(/'([^'\\]|\\.)*'/g, "''")
-    .replace(/\"([^\"\\]|\\.)*\"/g, '""')
-    .replace(/`([^`\\]|\\.|\$\{[\s\S]*?\})*`/g, "``");
-  return out;
+  const scanner = ts.createScanner(
+    ts.ScriptTarget.Latest,
+    false,
+    ts.LanguageVariant.Standard,
+    code,
+  );
+  const chars = code.split("");
+  let token = scanner.scan();
+
+  while (token !== ts.SyntaxKind.EndOfFileToken) {
+    const start = scanner.getTokenPos();
+    const end = scanner.getTextPos();
+    const isComment =
+      token === ts.SyntaxKind.SingleLineCommentTrivia ||
+      token === ts.SyntaxKind.MultiLineCommentTrivia;
+    const isStringLike =
+      token === ts.SyntaxKind.StringLiteral ||
+      token === ts.SyntaxKind.NoSubstitutionTemplateLiteral ||
+      token === ts.SyntaxKind.TemplateHead ||
+      token === ts.SyntaxKind.TemplateMiddle ||
+      token === ts.SyntaxKind.TemplateTail ||
+      token === ts.SyntaxKind.RegularExpressionLiteral;
+
+    if (isComment || isStringLike) {
+      for (let i = start; i < end; i += 1) {
+        chars[i] = " ";
+      }
+    }
+
+    token = scanner.scan();
+  }
+
+  return chars.join("");
 }
 
 function parseJsonLines(stdout: string): any[] {
@@ -589,14 +613,16 @@ function checkClientComponents(): Issue[] {
 
       // Rule 3: useEffect for data fetching (RULES.md #7)
       if (content.includes('"use client"')) {
-        const useEffectFetchPattern = /useEffect\s*\(\s*(?:async\s*)?\(\s*\)\s*=>\s*\{[^}]*(?:fetch\s*\(|await\s+\w+Action|\.then\()/g;
+        const useEffectFetchPattern =
+          /useEffect\s*\(\s*(?:async\s*)?(?:\(\s*\)\s*=>|function\s*\(\s*\)|async\s*function\s*\(\s*\))\s*\{[\s\S]*?(?:fetch\s*\(|await\s+\w+Action|\.then\()[\s\S]*?\}\s*(?:,|\))/g;
         const fetchInEffectMatches = [...content.matchAll(useEffectFetchPattern)];
         for (const match of fetchInEffectMatches) {
           issues.push({
             file,
             line: getLineNumber(content, match.index!),
             rule: "no-useEffect-fetch",
-            message: "Don't fetch data in useEffect. Use Server Components or pass initialData as props.",
+            message:
+              "Don't fetch data in useEffect. Use Server Components or pass initialData as props. (Heuristic check; may miss or misidentify cases.)",
             severity: "warn",
           });
         }
@@ -611,6 +637,11 @@ function checkClientComponents(): Issue[] {
           content.includes("useCallback") ||
           content.includes("useMemo") ||
           content.includes("useTransition") ||
+          content.includes("useContext") ||
+          content.includes("useReducer") ||
+          content.includes("useLayoutEffect") ||
+          content.includes("useId") ||
+          content.includes("useSyncExternalStore") ||
           content.includes("onClick") ||
           content.includes("onChange") ||
           content.includes("onSubmit") ||
@@ -622,7 +653,10 @@ function checkClientComponents(): Issue[] {
           content.includes("useParams") ||
           content.includes("useSearchParams") ||
           content.includes("motion.") || // framer-motion
-          content.includes("useForm"); // react-hook-form
+          content.includes("useForm") || // react-hook-form
+          content.includes("useQuery") ||
+          content.includes("useMutation") ||
+          content.includes("useAtom");
 
         if (!hasInteractivity) {
           issues.push({
@@ -1312,7 +1346,9 @@ function checkCircularDependencies(): Issue[] {
 
         for (const possiblePath of possiblePaths) {
           if (importGraph.has(possiblePath)) {
-            detectCycle(possiblePath, [...pathStack]);
+            if (detectCycle(possiblePath, [...pathStack])) {
+              return true;
+            }
           }
         }
       }
@@ -1324,7 +1360,9 @@ function checkCircularDependencies(): Issue[] {
 
   for (const file of importGraph.keys()) {
     if (!visited.has(file)) {
-      detectCycle(file, []);
+      if (detectCycle(file, [])) {
+        break;
+      }
     }
   }
 
@@ -1424,8 +1462,8 @@ function checkDeadCode(): Issue[] {
       if (unusedCount <= 5) {
         issues.push({
           file: exp.file,
-          rule: "unused-export",
-          message: `'${exp.name}' is exported but never imported elsewhere.`,
+          rule: "potentially-unused-export",
+          message: `'${exp.name}' is exported but never imported elsewhere. Manual verification required — this is a heuristic detection.`,
           severity: "info",
         });
       }
@@ -1435,8 +1473,8 @@ function checkDeadCode(): Issue[] {
   if (unusedCount > 5) {
     issues.push({
       file: "project",
-      rule: "unused-export",
-      message: `${unusedCount - 5} more potentially unused exports found.`,
+      rule: "potentially-unused-export",
+      message: `${unusedCount - 5} more potentially unused exports found. Manual verification required — this is a heuristic detection.`,
       severity: "info",
     });
   }
@@ -1503,7 +1541,11 @@ function checkPerformancePatterns(): Issue[] {
 
       // Check for missing loading states on async operations
       if (content.includes("await ") && content.includes('"use client"')) {
-        if (!content.includes("isLoading") && !content.includes("isPending") && !content.includes("loading")) {
+        const hasLoadingIndicator =
+          /\b(isLoading|isPending|loading|pending)\b/.test(content) ||
+          /\bstatus\s*===\s*['"]loading['"]/.test(content) ||
+          /\b\.loading\b/.test(content);
+        if (!hasLoadingIndicator) {
           issues.push({
             file,
             rule: "missing-loading-state",

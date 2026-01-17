@@ -116,6 +116,7 @@ export function SectionTabs({
       {tabs.map((tab, index) => (
         <button
           key={tab.id}
+          type="button"
           role="tab"
           id={`${tab.id}-tab`}
           aria-selected={activeSection === tab.id}
@@ -142,7 +143,7 @@ export function SectionTabs({
               aria-label={
                 typeof tab.badge === "number"
                   ? t("keywords_tracked", { count: tab.badge })
-                  : undefined
+                  : t("badge_status", { label: tab.badge })
               }
             >
               {tab.badge}

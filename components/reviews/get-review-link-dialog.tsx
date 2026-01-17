@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useId } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { toPng } from "html-to-image";
 import {
@@ -98,6 +98,7 @@ export function GetReviewLinkDialog({
   const [copied, setCopied] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [selectedStyle, setSelectedStyle] = useState<PosterStyle>("modern");
+  const posterStyleLabelId = useId();
   const posterRef = useRef<HTMLDivElement>(null);
 
   const style = posterStyles[selectedStyle];
@@ -531,14 +532,23 @@ export function GetReviewLinkDialog({
               <div className="space-y-4">
                 {/* Style Selection */}
                 <div>
-                  <label className="text-xs text-zinc-500 font-medium uppercase tracking-wide">
+                  <label
+                    id={posterStyleLabelId}
+                    className="text-xs text-zinc-500 font-medium uppercase tracking-wide"
+                  >
                     {t("poster_style")}
                   </label>
-                  <div className="mt-2 space-y-2">
+                  <div
+                    className="mt-2 space-y-2"
+                    role="group"
+                    aria-labelledby={posterStyleLabelId}
+                  >
                     {(Object.keys(posterStyles) as PosterStyle[]).map((key) => (
                       <button
                         key={key}
+                        type="button"
                         onClick={() => setSelectedStyle(key)}
+                        aria-pressed={selectedStyle === key}
                         className={cn(
                           "w-full px-3 py-2 rounded-lg text-sm text-left transition-all",
                           selectedStyle === key

@@ -13,10 +13,15 @@ import {
 import { eq, and, desc } from "drizzle-orm";
 import { getClientIp, rateLimiters } from "@/lib/rate-limit";
 import { logger } from "@/lib/logger";
+import { z } from "zod";
 
 export const dynamic = "force-dynamic";
 
 const pendingActionsRateLimiter = rateLimiters.strict;
+const querySchema = z.object({
+  locationId: z.string().uuid(),
+  type: z.enum(["reviews", "posts"]).optional(),
+});
 
 interface PendingAction {
   id: string;
@@ -53,6 +58,21 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    const { searchParams } = new URL(req.url);
+    const parsedQuery = querySchema.safeParse({
+      locationId: searchParams.get("locationId"),
+      type: searchParams.get("type") ?? undefined,
+    });
+
+    if (!parsedQuery.success) {
+      return NextResponse.json(
+        { error: "Invalid input", details: parsedQuery.error.flatten() },
+        { status: 400 },
+      );
+    }
+
+    const { locationId, type } = parsedQuery.data;
+
     const supabase = createClient();
     const {
       data: { user },
@@ -60,17 +80,6 @@ export async function GET(req: NextRequest) {
 
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const { searchParams } = new URL(req.url);
-    const locationId = searchParams.get("locationId");
-    const type = searchParams.get("type"); // "reviews" | "posts"
-
-    if (!locationId) {
-      return NextResponse.json(
-        { error: "Location ID required" },
-        { status: 400 },
-      );
     }
 
     // Verify ownership

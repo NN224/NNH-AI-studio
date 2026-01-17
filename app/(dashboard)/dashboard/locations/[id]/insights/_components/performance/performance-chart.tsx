@@ -21,6 +21,7 @@ import type {
   ViewMetrics,
   ActionMetrics,
 } from "@/lib/google/types/performance";
+import { getBcp47Locale } from "@/lib/i18n/locale";
 
 // ============================================================================
 // Types
@@ -247,22 +248,20 @@ const CustomTooltip = memo(function CustomTooltip({
             ))}
           </div>
           {/* Show breakdown for views */}
-          {data.mapsViews !== undefined && (
-            <div className="mt-2 pt-2 border-t border-zinc-800">
-              <div className="flex items-center justify-between gap-4">
-                <span className="text-xs text-zinc-500">{t("maps")}</span>
-                <span className="text-xs text-zinc-400">
-                  {data.mapsViews.toLocaleString()}
-                </span>
-              </div>
-              <div className="flex items-center justify-between gap-4">
-                <span className="text-xs text-zinc-500">{t("search")}</span>
-                <span className="text-xs text-zinc-400">
-                  {data.searchViews.toLocaleString()}
-                </span>
-              </div>
+          <div className="mt-2 pt-2 border-t border-zinc-800">
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-xs text-zinc-500">{t("maps")}</span>
+              <span className="text-xs text-zinc-400">
+                {data.mapsViews.toLocaleString()}
+              </span>
             </div>
-          )}
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-xs text-zinc-500">{t("search")}</span>
+              <span className="text-xs text-zinc-400">
+                {data.searchViews.toLocaleString()}
+              </span>
+            </div>
+          </div>
         </motion.div>
       )}
     </AnimatePresence>
@@ -297,29 +296,20 @@ function formatDate(
   }
 
   // Map next-intl locale to BCP 47 format
-  const localeMap: Record<string, string> = {
-    en: "en-US",
-    ar: "ar-SA",
-  };
-  const bcp47Locale = localeMap[locale] || locale;
+  const bcp47Locale = getBcp47Locale(locale);
 
   try {
     if (period === "7d") {
       // Show day name for 7 days (e.g., "Mon" or "الاثنين")
       return date.toLocaleDateString(bcp47Locale, { weekday: "short" });
-    } else if (period === "30d") {
+    } else if (period === "30d" || period === "90d") {
       // Show day/month for 30 days (e.g., "Jan 15" or "15 يناير")
       return date.toLocaleDateString(bcp47Locale, {
         month: "short",
         day: "numeric",
       });
-    } else {
-      // Show month for 90 days
-      return date.toLocaleDateString(bcp47Locale, {
-        month: "short",
-        day: "numeric",
-      });
     }
+    return dateString;
   } catch (error) {
     console.error(`[PerformanceChart] Date formatting error:`, error);
     return dateString; // Fallback to original string

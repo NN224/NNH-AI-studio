@@ -424,30 +424,11 @@ export const getAiLearningStats = cache(
     const userId = user.id;
 
     // 2. Get all locations for this user
-    const userAccounts = await db
-      .select({ id: googleAccounts.id })
-      .from(googleAccounts)
-      .where(eq(googleAccounts.profileId, userId));
-
-    if (userAccounts.length === 0) {
-      return {
-        accuracyScore: 0,
-        totalEdits: 0,
-        totalPreferences: 0,
-        learnedPreferences: [],
-        learningProgress: 0,
-      };
-    }
-
     const userLocations = await db
       .select({ id: locations.id })
       .from(locations)
-      .where(
-        inArray(
-          locations.accountId,
-          userAccounts.map((a) => a.id),
-        ),
-      );
+      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+      .where(eq(googleAccounts.profileId, userId));
 
     if (userLocations.length === 0) {
       return {
@@ -502,14 +483,18 @@ export const getAiLearningStats = cache(
       Math.round((totalPreferences / PREFERENCES_FOR_MASTERY) * 100),
     );
 
+    const isObservationValue = (
+      value: unknown,
+    ): value is { observation?: string; value?: string } => {
+      if (!value || typeof value !== "object") return false;
+      return "observation" in value || "value" in value;
+    };
+
     // Transform preferences for display (most recent first)
     const learnedPreferences = memories
       .slice(0, MAX_DISPLAYED_PREFERENCES)
       .map((m) => {
-        const value = m.value as {
-          observation?: string;
-          value?: string;
-        } | null;
+        const value = isObservationValue(m.value) ? m.value : null;
         return {
           category: m.key.replace("learned_", "").replace("edit_", ""),
           observation: value?.observation || value?.value || "",

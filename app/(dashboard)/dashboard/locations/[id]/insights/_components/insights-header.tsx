@@ -22,7 +22,7 @@ import {
 
 export type Period = "7d" | "30d" | "90d";
 
-interface InsightsHeaderProps {
+export interface InsightsHeaderProps {
   period: Period;
   onPeriodChange: (period: Period) => void;
   onRefresh: () => void;

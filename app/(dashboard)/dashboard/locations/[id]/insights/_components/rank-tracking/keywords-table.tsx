@@ -11,7 +11,7 @@ import {
   TrendingUp,
   TrendingDown,
   Minus,
-  Map,
+  Map as MapIcon,
   RefreshCw,
   ChevronLeft,
   ChevronRight,
@@ -222,126 +222,134 @@ export function KeywordsTable({
   };
 
   return (
-    <div role="table" aria-label={t("keywords_rankings_table")}>
-      {/* Screen reader only header */}
-      <div role="rowgroup" className="sr-only">
-        <div role="row">
-          <div role="columnheader">{t("keyword")}</div>
-          <div role="columnheader">{t("current_rank")}</div>
-          <div role="columnheader">{t("change")}</div>
-          <div role="columnheader">{t("coverage")}</div>
-          <div role="columnheader">{t("actions")}</div>
-        </div>
-      </div>
+    <div className="space-y-4">
+      <table className="w-full" aria-label={t("keywords_rankings_table")}>
+        {/* Screen reader only header */}
+        <thead className="sr-only">
+          <tr>
+            <th>{t("keyword")}</th>
+            <th>{t("current_rank")}</th>
+            <th>{t("change")}</th>
+            <th>{t("coverage")}</th>
+            <th>{t("actions")}</th>
+          </tr>
+        </thead>
 
-      {/* Table body */}
-      <div role="rowgroup" className="divide-y divide-zinc-800">
-        {displayedKeywords.map((keyword, index) => {
-          const isSelected = keyword.id === selectedKeywordId;
-          // Use actual coverage from geo-grid results, or null if not configured
-          const coverage = keyword.gridCoverage ?? null;
+        {/* Table body */}
+        <tbody className="divide-y divide-zinc-800">
+          {displayedKeywords.map((keyword, index) => {
+            const isSelected = keyword.id === selectedKeywordId;
+            // Use actual coverage from geo-grid results, or null if not configured
+            const coverage = keyword.gridCoverage ?? null;
 
-          return (
-            <motion.div
-              key={keyword.id}
-              role="row"
-              aria-selected={isSelected}
-              tabIndex={0}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: Math.min(index * 0.03, 0.3) }}
-              className={cn(
-                "flex items-center gap-4 p-4 transition-all",
-                isSelected
-                  ? "bg-indigo-500/5 border-l-2 border-l-indigo-500"
-                  : "hover:bg-white/[0.02] cursor-pointer",
-              )}
-              onClick={() => !isSelected && onSelectKeyword(keyword.id)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  onSelectKeyword(keyword.id);
-                }
-              }}
-            >
-              {/* Keyword Info */}
-              <div role="cell" className="flex-1">
-                <div className="font-medium mb-1">{keyword.term}</div>
-                <div className="text-xs text-zinc-500">
-                  {t("last_checked")}{" "}
-                  {keyword.lastCheck
-                    ? formatTimeAgo(new Date(keyword.lastCheck))
-                    : t("never")}
-                </div>
-              </div>
-
-              {/* Current Rank */}
-              <div role="cell" className="text-center min-w-[80px]">
-                <RankBadge rank={keyword.currentRank} />
-              </div>
-
-              {/* Change */}
-              <div role="cell" className="text-center min-w-[80px]">
-                <ChangeBadge
-                  currentRank={keyword.currentRank}
-                  previousRank={keyword.previousRank}
-                />
-              </div>
-
-              {/* Grid Coverage */}
-              <div role="cell" className="min-w-[140px]">
-                {coverage !== null ? (
-                  <CoverageBar percentage={coverage} />
-                ) : (
-                  <Badge
-                    variant="outline"
-                    className="text-xs text-zinc-500 border-zinc-700"
-                  >
-                    {t("grid_not_configured")}
-                  </Badge>
+            return (
+              <motion.tr
+                key={keyword.id}
+                aria-selected={isSelected}
+                tabIndex={0}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: Math.min(index * 0.03, 0.3) }}
+                className={cn(
+                  "transition-all",
+                  isSelected
+                    ? "bg-indigo-500/5"
+                    : "hover:bg-white/[0.02] cursor-pointer",
                 )}
-              </div>
-
-              {/* Actions */}
-              <div role="cell" className="flex items-center gap-2">
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
+                onClick={() => !isSelected && onSelectKeyword(keyword.id)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onSelectKeyword(keyword.id);
+                  }
+                }}
+              >
+                {/* Keyword Info */}
+                <td
                   className={cn(
-                    "text-zinc-400",
-                    isSelected && "text-indigo-400 bg-indigo-500/10",
+                    "py-4 px-4",
+                    isSelected && "border-l-2 border-l-indigo-500",
                   )}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    // Selection handled by parent div
-                  }}
-                  aria-label={t("view_geo_grid")}
                 >
-                  <Map className="h-4 w-4" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  className="text-zinc-400 hover:text-white"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleRefreshKeyword(keyword.id);
-                  }}
-                  disabled={refreshingIds.has(keyword.id)}
-                  aria-label={t("refresh_keyword")}
-                >
-                  <RefreshCw
-                    className={cn(
-                      "h-4 w-4",
-                      refreshingIds.has(keyword.id) && "animate-spin",
-                    )}
+                  <div className="font-medium mb-1">{keyword.term}</div>
+                  <div className="text-xs text-zinc-500">
+                    {t("last_checked")}{" "}
+                    {keyword.lastCheck
+                      ? formatTimeAgo(new Date(keyword.lastCheck), t)
+                      : t("never")}
+                  </div>
+                </td>
+
+                {/* Current Rank */}
+                <td className="py-4 px-4 text-center min-w-[80px]">
+                  <RankBadge rank={keyword.currentRank} />
+                </td>
+
+                {/* Change */}
+                <td className="py-4 px-4 text-center min-w-[80px]">
+                  <ChangeBadge
+                    currentRank={keyword.currentRank}
+                    previousRank={keyword.previousRank}
                   />
-                </Button>
-              </div>
-            </motion.div>
-          );
-        })}
-      </div>
+                </td>
+
+                {/* Grid Coverage */}
+                <td className="py-4 px-4 min-w-[140px]">
+                  {coverage !== null ? (
+                    <CoverageBar percentage={coverage} />
+                  ) : (
+                    <Badge
+                      variant="outline"
+                      className="text-xs text-zinc-500 border-zinc-700"
+                    >
+                      {t("grid_not_configured")}
+                    </Badge>
+                  )}
+                </td>
+
+                {/* Actions */}
+                <td className="py-4 px-4">
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      className={cn(
+                        "text-zinc-400",
+                        isSelected && "text-indigo-400 bg-indigo-500/10",
+                      )}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        // Selection handled by parent div
+                      }}
+                      aria-label={t("view_geo_grid")}
+                    >
+                      <MapIcon className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      className="text-zinc-400 hover:text-white"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleRefreshKeyword(keyword.id);
+                      }}
+                      disabled={refreshingIds.has(keyword.id)}
+                      aria-label={t("refresh_keyword")}
+                    >
+                      <RefreshCw
+                        className={cn(
+                          "h-4 w-4",
+                          refreshingIds.has(keyword.id) && "animate-spin",
+                        )}
+                      />
+                    </Button>
+                  </div>
+                </td>
+              </motion.tr>
+            );
+          })}
+        </tbody>
+      </table>
 
       {/* Pagination Controls - Only show for large lists */}
       {needsPagination && (
@@ -389,10 +397,13 @@ export function KeywordsTable({
 // Helper Functions
 // ============================================================================
 
-function formatTimeAgo(date: Date): string {
+function formatTimeAgo(
+  date: Date,
+  t: (key: string, values?: Record<string, string | number | Date>) => string,
+): string {
   // Validate date
   if (!date || isNaN(date.getTime())) {
-    return "Never";
+    return t("never");
   }
 
   const now = new Date();
@@ -400,7 +411,7 @@ function formatTimeAgo(date: Date): string {
 
   // Handle future dates
   if (diffMs < 0) {
-    return "Just now";
+    return t("just_now");
   }
 
   const diffMins = Math.floor(diffMs / 60000);
@@ -408,13 +419,13 @@ function formatTimeAgo(date: Date): string {
   const diffDays = Math.floor(diffMs / 86400000);
 
   if (diffMins < 1) {
-    return "Just now";
+    return t("just_now");
   } else if (diffMins < 60) {
-    return `${diffMins}m ago`;
+    return t("minutes_ago", { count: diffMins });
   } else if (diffHours < 24) {
-    return `${diffHours}h ago`;
+    return t("hours_ago", { count: diffHours });
   } else if (diffDays < 30) {
-    return `${diffDays}d ago`;
+    return t("days_ago", { count: diffDays });
   } else {
     return date.toLocaleDateString();
   }

@@ -246,9 +246,7 @@ export async function learnFromEdit(
 
     // 3. Store patterns in business_memory
     let preferencesUpdated = 0;
-
-    for (const pattern of patterns) {
-      // Map pattern type to memory type
+    const memoryWrites = patterns.map((pattern) => {
       const memoryType: MemoryType =
         pattern.type === "tone" ||
         pattern.type === "emoji" ||
@@ -257,8 +255,7 @@ export async function learnFromEdit(
           ? "preference"
           : "pattern";
 
-      // Record in the new memory system
-      await recordMemory(
+      return recordMemory(
         locationId,
         memoryType,
         `learned_${pattern.type}`,
@@ -272,12 +269,13 @@ export async function learnFromEdit(
           sourceType: "observed",
           sourceInteractionId: reviewId,
           confidence: pattern.confidence,
-          generateEmbedding: true, // ضروري لتفعيل Semantic Search (RAG)
+          generateEmbedding: true, // Required to enable Semantic Search (RAG)
         },
       );
+    });
 
-      preferencesUpdated++;
-    }
+    await Promise.all(memoryWrites);
+    preferencesUpdated = patterns.length;
 
     return {
       success: true,
@@ -303,14 +301,25 @@ export async function getLocationPreferences(locationId: string) {
   try {
     const memories = await getMemoriesByType(locationId, "preference");
 
+    const isLearnedMemoryValue = (
+      value: unknown,
+    ): value is { value?: string; confidence?: number } => {
+      if (!value || typeof value !== "object") return false;
+      return "value" in value || "confidence" in value;
+    };
+
     return memories
       .filter((m) => m.key.startsWith("learned_"))
       .map((m) => {
-        const value = m.value as { value?: string; confidence?: number } | null;
+        const value = isLearnedMemoryValue(m.value) ? m.value : null;
+        const confidence =
+          typeof value?.confidence === "number"
+            ? value.confidence
+            : m.confidence || 0;
         return {
           type: m.key.replace("learned_", ""),
           value: value?.value || "",
-          confidence: m.confidence || 0,
+          confidence,
           usageCount: m.usageCount || 0,
         };
       })

@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { motion } from "framer-motion";
 import {
   BarChart3,
-  Map,
+  Map as MapIcon,
   Phone,
   Globe,
   CalendarDays,
@@ -224,7 +224,6 @@ export function PerformanceSection({
 
   useEffect(() => {
     let mounted = true;
-    const controller = new AbortController();
 
     async function fetchData() {
       setIsLoading(true);
@@ -237,8 +236,8 @@ export function PerformanceSection({
           forceRefresh: false,
         });
 
-        // Check if component is still mounted AND request not aborted
-        if (!mounted || controller.signal.aborted) return;
+        // Check if component is still mounted
+        if (!mounted) return;
 
         if (result.success && result.data) {
           setData(result.data);
@@ -246,19 +245,13 @@ export function PerformanceSection({
           setError(result.error || "Failed to load performance data");
         }
       } catch (err) {
-        // Don't update state if unmounted or aborted
-        if (!mounted || controller.signal.aborted) return;
-
-        // Handle abort errors silently
-        if (err instanceof Error && err.name === "AbortError") {
-          console.log("[Performance] Request aborted");
-          return;
-        }
+        // Don't update state if unmounted
+        if (!mounted) return;
 
         setError(err instanceof Error ? err.message : "Unknown error");
       } finally {
         // Only update loading state if still valid
-        if (mounted && !controller.signal.aborted) {
+        if (mounted) {
           setIsLoading(false);
         }
       }
@@ -268,7 +261,6 @@ export function PerformanceSection({
 
     return () => {
       mounted = false;
-      controller.abort(); // Cancel pending requests on cleanup
     };
   }, [locationId, period]);
 
@@ -378,9 +370,9 @@ export function PerformanceSection({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
     >
-      <div className="grid grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {/* Performance Chart */}
-        <div className="col-span-2">
+        <div className="sm:col-span-2">
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
@@ -417,7 +409,7 @@ export function PerformanceSection({
             </CardHeader>
             <CardContent className="space-y-4">
               <ActionRow
-                icon={Map}
+                icon={MapIcon}
                 label={t("direction_requests")}
                 value={data.actions.directions}
                 percentage={actionPercentages.directions}

@@ -24,7 +24,7 @@ interface RankTrackingSectionProps {
   locationId: string;
   keywords: KeywordData[];
   onAddKeyword?: () => void;
-  onRefreshAll?: () => void;
+  onRefreshAll?: () => Promise<void>;
   isLoading?: boolean;
 }
 
@@ -38,6 +38,7 @@ function LoadingSkeleton() {
       className="space-y-6"
       aria-busy="true"
       aria-label="Loading rank tracking data"
+      role="region"
     >
       {/* Geo Grid Skeleton */}
       <Card>

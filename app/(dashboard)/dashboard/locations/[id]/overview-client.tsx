@@ -109,11 +109,10 @@ export function LocationOverviewClient({
   const analysisTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const lastSavedMessagesRef = useRef<string>("");
-
-  // Calculate counts (reserved for future use)
-  const _hasPendingTasks = briefData
-    ? briefData.reviewDrafts.length > 0 || briefData.suggestedPosts.length > 0
-    : false;
+  const latestMessagesRef = useRef<
+    Array<{ role: "user" | "assistant" | "system" | "data"; content: string }>
+  >([]);
+  const latestMessagesJsonRef = useRef<string>("");
 
   // Check if this is a NEW user who needs onboarding
   // Show onboarding only if: no pending tasks AND no unreplied reviews (truly new)
@@ -191,6 +190,8 @@ export function LocationOverviewClient({
 
   // 💾 Load or create chat on mount
   useEffect(() => {
+    let cancelled = false;
+
     async function loadChatHistory() {
       try {
         // Get or create chat for overview tab
@@ -199,6 +200,8 @@ export function LocationOverviewClient({
           tabName: "overview",
         });
 
+        if (cancelled) return;
+
         if (chatResult.success && chatResult.data) {
           setChatId(chatResult.data.id);
 
@@ -206,6 +209,8 @@ export function LocationOverviewClient({
           const messagesResult = await getChatMessagesAction({
             chatId: chatResult.data.id,
           });
+
+          if (cancelled) return;
 
           if (
             messagesResult.success &&
@@ -235,18 +240,22 @@ export function LocationOverviewClient({
       } catch (error) {
         console.error("[Chat] Failed to load history:", error);
       } finally {
-        setIsLoadingHistory(false);
-        setHistoryLoaded(true);
+        if (!cancelled) {
+          setIsLoadingHistory(false);
+          setHistoryLoaded(true);
+        }
       }
     }
 
     loadChatHistory();
+
+    return () => {
+      cancelled = true;
+    };
   }, [locationId, setMessages]);
 
   // 💾 Save messages when they change (debounced)
   useEffect(() => {
-    if (!chatId || messages.length === 0 || isLoading || !historyLoaded) return;
-
     // Convert messages to saveable format (extract text from parts)
     const messagesToSave = messages.map((m) => ({
       role: m.role as "user" | "assistant" | "system" | "data",
@@ -260,6 +269,10 @@ export function LocationOverviewClient({
     }));
 
     const messagesJson = JSON.stringify(messagesToSave);
+    latestMessagesRef.current = messagesToSave;
+    latestMessagesJsonRef.current = messagesJson;
+
+    if (!chatId || messages.length === 0 || isLoading || !historyLoaded) return;
 
     // Skip if nothing changed
     if (messagesJson === lastSavedMessagesRef.current) return;
@@ -270,12 +283,14 @@ export function LocationOverviewClient({
     }
 
     saveTimeoutRef.current = setTimeout(async () => {
+      const pendingMessages = latestMessagesRef.current;
+      const pendingJson = latestMessagesJsonRef.current;
       try {
         await saveChatMessagesAction({
           chatId,
-          messages: messagesToSave,
+          messages: pendingMessages,
         });
-        lastSavedMessagesRef.current = messagesJson;
+        lastSavedMessagesRef.current = pendingJson;
       } catch (error) {
         console.error("[Chat] Failed to save messages:", error);
       }
@@ -285,15 +300,23 @@ export function LocationOverviewClient({
       if (saveTimeoutRef.current) {
         clearTimeout(saveTimeoutRef.current);
         // If there are pending unsaved messages, save them immediately
-        if (messagesJson !== lastSavedMessagesRef.current) {
-          // Fire-and-forget: save pending messages on unmount
-          saveChatMessagesAction({
-            chatId,
-            messages: messagesToSave,
-          }).catch((error) => {
-            console.error("[Chat] Failed to save messages on unmount:", error);
-          });
-          lastSavedMessagesRef.current = messagesJson;
+        const pendingJson = latestMessagesJsonRef.current;
+        const pendingMessages = latestMessagesRef.current;
+        if (pendingJson !== lastSavedMessagesRef.current) {
+          void (async () => {
+            try {
+              await saveChatMessagesAction({
+                chatId,
+                messages: pendingMessages,
+              });
+              lastSavedMessagesRef.current = pendingJson;
+            } catch (error) {
+              console.error(
+                "[Chat] Failed to save messages on unmount:",
+                error,
+              );
+            }
+          })();
         }
       }
     };

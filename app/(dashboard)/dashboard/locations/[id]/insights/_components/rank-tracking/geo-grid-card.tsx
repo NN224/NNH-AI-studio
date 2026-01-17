@@ -6,7 +6,7 @@
 import { useState, useEffect, memo, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { motion } from "framer-motion";
-import { Map, RefreshCw, TrendingUp } from "lucide-react";
+import { Map as MapIcon, RefreshCw, TrendingUp } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -41,20 +41,19 @@ interface GridPointResult {
 // Grid Cell Component (Memoized for performance with large grids)
 // ============================================================================
 
+function getRankColor(rank: number | null): string {
+  if (rank === null) return "bg-zinc-700 text-zinc-500";
+  if (rank <= 3) return "bg-emerald-500 text-white";
+  if (rank <= 10) return "bg-amber-500/80 text-zinc-900";
+  if (rank <= 20) return "bg-orange-500/80 text-white";
+  return "bg-red-500/80 text-white";
+}
+
 const GridCell = memo(function GridCell({ rank }: { rank: number | null }) {
   const t = useTranslations("insights");
 
-  const getRankColor = useCallback((rank: number | null): string => {
-    if (rank === null) return "bg-zinc-700 text-zinc-500";
-    if (rank <= 3) return "bg-emerald-500 text-white";
-    if (rank <= 10) return "bg-amber-500/80 text-zinc-900";
-    if (rank <= 20) return "bg-orange-500/80 text-white";
-    return "bg-red-500/80 text-white";
-  }, []);
-
   return (
-    <motion.div
-      role="gridcell"
+    <motion.td
       aria-label={
         rank === null
           ? t("not_ranking_at_this_location")
@@ -72,7 +71,7 @@ const GridCell = memo(function GridCell({ rank }: { rank: number | null }) {
       style={{ zIndex: 1 }}
     >
       <span aria-hidden="true">{rank === null ? "-" : rank}</span>
-    </motion.div>
+    </motion.td>
   );
 });
 
@@ -236,7 +235,7 @@ function NoConfigState({
     <Card className="border-indigo-500/20">
       <CardContent className="p-12 text-center">
         <div className="w-16 h-16 mx-auto rounded-full bg-indigo-500/10 flex items-center justify-center mb-4">
-          <Map className="h-8 w-8 text-indigo-400" />
+          <MapIcon className="h-8 w-8 text-indigo-400" />
         </div>
         <h3 className="text-lg font-semibold mb-2">{t("setup_geo_grid")}</h3>
         <p className="text-muted-foreground mb-4 max-w-md mx-auto">
@@ -378,7 +377,7 @@ export function GeoGridCard({ keywordId, keywordTerm }: GeoGridCardProps) {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <div className="p-3 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500">
-                <Map className="w-6 h-6 text-white" />
+                <MapIcon className="w-6 h-6 text-white" />
               </div>
               <div>
                 <h2 className="text-lg font-semibold">
@@ -419,7 +418,7 @@ export function GeoGridCard({ keywordId, keywordTerm }: GeoGridCardProps) {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
             <div className="p-3 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500">
-              <Map className="w-6 h-6 text-white" />
+              <MapIcon className="w-6 h-6 text-white" />
             </div>
             <div>
               <h2 className="text-lg font-semibold">{t("geo_grid_tracker")}</h2>
@@ -460,21 +459,34 @@ export function GeoGridCard({ keywordId, keywordTerm }: GeoGridCardProps) {
                   {t("large_grid_warning")}
                 </div>
               )}
-              <div
+              <table
                 className="grid gap-1.5 mb-4"
                 style={{
                   gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))`,
                 }}
-                role="grid"
                 aria-label={t("geo_grid_visualization")}
               >
-                {points.map((point) => (
-                  <GridCell
-                    key={`${point.lat}-${point.lng}`}
-                    rank={point.rank}
-                  />
-                ))}
-              </div>
+                <tbody>
+                  {Array.from({ length: gridSize }).map((_, rowIndex) => (
+                    <tr key={`row-${rowIndex}`} className="contents">
+                      {Array.from({ length: gridSize }).map((__, colIndex) => {
+                        const pointIndex = rowIndex * gridSize + colIndex;
+                        const point = points[pointIndex];
+                        return (
+                          <GridCell
+                            key={
+                              point
+                                ? `${point.lat}-${point.lng}`
+                                : `cell-${rowIndex}-${colIndex}`
+                            }
+                            rank={point?.rank ?? null}
+                          />
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
               <GridLegend />
             </div>
           </div>
@@ -494,6 +506,7 @@ export function GeoGridCard({ keywordId, keywordTerm }: GeoGridCardProps) {
 function formatTimeAgo(date: Date): string {
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
+  if (diffMs <= 0 || diffMs < 60000) return "just now";
   const diffMins = Math.floor(diffMs / 60000);
   const diffHours = Math.floor(diffMs / 3600000);
   const diffDays = Math.floor(diffMs / 86400000);

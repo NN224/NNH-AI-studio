@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { getBcp47Locale } from "@/lib/i18n/locale";
 import {
   getSearchKeywordsAction,
   type SearchKeywordsActionResult,
@@ -42,12 +43,7 @@ function formatMonth(monthStr: string, locale: string): string {
   const [year, month] = monthStr.split("-").map(Number);
   const date = new Date(year, month - 1, 1);
 
-  // Map next-intl locale to BCP 47 format
-  const localeMap: Record<string, string> = {
-    en: "en-US",
-    ar: "ar-SA",
-  };
-  const bcp47Locale = localeMap[locale] || locale;
+  const bcp47Locale = getBcp47Locale(locale);
 
   return date.toLocaleDateString(bcp47Locale, {
     month: "long",
@@ -66,12 +62,7 @@ function getMonthOptions(locale: string): Array<{
   const options: Array<{ year: number; month: number; label: string }> = [];
   const now = new Date();
 
-  // Map next-intl locale to BCP 47 format
-  const localeMap: Record<string, string> = {
-    en: "en-US",
-    ar: "ar-SA",
-  };
-  const bcp47Locale = localeMap[locale] || locale;
+  const bcp47Locale = getBcp47Locale(locale);
 
   // Last 6 months (excluding current month which usually has incomplete data)
   for (let i = 1; i <= 6; i++) {
@@ -98,16 +89,19 @@ function KeywordRow({
   impressions,
   percentage,
   rank,
+  index,
   maxImpressions,
 }: {
   keyword: string;
   impressions: number;
   percentage: number;
   rank: number;
+  index: number;
   maxImpressions: number;
 }) {
   const barWidth =
     maxImpressions > 0 ? (impressions / maxImpressions) * 100 : 0;
+  const delay = Math.min(index * 0.03, 0.3);
 
   // Rank badge color
   const rankColor =
@@ -121,7 +115,7 @@ function KeywordRow({
     <motion.div
       initial={{ opacity: 0, x: -10 }}
       animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: 0.2, delay: rank * 0.03 }}
+      transition={{ duration: 0.2, delay }}
       className="flex items-center gap-4 py-3 border-b border-zinc-800/50 last:border-0"
     >
       {/* Rank Badge */}
@@ -150,7 +144,7 @@ function KeywordRow({
             className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full"
             initial={{ width: 0 }}
             animate={{ width: `${barWidth}%` }}
-            transition={{ duration: 0.5, delay: rank * 0.03, ease: "easeOut" }}
+            transition={{ duration: 0.5, delay, ease: "easeOut" }}
           />
         </div>
       </div>
@@ -169,7 +163,7 @@ function KeywordRow({
 
 function SearchKeywordsSkeleton() {
   return (
-    <Card>
+    <Card aria-busy="true" aria-label="Loading search keywords">
       <CardHeader>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -237,6 +231,7 @@ export function SearchKeywordsCard({ locationId }: SearchKeywordsCardProps) {
   } | null>(null);
 
   const monthOptions = useMemo(() => getMonthOptions(locale), [locale]);
+  const failedLoadMsg = useMemo(() => t("failed_load_keywords"), [t]);
 
   // Fetch keywords data
   useEffect(() => {
@@ -259,14 +254,12 @@ export function SearchKeywordsCard({ locationId }: SearchKeywordsCardProps) {
           setData(result.data);
           setCurrentPage(0); // Reset to first page
         } else {
-          setError(result.error || t("failed_load_keywords"));
+          setError(result.error || failedLoadMsg);
         }
       } catch (err) {
         if (!mounted) return;
         console.error("[SearchKeywords] Error:", err);
-        setError(
-          err instanceof Error ? err.message : t("failed_load_keywords"),
-        );
+        setError(err instanceof Error ? err.message : failedLoadMsg);
       } finally {
         if (mounted) {
           setIsLoading(false);
@@ -279,7 +272,7 @@ export function SearchKeywordsCard({ locationId }: SearchKeywordsCardProps) {
     return () => {
       mounted = false;
     };
-  }, [locationId, selectedMonth, t]);
+  }, [locationId, selectedMonth, failedLoadMsg]);
 
   // Pagination
   const totalPages = data
@@ -342,6 +335,7 @@ export function SearchKeywordsCard({ locationId }: SearchKeywordsCardProps) {
           {/* Month Selector */}
           <select
             className="text-sm bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-1.5 text-zinc-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            aria-label={t("select_month")}
             value={
               selectedMonth
                 ? `${selectedMonth.year}-${selectedMonth.month}`
@@ -396,13 +390,14 @@ export function SearchKeywordsCard({ locationId }: SearchKeywordsCardProps) {
         ) : (
           <>
             <div className="space-y-0">
-              {paginatedKeywords.map((kw) => (
+              {paginatedKeywords.map((kw, index) => (
                 <KeywordRow
                   key={kw.id}
                   keyword={kw.keyword}
                   impressions={kw.impressions}
                   percentage={kw.percentage}
                   rank={kw.rank}
+                  index={index}
                   maxImpressions={maxImpressions}
                 />
               ))}

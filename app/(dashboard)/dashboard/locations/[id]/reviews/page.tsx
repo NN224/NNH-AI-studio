@@ -290,6 +290,10 @@ export default function LocationReviewsPage() {
 
   // Local state for selected reviews (moved from agent-store)
   const [selectedReviews, setSelectedReviews] = useState<SelectedReview[]>([]);
+  const selectedReviewIds = useMemo(
+    () => new Set(selectedReviews.map((review) => review.id)),
+    [selectedReviews],
+  );
 
   const toggleReviewSelection = useCallback((review: SelectedReview) => {
     setSelectedReviews((prev) => {
@@ -646,6 +650,7 @@ export default function LocationReviewsPage() {
                       return (
                         <button
                           key={f}
+                          type="button"
                           onClick={() => setFilter(f)}
                           role="tab"
                           aria-selected={filter === f}
@@ -822,9 +827,7 @@ export default function LocationReviewsPage() {
                           }}
                           compact={true}
                           selectable={selectionMode}
-                          isSelected={selectedReviews.some(
-                            (r) => r.id === review.id,
-                          )}
+                          isSelected={selectedReviewIds.has(review.id)}
                           onSelectionChange={(selected) =>
                             handleReviewSelection(review, selected)
                           }
@@ -876,7 +879,7 @@ export default function LocationReviewsPage() {
           open={aiReplyDialogOpen}
           onOpenChange={setAiReplyDialogOpen}
           review={selectedReview}
-          locationName="Your Business"
+          locationName={locationData?.name || "Your Business"}
           locationId={locationId}
           existingReply={existingReply}
           onSuccess={handleReplySuccess}

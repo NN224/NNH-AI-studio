@@ -3,7 +3,7 @@
 // components/agent/tool-message-renderer.tsx
 // Renders AI messages with Generative UI for tool results
 
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import { MarkdownRenderer } from "./markdown-renderer";
 import { ReplyApprovalCard } from "./tool-ui/reply-approval-card";
 import { PostPreviewCard } from "./tool-ui/post-preview-card";
@@ -180,6 +180,17 @@ function ToolResultRenderer({
   onPublishPost,
   onActionClick,
 }: ToolResultRendererProps) {
+  if (result == null) {
+    return (
+      <Card className="p-3 border-red-500/20 bg-red-950/10">
+        <div className="flex items-center gap-2">
+          <AlertCircle className="size-4 text-red-400 shrink-0" />
+          <span className="text-sm text-red-300">No result returned</span>
+        </div>
+      </Card>
+    );
+  }
+
   const data = result as Record<string, unknown>;
 
   // Handle reply generation tools
@@ -310,6 +321,7 @@ function PendingToolCard({ toolName }: { toolName: string }) {
     </Card>
   );
 }
+const MemoPendingToolCard = memo(PendingToolCard);
 
 // ============================================================================
 // Main Component
@@ -353,7 +365,7 @@ export function ToolMessageRenderer({
 
   // Render text + tool cards
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" aria-live="polite" aria-atomic="true">
       {/* Text content first */}
       {textContent && <MarkdownRenderer content={textContent} />}
 
@@ -361,7 +373,7 @@ export function ToolMessageRenderer({
       {toolInvocations.map((tool) => (
         <div key={tool.toolInvocationId}>
           {tool.state === "pending" ? (
-            <PendingToolCard toolName={tool.toolName} />
+            <MemoPendingToolCard toolName={tool.toolName} />
           ) : tool.state === "error" ? (
             <Card className="p-3 border-red-500/20 bg-red-950/10">
               <div className="flex items-center gap-2">

@@ -12,6 +12,7 @@ import {
 import { eq, and, desc, gte, inArray } from "drizzle-orm";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { getTranslations } from "next-intl/server";
 import {
   getLocationPerformance,
   getPerformanceComparison,
@@ -182,23 +183,51 @@ export const getLocationInsights = cache(
         return null; // Not found or unauthorized
       }
 
-      // 3. Calculate cutoff date
-      const cutoffDate = new Date();
-      cutoffDate.setDate(cutoffDate.getDate() - days);
+      const t = await getTranslations("insights");
+      const normalizedDays = Number.isFinite(days) && days > 0 ? days : 30;
+      const endDate = new Date();
+      const end = new Date(
+        endDate.getFullYear(),
+        endDate.getMonth(),
+        endDate.getDate(),
+      );
+      const range =
+        normalizedDays === 7
+          ? getDateRange("7d")
+          : normalizedDays === 30
+            ? getDateRange("30d")
+            : normalizedDays === 90
+              ? getDateRange("90d")
+              : {
+                  start: new Date(
+                    end.getTime() - normalizedDays * 24 * 60 * 60 * 1000,
+                  ),
+                  end,
+                };
+      const { start, end: rangeEnd } = range;
 
-      // 4. Get keywords for this location
-      const keywordsData = await db
-        .select({
-          id: keywords.id,
-          term: keywords.term,
-          currentRank: keywords.currentRank,
-          previousRank: keywords.previousRank,
-          lastCheck: keywords.lastCheck,
-        })
-        .from(keywords)
-        .where(
-          and(eq(keywords.locationId, locationId), eq(keywords.isActive, true)),
-        );
+      // 3. Calculate cutoff date
+      const cutoffDate = new Date(start);
+
+      // 4. Fetch keywords and performance in parallel
+      const [keywordsData, performanceResult] = await Promise.all([
+        db
+          .select({
+            id: keywords.id,
+            term: keywords.term,
+            currentRank: keywords.currentRank,
+            previousRank: keywords.previousRank,
+            lastCheck: keywords.lastCheck,
+          })
+          .from(keywords)
+          .where(
+            and(
+              eq(keywords.locationId, locationId),
+              eq(keywords.isActive, true),
+            ),
+          ),
+        getLocationPerformance(locationId, start, rangeEnd),
+      ]);
 
       // 5. Get rank history for each keyword (within the specified days)
       const keywordIds = keywordsData.map((k) => k.id);
@@ -285,15 +314,6 @@ export const getLocationInsights = cache(
       ).length;
 
       // 9. Get historical metrics (views, actions) from real API
-      const { start, end } = getDateRange(
-        days === 7 ? "7d" : days === 90 ? "90d" : "30d",
-      );
-      const performanceResult = await getLocationPerformance(
-        locationId,
-        start,
-        end,
-      );
-
       // Transform performance data to AnalyticsData format
       let analytics: AnalyticsData;
 
@@ -361,8 +381,13 @@ export const getLocationInsights = cache(
             (declinedKeywords.previousRank ?? 0);
           alerts.push({
             type: "warning",
-            title: `Ranking dropped for "${declinedKeywords.term}"`,
-            description: `Position changed from #${declinedKeywords.previousRank} to #${declinedKeywords.currentRank} (${drop} positions). Consider updating your business description.`,
+            title: t("rankingDropped.title", { term: declinedKeywords.term }),
+            description: t("rankingDropped.description", {
+              term: declinedKeywords.term,
+              previousRank: declinedKeywords.previousRank ?? 0,
+              currentRank: declinedKeywords.currentRank ?? 0,
+              drop,
+            }),
           });
         }
       }

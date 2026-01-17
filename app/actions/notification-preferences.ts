@@ -85,8 +85,7 @@ export const updateNotificationPreferencesAction = createSafeAction(
   updatePreferencesSchema,
   async (input, ctx) => {
     const { user } = ctx;
-    const { locationId, ...updates } = input;
-    const _updates = updates; // Used destructured rest for clarity
+    const { locationId } = input;
 
     // If locationId is provided, verify user owns it
     if (locationId) {

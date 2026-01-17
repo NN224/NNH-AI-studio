@@ -5,6 +5,7 @@
 import { db } from "@/lib/db";
 import { locationPerformanceCache, locations } from "@/lib/db/schema";
 import { eq, and, gte, lte, desc } from "drizzle-orm";
+import { logger } from "@/lib/logger";
 import {
   getValidAccessToken,
   GoogleApiError,
@@ -96,6 +97,7 @@ export async function getLocationPerformance(
         success: false,
         cached: false,
         error: "Location not found",
+        isRetryable: false,
       };
     }
 
@@ -104,6 +106,7 @@ export async function getLocationPerformance(
         success: false,
         cached: false,
         error: "No Google account linked to this location",
+        isRetryable: false,
       };
     }
 
@@ -121,6 +124,7 @@ export async function getLocationPerformance(
         cached: false,
         error:
           "Failed to get valid access token. Please reconnect your Google account.",
+        isRetryable: false,
       };
     }
 
@@ -131,6 +135,7 @@ export async function getLocationPerformance(
         success: false,
         cached: false,
         error: "Location does not have a Google location ID",
+        isRetryable: false,
       };
     }
 
@@ -159,6 +164,7 @@ export async function getLocationPerformance(
         success: false,
         cached: false,
         error: `Google API Error: ${error.message}`,
+        isRetryable: error.isRetryable ?? false,
       };
     }
 
@@ -166,6 +172,7 @@ export async function getLocationPerformance(
       success: false,
       cached: false,
       error: error instanceof Error ? error.message : "Unknown error occurred",
+      isRetryable: false,
     };
   }
 }
@@ -270,7 +277,10 @@ async function fetchPerformanceFromGoogle(
     url.searchParams.append("dailyMetrics", metric);
   });
 
-  console.log("[Performance API] Fetching:", url.toString());
+  logger.info({
+    action: "performance-api-fetch",
+    url: url.toString(),
+  });
 
   // Make the request using the safe wrapper
   const data = await safeGoogleFetch<GooglePerformanceResponse>(
@@ -519,7 +529,10 @@ async function cachePerformanceData(
         },
       });
 
-    console.log(`[Performance Service] Cached data for location ${locationId}`);
+    logger.info({
+      action: "performance-cache-write",
+      locationId,
+    });
   } catch (error) {
     // Log but don't throw - caching failure shouldn't break the flow
     console.error("[Performance Service] Error caching data:", error);
@@ -530,12 +543,20 @@ async function cachePerformanceData(
  * Clear expired cache entries (for maintenance)
  */
 export async function clearExpiredCache(): Promise<number> {
-  const result = await db
-    .delete(locationPerformanceCache)
-    .where(lte(locationPerformanceCache.expiresAt, new Date()))
-    .returning({ id: locationPerformanceCache.id });
+  try {
+    const result = await db
+      .delete(locationPerformanceCache)
+      .where(lte(locationPerformanceCache.expiresAt, new Date()))
+      .returning({ id: locationPerformanceCache.id });
 
-  return result.length;
+    return result.length;
+  } catch (error) {
+    logger.error({
+      action: "clearExpiredCache",
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return 0;
+  }
 }
 
 // ============================================================================
@@ -675,13 +696,27 @@ async function fetchSearchKeywordsFromGoogle(
   url.searchParams.set("monthlyRange.endMonth.month", month.toString());
   url.searchParams.set("pageSize", "100"); // Get top 100 keywords
 
-  console.log("[Search Keywords API] Fetching:", url.toString());
+  logger.info({
+    action: "search-keywords-api-fetch",
+    url: url.toString(),
+  });
 
   // Fetch all pages
   const allKeywords: Array<{ keyword: string; impressions: number }> = [];
   let nextPageToken: string | undefined;
+  const MAX_PAGES = 20;
+  const MAX_KEYWORDS = 1000;
+  let pageCount = 0;
 
   do {
+    pageCount += 1;
+    if (pageCount > MAX_PAGES) {
+      console.warn(
+        `[Search Keywords API] Pagination limit reached (${MAX_PAGES} pages). Stopping early.`,
+      );
+      break;
+    }
+
     if (nextPageToken) {
       url.searchParams.set("pageToken", nextPageToken);
     }
@@ -713,6 +748,13 @@ async function fetchSearchKeywordsFromGoogle(
       }
     }
 
+    if (allKeywords.length >= MAX_KEYWORDS) {
+      console.warn(
+        `[Search Keywords API] Keyword cap reached (${MAX_KEYWORDS}). Stopping early.`,
+      );
+      break;
+    }
+
     nextPageToken = data.nextPageToken;
   } while (nextPageToken);
 
@@ -742,9 +784,11 @@ async function fetchSearchKeywordsFromGoogle(
   // Format month string
   const monthStr = `${year}-${month.toString().padStart(2, "0")}`;
 
-  console.log(
-    `[Search Keywords] Found ${processedKeywords.length} keywords for ${monthStr}`,
-  );
+  logger.info({
+    action: "search-keywords-processed",
+    month: monthStr,
+    keywordCount: processedKeywords.length,
+  });
 
   return {
     month: monthStr,
