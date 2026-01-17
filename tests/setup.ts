@@ -50,6 +50,66 @@ process.env.GEMINI_API_KEY = "test-gemini-key";
 process.env.GOOGLE_GENERATIVE_AI_API_KEY = "test-google-ai-key";
 
 // =============================================================================
+// ESM Module Mocks (chalk v5+, inngest, etc.)
+// =============================================================================
+
+// Mock chalk (ESM-only in v5+)
+jest.mock("chalk", () => ({
+  default: {
+    red: (str: string) => str,
+    green: (str: string) => str,
+    blue: (str: string) => str,
+    yellow: (str: string) => str,
+    cyan: (str: string) => str,
+    magenta: (str: string) => str,
+    white: (str: string) => str,
+    gray: (str: string) => str,
+    bold: (str: string) => str,
+    dim: (str: string) => str,
+    underline: (str: string) => str,
+  },
+  red: (str: string) => str,
+  green: (str: string) => str,
+  blue: (str: string) => str,
+  yellow: (str: string) => str,
+  cyan: (str: string) => str,
+  magenta: (str: string) => str,
+  white: (str: string) => str,
+  gray: (str: string) => str,
+  bold: (str: string) => str,
+  dim: (str: string) => str,
+  underline: (str: string) => str,
+}));
+
+// Mock inngest to avoid chalk ESM issues
+jest.mock("inngest", () => {
+  class MockEventSchemas {
+    fromRecord() {
+      return this;
+    }
+  }
+
+  return {
+    Inngest: jest.fn().mockImplementation(() => ({
+      createFunction: jest.fn(),
+      send: jest.fn().mockResolvedValue({ ids: ["test-id"] }),
+      setEventKey: jest.fn(),
+    })),
+    EventSchemas: MockEventSchemas,
+    slugify: jest.fn((str: string) => str.toLowerCase().replace(/\s+/g, "-")),
+  };
+});
+
+// Mock inngest/next (serve function)
+jest.mock("inngest/next", () => ({
+  serve: jest.fn(() => ({
+    GET: jest.fn(),
+    POST: jest.fn(),
+    PUT: jest.fn(),
+  })),
+}));
+
+// =============================================================================
 // Next.js Mocks
 // =============================================================================
 
