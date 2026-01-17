@@ -1,0 +1,145 @@
+// app/api/agent/pending-actions/route.ts
+// Returns pending AI-generated actions awaiting user approval
+
+import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { db } from "@/lib/db";
+import {
+  reviewDrafts,
+  suggestedPosts,
+  locations,
+  reviews,
+} from "@/lib/db/schema";
+import { eq, and, desc } from "drizzle-orm";
+
+export const dynamic = "force-dynamic";
+
+interface PendingAction {
+  id: string;
+  type: "review_reply" | "post_creation" | "profile_update";
+  title: string;
+  description: string;
+  createdAt: Date;
+  priority: "low" | "medium" | "high";
+}
+
+export async function GET(req: NextRequest) {
+  try {
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { searchParams } = new URL(req.url);
+    const locationId = searchParams.get("locationId");
+    const type = searchParams.get("type"); // "reviews" | "posts"
+
+    if (!locationId) {
+      return NextResponse.json(
+        { error: "Location ID required" },
+        { status: 400 },
+      );
+    }
+
+    // Verify ownership
+    const location = await db.query.locations.findFirst({
+      where: eq(locations.id, locationId),
+      with: {
+        account: { columns: { profileId: true } },
+      },
+    });
+
+    if (!location || location.account?.profileId !== user.id) {
+      return NextResponse.json(
+        { error: "Location not found" },
+        { status: 404 },
+      );
+    }
+
+    const actions: PendingAction[] = [];
+
+    // Fetch pending review drafts
+    if (!type || type === "reviews") {
+      const pendingDrafts = await db.query.reviewDrafts.findMany({
+        where: and(
+          eq(reviewDrafts.locationId, locationId),
+          eq(reviewDrafts.status, "pending"),
+        ),
+        orderBy: [desc(reviewDrafts.createdAt)],
+        limit: 10,
+      });
+
+      // Get review details for each draft
+      for (const draft of pendingDrafts) {
+        const review = await db.query.reviews.findFirst({
+          where: eq(reviews.id, draft.reviewId),
+        });
+
+        // Determine priority based on rating
+        let priority: "low" | "medium" | "high" = "medium";
+        if (review?.starRating && review.starRating <= 2) {
+          priority = "high"; // Negative reviews are urgent
+        } else if (review?.starRating && review.starRating >= 4) {
+          priority = "low"; // Positive reviews can wait
+        }
+
+        actions.push({
+          id: draft.id,
+          type: "review_reply",
+          title: review?.reviewerName || "Anonymous",
+          description:
+            draft.draftReply.substring(0, 100) +
+            (draft.draftReply.length > 100 ? "..." : ""),
+          createdAt: draft.createdAt,
+          priority,
+        });
+      }
+    }
+
+    // Fetch pending suggested posts
+    if (!type || type === "posts") {
+      const pendingPosts = await db.query.suggestedPosts.findMany({
+        where: and(
+          eq(suggestedPosts.locationId, locationId),
+          eq(suggestedPosts.status, "pending"),
+        ),
+        orderBy: [desc(suggestedPosts.createdAt)],
+        limit: 10,
+      });
+
+      for (const post of pendingPosts) {
+        actions.push({
+          id: post.id,
+          type: "post_creation",
+          title: post.topicType || "AI Post",
+          description:
+            post.content.substring(0, 100) +
+            (post.content.length > 100 ? "..." : ""),
+          createdAt: post.createdAt,
+          priority: "medium",
+        });
+      }
+    }
+
+    // Sort by priority (high first) then by date
+    const priorityOrder = { high: 0, medium: 1, low: 2 };
+    actions.sort((a, b) => {
+      const priorityDiff =
+        priorityOrder[a.priority] - priorityOrder[b.priority];
+      if (priorityDiff !== 0) return priorityDiff;
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+
+    return NextResponse.json({ actions });
+  } catch (error) {
+    console.error("[Pending Actions API] Error:", error);
+    return NextResponse.json(
+      { error: "Failed to fetch pending actions" },
+      { status: 500 },
+    );
+  }
+}

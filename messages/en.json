@@ -5939,7 +5939,10 @@
     "no_pending_now": "No pending tasks right now. I'll keep monitoring for new reviews and opportunities.",
     "how_help_today": "How can I help you today?",
     "ai_thinking": "AI is thinking...",
-    "send_message": "Send message"
+    "send_message": "Send message",
+    "reply_posted": "Reply posted successfully!",
+    "failed_post_reply": "Failed to post reply. Please try again.",
+    "loading_chat_history": "Loading chat history..."
   },
   "reviews": {
     "replied": "Replied",

@@ -35,12 +35,21 @@ import {
   rejectSuggestedPost,
 } from "@/app/actions/overview";
 import { triggerDailyBrief } from "@/app/actions/daily-brief";
+import { postReply } from "@/app/actions/reviews";
+import {
+  getOrCreateTabChatAction,
+  getChatMessagesAction,
+  saveChatMessagesAction,
+} from "@/app/actions/chat";
 
 // Types
 import type { LocationDetail } from "@/app/data/locations";
 import type { DailyBriefData, AiLearningStats } from "@/app/data/overview";
-import { MarkdownRenderer } from "@/components/agent/markdown-renderer";
 import { ChatLoading } from "@/components/agent/chat-loading";
+import { ToolMessageRenderer } from "@/components/agent/tool-message-renderer";
+import { EmptyChatState } from "@/components/agent/empty-chat-state";
+import { PendingApprovalsBanner } from "@/components/agent/pending-approvals-banner";
+import { useUserPlan } from "@/hooks/use-user-plan";
 
 // ============================================================================
 // Types & Validators
@@ -79,11 +88,15 @@ export function LocationOverviewClient({
   const t = useTranslations("overview_page");
   const router = useRouter();
   const locationId = location.id;
+  const { features } = useUserPlan();
 
   // State
   const [input, setInput] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [chatId, setChatId] = useState<string | null>(null);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(true);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
 
   // Refresh callback for components
   const handleRefresh = () => {
@@ -93,8 +106,9 @@ export function LocationOverviewClient({
   // Refs
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const welcomeInitializedRef = useRef(false);
   const analysisTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const lastSavedMessagesRef = useRef<string>("");
 
   // Calculate counts (reserved for future use)
   const _hasPendingTasks = briefData
@@ -173,26 +187,106 @@ export function LocationOverviewClient({
 
   const isLoading = status === "streaming" || status === "submitted";
 
-  // Empty state - add welcome message (runs once when briefData loads)
+  // Note: Welcome message is now handled by EmptyChatState component
+
+  // 💾 Load or create chat on mount
   useEffect(() => {
-    // Only run once when component mounts and no messages exist
-    // Use ref to prevent re-initialization on re-renders
-    if (
-      !welcomeInitializedRef.current &&
-      messages.length === 0 &&
-      briefData !== null
-    ) {
-      welcomeInitializedRef.current = true;
-      const welcomeMessage = getWelcomeMessage(briefData, t);
-      setMessages([
-        {
-          id: "welcome",
-          role: "assistant",
-          parts: [{ type: "text", text: welcomeMessage }],
-        },
-      ]);
+    async function loadChatHistory() {
+      try {
+        // Get or create chat for overview tab
+        const chatResult = await getOrCreateTabChatAction({
+          locationId,
+          tabName: "overview",
+        });
+
+        if (chatResult.success && chatResult.data) {
+          setChatId(chatResult.data.id);
+
+          // Load existing messages
+          const messagesResult = await getChatMessagesAction({
+            chatId: chatResult.data.id,
+          });
+
+          if (
+            messagesResult.success &&
+            messagesResult.data &&
+            messagesResult.data.length > 0
+          ) {
+            // Convert to useChat UIMessage format
+            const loadedMessages = messagesResult.data
+              .filter((m) => m.role === "user" || m.role === "assistant")
+              .map((m) => ({
+                id: m.id,
+                role: m.role as "user" | "assistant",
+                parts: [{ type: "text" as const, text: m.content || "" }],
+              }));
+
+            if (loadedMessages.length > 0) {
+              setMessages(loadedMessages);
+              lastSavedMessagesRef.current = JSON.stringify(
+                loadedMessages.map((m) => ({
+                  role: m.role,
+                  content: m.parts[0].text,
+                })),
+              );
+            }
+          }
+        }
+      } catch (error) {
+        console.error("[Chat] Failed to load history:", error);
+      } finally {
+        setIsLoadingHistory(false);
+        setHistoryLoaded(true);
+      }
     }
-  }, [briefData, messages.length, setMessages, t]);
+
+    loadChatHistory();
+  }, [locationId, setMessages]);
+
+  // 💾 Save messages when they change (debounced)
+  useEffect(() => {
+    if (!chatId || messages.length === 0 || isLoading || !historyLoaded) return;
+
+    // Convert messages to saveable format (extract text from parts)
+    const messagesToSave = messages.map((m) => ({
+      role: m.role as "user" | "assistant" | "system" | "data",
+      content:
+        m.parts
+          ?.filter(
+            (p): p is { type: "text"; text: string } => p.type === "text",
+          )
+          .map((p) => p.text)
+          .join("") || "",
+    }));
+
+    const messagesJson = JSON.stringify(messagesToSave);
+
+    // Skip if nothing changed
+    if (messagesJson === lastSavedMessagesRef.current) return;
+
+    // Debounce saves
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+    }
+
+    saveTimeoutRef.current = setTimeout(async () => {
+      try {
+        await saveChatMessagesAction({
+          chatId,
+          messages: messagesToSave,
+        });
+        lastSavedMessagesRef.current = messagesJson;
+      } catch (error) {
+        console.error("[Chat] Failed to save messages:", error);
+      }
+    }, 1000); // Save 1 second after last change
+
+    return () => {
+      if (saveTimeoutRef.current) {
+        clearTimeout(saveTimeoutRef.current);
+      }
+    };
+  }, [chatId, messages, isLoading, historyLoaded]);
 
   // Auto-scroll to bottom
   useEffect(() => {
@@ -201,11 +295,14 @@ export function LocationOverviewClient({
     }
   }, [messages]);
 
-  // Cleanup timeout on unmount to prevent memory leaks
+  // Cleanup timeouts on unmount to prevent memory leaks
   useEffect(() => {
     return () => {
       if (analysisTimeoutRef.current) {
         clearTimeout(analysisTimeoutRef.current);
+      }
+      if (saveTimeoutRef.current) {
+        clearTimeout(saveTimeoutRef.current);
       }
     };
   }, []);
@@ -290,6 +387,40 @@ export function LocationOverviewClient({
     }
   };
 
+  // 🤖 Handle AI-generated reply approval (Generative UI)
+  const handleAgentApproveReply = useCallback(
+    async (reviewId: string, replyText: string) => {
+      const result = await postReply({ reviewId, replyText });
+      if (result.success) {
+        toast.success(t("reply_posted"));
+        router.refresh();
+      } else {
+        throw new Error(result.error || t("failed_post_reply"));
+      }
+    },
+    [router, t],
+  );
+
+  // 💬 Handle suggested prompt from EmptyChatState
+  const handleSuggestedPrompt = useCallback(
+    async (prompt: string) => {
+      if (!prompt.trim() || isLoading) return;
+      try {
+        await sendMessage({
+          role: "user",
+          parts: [{ type: "text", text: prompt }],
+        });
+      } catch (error) {
+        console.error("[Chat] Error sending suggested prompt:", error);
+        toast.error(t("failed_send_message"));
+      }
+    },
+    [isLoading, sendMessage, t],
+  );
+
+  // Check if chat is empty (no messages yet, excluding loading state)
+  const isChatEmpty = !isLoadingHistory && messages.length === 0;
+
   // 🚀 Handle Start AI Analysis (Onboarding)
   const handleStartAnalysis = async () => {
     setIsAnalyzing(true);
@@ -349,6 +480,13 @@ export function LocationOverviewClient({
     <div className="h-full flex flex-col lg:flex-row gap-6 p-4 lg:p-6 overflow-y-auto lg:overflow-hidden">
       {/* Main Content Area - independently scrollable */}
       <div className="flex-1 flex flex-col gap-6 min-w-0 lg:overflow-y-auto">
+        {/* Pending Approvals Banner - Show when AI has prepared actions */}
+        <PendingApprovalsBanner
+          locationId={locationId}
+          type="reviews"
+          className="shrink-0"
+        />
+
         {/* Daily Brief - Only show if there are pending drafts */}
         {briefData && memoizedDrafts.length > 0 && (
           <DailyBriefCard
@@ -411,95 +549,122 @@ export function LocationOverviewClient({
               </Button>
             </div>
 
-            {/* Chat Messages */}
-            <div
-              ref={scrollRef}
-              className="flex-1 overflow-y-auto p-4 space-y-4"
-            >
-              {messages.map((message, index) => (
-                <div
-                  key={message.id ?? `msg-${index}`}
-                  className={cn(
-                    "flex gap-3",
-                    message.role === "user" ? "justify-end" : "justify-start",
-                  )}
-                >
-                  {/* Assistant Avatar */}
-                  {message.role === "assistant" && (
-                    <Avatar className="size-8 shrink-0">
-                      <AvatarFallback className="bg-gradient-to-br from-brand to-orange-600">
-                        <Bot className="size-4 text-white" />
-                      </AvatarFallback>
-                    </Avatar>
-                  )}
-
-                  {/* Message Content */}
-                  <div
-                    className={cn(
-                      "max-w-[80%] rounded-2xl px-4 py-3",
-                      message.role === "user"
-                        ? "bg-brand text-white"
-                        : "bg-zinc-900/50 border border-zinc-800",
-                    )}
-                  >
-                    {message.role === "assistant" ? (
-                      <MarkdownRenderer content={getMessageText(message)} />
-                    ) : (
-                      <p className="text-sm whitespace-pre-wrap">
-                        {getMessageText(message)}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* User Avatar */}
-                  {message.role === "user" && (
-                    <Avatar className="size-8 shrink-0">
-                      <AvatarFallback className="bg-blue-500">
-                        <User className="size-4 text-white" />
-                      </AvatarFallback>
-                    </Avatar>
-                  )}
+            {/* Chat Content - Loading, EmptyChatState, or Messages */}
+            {isLoadingHistory ? (
+              <div className="flex-1 flex items-center justify-center">
+                <div className="flex flex-col items-center gap-3 text-muted-foreground">
+                  <Loader2 className="size-6 animate-spin text-brand" />
+                  <span className="text-sm">
+                    {t("loading_chat_history") || "Loading chat history..."}
+                  </span>
                 </div>
-              ))}
-
-              {/* Loading Indicator */}
-              {isLoading && <ChatLoading />}
-            </div>
-
-            {/* Chat Input */}
-            <div className="p-4 border-t border-zinc-800">
-              <div className="flex gap-2">
-                <Textarea
-                  ref={textareaRef}
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  placeholder={t("chat_placeholder")}
-                  className="min-h-[60px] resize-none"
-                  disabled={isLoading}
-                  aria-label={t("chat_placeholder")}
-                  aria-describedby="chat-instructions"
-                />
-                <Button
-                  onClick={handleSend}
-                  disabled={!input.trim() || isLoading}
-                  className="shrink-0 bg-gradient-to-r from-brand to-orange-600 hover:from-brand/90 hover:to-orange-600/90"
-                  aria-label={t("send_message")}
-                >
-                  {isLoading ? (
-                    <Loader2 className="size-5 animate-spin" />
-                  ) : (
-                    <Send className="size-5" />
-                  )}
-                </Button>
               </div>
-              <p
-                id="chat-instructions"
-                className="text-xs text-muted-foreground mt-2"
-              >
-                {t("press_enter")}
-              </p>
-            </div>
+            ) : isChatEmpty ? (
+              <EmptyChatState
+                locationId={locationId}
+                activeTab="overview"
+                onSuggestedPrompt={handleSuggestedPrompt}
+                upgradeRequired={!features.ai}
+              />
+            ) : (
+              <>
+                {/* Chat Messages */}
+                <div
+                  ref={scrollRef}
+                  className="flex-1 overflow-y-auto p-4 space-y-4"
+                >
+                  {messages.map((message, index) => (
+                    <div
+                      key={message.id ?? `msg-${index}`}
+                      className={cn(
+                        "flex gap-3",
+                        message.role === "user"
+                          ? "justify-end"
+                          : "justify-start",
+                      )}
+                    >
+                      {/* Assistant Avatar */}
+                      {message.role === "assistant" && (
+                        <Avatar className="size-8 shrink-0">
+                          <AvatarFallback className="bg-gradient-to-br from-brand to-orange-600">
+                            <Bot className="size-4 text-white" />
+                          </AvatarFallback>
+                        </Avatar>
+                      )}
+
+                      {/* Message Content */}
+                      <div
+                        className={cn(
+                          "max-w-[80%] rounded-2xl px-4 py-3",
+                          message.role === "user"
+                            ? "bg-brand text-white"
+                            : "bg-zinc-900/50 border border-zinc-800",
+                        )}
+                      >
+                        {message.role === "assistant" ? (
+                          <ToolMessageRenderer
+                            message={message}
+                            locationId={locationId}
+                            onApproveReply={handleAgentApproveReply}
+                          />
+                        ) : (
+                          <p className="text-sm whitespace-pre-wrap">
+                            {getMessageText(message)}
+                          </p>
+                        )}
+                      </div>
+
+                      {/* User Avatar */}
+                      {message.role === "user" && (
+                        <Avatar className="size-8 shrink-0">
+                          <AvatarFallback className="bg-blue-500">
+                            <User className="size-4 text-white" />
+                          </AvatarFallback>
+                        </Avatar>
+                      )}
+                    </div>
+                  ))}
+
+                  {/* Loading Indicator */}
+                  {isLoading && <ChatLoading />}
+                </div>
+
+                {/* Chat Input */}
+                <div className="p-4 border-t border-zinc-800">
+                  <div className="flex gap-2">
+                    <Textarea
+                      ref={textareaRef}
+                      value={input}
+                      onChange={(e) => setInput(e.target.value)}
+                      onKeyDown={handleKeyDown}
+                      placeholder={t("chat_placeholder")}
+                      className="min-h-[60px] resize-none"
+                      disabled={isLoading}
+                      aria-label={t("chat_placeholder")}
+                      aria-describedby="chat-instructions"
+                    />
+                    <Button
+                      onClick={handleSend}
+                      disabled={!input.trim() || isLoading}
+                      className="shrink-0 bg-gradient-to-r from-brand to-orange-600 hover:from-brand/90 hover:to-orange-600/90"
+                      aria-label={t("send_message")}
+                    >
+                      {isLoading ? (
+                        <Loader2 className="size-5 animate-spin" />
+                      ) : (
+                        <Send className="size-5" />
+                      )}
+                    </Button>
+                  </div>
+                  <p
+                    id="chat-instructions"
+                    className="text-xs text-muted-foreground mt-2"
+                  >
+                    {t("press_enter")}
+                  </p>
+                </div>
+              </>
+            )}
           </Card>
         </OverviewErrorBoundary>
       </div>
@@ -609,80 +774,4 @@ function getMessageText(message: UIMessage): string {
   }
 
   return "";
-}
-
-/**
- * Generate welcome message based on brief data
- */
-function getWelcomeMessage(
-  briefData: DailyBriefData,
-  t: (key: string, params?: Record<string, string | number>) => string,
-): string {
-  const { reviewDrafts, suggestedPosts, quickStats } = briefData;
-
-  // New location - no data yet
-  if (
-    reviewDrafts.length === 0 &&
-    suggestedPosts.length === 0 &&
-    quickStats.newReviews24h === 0
-  ) {
-    return `# ${t("welcome_greeting")} 👋
-
-${t("what_can_help")}
-- 🌟 ${t("draft_replies")}
-- 📝 ${t("create_posts")}
-- 📊 ${t("analyze_performance")}
-- 💡 ${t("suggest_improvements")}
-
-**${t("getting_started")}**
-- ${t("ask_anything")}
-- ${t("start_generating")}
-- ${t("approve_edit_reject")}
-
-${t("try_asking")}`;
-  }
-
-  // Has pending tasks
-  if (reviewDrafts.length > 0 || suggestedPosts.length > 0) {
-    const parts = [];
-
-    if (reviewDrafts.length > 0) {
-      parts.push(
-        `📝 **${t("review_drafts_ready", { count: reviewDrafts.length })}**`,
-      );
-    }
-
-    if (suggestedPosts.length > 0) {
-      parts.push(
-        `📱 **${t("post_suggestions_waiting", { count: suggestedPosts.length })}**`,
-      );
-    }
-
-    if (quickStats.urgentReviews > 0) {
-      parts.push(
-        `⚠️ **${t("urgent_needs_attention", { count: quickStats.urgentReviews })}**`,
-      );
-    }
-
-    return `# ${t("lets_tackle")} 🚀
-
-${parts.join("\n")}
-
-${t("check_sidebar")}
-
-${t("what_focus_today")}`;
-  }
-
-  // Has activity but no pending tasks
-  const ratingPart = quickStats.averageRating24h
-    ? ` ${t("with_avg_rating", { rating: quickStats.averageRating24h.toFixed(1) })}`
-    : "";
-
-  return `# ${t("all_caught_up")} ✅
-
-${t("new_reviews_24h", { count: quickStats.newReviews24h })}${ratingPart}.
-
-${t("no_pending_now")}
-
-${t("how_help_today")}`;
 }

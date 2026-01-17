@@ -66,7 +66,8 @@
     "db:advanced": "npx tsx scripts/run-advanced-sql.ts",
     "postinstall": "npx msw init public/ --save",
     "prepare": "husky",
-    "sentry:sourcemaps": "sentry-cli sourcemaps inject --org nnh-ai-studio --project nnh-ai-studio .next && sentry-cli sourcemaps upload --org nnh-ai-studio --project nnh-ai-studio .next"
+    "sentry:sourcemaps": "sentry-cli sourcemaps inject --org nnh-ai-studio --project nnh-ai-studio .next && sentry-cli sourcemaps upload --org nnh-ai-studio --project nnh-ai-studio .next",
+    "knip": "knip"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^3.0.1",
@@ -234,6 +235,7 @@
     "jest-axe": "^10.0.0",
     "jest-environment-jsdom": "^30.2.0",
     "jest-html-reporter": "^4.3.0",
+    "knip": "^5.81.0",
     "lint-staged": "^16.2.7",
     "msw": "^2.12.7",
     "nx": "22.1.2",
