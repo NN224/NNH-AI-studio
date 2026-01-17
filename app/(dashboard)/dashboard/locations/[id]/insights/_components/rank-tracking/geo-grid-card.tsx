@@ -263,28 +263,34 @@ export function GeoGridCard({ keywordId, keywordTerm }: GeoGridCardProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [isRunning, setIsRunning] = useState(false);
 
-  // Fetch geo-grid results
+  // Fetch geo-grid results with abort support
   useEffect(() => {
-    let mounted = true;
+    const controller = new AbortController();
 
     async function fetchResults() {
       setIsLoading(true);
 
       try {
+        // Note: Server Actions don't natively support AbortController yet,
+        // but we use the signal to skip processing stale responses
         const response = await getGeoGridResultsAction({ keywordId });
 
-        if (!mounted) return;
+        // Skip if request was aborted (user switched keywords)
+        if (controller.signal.aborted) return;
 
         if (response.success && response.data) {
           setConfig(response.data.config);
           setResult(response.data.result);
         }
       } catch (error) {
-        if (!mounted) return;
+        // Skip error handling if aborted
+        if (controller.signal.aborted) return;
+
         console.error("[GeoGrid] Fetch error:", error);
         toast.error(t("failed_load_geo_grid"));
       } finally {
-        if (mounted) {
+        // Only update loading state if not aborted
+        if (!controller.signal.aborted) {
           setIsLoading(false);
         }
       }
@@ -292,8 +298,9 @@ export function GeoGridCard({ keywordId, keywordTerm }: GeoGridCardProps) {
 
     fetchResults();
 
+    // Abort on cleanup (unmount or keywordId change)
     return () => {
-      mounted = false;
+      controller.abort();
     };
   }, [keywordId, t]);
 

@@ -9,7 +9,7 @@ import {
   keywords,
   locations,
 } from "@/lib/db/schema";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
 
 // ============================================================================
 // CONSTANTS
@@ -235,7 +235,6 @@ async function checkRankingAtPoint(
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
       return {
         ...point,
         rank: null,
@@ -492,7 +491,7 @@ export async function runGeoGridCheck(
     }
 
     // 8. Save results to database
-    const savedResult = await db
+    const _savedResult = await db
       .insert(geoGridResults)
       .values({
         configId,

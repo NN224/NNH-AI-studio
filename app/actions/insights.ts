@@ -18,7 +18,6 @@ import type {
   ViewMetrics,
   ActionMetrics,
   PeriodComparison,
-  SearchKeywordsResult,
   ProcessedSearchKeyword,
 } from "@/lib/google/types/performance";
 

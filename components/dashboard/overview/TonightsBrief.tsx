@@ -56,9 +56,9 @@ interface TonightsBriefProps {
 // ============================================================================
 
 /**
- * Get trend indicator based on value comparison
+ * Get trend indicator based on value comparison (reserved for future use)
  */
-function getTrendIndicator(current: number, threshold: number = 0) {
+function _getTrendIndicator(current: number, threshold: number = 0) {
   if (current > threshold) {
     return { icon: TrendingUp, color: "text-green-500", label: "up" };
   }
@@ -114,7 +114,7 @@ export function TonightsBrief({
   pendingDrafts,
   pendingPosts,
   businessType,
-  locationName,
+  locationName: _locationName,
 }: TonightsBriefProps) {
   const t = useTranslations("tonights_brief");
 

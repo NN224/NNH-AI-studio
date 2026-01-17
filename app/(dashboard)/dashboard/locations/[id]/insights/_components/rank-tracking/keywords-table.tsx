@@ -3,11 +3,19 @@
 // app/(dashboard)/dashboard/locations/[id]/insights/_components/rank-tracking/keywords-table.tsx
 // Keywords table with rankings, trends, and grid coverage
 
-import { useState } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
-import { TrendingUp, TrendingDown, Minus, Map, RefreshCw } from "lucide-react";
+import {
+  TrendingUp,
+  TrendingDown,
+  Minus,
+  Map,
+  RefreshCw,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -23,6 +31,16 @@ interface KeywordsTableProps {
   onSelectKeyword: (id: string) => void;
   onRefreshKeyword?: (keywordId: string) => Promise<void>;
 }
+
+// ============================================================================
+// Constants
+// ============================================================================
+
+/** Number of keywords to display per page */
+const KEYWORDS_PER_PAGE = 20;
+
+/** Threshold for enabling pagination (smaller lists don't need it) */
+const PAGINATION_THRESHOLD = 25;
 
 // ============================================================================
 // Rank Badge Component
@@ -159,14 +177,34 @@ export function KeywordsTable({
   onRefreshKeyword,
 }: KeywordsTableProps) {
   const t = useTranslations("insights");
-  const [refreshingKeywordId, setRefreshingKeywordId] = useState<string | null>(
-    null,
-  );
+  // Use Set to track multiple concurrent refresh operations
+  const [refreshingIds, setRefreshingIds] = useState<Set<string>>(new Set());
+  // Pagination state (only used for large lists)
+  const [currentPage, setCurrentPage] = useState(0);
+
+  // Determine if pagination is needed
+  const needsPagination = keywords.length > PAGINATION_THRESHOLD;
+  const totalPages = Math.ceil(keywords.length / KEYWORDS_PER_PAGE);
+
+  // Get keywords for current page (or all if pagination not needed)
+  const displayedKeywords = useMemo(() => {
+    if (!needsPagination) return keywords;
+    const start = currentPage * KEYWORDS_PER_PAGE;
+    return keywords.slice(start, start + KEYWORDS_PER_PAGE);
+  }, [keywords, currentPage, needsPagination]);
+
+  // Reset to first page when keywords list changes
+  useEffect(() => {
+    setCurrentPage(0);
+  }, [keywords.length]);
 
   const handleRefreshKeyword = async (keywordId: string) => {
-    if (!onRefreshKeyword || refreshingKeywordId) return;
+    // Skip if no handler or this keyword is already refreshing
+    if (!onRefreshKeyword || refreshingIds.has(keywordId)) return;
 
-    setRefreshingKeywordId(keywordId);
+    // Add to refreshing set
+    setRefreshingIds((prev) => new Set(prev).add(keywordId));
+
     try {
       await onRefreshKeyword(keywordId);
       toast.success(t("keyword_refreshed"));
@@ -174,7 +212,12 @@ export function KeywordsTable({
       console.error("[KeywordsTable] Refresh error:", error);
       toast.error(t("keyword_refresh_failed"));
     } finally {
-      setRefreshingKeywordId(null);
+      // Remove from refreshing set
+      setRefreshingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(keywordId);
+        return next;
+      });
     }
   };
 
@@ -193,7 +236,7 @@ export function KeywordsTable({
 
       {/* Table body */}
       <div role="rowgroup" className="divide-y divide-zinc-800">
-        {keywords.map((keyword, index) => {
+        {displayedKeywords.map((keyword, index) => {
           const isSelected = keyword.id === selectedKeywordId;
           // Use actual coverage from geo-grid results, or null if not configured
           const coverage = keyword.gridCoverage ?? null;
@@ -206,7 +249,7 @@ export function KeywordsTable({
               tabIndex={0}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.05 }}
+              transition={{ delay: Math.min(index * 0.03, 0.3) }}
               className={cn(
                 "flex items-center gap-4 p-4 transition-all",
                 isSelected
@@ -284,13 +327,13 @@ export function KeywordsTable({
                     e.stopPropagation();
                     handleRefreshKeyword(keyword.id);
                   }}
-                  disabled={refreshingKeywordId === keyword.id}
+                  disabled={refreshingIds.has(keyword.id)}
                   aria-label={t("refresh_keyword")}
                 >
                   <RefreshCw
                     className={cn(
                       "h-4 w-4",
-                      refreshingKeywordId === keyword.id && "animate-spin",
+                      refreshingIds.has(keyword.id) && "animate-spin",
                     )}
                   />
                 </Button>
@@ -299,6 +342,45 @@ export function KeywordsTable({
           );
         })}
       </div>
+
+      {/* Pagination Controls - Only show for large lists */}
+      {needsPagination && (
+        <div className="flex items-center justify-between mt-4 pt-4 border-t border-zinc-800">
+          <span className="text-xs text-zinc-500">
+            {t("showing_keywords", {
+              start: currentPage * KEYWORDS_PER_PAGE + 1,
+              end: Math.min(
+                (currentPage + 1) * KEYWORDS_PER_PAGE,
+                keywords.length,
+              ),
+              total: keywords.length,
+            })}
+          </span>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCurrentPage((p) => Math.max(0, p - 1))}
+              disabled={currentPage === 0}
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </Button>
+            <span className="text-sm text-zinc-400 min-w-[60px] text-center">
+              {currentPage + 1} / {totalPages}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                setCurrentPage((p) => Math.min(totalPages - 1, p + 1))
+              }
+              disabled={currentPage >= totalPages - 1}
+            >
+              <ChevronRight className="w-4 h-4" />
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

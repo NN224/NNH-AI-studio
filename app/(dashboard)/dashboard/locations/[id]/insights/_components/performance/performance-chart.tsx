@@ -278,7 +278,17 @@ function formatDate(
   period: Period,
   locale: string,
 ): string {
-  const date = new Date(dateString);
+  // Parse date manually to avoid timezone issues
+  // new Date("2023-10-25") is interpreted as UTC, causing off-by-one errors
+  // in timezones behind UTC. Manual parsing ensures local timezone.
+  const parts = dateString.split("-");
+  if (parts.length !== 3) {
+    console.error(`[PerformanceChart] Invalid date format: ${dateString}`);
+    return dateString;
+  }
+
+  const [year, month, day] = parts.map(Number);
+  const date = new Date(year, month - 1, day); // month is 0-indexed
 
   // Validate date - check for Invalid Date
   if (isNaN(date.getTime())) {

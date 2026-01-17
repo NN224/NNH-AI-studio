@@ -3,7 +3,7 @@
 // app/(dashboard)/dashboard/locations/[id]/insights/_components/rank-tracking/geo-grid-setup.tsx
 // Dialog for configuring Geo-Grid tracking for a keyword
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { Map, Settings2, Grid3X3, Loader2 } from "lucide-react";
 import {
@@ -152,6 +152,14 @@ export function GeoGridSetup({
     useState<CheckFrequency>("weekly");
   const [centerLat, setCenterLat] = useState(defaultCenter?.lat ?? 24.7136);
   const [centerLng, setCenterLng] = useState(defaultCenter?.lng ?? 46.6753);
+
+  // Sync center coordinates when defaultCenter prop changes (e.g., different location selected)
+  useEffect(() => {
+    if (defaultCenter) {
+      setCenterLat(defaultCenter.lat);
+      setCenterLng(defaultCenter.lng);
+    }
+  }, [defaultCenter]);
 
   // UI state
   const [isSubmitting, setIsSubmitting] = useState(false);

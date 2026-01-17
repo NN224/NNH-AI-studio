@@ -6,7 +6,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { motion } from "framer-motion";
-import { Search, TrendingUp, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, ChevronLeft, ChevronRight } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +16,6 @@ import {
   getSearchKeywordsAction,
   type SearchKeywordsActionResult,
 } from "@/app/actions/insights";
-import { toast } from "sonner";
 
 // ============================================================================
 // Types
@@ -107,7 +106,6 @@ function KeywordRow({
   rank: number;
   maxImpressions: number;
 }) {
-  const t = useTranslations("insights");
   const barWidth =
     maxImpressions > 0 ? (impressions / maxImpressions) * 100 : 0;
 

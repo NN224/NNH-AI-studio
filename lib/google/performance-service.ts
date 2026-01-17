@@ -3,11 +3,7 @@
 // API: https://developers.google.com/my-business/reference/performance/rest
 
 import { db } from "@/lib/db";
-import {
-  locationPerformanceCache,
-  locations,
-  googleAccounts,
-} from "@/lib/db/schema";
+import { locationPerformanceCache, locations } from "@/lib/db/schema";
 import { eq, and, gte, lte, desc } from "drizzle-orm";
 import {
   getValidAccessToken,
@@ -30,7 +26,6 @@ import {
   type ProcessedSearchKeyword,
   DEFAULT_METRICS,
   CACHE_DURATION_HOURS,
-  dateToGoogleDate,
   formatDateString,
   parseMetricValue,
   googleDateToDate,

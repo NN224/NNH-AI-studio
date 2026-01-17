@@ -96,8 +96,8 @@ export function LocationOverviewClient({
   const welcomeInitializedRef = useRef(false);
   const analysisTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Calculate counts
-  const hasPendingTasks = briefData
+  // Calculate counts (reserved for future use)
+  const _hasPendingTasks = briefData
     ? briefData.reviewDrafts.length > 0 || briefData.suggestedPosts.length > 0
     : false;
 

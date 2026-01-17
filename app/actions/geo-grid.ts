@@ -17,13 +17,9 @@ import {
 import {
   runGeoGridCheck,
   setupGeoGrid,
-  getLatestGeoGridResult,
   getGeoGridHistory,
   generateGridPoints,
-  type GeoGridCheckResult,
-  type GridPoint,
   type GridPointResult,
-  GRID_SIZES,
 } from "@/lib/seo/geo-grid-service";
 import { revalidatePath } from "next/cache";
 

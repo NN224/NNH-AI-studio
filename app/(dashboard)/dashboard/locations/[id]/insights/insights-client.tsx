@@ -2,9 +2,10 @@
 
 // app/(dashboard)/dashboard/locations/[id]/insights/insights-client.tsx
 // Main Insights page client component with tab navigation
+// Uses URL search params for shareable state (tab & period)
 
-import { useState, useCallback, useRef, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useCallback, useRef, useEffect, useTransition } from "react";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
@@ -28,6 +29,20 @@ import type { LocationInsightsResult } from "@/app/data/insights";
 /** Minimum delay between refresh actions (prevents rapid clicking) */
 const REFRESH_THROTTLE_MS = 2000;
 
+/** Valid section values for URL param */
+const VALID_SECTIONS: InsightsSection[] = [
+  "performance",
+  "rankings",
+  "competitors",
+];
+
+/** Valid period values for URL param */
+const VALID_PERIODS: Period[] = ["7d", "30d", "90d"];
+
+/** Default values */
+const DEFAULT_SECTION: InsightsSection = "performance";
+const DEFAULT_PERIOD: Period = "30d";
+
 // ============================================================================
 // Types
 // ============================================================================
@@ -47,14 +62,58 @@ export function InsightsClient({
 }: InsightsClientProps) {
   const t = useTranslations("insights");
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
 
-  // State
-  const [activeSection, setActiveSection] =
-    useState<InsightsSection>("performance");
-  const [period, setPeriod] = useState<Period>("30d");
+  // ============================================================================
+  // URL-Based State (Shareable & Persistent)
+  // ============================================================================
+
+  // Read section from URL, fallback to default
+  const tabParam = searchParams.get("tab");
+  const activeSection: InsightsSection = VALID_SECTIONS.includes(
+    tabParam as InsightsSection,
+  )
+    ? (tabParam as InsightsSection)
+    : DEFAULT_SECTION;
+
+  // Read period from URL, fallback to default
+  const periodParam = searchParams.get("period");
+  const period: Period = VALID_PERIODS.includes(periodParam as Period)
+    ? (periodParam as Period)
+    : DEFAULT_PERIOD;
+
+  // Helper to update URL params without full navigation
+  const updateSearchParams = useCallback(
+    (updates: { tab?: InsightsSection; period?: Period }) => {
+      const params = new URLSearchParams(searchParams.toString());
+
+      if (updates.tab) {
+        params.set("tab", updates.tab);
+      }
+      if (updates.period) {
+        params.set("period", updates.period);
+      }
+
+      // Use replace to avoid adding to history for every change
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    },
+    [pathname, router, searchParams],
+  );
+
+  // ============================================================================
+  // Local State (Non-URL)
+  // ============================================================================
+
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [quickStats, setQuickStats] = useState<QuickStats | null>(null);
   const [isStatsLoading, setIsStatsLoading] = useState(false);
+
+  // useTransition for router.refresh() - keeps isPending true until server update completes
+  const [isServerRefreshing, startServerTransition] = useTransition();
+
+  // Combined loading state: true while either client fetch OR server refresh is pending
+  const isAnyRefreshing = isRefreshing || isServerRefreshing;
 
   // Ref for quickStats to avoid dependency loop in handleRefresh
   const quickStatsRef = useRef(quickStats);
@@ -96,10 +155,14 @@ export function InsightsClient({
 
       if (statsResult.success && statsResult.data) {
         setQuickStats(statsResult.data);
-        toast.success(t("data_refreshed"));
 
-        // Trigger Next.js cache revalidation only on success
-        router.refresh();
+        // Trigger Next.js cache revalidation wrapped in transition
+        // This keeps isServerRefreshing=true until server data is fully updated
+        startServerTransition(() => {
+          router.refresh();
+        });
+
+        toast.success(t("data_refreshed"));
       } else {
         // Rollback on error
         setQuickStats(previousStats);
@@ -139,15 +202,21 @@ export function InsightsClient({
     toast.info(t("add_keyword_coming_soon"));
   }, [t]);
 
-  // Handle period change
-  const handlePeriodChange = useCallback((newPeriod: Period) => {
-    setPeriod(newPeriod);
-  }, []);
+  // Handle period change - updates URL
+  const handlePeriodChange = useCallback(
+    (newPeriod: Period) => {
+      updateSearchParams({ period: newPeriod });
+    },
+    [updateSearchParams],
+  );
 
-  // Handle section change
-  const handleSectionChange = useCallback((section: InsightsSection) => {
-    setActiveSection(section);
-  }, []);
+  // Handle section change - updates URL
+  const handleSectionChange = useCallback(
+    (section: InsightsSection) => {
+      updateSearchParams({ tab: section });
+    },
+    [updateSearchParams],
+  );
 
   return (
     <div className="flex flex-col h-full overflow-auto">
@@ -161,7 +230,7 @@ export function InsightsClient({
           onAddKeyword={
             activeSection === "rankings" ? handleAddKeyword : undefined
           }
-          isRefreshing={isRefreshing}
+          isRefreshing={isAnyRefreshing}
         />
       </div>
 
