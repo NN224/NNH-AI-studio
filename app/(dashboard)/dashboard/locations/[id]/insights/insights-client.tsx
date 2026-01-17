@@ -121,11 +121,30 @@ export function InsightsClient({
     quickStatsRef.current = quickStats;
   }, [quickStats]);
 
+  // Mount tracking and abort controllers for cleanup
+  const isMountedRef = useRef(true);
+  const abortControllersRef = useRef<AbortController[]>([]);
+
+  // Cleanup on unmount - abort any pending requests
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      // Abort all pending controllers
+      abortControllersRef.current.forEach((controller) => {
+        controller.abort();
+      });
+      abortControllersRef.current = [];
+    };
+  }, []);
+
   // Extract data from initialData
   const { keywords } = initialData;
 
   // Handle refresh with optimistic updates and timeout protection
   const handleRefresh = useCallback(async () => {
+    if (!isMountedRef.current) return;
+
     // Create abort controller with 30s timeout
     const controller = new AbortController();
     const REFRESH_TIMEOUT_MS = 30000;
@@ -134,9 +153,14 @@ export function InsightsClient({
       REFRESH_TIMEOUT_MS,
     );
 
+    // Track controller for cleanup
+    abortControllersRef.current.push(controller);
+
     // Optimistic update - show loading state immediately
-    setIsRefreshing(true);
-    setIsStatsLoading(true);
+    if (isMountedRef.current) {
+      setIsRefreshing(true);
+      setIsStatsLoading(true);
+    }
 
     // Store previous data for rollback (using ref to avoid dependency loop)
     const previousStats = quickStatsRef.current;
@@ -149,40 +173,57 @@ export function InsightsClient({
       ]);
 
       // Check if request was aborted (timeout or component unmount)
-      if (controller.signal.aborted) {
+      if (controller.signal.aborted || !isMountedRef.current) {
         return;
       }
 
       if (statsResult.success && statsResult.data) {
-        setQuickStats(statsResult.data);
+        if (isMountedRef.current) {
+          setQuickStats(statsResult.data);
 
-        // Trigger Next.js cache revalidation wrapped in transition
-        // This keeps isServerRefreshing=true until server data is fully updated
-        startServerTransition(() => {
-          router.refresh();
-        });
+          // Trigger Next.js cache revalidation wrapped in transition
+          // This keeps isServerRefreshing=true until server data is fully updated
+          startServerTransition(() => {
+            if (isMountedRef.current) {
+              router.refresh();
+            }
+          });
 
-        toast.success(t("data_refreshed"));
+          toast.success(t("data_refreshed"));
+        }
       } else {
         // Rollback on error
-        setQuickStats(previousStats);
-        toast.error(statsResult.error || t("failed_refresh"));
+        if (isMountedRef.current) {
+          setQuickStats(previousStats);
+          toast.error(statsResult.error || t("failed_refresh"));
+        }
       }
     } catch (error) {
       // Check if it's an abort error (timeout)
       if (error instanceof Error && error.name === "AbortError") {
-        toast.error(t("request_timeout"));
+        if (isMountedRef.current) {
+          toast.error(t("request_timeout"));
+        }
         return;
       }
 
       // Rollback on network/unexpected error
-      setQuickStats(previousStats);
-      console.error("[Insights Refresh Error]", error);
-      toast.error(t("failed_refresh"));
+      if (isMountedRef.current) {
+        setQuickStats(previousStats);
+        console.error("[Insights Refresh Error]", error);
+        toast.error(t("failed_refresh"));
+      }
     } finally {
       clearTimeout(abortTimeoutId);
-      setIsStatsLoading(false);
-      setIsRefreshing(false);
+      // Remove controller from tracking
+      const index = abortControllersRef.current.indexOf(controller);
+      if (index > -1) {
+        abortControllersRef.current.splice(index, 1);
+      }
+      if (isMountedRef.current) {
+        setIsStatsLoading(false);
+        setIsRefreshing(false);
+      }
     }
   }, [locationId, router, t]); // quickStats accessed via ref to avoid dependency loop
 

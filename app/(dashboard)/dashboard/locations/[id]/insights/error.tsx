@@ -49,7 +49,7 @@ export default function InsightsError({ error, reset }: InsightsErrorProps) {
           <h2 className="text-xl font-semibold mb-2">{t("error.title")}</h2>
 
           <p className="text-muted-foreground mb-6 text-sm">
-            {error.message || t("error.description")}
+            {t("error.description")}
           </p>
 
           {error.digest && (

@@ -464,7 +464,7 @@ export async function runGeoGridCheck(
         ),
       );
       results.push(...batchResults);
-      creditsUsed += batchSize * 0.1; // Approximate cost per Maps API call
+      creditsUsed += batch.length * 0.1; // Use actual batch length, not constant batchSize
 
       // Small delay between batches
       if (i + batchSize < gridPoints.length) {

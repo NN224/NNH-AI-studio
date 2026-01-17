@@ -3800,8 +3800,8 @@ export const locationPerformanceCache = pgTable(
       to: authenticatedRole,
       using: sql`${table.locationId} IN (
         SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       )`,
     }),
   }),
@@ -3845,8 +3845,8 @@ export const geoGridConfigs = pgTable(
       using: sql`${table.keywordId} IN (
         SELECT k.id FROM keywords k
         JOIN locations l ON k.location_id = l.id
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       )`,
     }),
     insertOwn: pgPolicy("geo_grid_configs_insert_own", {
@@ -3855,8 +3855,8 @@ export const geoGridConfigs = pgTable(
       withCheck: sql`${table.keywordId} IN (
         SELECT k.id FROM keywords k
         JOIN locations l ON k.location_id = l.id
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       )`,
     }),
     updateOwn: pgPolicy("geo_grid_configs_update_own", {
@@ -3865,8 +3865,8 @@ export const geoGridConfigs = pgTable(
       using: sql`${table.keywordId} IN (
         SELECT k.id FROM keywords k
         JOIN locations l ON k.location_id = l.id
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       )`,
     }),
     deleteOwn: pgPolicy("geo_grid_configs_delete_own", {
@@ -3875,8 +3875,8 @@ export const geoGridConfigs = pgTable(
       using: sql`${table.keywordId} IN (
         SELECT k.id FROM keywords k
         JOIN locations l ON k.location_id = l.id
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       )`,
     }),
   }),
@@ -3941,8 +3941,8 @@ export const geoGridResults = pgTable(
         SELECT gc.id FROM geo_grid_configs gc
         JOIN keywords k ON gc.keyword_id = k.id
         JOIN locations l ON k.location_id = l.id
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       )`,
     }),
   }),
@@ -3998,8 +3998,8 @@ export const insightEvents = pgTable(
       to: authenticatedRole,
       using: sql`${table.locationId} IN (
         SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       )`,
     }),
   }),
@@ -4063,8 +4063,8 @@ export const insightPredictions = pgTable(
       to: authenticatedRole,
       using: sql`${table.locationId} IN (
         SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       )`,
     }),
   }),
@@ -4186,8 +4186,8 @@ export const scheduledReports = pgTable(
       to: authenticatedRole,
       using: sql`${table.locationId} IN (
         SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       )`,
     }),
     insertOwn: pgPolicy("scheduled_reports_insert_own", {
@@ -4195,8 +4195,8 @@ export const scheduledReports = pgTable(
       to: authenticatedRole,
       withCheck: sql`${table.locationId} IN (
         SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       )`,
     }),
     updateOwn: pgPolicy("scheduled_reports_update_own", {
@@ -4204,8 +4204,8 @@ export const scheduledReports = pgTable(
       to: authenticatedRole,
       using: sql`${table.locationId} IN (
         SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       )`,
     }),
     deleteOwn: pgPolicy("scheduled_reports_delete_own", {
@@ -4213,8 +4213,8 @@ export const scheduledReports = pgTable(
       to: authenticatedRole,
       using: sql`${table.locationId} IN (
         SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       )`,
     }),
   }),
@@ -4258,8 +4258,8 @@ export const reportHistory = pgTable(
       using: sql`${table.scheduledReportId} IN (
         SELECT sr.id FROM scheduled_reports sr
         JOIN locations l ON sr.location_id = l.id
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       )`,
     }),
   }),
@@ -4306,8 +4306,8 @@ export const competitorTracking = pgTable(
       to: authenticatedRole,
       using: sql`${table.locationId} IN (
         SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       )`,
     }),
     insertOwn: pgPolicy("competitor_tracking_insert_own", {
@@ -4315,8 +4315,8 @@ export const competitorTracking = pgTable(
       to: authenticatedRole,
       withCheck: sql`${table.locationId} IN (
         SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       )`,
     }),
     deleteOwn: pgPolicy("competitor_tracking_delete_own", {
@@ -4324,8 +4324,8 @@ export const competitorTracking = pgTable(
       to: authenticatedRole,
       using: sql`${table.locationId} IN (
         SELECT l.id FROM locations l
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       )`,
     }),
   }),
@@ -4371,8 +4371,8 @@ export const competitorSnapshots = pgTable(
       using: sql`${table.trackingId} IN (
         SELECT ct.id FROM competitor_tracking ct
         JOIN locations l ON ct.location_id = l.id
-        JOIN google_accounts ga ON l.google_account_id = ga.id
-        WHERE ga.user_id = auth.uid()
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
       )`,
     }),
   }),

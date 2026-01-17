@@ -362,6 +362,15 @@ export const getAILearningStatsAction = createSafeAction(
       // If locationId provided, get stats for that location
       // Otherwise, get aggregate stats (via overview.ts getAiLearningStats)
       if (input.locationId) {
+        // Verify ownership before fetching preferences
+        if (!(await ctx.helpers.verifyLocationOwnership(input.locationId))) {
+          // Return empty stats if user doesn't own the location
+          return {
+            totalEdits: 0,
+            accuracyScore: 0,
+            preferences: [],
+          };
+        }
         const preferences = await getLocationPreferences(input.locationId);
 
         const totalEdits = preferences.reduce(

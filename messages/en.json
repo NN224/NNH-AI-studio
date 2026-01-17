@@ -4136,6 +4136,10 @@
     "rank_comparison_desc": "Compare positions across keywords",
     "market_share": "Market Share",
     "market_share_desc": "See your visibility vs competitors",
+    "trend_increased": "Increased",
+    "trend_decreased": "Decreased",
+    "trend_no_change": "No change",
+    "trend_aria_label": "{trend} by {value} percent",
     "error": {
       "title": "Failed to Load Insights",
       "description": "An unexpected error occurred while loading the Insights page.",

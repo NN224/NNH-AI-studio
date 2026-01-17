@@ -284,6 +284,17 @@ export function LocationOverviewClient({
     return () => {
       if (saveTimeoutRef.current) {
         clearTimeout(saveTimeoutRef.current);
+        // If there are pending unsaved messages, save them immediately
+        if (messagesJson !== lastSavedMessagesRef.current) {
+          // Fire-and-forget: save pending messages on unmount
+          saveChatMessagesAction({
+            chatId,
+            messages: messagesToSave,
+          }).catch((error) => {
+            console.error("[Chat] Failed to save messages on unmount:", error);
+          });
+          lastSavedMessagesRef.current = messagesJson;
+        }
       }
     };
   }, [chatId, messages, isLoading, historyLoaded]);

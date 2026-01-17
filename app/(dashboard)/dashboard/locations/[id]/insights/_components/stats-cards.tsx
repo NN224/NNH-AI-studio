@@ -60,6 +60,7 @@ function TrendBadge({
   value: number;
   direction: TrendDirection;
 }) {
+  const t = useTranslations("insights");
   const isPositive = direction === "up";
   const isNegative = direction === "down";
   const isNeutral = direction === "stable";
@@ -67,12 +68,12 @@ function TrendBadge({
   // Handle edge cases: NaN, Infinity, -Infinity
   const displayValue = Number.isFinite(value) ? value.toFixed(0) : "0";
 
-  // Build aria-label for accessibility
+  // Build aria-label for accessibility using translations
   const trendLabel = isPositive
-    ? "Increased"
+    ? t("trend_increased")
     : isNegative
-      ? "Decreased"
-      : "No change";
+      ? t("trend_decreased")
+      : t("trend_no_change");
 
   return (
     <Badge
@@ -84,7 +85,10 @@ function TrendBadge({
         isNegative && "bg-red-500/10 text-red-500 border-red-500/20",
         isNeutral && "bg-zinc-500/10 text-zinc-400 border-zinc-500/20",
       )}
-      aria-label={`${trendLabel} by ${displayValue} percent`}
+      aria-label={t("trend_aria_label", {
+        trend: trendLabel,
+        value: displayValue,
+      })}
     >
       {isPositive && <TrendingUp className="h-3 w-3" aria-hidden="true" />}
       {isNegative && <TrendingDown className="h-3 w-3" aria-hidden="true" />}
@@ -181,7 +185,7 @@ export function StatsCards({ stats, isLoading }: StatsCardsProps) {
 
   if (isLoading || !stats) {
     return (
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
         {[1, 2, 3, 4].map((i) => (
           <StatCardSkeleton key={i} />
         ))}
@@ -190,7 +194,7 @@ export function StatsCards({ stats, isLoading }: StatsCardsProps) {
   }
 
   return (
-    <div className="grid grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
       {cards.map((card) => (
         <Card key={card.id} className="relative overflow-hidden">
           <div

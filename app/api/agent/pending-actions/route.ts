@@ -87,13 +87,14 @@ export async function GET(req: NextRequest) {
           priority = "low"; // Positive reviews can wait
         }
 
+        const draftReplyText = draft.draftReply ?? "";
         actions.push({
           id: draft.id,
           type: "review_reply",
           title: review?.reviewerName || "Anonymous",
           description:
-            draft.draftReply.substring(0, 100) +
-            (draft.draftReply.length > 100 ? "..." : ""),
+            draftReplyText.substring(0, 100) +
+            (draftReplyText.length > 100 ? "..." : ""),
           createdAt: draft.createdAt,
           priority,
         });
@@ -112,13 +113,14 @@ export async function GET(req: NextRequest) {
       });
 
       for (const post of pendingPosts) {
+        const postContent = post.content ?? "";
         actions.push({
           id: post.id,
           type: "post_creation",
           title: post.topicType || "AI Post",
           description:
-            post.content.substring(0, 100) +
-            (post.content.length > 100 ? "..." : ""),
+            postContent.substring(0, 100) +
+            (postContent.length > 100 ? "..." : ""),
           createdAt: post.createdAt,
           priority: "medium",
         });

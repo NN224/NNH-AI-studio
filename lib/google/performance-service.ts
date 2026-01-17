@@ -60,12 +60,26 @@ export async function getLocationPerformance(
     if (!options?.forceRefresh) {
       const cached = await getCachedPerformance(locationId, startDate, endDate);
       if (cached) {
-        return {
-          success: true,
-          data: cached,
-          cached: true,
-          cacheExpiry: cached.periodEnd, // Approximate
-        };
+        // Detect missing expiresAt and treat as cache miss
+        if (!cached.expiresAt) {
+          console.warn(
+            "[Performance Service] Cache entry missing expiresAt, treating as cache miss:",
+            {
+              cached,
+              missingExpiresAt: cached.expiresAt,
+              locationId,
+            },
+          );
+          // Treat as cache miss - fall through to fetch from API
+        } else {
+          // Valid cache entry with expiresAt
+          return {
+            success: true,
+            data: cached,
+            cached: true,
+            cacheExpiry: cached.expiresAt,
+          };
+        }
       }
     }
 
@@ -428,7 +442,7 @@ async function getCachedPerformance(
   locationId: string,
   startDate: Date,
   endDate: Date,
-): Promise<AggregatedMetrics | null> {
+): Promise<(AggregatedMetrics & { expiresAt?: Date }) | null> {
   try {
     const cached = await db.query.locationPerformanceCache.findFirst({
       where: and(
@@ -451,6 +465,7 @@ async function getCachedPerformance(
       views: metrics.views,
       actions: metrics.actions,
       dailyBreakdown: metrics.dailyBreakdown || [],
+      expiresAt: cached.expiresAt,
     };
   } catch (error) {
     console.error("[Performance Service] Error reading cache:", error);
