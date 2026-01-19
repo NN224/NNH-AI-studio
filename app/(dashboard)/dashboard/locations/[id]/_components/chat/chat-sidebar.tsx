@@ -1,0 +1,235 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
+import { Loader2, Plus, Trash2, MessageSquare } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { cn } from "@/lib/utils";
+
+// ============================================================================
+// Types
+// ============================================================================
+
+interface Chat {
+  id: string;
+  title: string;
+  updatedAt: Date | string | null;
+}
+
+export interface ChatSidebarProps {
+  /**
+   * Location ID for filtering chats
+   */
+  locationId: string;
+
+  /**
+   * Currently active chat ID
+   * Used for highlighting in the list
+   */
+  currentChatId: string | null;
+
+  /**
+   * List of available chats
+   */
+  chatList: Chat[];
+
+  /**
+   * Whether chat list is loading
+   */
+  isLoadingChats: boolean;
+
+  /**
+   * Callback when user selects a chat
+   * @param chatId - The selected chat ID
+   */
+  onChatSelect: (chatId: string) => void;
+
+  /**
+   * Callback when user creates new chat
+   */
+  onNewChat: () => void;
+
+  /**
+   * Callback when user deletes all chats
+   */
+  onDeleteAll: () => Promise<void>;
+
+  /**
+   * Callback to refresh chat list (lazy load on mount)
+   */
+  onRefresh: () => Promise<void>;
+
+  /**
+   * Whether delete operation is in progress
+   */
+  isDeleting?: boolean;
+
+  /**
+   * Optional className for styling
+   */
+  className?: string;
+}
+
+// ============================================================================
+// Component
+// ============================================================================
+
+/**
+ * ChatSidebar - Desktop-only chat history sidebar
+ *
+ * Displays list of chat conversations, allows selection, creation, and deletion.
+ * Hidden on mobile (chat controls shown in ChatHeader instead).
+ *
+ * @example
+ * <ChatSidebar
+ *   locationId={location.id}
+ *   currentChatId={chatId}
+ *   chatList={chats}
+ *   isLoadingChats={loading}
+ *   onChatSelect={(id) => loadChatHistory(id)}
+ *   onNewChat={() => createNewChat()}
+ *   onDeleteAll={deleteAllChats}
+ * />
+ */
+export function ChatSidebar({
+  currentChatId,
+  chatList,
+  isLoadingChats,
+  onChatSelect,
+  onNewChat,
+  onDeleteAll,
+  onRefresh,
+  isDeleting = false,
+  className,
+}: ChatSidebarProps) {
+  const t = useTranslations("overview_page");
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+
+  // Lazy load chat list on mount
+  useEffect(() => {
+    void onRefresh();
+  }, [onRefresh]);
+
+  const handleDeleteAll = async () => {
+    setDeleteDialogOpen(false);
+    await onDeleteAll();
+  };
+
+  return (
+    <div className={cn("flex flex-col border-b border-border", className)}>
+      {/* Header */}
+      <div className="flex items-center justify-between p-4 border-b">
+        <h3 className="text-sm font-semibold">{t("chat_history")}</h3>
+
+        <div className="flex items-center gap-2">
+          {/* New Chat Button */}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onNewChat}
+            className="h-8 w-8 p-0"
+            title={t("new_chat")}
+          >
+            <Plus className="size-4" />
+          </Button>
+
+          {/* Delete All Button */}
+          {chatList.length > 0 && (
+            <AlertDialog
+              open={deleteDialogOpen}
+              onOpenChange={setDeleteDialogOpen}
+            >
+              <AlertDialogTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                  title={t("delete_all_chats")}
+                >
+                  <Trash2 className="size-4" />
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>
+                    {t("delete_all_chats_title")}
+                  </AlertDialogTitle>
+                  <AlertDialogDescription>
+                    {t("delete_all_chats_confirm")}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={handleDeleteAll}
+                    disabled={isDeleting}
+                  >
+                    {isDeleting ? (
+                      <>
+                        <Loader2 className="size-4 mr-2 animate-spin" />
+                        {t("deleting")}
+                      </>
+                    ) : (
+                      t("confirm")
+                    )}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+        </div>
+      </div>
+
+      {/* Chat List */}
+      <ScrollArea className="flex-1 max-h-64">
+        {isLoadingChats ? (
+          <div className="flex items-center justify-center p-8">
+            <Loader2 className="size-5 animate-spin text-muted-foreground" />
+          </div>
+        ) : chatList.length === 0 ? (
+          <div className="flex flex-col items-center justify-center p-8 text-center">
+            <MessageSquare className="size-8 text-muted-foreground mb-2" />
+            <p className="text-sm text-muted-foreground">{t("no_chats_yet")}</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              {t("start_conversation")}
+            </p>
+          </div>
+        ) : (
+          <div className="p-2 space-y-1">
+            {chatList.map((chat) => (
+              <button
+                key={chat.id}
+                onClick={() => onChatSelect(chat.id)}
+                className={cn(
+                  "w-full text-left px-3 py-2 rounded-lg text-sm transition-colors",
+                  "hover:bg-accent hover:text-accent-foreground",
+                  currentChatId === chat.id &&
+                    "bg-brand/10 text-brand border border-brand/20",
+                )}
+              >
+                <div className="font-medium truncate">{chat.title}</div>
+                {chat.updatedAt && (
+                  <div className="text-xs text-muted-foreground mt-1">
+                    {new Date(chat.updatedAt).toLocaleDateString()}
+                  </div>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+      </ScrollArea>
+    </div>
+  );
+}

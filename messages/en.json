@@ -6084,7 +6084,13 @@
     "delete_all_chats_success": "Deleted {count} chat(s).",
     "delete_all_chats_failed": "Couldn't delete chat history.",
     "cancel": "Cancel",
-    "confirm": "Confirm"
+    "confirm": "Confirm",
+    "chats_deleted": "Chat history deleted",
+    "no_chats_yet": "No chats yet",
+    "start_conversation": "Start a new conversation to get started",
+    "deleting": "Deleting...",
+    "chat_created": "New chat created",
+    "failed_delete_chats": "Failed to delete chats"
   },
   "reviews": {
     "replied": "Replied",

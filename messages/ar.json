@@ -6082,7 +6082,13 @@
     "delete_all_chats_success": "تم حذف {count} محادثة.",
     "delete_all_chats_failed": "تعذر حذف سجل المحادثات.",
     "cancel": "إلغاء",
-    "confirm": "تأكيد"
+    "confirm": "تأكيد",
+    "chats_deleted": "تم حذف سجل المحادثات",
+    "no_chats_yet": "لا توجد محادثات بعد",
+    "start_conversation": "ابدأ محادثة جديدة للبدء",
+    "deleting": "جاري الحذف...",
+    "chat_created": "تم إنشاء محادثة جديدة",
+    "failed_delete_chats": "فشل حذف المحادثات"
   },
   "reviews": {
     "replied": "تم الرد",

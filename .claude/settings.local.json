@@ -22,11 +22,10 @@
       "Bash(pnpm audit:*)",
       "Bash(npx tsx:*)",
       "Bash(pnpm run audit:*)",
-      "Bash(node -e:*)"
+      "Bash(node -e:*)",
+      "Bash(wc:*)"
     ]
   },
   "enableAllProjectMcpServers": true,
-  "enabledMcpjsonServers": [
-    "supabase"
-  ]
+  "enabledMcpjsonServers": ["supabase"]
 }
