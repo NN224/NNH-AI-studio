@@ -11,6 +11,24 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 
 // Overview Components
@@ -38,7 +56,10 @@ import { triggerDailyBrief } from "@/app/actions/daily-brief";
 import { postReply } from "@/app/actions/reviews";
 import {
   getOrCreateTabChatAction,
+  getChatsAction,
   getChatMessagesAction,
+  createChatAction,
+  deleteAllChatsAction,
   saveChatMessagesAction,
 } from "@/app/actions/chat";
 
@@ -97,6 +118,19 @@ export function LocationOverviewClient({
   const [chatId, setChatId] = useState<string | null>(null);
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
   const [historyLoaded, setHistoryLoaded] = useState(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const [historyRetry, setHistoryRetry] = useState(0);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [chatList, setChatList] = useState<
+    Array<{
+      id: string;
+      title: string;
+      updatedAt: Date | string | null;
+      metadata?: Record<string, unknown> | null;
+    }>
+  >([]);
+  const [isLoadingChats, setIsLoadingChats] = useState(false);
+  const [isCreatingChat, setIsCreatingChat] = useState(false);
 
   // Refresh callback for components
   const handleRefresh = () => {
@@ -188,36 +222,72 @@ export function LocationOverviewClient({
 
   // Note: Welcome message is now handled by EmptyChatState component
 
-  // 💾 Load or create chat on mount
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadChatHistory() {
-      try {
-        // Get or create chat for overview tab
-        const chatResult = await getOrCreateTabChatAction({
-          locationId,
-          tabName: "overview",
+  const loadChatList = useCallback(async () => {
+    setIsLoadingChats(true);
+    try {
+      const chatsResult = await getChatsAction({ locationId, limit: 30 });
+      if (chatsResult.success && Array.isArray(chatsResult.data)) {
+        const overviewChats = chatsResult.data.filter((chat) => {
+          const metadata = chat.metadata as { tabName?: string } | null;
+          return !metadata?.tabName || metadata.tabName === "overview";
         });
+        setChatList(overviewChats);
+      } else {
+        setChatList([]);
+      }
+    } catch (error) {
+      console.error("[Chat] Failed to load chat list:", error);
+      setChatList([]);
+    } finally {
+      setIsLoadingChats(false);
+    }
+  }, [locationId]);
 
-        if (cancelled) return;
+  const loadChatHistory = useCallback(
+    async (targetChatId?: string | null) => {
+      setIsLoadingHistory(true);
+      setHistoryError(null);
 
-        if (chatResult.success && chatResult.data) {
-          setChatId(chatResult.data.id);
+      try {
+        let activeChatId = targetChatId ?? chatId;
 
-          // Load existing messages
-          const messagesResult = await getChatMessagesAction({
-            chatId: chatResult.data.id,
+        if (!activeChatId) {
+          const chatResult = await getOrCreateTabChatAction({
+            locationId,
+            tabName: "overview",
           });
 
-          if (cancelled) return;
+          if (chatResult.success && chatResult.data) {
+            activeChatId = chatResult.data.id;
+            setChatId(chatResult.data.id);
+            setChatList((prev) => {
+              const exists = prev.some(
+                (chat) => chat.id === chatResult.data!.id,
+              );
+              if (exists) return prev;
+              return [
+                {
+                  id: chatResult.data.id,
+                  title: chatResult.data.title,
+                  updatedAt: chatResult.data.createdAt ?? null,
+                  metadata: { tabName: "overview" },
+                },
+                ...prev,
+              ];
+            });
+          }
+        }
+
+        if (activeChatId) {
+          const messagesResult = await getChatMessagesAction({
+            chatId: activeChatId,
+          });
 
           if (
             messagesResult.success &&
             messagesResult.data &&
             messagesResult.data.length > 0
           ) {
-            // Convert to useChat UIMessage format
             const loadedMessages = messagesResult.data
               .filter((m) => m.role === "user" || m.role === "assistant")
               .map((m) => ({
@@ -234,25 +304,111 @@ export function LocationOverviewClient({
                   content: m.parts[0].text,
                 })),
               );
+            } else {
+              setMessages([]);
             }
           }
+        } else {
+          setHistoryError(t("failed_load_chat_history"));
+          toast.error(t("failed_load_chat_history"));
         }
       } catch (error) {
         console.error("[Chat] Failed to load history:", error);
+        setHistoryError(t("failed_load_chat_history"));
+        toast.error(t("failed_load_chat_history"));
       } finally {
-        if (!cancelled) {
-          setIsLoadingHistory(false);
-          setHistoryLoaded(true);
-        }
+        setIsLoadingHistory(false);
+        setHistoryLoaded(true);
       }
-    }
+    },
+    [chatId, locationId, setMessages, t],
+  );
 
-    loadChatHistory();
+  // 💾 Load or create chat on mount + retry
+  useEffect(() => {
+    let cancelled = false;
+
+    if (!cancelled) {
+      void loadChatList();
+      void loadChatHistory();
+    }
 
     return () => {
       cancelled = true;
     };
-  }, [locationId, setMessages]);
+  }, [loadChatHistory, loadChatList, historyRetry]);
+
+  const handleSelectChat = useCallback(
+    async (nextChatId: string) => {
+      if (!nextChatId || nextChatId === chatId) return;
+      setChatId(nextChatId);
+      setMessages([]);
+      lastSavedMessagesRef.current = "";
+      await loadChatHistory(nextChatId);
+    },
+    [chatId, loadChatHistory, setMessages],
+  );
+
+  const handleNewChat = useCallback(async () => {
+    if (isCreatingChat) return;
+    setIsCreatingChat(true);
+    try {
+      const created = await createChatAction({
+        locationId,
+        title: t("new_chat"),
+        metadata: { tabName: "overview" },
+      });
+      if (created.success && created.data?.id) {
+        const newChatId = created.data.id;
+        setChatId(newChatId);
+        setMessages([]);
+        lastSavedMessagesRef.current = "";
+        setHistoryError(null);
+        setIsLoadingHistory(false);
+        setHistoryLoaded(true);
+        setChatList((prev) => [
+          {
+            id: newChatId,
+            title: created.data?.title ?? t("new_chat"),
+            updatedAt: created.data?.createdAt ?? null,
+            metadata: { tabName: "overview" },
+          },
+          ...prev.filter((chat) => chat.id !== newChatId),
+        ]);
+      } else {
+        toast.error(t("failed_create_chat"));
+      }
+    } catch (error) {
+      console.error("[Chat] Failed to create new chat:", error);
+      toast.error(t("failed_create_chat"));
+    } finally {
+      setIsCreatingChat(false);
+    }
+  }, [isCreatingChat, locationId, setMessages, t]);
+
+  const handleDeleteAllChats = useCallback(async () => {
+    try {
+      const result = await deleteAllChatsAction({
+        locationId,
+        tabName: "overview",
+      });
+      if (result.success) {
+        toast.success(
+          t("delete_all_chats_success", { count: result.data?.deleted ?? 0 }),
+        );
+        setChatId(null);
+        setMessages([]);
+        lastSavedMessagesRef.current = "";
+        await loadChatList();
+        await loadChatHistory();
+      } else {
+        toast.error(t("delete_all_chats_failed"));
+      }
+    } catch (error) {
+      console.error("[Chat] Failed to delete all chats:", error);
+      toast.error(t("delete_all_chats_failed"));
+    }
+  }, [loadChatHistory, loadChatList, locationId, setMessages, t]);
 
   // 💾 Save messages when they change (debounced)
   useEffect(() => {
@@ -321,6 +477,74 @@ export function LocationOverviewClient({
       }
     };
   }, [chatId, messages, isLoading, historyLoaded]);
+
+  // 💾 Persist unsaved messages for recovery on reload/unload
+  useEffect(() => {
+    const key = `overviewChatPendingSave:${locationId}`;
+
+    const persistPending = () => {
+      if (!chatId || latestMessagesRef.current.length === 0) return;
+      const pendingJson = latestMessagesJsonRef.current;
+      if (pendingJson === lastSavedMessagesRef.current) return;
+      try {
+        const payload = JSON.stringify({
+          chatId,
+          messages: latestMessagesRef.current,
+        });
+        localStorage.setItem(key, payload);
+      } catch (error) {
+        console.error("[Chat] Failed to persist pending messages:", error);
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        persistPending();
+      }
+    };
+
+    window.addEventListener("beforeunload", persistPending);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      window.removeEventListener("beforeunload", persistPending);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [chatId, locationId]);
+
+  // 💾 Restore pending messages if they weren't saved
+  useEffect(() => {
+    if (!chatId) return;
+    const key = `overviewChatPendingSave:${locationId}`;
+
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as {
+        chatId: string;
+        messages: Array<{
+          role: "user" | "assistant" | "system" | "data";
+          content: string;
+        }>;
+      };
+      if (parsed.chatId !== chatId || parsed.messages.length === 0) return;
+
+      void (async () => {
+        try {
+          await saveChatMessagesAction({
+            chatId,
+            messages: parsed.messages,
+          });
+          localStorage.removeItem(key);
+          lastSavedMessagesRef.current = JSON.stringify(parsed.messages);
+        } catch (error) {
+          console.error("[Chat] Failed to restore pending messages:", error);
+        }
+      })();
+    } catch (error) {
+      console.error("[Chat] Failed to parse pending messages:", error);
+    }
+  }, [chatId, locationId]);
 
   // Auto-scroll to bottom
   useEffect(() => {
@@ -565,19 +789,91 @@ export function LocationOverviewClient({
                 </div>
               </div>
 
-              {/* Mobile sidebar toggle */}
-              <Button
-                variant="ghost"
-                size="sm"
-                className="lg:hidden"
-                onClick={() => setSidebarOpen(!sidebarOpen)}
-              >
-                {sidebarOpen ? (
-                  <X className="size-5" />
-                ) : (
-                  <Menu className="size-5" />
-                )}
-              </Button>
+              <div className="flex items-center gap-2">
+                <Select
+                  value={chatId ?? undefined}
+                  onValueChange={handleSelectChat}
+                  disabled={isLoadingChats || chatList.length === 0}
+                >
+                  <SelectTrigger className="h-8 w-[180px] text-xs">
+                    <SelectValue
+                      placeholder={
+                        isLoadingChats ? t("loading_chats") : t("chat_history")
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {chatList.map((chat) => (
+                      <SelectItem key={chat.id} value={chat.id}>
+                        {chat.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8"
+                  onClick={handleNewChat}
+                  disabled={isCreatingChat}
+                >
+                  {isCreatingChat ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    t("new_chat")
+                  )}
+                </Button>
+                <AlertDialog
+                  open={deleteDialogOpen}
+                  onOpenChange={setDeleteDialogOpen}
+                >
+                  <AlertDialogTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 text-destructive hover:text-destructive"
+                    >
+                      {t("delete_all_chats")}
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>
+                        {t("delete_all_chats_title")}
+                      </AlertDialogTitle>
+                      <AlertDialogDescription>
+                        {t("delete_all_chats_confirm")}
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+                      <AlertDialogAction
+                        onClick={async () => {
+                          setDeleteDialogOpen(false);
+                          await handleDeleteAllChats();
+                        }}
+                      >
+                        {t("confirm")}
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+
+                {/* Mobile sidebar toggle */}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="lg:hidden"
+                  onClick={() => setSidebarOpen(!sidebarOpen)}
+                >
+                  {sidebarOpen ? (
+                    <X className="size-5" />
+                  ) : (
+                    <Menu className="size-5" />
+                  )}
+                </Button>
+              </div>
             </div>
 
             {/* Chat Content - Loading, EmptyChatState, or Messages */}
@@ -588,6 +884,20 @@ export function LocationOverviewClient({
                   <span className="text-sm">
                     {t("loading_chat_history") || "Loading chat history..."}
                   </span>
+                </div>
+              </div>
+            ) : historyError ? (
+              <div className="flex-1 flex items-center justify-center">
+                <div className="flex flex-col items-center gap-3 text-muted-foreground">
+                  <Sparkles className="size-6 text-brand" />
+                  <span className="text-sm">{historyError}</span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setHistoryRetry((v) => v + 1)}
+                  >
+                    {t("retry")}
+                  </Button>
                 </div>
               </div>
             ) : isChatEmpty ? (
@@ -629,7 +939,7 @@ export function LocationOverviewClient({
                           "max-w-[80%] rounded-2xl px-4 py-3",
                           message.role === "user"
                             ? "bg-brand text-white"
-                            : "bg-zinc-900/50 border border-zinc-800",
+                            : "bg-zinc-900/50 border border-zinc-800 max-h-[320px] overflow-y-auto pr-1",
                         )}
                       >
                         {message.role === "assistant" ? (

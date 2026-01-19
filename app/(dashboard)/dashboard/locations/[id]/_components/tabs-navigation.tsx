@@ -112,7 +112,7 @@ export function TabsNavigation({ locationId }: TabsNavigationProps) {
   const activeTab = getActiveTab(pathname, locationId);
 
   return (
-    <nav className="flex items-center justify-center gap-1 overflow-x-auto scrollbar-hide">
+    <nav className="flex w-full items-center justify-start gap-1 overflow-x-auto scrollbar-hide snap-x snap-mandatory">
       {tabs.map((tab) => {
         const isActive = tab.id === activeTab;
         const Icon = tab.icon;
@@ -122,7 +122,7 @@ export function TabsNavigation({ locationId }: TabsNavigationProps) {
             key={tab.id}
             href={tab.href}
             className={cn(
-              "relative z-10 flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-all whitespace-nowrap",
+              "relative z-10 flex items-center gap-2 px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap shrink-0 snap-start",
               isActive
                 ? "text-white"
                 : "text-zinc-500 hover:text-white hover:bg-white/5",

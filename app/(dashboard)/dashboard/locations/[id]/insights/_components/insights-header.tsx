@@ -59,19 +59,21 @@ export function InsightsHeader({
   const t = useTranslations("insights");
 
   return (
-    <div className="flex items-center justify-between">
-      <div className="flex items-center gap-3">
-        <h1 className="text-2xl font-bold">{t("insights_and_rankings")}</h1>
-        <Badge variant="secondary" className="gap-1.5">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex items-center gap-3 min-w-0">
+        <h1 className="text-lg sm:text-2xl font-bold truncate">
+          {t("insights_and_rankings")}
+        </h1>
+        <Badge variant="secondary" className="gap-1.5 hidden sm:inline-flex">
           <BarChart3 className="h-3 w-3" />
           {t("beta")}
         </Badge>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto justify-start sm:justify-end">
         {/* Period Selector */}
         <Select value={period} onValueChange={onPeriodChange}>
-          <SelectTrigger className="w-[140px]">
+          <SelectTrigger className="w-[120px] sm:w-[140px]">
             <Calendar className="h-4 w-4 mr-2" />
             <SelectValue />
           </SelectTrigger>

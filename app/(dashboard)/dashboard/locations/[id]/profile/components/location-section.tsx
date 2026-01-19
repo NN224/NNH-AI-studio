@@ -1,15 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import {
-  MapPin,
-  ExternalLink,
-  AlertCircle,
-  Search,
-  Plus,
-  X,
-  Loader2,
-} from "lucide-react";
+import { MapPin, AlertCircle, Search, Plus, X, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { SectionWrapper, InfoRow } from "./section-wrapper";
 import type {
@@ -17,7 +9,6 @@ import type {
   ServiceAreaBusiness,
   ServiceAreaPlace,
 } from "../hooks/use-profile-data";
-import { sanitizeUrl } from "@/lib/utils";
 import { useDebouncedCallback } from "use-debounce";
 import { searchPlacesAction } from "@/app/actions/search";
 import { useTranslations } from "next-intl";
@@ -177,7 +168,6 @@ export function LocationSection({
 
   const formattedAddress = formatAddress(data.address);
   const serviceAreaDesc = getServiceAreaDescription(data.serviceArea);
-  const safeMapsUri = sanitizeUrl(data.metadata?.mapsUri);
 
   // Calculate completion
   const hasAddress = !!formattedAddress;
@@ -407,33 +397,6 @@ export function LocationSection({
       {/* View Mode Content */}
       {hasAddress ? (
         <div className="space-y-3">
-          {/* Mini Map Link */}
-          {safeMapsUri && (
-            <a
-              href={safeMapsUri}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block relative h-24 rounded-xl overflow-hidden border border-white/10 bg-muted group"
-            >
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="text-center">
-                  <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center mx-auto mb-1 shadow-lg shadow-primary/30">
-                    <MapPin className="w-4 h-4 text-white" />
-                  </div>
-                  <p className="text-foreground text-xs font-medium">
-                    {data.address?.locality || "View Location"}
-                  </p>
-                </div>
-              </div>
-              <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                <span className="flex items-center gap-2 text-white text-xs font-medium">
-                  <ExternalLink className="h-3 w-3" />
-                  {t("open_in_google_maps")}
-                </span>
-              </div>
-            </a>
-          )}
-
           {/* Info Rows */}
           <InfoRow
             label={t("address")}

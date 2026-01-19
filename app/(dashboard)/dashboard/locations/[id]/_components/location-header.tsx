@@ -26,17 +26,19 @@ export function LocationHeader({ location }: LocationHeaderProps) {
   const logoUrl = location.logoUrl || location.metadata?.logoUrl;
 
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex items-center gap-3 flex-wrap">
       {/* Back Button */}
       <button
         onClick={() => router.push("/dashboard/locations")}
-        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-primary/20 border border-white/10 hover:border-primary/30 text-white transition-all group"
+        className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-white/10 hover:bg-primary/20 border border-white/10 hover:border-primary/30 text-white transition-all group"
       >
         <ArrowLeft className="h-5 w-5 group-hover:-translate-x-1 transition-transform" />
-        <span className="text-sm font-semibold">{t("back_to_locations")}</span>
+        <span className="text-sm font-semibold hidden sm:inline">
+          {t("back_to_locations")}
+        </span>
       </button>
 
-      <div className="h-6 w-px bg-white/10" />
+      <div className="h-6 w-px bg-white/10 hidden sm:block" />
 
       {/* Location Info */}
       <div className="flex items-center gap-3">
@@ -78,8 +80,8 @@ export function LocationHeader({ location }: LocationHeaderProps) {
       </div>
 
       {/* Action Buttons */}
-      <div className="ml-auto flex items-center gap-3">
-        <BetaBadge />
+      <div className="ml-auto flex items-center gap-2">
+        <BetaBadge className="hidden sm:inline-flex" />
         <LocationSyncButton
           locationId={location.id}
           locationName={location.locationName}

@@ -7,6 +7,12 @@ import { useRef } from "react";
 import { useTranslations } from "next-intl";
 import { BarChart3, Trophy, TrendingUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 // ============================================================================
@@ -52,8 +58,8 @@ export function SectionTabs({
       id: "competitors" as const,
       label: t("competitors"),
       icon: TrendingUp,
-      badge: t("coming_soon"),
-      disabled: true,
+      badge: null,
+      disabled: false,
     },
   ];
 
@@ -107,50 +113,68 @@ export function SectionTabs({
   };
 
   return (
-    <div
-      ref={tabsRef}
-      role="tablist"
-      aria-label={t("insights_sections")}
-      className="flex items-center gap-2 p-1 bg-zinc-900/50 rounded-xl w-fit"
-    >
-      {tabs.map((tab, index) => (
-        <button
-          key={tab.id}
-          type="button"
-          role="tab"
-          id={`${tab.id}-tab`}
-          aria-selected={activeSection === tab.id}
-          aria-controls={`${tab.id}-panel`}
-          aria-disabled={tab.disabled}
-          tabIndex={activeSection === tab.id ? 0 : -1}
-          onKeyDown={(e) => handleKeyDown(e, index)}
-          onClick={() => !tab.disabled && onSectionChange(tab.id)}
-          disabled={tab.disabled}
-          className={cn(
-            "flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-medium transition-all",
-            activeSection === tab.id
-              ? "bg-zinc-800 text-white shadow-lg"
-              : "text-zinc-500 hover:text-white",
-            tab.disabled && "opacity-50 cursor-not-allowed",
-          )}
-        >
-          <tab.icon className="h-4 w-4" aria-hidden="true" />
-          {tab.label}
-          {tab.badge !== null && (
-            <Badge
-              variant="secondary"
-              className={cn("ml-1", typeof tab.badge === "string" && "text-xs")}
-              aria-label={
-                typeof tab.badge === "number"
-                  ? t("keywords_tracked", { count: tab.badge })
-                  : t("badge_status", { label: tab.badge })
-              }
-            >
-              {tab.badge}
-            </Badge>
-          )}
-        </button>
-      ))}
-    </div>
+    <TooltipProvider>
+      <div
+        ref={tabsRef}
+        role="tablist"
+        aria-label={t("insights_sections")}
+        className="flex w-full items-center gap-2 p-1 bg-zinc-900/50 rounded-xl overflow-x-auto scrollbar-hide"
+      >
+        {tabs.map((tab, index) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            id={`${tab.id}-tab`}
+            aria-selected={activeSection === tab.id}
+            aria-controls={`${tab.id}-panel`}
+            aria-disabled={tab.disabled}
+            tabIndex={activeSection === tab.id ? 0 : -1}
+            onKeyDown={(e) => handleKeyDown(e, index)}
+            onClick={() => !tab.disabled && onSectionChange(tab.id)}
+            disabled={tab.disabled}
+            className={cn(
+              "flex items-center gap-2 px-4 sm:px-6 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all whitespace-nowrap shrink-0",
+              activeSection === tab.id
+                ? "bg-zinc-800 text-white shadow-lg"
+                : "text-zinc-500 hover:text-white",
+              tab.disabled && "opacity-50 cursor-not-allowed",
+            )}
+          >
+            <tab.icon className="h-4 w-4" aria-hidden="true" />
+            {tab.label}
+            {tab.badge !== null && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="inline-flex">
+                    <Badge
+                      variant="secondary"
+                      className={cn(
+                        "ml-1",
+                        typeof tab.badge === "string" && "text-xs",
+                      )}
+                      aria-label={
+                        typeof tab.badge === "number"
+                          ? t("keywords_tracked", { count: tab.badge })
+                          : t("badge_status", { label: tab.badge })
+                      }
+                    >
+                      {tab.badge}
+                    </Badge>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="top">
+                  <p className="text-xs">
+                    {typeof tab.badge === "number"
+                      ? t("keywords_tracked", { count: tab.badge })
+                      : t("badge_status", { label: tab.badge })}
+                  </p>
+                </TooltipContent>
+              </Tooltip>
+            )}
+          </button>
+        ))}
+      </div>
+    </TooltipProvider>
   );
 }

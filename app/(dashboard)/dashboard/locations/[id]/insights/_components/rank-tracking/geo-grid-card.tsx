@@ -6,11 +6,16 @@
 import { useState, useEffect, memo, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { motion } from "framer-motion";
-import { Map as MapIcon, RefreshCw, TrendingUp } from "lucide-react";
+import {
+  ExternalLink,
+  Map as MapIcon,
+  RefreshCw,
+  TrendingUp,
+} from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
+import { cn, sanitizeUrl } from "@/lib/utils";
 import { formatTimeAgo, type TranslateFn } from "@/lib/format-time-ago";
 import {
   getGeoGridResultsAction,
@@ -30,6 +35,7 @@ import { GeoGridSetup } from "./geo-grid-setup";
 interface GeoGridCardProps {
   keywordId: string;
   keywordTerm: string;
+  mapsUri?: string | null;
 }
 
 interface GridPointResult {
@@ -238,13 +244,16 @@ function GeoGridSkeleton() {
 function NoConfigState({
   keywordId,
   keywordTerm,
+  mapsUri,
   onConfigured,
 }: {
   keywordId: string;
   keywordTerm: string;
+  mapsUri?: string | null;
   onConfigured: () => void;
 }) {
   const t = useTranslations("insights");
+  const safeMapsUri = sanitizeUrl(mapsUri);
 
   return (
     <Card className="border-indigo-500/20">
@@ -261,6 +270,16 @@ function NoConfigState({
           keywordTerm={keywordTerm}
           onSetupComplete={onConfigured}
         />
+        {safeMapsUri && (
+          <div className="pt-4 flex justify-center">
+            <Button asChild variant="outline" size="sm" className="gap-2">
+              <a href={safeMapsUri} target="_blank" rel="noopener noreferrer">
+                <ExternalLink className="h-4 w-4" />
+                {t("open_in_google_maps")}
+              </a>
+            </Button>
+          </div>
+        )}
       </CardContent>
     </Card>
   );
@@ -270,8 +289,13 @@ function NoConfigState({
 // Main Component
 // ============================================================================
 
-export function GeoGridCard({ keywordId, keywordTerm }: GeoGridCardProps) {
+export function GeoGridCard({
+  keywordId,
+  keywordTerm,
+  mapsUri,
+}: GeoGridCardProps) {
   const t = useTranslations("insights");
+  const safeMapsUri = sanitizeUrl(mapsUri);
   const [config, setConfig] = useState<GeoGridConfig | null>(null);
   const [result, setResult] = useState<GeoGridDetailedResult | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -380,6 +404,7 @@ export function GeoGridCard({ keywordId, keywordTerm }: GeoGridCardProps) {
       <NoConfigState
         keywordId={keywordId}
         keywordTerm={keywordTerm}
+        mapsUri={mapsUri}
         onConfigured={handleConfigured}
       />
     );
@@ -414,6 +439,16 @@ export function GeoGridCard({ keywordId, keywordTerm }: GeoGridCardProps) {
               {t("run_check")}
             </Button>
           </div>
+          {safeMapsUri && (
+            <div className="pt-4">
+              <Button asChild variant="outline" size="sm" className="gap-2">
+                <a href={safeMapsUri} target="_blank" rel="noopener noreferrer">
+                  <ExternalLink className="h-4 w-4" />
+                  {t("open_in_google_maps")}
+                </a>
+              </Button>
+            </div>
+          )}
         </CardHeader>
         <CardContent className="p-12 text-center">
           <p className="text-muted-foreground">{t("no_results_yet")}</p>
@@ -463,6 +498,16 @@ export function GeoGridCard({ keywordId, keywordTerm }: GeoGridCardProps) {
             </Button>
           </div>
         </div>
+        {safeMapsUri && (
+          <div className="pt-4">
+            <Button asChild variant="outline" size="sm" className="gap-2">
+              <a href={safeMapsUri} target="_blank" rel="noopener noreferrer">
+                <ExternalLink className="h-4 w-4" />
+                {t("open_in_google_maps")}
+              </a>
+            </Button>
+          </div>
+        )}
       </CardHeader>
 
       {/* Content */}

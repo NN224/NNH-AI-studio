@@ -72,9 +72,14 @@ export function ReportSettingsDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-2"
+          aria-label={t("scheduled_reports")}
+        >
           <Mail className="h-4 w-4" />
-          {t("scheduled_reports")}
+          <span className="hidden sm:inline">{t("scheduled_reports")}</span>
         </Button>
       </DialogTrigger>
       <DialogContent>

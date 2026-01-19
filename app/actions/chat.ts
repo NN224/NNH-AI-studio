@@ -6,7 +6,7 @@
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
 import { chats, messages, locations, googleAccounts } from "@/lib/db/schema";
-import { eq, and, desc, asc } from "drizzle-orm";
+import { eq, and, desc, asc, inArray } from "drizzle-orm";
 
 // ============================================================================
 // Zod Schemas
@@ -46,6 +46,11 @@ const updateChatTitleSchema = z.object({
   title: z.string().min(1).max(200),
 });
 
+const deleteAllChatsSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+  tabName: z.string().min(1).max(50).optional(),
+});
+
 // ============================================================================
 // Safe Actions
 // ============================================================================
@@ -83,6 +88,7 @@ export const getChatsAction = createSafeAction(
           title: chats.title,
           createdAt: chats.createdAt,
           updatedAt: chats.updatedAt,
+          metadata: chats.metadata,
         })
         .from(chats)
         .where(
@@ -424,6 +430,75 @@ export const updateChatTitleAction = createSafeAction(
       console.error("[updateChatTitleAction] Failed", {
         requestId,
         chatId: input.chatId,
+        error,
+      });
+      throw error;
+    }
+  },
+);
+
+/**
+ * Delete all chats for a location (optionally scoped to a tab)
+ */
+export const deleteAllChatsAction = createSafeAction(
+  deleteAllChatsSchema,
+  async (input, ctx) => {
+    const { user, db: database, requestId } = ctx;
+
+    try {
+      // Verify ownership
+      const [location] = await database
+        .select({ id: locations.id })
+        .from(locations)
+        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+        .where(
+          and(
+            eq(locations.id, input.locationId),
+            eq(googleAccounts.profileId, user.id),
+          ),
+        )
+        .limit(1);
+
+      if (!location) {
+        throw new Error("Location not found or access denied");
+      }
+
+      const chatList = await database
+        .select({
+          id: chats.id,
+          metadata: chats.metadata,
+        })
+        .from(chats)
+        .where(
+          and(
+            eq(chats.locationId, input.locationId),
+            eq(chats.userId, user.id),
+          ),
+        );
+
+      const targetChats = input.tabName
+        ? chatList.filter((chat) => {
+            const metadata = chat.metadata as { tabName?: string } | null;
+            return !metadata?.tabName || metadata.tabName === input.tabName;
+          })
+        : chatList;
+
+      const chatIds = targetChats.map((chat) => chat.id);
+      if (chatIds.length === 0) {
+        return { deleted: 0 };
+      }
+
+      await database.delete(messages).where(inArray(messages.chatId, chatIds));
+      const deleted = await database
+        .delete(chats)
+        .where(inArray(chats.id, chatIds))
+        .returning({ id: chats.id });
+
+      return { deleted: deleted.length };
+    } catch (error) {
+      console.error("[deleteAllChatsAction] Failed", {
+        requestId,
+        locationId: input.locationId,
         error,
       });
       throw error;

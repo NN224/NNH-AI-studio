@@ -16,6 +16,7 @@ import {
   TrendingDown,
   Minus,
   Loader2,
+  Clock3,
 } from "lucide-react";
 import { toast } from "sonner";
 import { getPredictions } from "@/app/actions/predictions";
@@ -124,19 +125,38 @@ export function PredictionsWidget({ locationId }: PredictionsWidgetProps) {
         <CardDescription>{t("ai_forecast_desc")}</CardDescription>
       </CardHeader>
 
-      <CardContent>
+      <CardContent className="min-w-0">
         {loading ? (
           <div className="h-[200px] flex items-center justify-center">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
           </div>
         ) : data.length === 0 ? (
           <div className="h-[200px] flex flex-col items-center justify-center text-muted-foreground text-sm">
-            <p>{t("no_predictions")}</p>
-            <p className="text-xs mt-1">{t("predictions_periodic")}</p>
+            <div className="flex items-center gap-2 text-indigo-400">
+              <Sparkles className="h-4 w-4" />
+              <span className="text-xs font-semibold uppercase tracking-wide">
+                {t("forecast_coming_soon_badge")}
+              </span>
+            </div>
+            <p className="mt-2 text-sm font-medium text-white/90">
+              {t("forecast_coming_soon_title")}
+            </p>
+            <p className="text-xs mt-1 text-muted-foreground text-center max-w-[260px]">
+              {t("forecast_coming_soon_desc")}
+            </p>
+            <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+              <Clock3 className="h-3.5 w-3.5" />
+              {t("forecast_eta")}
+            </div>
           </div>
         ) : (
-          <div className="h-[200px] w-full">
-            <ResponsiveContainer width="100%" height="100%" minHeight={200}>
+          <div className="h-[200px] w-full min-h-[200px] min-w-0">
+            <ResponsiveContainer
+              width="100%"
+              height="100%"
+              minHeight={200}
+              minWidth={0}
+            >
               <ComposedChart data={data}>
                 <defs>
                   <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">

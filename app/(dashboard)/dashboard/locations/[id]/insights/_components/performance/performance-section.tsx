@@ -14,6 +14,8 @@ import {
   CalendarDays,
   Lightbulb,
   Sparkles,
+  Target,
+  TrendingUp,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -208,19 +210,8 @@ function AIInsightCard({
 
 function PerformanceSkeleton() {
   return (
-    <div className="grid grid-cols-3 gap-6">
-      <div className="col-span-2">
-        <Card>
-          <CardHeader>
-            <Skeleton className="h-6 w-48" />
-            <Skeleton className="h-4 w-64 mt-2" />
-          </CardHeader>
-          <CardContent>
-            <Skeleton className="h-[300px] w-full" />
-          </CardContent>
-        </Card>
-      </div>
-      <div className="space-y-6">
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
           <CardHeader>
             <Skeleton className="h-6 w-36" />
@@ -232,7 +223,45 @@ function PerformanceSkeleton() {
             <Skeleton className="h-12 w-full" />
           </CardContent>
         </Card>
+        <Card>
+          <CardHeader>
+            <Skeleton className="h-6 w-48" />
+            <Skeleton className="h-4 w-64 mt-2" />
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+          </CardContent>
+        </Card>
       </div>
+      <Card>
+        <CardHeader>
+          <Skeleton className="h-6 w-48" />
+          <Skeleton className="h-4 w-64 mt-2" />
+        </CardHeader>
+        <CardContent>
+          <Skeleton className="h-[300px] w-full" />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <Skeleton className="h-6 w-40" />
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+          <Skeleton className="h-12 w-full" />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <Skeleton className="h-6 w-40" />
+        </CardHeader>
+        <CardContent>
+          <Skeleton className="h-[200px] w-full" />
+        </CardContent>
+      </Card>
     </div>
   );
 }
@@ -449,37 +478,13 @@ export function PerformanceSection({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
     >
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {/* Performance Chart */}
-        <div className="sm:col-span-2">
+      <div className="space-y-6">
+        {/* Customer Actions + AI Insights */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Card>
             <CardHeader>
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle>{t("performance_trends")}</CardTitle>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    {t("views_and_actions_over_time")}
-                  </p>
-                </div>
-                {data.cached && (
-                  <Badge variant="outline" className="text-xs">
-                    {t("cached")}
-                  </Badge>
-                )}
-              </div>
-            </CardHeader>
-            <CardContent>
-              <PerformanceChart data={data.dailyBreakdown} period={period} />
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Right Sidebar */}
-        <div className="space-y-6">
-          {/* Customer Actions Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">
+              <CardTitle className="text-base flex items-center gap-2">
+                <Target className="h-4 w-4 text-cyan-400" />
                 {t("customer_actions")}
               </CardTitle>
               <p className="text-sm text-muted-foreground">
@@ -518,98 +523,169 @@ export function PerformanceSection({
             </CardContent>
           </Card>
 
-          {/* AI Insights Card */}
-          {insights.length > 0 && (
-            <Card>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-base">
-                    {t("ai_insights")}
-                  </CardTitle>
-                  <Badge
-                    variant="outline"
-                    className="text-xs border-purple-500/30 text-purple-400"
-                  >
-                    {t("auto_generated")}
-                  </Badge>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {insights.slice(0, 3).map((insight) => (
-                  <AIInsightCard
-                    key={insight.id}
-                    type={insight.type}
-                    title={insight.title}
-                    description={insight.description}
-                  />
-                ))}
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Recent Events Card */}
-          <Card>
+          <Card className="border-purple-500/20 bg-gradient-to-br from-purple-500/5 via-transparent to-transparent">
             <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
-                <CalendarDays className="h-4 w-4 text-sky-400" />
-                {t("recent_events")}
-              </CardTitle>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-purple-400" />
+                  {t("ai_insights")}
+                </CardTitle>
+                <Badge
+                  variant="outline"
+                  className="text-xs border-purple-500/30 text-purple-400"
+                >
+                  {t("auto_generated")}
+                </Badge>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                {t("ai_insights_desc")}
+              </p>
             </CardHeader>
             <CardContent className="space-y-3">
-              {eventsLoading ? (
-                <Skeleton className="h-12 w-full" />
-              ) : events.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  {t("no_events")}
-                </p>
+              {insights.length > 0 ? (
+                insights
+                  .slice(0, 3)
+                  .map((insight) => (
+                    <AIInsightCard
+                      key={insight.id}
+                      type={insight.type}
+                      title={insight.title}
+                      description={insight.description}
+                    />
+                  ))
               ) : (
-                events.slice(0, 5).map((event) => {
-                  const { label, className } = formatImpact(event.impactScore);
-                  const date =
-                    event.eventDate instanceof Date
-                      ? event.eventDate
-                      : new Date(event.eventDate);
-                  return (
-                    <div
-                      key={event.id}
-                      className="flex items-start justify-between gap-3"
-                    >
-                      <div className="flex-1">
-                        <div className="text-sm font-medium">{event.title}</div>
-                        {event.description && (
-                          <div className="text-xs text-muted-foreground line-clamp-2">
-                            {event.description}
-                          </div>
-                        )}
-                        <div className="text-[11px] text-muted-foreground mt-1">
-                          {date.toLocaleDateString()}
-                        </div>
-                      </div>
-                      <span className={cn("text-sm font-semibold", className)}>
-                        {label}
-                      </span>
-                    </div>
-                  );
-                })
+                <div className="space-y-3">
+                  <AIInsightCard
+                    type="info"
+                    title={t("insights_positive_start")}
+                    description={t("insights_positive_start_desc")}
+                  />
+                  <AIInsightCard
+                    type="success"
+                    title={t("insights_keep_going")}
+                    description={t("insights_keep_going_desc")}
+                  />
+                </div>
               )}
             </CardContent>
           </Card>
         </div>
-      </div>
 
-      <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-        <PredictionsWidget locationId={locationId} />
-        <Card className="border-dashed border-2 border-border/40 bg-background/40">
-          <CardContent className="h-full flex flex-col items-center justify-center text-center text-muted-foreground">
-            <Sparkles className="h-6 w-6 text-indigo-500 mb-2" />
-            <p className="text-sm font-medium">
-              {t("insights_future_placeholder_title")}
-            </p>
-            <p className="text-xs mt-1">
-              {t("insights_future_placeholder_desc")}
-            </p>
+        {/* Performance Trends */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <BarChart3 className="h-4 w-4 text-blue-400" />
+                  {t("performance_trends")}
+                </CardTitle>
+                <p className="text-sm text-muted-foreground mt-1">
+                  {t("views_and_actions_over_time")}
+                </p>
+                <p className="text-xs text-muted-foreground mt-2">
+                  {t("updated_on", {
+                    date: new Date(data.periodEnd).toLocaleDateString(),
+                  })}
+                </p>
+              </div>
+              {data.cached && (
+                <Badge variant="outline" className="text-xs">
+                  {t("cached")}
+                </Badge>
+              )}
+            </div>
+          </CardHeader>
+          <CardContent className="min-w-0">
+            <PerformanceChart data={data.dailyBreakdown} period={period} />
           </CardContent>
         </Card>
+
+        {/* Actionable Insights */}
+        <Card className="border-emerald-500/20 bg-gradient-to-br from-emerald-500/5 via-transparent to-transparent">
+          <CardHeader>
+            <CardTitle className="text-base flex items-center gap-2">
+              <Lightbulb className="h-4 w-4 text-emerald-400" />
+              {t("actionable_insights")}
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">
+              {t("actionable_insights_desc")}
+            </p>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {eventsLoading ? (
+              <Skeleton className="h-12 w-full" />
+            ) : events.length === 0 ? (
+              <div className="space-y-3 text-sm text-muted-foreground">
+                <div className="flex items-start gap-3">
+                  <TrendingUp className="h-4 w-4 text-emerald-400 mt-0.5" />
+                  <div>
+                    <div className="text-sm font-medium text-white/90">
+                      {t("actionable_tip_title_1")}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {t("actionable_tip_desc_1")}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <Sparkles className="h-4 w-4 text-purple-400 mt-0.5" />
+                  <div>
+                    <div className="text-sm font-medium text-white/90">
+                      {t("actionable_tip_title_2")}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {t("actionable_tip_desc_2")}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <MapIcon className="h-4 w-4 text-cyan-400 mt-0.5" />
+                  <div>
+                    <div className="text-sm font-medium text-white/90">
+                      {t("actionable_tip_title_3")}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {t("actionable_tip_desc_3")}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              events.slice(0, 5).map((event) => {
+                const { label, className } = formatImpact(event.impactScore);
+                const date =
+                  event.eventDate instanceof Date
+                    ? event.eventDate
+                    : new Date(event.eventDate);
+                return (
+                  <div
+                    key={event.id}
+                    className="flex items-start justify-between gap-3"
+                  >
+                    <div className="flex-1">
+                      <div className="text-sm font-medium">{event.title}</div>
+                      {event.description && (
+                        <div className="text-xs text-muted-foreground line-clamp-2">
+                          {event.description}
+                        </div>
+                      )}
+                      <div className="text-[11px] text-muted-foreground mt-1">
+                        {date.toLocaleDateString()}
+                      </div>
+                    </div>
+                    <span className={cn("text-sm font-semibold", className)}>
+                      {label}
+                    </span>
+                  </div>
+                );
+              })
+            )}
+          </CardContent>
+        </Card>
+
+        {/* AI Forecast */}
+        <PredictionsWidget locationId={locationId} />
       </div>
     </motion.div>
   );

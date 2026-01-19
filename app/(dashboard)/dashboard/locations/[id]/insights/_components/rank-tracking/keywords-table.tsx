@@ -260,156 +260,158 @@ export function KeywordsTable({
 
   return (
     <div className="space-y-4">
-      <table className="w-full" aria-label={t("keywords_rankings_table")}>
-        {/* Screen reader only header */}
-        <thead className="sr-only">
-          <tr>
-            <th>{t("keyword")}</th>
-            <th>{t("current_rank")}</th>
-            <th>{t("change")}</th>
-            <th>{t("coverage")}</th>
-            <th>{t("actions")}</th>
-          </tr>
-        </thead>
+      <div className="max-h-[520px] overflow-y-auto pr-1">
+        <table className="w-full" aria-label={t("keywords_rankings_table")}>
+          {/* Screen reader only header */}
+          <thead className="sr-only">
+            <tr>
+              <th>{t("keyword")}</th>
+              <th>{t("current_rank")}</th>
+              <th>{t("change")}</th>
+              <th>{t("coverage")}</th>
+              <th>{t("actions")}</th>
+            </tr>
+          </thead>
 
-        {/* Table body */}
-        <tbody className="divide-y divide-zinc-800">
-          {displayedKeywords.map((keyword, index) => {
-            const isSelected = keyword.id === selectedKeywordId;
-            // Use actual coverage from geo-grid results, or null if not configured
-            const coverage = keyword.gridCoverage ?? null;
+          {/* Table body */}
+          <tbody className="divide-y divide-zinc-800">
+            {displayedKeywords.map((keyword, index) => {
+              const isSelected = keyword.id === selectedKeywordId;
+              // Use actual coverage from geo-grid results, or null if not configured
+              const coverage = keyword.gridCoverage ?? null;
 
-            return (
-              <motion.tr
-                key={keyword.id}
-                aria-selected={isSelected}
-                tabIndex={0}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: Math.min(index * 0.03, 0.3) }}
-                className={cn(
-                  "transition-all",
-                  isSelected
-                    ? "bg-indigo-500/5"
-                    : "hover:bg-white/[0.02] cursor-pointer",
-                )}
-                onClick={() => !isSelected && onSelectKeyword(keyword.id)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    onSelectKeyword(keyword.id);
-                  }
-                }}
-              >
-                {/* Keyword Info */}
-                <td
+              return (
+                <motion.tr
+                  key={keyword.id}
+                  aria-selected={isSelected}
+                  tabIndex={0}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: Math.min(index * 0.03, 0.3) }}
                   className={cn(
-                    "py-4 px-4",
-                    isSelected && "border-l-2 border-l-indigo-500",
+                    "transition-all",
+                    isSelected
+                      ? "bg-indigo-500/5"
+                      : "hover:bg-white/[0.02] cursor-pointer",
                   )}
+                  onClick={() => !isSelected && onSelectKeyword(keyword.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onSelectKeyword(keyword.id);
+                    }
+                  }}
                 >
-                  <div className="font-medium mb-1">{keyword.term}</div>
-                  <div className="text-xs text-zinc-500">
-                    {t("last_checked")}{" "}
-                    {keyword.lastCheck
-                      ? formatTimeAgo(
-                          new Date(keyword.lastCheck),
-                          t as TranslateFn,
-                          locale,
-                        )
-                      : t("never")}
-                  </div>
-                </td>
+                  {/* Keyword Info */}
+                  <td
+                    className={cn(
+                      "py-4 px-4",
+                      isSelected && "border-l-2 border-l-indigo-500",
+                    )}
+                  >
+                    <div className="font-medium mb-1">{keyword.term}</div>
+                    <div className="text-xs text-zinc-500">
+                      {t("last_checked")}{" "}
+                      {keyword.lastCheck
+                        ? formatTimeAgo(
+                            new Date(keyword.lastCheck),
+                            t as TranslateFn,
+                            locale,
+                          )
+                        : t("never")}
+                    </div>
+                  </td>
 
-                {/* Current Rank */}
-                <td className="py-4 px-4 text-center min-w-[80px]">
-                  <RankBadge rank={keyword.currentRank} />
-                </td>
+                  {/* Current Rank */}
+                  <td className="py-4 px-4 text-center min-w-[80px]">
+                    <RankBadge rank={keyword.currentRank} />
+                  </td>
 
-                {/* Change */}
-                <td className="py-4 px-4 text-center min-w-[80px]">
-                  <ChangeBadge
-                    currentRank={keyword.currentRank}
-                    previousRank={keyword.previousRank}
-                  />
-                </td>
+                  {/* Change */}
+                  <td className="py-4 px-4 text-center min-w-[80px]">
+                    <ChangeBadge
+                      currentRank={keyword.currentRank}
+                      previousRank={keyword.previousRank}
+                    />
+                  </td>
 
-                {/* Grid Coverage */}
-                <td className="py-4 px-4 min-w-[140px]">
-                  {coverage !== null ? (
-                    <CoverageBar percentage={coverage} />
-                  ) : (
-                    <Badge
-                      variant="outline"
-                      className="text-xs text-zinc-500 border-zinc-700"
-                    >
-                      {t("grid_not_configured")}
-                    </Badge>
-                  )}
-                </td>
+                  {/* Grid Coverage */}
+                  <td className="py-4 px-4 min-w-[140px]">
+                    {coverage !== null ? (
+                      <CoverageBar percentage={coverage} />
+                    ) : (
+                      <Badge
+                        variant="outline"
+                        className="text-xs text-zinc-500 border-zinc-700"
+                      >
+                        {t("grid_not_configured")}
+                      </Badge>
+                    )}
+                  </td>
 
-                {/* Actions */}
-                <td className="py-4 px-4">
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      className={cn(
-                        "text-zinc-400",
-                        isSelected && "text-indigo-400 bg-indigo-500/10",
-                      )}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onViewGeoGrid?.(keyword.id);
-                      }}
-                      aria-label={t("view_geo_grid")}
-                    >
-                      <MapIcon className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      className="text-zinc-400 hover:text-white"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleRefreshKeyword(keyword.id);
-                      }}
-                      disabled={refreshingIds.has(keyword.id)}
-                      aria-label={t("refresh_keyword")}
-                    >
-                      <RefreshCw
-                        className={cn(
-                          "h-4 w-4",
-                          refreshingIds.has(keyword.id) && "animate-spin",
-                        )}
-                      />
-                    </Button>
-                    {locationId && (
+                  {/* Actions */}
+                  <td className="py-4 px-4">
+                    <div className="flex items-center gap-2">
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        className="text-red-400 hover:text-red-500"
+                        className={cn(
+                          "text-zinc-400",
+                          isSelected && "text-indigo-400 bg-indigo-500/10",
+                        )}
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleDeleteKeyword(keyword.id);
+                          onViewGeoGrid?.(keyword.id);
                         }}
-                        disabled={deletingId === keyword.id}
-                        aria-label={t("delete_keyword")}
+                        aria-label={t("view_geo_grid")}
                       >
-                        {deletingId === keyword.id ? (
-                          <RefreshCw className="h-4 w-4 animate-spin" />
-                        ) : (
-                          <Trash2 className="h-4 w-4" />
-                        )}
+                        <MapIcon className="h-4 w-4" />
                       </Button>
-                    )}
-                  </div>
-                </td>
-              </motion.tr>
-            );
-          })}
-        </tbody>
-      </table>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        className="text-zinc-400 hover:text-white"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleRefreshKeyword(keyword.id);
+                        }}
+                        disabled={refreshingIds.has(keyword.id)}
+                        aria-label={t("refresh_keyword")}
+                      >
+                        <RefreshCw
+                          className={cn(
+                            "h-4 w-4",
+                            refreshingIds.has(keyword.id) && "animate-spin",
+                          )}
+                        />
+                      </Button>
+                      {locationId && (
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          className="text-red-400 hover:text-red-500"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteKeyword(keyword.id);
+                          }}
+                          disabled={deletingId === keyword.id}
+                          aria-label={t("delete_keyword")}
+                        >
+                          {deletingId === keyword.id ? (
+                            <RefreshCw className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Trash2 className="h-4 w-4" />
+                          )}
+                        </Button>
+                      )}
+                    </div>
+                  </td>
+                </motion.tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
 
       {/* Pagination Controls - Only show for large lists */}
       {needsPagination && (

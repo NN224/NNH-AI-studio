@@ -111,8 +111,13 @@ export const PerformanceChart = memo(function PerformanceChart({
         maxViews: viewsRange.max.toLocaleString(),
       })}
     >
-      <div className="h-[300px] w-full">
-        <ResponsiveContainer width="100%" height="100%">
+      <div className="h-[300px] w-full min-h-[300px] min-w-0">
+        <ResponsiveContainer
+          width="100%"
+          height="100%"
+          minHeight={300}
+          minWidth={0}
+        >
           <LineChart
             data={chartData}
             margin={{ top: 5, right: 10, left: 10, bottom: 5 }}

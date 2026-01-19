@@ -105,6 +105,11 @@ export type InsightsAlert = {
  * Complete location insights result
  */
 export type LocationInsightsResult = {
+  location: {
+    id: string;
+    name: string;
+    mapsUri: string | null;
+  };
   stats: InsightsStats;
   keywords: KeywordData[];
   analytics: AnalyticsData;
@@ -168,6 +173,8 @@ export const getLocationInsights = cache(
       const ownershipCheck = await db
         .select({
           id: locations.id,
+          locationName: locations.locationName,
+          metadata: locations.metadata,
         })
         .from(locations)
         .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
@@ -182,6 +189,11 @@ export const getLocationInsights = cache(
       if (ownershipCheck.length === 0) {
         return null; // Not found or unauthorized
       }
+      const [ownedLocation] = ownershipCheck;
+      type LocationMetadata = { mapsUri?: string | null };
+      const locationMetadata =
+        ownedLocation.metadata as LocationMetadata | null;
+      const mapsUri = locationMetadata?.mapsUri ?? null;
 
       const t = await getTranslations("insights");
       const normalizedDays = Number.isFinite(days) && days > 0 ? days : 30;
@@ -482,6 +494,11 @@ export const getLocationInsights = cache(
 
       // 13. Return complete insights data
       return {
+        location: {
+          id: ownedLocation.id,
+          name: ownedLocation.locationName,
+          mapsUri,
+        },
         stats,
         keywords: keywordsWithHistory,
         analytics,

@@ -24,6 +24,8 @@ import {
 
 interface SearchKeywordsCardProps {
   locationId: string;
+  variant?: "card" | "embedded";
+  className?: string;
 }
 
 // ============================================================================
@@ -218,9 +220,17 @@ function EmptyState() {
 // Main Component
 // ============================================================================
 
-export function SearchKeywordsCard({ locationId }: SearchKeywordsCardProps) {
+export function SearchKeywordsCard({
+  locationId,
+  variant = "card",
+  className,
+}: SearchKeywordsCardProps) {
   const t = useTranslations("insights");
   const locale = useLocale(); // "en" or "ar"
+  const isEmbedded = variant === "embedded";
+  const Wrapper = isEmbedded ? "div" : Card;
+  const Header = isEmbedded ? "div" : CardHeader;
+  const Content = isEmbedded ? "div" : CardContent;
   const [data, setData] = useState<SearchKeywordsActionResult | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -297,8 +307,8 @@ export function SearchKeywordsCard({ locationId }: SearchKeywordsCardProps) {
 
   if (error) {
     return (
-      <Card>
-        <CardContent className="py-8 text-center">
+      <Wrapper className={cn(isEmbedded ? "" : "", className)}>
+        <Content className={cn("py-8 text-center", isEmbedded ? "px-0" : "")}>
           <Search className="w-10 h-10 text-zinc-600 mx-auto mb-3" />
           <p className="text-sm text-zinc-400">{error}</p>
           <Button
@@ -312,15 +322,20 @@ export function SearchKeywordsCard({ locationId }: SearchKeywordsCardProps) {
           >
             {t("try_again")}
           </Button>
-        </CardContent>
-      </Card>
+        </Content>
+      </Wrapper>
     );
   }
 
   return (
-    <Card className="overflow-hidden">
+    <Wrapper className={cn(isEmbedded ? "" : "overflow-hidden", className)}>
       {/* Header */}
-      <CardHeader className="border-b border-zinc-800">
+      <Header
+        className={cn(
+          "border-b border-zinc-800",
+          isEmbedded ? "px-0 pb-4 border-zinc-800/50" : "",
+        )}
+      >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600">
@@ -365,11 +380,16 @@ export function SearchKeywordsCard({ locationId }: SearchKeywordsCardProps) {
             ))}
           </select>
         </div>
-      </CardHeader>
+      </Header>
 
       {/* Stats Summary */}
       {data && data.keywordCount > 0 && (
-        <div className="px-6 py-4 bg-zinc-900/50 border-b border-zinc-800 grid grid-cols-2 gap-4">
+        <div
+          className={cn(
+            "py-4 bg-zinc-900/50 border-b border-zinc-800 grid grid-cols-2 gap-4",
+            isEmbedded ? "px-0" : "px-6",
+          )}
+        >
           <div>
             <div className="text-2xl font-bold text-white">
               {data.totalImpressions.toLocaleString()}
@@ -388,7 +408,7 @@ export function SearchKeywordsCard({ locationId }: SearchKeywordsCardProps) {
       )}
 
       {/* Keywords List */}
-      <CardContent className="p-6">
+      <Content className={cn("p-6 flex-1 min-h-0", isEmbedded ? "px-0" : "")}>
         {!data || data.keywords.length === 0 ? (
           <EmptyState />
         ) : (
@@ -445,7 +465,7 @@ export function SearchKeywordsCard({ locationId }: SearchKeywordsCardProps) {
             )}
           </>
         )}
-      </CardContent>
-    </Card>
+      </Content>
+    </Wrapper>
   );
 }

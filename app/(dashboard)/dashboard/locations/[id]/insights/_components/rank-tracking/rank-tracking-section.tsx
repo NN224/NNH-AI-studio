@@ -24,6 +24,7 @@ import { SearchKeywordsCard } from "./search-keywords-card";
 interface RankTrackingSectionProps {
   locationId: string;
   keywords: KeywordData[];
+  mapsUri?: string | null;
   onAddKeyword?: () => void;
   onRefreshAll?: () => Promise<void>;
   isLoading?: boolean;
@@ -109,6 +110,7 @@ function EmptyState({ onAddKeyword }: { onAddKeyword?: () => void }) {
 export function RankTrackingSection({
   locationId,
   keywords,
+  mapsUri,
   onAddKeyword,
   onRefreshAll,
   isLoading = false,
@@ -172,59 +174,65 @@ export function RankTrackingSection({
         <GeoGridCard
           keywordId={selectedKeyword.id}
           keywordTerm={selectedKeyword.term}
+          mapsUri={mapsUri}
         />
       )}
 
-      {/* Keywords Table */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle>{t("tracked_keywords_title")}</CardTitle>
-              <p className="text-sm text-muted-foreground mt-1">
-                {t("tracked_keywords_desc")}
-              </p>
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-stretch">
+        {/* Tracked Keywords */}
+        <Card className="h-full flex flex-col">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle>{t("tracked_keywords_title")}</CardTitle>
+                <p className="text-sm text-muted-foreground mt-1">
+                  {t("tracked_keywords_desc")}
+                </p>
+              </div>
+              <div className="flex gap-2">
+                {onRefreshAll && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleRefreshAll}
+                    disabled={isRefreshing}
+                  >
+                    <RefreshCw
+                      className={`h-4 w-4 mr-2 ${isRefreshing ? "animate-spin" : ""}`}
+                    />
+                    {t("refresh_all")}
+                  </Button>
+                )}
+                {onAddKeyword && (
+                  <Button size="sm" onClick={onAddKeyword}>
+                    <Plus className="h-4 w-4 mr-2" />
+                    {t("add_keyword")}
+                  </Button>
+                )}
+              </div>
             </div>
-            <div className="flex gap-2">
-              {onRefreshAll && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleRefreshAll}
-                  disabled={isRefreshing}
-                >
-                  <RefreshCw
-                    className={`h-4 w-4 mr-2 ${isRefreshing ? "animate-spin" : ""}`}
-                  />
-                  {t("refresh_all")}
-                </Button>
-              )}
-              {onAddKeyword && (
-                <Button size="sm" onClick={onAddKeyword}>
-                  <Plus className="h-4 w-4 mr-2" />
-                  {t("add_keyword")}
-                </Button>
-              )}
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <KeywordsTable
-            locationId={locationId}
-            keywords={keywords}
-            selectedKeywordId={selectedKeywordId}
-            onSelectKeyword={setSelectedKeywordId}
-            onKeywordDeleted={(id) => {
-              if (selectedKeywordId === id) setSelectedKeywordId(null);
-              onRefreshAll?.();
-              router.refresh();
-            }}
-          />
-        </CardContent>
-      </Card>
+          </CardHeader>
+          <CardContent className="flex-1 min-h-0">
+            <KeywordsTable
+              locationId={locationId}
+              keywords={keywords}
+              selectedKeywordId={selectedKeywordId}
+              onSelectKeyword={setSelectedKeywordId}
+              onKeywordDeleted={(id) => {
+                if (selectedKeywordId === id) setSelectedKeywordId(null);
+                onRefreshAll?.();
+                router.refresh();
+              }}
+            />
+          </CardContent>
+        </Card>
 
-      {/* Search Keywords from Google */}
-      <SearchKeywordsCard locationId={locationId} />
+        {/* Search Keywords from Google */}
+        <SearchKeywordsCard
+          locationId={locationId}
+          className="h-full flex flex-col"
+        />
+      </div>
     </motion.div>
   );
 }

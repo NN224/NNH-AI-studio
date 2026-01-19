@@ -53,7 +53,11 @@ function AnimatedNumber({ value }: { value: number }) {
     spring.set(value);
   }, [spring, value]);
 
-  return <motion.div className="text-3xl font-bold mb-1">{display}</motion.div>;
+  return (
+    <motion.div className="text-2xl sm:text-3xl font-bold mb-1">
+      {display}
+    </motion.div>
+  );
 }
 
 function TrendBadge({
@@ -132,6 +136,33 @@ function StatCardSkeleton() {
   );
 }
 
+function StatCardPlaceholder({
+  icon: Icon,
+  label,
+  hint,
+}: {
+  icon: React.ElementType;
+  label: string;
+  hint: string;
+}) {
+  return (
+    <Card className="relative overflow-hidden border-dashed border-white/10 bg-white/5">
+      <CardContent className="pt-6">
+        <div className="flex items-start justify-between mb-4">
+          <div className="p-2.5 rounded-lg bg-white/5">
+            <Icon className="h-5 w-5 text-muted-foreground" />
+          </div>
+          <Badge variant="outline" className="text-xs">
+            {hint}
+          </Badge>
+        </div>
+        <div className="text-3xl font-bold mb-1">—</div>
+        <div className="text-sm text-muted-foreground">{label}</div>
+      </CardContent>
+    </Card>
+  );
+}
+
 // ============================================================================
 // Main Component
 // ============================================================================
@@ -201,24 +232,51 @@ export function StatsCards({
   if (isLoading || !stats) {
     return (
       <div className="space-y-3">
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span>{t("loading")}</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-muted-foreground">
+          <span>{isLoading ? t("loading") : t("stats_unavailable")}</span>
           {formattedUpdatedAt && (
-            <span>{t("last_updated_at", { time: formattedUpdatedAt })}</span>
+            <span className="shrink-0">
+              {t("last_updated_at", { time: formattedUpdatedAt })}
+            </span>
           )}
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          {[1, 2, 3, 4].map((i) => (
-            <StatCardSkeleton key={i} />
-          ))}
-        </div>
+        {isLoading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {[1, 2, 3, 4].map((i) => (
+              <StatCardSkeleton key={i} />
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            <StatCardPlaceholder
+              icon={Eye}
+              label={t("profile_views")}
+              hint={t("stats_syncing")}
+            />
+            <StatCardPlaceholder
+              icon={Zap}
+              label={t("total_actions")}
+              hint={t("stats_syncing")}
+            />
+            <StatCardPlaceholder
+              icon={Phone}
+              label={t("phone_calls")}
+              hint={t("stats_syncing")}
+            />
+            <StatCardPlaceholder
+              icon={MapPin}
+              label={t("direction_requests")}
+              hint={t("stats_syncing")}
+            />
+          </div>
+        )}
       </div>
     );
   }
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-muted-foreground">
         <div className="flex items-center gap-2">
           <span>{t("stats_snapshot")}</span>
           {isRefreshing && (
@@ -229,12 +287,17 @@ export function StatsCards({
           )}
         </div>
         {formattedUpdatedAt && (
-          <span>{t("last_updated_at", { time: formattedUpdatedAt })}</span>
+          <span className="shrink-0">
+            {t("last_updated_at", { time: formattedUpdatedAt })}
+          </span>
         )}
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
         {cards.map((card) => (
-          <Card key={card.id} className="relative overflow-hidden">
+          <Card
+            key={card.id}
+            className="relative overflow-hidden min-h-[140px]"
+          >
             <div
               className={cn(
                 "absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-transparent to-transparent",

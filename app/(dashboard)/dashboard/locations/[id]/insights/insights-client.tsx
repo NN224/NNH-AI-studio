@@ -35,7 +35,7 @@ export function InsightsClient({
   initialData,
 }: InsightsClientProps) {
   // Extract data from initialData
-  const { keywords } = initialData;
+  const { keywords, location } = initialData;
   const [currentPerformanceData, setCurrentPerformanceData] =
     useState<CachedPerformanceMetrics | null>(null);
 
@@ -44,6 +44,7 @@ export function InsightsClient({
     activeSection,
     quickStats,
     isStatsLoading,
+    lastStatsUpdatedAt,
     isAnyRefreshing,
     handlePeriodChange,
     handleSectionChange,
@@ -57,13 +58,13 @@ export function InsightsClient({
       id="insights-dashboard-content"
     >
       {/* Page Header */}
-      <div className="shrink-0 px-6 py-5 border-b border-white/5">
+      <div className="shrink-0 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/5">
         <InsightsHeader
           period={period}
           onPeriodChange={handlePeriodChange}
           onRefresh={refresh}
           locationId={locationId}
-          locationName={"Location"}
+          locationName={location?.name ?? "Location"}
           performanceData={currentPerformanceData}
           onAddKeyword={
             activeSection === "rankings" ? handleAddKeyword : undefined
@@ -73,7 +74,7 @@ export function InsightsClient({
       </div>
 
       {/* Section Tabs */}
-      <div className="shrink-0 px-6 py-4 border-b border-white/5">
+      <div className="shrink-0 px-4 sm:px-6 py-3 sm:py-4 border-b border-white/5">
         <SectionTabs
           activeSection={activeSection}
           onSectionChange={handleSectionChange}
@@ -83,13 +84,21 @@ export function InsightsClient({
 
       {/* Stats Cards - Only show on Performance tab */}
       {activeSection === "performance" && (
-        <div className="shrink-0 px-6 py-4">
-          <StatsCards stats={quickStats} isLoading={isStatsLoading} />
+        <div className="shrink-0 px-4 sm:px-6 py-4">
+          <StatsCards
+            stats={quickStats}
+            isLoading={isStatsLoading}
+            lastUpdatedAt={lastStatsUpdatedAt}
+            isRefreshing={isAnyRefreshing}
+          />
         </div>
       )}
 
       {/* Main Content Area - key forces remount on section change for clean state */}
-      <div key={activeSection} className="flex-1 px-6 pb-6 overflow-auto">
+      <div
+        key={activeSection}
+        className="flex-1 px-4 sm:px-6 pb-6 overflow-auto"
+      >
         {activeSection === "performance" && (
           <PerformanceSection
             locationId={locationId}
@@ -101,6 +110,7 @@ export function InsightsClient({
           <RankTrackingSection
             locationId={locationId}
             keywords={keywords}
+            mapsUri={location?.mapsUri ?? null}
             onAddKeyword={handleAddKeyword}
             onRefreshAll={refresh}
           />
