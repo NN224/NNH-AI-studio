@@ -231,7 +231,16 @@ export function LocationOverviewClient({
           const metadata = chat.metadata as { tabName?: string } | null;
           return !metadata?.tabName || metadata.tabName === "overview";
         });
-        setChatList(overviewChats);
+        const mappedChats = overviewChats.map((chat) => ({
+          id: chat.id,
+          title: chat.title,
+          updatedAt: chat.updatedAt ?? chat.createdAt ?? null,
+          metadata:
+            chat.metadata && typeof chat.metadata === "object"
+              ? (chat.metadata as Record<string, unknown>)
+              : null,
+        }));
+        setChatList(mappedChats);
       } else {
         setChatList([]);
       }
@@ -257,19 +266,19 @@ export function LocationOverviewClient({
             tabName: "overview",
           });
 
-          if (chatResult.success && chatResult.data) {
-            activeChatId = chatResult.data.id;
-            setChatId(chatResult.data.id);
+          const createdChat =
+            chatResult.success && chatResult.data ? chatResult.data : null;
+          if (createdChat) {
+            activeChatId = createdChat.id;
+            setChatId(createdChat.id);
             setChatList((prev) => {
-              const exists = prev.some(
-                (chat) => chat.id === chatResult.data!.id,
-              );
+              const exists = prev.some((chat) => chat.id === createdChat.id);
               if (exists) return prev;
               return [
                 {
-                  id: chatResult.data.id,
-                  title: chatResult.data.title,
-                  updatedAt: chatResult.data.createdAt ?? null,
+                  id: createdChat.id,
+                  title: createdChat.title,
+                  updatedAt: createdChat.createdAt ?? null,
                   metadata: { tabName: "overview" },
                 },
                 ...prev,

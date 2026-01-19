@@ -2,9 +2,8 @@
 
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
-import { db } from "@/lib/db";
-import { scheduledReports, googleAccounts, locations } from "@/lib/db/schema";
-import { and, eq } from "drizzle-orm";
+import { scheduledReports } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
 
 const saveSettingsSchema = z.object({
   locationId: z.string().uuid(),
@@ -18,32 +17,20 @@ export const saveReportSettings = createSafeAction(
   async (input, ctx) => {
     const { locationId, isActive, recipients, frequency } = input;
 
-    // Verify ownership via location -> google_accounts
-    const owned = await db
-      .select({ id: locations.id })
-      .from(locations)
-      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-      .where(
-        and(
-          eq(locations.id, locationId),
-          eq(googleAccounts.profileId, ctx.user.id),
-        ),
-      )
-      .limit(1);
-
-    if (owned.length === 0) {
+    const isOwner = await ctx.helpers.verifyLocationOwnership(locationId);
+    if (!isOwner) {
       throw new Error("Access denied");
     }
 
     // Upsert scheduled report for this location
-    const existing = await db
+    const existing = await ctx.db
       .select({ id: scheduledReports.id })
       .from(scheduledReports)
       .where(eq(scheduledReports.locationId, locationId))
       .limit(1);
 
     if (existing.length > 0) {
-      await db
+      await ctx.db
         .update(scheduledReports)
         .set({
           isActive,
@@ -53,7 +40,7 @@ export const saveReportSettings = createSafeAction(
         })
         .where(eq(scheduledReports.id, existing[0].id));
     } else {
-      await db.insert(scheduledReports).values({
+      await ctx.db.insert(scheduledReports).values({
         locationId,
         isActive,
         recipients,

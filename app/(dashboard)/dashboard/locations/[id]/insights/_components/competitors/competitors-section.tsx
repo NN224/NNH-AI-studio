@@ -13,9 +13,28 @@ interface CompetitorsSectionProps {
   locationId: string;
 }
 
+type CompetitorTrend = "up" | "down" | "stable";
+
+interface CompetitorEntry {
+  id: string;
+  competitorName: string;
+  currentRating: string | number | null;
+  currentReviewCount: number | null;
+  trend?: CompetitorTrend;
+}
+
+interface CompetitorComparisonData {
+  yourBusiness?: {
+    name?: string | null;
+    rating?: string | number | null;
+    reviews?: number | null;
+  };
+  competitors?: CompetitorEntry[];
+}
+
 export function CompetitorsSection({ locationId }: CompetitorsSectionProps) {
   const t = useTranslations("insights");
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<CompetitorComparisonData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -26,7 +45,7 @@ export function CompetitorsSection({ locationId }: CompetitorsSectionProps) {
     setIsRefreshing(true);
     try {
       const result = await getCompetitors({ locationId });
-      if (result.success && result.data) {
+      if (result.success && result.data?.data) {
         setData(result.data.data);
       } else {
         setData(null);
@@ -74,7 +93,7 @@ export function CompetitorsSection({ locationId }: CompetitorsSectionProps) {
           <AddCompetitorDialog
             locationId={locationId}
             onSuccess={loadData}
-            disabled={data?.competitors?.length >= 10}
+            disabled={(data?.competitors?.length ?? 0) >= 10}
           />
         </div>
       </div>
@@ -125,7 +144,7 @@ export function CompetitorsSection({ locationId }: CompetitorsSectionProps) {
 
       {/* Competitors Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {data?.competitors?.map((comp: any) => (
+        {data?.competitors?.map((comp) => (
           <CompetitorCard
             key={comp.id}
             competitor={comp}
@@ -134,7 +153,7 @@ export function CompetitorsSection({ locationId }: CompetitorsSectionProps) {
           />
         ))}
 
-        {(!data?.competitors || data.competitors.length === 0) && (
+        {(!data?.competitors || data?.competitors?.length === 0) && (
           <div className="col-span-full border-2 border-dashed rounded-lg p-12 text-center text-muted-foreground">
             {t("competitors_empty_state")}
           </div>

@@ -2,7 +2,6 @@
 
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
-import { db } from "@/lib/db";
 import { competitorTracking, locations } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";

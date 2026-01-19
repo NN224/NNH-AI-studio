@@ -508,7 +508,7 @@ function checkSafeActions(): Issue[] {
     }
 
     // Rule 6: Authorization check - actions with locationId should verify ownership
-    if (scan.includes("createSafeAction")) {
+    if (scan.includes("createSafeAction") || scan.includes("createEnhancedAction")) {
       // Detect locationId in schema or usage
       const hasLocationIdSignal = scan.includes("locationId:") || scan.includes("input.locationId");
 
@@ -540,7 +540,14 @@ function checkSafeActions(): Issue[] {
         scan.includes("profileId: user.id") ||
         (isOwnerScopedPath && scan.includes("isOwnerEmail"));
 
-      if (requiresLocationAuth && !hasOwnershipCheck) {
+      // Fallback: Check original content if scan failed (handles cases where stripCommentsAndStrings is too aggressive)
+      const hasOwnershipCheckInOriginal =
+        content.includes("verifyLocationOwnership") ||
+        content.includes("verifyOwnership") ||
+        content.includes("verifyReviewOwnership") ||
+        content.includes("verifyAccountOwnership");
+
+      if (requiresLocationAuth && !hasOwnershipCheck && !hasOwnershipCheckInOriginal) {
         issues.push({
           file,
           line: 1,

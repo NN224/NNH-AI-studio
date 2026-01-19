@@ -2,8 +2,7 @@
 
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
-import { insightEvents, locations, googleAccounts } from "@/lib/db/schema";
-import { db } from "@/lib/db";
+import { insightEvents } from "@/lib/db/schema";
 import { and, eq, gte, desc } from "drizzle-orm";
 
 const getEventsSchema = z.object({
@@ -16,27 +15,15 @@ export const getInsightEvents = createSafeAction(
   async (input, ctx) => {
     const { locationId, days } = input;
 
-    // Verify ownership through locations -> google_accounts
-    const isOwner = await db
-      .select({ id: locations.id })
-      .from(locations)
-      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-      .where(
-        and(
-          eq(locations.id, locationId),
-          eq(googleAccounts.profileId, ctx.user.id),
-        ),
-      )
-      .limit(1);
-
-    if (isOwner.length === 0) {
+    const isOwner = await ctx.helpers.verifyLocationOwnership(locationId);
+    if (!isOwner) {
       throw new Error("Access denied");
     }
 
     const since = new Date();
     since.setDate(since.getDate() - days);
 
-    const events = await db
+    const events = await ctx.db
       .select()
       .from(insightEvents)
       .where(

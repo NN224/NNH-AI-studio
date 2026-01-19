@@ -63,6 +63,7 @@ export function ReportSettingsDialog({
         toast.error(t("report_settings_save_failed"));
       }
     } catch (error) {
+      console.error("[ReportSettingsDialog] Failed to save settings", error);
       toast.error(t("report_settings_save_failed"));
     } finally {
       setIsLoading(false);

@@ -65,6 +65,7 @@ export function AddKeywordDialog({
         toast.error(result?.error || t("add_keyword_fail"));
       }
     } catch (error) {
+      console.error("[AddKeywordDialog] Failed to add keyword", error);
       toast.error(t("unexpected_error"));
     } finally {
       setIsLoading(false);

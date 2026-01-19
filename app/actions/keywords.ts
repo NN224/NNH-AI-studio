@@ -3,8 +3,7 @@
 import { z } from "zod";
 import { eq, and } from "drizzle-orm";
 import { createSafeAction } from "@/lib/safe-action";
-import { db } from "@/lib/db";
-import { keywords, locations, googleAccounts } from "@/lib/db/schema";
+import { keywords } from "@/lib/db/schema";
 import { revalidatePath } from "next/cache";
 
 const addKeywordSchema = z.object({
@@ -17,31 +16,19 @@ const deleteKeywordSchema = z.object({
   locationId: z.string().uuid(),
 });
 
-async function ensureOwnership(locationId: string, userId: string) {
-  const location = await db
-    .select({ id: locations.id })
-    .from(locations)
-    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-    .where(
-      and(eq(locations.id, locationId), eq(googleAccounts.profileId, userId)),
-    )
-    .limit(1);
-
-  return location.length > 0;
-}
-
 export const addKeyword = createSafeAction(
   addKeywordSchema,
   async (input, ctx) => {
     const { locationId, keyword } = input;
-    const { user } = ctx;
 
-    const ownsLocation = await ensureOwnership(locationId, user.id);
-    if (!ownsLocation) throw new Error("Access denied");
+    const ownsLocation = await ctx.helpers.verifyLocationOwnership(locationId);
+    if (!ownsLocation) {
+      throw new Error("Access denied");
+    }
 
     const normalized = keyword.toLowerCase().trim();
 
-    const existing = await db
+    const existing = await ctx.db
       .select({ id: keywords.id })
       .from(keywords)
       .where(
@@ -53,8 +40,8 @@ export const addKeyword = createSafeAction(
       throw new Error("This keyword is already being tracked");
     }
 
-    const [{ count }] = await db
-      .select({ count: db.$count(keywords) })
+    const [{ count }] = await ctx.db
+      .select({ count: ctx.db.$count(keywords) })
       .from(keywords)
       .where(eq(keywords.locationId, locationId));
 
@@ -62,7 +49,7 @@ export const addKeyword = createSafeAction(
       throw new Error("Maximum 20 keywords per location.");
     }
 
-    const [newKeyword] = await db
+    const [newKeyword] = await ctx.db
       .insert(keywords)
       .values({
         locationId,
@@ -80,12 +67,13 @@ export const deleteKeyword = createSafeAction(
   deleteKeywordSchema,
   async (input, ctx) => {
     const { keywordId, locationId } = input;
-    const { user } = ctx;
 
-    const ownsLocation = await ensureOwnership(locationId, user.id);
-    if (!ownsLocation) throw new Error("Access denied");
+    const ownsLocation = await ctx.helpers.verifyLocationOwnership(locationId);
+    if (!ownsLocation) {
+      throw new Error("Access denied");
+    }
 
-    await db
+    await ctx.db
       .delete(keywords)
       .where(
         and(eq(keywords.id, keywordId), eq(keywords.locationId, locationId)),
