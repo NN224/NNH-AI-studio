@@ -5,8 +5,8 @@ import { getTranslations } from "next-intl/server";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { locations } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
+import { locations, googleAccounts, profiles } from "@/lib/db/schema";
+import { eq, and } from "drizzle-orm";
 import { createClient } from "@/lib/supabase/server";
 import { Lock, ArrowLeft } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -53,11 +53,30 @@ export async function generateMetadata({
     };
   }
 
-  // Authenticated - safe to fetch location-specific data
-  const location = await db.query.locations.findFirst({
-    where: eq(locations.id, locationId),
-    columns: { locationName: true, address: true },
-  });
+  // Authenticated - enforce RLS chain: profiles → google_accounts → locations
+  // Only return location data if user owns it through their google account
+  const location = await db
+    .select({
+      locationName: locations.locationName,
+      address: locations.address,
+    })
+    .from(locations)
+    .innerJoin(
+      googleAccounts,
+      eq(locations.accountId, googleAccounts.id),
+    )
+    .innerJoin(
+      profiles,
+      eq(googleAccounts.profileId, profiles.id),
+    )
+    .where(
+      and(
+        eq(locations.id, locationId),
+        eq(profiles.id, user.id),
+      ),
+    )
+    .limit(1)
+    .then((rows) => rows[0] ?? null);
 
   if (!location) {
     return {
@@ -100,18 +119,38 @@ export default async function InsightsPage({ params }: InsightsPageProps) {
       redirect(`/login?redirect=/dashboard/locations/${locationId}/insights`);
     }
 
-    // 2. Check if location exists
-    const locationExists = await db.query.locations.findFirst({
-      where: eq(locations.id, locationId),
-      columns: { id: true },
-    });
+    // 2. Check if location exists AND user has ownership through RLS chain
+    // This single query enforces: profiles → google_accounts → locations
+    // Returns null if location doesn't exist OR user doesn't own it
+    const ownedLocation = await db
+      .select({ id: locations.id })
+      .from(locations)
+      .innerJoin(
+        googleAccounts,
+        eq(locations.accountId, googleAccounts.id),
+      )
+      .innerJoin(
+        profiles,
+        eq(googleAccounts.profileId, profiles.id),
+      )
+      .where(
+        and(
+          eq(locations.id, locationId),
+          eq(profiles.id, user.id),
+        ),
+      )
+      .limit(1)
+      .then((rows) => rows[0] ?? null);
 
-    if (!locationExists) {
-      // Location not found → use Next.js not-found page
+    if (!ownedLocation) {
+      // Either location doesn't exist OR user doesn't have access
+      // Treat both cases the same to avoid leaking existence info
       notFound();
     }
 
-    // 3. Location exists but user doesn't have access → Authorization issue
+    // This should never be reached since DAL should only return null
+    // when location doesn't exist or user doesn't own it
+    // But keeping for safety
     return (
       <div className="flex flex-col h-full items-center justify-center p-8">
         <Card className="max-w-md w-full">

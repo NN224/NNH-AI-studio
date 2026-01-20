@@ -327,7 +327,7 @@ export function MediaClient({ location }: MediaClientProps) {
                 const imageUrl = item.supabaseUrl || item.googleUrl;
                 return (
                   <div
-                    key={item.id}
+                    key={`${item.id}-${index}`}
                     className={cn(
                       "group relative aspect-square overflow-hidden rounded-xl",
                       "bg-zinc-800 border border-white/10",

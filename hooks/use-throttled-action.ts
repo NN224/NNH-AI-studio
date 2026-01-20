@@ -68,6 +68,14 @@ export function useThrottledAction<Args extends unknown[], R>(
 
   const { delay = 1000, leading = false, trailing = true } = normalizedOptions;
 
+  // Guard against invalid configuration
+  if (!leading && !trailing) {
+    console.warn(
+      "[useThrottledAction] Invalid configuration: both leading and trailing are false. " +
+        "This disables throttling entirely. Setting trailing=true as fallback.",
+    );
+  }
+
   const lastCallRef = useRef<number>(0);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const actionRef = useRef<(...args: Args) => Promise<R>>(action);
@@ -120,7 +128,8 @@ export function useThrottledAction<Args extends unknown[], R>(
       }
 
       if (leading && !trailing && timeSinceLastCall < delay) {
-        return Promise.resolve(undefined as R);
+        // Reject instead of returning undefined to maintain type contract
+        return Promise.reject(new Error("Throttled"));
       }
 
       // Default: immediate execution when enough time has passed

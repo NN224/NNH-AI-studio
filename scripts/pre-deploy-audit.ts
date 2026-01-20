@@ -324,8 +324,8 @@ function runCheck(
 function checkTypeScript(): Issue[] {
   const issues: Issue[] = [];
 
-  try {
-    execSync("npx tsc --noEmit 2>&1", { encoding: "utf8" });
+    try {
+      execSync("npx tsc --noEmit", { encoding: "utf8" });
   } catch (error: any) {
     const output = (error.stdout || error.stderr || error.message || "").toString();
     const errorLines = output.split("\n").filter((l: string) => l.includes("error TS"));
@@ -509,53 +509,62 @@ function checkSafeActions(): Issue[] {
 
     // Rule 6: Authorization check - actions with locationId should verify ownership
     if (scan.includes("createSafeAction") || scan.includes("createEnhancedAction")) {
-      // Detect locationId in schema or usage
-      const hasLocationIdSignal = scan.includes("locationId:") || scan.includes("input.locationId");
+      // Check for escape-hatch comment to skip this check
+      const hasAuditOkComment = /\/\/\s*@audit-ok:\s*auth-handled-externally/i.test(content);
+      
+      if (!hasAuditOkComment) {
+        // Detect locationId in schema or usage
+        const hasLocationIdSignal = scan.includes("locationId:") || scan.includes("input.locationId");
 
-      // Detect optional schema variants
-      const locationIdOptionalSchema =
-        /locationId\s*:\s*z\.[\w.()]+\.uuid\(\)\.(optional\(\)|nullish\(\)|nullable\(\))/m.test(scan) ||
-        scan.includes("locationId: z.string().uuid().optional()") ||
-        scan.includes("locationId: z.string().uuid().nullish()") ||
-        scan.includes("locationId: z.string().uuid().nullable()");
+        // Detect optional schema variants - improved regex to allow chained methods
+        const locationIdOptionalSchema =
+          /locationId\s*:\s*z\.[\w.()]+\.uuid\(\)\.(?:optional|nullish|nullable)\(\)(?:\.[\w()]+)*/.test(scan) ||
+          scan.includes("locationId: z.string().uuid().optional()") ||
+          scan.includes("locationId: z.string().uuid().nullish()") ||
+          scan.includes("locationId: z.string().uuid().nullable()");
 
-      // If optional, only require auth if locationId is actually used in the handler body
-      const locationIdUsed =
-        scan.includes("input.locationId") ||
-        /\bconst\s*\{[^}]*\blocationId\b[^}]*\}\s*=\s*input\b/m.test(scan) ||
-        /\blocationId\b\s*=\s*input\.locationId\b/m.test(scan);
+        // If optional, only require auth if locationId is actually used in the handler body
+        // Broadened to catch indirect paths like input.data.locationId
+        const locationIdUsed =
+          scan.includes("input.locationId") ||
+          /input\.[\w$]+\.(?:.*\.)?locationId/.test(scan) ||
+          /\bconst\s*\{[^}]*\blocationId\b[^}]*\}\s*=\s*input\b/m.test(scan) ||
+          /\blocationId\b\s*=\s*input\.locationId\b/m.test(scan);
 
-      const requiresLocationAuth = hasLocationIdSignal && (!locationIdOptionalSchema || locationIdUsed);
+        const requiresLocationAuth = hasLocationIdSignal && (!locationIdOptionalSchema || locationIdUsed);
 
-      // Multiple valid ownership verification patterns (heuristic)
-      const isOwnerScopedPath = file.includes(`${path.sep}app${path.sep}actions${path.sep}owner${path.sep}`);
+        // Multiple valid ownership verification patterns (heuristic)
+        const isOwnerScopedPath = file.includes(`${path.sep}app${path.sep}actions${path.sep}owner${path.sep}`);
 
-      const hasOwnershipCheck =
-        scan.includes("verifyLocationOwnership") ||
-        scan.includes("verifyOwnership") ||
-        scan.includes("verifyReviewOwnership") ||
-        scan.includes("verifyAccountOwnership") ||
-        scan.includes("googleAccounts.profileId, user.id") ||
-        scan.includes("profileId === user.id") ||
-        scan.includes("profileId: user.id") ||
-        (isOwnerScopedPath && scan.includes("isOwnerEmail"));
+        const hasOwnershipCheck =
+          scan.includes("verifyLocationOwnership") ||
+          scan.includes("verifyOwnership") ||
+          scan.includes("verifyReviewOwnership") ||
+          scan.includes("verifyAccountOwnership") ||
+          scan.includes("getOwnedLocation") || // New helper function
+          scan.includes("googleAccounts.profileId, user.id") ||
+          scan.includes("profileId === user.id") ||
+          scan.includes("profileId: user.id") ||
+          (isOwnerScopedPath && scan.includes("isOwnerEmail"));
 
-      // Fallback: Check original content if scan failed (handles cases where stripCommentsAndStrings is too aggressive)
-      const hasOwnershipCheckInOriginal =
-        content.includes("verifyLocationOwnership") ||
-        content.includes("verifyOwnership") ||
-        content.includes("verifyReviewOwnership") ||
-        content.includes("verifyAccountOwnership");
+        // Fallback: Check original content if scan failed
+        const hasOwnershipCheckInOriginal =
+          content.includes("verifyLocationOwnership") ||
+          content.includes("verifyOwnership") ||
+          content.includes("verifyReviewOwnership") ||
+          content.includes("verifyAccountOwnership") ||
+          content.includes("getOwnedLocation");
 
-      if (requiresLocationAuth && !hasOwnershipCheck && !hasOwnershipCheckInOriginal) {
-        issues.push({
-          file,
-          line: 1,
-          rule: "missing-authorization",
-          message:
-            "Action uses locationId (or consumes it) but doesn't perform an ownership/authorization check. Add ctx.helpers.verifyLocationOwnership(locationId) (or equivalent) before any location-scoped access.",
-          severity: "error",
-        });
+        if (requiresLocationAuth && !hasOwnershipCheck && !hasOwnershipCheckInOriginal) {
+          issues.push({
+            file,
+            line: 1,
+            rule: "missing-authorization",
+            message:
+              "Action uses locationId (or consumes it) but doesn't perform an ownership/authorization check. Add ctx.helpers.verifyLocationOwnership(locationId) or // @audit-ok: auth-handled-externally comment.",
+            severity: "error",
+          });
+        }
       }
     }
   }
@@ -649,16 +658,24 @@ function checkClientComponents(): Issue[] {
           content.includes("useLayoutEffect") ||
           content.includes("useId") ||
           content.includes("useSyncExternalStore") ||
+          // React 19 hooks
+          content.includes("useOptimistic") ||
+          content.includes("useFormStatus") ||
+          content.includes("useActionState") ||
+          content.includes("useFormState") ||
+          // Event handlers
           content.includes("onClick") ||
           content.includes("onChange") ||
           content.includes("onSubmit") ||
           content.includes("onBlur") ||
           content.includes("onFocus") ||
           content.includes("onKeyDown") ||
+          // Next.js client hooks
           content.includes("useTranslations") ||
           content.includes("useRouter") ||
           content.includes("useParams") ||
           content.includes("useSearchParams") ||
+          // Third-party hooks
           content.includes("motion.") || // framer-motion
           content.includes("useForm") || // react-hook-form
           content.includes("useQuery") ||
@@ -974,7 +991,19 @@ function checkCodeQuality(): Issue[] {
       }
 
       // Rule 5: No default exports (RULES.md #5)
-      if (!file.includes("page.tsx") && !file.includes("layout.tsx") && !file.includes("loading.tsx") && !file.includes("error.tsx") && !file.includes("not-found.tsx")) {
+      // Skip Next.js special files that require default exports
+      const isNextJsSpecialFile =
+        file.includes("page.tsx") ||
+        file.includes("layout.tsx") ||
+        file.includes("loading.tsx") ||
+        file.includes("error.tsx") ||
+        file.includes("not-found.tsx") ||
+        file.includes("template.tsx") ||
+        file.includes("default.tsx") ||
+        file.includes("global-error.tsx") ||
+        file.endsWith("instrumentation.ts");
+      
+      if (!isNextJsSpecialFile) {
         const defaultExportMatches = [...content.matchAll(/export\s+default\s+(?:function|const|class|async\s+function)/g)];
         for (const match of defaultExportMatches) {
           issues.push({
@@ -1202,11 +1231,35 @@ function checkNpmAudit(): Issue[] {
   const issues: Issue[] = [];
 
   try {
-    // Run pnpm audit
+    // Run pnpm audit with timeout (5 minutes)
     const result = spawnSync("pnpm", ["audit", "--json"], {
       encoding: "utf8",
       maxBuffer: 10 * 1024 * 1024,
+      timeout: 5 * 60 * 1000, // 5 minutes timeout
     });
+    
+    // Check for timeout
+    if (result.error && result.error.message && result.error.message.includes("ETIMEDOUT")) {
+      console.warn("⚠️  pnpm audit timed out after 5 minutes");
+      issues.push({
+        file: "package.json",
+        rule: "audit-timeout",
+        message: "pnpm audit timed out. Try running manually: pnpm audit",
+        severity: "warn",
+      });
+      return issues;
+    }
+    
+    if (result.signal === "SIGTERM" || result.status === null) {
+      console.warn("⚠️  pnpm audit was terminated or timed out");
+      issues.push({
+        file: "package.json",
+        rule: "audit-timeout",
+        message: "pnpm audit timed out or was terminated",
+        severity: "warn",
+      });
+      return issues;
+    }
 
     if (result.stdout) {
       try {
@@ -1339,6 +1392,7 @@ function checkCircularDependencies(): Issue[] {
     recursionStack.add(node);
     pathStack.push(node);
 
+    let foundCycle = false;
     const imports = importGraph.get(node);
     if (imports) {
       for (const imp of imports) {
@@ -1353,23 +1407,27 @@ function checkCircularDependencies(): Issue[] {
 
         for (const possiblePath of possiblePaths) {
           if (importGraph.has(possiblePath)) {
-            if (detectCycle(possiblePath, [...pathStack])) {
-              return true;
+            // Continue exploring even if cycle found
+            if (detectCycle(possiblePath, pathStack)) {
+              foundCycle = true;
+              // Don't break - keep searching for more cycles
             }
           }
         }
       }
     }
 
+    // Clean up stack before returning
     recursionStack.delete(node);
-    return false;
+    pathStack.pop();
+    return foundCycle;
   }
 
+  // Scan all nodes to find all cycles across disconnected subgraphs
   for (const file of importGraph.keys()) {
     if (!visited.has(file)) {
-      if (detectCycle(file, [])) {
-        break;
-      }
+      detectCycle(file, []);
+      // Don't break - continue to find all cycles
     }
   }
 

@@ -293,7 +293,7 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
               priority: "high" | "medium" | "low";
             }>
           }
-          totalPending={(data.totalPending as number) || data.actions.length}
+          totalPending={(data.totalPending as number) ?? data.actions.length}
           onActionClick={onActionClick}
         />
       );
@@ -406,7 +406,7 @@ function ToolMessageRendererComponent({
           ) : tool.state === "error" ? (
             <Card className="p-3 border-red-500/20 bg-red-950/10">
               <div className="flex items-center gap-2">
-                <AlertCircle className="size-4 text-red-400" />
+                <AlertCircle className="size-4 text-red-400 shrink-0" />
                 <span className="text-sm text-red-300">
                   Tool error: {tool.toolName}
                 </span>

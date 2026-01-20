@@ -42,8 +42,7 @@ function readCookie(name: string): string | null {
 export function setLocaleCookie(locale: Locale): void {
   if (typeof document === "undefined") return;
   const isSecureContext =
-    (typeof location !== "undefined" && location.protocol === "https:") ||
-    process.env.NODE_ENV === "production";
+    typeof location !== "undefined" && location.protocol === "https:";
   const maxAge = 60 * 60 * 24 * 365;
   const securePart = isSecureContext ? "; secure" : "";
   document.cookie = `${LOCALE_COOKIE_NAME}=${encodeURIComponent(

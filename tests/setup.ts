@@ -53,33 +53,54 @@ process.env.GOOGLE_GENERATIVE_AI_API_KEY = "test-google-ai-key";
 // ESM Module Mocks (chalk v5+, inngest, etc.)
 // =============================================================================
 
-// Mock chalk (ESM-only in v5+)
-jest.mock("chalk", () => ({
-  default: {
-    red: (str: string) => str,
-    green: (str: string) => str,
-    blue: (str: string) => str,
-    yellow: (str: string) => str,
-    cyan: (str: string) => str,
-    magenta: (str: string) => str,
-    white: (str: string) => str,
-    gray: (str: string) => str,
-    bold: (str: string) => str,
-    dim: (str: string) => str,
-    underline: (str: string) => str,
-  },
-  red: (str: string) => str,
-  green: (str: string) => str,
-  blue: (str: string) => str,
-  yellow: (str: string) => str,
-  cyan: (str: string) => str,
-  magenta: (str: string) => str,
-  white: (str: string) => str,
-  gray: (str: string) => str,
-  bold: (str: string) => str,
-  dim: (str: string) => str,
-  underline: (str: string) => str,
-}));
+// Mock chalk (ESM-only in v5+) with chainable support
+// Create a chainable style function that works like chalk.bold.red("x")
+jest.mock("chalk", () => {
+  const createChainable = (): any => {
+    const fn = (str: string) => str;
+    const styles = [
+      "red",
+      "green",
+      "blue",
+      "yellow",
+      "cyan",
+      "magenta",
+      "white",
+      "gray",
+      "bold",
+      "dim",
+      "underline",
+    ];
+    
+    styles.forEach((style) => {
+      Object.defineProperty(fn, style, {
+        get() {
+          return createChainable();
+        },
+      });
+    });
+    
+    return fn;
+  };
+  
+  const chalk = createChainable();
+  
+  return {
+    default: chalk,
+    // Also export top-level for named imports
+    red: chalk.red,
+    green: chalk.green,
+    blue: chalk.blue,
+    yellow: chalk.yellow,
+    cyan: chalk.cyan,
+    magenta: chalk.magenta,
+    white: chalk.white,
+    gray: chalk.gray,
+    bold: chalk.bold,
+    dim: chalk.dim,
+    underline: chalk.underline,
+  };
+});
 
 // Mock inngest to avoid chalk ESM issues
 jest.mock("inngest", () => {

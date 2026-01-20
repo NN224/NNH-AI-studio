@@ -457,8 +457,8 @@ export const getLocationInsights = cache(
       let totalActionsChange = 0;
 
       try {
-        // Calculate previous period dates
-        const periodDays = days;
+        // Calculate previous period dates using normalized days
+        const periodDays = normalizedDays;
         const previousEnd = new Date(start.getTime() - 24 * 60 * 60 * 1000); // Day before current start
         const previousStart = new Date(
           previousEnd.getTime() - periodDays * 24 * 60 * 60 * 1000,
@@ -467,7 +467,7 @@ export const getLocationInsights = cache(
         const comparison = await getPerformanceComparison(
           locationId,
           start,
-          end,
+          rangeEnd,
           previousStart,
           previousEnd,
         );

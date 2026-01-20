@@ -1675,13 +1675,8 @@ The category names like "Restaurant" or "Night Club" won't work - you need the o
       const lang = (languageCode || "en").toLowerCase();
       const maxResults = limit || 10;
 
-      if (query.length > 256) {
-        return {
-          success: false,
-          categories: [],
-          message: "Query too long. Maximum length is 256 characters.",
-        };
-      }
+      // Length validation is already handled by Zod schema (max 256)
+      // No need for redundant runtime check
 
       // Escape LIKE-special characters to prevent pattern injection
       const escapeLikePattern = (str: string): string => {

@@ -226,21 +226,24 @@ async function checkRankingAtPoint(
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 30000); // 30s timeout
 
-    const response = await fetch(DATAFORSEO_MAPS_ENDPOINT, {
-      method: "POST",
-      headers: {
-        Authorization:
-          "Basic " +
-          Buffer.from(`${DATAFORSEO_LOGIN}:${DATAFORSEO_PASSWORD}`).toString(
-            "base64",
-          ),
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(postData),
-      signal: controller.signal,
-    });
-
-    clearTimeout(timeoutId);
+    let response;
+    try {
+      response = await fetch(DATAFORSEO_MAPS_ENDPOINT, {
+        method: "POST",
+        headers: {
+          Authorization:
+            "Basic " +
+            Buffer.from(`${DATAFORSEO_LOGIN}:${DATAFORSEO_PASSWORD}`).toString(
+              "base64",
+            ),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(postData),
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timeoutId);
+    }
 
     if (!response.ok) {
       return {

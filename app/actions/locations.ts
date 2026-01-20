@@ -14,6 +14,63 @@ import { getValidAccessToken } from "@/lib/google/api-client";
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// HELPER FUNCTIONS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+/**
+ * Sanitize payload for logging - remove sensitive data
+ * Moved to module scope for reusability
+ */
+function sanitizePayload(
+  payload: Record<string, unknown>,
+): Record<string, unknown> {
+  const sanitized = { ...payload };
+
+  // Redact phone numbers (keep structure, mask value)
+  if (sanitized.phoneNumbers) {
+    const phoneData = sanitized.phoneNumbers as {
+      primaryPhone?: string;
+    };
+    if (phoneData.primaryPhone) {
+      const phone = phoneData.primaryPhone;
+      const masked = phone.length > 4 ? `***${phone.slice(-4)}` : "***";
+      sanitized.phoneNumbers = {
+        primaryPhone: masked,
+      };
+    }
+  }
+
+  // Redact address details (keep structure, mask values)
+  if (sanitized.storefrontAddress) {
+    const address = sanitized.storefrontAddress as Record<string, unknown>;
+    sanitized.storefrontAddress = {
+      ...address,
+      addressLines: address.addressLines
+        ? (address.addressLines as string[]).map(() => "[REDACTED]")
+        : undefined,
+      locality: address.locality ? "[REDACTED]" : undefined,
+      postalCode: address.postalCode ? "[REDACTED]" : undefined,
+      administrativeArea: address.administrativeArea
+        ? "[REDACTED]"
+        : undefined,
+      // Keep regionCode and languageCode as they're not sensitive
+    };
+  }
+
+  // Truncate description if too long (keep first 50 chars)
+  if (sanitized.profile) {
+    const profile = sanitized.profile as { description?: string };
+    if (profile.description && profile.description.length > 50) {
+      sanitized.profile = {
+        description: `${profile.description.slice(0, 50)}... [TRUNCATED]`,
+      };
+    }
+  }
+
+  return sanitized;
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // LOCATION UPDATE ACTIONS (With Ownership Verification)
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Ownership Chain: User → GoogleAccount → Location
@@ -319,33 +376,35 @@ export const syncLocationToGoogle = createSafeAction(
 
       // === SAFE FIELDS (no re-verification needed) ===
 
-      // Phone numbers - only if we have a valid phone in E.164 format
+      // Phone numbers - use libphonenumber-js for reliable parsing
       if (loc.phone && loc.phone.trim()) {
         const rawPhone = loc.phone.trim();
-        const e164Pattern = /^\+[1-9]\d{9,14}$/;
-        const digitsOnlyPattern = /^[1-9]\d{9,14}$/; // allows leading country code without +
-
-        let normalizedPhone: string | null = null;
-
-        if (e164Pattern.test(rawPhone)) {
-          normalizedPhone = rawPhone;
-        } else if (digitsOnlyPattern.test(rawPhone)) {
-          // Attempt normalization by prefixing +
-          normalizedPhone = `+${rawPhone}`;
+        
+        try {
+          // Import parsePhoneNumberFromString dynamically
+          const { parsePhoneNumberFromString } = await import("libphonenumber-js");
+          
+          // Try parsing - you can provide a default country code if known
+          // For international numbers, null works fine
+          const phoneNumber = parsePhoneNumberFromString(rawPhone);
+          
+          if (phoneNumber && phoneNumber.isValid()) {
+            const normalizedPhone = phoneNumber.format("E.164");
+            updatePayload.phoneNumbers = {
+              primaryPhone: normalizedPhone,
+            };
+            updateMaskFields.push("phoneNumbers");
+          } else {
+            console.warn(
+              "⚠️ [Sync] Invalid phone number format, skipping.",
+              { rawPhone },
+            );
+          }
+        } catch (error) {
           console.warn(
-            "⚠️ [Sync] Normalized phone to E.164 by prefixing '+'.",
-            {
-              original: rawPhone,
-              normalized: normalizedPhone,
-            },
+            "⚠️ [Sync] Failed to parse phone number, skipping.",
+            { rawPhone, error: error instanceof Error ? error.message : "Unknown" },
           );
-        }
-
-        if (normalizedPhone) {
-          updatePayload.phoneNumbers = {
-            primaryPhone: normalizedPhone,
-          };
-          updateMaskFields.push("phoneNumbers");
         }
       }
 
@@ -535,57 +594,7 @@ export const syncLocationToGoogle = createSafeAction(
       const apiUrl = `https://mybusinessbusinessinformation.googleapis.com/v1/${googleLocationId}?updateMask=${updateMaskFields.join(",")}`;
 
       // Sanitize payload for logging (redact sensitive fields)
-      const sanitizePayload = (
-        payload: Record<string, unknown>,
-      ): Record<string, unknown> => {
-        const sanitized = { ...payload };
-
-        // Redact phone numbers (keep structure, mask value)
-        if (sanitized.phoneNumbers) {
-          const phoneData = sanitized.phoneNumbers as {
-            primaryPhone?: string;
-          };
-          if (phoneData.primaryPhone) {
-            const phone = phoneData.primaryPhone;
-            const masked = phone.length > 4 ? `***${phone.slice(-4)}` : "***";
-            sanitized.phoneNumbers = {
-              primaryPhone: masked,
-            };
-          }
-        }
-
-        // Redact address details (keep structure, mask values)
-        if (sanitized.storefrontAddress) {
-          const address = sanitized.storefrontAddress as Record<
-            string,
-            unknown
-          >;
-          sanitized.storefrontAddress = {
-            ...address,
-            addressLines: address.addressLines
-              ? (address.addressLines as string[]).map(() => "[REDACTED]")
-              : undefined,
-            locality: address.locality ? "[REDACTED]" : undefined,
-            postalCode: address.postalCode ? "[REDACTED]" : undefined,
-            administrativeArea: address.administrativeArea
-              ? "[REDACTED]"
-              : undefined,
-            // Keep regionCode and languageCode as they're not sensitive
-          };
-        }
-
-        // Truncate description if too long (keep first 50 chars)
-        if (sanitized.profile) {
-          const profile = sanitized.profile as { description?: string };
-          if (profile.description && profile.description.length > 50) {
-            sanitized.profile = {
-              description: `${profile.description.slice(0, 50)}... [TRUNCATED]`,
-            };
-          }
-        }
-
-        return sanitized;
-      };
+      // Use module-level sanitizePayload function
 
       // DEBUG: Log the payload being sent to Google
       const isDevelopment = process.env.NODE_ENV !== "production";
@@ -613,7 +622,19 @@ export const syncLocationToGoogle = createSafeAction(
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        console.error("Google API error:", JSON.stringify(errorData, null, 2));
+        
+        // Sanitize error data before logging - remove sensitive fields
+        const safeErrorData = {
+          status: response.status,
+          statusText: response.statusText,
+          errorCode: errorData.error?.code,
+          errorMessage: errorData.error?.message,
+          // Only log first field violation if present (without full details)
+          fieldViolation: errorData.error?.details?.[0]?.fieldViolations?.[0]?.description,
+        };
+        
+        console.error("Google API error:", JSON.stringify(safeErrorData, null, 2));
+        
         // Extract detailed error info if available
         const errorDetails = errorData.error?.details?.[0];
         const errorMessage =

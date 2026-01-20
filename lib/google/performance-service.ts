@@ -571,21 +571,49 @@ export async function clearExpiredCache(): Promise<number> {
  * @param year - Year for the monthly data (defaults to current year)
  * @param month - Month for the monthly data (1-12, defaults to previous month)
  */
+/**
+ * Helper: Compute target year and month for search keywords
+ * Defaults to previous month since current month usually has incomplete data
+ */
+function getPreviousMonthYear(year?: number, month?: number): {
+  year: number;
+  month: number;
+} {
+  const now = new Date();
+  
+  if (year !== undefined && month !== undefined) {
+    // Both provided - use them directly
+    return { year, month };
+  }
+  
+  if (month !== undefined) {
+    // Only month provided - use current year
+    return { year: now.getFullYear(), month };
+  }
+  
+  // Default to previous month
+  const currentMonth = now.getMonth(); // 0-11
+  
+  if (currentMonth === 0) {
+    // January -> use December of previous year
+    return { year: now.getFullYear() - 1, month: 12 };
+  } else {
+    // Any other month -> use previous month
+    return { year: now.getFullYear(), month: currentMonth };
+  }
+}
+
 export async function getSearchKeywords(
   locationId: string,
   year?: number,
   month?: number,
 ): Promise<SearchKeywordsServiceResult> {
   try {
-    // Default to previous month (current month usually has incomplete data)
-    const now = new Date();
-    const targetYear = year ?? now.getFullYear();
-    const targetMonth = month ?? (now.getMonth() === 0 ? 12 : now.getMonth()); // Previous month
-    const adjustedYear = month
-      ? targetYear
-      : now.getMonth() === 0
-        ? targetYear - 1
-        : targetYear;
+    // Get target year and month using helper
+    const { year: targetYear, month: targetMonth } = getPreviousMonthYear(
+      year,
+      month,
+    );
 
     // Get location details with Google account
     const location = await db.query.locations.findFirst({
@@ -644,7 +672,7 @@ export async function getSearchKeywords(
     const keywords = await fetchSearchKeywordsFromGoogle(
       googleLocationName,
       accessToken,
-      adjustedYear,
+      targetYear,
       targetMonth,
     );
 
@@ -657,18 +685,12 @@ export async function getSearchKeywords(
     console.error("[Search Keywords] Error fetching keywords:", error);
 
     if (error instanceof GoogleApiError) {
-      // Determine if error is retryable based on error type
-      const isRetryable =
-        error.message.includes("timeout") ||
-        error.message.includes("rate limit") ||
-        error.message.includes("503") ||
-        error.message.includes("502");
-
+      // Use the error object's own isRetryable property
       return {
         success: false,
         cached: false,
         error: `Google API Error: ${error.message}`,
-        isRetryable,
+        isRetryable: error.isRetryable,
       };
     }
 

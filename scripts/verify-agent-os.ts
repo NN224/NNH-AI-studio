@@ -624,13 +624,26 @@ async function testAILearning() {
 
       console.table(
         memories.slice(0, 5).map((m) => {
+          // Add runtime guard for memory.value
           const value = m.value as {
             value?: string;
             observation?: string;
           } | null;
+          
+          // Guard: ensure value is an object with string fields
+          const isValidValue =
+            value &&
+            typeof value === "object" &&
+            (typeof value.value === "string" ||
+              typeof value.observation === "string");
+          
+          const displayValue = isValidValue
+            ? (value.observation || value.value || "").substring(0, 40)
+            : "";
+          
           return {
             Key: m.key,
-            Value: (value?.observation || value?.value || "").substring(0, 40),
+            Value: displayValue,
             Confidence: `${((m.confidence || 0) * 100).toFixed(0)}%`,
             "Usage Count": m.usageCount || 0,
           };

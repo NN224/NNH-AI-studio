@@ -438,17 +438,46 @@ export default function LocationReviewsPage() {
     refresh();
   };
 
-  // Memoized handler factory to avoid inline arrow functions in render
+  // Cache handlers by review ID to ensure stability across renders
+  const handlerCacheRef = useRef<Map<string, (selected: boolean) => void>>(
+    new Map(),
+  );
+
+  // Clear cache when reviews list changes significantly
+  useEffect(() => {
+    const currentIds = new Set(reviews.map((r) => r.id));
+    const cachedIds = new Set(handlerCacheRef.current.keys());
+
+    // Remove stale entries
+    for (const id of cachedIds) {
+      if (!currentIds.has(id)) {
+        handlerCacheRef.current.delete(id);
+      }
+    }
+  }, [reviews]);
+
+  // Memoized handler factory that returns stable cached handlers
   const getReviewSelectionHandler = useCallback(
-    (review: Review) => (_selected: boolean) => {
-      const selectedReview: SelectedReview = {
-        id: review.id,
-        reviewerName: review.reviewerName,
-        starRating: review.starRating,
-        comment: review.comment,
-        isReplied: !!review.reply,
+    (review: Review) => {
+      // Check cache first
+      const cached = handlerCacheRef.current.get(review.id);
+      if (cached) return cached;
+
+      // Create new handler
+      const handler = (_selected: boolean) => {
+        const selectedReview: SelectedReview = {
+          id: review.id,
+          reviewerName: review.reviewerName,
+          starRating: review.starRating,
+          comment: review.comment,
+          isReplied: !!review.reply,
+        };
+        toggleReviewSelection(selectedReview);
       };
-      toggleReviewSelection(selectedReview);
+
+      // Cache it
+      handlerCacheRef.current.set(review.id, handler);
+      return handler;
     },
     [toggleReviewSelection],
   );

@@ -36,6 +36,47 @@ const TREND_THRESHOLDS = {
 } as const;
 
 // ============================================================================
+// HELPERS
+// ============================================================================
+
+/**
+ * Verify user owns a location through RLS ownership chain
+ * Returns location data if authorized, null otherwise
+ * 
+ * @param db - Database instance
+ * @param userId - Authenticated user/profile ID
+ * @param locationId - Location UUID to check
+ * @returns Location object or null if unauthorized/not found
+ */
+async function getOwnedLocation(
+  db: any,
+  userId: string,
+  locationId: string,
+): Promise<{
+  id: string;
+  googleLocationId: string;
+  accountId: string;
+} | null> {
+  const result = await db
+    .select({
+      id: locations.id,
+      googleLocationId: locations.googleLocationId,
+      accountId: locations.accountId,
+    })
+    .from(locations)
+    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+    .where(
+      and(
+        eq(locations.id, locationId),
+        eq(googleAccounts.profileId, userId),
+      ),
+    )
+    .limit(1);
+
+  return result.length > 0 ? result[0] : null;
+}
+
+// ============================================================================
 // SCHEMAS
 // ============================================================================
 
@@ -45,7 +86,8 @@ const getInsightsPerformanceSchema = z.object({
     .enum(["7d", "30d", "90d", "thisMonth", "lastMonth", "thisYear"])
     .default("30d"),
   forceRefresh: z.boolean().optional().default(false),
-  signal: z.any().optional(), // Optional AbortController signal
+  // Note: AbortSignal cannot be serialized across server boundary
+  // Use client-side cancellation or a separate cancel endpoint instead
 });
 
 const getInsightsComparisonSchema = z.object({
@@ -140,23 +182,9 @@ export const getInsightsPerformance = createSafeAction(
     const { db, user } = ctx;
 
     // Verify user owns this location
-    const location = await db
-      .select({
-        id: locations.id,
-        googleLocationId: locations.googleLocationId,
-        accountId: locations.accountId,
-      })
-      .from(locations)
-      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-      .where(
-        and(
-          eq(locations.id, locationId),
-          eq(googleAccounts.profileId, user.id), // Verify ownership
-        ),
-      )
-      .limit(1);
+    const location = await getOwnedLocation(db, user.id, locationId);
 
-    if (!location.length) {
+    if (!location) {
       throw new Error("Location not found or unauthorized");
     }
 
@@ -196,19 +224,9 @@ export const getInsightsComparison = createSafeAction(
     const { db, user } = ctx;
 
     // Verify user owns this location
-    const location = await db
-      .select({ id: locations.id })
-      .from(locations)
-      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-      .where(
-        and(
-          eq(locations.id, locationId),
-          eq(googleAccounts.profileId, user.id),
-        ),
-      )
-      .limit(1);
+    const location = await getOwnedLocation(db, user.id, locationId);
 
-    if (!location.length) {
+    if (!location) {
       throw new Error("Location not found or unauthorized");
     }
 
@@ -266,19 +284,9 @@ export const getInsightsCustomRange = createSafeAction(
     const { db, user } = ctx;
 
     // Verify user owns this location
-    const location = await db
-      .select({ id: locations.id })
-      .from(locations)
-      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-      .where(
-        and(
-          eq(locations.id, locationId),
-          eq(googleAccounts.profileId, user.id),
-        ),
-      )
-      .limit(1);
+    const location = await getOwnedLocation(db, user.id, locationId);
 
-    if (!location.length) {
+    if (!location) {
       throw new Error("Location not found or unauthorized");
     }
 
@@ -316,19 +324,9 @@ export const getQuickStats = createSafeAction(
     const { db, user } = ctx;
 
     // Verify user owns this location
-    const location = await db
-      .select({ id: locations.id })
-      .from(locations)
-      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-      .where(
-        and(
-          eq(locations.id, locationId),
-          eq(googleAccounts.profileId, user.id),
-        ),
-      )
-      .limit(1);
+    const location = await getOwnedLocation(db, user.id, locationId);
 
-    if (!location.length) {
+    if (!location) {
       throw new Error("Location not found or unauthorized");
     }
 
@@ -395,12 +393,15 @@ function getMaxYear(): number {
   return new Date().getFullYear() + 5;
 }
 
-const getSearchKeywordsSchema = () =>
-  z.object({
-    locationId: z.string().uuid("Invalid location ID"),
-    year: z.number().int().min(2020).max(getMaxYear()).optional(),
-    month: z.number().int().min(1).max(12).optional(),
-  });
+// Cache schema at module level to avoid re-evaluating getMaxYear on each call
+const searchKeywordsSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+  year: z.number().int().min(2020).max(getMaxYear()).optional(),
+  month: z.number().int().min(1).max(12).optional(),
+});
+
+// Keep function for backward compatibility, but return cached schema
+const getSearchKeywordsSchema = () => searchKeywordsSchema;
 
 /**
  * Result type for search keywords action
@@ -423,19 +424,9 @@ export const getSearchKeywordsAction = createSafeAction(
     const { db, user } = ctx;
 
     // Verify user owns this location
-    const location = await db
-      .select({ id: locations.id })
-      .from(locations)
-      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-      .where(
-        and(
-          eq(locations.id, locationId),
-          eq(googleAccounts.profileId, user.id),
-        ),
-      )
-      .limit(1);
+    const location = await getOwnedLocation(db, user.id, locationId);
 
-    if (!location.length) {
+    if (!location) {
       throw new Error("Location not found or unauthorized");
     }
 

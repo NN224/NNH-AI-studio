@@ -197,6 +197,9 @@ export function LocationOverviewClient({
   // Load chat history (lazy - only when needed)
   const loadChatHistory = useCallback(
     async (targetChatId?: string | null) => {
+      // Create cancellation flag to track if this request should be ignored
+      let cancelled = false;
+
       setIsLoadingHistory(true);
       setHistoryError(null);
 
@@ -216,10 +219,14 @@ export function LocationOverviewClient({
           }
         }
 
+        if (cancelled) return; // Early exit if cancelled during async operation
+
         if (activeChatId) {
           const messagesResult = await getChatMessagesAction({
             chatId: activeChatId,
           });
+
+          if (cancelled) return; // Early exit if cancelled during async operation
 
           if (
             messagesResult.success &&
@@ -250,17 +257,28 @@ export function LocationOverviewClient({
             setMessages([]);
           }
         } else {
+          if (!cancelled) {
+            setHistoryError(t("failed_load_chat_history"));
+            toast.error(t("failed_load_chat_history"));
+          }
+        }
+      } catch (error) {
+        if (!cancelled) {
+          console.error("[Chat] Failed to load history:", error);
           setHistoryError(t("failed_load_chat_history"));
           toast.error(t("failed_load_chat_history"));
         }
-      } catch (error) {
-        console.error("[Chat] Failed to load history:", error);
-        setHistoryError(t("failed_load_chat_history"));
-        toast.error(t("failed_load_chat_history"));
       } finally {
-        setIsLoadingHistory(false);
-        setHistoryLoaded(true);
+        if (!cancelled) {
+          setIsLoadingHistory(false);
+          setHistoryLoaded(true);
+        }
       }
+
+      // Return cleanup function to cancel this request
+      return () => {
+        cancelled = true;
+      };
     },
     [currentChatId, locationId, setMessages, t],
   );
@@ -336,6 +354,32 @@ export function LocationOverviewClient({
       if (saveTimeoutRef.current) {
         clearTimeout(saveTimeoutRef.current);
       }
+      
+      // On cleanup, attempt to save pending messages synchronously using sendBeacon
+      const pendingJson = latestMessagesJsonRef.current;
+      if (
+        currentChatId &&
+        pendingJson &&
+        pendingJson !== lastSavedMessagesRef.current
+      ) {
+        // Try sendBeacon for reliable background save during unload
+        if (typeof navigator !== "undefined" && navigator.sendBeacon) {
+          const payload = JSON.stringify({
+            chatId: currentChatId,
+            messages: latestMessagesRef.current,
+          });
+          const blob = new Blob([payload], { type: "application/json" });
+          
+          // Attempt sendBeacon to /api/chat/save endpoint
+          // Note: This requires a corresponding API endpoint that accepts POST
+          const sent = navigator.sendBeacon("/api/chat/save", blob);
+          
+          if (!sent) {
+            // Fallback: attempt synchronous save (may be cancelled by browser)
+            console.warn("[Chat] sendBeacon failed, messages may not be saved");
+          }
+        }
+      }
     };
   }, [
     currentChatId,
@@ -345,6 +389,32 @@ export function LocationOverviewClient({
     isLoading,
     historyLoaded,
   ]);
+
+  // Register beforeunload handler for reliable save on navigation/close
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      const pendingJson = latestMessagesJsonRef.current;
+      if (
+        currentChatId &&
+        pendingJson &&
+        pendingJson !== lastSavedMessagesRef.current
+      ) {
+        if (typeof navigator !== "undefined" && navigator.sendBeacon) {
+          const payload = JSON.stringify({
+            chatId: currentChatId,
+            messages: latestMessagesRef.current,
+          });
+          const blob = new Blob([payload], { type: "application/json" });
+          navigator.sendBeacon("/api/chat/save", blob);
+        }
+      }
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, [currentChatId]);
 
   // Auto-scroll to bottom
   useEffect(() => {

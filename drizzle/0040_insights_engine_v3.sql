@@ -237,6 +237,15 @@ CREATE POLICY "competitor_tracking_delete_own" ON "competitor_tracking" AS PERMI
         JOIN google_accounts ga ON l.account_id = ga.id
         WHERE ga.profile_id = auth.uid()
       ));--> statement-breakpoint
+CREATE POLICY "competitor_tracking_update_own" ON "competitor_tracking" AS PERMISSIVE FOR UPDATE TO "authenticated" USING ("competitor_tracking"."location_id" IN (
+        SELECT l.id FROM locations l
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      )) WITH CHECK ("competitor_tracking"."location_id" IN (
+        SELECT l.id FROM locations l
+        JOIN google_accounts ga ON l.account_id = ga.id
+        WHERE ga.profile_id = auth.uid()
+      ));--> statement-breakpoint
 CREATE POLICY "geo_grid_configs_select_own" ON "geo_grid_configs" AS PERMISSIVE FOR SELECT TO "authenticated" USING ("geo_grid_configs"."keyword_id" IN (
         SELECT k.id FROM keywords k
         JOIN locations l ON k.location_id = l.id

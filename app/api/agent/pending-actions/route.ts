@@ -10,7 +10,7 @@ import {
   locations,
   reviews,
 } from "@/lib/db/schema";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, inArray } from "drizzle-orm";
 import { getClientIp, rateLimiters } from "@/lib/rate-limit";
 import { logger } from "@/lib/logger";
 import { z } from "zod";
@@ -110,11 +110,20 @@ export async function GET(req: NextRequest) {
         limit: 10,
       });
 
-      // Get review details for each draft
+      // Batch fetch all reviews to avoid N+1 query
+      const reviewIds = pendingDrafts.map((d) => d.reviewId);
+      const reviewsList = reviewIds.length > 0
+        ? await db.query.reviews.findMany({
+            where: inArray(reviews.id, reviewIds),
+          })
+        : [];
+      
+      // Build a map for O(1) lookup
+      const reviewsMap = new Map(reviewsList.map((r) => [r.id, r]));
+
+      // Process each draft with cached review data
       for (const draft of pendingDrafts) {
-        const review = await db.query.reviews.findFirst({
-          where: eq(reviews.id, draft.reviewId),
-        });
+        const review = reviewsMap.get(draft.reviewId);
 
         // Determine priority based on rating
         let priority: "low" | "medium" | "high" = "medium";
