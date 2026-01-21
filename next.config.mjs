@@ -45,15 +45,23 @@ const nextConfig = {
       },
       {
         protocol: "https",
-        hostname: "lh5.googleusercontent.com",
-      },
-      {
-        protocol: "https",
         hostname: "lh4.googleusercontent.com",
       },
       {
         protocol: "https",
+        hostname: "lh5.googleusercontent.com",
+      },
+      {
+        protocol: "https",
         hostname: "lh6.googleusercontent.com",
+      },
+      {
+        protocol: "https",
+        hostname: "lh7.googleusercontent.com",
+      },
+      {
+        protocol: "https",
+        hostname: "lh8.googleusercontent.com",
       },
       {
         protocol: "https",
@@ -67,7 +75,24 @@ const nextConfig = {
         protocol: "https",
         hostname: "business.google.com",
       },
-      // 4. تخزين Supabase (لصور المستخدمين المرفوعة يدوياً)
+      // 5. Google Storage & CDN (لصور Google Posts)
+      {
+        protocol: "https",
+        hostname: "storage.googleapis.com",
+      },
+      {
+        protocol: "https",
+        hostname: "*.storage.googleapis.com",
+      },
+      {
+        protocol: "https",
+        hostname: "googlevideo.com",
+      },
+      {
+        protocol: "https",
+        hostname: "*.googlevideo.com",
+      },
+      // 6. تخزين Supabase (لصور المستخدمين المرفوعة يدوياً)
       {
         protocol: "https",
         hostname: "**.supabase.co", // يسمح بكل الدومينات الفرعية لـ Supabase
@@ -101,17 +126,21 @@ export default withSentryConfig(configWithIntl, {
   // Upload source maps for better stack traces
   widenClientFileUpload: true,
 
-  // Automatically tree-shake Sentry logger statements
-  disableLogger: true,
-
   // Hide source maps from users
   hideSourceMaps: true,
 
   // Tunnel Sentry events through your server (optional - bypasses ad blockers)
   // tunnelRoute: "/monitoring",
 
-  // Automatically annotate React components (shows component names in breadcrumbs)
-  reactComponentAnnotation: {
-    enabled: true,
+  // Webpack-specific settings
+  webpack: {
+    // Automatically tree-shake Sentry logger statements (replaces deprecated disableLogger)
+    treeshake: {
+      removeDebugLogging: true,
+    },
+    // Automatically annotate React components (replaces deprecated reactComponentAnnotation)
+    reactComponentAnnotation: {
+      enabled: true,
+    },
   },
 });

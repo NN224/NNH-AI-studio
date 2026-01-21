@@ -286,6 +286,7 @@ function PostCard({
 
   const isExpired = post.state === "EXPIRED";
   const hasMedia = post.mediaItems && post.mediaItems.length > 0;
+  const [imageError, setImageError] = useState(false);
 
   return (
     <div
@@ -296,7 +297,7 @@ function PostCard({
     >
       {/* Media */}
       <div className="aspect-video bg-zinc-800 relative overflow-hidden">
-        {hasMedia ? (
+        {hasMedia && !imageError ? (
           <Image
             src={post.mediaItems![0].googleUrl}
             alt={post.summary.slice(0, 50)}
@@ -308,6 +309,14 @@ function PostCard({
               !isExpired && "group-hover:scale-105",
               isExpired && "grayscale",
             )}
+            onError={() => {
+              console.error(
+                "Failed to load image:",
+                post.mediaItems![0].googleUrl,
+              );
+              setImageError(true);
+            }}
+            unoptimized
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center">

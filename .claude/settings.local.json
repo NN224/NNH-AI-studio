@@ -23,7 +23,8 @@
       "Bash(npx tsx:*)",
       "Bash(pnpm run audit:*)",
       "Bash(node -e:*)",
-      "Bash(wc:*)"
+      "Bash(wc:*)",
+      "Bash(claude mcp add:*)"
     ]
   },
   "enableAllProjectMcpServers": true,
