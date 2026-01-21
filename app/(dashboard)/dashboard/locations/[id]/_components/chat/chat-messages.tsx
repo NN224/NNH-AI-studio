@@ -14,7 +14,7 @@ interface MessagePart {
   text?: string;
 }
 
-interface UIMessage {
+export interface UIMessage {
   id?: string;
   role: "user" | "assistant" | "system";
   parts?: MessagePart[];

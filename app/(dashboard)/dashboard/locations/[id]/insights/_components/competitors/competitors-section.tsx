@@ -41,7 +41,7 @@ export function CompetitorsSection({ locationId }: CompetitorsSectionProps) {
 
   const loadData = useCallback(async () => {
     setError(null);
-    setLoading((prev) => (prev && !data ? true : prev));
+    setLoading(true);
     setIsRefreshing(true);
     try {
       const result = await getCompetitors({ locationId });
@@ -59,7 +59,7 @@ export function CompetitorsSection({ locationId }: CompetitorsSectionProps) {
       setLoading(false);
       setIsRefreshing(false);
     }
-  }, [data, locationId, t]);
+  }, [locationId, t]);
 
   useEffect(() => {
     loadData();

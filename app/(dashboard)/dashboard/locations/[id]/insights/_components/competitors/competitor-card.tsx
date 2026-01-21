@@ -79,7 +79,7 @@ export function CompetitorCard({
     competitor.currentReviewCount !== null &&
     competitor.currentReviewCount !== undefined
       ? numberFormat.format(competitor.currentReviewCount)
-      : 0;
+      : numberFormat.format(0);
 
   return (
     <Card>
@@ -97,6 +97,7 @@ export function CompetitorCard({
             className="h-6 w-6 -mr-2 text-muted-foreground hover:text-destructive"
             onClick={handleDelete}
             disabled={isDeleting}
+            aria-label={`Delete ${competitor.competitorName}`}
           >
             {isDeleting ? (
               <Loader2 className="h-3 w-3 animate-spin" />

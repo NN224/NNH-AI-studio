@@ -221,7 +221,6 @@ export function RankTrackingSection({
               onKeywordDeleted={(id) => {
                 if (selectedKeywordId === id) setSelectedKeywordId(null);
                 onRefreshAll?.();
-                router.refresh();
               }}
             />
           </CardContent>

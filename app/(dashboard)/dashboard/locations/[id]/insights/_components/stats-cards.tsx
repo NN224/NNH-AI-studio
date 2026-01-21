@@ -4,7 +4,7 @@
 // Stats cards grid showing key metrics: Views, Actions, Calls, Directions
 
 import { useMemo, useEffect } from "react";
-import { useTranslations } from "next-intl";
+import { useTranslations, useLocale } from "next-intl";
 import { motion, useSpring, useTransform } from "framer-motion";
 import {
   Eye,
@@ -40,13 +40,17 @@ type TrendDirection = "up" | "down" | "stable";
 
 /** Animated number counter with spring physics */
 function AnimatedNumber({ value }: { value: number }) {
+  const locale = useLocale();
   const spring = useSpring(0, {
     stiffness: 100,
     damping: 30,
   });
 
+  // Use consistent Intl.NumberFormat with app locale to avoid hydration mismatches
+  const formatter = useMemo(() => new Intl.NumberFormat(locale), [locale]);
+
   const display = useTransform(spring, (latest) =>
-    Math.floor(latest).toLocaleString(),
+    formatter.format(Math.floor(latest)),
   );
 
   useEffect(() => {
@@ -174,8 +178,9 @@ export function StatsCards({
   isRefreshing = false,
 }: StatsCardsProps) {
   const t = useTranslations("insights");
+  const locale = useLocale();
   const formattedUpdatedAt = lastUpdatedAt
-    ? lastUpdatedAt.toLocaleTimeString(undefined, {
+    ? lastUpdatedAt.toLocaleTimeString(locale, {
         hour: "2-digit",
         minute: "2-digit",
       })

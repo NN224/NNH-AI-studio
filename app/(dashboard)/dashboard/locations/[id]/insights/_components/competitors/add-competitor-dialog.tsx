@@ -155,6 +155,9 @@ export function AddCompetitorDialog({
             {results.map((place) => (
               <div
                 key={place.id}
+                role="button"
+                tabIndex={0}
+                aria-selected={selectedPlaceId === place.id}
                 className={cn(
                   "flex items-start gap-3 p-3 rounded-md cursor-pointer transition-colors border",
                   selectedPlaceId === place.id
@@ -162,6 +165,12 @@ export function AddCompetitorDialog({
                     : "hover:bg-accent border-transparent",
                 )}
                 onClick={() => setSelectedPlaceId(place.id)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setSelectedPlaceId(place.id);
+                  }
+                }}
               >
                 <div className="flex-1">
                   <div className="font-medium">{place.displayName.text}</div>

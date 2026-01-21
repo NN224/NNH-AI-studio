@@ -1,500 +1,175 @@
-============================================================================
-File: app/globals.css
-Line: 158 to 160
-Type: nitpick
-
-Prompt for AI Agent:
-In @app/globals.css around lines 158 - 160, The PR summary incorrectly states that --animate-shimmer was added to :root and .dark; update the summary to say the custom property --animate-shimmer is defined only inside the @theme inline block (not :root/.dark), and optionally mention the existing keyframes shimmer and .shimmer class references; while here, also consider consolidating the duplicated @keyframes shimmer and .shimmer definitions (symbols: --animate-shimmer, @theme inline, @keyframes shimmer, .shimmer) if you want to remove redundancy.
-
-============================================================================
-File: components/agent/tool-message-renderer.tsx
-Line: 368
-Type: nitpick
-
-Prompt for AI Agent:
-In @components/agent/tool-message-renderer.tsx at line 368, The live region in the ToolMessageRenderer component is set to aria-atomic="true", causing the whole region to be re-announced on any update; change aria-atomic to "false" on the top-level or alternatively move the aria-live/aria-atomic attributes into each individual tool card component (e.g., ToolCard or whatever renders each tool invocation) so updates only announce the changed card rather than the entire region.
-Status: done
-============================================================================
-File: components/reviews/selected-reviews-bar.tsx
-Line: 8 to 15
-Type: nitpick
-
-Prompt for AI Agent:
-In @components/reviews/selected-reviews-bar.tsx around lines 8 - 15, Extract the duplicate SelectedReview interface into a shared module (e.g., export interface SelectedReview in a new types/reviews.ts) and update both components that declare the interface to import { SelectedReview } from that shared file; specifically remove the local SelectedReview declaration in selected-reviews-bar.tsx and the duplicate in the reviews page, add an import for SelectedReview where those files consume the type, and ensure the exported type matches the existing shape (id, reviewerName, starRating, comment, isReplied).
-
-============================================================================
-File: app/(dashboard)/dashboard/locations/[id]/reviews/page.tsx
-Line: 831 to 833
-Type: nitpick
-
-Prompt for AI Agent:
-In @app/(dashboard)/dashboard/locations/[id]/reviews/page.tsx around lines 831 - 833, The inline arrow in the render loop (onSelectionChange={(selected) => handleReviewSelection(review, selected)}) creates a new function per item; fix by memoizing the handler: create a useCallback-based factory (e.g., getReviewSelectionHandler) that returns (selected) => handleReviewSelection(review, selected) and use getReviewSelectionHandler(review) in the JSX, or alternatively make handleReviewSelection accept the review id and pass a stable callback via useCallback with appropriate dependencies so the same function instance is reused across renders.
-
-============================================================================
-File: app/(dashboard)/dashboard/locations/[id]/reviews/page.tsx
-Line: 23 to 30
-Type: nitpick
-
-Prompt for AI Agent:
-In @app/(dashboard)/dashboard/locations/[id]/reviews/page.tsx around lines 23 - 30, The SelectedReview interface is duplicated; remove the local definition from app/(dashboard)/dashboard/locations/[id]/reviews/page.tsx and consolidate it into a new shared types module (e.g., create and export interface SelectedReview from a file like components/reviews/types.ts or lib/types/reviews.ts). Update both page.tsx and components/reviews/selected-reviews-bar.tsx to import { SelectedReview } from that shared module (ensure the exported name matches the original interface) and delete the redundant interface declarations so both files use the single shared type.
-
-============================================================================
-File: components/agent/tool-message-renderer.tsx
-Line: 194
-Type: potential_issue
-
-Prompt for AI Agent:
-In @components/agent/tool-message-renderer.tsx at line 194, The code unsafely casts result to Record (const data = result as Record) even though result may be a primitive or an array; change this to a runtime type guard: check if result is a non-null object and not an array before treating it as a Record, and handle other cases (string/number/array/null) in separate branches (e.g., wrap primitives/arrays into a known shape or use a fallback empty object) so accesses on data are safe; update any downstream usage in tool-message-renderer (references to data/result) to follow those branches.
-Status: done
-============================================================================
-File: lib/i18n/locale.ts
-Line: 42 to 48
-Type: nitpick
-
-Prompt for AI Agent:
-In @lib/i18n/locale.ts around lines 42 - 48, The cookie set in setLocaleCookie currently lacks the Secure attribute; update setLocaleCookie to append the Secure flag when running in HTTPS/production environments by detecting the runtime protocol (e.g., if typeof location !== "undefined" && location.protocol === "https") or when NODE_ENV is "production" and protocol is https, then include "; Secure" in the cookie string alongside path, max-age and samesite; ensure you still check typeof document === "undefined" at the top and continue to use LOCALE_COOKIE_NAME and encodeURIComponent(locale) as before.
-Status: done
-============================================================================
-File: components/agent/tool-message-renderer.tsx
-Line: 227 to 246
-Type: potential_issue
-
-Prompt for AI Agent:
-In @components/agent/tool-message-renderer.tsx around lines 227 - 246, When handling toolName === "create_post", currently the code only returns PostPreviewCard when both data?.content and locationId exist, causing a silent fall-through when content exists but locationId is undefined; update the branch so that if data?.content is present but locationId is missing you render a clear fallback (e.g., an Error/Validation card or a small UI message) instead of falling through to the default "Completed" card. Locate the create_post branch and add an else-if that checks data?.content && !locationId and returns a concise error/fallback component (referencing PostPreviewCard, locationId, data.content, and onPublishPost to keep behavior consistent).
-Status: done
-============================================================================
-File: components/agent/tool-message-renderer.tsx
-Line: 175 to 304
-Type: nitpick
-
-Prompt for AI Agent:
-In @components/agent/tool-message-renderer.tsx around lines 175 - 304, Wrap the ToolResultRenderer component with React.memo to avoid unnecessary re-renders; import memo from React and export the memoized component instead of the raw function, e.g. memo(ToolResultRenderer). Provide an optional custom equality function that shallow-compares primitive props (toolName, locationId) and compares result and the callbacks (onApproveReply, onPublishPost, onActionClick) by reference to ensure re-render only when those actually change. Ensure the memoized export replaces any existing default export or usages of ToolResultRenderer.
-Status: done
-============================================================================
-File: components/agent/tool-message-renderer.tsx
-Line: 330 to 400
-Type: nitpick
-
-Prompt for AI Agent:
-In @components/agent/tool-message-renderer.tsx around lines 330 - 400, The ToolMessageRenderer function is not memoized, causing unnecessary re-renders when parent props change; import React's memo and wrap the component export with memo (e.g., replace the current "export function ToolMessageRenderer" pattern with a memoized export or assign memo(ToolMessageRenderer) to the exported identifier) so it only re-renders when its props change; ensure you import memo from "react" and preserve the existing prop types (ToolMessageRendererProps) and optionally set ToolMessageRenderer.displayName = "ToolMessageRenderer" for debugging.
-Status: done
-============================================================================
-File: components/reviews/get-review-link-dialog.tsx
-Line: 533 to 563
-Type: potential_issue
-
-Prompt for AI Agent:
-In @components/reviews/get-review-link-dialog.tsx around lines 533 - 563, Replace the non-semantic label + role="group" wrapper with a semantic fieldset and legend: remove posterStyleLabelId and its useId usage, wrap the options in a and render the former label text as a , keep the buttons mapping over (Object.keys(posterStyles) as PosterStyle[]) and their onClick to setSelectedStyle(key) and aria-pressed logic unchanged; ensure any aria-labelledby references to posterStyleLabelId are removed and that styling classes are moved from the old label/div to the new fieldset/legend as needed for visual parity.
-
-============================================================================
-File: lib/ai/tools.ts
-Line: 1667 to 1692
-Type: nitpick
-
-Prompt for AI Agent:
-In @lib/ai/tools.ts around lines 1667 - 1692, The execute handler validates region/language but does not cap the length of the query, which could allow extremely long inputs to strain the DB; update the validation for the query parameter (used in execute, and referenced as escapedQuery/wildcardQuery) to enforce a reasonable max length (e.g., 256–1024 chars) and return the existing error-style response when exceeded; implement the check either in the input schema or immediately in the execute function before calling escapeLikePattern and building wildcardQuery so overly long queries are rejected early.
-
-============================================================================
-File: lib/ai/tools.ts
-Line: 1552 to 1571
-Type: potential_issue
-
-Prompt for AI Agent:
-In @lib/ai/tools.ts around lines 1552 - 1571, Unify the inconsistent displayName logic by extracting a shared helper (e.g., formatCategoryDisplayName) that implements the title-casing logic used in toTitleCase (split on /[:/ _-]+/, filter, capitalize first letter of each word and lowercase the rest, then join with spaces), then replace the inline toTitleCase usage in lib/ai/tools.ts and the simpler capitalization in update_profile_field with calls to formatCategoryDisplayName (use the helper wherever displayName for categories is generated, keeping function name formatCategoryDisplayName or similar and referencing existing symbols to locate the call sites).
-
-============================================================================
-File: app/(dashboard)/dashboard/locations/[id]/overview-client.tsx
-Line: 332 to 342
-Type: nitpick
-
-Prompt for AI Agent:
-In @app/(dashboard)/dashboard/locations/[id]/overview-client.tsx around lines 332 - 342, The unmount cleanup useEffect redundantly clears saveTimeoutRef even though the save effect already clears it; remove the duplicate clearTimeout(saveTimeoutRef.current) from the top-level return cleanup and keep only the analysisTimeoutRef clearing there (or conversely remove the saveTimeoutRef clearing from the save effect cleanup) so that only one place manages clearing saveTimeoutRef; locate references to analysisTimeoutRef, saveTimeoutRef and the useEffect that returns the cleanup in overview-client.tsx to apply the change.
-Status: done
-============================================================================
-File: drizzle/0040_insights_engine_v3.sql
-Line: 191
-Type: potential_issue
-
-Prompt for AI Agent:
-In @drizzle/0040_insights_engine_v3.sql at line 191, The foreign key constraint scheduled_reports_created_by_profiles_id_fk on scheduled_reports(created_by) currently uses ON DELETE NO ACTION which can fail or leave orphaned rows when a profiles(id) is removed; update the constraint so that the FK references public.profiles(id) uses ON DELETE SET NULL (and keep ON UPDATE NO ACTION) so deleted profiles null out created_by—modify the ALTER TABLE that defines scheduled_reports_created_by_profiles_id_fk to use ON DELETE SET NULL.
-
-============================================================================
-File: app/actions/locations.ts
-Line: 322 to 339
-Type: nitpick
-
-Prompt for AI Agent:
-In @app/actions/locations.ts around lines 322 - 339, The phone validation is too permissive: it blindly prepends "+" when loc.phone matches /^[0-9]{10,15}$/ which can produce invalid E.164 numbers; replace this logic in the block that reads loc.phone and sets updatePayload.phoneNumbers/updateMaskFields with a strict E.164 check (e.g., require /^\+[1-9]\d{9,14}$/) and only accept phones that already match that pattern; if you still want to attempt normalization, use a proper parsing/normalization step (or a library) and emit a warning via the existing logger when auto-correcting, otherwise skip adding phoneNumbers to updatePayload. Ensure you update the code paths that refer to phone, updatePayload.phoneNumbers, and updateMaskFields to reflect the stricter validation and add the warning log when auto-fixing.
-
-============================================================================
-File: lib/db/schema.ts
-Line: 4269 to 4332
-Type: potential_issue
-
-Prompt for AI Agent:
-In @lib/db/schema.ts around lines 4269 - 4332, The competitor_tracking table defines selectOwn/insertOwn/deleteOwn policies but lacks an UPDATE policy, preventing authenticated users from modifying rows (e.g., toggling isActive or track flags); add an updateOwn pgPolicy for competitorTracking that grants the authenticatedRole FOR "update" and uses the same row ownership check as selectOwn/deleteOwn (use sql${table.locationId} IN (SELECT l.id FROM locations l JOIN google_accounts ga ON l.account_id = ga.id WHERE ga.profile_id = auth.uid())) and, if desired, include a WITH CHECK using the same expression to restrict allowed updated values.
-
-============================================================================
-File: app/(dashboard)/dashboard/locations/[id]/insights/\_components/performance/performance-chart.tsx
-Line: 319 to 324
-Type: nitpick
-
-Prompt for AI Agent:
-In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/performance/performance-chart.tsx around lines 319 - 324, The current formatNumber function returns "1.0k" for values like 1000; update formatNumber to strip trailing ".0" when the divided result is an integer by computing const v = value / 1000 and returning ${Number.isInteger(v) ? v.toString() : v.toFixed(1)}k for values >= 1000 (leave smaller values as before); modify the formatNumber function accordingly so whole-k results render as "1k" while non-whole results keep one decimal.
-Status: done
-============================================================================
-File: drizzle/0040_insights_engine_v3.sql
-Line: 219 to 313
-Type: potential_issue
-
-Prompt for AI Agent:
-In @drizzle/0040*insights_engine_v3.sql around lines 219 - 313, All RLS policies (e.g., competitor_snapshots_select_own, competitor_tracking_select_own, geo_grid_configs*, geo*grid_results_select_own, insight_events_select_own, insight_predictions_select_own, perf_cache_select_own, report_history_select_own, scheduled_reports*) reference wrong column names; update every JOIN condition that uses l.google_account_id to l.account_id and every WHERE condition that uses ga.user_id to ga.profile_id so the USING/WITH CHECK subqueries point to existing columns (apply this change inside the SELECT ... JOIN google_accounts ga ON ... and the WHERE ga.user_id = auth.uid() fragments for each named policy).
-
-============================================================================
-File: app/(dashboard)/dashboard/locations/[id]/insights/\_components/stats-cards.tsx
-Line: 56 to 99
-Type: nitpick
-
-Prompt for AI Agent:
-In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/stats-cards.tsx around lines 56 - 99, TrendBadge currently renders icons for up/down but not for the "stable" direction; update TrendBadge to render a neutral icon (e.g., Minus or Equal) when isNeutral is true for visual consistency and accessibility—import the chosen icon and add a conditional JSX fragment like the existing TrendingUp/TrendingDown branches to render it (referencing TrendBadge, isNeutral, Badge, and the TrendingUp/TrendingDown usages to locate where to insert the neutral icon).
-
-============================================================================
-File: app/actions/dashboard-bridge.ts
-Line: 237 to 246
-Type: nitpick
-
-Prompt for AI Agent:
-In @app/actions/dashboard-bridge.ts around lines 237 - 246, The current branch silently returns empty stats when ctx.helpers.verifyLocationOwnership(input.locationId) fails; add debug-level logging immediately before the return to record denied access for troubleshooting (include the input.locationId and any available caller/context identifier such as ctx.user?.id or ctx.sessionId) while preserving the existing behavior of returning totalEdits: 0, accuracyScore: 0, preferences: []; update the block around verifyLocationOwnership to call ctx.logger.debug (or the existing logger used in this module) with a clear message and the relevant identifiers so developers can trace authorization denials without changing the client-facing response.
-
-============================================================================
-File: lib/services/ai-learning-service.ts
-Line: 249 to 278
-Type: nitpick
-
-Prompt for AI Agent:
-In @lib/services/ai-learning-service.ts around lines 249 - 278, The current batch memory write uses Promise.all which will abort and lose successes if any recordMemory call fails; change the logic that builds memoryWrites (the array of recordMemory promises) to await Promise.allSettled(memoryWrites) instead of Promise.all, then iterate the results to count successful writes and set preferencesUpdated from that success count (use the settled result statuses to filter fulfilled entries), and handle or log rejected entries (including their reason) so failures are resilient while still marking preferencesUpdated correctly.
-
-============================================================================
-File: app/(dashboard)/dashboard/locations/[id]/insights/\_components/performance/performance-section.tsx
-Line: 225 to 265
-Type: nitpick
-
-Prompt for AI Agent:
-In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/performance/performance-section.tsx around lines 225 - 265, The effect uses a mounted flag but doesn't cancel the in-flight request; update the useEffect in performance-section.tsx to create an AbortController, pass controller.signal into getInsightsPerformance (or extend that function to accept a signal), call controller.abort() in the cleanup, and in fetchData catch and ignore abort errors (treat them as non-fatal and avoid setError), while retaining the mounted guard for extra safety; reference the existing useEffect, fetchData, getInsightsPerformance, mounted variables and ensure setIsLoading(false) is skipped when the request was aborted or component unmounted.
-
-============================================================================
-File: app/(dashboard)/dashboard/locations/[id]/insights/error.tsx
-Line: 23 to 41
-Type: nitpick
-
-Prompt for AI Agent:
-In @app/(dashboard)/dashboard/locations/[id]/insights/error.tsx around lines 23 - 41, The useEffect currently always calls console.error with full error details (error.message, error.digest, error.stack), which can expose internal stack traces in production; modify the useEffect to conditionally log full details only in development (e.g., check NODE_ENV or an isDev flag) and in production either omit console.error or log only minimal/non-sensitive context (e.g., a short message and digest), while still sending the full error to Sentry via Sentry.captureException; update the block around useEffect/console.error/Sentry.captureException to implement this conditional logging behavior.
-
-============================================================================
-File: app/(dashboard)/dashboard/locations/[id]/insights/\_components/competitors/competitors-section.tsx
-Line: 68 to 81
-Type: nitpick
-
-Prompt for AI Agent:
-In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/competitors/competitors-section.tsx around lines 68 - 81, The FeaturePreview component uses hardcoded dark-theme classes (bg-zinc-900/50, border-zinc-800, text-zinc-500); update the JSX inside the FeaturePreview function to use theme-aware Tailwind utilities so it adapts to light and dark modes (e.g., provide light defaults and dark: variants such as bg-white dark:bg-zinc-900/50, border-neutral-200 dark:border-zinc-800, text-neutral-700 dark:text-zinc-500) so the card styles respond to both themes.
-
-============================================================================
-File: app/(dashboard)/dashboard/locations/[id]/insights/\_components/performance/performance-section.tsx
-Line: 267 to 334
-Type: nitpick
-
-Prompt for AI Agent:
-In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/performance/performance-section.tsx around lines 267 - 334, Extract the magic number thresholds used in the insights useMemo into named constants so they are configurable and self-documenting: replace 1000, 5, and 2 with clearly named constants (e.g., HIGH_VISIBILITY_THRESHOLD, GOOD_CONVERSION_THRESHOLD, LOW_CONVERSION_THRESHOLD) and use those constants in the conditional checks inside the insights useMemo (the block that computes views, conversionRate via calculateConversionRate, and maps/search comparisons that call calculatePercentage); ensure the constants are declared near the top of the module or imported from a config file and update any related descriptions/formatting that rely on those values.
-
-============================================================================
-File: app/(dashboard)/dashboard/locations/[id]/insights/\_components/competitors/competitors-section.tsx
-Line: 16 to 62
-Type: nitpick
-
-Prompt for AI Agent:
-In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/competitors/competitors-section.tsx around lines 16 - 62, The pulsing badge in CompetitorsSection (the div rendering Sparkles with class "absolute -top-2 -right-2 p-1.5 rounded-full bg-amber-500 animate-pulse") doesn't respect prefers-reduced-motion; replace the static "animate-pulse" with motion-aware classes such as "motion-safe:animate-pulse motion-reduce:animate-none" (or apply equivalent prefers-reduced-motion CSS or a reduced-motion hook) so users who request reduced motion won't see the pulsing effect.
-
-============================================================================
-File: app/actions/ai-learning.ts
-Line: 296
-Type: nitpick
-
-Prompt for AI Agent:
-In @app/actions/ai-learning.ts at line 296, Translate the inline Arabic comment on the generateEmbedding option to English for consistency: replace "ضروري لتفعيل Semantic Search (RAG)" with an English comment such as "// Required for Semantic Search (RAG)" next to the generateEmbedding property (refer to the generateEmbedding line in app/actions/ai-learning.ts) so the intent remains clear.
-
-============================================================================
-File: hooks/use-throttled-action.ts
-Line: 26 to 60
-Type: nitpick
-
-Prompt for AI Agent:
-In @hooks/use-throttled-action.ts around lines 26 - 60, The JSDoc for useThrottledAction is misleadingly worded like a debounce; update the description (around the top comment for useThrottledAction) to clearly state this is a throttle: say it "Limits action execution to once per delay period; when called during an active throttle window it will schedule a trailing call instead of executing immediately" and remove the phrase "the previous call is cancelled and a new one is scheduled" so readers understand useThrottledAction (and its options: delay, leading, trailing) implements throttling semantics rather than debouncing.
-
-============================================================================
-File: app/(dashboard)/dashboard/locations/[id]/insights/\_components/rank-tracking/search-keywords-card.tsx
-Line: 300 to 310
-Type: nitpick
-
-Prompt for AI Agent:
-In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/rank-tracking/search-keywords-card.tsx around lines 300 - 310, The retry currently toggles selectedMonth to null to retrigger the useEffect; instead extract the fetching logic inside the useEffect into a named async function (e.g., fetchSearchKeywords or fetchRankKeywords) and call that function both from the useEffect and from the Button onClick handler; update the onClick to clear error via setError(null) and then call fetchSearchKeywords(), leaving setSelectedMonth unchanged, and ensure useEffect still calls fetchSearchKeywords when dependencies change.
-
-============================================================================
-File: app/(dashboard)/dashboard/locations/[id]/insights/page.tsx
-Line: 75 to 97
-Type: nitpick
-
-Prompt for AI Agent:
-In @app/(dashboard)/dashboard/locations/[id]/insights/page.tsx around lines 75 - 97, Replace the sequential null-check/error-path queries with a single, explicit result from the data-access layer: change the DAL that currently returns null for failures to a discriminated-union type (e.g., { kind: "ok", data }, { kind: "unauthorized" }, { kind: "not_found" }, { kind: "error", error }) and update this page's logic to switch on that union instead of re-running createClient()/supabase.auth.getUser() and db.query.locations.findFirst(); specifically modify the DAL call that produced insightsData to return the failure reason, then in page.tsx inspect the returned kind (handle "unauthorized" by redirecting via createClient().auth.getUser result if needed, "not_found" by calling notFound(), "ok" by rendering data, and "error" by throwing or logging) so you avoid redundant sequential queries (refer to symbols insightsData, createClient, supabase.auth.getUser, db.query.locations.findFirst, locations.id, locationId).
-
-============================================================================
-File: app/api/agent/pending-actions/route.ts
-Line: 114 to 117
-Type: potential_issue
-
-Prompt for AI Agent:
-In @app/api/agent/pending-actions/route.ts around lines 114 - 117, The loop over pendingDrafts causes an N+1 by calling db.query.reviews.findFirst per draft; instead batch-fetch all needed reviews using a single query with inArray (add inArray to imports) on reviews.id with the array of draft.reviewId values, build a map from review.id to review, then replace the per-iteration db.query.reviews.findFirst call with a lookup into that map (refer to pendingDrafts, reviews, db.query.reviews.findFirst and inArray).
-
-============================================================================
-File: app/(dashboard)/dashboard/locations/[id]/insights/\_components/performance/performance-section.tsx
-Line: 355 to 365
-Type: potential_issue
-
-Prompt for AI Agent:
-In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/performance/performance-section.tsx around lines 355 - 365, The UI is currently rendering the raw error object in the Card when (error || !data); update the render branch in performance-section so it shows a generic, localized message (e.g. use t("try_again_later") or a new t key like t("failed_load_performance_details")) instead of printing the error variable, and send the detailed error to logs/monitoring (e.g., console.error(error) or call your Sentry capture function) so debugging info is preserved but not exposed to users; modify the block that references error and data and keep the existing Card and heading (BarChart3, Card, and t("failed_load_performance")) while removing direct rendering of the error variable.
-
-============================================================================
-File: app/(dashboard)/dashboard/locations/[id]/overview-client.tsx
-Line: 299 to 321
-Type: potential_issue
-
-Prompt for AI Agent:
-In @app/(dashboard)/dashboard/locations/[id]/overview-client.tsx around lines 299 - 321, The cleanup captures a stale chatId and fire-and-forget async IIFE may not complete; create and use a mutable ref (e.g., chatIdRef) that is kept in sync with chatId and read that ref inside the cleanup instead of the closed-over chatId, and replace the fire-and-forget save with a reliable unload-safe save path (use navigator.sendBeacon with serialized pendingMessages/pendingJson when available, or ensure the save is awaited via a synchronous visibilitychange/unload handler) while still updating lastSavedMessagesRef and handling errors; update references to saveTimeoutRef, latestMessagesJsonRef, latestMessagesRef, lastSavedMessagesRef, and saveChatMessagesAction accordingly.
-
-============================================================================
-File: hooks/use-throttled-action.ts
-Line: 122 to 124
-Type: potential_issue
-
-Prompt for AI Agent:
-In @hooks/use-throttled-action.ts around lines 122 - 124, The current implementation of the throttled function in use-throttled-action.ts returns "undefined as R" when a call is suppressed (leading=true, trailing=false), which is type-unsafe; change the throttled action's signature to return Promise (update the generic/return type wherever the hook returns the throttled function, e.g., the useThrottledAction return type and the function type for the returned action) and remove the unsafe cast so the early-return becomes Promise.resolve(undefined); after this change, update all callers to handle a possible undefined result (or alternatively implement one of the other suggested options if you prefer throwing a ThrottledError or returning a cached last result).
-
-============================================================================
-File: app/actions/insights.ts
-Line: 392 to 397
-Type: potential_issue
-
-Prompt for AI Agent:
-In @app/actions/insights.ts around lines 392 - 397, The schema currently uses a module-level currentYear constant so the year max becomes stale across year boundaries; change getSearchKeywordsSchema from a module-level constant to a function that computes currentYear at call/validation time and returns the z.object(schema) (e.g., rename to makeSearchKeywordsSchema or keep getSearchKeywordsSchema as a function) and inside compute const currentYear = new Date().getFullYear(); then use year: z.number().int().min(2020).max(currentYear + 5).optional() so the max is evaluated per request/validation.
-
-============================================================================
-File: lib/google/performance-service.ts
-Line: 580 to 588
-Type: nitpick
-
-Prompt for AI Agent:
-In @lib/google/performance-service.ts around lines 580 - 588, Add a brief clarifying comment above the month/year default logic in performance-service.ts (around the targetYear, targetMonth, adjustedYear variables) explaining that we default to the previous month because current-month data is incomplete and that adjustedYear handles the January edge-case (decrementing the year when previous month resolves to December of prior year); keep the comment concise and reference now, targetYear, targetMonth, and adjustedYear so future readers understand the ternary chains.
-
-============================================================================
-File: app/(dashboard)/dashboard/locations/[id]/insights/\_components/rank-tracking/rank-tracking-section.tsx
-Line: 37 to 42
-Type: nitpick
-
-Prompt for AI Agent:
-In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/rank-tracking/rank-tracking-section.tsx around lines 37 - 42, Replace the non-semantic div used for the rank tracking loading region with a semantic section element: in rank-tracking-section.tsx swap the opening to a with the same attributes (remove role="region") and update the matching closing tag accordingly so the component (rank-tracking-section) uses a proper element for accessibility.
-
-============================================================================
-File: lib/google/types/performance.ts
-Line: 286 to 309
-Type: potential_issue
-
-Prompt for AI Agent:
-In @lib/google/types/performance.ts around lines 286 - 309, The three date helpers are inconsistent: formatDateString uses UTC while googleDateToDate and dateToGoogleDate use local time; change them to UTC consistently by (1) updating googleDateToDate to construct the Date via Date.UTC (e.g. return new Date(Date.UTC(gDate.year, gDate.month - 1, gDate.day))), and (2) updating dateToGoogleDate to read UTC components (use getUTCFullYear(), getUTCMonth()+1, getUTCDate()) so all functions (googleDateToDate, dateToGoogleDate, formatDateString) operate in UTC and avoid off-by-one day errors.
-
-============================================================================
-File: app/(dashboard)/dashboard/locations/[id]/insights/\_components/rank-tracking/geo-grid-setup.tsx
-Line: 183 to 196
-Type: potential_issue
-
-Prompt for AI Agent:
-In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/rank-tracking/geo-grid-setup.tsx around lines 183 - 196, The preview flow currently only handles thrown exceptions but ignores when previewGridAction returns success: false; update the logic after calling previewGridAction to check if result.success is false and in that branch call setPreviewPoints([]), log the returned result.error (e.g., console.error("[GeoGridSetup] Preview failed:", result.error)), and show a user-facing toast.error using t("failed_preview_grid") so failures surface to users; make this change around the existing call to previewGridAction and where setPreviewPoints is set so both success and failure paths are handled.
-Status: done
-============================================================================
-File: app/actions/ai-learning.ts
-Line: 271 to 301
-Type: nitpick
-
-Prompt for AI Agent:
-In @app/actions/ai-learning.ts around lines 271 - 301, The loop over analysis.patterns performs serial awaits to recordMemory causing slow sequential DB writes; modify the block in the ai-learning handler that iterates patterns to build an array of promises (calling recordMemory for each pattern with the same payload/composite metadata used now, including generateEmbedding flag and source info) and then await Promise.all(promises) so writes run concurrently; ensure you still push pattern.category into memoriesRecorded after Promise.all (or map responses back to preserve order) and preserve error handling/logging around the concurrent batch.
-
-============================================================================
-File: app/(dashboard)/dashboard/locations/[id]/insights/\_components/rank-tracking/search-keywords-card.tsx
-Line: 287 to 288
-Type: potential_issue
-
-Prompt for AI Agent:
-In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/rank-tracking/search-keywords-card.tsx around lines 287 - 288, The code assumes data?.keywords[0]?.impressions is the largest; instead compute the true maximum explicitly by iterating the data?.keywords array (e.g., using Array.prototype.reduce or Math.max over mapped impressions) and assign that to maxImpressions so bar scaling is robust; update the variable named maxImpressions in search-keywords-card.tsx to use this computed maximum rather than the first element.
-
-============================================================================
-File: app/actions/ai-learning.ts
-Line: 303 to 315
-Type: potential_issue
-
-Prompt for AI Agent:
-In @app/actions/ai-learning.ts around lines 303 - 315, The non-idempotent insight key uses Date.now() which will produce duplicates on retries; change the key passed to recordInsight to a deterministic value using the draftId (and optionally locationId) such as correction*insight*${draftId} or correction_insight_${locationId}_${draftId} so retries are idempotent; update the call to recordInsight in the block where analysis.editSeverity === "substantial" to replace correction_insight_${Date.now()} with the deterministic key and ensure draftId is in scope or passed into the surrounding function.
-
-============================================================================
-File: lib/google/performance-service.ts
-Line: 574 to 671
-Type: potential_issue
-
-Prompt for AI Agent:
-In @lib/google/performance-service.ts around lines 574 - 671, The error responses in getSearchKeywords are missing the isRetryable flag; update all error return objects inside getSearchKeywords (including the "Location not found", "No Google account linked...", "Failed to get valid access token...", "Location does not have a Google location ID", GoogleApiError branch, and the generic catch return) to include an appropriate isRetryable boolean (match the retry semantics used in getLocationPerformance: transient/auth errors true/false accordingly). Also add isRetryable?: boolean to the SearchKeywordsServiceResult type in types/performance.ts so the property is accepted by the function's return values.
-
-============================================================================
-File: app/(dashboard)/dashboard/locations/[id]/insights/\_components/rank-tracking/geo-grid-card.tsx
-Line: 506 to 521
-Type: potential_issue
-
-Prompt for AI Agent:
-In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/rank-tracking/geo-grid-card.tsx around lines 506 - 521, formatTimeAgo currently returns hardcoded English strings; change it to use the app's i18n translator by either (a) accepting a translation function parameter (e.g., formatTimeAgo(date: Date, t: (key: string, opts?: any)=>string)) and replacing "just now", "m ago", "h ago", "d ago" with calls to t('...')/t('time.minutes', {count: diffMins}) etc., or (b) move formatTimeAgo into the component where useTranslations() is available and call t(...) directly; update every call site (locations using formatTimeAgo) to pass/avail the translation function and ensure pluralization/units use the translation keys used across the app.
-
-============================================================================
-File: app/(dashboard)/dashboard/locations/[id]/insights/page.tsx
-Line: 36 to 62
-Type: potential_issue
-
-Prompt for AI Agent:
-In @app/(dashboard)/dashboard/locations/[id]/insights/page.tsx around lines 36 - 62, The generateMetadata function currently queries db.query.locations.findFirst using params and returns location-specific title/description without authentication; change it so you check user authentication first (e.g., call your session/auth helper used elsewhere in the app) and only perform the DB lookup (locations.findFirst) if the session is valid; when there is no authenticated session return a generic, non-identifying metadata payload (e.g., generic title/description) to prevent leakage of locationName or address locality, and ensure you reference generateMetadata and the db.query.locations.findFirst call when making the change.
-
-============================================================================
-File: app/data/insights.ts
-Line: 450 to 456
-Type: potential_issue
-
-Prompt for AI Agent:
-In @app/data/insights.ts around lines 450 - 456, The call to getPerformanceComparison is using the raw date variable end instead of the computed period end (rangeEnd / range.end), causing incorrect comparison windows; update the invocation in the block around getPerformanceComparison to pass rangeEnd (and likewise use previousRangeEnd/previousRange.end for previousEnd if those computed variables exist) instead of end/previousEnd so the comparison uses the actual range boundaries used elsewhere.
-
-============================================================================
-File: scripts/pre-deploy-audit.ts
-Line: 1543 to 1556
-Type: nitpick
-
-Prompt for AI Agent:
-In @scripts/pre-deploy-audit.ts around lines 1543 - 1556, The current check flags any occurrence of "await " in a file with '"use client"' which causes false positives; change the detection logic used around content/includes("await ") and content.includes('"use client"') to only flag module-level/top-level awaits or async handler declarations without loading UI: replace the simple content.includes("await ") test with a narrower pattern that detects (a) top-level awaits (e.g., lines starting with optional whitespace then "await" outside any function scope) or (b) async function/arrow-function declarations (e.g., "async function", "const foo = async", "foo = async") that appear at module scope, and keep the existing hasLoadingIndicator check before pushing the issues object (rule "missing-loading-state"); use the existing hasLoadingIndicator variable and the same issues.push shape to report only when these stricter patterns are matched.
-
-============================================================================
-File: lib/seo/geo-grid-service.ts
-Line: 166 to 168
-Type: potential_issue
-
-Prompt for AI Agent:
-In @lib/seo/geo-grid-service.ts around lines 166 - 168, The calculation of stepKm can divide by zero when gridSize is 1; update the logic around halfGrid and stepKm in geo-grid-service.ts so that when gridSize <= 1 you set stepKm = 0 (and treat halfGrid appropriately) to ensure rowOffset/colOffset remain zero for the single-center cell, otherwise compute stepKm = (radiusKm \* 2) / (gridSize - 1) as before; adjust any downstream code using stepKm, rowOffset, or colOffset so they handle the stepKm = 0 case (references: gridSize, halfGrid, stepKm, rowOffset, colOffset).
-
-============================================================================
-File: app/(dashboard)/dashboard/locations/[id]/insights/\_components/rank-tracking/keywords-table.tsx
-Line: 196 to 199
-Type: nitpick
-
-Prompt for AI Agent:
-In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/rank-tracking/keywords-table.tsx around lines 196 - 199, The useEffect that resets pagination currently depends only on keywords.length so it won't run when the keywords array content changes but length stays the same; update the dependency to a stronger signal (e.g., the keywords array reference or a derived key) so the effect fires on content change — for example, derive a stable hash or join of keyword IDs (from your keywords items) or use the keywords reference itself in the useEffect dependency array used alongside setCurrentPage in the component where useEffect(() => setCurrentPage(0), [keywords.length]) is declared.
-Status: done
-============================================================================
-File: lib/seo/geo-grid-service.ts
-Line: 225 to 246
-Type: potential_issue
-
-Prompt for AI Agent:
-In @lib/seo/geo-grid-service.ts around lines 225 - 246, The fetch call to DATAFORSEO_MAPS_ENDPOINT in the function that builds postData lacks a timeout, so a hung external API will stall the grid check; wrap the fetch in an AbortController (or use AbortSignal.timeout()) and pass the signal to fetch, set a reasonable timeout value, and handle abort/timeout errors in the same error branch that returns { ...point, rank: null, competitors: [], error: ... } so timed-out requests produce a clear error string (e.g., "Timeout") instead of hanging; update the fetch invocation and the error handling around response.ok to account for aborted/timeout exceptions and include the unique symbols DATAFORSEO_MAPS_ENDPOINT, DATAFORSEO_LOGIN, DATAFORSEO_PASSWORD, and the point result object to locate the change.
-
-============================================================================
-File: scripts/pre-deploy-audit.ts
-Line: 198 to 232
-Type: nitpick
-
-Prompt for AI Agent:
-In @scripts/pre-deploy-audit.ts around lines 198 - 232, The scanner in stripCommentsAndStrings currently hardcodes ts.createScanner(..., ts.LanguageVariant.Standard) which can misparse JSX in .tsx files; update stripCommentsAndStrings to accept or detect the file path/extension and pass ts.LanguageVariant.JSX when processing .tsx (or expose a variant parameter), i.e., detect ".tsx" and use LanguageVariant.JSX with ts.createScanner (keep using the same token loop and replacement logic) so JSX tokens are handled correctly.
-
-============================================================================
-File: app/(dashboard)/dashboard/locations/[id]/insights/\_components/rank-tracking/geo-grid-card.tsx
-Line: 307 to 341
-Type: potential_issue
-
-Prompt for AI Agent:
-In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/rank-tracking/geo-grid-card.tsx around lines 307 - 341, handleRunCheck currently updates state after async calls without guarding for unmounts; add an isMounted ref in the component (e.g., const isMounted = useRef(false) set true in a useEffect and false on cleanup) and check isMounted.current before calling setResult and setIsRunning to avoid updating an unmounted component; additionally, if runGeoGridCheckAction/getGeoGridResultsAction support cancellation, create an AbortController inside handleRunCheck, pass its signal to those actions and abort it on component unmount (or when starting a new run) so pending requests are cancelled instead of resolving after unmount.
-
-============================================================================
-File: app/(dashboard)/dashboard/locations/[id]/insights/\_components/rank-tracking/keywords-table.tsx
-Line: 313 to 327
-Type: potential_issue
-
-Prompt for AI Agent:
-In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/rank-tracking/keywords-table.tsx around lines 313 - 327, The MapIcon Button currently only stops propagation and does nothing; replace the no-op with a real action by wiring the button to a handler (e.g., props.onViewGeoGrid or a local function openGeoGrid) and invoke it inside the onClick (after e.stopPropagation()). Update the KeywordsTable component signature to accept onViewGeoGrid (or use an existing handler if present), call onViewGeoGrid(itemId or row data) from the Button onClick, and keep the cn/isSelected styling and aria-label intact so the button opens the geo-grid view instead of being a no-op.
-Status: done
-============================================================================
-File: scripts/pre-deploy-audit.ts
-Line: 633 to 659
-Type: nitpick
-
-Prompt for AI Agent:
-In @scripts/pre-deploy-audit.ts around lines 633 - 659, The hasInteractivity detection is missing React 19 client-only hooks; update the boolean expression that builds hasInteractivity (the chain of content.includes checks) to also check for "useFormState", "useFormStatus", "useOptimistic", and "useActionState" so these hooks are treated as interactive like the existing entries (e.g., alongside "useForm", "useQuery", "useMutation", "useAtom", "motion."). Ensure you add those four content.includes checks in the same style and ordering as the rest of the list.
-
-============================================================================
-File: scripts/pre-deploy-audit.ts
-Line: 1321 to 1359
-Type: nitpick
-
-Prompt for AI Agent:
-In @scripts/pre-deploy-audit.ts around lines 1321 - 1359, The recursive detectCycle function currently creates a new array on each call by using [...pathStack]; remove that unnecessary copy by passing the same pathStack reference into recursive calls, push the current node onto pathStack once before iterating children and ensure you pop it after exploring each child (and before every return) so stack state is restored; also keep recursionStack.delete(node) and visited behavior intact, and if you want to continue searching for all cycles avoid returning immediately on the first found cycle inside detectCycle (adjust return/break logic accordingly) — update calls in detectCycle to stop using [...pathStack] and manage push/pop cleanup instead.
-
-============================================================================
-File: scripts/pre-deploy-audit.ts
-Line: 970 to 981
-Type: potential_issue
-
-Prompt for AI Agent:
-In @scripts/pre-deploy-audit.ts around lines 970 - 981, The conditional that detects default exports (the if block checking file.includes(...) and the subsequent defaultExportMatches loop using content.matchAll and getLineNumber) is missing Next.js special filenames that must allow default exports; update the exclusion check to also skip files that include "route.ts", "middleware.ts", "instrumentation.ts", "global-error.tsx", "template.tsx", and "default.tsx" so the issues.push block does not flag those files for the "no-default-export" rule.
-
-============================================================================
-File: scripts/pre-deploy-audit.ts
-Line: 1361 to 1367
-Type: potential_issue
-
-Prompt for AI Agent:
-In @scripts/pre-deploy-audit.ts around lines 1361 - 1367, The loop over importGraph currently breaks on the first detectCycle(file, []) true, so only one cycle is reported; remove the break and let the loop iterate all keys (do not exit early) and ensure detectCycle no longer returns early on finding a cycle but continues traversal to collect additional cycles; update detectCycle (and any shared state like visited, currentPath, and a cycles collection variable) to record each detected cycle and keep exploring other neighbors so multiple cycles are discovered and pushed to the cycles array before the outer loop finishes.
-
-============================================================================
-File: app/(dashboard)/dashboard/locations/[id]/insights/\_components/rank-tracking/geo-grid-card.tsx
-Line: 462 to 489
-Type: nitpick
-
-Prompt for AI Agent:
-In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/rank-tracking/geo-grid-card.tsx around lines 462 - 489, Replace the semantic-mismatch table markup by rendering a div-based grid: change the outer to a container that keeps the existing gridTemplateColumns style and aria-label (t("geo_grid_visualization")), then replace each with and each cell with that contains the existing ; preserve the same keys (use the current point-based key or cell-${rowIndex}-${colIndex}) and pass rank={point?.rank ?? null} to GridCell, and remove the className="contents" hack so assistive tech sees proper grid/row/gridcell semantics while keeping the visual CSS grid behavior driven by gridSize and points.
-
-============================================================================
-File: scripts/pre-deploy-audit.ts
-Line: 989 to 991
-Type: nitpick
-
-Prompt for AI Agent:
-In @scripts/pre-deploy-audit.ts around lines 989 - 991, The current heading/label regex that starts with "]\*)?>" plus a negative lookahead "(?![\s{', then capture the element's inner text after trimming leading whitespace and stop at the next '<' to avoid nested tags—update the regex used in the "Headings and labels" array entry in scripts/pre-deploy-audit.ts accordingly.
-
-============================================================================
-File: app/data/insights.ts
-Line: 395 to 424
-Type: potential_issue
-
-Prompt for AI Agent:
-In @app/data/insights.ts around lines 395 - 424, The success and low-engagement alerts are using hardcoded English instead of i18n; update the alerts pushed in the top3Count block (where topKeyword is computed and alerts.push for type "success") and the engagement check (where analytics.actions and ENGAGEMENT_THRESHOLDS are used) to use the translation helper t() for title and description strings (e.g., replace the literal title You're now #... and its description, and the "Boost your visibility" title and description) and add appropriate translation keys such as alerts.successTopRanking.title/description and alerts.infoLowEngagement.title/description so localization is consistent with the declined-ranking alert that already uses t().
-
-============================================================================
-File: scripts/pre-deploy-audit.ts
-Line: 516 to 520
-Type: nitpick
-
-Prompt for AI Agent:
-In @scripts/pre-deploy-audit.ts around lines 516 - 520, The code defines locationIdOptionalSchema with a regex plus redundant scan.includes checks; remove the explicit string checks and rely solely on the regex match to detect optional/nullish/nullable zod schemas. Update the locationIdOptionalSchema assignment to only evaluate the regex against scan (i.e., keep /locationId\s:\sz\.[\w.()]+\.uuid\(\)\.(optional\(\)|nullish\(\)|nullable\(\))/m.test(scan)), and remove the subsequent scan.includes("locationId: z.string().uuid().optional()") / nullish() / nullable() ORs to eliminate duplication while still using the same scan variable and preserving behavior of the locationIdOptionalSchema boolean.
-
-============================================================================
-File: app/(dashboard)/dashboard/locations/[id]/insights/\_components/section-tabs.tsx
-Line: 85 to 95
-Type: potential_issue
+Fix the following issues. The issues can be from different files or can overlap on same lines in one file.
+
+- In @app/(dashboard)/dashboard/locations/[id]/\_components/chat/chat-messages.tsx around lines 17 - 22, The UIMessage interface is currently declared but not exported; export it so other components can import the type (e.g., for typing message arrays). Update the declaration of UIMessage (the interface named "UIMessage" in chat-messages.tsx) to be exported (export interface UIMessage ...) and ensure any existing local references remain valid; also run a quick grep/import fix in components that need it to update imports if necessary.
+
+- In @app/(dashboard)/dashboard/locations/[id]/\_components/chat/chat-sidebar.tsx around lines 106 - 116, The ChatSidebar component currently declares a locationId prop but never uses it; update the ChatSidebarProps/interface and the ChatSidebar destructuring to either remove locationId entirely (if not needed) or implement filtering logic using locationId inside ChatSidebar (e.g., filter chatList by chat.locationId or pass a pre-filtered list) so the prop is consistent with usage; modify the ChatSidebarProps type and the ChatSidebar function signature accordingly and ensure any callers are updated to match the new prop shape or to pass a filtered chatList.
+
+- In @app/(dashboard)/dashboard/locations/[id]/\_components/chat/chat-sidebar.tsx around lines 212 - 221, The button rendered for each chat (the element with key={chat.id} and onClick={() => onChatSelect(chat.id)} inside the chat-sidebar component) lacks an explicit type and can submit surrounding forms; add type="button" to that <button> element (the same JSX using cn(...) and currentChatId === chat.id logic) to prevent form submission.
+
+- In @app/(dashboard)/dashboard/locations/[id]/\_components/chat/chat-sidebar.tsx around lines 125 - 128, The delete dialog is being closed immediately in handleDeleteAll before the async onDeleteAll completes; change handleDeleteAll to keep the dialog open while awaiting onDeleteAll (use setDeleteDialogOpen only after a successful await), add a loading state (e.g., isDeleting) to disable buttons while awaiting, and only call setDeleteDialogOpen(false) when onDeleteAll resolves successfully; on rejection, keep the dialog open and surface the error (toast or inline) so the user can retry. Ensure these changes reference handleDeleteAll, setDeleteDialogOpen, onDeleteAll and the dialog buttons' disabled state.
+
+- In @app/(dashboard)/dashboard/locations/[id]/\_components/chat/chat-sidebar.tsx around lines 121 - 123, The useEffect currently depends on onRefresh and may repeatedly fire if onRefresh isn't stable; to make it mount-only, copy the prop into a ref (e.g., const onRefreshRef = useRef(onRefresh) and update onRefreshRef.current = onRefresh in a small effect) and then call void onRefreshRef.current() inside a useEffect with an empty dependency array, or alternatively document that the parent must memoize onRefresh with useCallback; update references to onRefresh in this component to use the ref (onRefreshRef.current) when invoking during mount to avoid infinite re-renders.
+
+- In @app/(dashboard)/dashboard/locations/[id]/\_components/location-header.tsx around lines 31 - 39, The button in the LocationHeader component (the back button that calls router.push("/dashboard/locations") and renders ArrowLeft and the t("back_to_locations") span) is missing an explicit type and will default to "submit" inside forms; update that button element to include type="button" to prevent unintended form submissions.
+
+- In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/competitors/add-competitor-dialog.tsx around lines 156 - 185, The interactive place item currently rendered as a div must be made keyboard- and screen-reader-accessible: make the container focusable (tabIndex=0), add an onKeyDown handler that triggers setSelectedPlaceId(place.id) when Enter or Space is pressed, and add an appropriate ARIA role/attribute (e.g., role="button" or role="option" plus aria-selected={selectedPlaceId === place.id}) so assistive tech knows it’s selectable; update the element that references place.id, selectedPlaceId, and setSelectedPlaceId to include these attributes/handler changes and keep the existing visual Check indicator logic using Check.
+
+- In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/competitors/competitor-card.tsx around lines 78 - 82, The variable reviewsValue has a type mismatch: when competitor.currentReviewCount is present you assign numberFormat.format(competitor.currentReviewCount) (a string), but when missing you return 0 (a number); update the fallback to a string by using numberFormat.format(0) or "0" so reviewsValue is consistently a string; adjust the expression around competitor.currentReviewCount and numberFormat.format in the competitor-card.tsx component to always return the formatted string.
+
+- In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/competitors/competitor-card.tsx around lines 94 - 106, The delete Button in competitor-card.tsx (the Button with onClick={handleDelete} inside the CompetitorCard component) lacks an accessible name; add an aria-label to that Button so screen readers can announce its purpose—preferably a contextual label like aria-label={`Delete ${competitor.name}`} or a generic aria-label="Delete competitor" if no name is available; update the Button element that currently toggles between Loader2 and Trash2 icons to include this aria-label.
+
+- In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/competitors/competitors-section.tsx around lines 42 - 66, loadData currently includes `data` in its useCallback deps and references it in setLoading, causing an infinite fetch loop via useEffect; remove `data` from the dependency array of `loadData` (keep [locationId, t]) and stop referencing `data` inside loadData—replace the conditional setLoading((prev) => (prev && !data ? true : prev)) with a deterministic call (e.g., setLoading(true) or use a ref if you need to preserve previous state), then keep useEffect([loadData]) as-is so fetches don't retrigger when setData updates.
+
+- In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/performance/performance-section.tsx around lines 293 - 370, The controllers created in fetchData and fetchEvents (controller, eventsController) are not passed into the network calls so requests can't be aborted; update callers to pass the AbortSignal (controller.signal / eventsController.signal) to getInsightsPerformance and getInsightEvents (and update those functions' option types/signatures to accept a signal and forward it into fetch/axios/etc.), then use those signals inside the server action/network layer to actually cancel requests; keep the existing mounted checks for state updates but ensure you pass the signal from fetchData and fetchEvents into getInsightsPerformance and getInsightEvents so abort() truly cancels in-flight requests.
+
+- In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/performance/performance-section.tsx around lines 107 - 111, Replace the non-semantic div acting as a group with a native fieldset: in the element currently using <div className="flex items-center gap-4" role="group" aria-label={`${label}: ${value}`}> (inside the performance-section component) change it to <fieldset> preserving className and aria-label (remove role="group"), and add the corresponding </fieldset> closing tag where the div is closed so semantics and styling remain identical.
+
+- In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/performance/predictions-widget.tsx around lines 60 - 96, fetchData is recreated each render causing race conditions; move the async logic inline into the useEffect (replace the external fetchData) or wrap it with useCallback, and add cancellation: create an AbortController inside useEffect, pass its signal to getPredictions (or check for abort on responses), and call controller.abort() in the cleanup. Guard state updates (setLoading, setData, toast) so they do nothing if the request was aborted/stale, and remove the eslint-disable comment. Reference: fetchData, useEffect, getPredictions, setLoading, setData.
+
+- In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/performance/predictions-widget.tsx around lines 194 - 202, The component currently renders only the upper confidence Area (dataKey="high") so the confidence band is incomplete; update predictions-widget.tsx to render the lower bound as well (render an Area with dataKey="low" and matching styling or use an Area that fills between low and high by setting a baseline) so the filled band covers the space between low and high; target the conditional that checks data.some((d) => d.high) and mirror it for data.some((d) => d.low) or replace both with a single range-area approach to paint the confidence interval.
+
+- In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/rank-tracking/geo-grid-setup.tsx around lines 246 - 248, Remove the redundant non-null assertions on centerLat and centerLng when building the object (they are already guarded earlier); update the object properties to use centerLat and centerLng directly (alongside checkFrequency) in the function/component where these variables are used (e.g., in geo-grid-setup.tsx where centerLat/centerLng are validated first) so the code is cleaner and avoids unnecessary ! operators.
+
+- In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/rank-tracking/keywords-table.tsx around lines 238 - 259, The delete handler handleDeleteKeyword lacks a confirmation step and deletes immediately; update handleDeleteKeyword to prompt the user (e.g., window.confirm or existing confirmation modal) before proceeding: if the user cancels, return early; only setDeletingId and call deleteKeyword({ keywordId, locationId }) when the confirmation is accepted; keep existing success/error handling (toast, onKeywordDeleted, router.refresh) and ensure deletingId is cleared in finally as currently implemented.
+
+- In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/rank-tracking/keywords-table.tsx around lines 288 - 290, The staggered motion transition uses transition={{ delay: Math.min(index * 0.03, 0.3) }} which can still cause cumulative delays on large datasets; change it to disable staggering when pagination is active by computing the delay conditionally (e.g., const delay = isPaginationActive ? 0 : Math.min(index \* 0.03, 0.3)) and use transition={{ delay }} in the same element that currently uses initial/animate/transition; reference the existing index variable and add or use an existing boolean like isPaginationActive/currentPage to toggle the stagger off.
+
+- In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/rank-tracking/rank-tracking-section.tsx around lines 221 - 225, The onKeywordDeleted handler currently calls both onRefreshAll?.() and router.refresh(), causing redundant data refetches; modify the onKeywordDeleted callback so it only triggers one refresh path: keep the local state clear (if (selectedKeywordId === id) setSelectedKeywordId(null)) and then call either onRefreshAll?.() OR router.refresh() depending on which upstream mechanism is responsible for reloading data (prefer using onRefreshAll if it already cascades updates), removing the other call to avoid duplicate server round-trips; ensure the chosen path is used consistently wherever onKeywordDeleted is invoked.
+
+- In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/rank-tracking/search-keywords-card.tsx around lines 247 - 285, The effect can suffer from race conditions when multiple fetchKeywords calls overlap; modify fetchKeywords to use a sequence token (e.g., local fetchId incremented from a useRef like currentFetchId) or an AbortController if getSearchKeywordsAction supports cancellation, then after awaiting the request check that the token matches currentFetchId before calling setData, setCurrentPage, setError, or setIsLoading; also ensure the cleanup sets a flag or increments the ref to invalidate in-flight requests so stale responses do not overwrite newer state (referencing fetchKeywords, getSearchKeywordsAction, setData, setCurrentPage, setError, setIsLoading and the effect cleanup).
+
+- In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/reports/report-settings-dialog.tsx around lines 47 - 50, The recipient parsing currently builds recipientList from the emails string but does not validate formats; update the logic around recipientList (the block that does emails.split(...).map(...).filter(...)) to validate each trimmed address with a basic email regex (or a shared isValidEmail helper), collect invalid addresses into invalidEmails, deduplicate valid addresses, and if any invalidEmails exist prevent saving and surface a UI error message (e.g., setError / setFormError) naming the invalid entries; ensure the validated list (not the raw recipientList) is what you send to the backend (or used by the save handler such as the dialog’s save/onSubmit function).
+
+- In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/reports/report-settings-dialog.tsx around lines 37 - 42, The local state isEnabled/emails is initialized from currentSettings but never updated when currentSettings changes; add a useEffect in report-settings-dialog.tsx that watches currentSettings (and optionally the dialog open flag if available) and calls setIsEnabled(currentSettings?.isActive ?? false) and setEmails(currentSettings?.recipients?.join(", ") || "") so the component resyncs whenever props change or the dialog is reopened.
+
+- In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/section-tabs.tsx around lines 91 - 101, The disabled-tab skip loop conflates key intents (e.g., End vs ArrowLeft) and uses branching inside the loop; refactor by computing the initial newIndex and a separate direction variable before the loop (e.g., direction = -1 for ArrowLeft and End, direction = +1 for ArrowRight and Home), set newIndex appropriately (Home -> 0, End -> tabs.length - 1, ArrowLeft/ArrowRight -> current +/- 1), then iterate while tabs[newIndex].disabled and iterations < maxIterations advancing newIndex by direction with proper wraparound using tabs.length; adjust the loop that uses maxIterations/iterations, newIndex, and e.key accordingly.
+
+- In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/shared/export-menu.tsx around lines 93 - 100, The PDF export menu item is always enabled while CSV uses disabled={!data}, causing inconsistent UX; update the DropdownMenuItem for handleExportPDF to match CSV by adding disabled={!data} (or alternatively, explicitly surface that PDF exports the current view by changing its label/tooltip via t("export_as_pdf_current_view") and leaving it enabled); modify the DropdownMenuItem for handleExportPDF to reference the same data condition (disabled={!data}) or adjust its text/aria-label accordingly so both items consistently reflect data availability (look for DropdownMenuItem, handleExportPDF, handleExportCSV, and the data variable to apply the change).
+
+- In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/shared/export-menu.tsx around lines 56 - 64, The PDF export handler handleExportPDF currently proceeds regardless of whether the report DOM is populated; before calling exportElementToPDF(elementIdToCapture, ...) add a guard that verifies the report has meaningful content (e.g., check the same data used by CSV export or query the DOM node for non-empty text/children via document.getElementById(elementIdToCapture)). If the check fails, cancel export, clear/set isExporting appropriately, and show a user-facing toast warning (similar to the CSV path) instead of generating a PDF; otherwise proceed to call exportElementToPDF as before.
+
+- In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/shared/export-menu.tsx around lines 61 - 62, The title and subtitle properties are using hardcoded English strings; update the component to use the i18n hook (useTranslations) and replace the title and subtitle values with translated strings (via t(...)) that accept locationName and period as interpolation variables so they render localized text; ensure useTranslations is imported/initialized in the same component (where title and subtitle are set) and add appropriate translation keys (e.g., export.title and export.subtitle) in your locale files that include placeholders for the locationName and period.
+
+- In @app/(dashboard)/dashboard/locations/[id]/insights/\_components/stats-cards.tsx around lines 42 - 61, AnimatedNumber currently calls toLocaleString() inside useTransform which can produce different server/client output and cause hydration mismatches; replace the locale-dependent formatting with a consistent Intl.NumberFormat instance (created once via useMemo) and use its format(...) inside the useTransform mapping to produce a deterministic string, or alternatively set suppressHydrationWarning on the rendered element if you intentionally want to skip hydration checks; update references in the AnimatedNumber function (the spring/useTransform mapping and the returned motion.div) accordingly.
+
+- In @app/(dashboard)/dashboard/locations/[id]/insights/\_hooks/use-insights-state.ts around lines 96 - 97, The code wraps a single promise in Promise.all and destructures it into statsResult; replace the unnecessary wrapper by awaiting getQuickStats directly: change the line using Promise.all to const statsResult = await getQuickStats({ locationId }); and adjust any following usage if it expects an array (ensure code uses statsResult as the resolved object rather than statsResult[0]); this affects the try block in use-insights-state (look for getQuickStats and statsResult).
+
+- In @app/(dashboard)/dashboard/locations/[id]/insights/\_hooks/use-insights-state.ts around lines 131 - 163, The created AbortController (controller) in the useEffect is never used because its signal isn't passed to the fetch action; either pass controller.signal into getQuickStats or remove the unused controller and its abort logic. Update loadInitialStats to call getQuickStats({ locationId, signal: controller.signal }) and keep controller.abort() in the cleanup, or delete controller, its abort call, and the cancelled checks if you prefer no abort behavior; ensure changes reference the existing controller, loadInitialStats, and getQuickStats function names.
+
+- In @app/(dashboard)/dashboard/locations/[id]/insights/page.tsx around lines 145 - 172, The block after the notFound() call is dead code because notFound() throws; remove or restructure it: either delete the unreachable JSX return (the Card/Lock/Button/UI elements) and rely solely on notFound() when ownedLocation is falsy, or change the logic to render the access-denied UI instead of calling notFound() (i.e., replace the notFound() call with a conditional render that shows the Card/Lock/Button using t, Card, CardContent, Lock, Button, and Link when ownedLocation is falsy). Ensure all references to ownedLocation and notFound() are updated consistently.
+
+- In @app/(dashboard)/dashboard/locations/[id]/overview-client.tsx around lines 287 - 290, The useEffect is forcing historyLoaded to true on mount which prevents lazy-loading in loadChatHistory (checked in handleSend); remove the setHistoryLoaded(true) call from the useEffect (or delete the entire effect if only used to set that flag) so historyLoaded remains false initially and loadChatHistory can run when handleSend triggers; keep or adjust setIsLoadingHistory(false) only if needed for UI state but ensure historyLoaded is not pre-initialized to true in the component that defines loadChatHistory and handleSend.
+
+- In @app/(dashboard)/dashboard/locations/[id]/overview-client.tsx around lines 197 - 284, The loadChatHistory function returns a cancellation cleanup (() => { cancelled = true; }) that is never used by its call sites (e.g., loadChatHistory() and loadChatHistory(nextChatId)), so the cancel flag is ineffective; fix by either (A) using the cleanup: when invoking loadChatHistory inside useEffect or other callers, capture the returned function and return it from the effect (so the cancelled flag is set on unmount/param change), or (B) remove the unused return and replace the local cancelled boolean with a component-level ref/AbortController used by callers to signal cancellation; update references to loadChatHistory accordingly (calls inside useEffect or event handlers) so cancellation is actually honored.
+
+- In @app/(dashboard)/dashboard/locations/[id]/overview-client.tsx.backup around lines 1 - 10, This is a development backup file (overview-client.tsx.backup) that should be removed; delete the file from the repository (remove the file containing the imports like useState/useEffect, useChat, DefaultChatTransport, useTranslations and components such as Button, Send, Bot) and commit the deletion, ensure no other modules import this backup, and optionally add a rule to .gitignore to prevent committing \*.backup files in the future.
+
+- In @app/(dashboard)/dashboard/locations/[id]/reviews/page.tsx around lines 599 - 603, The current replyRate calculation sets replyRate to 100% when stats.totalCount is 0/falsy; change it so a business with no reviews yields 0% instead. Update the logic around replyRate (reference replyRate, stats?.totalCount, stats?.repliedCount) to: if stats?.totalCount > 0 compute Math.round(((stats?.repliedCount ?? 0) / stats.totalCount) \* 100), otherwise set replyRate to 0; ensure you handle null/undefined repliedCount by defaulting to 0.
+
+- In @app/(dashboard)/dashboard/locations/[id]/reviews/page.tsx around lines 441 - 483, The cached handlers in getReviewSelectionHandler capture the review object at creation so fields like review.reply become stale; update the handler so it computes current values from the latest reviews instead of closing over the original review. Specifically, change the creation logic tied to handlerCacheRef and getReviewSelectionHandler to store only the review id in the cached function (or lookup the up-to-date review by id from the reviews array/state when invoked) and then build the SelectedReview (id, reviewerName, starRating, comment, isReplied derived from current review.reply) before calling toggleReviewSelection; keep references to handlerCacheRef, getReviewSelectionHandler, toggleReviewSelection and SelectedReview to locate and update the code.
+
+- In @app/actions/ai-learning.ts around lines 271 - 301, The loop over analysis.patterns should make recording resilient by wrapping each call to recordMemory in a try/catch so a single failure doesn't stop the rest; inside the catch log the error (include pattern.category, locationId and input.draftId for context) and skip pushing to memoriesRecorded for failed records, while continuing the loop. Update the block that invokes recordMemory (the for (const pattern of analysis.patterns) loop) to perform per-iteration error handling around recordMemory and its associated metadata generation so failures are best-effort and do not create partial/stalled processing.
+
+- In @app/actions/chat.ts around lines 232 - 258, The current count-based incremental save (using existingMessages, existingCount, newCount and slicing input.messages) has a race; instead assign each incoming message a stable unique identifier (e.g., message.externalId or message.id/uuid) and modify the save to perform idempotent inserts inside a transaction: for each item in input.messages call database.insert(messages).values(...externalId..., chatId, role, content).onConflictDoNothing (or equivalent upsert) so duplicates are ignored, and only update chats.updatedAt if the insert step affected rows; ensure you reference the messages table, the database.insert(messages).values call, and the chats.update(...) to implement the onConflict/transactional logic and avoid count-based slicing.
+
+- In @app/actions/chat.ts around lines 474 - 479, The filter for targetChats incorrectly includes chats with no metadata.tabName when input.tabName is provided; update the predicate in the targetChats computation so that when input.tabName is truthy you only include chats whose chat.metadata.tabName strictly equals input.tabName (use metadata?.tabName === input.tabName), ensuring you handle null/undefined metadata by relying on the optional chaining on chat.metadata.
+
+- In @app/actions/chat.ts around lines 461 - 479, Replace the in-memory filter on chatList with a SQL-level JSON filter like the pattern used in getOrCreateTabChatAction: add an extra condition to the database .where() that checks chats.metadata->>'tabName' (or the query-builder equivalent) equals input.tabName when input.tabName is present; update the query building around chats, metadata, and input.tabName and remove the client-side chatList.filter so results are filtered by the DB instead.
+
+- In @app/actions/geo-grid.ts around lines 411 - 434, Add an authentication guard at the top of the previewGridAction handler so only authenticated users can call it: inside the async (input) => { ... } body of previewGridAction (created by createSafeAction with previewGridSchema) check the request context or call your project’s auth helper (e.g., requireUser, ensureAuthenticated, getCurrentUser) and throw/return an unauthorized error if no user is present, before calling generateGridPoints; import the appropriate auth helper and use it to short-circuit and return a 401/forbidden-style response when unauthenticated.
+
+- In @app/actions/insight-events.ts around lines 13 - 40, The action getInsightEvents currently returns an already-wrapped shape ({ success: true, events }) but createSafeAction will wrap successful returns itself; change the final return in getInsightEvents to just return the payload (e.g., { events }) instead of including success, so the createSafeAction wrapper produces the correct { success: true, data: ... } structure.
+
+- In @app/actions/keywords.ts around lines 31 - 58, The duplicate-check + count-check before insert in app/actions/keywords.ts (the queries using ctx.db.select on keywords, the checks of existing and count, and the subsequent ctx.db.insert into keywords) is racy; add a UNIQUE constraint on (location_id, lower(term)) at the DB/schema level and remove reliance on the pre-checks as the sole guard, then change the insertion code path to attempt the insert and catch DB constraint violations from ctx.db.insert (the same call that produces newKeyword) and translate them into the friendly errors ("This keyword is already being tracked" for unique-constraint violations and "Maximum 20 keywords per location." if you also enforce the per-location limit via a DB-side check/constraint or implement the limit with a transaction + SELECT ... FOR UPDATE on the location/keywords count before insert). Ensure you reference the keywords table and the insert call (ctx.db.insert(keywords).values(...).returning()) when implementing the catch/transaction handling so concurrent requests are resolved by DB constraints or row-level locking rather than the pre-check race.
+
+- In @app/actions/locations.ts around lines 24 - 71, sanitizePayload currently shallow-copies payload into sanitized but still references nested objects which can lead to accidental mutations of the original payload if nested properties are changed later; update sanitizePayload to create a true deep clone of the incoming payload (e.g., use structuredClone(payload) or a utility like lodash.cloneDeep) at the start, then perform the redaction/reassignment logic for phoneNumbers, storefrontAddress, and profile against that deep-cloned object so original payload remains untouched.
+
+- In @app/actions/locations.ts around lines 383 - 408, The code currently does an await import("libphonenumber-js") inside the try/catch, causing a dynamic import on every invocation; instead add a static import of parsePhoneNumberFromString at the top of the module and remove the dynamic import from the handler so the handler uses parsePhoneNumberFromString directly. Concretely: add an ES import for parsePhoneNumberFromString at module scope, remove the await import line in the try block inside the action (the block that sets updatePayload.phoneNumbers and pushes "phoneNumbers" onto updateMaskFields), and keep only the parsing/validation logic and its error handling (logging rawPhone and error) in that try/catch; ensure references to parsePhoneNumberFromString, updatePayload, and updateMaskFields remain unchanged.
+
+- In @app/actions/reports.ts around lines 25 - 59, Replace the non-atomic SELECT-then-UPDATE/INSERT pattern around scheduledReports with a single atomic upsert using Drizzle's onConflictDoUpdate: remove the existing SELECT and conditional branches and perform ctx.db.insert(scheduledReports).values({...}) with .onConflictDoUpdate({ target: scheduledReports.locationId, set: { isActive, recipients, frequency, updatedAt: new Date(), /_ any other fields that should be updated on conflict _/ } }) so inserts create the includeSections payload and conflicts on locationId update the mutable fields; also verify the scheduledReports schema declares a unique constraint on locationId before deploying.
+
+- In @app/api/agent/pending-actions/route.ts around lines 26 - 33, The PendingAction.type union includes "profile_update" but no code populates that variant; either remove "profile_update" from the PendingAction interface's type union or add the missing code path that creates/returns actions with type "profile_update" (e.g., in the function that assembles pending actions or the data mapper that builds PendingAction objects). Locate the PendingAction interface and either delete "profile_update" from the type list or implement the creator/fetch logic that constructs a PendingAction with type: "profile_update" and populates its id, title, description, createdAt, and priority fields so it is emitted consistently with the other types.
+
+- In @app/api/agent/pending-actions/route.ts around lines 51 - 54, The X-RateLimit-Reset header is currently being set using result.reset in milliseconds; update the header to use a Unix timestamp in seconds instead (e.g., compute Math.floor(result.reset / 1000) or equivalent) so clients interpreting X-RateLimit-Reset get seconds as per convention; change the usage where headers are assembled (referencing the same headers block and the result.reset symbol in route.ts) to emit the converted seconds value.
+
+- In @app/data/insights.ts around lines 279 - 287, The loop in historyData.forEach uses historyByKeyword.has(...) then historyByKeyword.get(... )! with a non-null assertion; replace that pattern by retrieving a local variable: call historyByKeyword.get(h.keywordId) into a local const/let (e.g., arr), if it's undefined create a new array, set it back with historyByKeyword.set(h.keywordId, arr), then push the { rank, date } into arr—this removes the need for the ! and keeps logic clearer; target the historyData.forEach block and the historyByKeyword.get/has usage.
+
+- In @app/data/overview.ts around lines 446 - 461, The memories DB query (db.select(...) from businessMemory where inArray(..., locationIds) and eq(..., "preference")) returns unbounded rows; add a LIMIT using the existing MAX_DISPLAYED_PREFERENCES constant (or a suitably named cap) to the query (e.g., append .limit(MAX_DISPLAYED_PREFERENCES) on the query builder before .orderBy) so the database only returns at most that many preference memories and avoids loading thousands of rows into memory.
+
+- In @app/layout.tsx at line 100, Validate and sanitize the NEXT_PUBLIC_RAYGUN_API_KEY before interpolating it into the inline script: add an isValidRaygunKey helper and use it in place of the raw raygunKey when deciding to render the inline script and when injecting the value into the script; ensure isValidRaygunKey enforces a strict whitelist (e.g., only expected alphanumeric and punctuation characters for your keys) and rejects or escapes any unexpected characters so the inline script cannot be broken or used for XSS, then replace usages of raygunKey in the inline script conditional (and interpolation) with a guarded value derived from isValidRaygunKey.
+
+- In @app/layout.tsx around lines 109 - 127, The inline script currently injects ${raygunKey} directly into dangerouslySetInnerHTML creating an XSS risk; instead set the Script component's data-raygun-key attribute (id "raygun4js") to raygunKey and change the injected script body to read the key from document.getElementById('raygun4js').dataset.raygunKey before calling rg4js('apiKey', key), only invoking rg4js when the key exists; alternatively, if you must interpolate, explicitly escape/sanitize raygunKey before interpolation to ensure no execution of injected content.
+
+- In @components/agent/tool-message-renderer.tsx around lines 442 - 443, The file defines ToolMessageRenderer and then re-exports it as MemoToolMessageRenderer redundantly; remove the duplicate alias export line "export const MemoToolMessageRenderer = ToolMessageRenderer;" (or if you must preserve backward compatibility, replace it with a one-line comment explaining it's intentionally kept for BC). This touches the symbols ToolMessageRenderer and MemoToolMessageRenderer so search for those identifiers to update any imports or add a compatibility export only if required.
+
+- In @hooks/use-throttled-action.ts around lines 71 - 77, The warning in useThrottledAction claims it will set a fallback but does not; update the guard in the useThrottledAction function so that when both leading and trailing are false you enforce the fallback by setting trailing = true (and adjust the console.warn text to reflect the actual change), or alternatively make the invalid config explicit by throwing an Error instead — pick one approach and implement it inside the existing guard (the block that currently checks if (!leading && !trailing)) and ensure any callers relying on the previous behavior are covered by the chosen change.
+
+- In @hooks/use-throttled-action.ts around lines 108 - 126, The trailing-call Promise created inside the hook (where timeoutRef.current = setTimeout(...)) can be left unresolved when you clearTimeout(timeoutRef.current); fix this by storing the Promise's reject handler (e.g., pendingRejectRef or pendingTrailingReject) when creating the Promise and call that reject with a CancellationError (or similar) whenever you cancel/clear the timeout (in the branch where timeoutRef.current is cleared and on cleanup); ensure you clear the pendingRejectRef after invoking it and also clear timeoutRef.current and any lastCallRef updates so no dangling refs remain; reference the timeoutRef, lastCallRef, actionRef and the trailing Promise creation to locate changes.
+
+- In @hooks/use-throttled-action.ts around lines 102 - 137, The default immediate execution path incorrectly runs when leading is false and trailing is true; update the throttle logic in the function using leading, trailing, lastCallRef, timeoutRef, and actionRef so that the unconditional "Default: immediate execution" is only taken when leading is true. Instead, when trailing is true ensure you always schedule a deferred call: if leading is false schedule with the full delay (delay) and if leading is true schedule with the remaining time (delay - timeSinceLastCall); make the trailing branch return a Promise (resolving/rejecting with actionRef(...args)) and avoid falling through to actionRef(...args) when trailing-only behavior is intended.
+
+- In @lib/ai/tools.ts around lines 1537 - 1576, The code now enforces Google category IDs (strings starting with "categories/gcid:") for primaryCategory and additionalCategories, but the tool/schema descriptions still show display-name examples; update all related tool and schema descriptions and examples to require the "categories/gcid:..." ID format (including any tool docs for search_google_categories and any schema fields referring to primaryCategory/additionalCategories) so callers get unambiguous input instructions, and make sure validation error messages (thrown in the primaryCategory/additionalCategories checks) remain consistent with those updated descriptions; alternatively, if you prefer to accept display names, implement a mapping step (using search_google_categories or a new resolver) inside the handling for primaryCategory/additionalCategories to convert display names to the "categories/gcid:..." IDs before validation and populating updateData.
+
+- In @lib/email/send-email.ts at line 3, The code currently constructs a Resend client unconditionally using a hard-coded "re_dev_placeholder", which can be used when RESEND_API_KEY is an empty string; change this so the Resend instance (resend) is only created when process.env.RESEND_API_KEY is a non-empty truthy value (do not fall back to "re_dev_placeholder"), and update the send path to guard the actual send call (the code that calls resend.emails.send in the sendEmail function) by checking process.env.RESEND_API_KEY (or the presence of the created resend client) and skipping/logging when absent to avoid attempting sends with the placeholder key.
+
+- In @lib/export/csv-exporter.ts around lines 59 - 70, The downloadCSV function is browser-only and will throw during SSR because document/window are undefined; update downloadCSV to guard for client environment by checking typeof window !== "undefined" (or typeof document !== "undefined") before using document/URL, and either no-op/throw a clear error when called on the server or defer execution to client-side (e.g., return a Promise that rejects with a descriptive message). Ensure references to URL.createObjectURL, document.createElement, document.body.appendChild/removeChild, and URL.revokeObjectURL inside downloadCSV are only executed when the environment check passes.
+
+- In @lib/export/csv-exporter.ts around lines 32 - 51, The CSV generation in csv-exporter.ts builds rows and csvContent without escaping fields, which will break when values contain commas, quotes, or newlines; add a helper like escapeCsvValue(value) that converts value to string, doubles any internal double quotes, and wraps the field in double quotes if it contains a comma, double quote, or newline, then use that helper when building headers and inside the daily.map row construction (replace row.join(",") with rows.map(row => row.map(escapeCsvValue).join(","))) and ensure options.includeHeaders logic still uses the escaped headers.
+
+- In @lib/export/pdf-exporter.ts around lines 62 - 63, The current filename construction (const filename = options.title...) only replaces whitespace and leaves filesystem/URL-unsafe characters; update the sanitization used before calling pdf.save(...) to remove or replace characters like / \ : \* ? " < > | and other non-alphanumeric characters, collapse consecutive hyphens, trim leading/trailing hyphens, and fall back to a safe default if the result is empty so that the filename passed to pdf.save(`${filename}-... .pdf`) is valid across filesystems and URLs.
+
+- In @lib/format-time-ago.ts around lines 42 - 44, formatDateLocalized currently accepts a Date but doesn't validate it; add a defensive check at the start of the exported function (formatDateLocalized) to ensure the input is a Date and not an invalid date (e.g., !(date instanceof Date) || isNaN(date.getTime())), and if invalid throw a clear TypeError (or return a well-defined fallback) before calling Intl.DateTimeFormat so callers get a deterministic error instead of "Invalid Date" or unexpected behavior; keep the existing locale handling intact.
+
+- In @lib/google/performance-service.ts around lines 588 - 604, getPreviousMonthYear has an off-by-one bug: when computing the previous month using now.getMonth() (0-11) ensure the January case returns month: 12 and all other cases return month: currentMonth (which already equals the previous month in 1-12 semantics for non-January); update the function getPreviousMonthYear to use the const currentMonth = now.getMonth(); branch so that if currentMonth === 0 return { year: now.getFullYear() - 1, month: 12 } else return { year: now.getFullYear(), month: currentMonth } (fix any place that currently returns month: 0 for January).
+
+- In @lib/inngest/functions/detect-events.ts around lines 12 - 14, The Inngest cron function detectEventsJob (created via inngest.createFunction) is missing a concurrency limit causing potential resource exhaustion; update the options object (the second arg to inngest.createFunction for detectEventsJob) to include a concurrency property (for example concurrency: 1 or a small integer appropriate for your DB/load) so simultaneous cron runs are limited; ensure the concurrency field is added alongside the existing cron: "0 2 \* \* \*" setting in the createFunction call.
+
+- In @lib/inngest/functions/detect-events.ts around lines 30 - 48, Replace the sequential for-loop using step.run with a fan-out that invokes a per-location step concurrently (use step.invoke or the Inngest child invocation API) so locations are processed in parallel; for each location (identify by location.id) perform detectEvents and saveDetectedEvents inside a try/catch in the invoked handler to capture and return per-location success/failure (e.g., { locationId, eventsDetected, error?: string }), and then await Promise.all on all invocations to aggregate results so one failing location does not block others and each failure is isolated and retried independently.
+
+- In @lib/inngest/functions/generate-reports.ts around lines 38 - 70, The current sequential loop in generate-reports.ts should be replaced with an Inngest fan-out: instead of awaiting step.run for each report in the for loop, call step.sendEvent (e.g., event name "process-report" or similar) for each report in reportsToRun with a payload containing report.id, report.locationId, recipients, periodStart/periodEnd, etc., so each report is processed independently and in parallel; move the logic that calls generateReportPDF, sendReportEmail, and the db.update(scheduledReports) into the event handler (the existing process-report step/function) so retries and individual failures are handled per-event. Ensure the payload includes enough identifiers (report.id, locationId, recipients) and timestamps, and remove the sequential results.push handling in favor of collecting event responses or letting Inngest track outcomes.
+
+- In @lib/inngest/functions/generate-reports.ts around lines 38 - 70, The loop risks double-sending if sendReportEmail succeeds but the subsequent db.update(scheduledReports) fails; to fix, make sending idempotent by checking/updating lastSentAt atomically before sending: use a transaction or conditional update pattern in the code around sendReportEmail and the DB update (e.g., in a DB transaction update scheduledReports for report.id with a WHERE that ensures lastSentAt is older than the target period, and only call sendReportEmail if the update returns a modified row), or implement an idempotency key derived from report.id and period and persist it (so sendReportEmail is skipped when the key exists). Modify the block using sendReportEmail, generateReportPDF, and db.update(scheduledReports) so the update and send are coordinated (transactional update-first-or-insert-idempotency-key then send), referencing sendReportEmail, generateReportPDF, and db.update(scheduledReports) / scheduledReports.lastSentAt to locate the change.
+
+- In @lib/inngest/functions/generate-reports.ts around lines 10 - 12, The Inngest function generateReportsJob lacks a concurrency limit; update the inngest.createFunction call that defines generateReportsJob to include a concurrency setting (e.g., add concurrency: 1 or another appropriate limit) alongside the cron schedule in the options object (so the second argument becomes { cron: "0 9 \* \* 1", concurrency: <N> }) to prevent multiple simultaneous executions from exhausting resources.
+
+- In @lib/inngest/functions/predictions.ts around lines 12 - 17, The scheduled Inngest function generatePredictionsJob (created via inngest.createFunction with id "generate-insight-predictions") lacks a concurrency limit; update the options passed to inngest.createFunction (the object currently containing cron: "0 3 _/3 _ \*") to include a concurrency setting (e.g., concurrency: 1 or another appropriate limit) so manual triggers cannot run concurrently with the cron execution.
+
+- In @lib/inngest/functions/predictions.ts around lines 36 - 74, Wrap the per-location prediction logic in a try/catch so a thrown error from generatePredictions or savePredictions for one location does not abort the entire loop; catch and log the error (including location.id and the error) and push a failure/result object (e.g., { locationId, error: true, message }) into results so downstream consumers still get status. Add a simple rate limiter between external API calls inside that block (e.g., a small await sleep/delay between the two generatePredictions calls or before each call to Google APIs) to avoid hitting quotas, and consider basic retry/backoff when generatePredictions fails transiently. Make these changes around the existing for loop and step.run invocation that reference generatePredictions, savePredictions, and step.run.
+
+- In @lib/seo/geo-grid-service.ts around lines 468 - 486, The loop over gridPoints batches calls to checkRankingAtPoint without retries, so transient API failures mark points as failed and still consume or miscount credits; wrap the checkRankingAtPoint invocation in a retry/backoff helper (e.g., implement withRetry and call withRetry(() => checkRankingAtPoint(...), retries, delay)) inside the batch.map, ensure retries only for transient errors (5xx/timeouts), propagate final failures appropriately, and adjust creditsUsed to increment based on successful attempts or a defined policy after retries rather than always using batch.length \* 0.1.
+
+- In @lib/seo/geo-grid-service.ts around lines 300 - 312, Replace the direct console.error call in the catch block that returns { ...point, rank: null, competitors: [], error: ... } with the structured logger (use logger.error) and include the same contextual message and the error object; update the catch handling around the point-processing function in lib/seo/geo-grid-service.ts (the catch that logs `[Geo-Grid] Error at point (${point.lat}, ${point.lng}):`) to use logger.error consistently with the other uses of logger.info at lines ~462 and ~544 (and similarly adjust the other console usages near line ~562), ensuring the log includes the point coordinates and full error details.
+
+- In @lib/services/ai-learning-service.ts around lines 249 - 275, The DetectedPattern.type union includes "formality" but detectPatterns() never produces that value, so either remove "formality" from the DetectedPattern/type union or add detection logic in detectPatterns() to emit patterns with type === "formality"; update any callers (e.g., the patterns mapping in ai-learning-service.ts that calls recordMemory) and related types (DetectedPattern, detectPatterns(), and any tests) to remain consistent with whichever approach you choose so MemoryType handling and recordMemory inputs stay correct.
+
+- In @lib/services/ai-learning-service.ts around lines 277 - 292, The function currently uses Promise.allSettled to write memories (memoryWrites) and counts fulfilled results into preferencesUpdated, but it still returns success: true even when some writes fail and only logs errors; update the function's return shape to include a warnings (string[] or Error[]) field and populate it with failure reasons when failures.length > 0 (use memoryResults and the failures array filtered by res.status === "rejected"), so callers can surface partial-failure details without changing success semantics; ensure you update the code that constructs the response (where preferencesUpdated is used) to add warnings when present and keep existing logging via console.error for backward compatibility.
+
+- In @lib/services/competitor-service.ts around lines 136 - 163, The current code queries competitorSnapshots inside the competitors.map loop causing N+1 queries; instead, compute thirtyDaysAgo as before, collect all tracking IDs from competitors (from competitorTracking objects), fetch all snapshots in one query using an IN filter on competitorSnapshots.trackingId and gte(capturedAt, thirtyDaysAgo), then group the returned snapshots by trackingId in memory and build competitorData by attaching grouped snapshots and trend: calculateTrend(groupedSnapshots[comp.id] || []) for each comp; update the code paths around competitors, competitorSnapshots, comp.id, thirtyDaysAgo, and calculateTrend to use the batched results.
+
+- In @lib/services/competitor-service.ts around lines 175 - 183, The calculateTrend function currently treats null or missing rating strings as "0" via parseFloat, which can create spurious up/down trends; update calculateTrend to first map and filter snapshots to extract only valid numeric ratings (e.g., parseFloat on non-null, non-empty strings and filter out NaN), then if there are fewer than two valid ratings return "stable", otherwise compare the newest and oldest of those valid ratings to return "up", "down", or "stable" (refer to calculateTrend and the snapshots parameter to locate the code).
+
+- In @lib/services/event-correlation-service.ts around lines 116 - 141, The loop performs an N+1 pattern by calling db.query.insightEvents.findFirst for each event; instead, collect all (sourceId, sourceType) pairs from events, query existing rows once via db.query.insightEvents.findMany with a where that matches any of those pairs, build a Set of existing keys, filter events to only new ones, then perform a single batched insert via db.insert(insightEvents).values(...) (or the DB client's bulk insert) using the same fields (locationId, event.type, event.category, event.date, etc.) and keep the isSignificant = Math.abs(event.impactScore) >= 15 logic; do this for the code around the events loop and replace the per-event findFirst + insert with the described batch query + batch insert (consider wrapping in a transaction if atomicity is required).
+
+- In @lib/services/event-correlation-service.ts around lines 36 - 103, The two DB calls (const newReviews = await db.select()... and const newPosts = await db.select()...) run sequentially; start both queries without awaiting and use Promise.all to fetch them in parallel: create the reviewQuery and postQuery promises by calling db.select()... (keep the existing where/orderBy clauses), then do [newReviews, newPosts] = await Promise.all([reviewQuery, postQuery]) and leave the subsequent loops over newReviews and newPosts unchanged.
+
+- In @lib/services/prediction-service.ts around lines 139 - 159, The current loop in prediction-service.ts iterates over predictions and calls db.insert(insightPredictions).values(...) for each item causing N+1 writes; instead, build an array of row objects (use the same fields: locationId, metricName/metric, predictionDate from pred.date, predictedValue, confidenceIntervalLow/High, confidenceScore, modelType, trainingDataPoints, isWarning, warningMessage, createdAt) inside the for loop (or via map over predictions) and then perform a single batch insert by calling db.insert(insightPredictions).values(rowsArray) once; update any uses of trainingDataPoints or warning to reference the loop-scope values when constructing each row.
+
+- In @lib/services/report-service.ts around lines 149 - 154, The getActiveScheduledReports function currently returns an untyped any[]; change its signature to return a typed Promise by importing and using Drizzle's InferSelectModel to derive the row type from the scheduledReports schema (e.g. import type { InferSelectModel } from "drizzle-orm" and set the return type to Promise<InferSelectModel<typeof scheduledReports>[]>), leaving the implementation unchanged so consumers get proper typing; update the function declaration of getActiveScheduledReports accordingly.
+
+- In @lib/services/report-service.ts around lines 84 - 88, The timestamp in the doc.text call uses new Date().toLocaleString() which yields locale-dependent output; replace it with a consistent, deterministic format (e.g., new Date().toISOString() or Intl.DateTimeFormat with an explicit locale and options) in the doc.text invocation so generated reports have stable timestamps—update the doc.text(...) call in report-service (the line that currently calls new Date().toLocaleString()) to use the chosen ISO or formatted string.
+
+- In @lib/services/report-service.ts around lines 141 - 143, The current assignment of errorMessage (in the emailResult handling that sets deliveryStatus and errorMessage) uses String(emailResult.error) which drops Error stack traces; change it to preserve full error details by checking if emailResult.error is an Error and then capturing error.stack (falling back to error.message), otherwise stringify via JSON or util.inspect; update the logic around deliveryStatus / errorMessage where emailResult is processed so errorMessage contains the stack when available.
+
+- In @lib/services/report-service.ts around lines 45 - 49, The date range text uses startDate.toLocaleDateString() and endDate.toLocaleDateString() which yields non-deterministic output across environments; update the call sites (the doc.text invocation that builds the "Period: ..." string) to pass an explicit locale and/or options (e.g., 'en-US' or a project-standard locale and format options) so the rendered dates are deterministic across servers, ensuring both startDate and endDate use the same locale/options.
+
+- In @scripts/pre-deploy-audit.ts around lines 1168 - 1224, In checkBundleSize, adjust the bundle-size warnings to account for gzipped transfer sizes: when iterating jsFiles in staticDir, check for a corresponding .gz file (e.g., file + '.gz') and use its size for transfer-size calculations (fall back to raw size if no .gz exists), update totalSize/largeFiles logic to use the chosen size, and change the warning messages (for totalSize and individual largeFiles) to indicate whether the reported size is "gzipped" or "raw" so developers know which metric is shown; reference symbols: checkBundleSize, staticDir, jsFiles, totalSize, largeFiles.
+
+- In @scripts/pre-deploy-audit.ts at line 30, Replace the default-style import of the TypeScript module with the idiomatic namespace import: change the current import of "typescript" that assigns to the identifier ts to use the namespace import form (import \* as ts from "typescript") so ESM/CJS interop issues are avoided and all TypeScript APIs accessed via ts (e.g., any usage of ts.createProgram, ts.forEachChild, etc.) remain valid.
+
+- In @scripts/pre-deploy-audit.ts around lines 1822 - 1827, The Bundle Size check (checkBundleSize) runs before the Production Build check (checkBuild), so it may analyze a stale .next output; reorder the runCheck calls so runCheck("Bundle Size", checkBundleSize) is executed after runCheck("Production Build", checkBuild), or alternatively skip running checkBundleSize when quick/skip-build mode is active—update the call order in the sequence of runCheck invocations and add a conditional guard around checkBundleSize tied to the quick/skip-build flag used by the script.
+
+- In @scripts/pre-deploy-audit.ts around lines 198 - 232, The scanner currently always uses ts.LanguageVariant.Standard in stripCommentsAndStrings, which breaks on TSX; update stripCommentsAndStrings to accept a flag or filename and pass ts.LanguageVariant.JSX when scanning TSX files (e.g., when called from checkSafeActions for .tsx files), or detect JSX by a parameter like isTsx and call ts.createScanner(..., ts.LanguageVariant.JSX, ...); update calls to stripCommentsAndStrings (notably in checkSafeActions) to pass the JSX flag for .tsx inputs so JSX syntax is handled correctly.
+
+- In @scripts/pre-deploy-audit.ts around lines 1241 - 1251, The check on result.error can throw because it assumes result.error has a message property; update the conditional to safely guard against undefined/null and non-string message (e.g., use optional chaining or typeof) so you only call includes on a string: replace the current if (result.error && result.error.message && result.error.message.includes("ETIMEDOUT")) with a safe check that verifies result.error exists and that result.error.message is a string before calling .includes — reference the result variable and its error.message property in your change.
+
+- In @scripts/pre-deploy-audit.ts around lines 647 - 694, The interactivity detection (the hasInteractivity boolean) is missing checks for useDeferredValue, useInsertionEffect, and useDebugValue which causes false positives for the "unnecessary-use-client" rule; update the content.includes checks inside the block that builds hasInteractivity (the same section that currently checks useOptimistic/useFormStatus/etc.) to also include content.includes("useDeferredValue"), content.includes("useInsertionEffect"), and content.includes("useDebugValue") so files using those hooks are correctly treated as interactive.

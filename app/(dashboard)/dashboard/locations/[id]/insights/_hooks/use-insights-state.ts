@@ -94,7 +94,7 @@ export function useInsightsState({ locationId }: UseInsightsStateParams) {
     const previousStats = quickStatsRef.current;
 
     try {
-      const [statsResult] = await Promise.all([getQuickStats({ locationId })]);
+      const statsResult = await getQuickStats({ locationId });
 
       if (controller.signal.aborted || !isMountedRef.current) return;
 

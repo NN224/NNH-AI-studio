@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2, Plus, Trash2, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -29,11 +29,6 @@ interface Chat {
 }
 
 export interface ChatSidebarProps {
-  /**
-   * Location ID for filtering chats
-   */
-  locationId: string;
-
   /**
    * Currently active chat ID
    * Used for highlighting in the list
@@ -116,15 +111,41 @@ export function ChatSidebar({
 }: ChatSidebarProps) {
   const t = useTranslations("overview_page");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [isLocalDeleting, setIsLocalDeleting] = useState(false);
 
-  // Lazy load chat list on mount
+  // Store onRefresh in a ref to avoid dependency issues
+  const onRefreshRef = useRef(onRefresh);
+
+  // Update ref when onRefresh changes
   useEffect(() => {
-    void onRefresh();
+    onRefreshRef.current = onRefresh;
   }, [onRefresh]);
 
+  // Lazy load chat list on mount only
+  useEffect(() => {
+    const loadChatList = async () => {
+      try {
+        await onRefreshRef.current();
+      } catch (error) {
+        console.error("[ChatSidebar] Failed to load chat list:", error);
+        // Error is logged, loading states handled by parent component
+      }
+    };
+
+    loadChatList();
+  }, []);
+
   const handleDeleteAll = async () => {
-    setDeleteDialogOpen(false);
-    await onDeleteAll();
+    setIsLocalDeleting(true);
+    try {
+      await onDeleteAll();
+      setDeleteDialogOpen(false);
+    } catch (error) {
+      console.error("Failed to delete chats:", error);
+      // Keep dialog open on error so user can retry
+    } finally {
+      setIsLocalDeleting(false);
+    }
   };
 
   return (
@@ -171,12 +192,14 @@ export function ChatSidebar({
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+                  <AlertDialogCancel disabled={isLocalDeleting}>
+                    {t("cancel")}
+                  </AlertDialogCancel>
                   <AlertDialogAction
                     onClick={handleDeleteAll}
-                    disabled={isDeleting}
+                    disabled={isLocalDeleting || isDeleting}
                   >
-                    {isDeleting ? (
+                    {isLocalDeleting || isDeleting ? (
                       <>
                         <Loader2 className="size-4 mr-2 animate-spin" />
                         {t("deleting")}
@@ -211,6 +234,7 @@ export function ChatSidebar({
             {chatList.map((chat) => (
               <button
                 key={chat.id}
+                type="button"
                 onClick={() => onChatSelect(chat.id)}
                 className={cn(
                   "w-full text-left px-3 py-2 rounded-lg text-sm transition-colors",

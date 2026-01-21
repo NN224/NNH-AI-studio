@@ -104,9 +104,8 @@ function ActionRow({
   };
 
   return (
-    <div
+    <fieldset
       className="flex items-center gap-4"
-      role="group"
       aria-label={`${label}: ${value}`}
     >
       <div
@@ -148,7 +147,7 @@ function ActionRow({
         </div>
       </div>
       <div className="text-lg font-bold min-w-[50px] text-right">{value}</div>
-    </div>
+    </fieldset>
   );
 }
 

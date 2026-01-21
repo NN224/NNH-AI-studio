@@ -61,20 +61,9 @@ export async function generateMetadata({
       address: locations.address,
     })
     .from(locations)
-    .innerJoin(
-      googleAccounts,
-      eq(locations.accountId, googleAccounts.id),
-    )
-    .innerJoin(
-      profiles,
-      eq(googleAccounts.profileId, profiles.id),
-    )
-    .where(
-      and(
-        eq(locations.id, locationId),
-        eq(profiles.id, user.id),
-      ),
-    )
+    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+    .innerJoin(profiles, eq(googleAccounts.profileId, profiles.id))
+    .where(and(eq(locations.id, locationId), eq(profiles.id, user.id)))
     .limit(1)
     .then((rows) => rows[0] ?? null);
 
@@ -125,20 +114,9 @@ export default async function InsightsPage({ params }: InsightsPageProps) {
     const ownedLocation = await db
       .select({ id: locations.id })
       .from(locations)
-      .innerJoin(
-        googleAccounts,
-        eq(locations.accountId, googleAccounts.id),
-      )
-      .innerJoin(
-        profiles,
-        eq(googleAccounts.profileId, profiles.id),
-      )
-      .where(
-        and(
-          eq(locations.id, locationId),
-          eq(profiles.id, user.id),
-        ),
-      )
+      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+      .innerJoin(profiles, eq(googleAccounts.profileId, profiles.id))
+      .where(and(eq(locations.id, locationId), eq(profiles.id, user.id)))
       .limit(1)
       .then((rows) => rows[0] ?? null);
 
@@ -147,29 +125,11 @@ export default async function InsightsPage({ params }: InsightsPageProps) {
       // Treat both cases the same to avoid leaking existence info
       notFound();
     }
+  }
 
-    // This should never be reached since DAL should only return null
-    // when location doesn't exist or user doesn't own it
-    // But keeping for safety
-    return (
-      <div className="flex flex-col h-full items-center justify-center p-8">
-        <Card className="max-w-md w-full">
-          <CardContent className="pt-6 text-center">
-            <Lock className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-            <h1 className="text-2xl font-bold mb-2">{t("access_denied")}</h1>
-            <p className="text-muted-foreground mb-6">
-              {t("insights_access_denied_description")}
-            </p>
-            <Button asChild variant="outline">
-              <Link href="/dashboard/locations">
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                {t("back_to_locations")}
-              </Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
+  // Ensure insightsData exists before rendering
+  if (!insightsData) {
+    notFound();
   }
 
   // ✅ Authorized and data exists - render client component

@@ -20,6 +20,16 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 import type { KeywordData } from "@/app/data/insights";
 import { formatTimeAgo, type TranslateFn } from "@/lib/format-time-ago";
@@ -193,6 +203,8 @@ export function KeywordsTable({
   // Use Set to track multiple concurrent refresh operations
   const [refreshingIds, setRefreshingIds] = useState<Set<string>>(new Set());
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [keywordToDelete, setKeywordToDelete] = useState<string | null>(null);
   // Pagination state (only used for large lists)
   const [currentPage, setCurrentPage] = useState(0);
 
@@ -235,17 +247,31 @@ export function KeywordsTable({
     }
   };
 
-  const handleDeleteKeyword = async (keywordId: string) => {
+  const handleDeleteKeyword = (keywordId: string) => {
     if (!locationId) {
       toast.error(t("keyword_missing_location"));
       return;
     }
-    setDeletingId(keywordId);
+
+    // Open confirmation dialog
+    setKeywordToDelete(keywordId);
+    setDeleteConfirmOpen(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!keywordToDelete || !locationId) return;
+
+    setDeletingId(keywordToDelete);
+    setDeleteConfirmOpen(false);
+
     try {
-      const result = await deleteKeyword({ keywordId, locationId });
+      const result = await deleteKeyword({
+        keywordId: keywordToDelete,
+        locationId,
+      });
       if (result.success) {
         toast.success(t("keyword_deleted"));
-        onKeywordDeleted?.(keywordId);
+        onKeywordDeleted?.(keywordToDelete);
         router.refresh();
       } else {
         toast.error(result.error || t("keyword_delete_failed"));
@@ -255,6 +281,7 @@ export function KeywordsTable({
       toast.error(t("keyword_delete_failed"));
     } finally {
       setDeletingId(null);
+      setKeywordToDelete(null);
     }
   };
 
@@ -279,6 +306,8 @@ export function KeywordsTable({
               const isSelected = keyword.id === selectedKeywordId;
               // Use actual coverage from geo-grid results, or null if not configured
               const coverage = keyword.gridCoverage ?? null;
+              // Disable stagger when pagination is active to avoid cumulative delays
+              const delay = needsPagination ? 0 : Math.min(index * 0.03, 0.3);
 
               return (
                 <motion.tr
@@ -287,7 +316,7 @@ export function KeywordsTable({
                   tabIndex={0}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: Math.min(index * 0.03, 0.3) }}
+                  transition={{ delay }}
                   className={cn(
                     "transition-all",
                     isSelected
@@ -451,6 +480,24 @@ export function KeywordsTable({
           </div>
         </div>
       )}
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("keyword_delete_title")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("keyword_delete_confirm")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete}>
+              {t("delete")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

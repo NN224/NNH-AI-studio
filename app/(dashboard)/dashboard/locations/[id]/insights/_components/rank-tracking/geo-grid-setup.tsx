@@ -243,8 +243,8 @@ export function GeoGridSetup({
         keywordId,
         gridSize,
         radiusKm,
-        centerLat: centerLat!,
-        centerLng: centerLng!,
+        centerLat,
+        centerLng,
         checkFrequency,
       });
 

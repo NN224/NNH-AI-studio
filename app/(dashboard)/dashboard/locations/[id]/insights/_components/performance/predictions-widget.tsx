@@ -57,43 +57,57 @@ export function PredictionsWidget({ locationId }: PredictionsWidgetProps) {
     return "stable" as const;
   }, [data]);
 
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const result = await getPredictions({ locationId, metric });
-      if (result.success && result.data) {
-        const predictions = (result.data ?? []) as InsightPrediction[];
-        const rows = predictions.map((p) => ({
-          date: new Date(p.predictionDate).toLocaleDateString(undefined, {
-            month: "short",
-            day: "numeric",
-          }),
-          value: Number(p.predictedValue),
-          low: p.confidenceIntervalLow
-            ? Number(p.confidenceIntervalLow)
-            : undefined,
-          high: p.confidenceIntervalHigh
-            ? Number(p.confidenceIntervalHigh)
-            : undefined,
-        }));
-        setData(rows);
-      } else {
+  useEffect(() => {
+    let mounted = true;
+    const controller = new AbortController();
+
+    const fetchData = async () => {
+      setLoading(true);
+      try {
+        const result = await getPredictions({ locationId, metric });
+
+        // Guard against stale/aborted requests
+        if (!mounted || controller.signal.aborted) return;
+
+        if (result.success && result.data) {
+          const predictions = (result.data ?? []) as InsightPrediction[];
+          const rows = predictions.map((p) => ({
+            date: new Date(p.predictionDate).toLocaleDateString(undefined, {
+              month: "short",
+              day: "numeric",
+            }),
+            value: Number(p.predictedValue),
+            low: p.confidenceIntervalLow
+              ? Number(p.confidenceIntervalLow)
+              : undefined,
+            high: p.confidenceIntervalHigh
+              ? Number(p.confidenceIntervalHigh)
+              : undefined,
+          }));
+          setData(rows);
+        } else {
+          toast.error(t("predictions_load_failed"));
+          setData([]);
+        }
+      } catch (error) {
+        if (!mounted || controller.signal.aborted) return;
+        console.error("[PredictionsWidget] load error", error);
         toast.error(t("predictions_load_failed"));
         setData([]);
+      } finally {
+        if (mounted && !controller.signal.aborted) {
+          setLoading(false);
+        }
       }
-    } catch (error) {
-      console.error("[PredictionsWidget] load error", error);
-      toast.error(t("predictions_load_failed"));
-      setData([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+    };
 
-  useEffect(() => {
     fetchData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [locationId, metric]);
+
+    return () => {
+      mounted = false;
+      controller.abort();
+    };
+  }, [locationId, metric, t]);
 
   return (
     <Card className="border-indigo-500/20 bg-indigo-500/5">
@@ -191,14 +205,23 @@ export function PredictionsWidget({ locationId }: PredictionsWidgetProps) {
                   itemStyle={{ color: "#fff", fontSize: "12px" }}
                   labelStyle={{ color: "#9ca3af", marginBottom: "4px" }}
                 />
-                {data.some((d) => d.high) && (
-                  <Area
-                    type="monotone"
-                    dataKey="high"
-                    stroke="none"
-                    fill="#6366f1"
-                    fillOpacity={0.12}
-                  />
+                {data.some((d) => d.high || d.low) && (
+                  <>
+                    <Area
+                      type="monotone"
+                      dataKey="high"
+                      stroke="none"
+                      fill="#6366f1"
+                      fillOpacity={0.12}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="low"
+                      stroke="none"
+                      fill="#6366f1"
+                      fillOpacity={0.12}
+                    />
+                  </>
                 )}
                 <Area
                   type="monotone"

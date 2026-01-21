@@ -246,6 +246,8 @@ export function SearchKeywordsCard({
   // Fetch keywords data
   useEffect(() => {
     let mounted = true;
+    let fetchId = Date.now(); // Sequence token to invalidate stale requests
+    const currentFetchId = fetchId;
 
     async function fetchKeywords() {
       setIsLoading(true);
@@ -258,7 +260,8 @@ export function SearchKeywordsCard({
           month: selectedMonth?.month,
         });
 
-        if (!mounted) return;
+        // Check if component is mounted AND this is still the latest request
+        if (!mounted || fetchId !== currentFetchId) return;
 
         if (result.success && result.data) {
           setData(result.data);
@@ -267,11 +270,11 @@ export function SearchKeywordsCard({
           setError(result.error || failedLoadMsg);
         }
       } catch (err) {
-        if (!mounted) return;
+        if (!mounted || fetchId !== currentFetchId) return;
         console.error("[SearchKeywords] Error:", err);
         setError(err instanceof Error ? err.message : failedLoadMsg);
       } finally {
-        if (mounted) {
+        if (mounted && fetchId === currentFetchId) {
           setIsLoading(false);
         }
       }
@@ -281,6 +284,7 @@ export function SearchKeywordsCard({
 
     return () => {
       mounted = false;
+      fetchId = 0; // Invalidate this request on cleanup
     };
   }, [locationId, selectedMonth, failedLoadMsg]);
 

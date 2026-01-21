@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,19 +40,65 @@ export function ReportSettingsDialog({
   const [emails, setEmails] = useState(
     currentSettings?.recipients?.join(", ") || "",
   );
+  const [emailError, setEmailError] = useState<string | null>(null);
+
+  // Sync local state only when dialog opens (not on every currentSettings change)
+  useEffect(() => {
+    if (open) {
+      setIsEnabled(currentSettings?.isActive ?? false);
+      setEmails(currentSettings?.recipients?.join(", ") || "");
+      setEmailError(null);
+    }
+  }, [open, currentSettings]);
+
+  // Basic email validation helper
+  const isValidEmail = (email: string): boolean => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+  };
 
   const handleSave = async () => {
     setIsLoading(true);
+    setEmailError(null);
+
     try {
       const recipientList = emails
         .split(",")
         .map((e) => e.trim())
         .filter((e) => e);
 
+      // Ensure enabled reports have at least one recipient
+      if (isEnabled && recipientList.length === 0) {
+        setEmailError(
+          t("no_recipients") || "Please provide at least one recipient",
+        );
+        setIsLoading(false);
+        return;
+      }
+
+      // Validate each email
+      const invalidEmails = recipientList.filter(
+        (email) => !isValidEmail(email),
+      );
+
+      if (invalidEmails.length > 0) {
+        setEmailError(
+          t("invalid_emails", { emails: invalidEmails.join(", ") }) ||
+            `Invalid email addresses: ${invalidEmails.join(", ")}`,
+        );
+        setIsLoading(false);
+        return;
+      }
+
+      // Deduplicate emails (case-insensitive)
+      const uniqueRecipients = Array.from(
+        new Set(recipientList.map((e) => e.toLowerCase())),
+      );
+
       const result = await saveReportSettings({
         locationId,
         isActive: isEnabled,
-        recipients: recipientList,
+        recipients: uniqueRecipients,
         frequency: "weekly",
       });
 
@@ -112,12 +158,21 @@ export function ReportSettingsDialog({
               id="emails"
               placeholder={t("recipients_placeholder")}
               value={emails}
-              onChange={(e) => setEmails(e.target.value)}
+              onChange={(e) => {
+                setEmails(e.target.value);
+                setEmailError(null); // Clear error on change
+              }}
               disabled={!isEnabled}
+              className={emailError ? "border-destructive" : ""}
             />
-            <p className="text-xs text-muted-foreground">
-              {t("recipients_hint")}
-            </p>
+            {emailError && (
+              <p className="text-xs text-destructive">{emailError}</p>
+            )}
+            {!emailError && (
+              <p className="text-xs text-muted-foreground">
+                {t("recipients_hint")}
+              </p>
+            )}
           </div>
         </div>
 

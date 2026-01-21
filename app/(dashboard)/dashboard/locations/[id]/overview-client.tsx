@@ -103,7 +103,7 @@ export function LocationOverviewClient({
   // State
   const [input, setInput] = useState("");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [isLoadingHistory, setIsLoadingHistory] = useState(true);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const [historyLoaded, setHistoryLoaded] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
 
@@ -283,12 +283,6 @@ export function LocationOverviewClient({
     [currentChatId, locationId, setMessages, t],
   );
 
-  // Mark as loaded immediately (no auto-load on mount)
-  useEffect(() => {
-    setIsLoadingHistory(false);
-    setHistoryLoaded(true);
-  }, []);
-
   // Handle chat selection
   const handleSelectChat = useCallback(
     async (nextChatId: string) => {
@@ -354,7 +348,7 @@ export function LocationOverviewClient({
       if (saveTimeoutRef.current) {
         clearTimeout(saveTimeoutRef.current);
       }
-      
+
       // On cleanup, attempt to save pending messages synchronously using sendBeacon
       const pendingJson = latestMessagesJsonRef.current;
       if (
@@ -369,11 +363,11 @@ export function LocationOverviewClient({
             messages: latestMessagesRef.current,
           });
           const blob = new Blob([payload], { type: "application/json" });
-          
+
           // Attempt sendBeacon to /api/chat/save endpoint
           // Note: This requires a corresponding API endpoint that accepts POST
           const sent = navigator.sendBeacon("/api/chat/save", blob);
-          
+
           if (!sent) {
             // Fallback: attempt synchronous save (may be cancelled by browser)
             console.warn("[Chat] sendBeacon failed, messages may not be saved");
@@ -717,7 +711,6 @@ export function LocationOverviewClient({
         <aside className="hidden lg:flex lg:w-96 flex-col border-l border-border overflow-auto">
           {/* Chat Sidebar */}
           <ChatSidebar
-            locationId={locationId}
             currentChatId={currentChatId}
             chatList={chatList}
             isLoadingChats={isLoadingChats}
