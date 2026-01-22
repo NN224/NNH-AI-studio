@@ -46,6 +46,7 @@ import { createClient } from "@/lib/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
 import { applyRateLimit } from "@/lib/rate-limit";
 import { checkAIAccess, FeatureNotAvailableError } from "@/lib/billing-gate";
+import { trackAIUsage } from "@/lib/ai/track-usage";
 
 // Allow streaming responses up to 30 seconds
 export const maxDuration = 30;
@@ -522,6 +523,7 @@ async function generateResponseWithFallback(
   messages: ModelMessage[],
   chatId: string,
   trackingContext?: InteractionTrackingContext,
+  user?: { id: string },
 ): Promise<{ response: Response; providerName: string } | null> {
   const failedProviders: { name: string; error: string }[] = [];
 
@@ -550,7 +552,7 @@ async function generateResponseWithFallback(
         messages: validMessages,
         tools: agentTools,
         stopWhen: stepCountIs(5), // Allow up to 5 steps for tool calls + final response
-        onFinish: async ({ text, toolCalls }) => {
+        onFinish: async ({ text, toolCalls, usage, finishReason }) => {
           try {
             await saveMessage(
               chatId,
@@ -562,6 +564,24 @@ async function generateResponseWithFallback(
               .update(chats)
               .set({ updatedAt: new Date() })
               .where(eq(chats.id, chatId));
+
+            // Track AI usage
+            if (usage && user) {
+              await trackAIUsage({
+                userId: user.id,
+                locationId: trackingContext?.locationId,
+                actionType: "chat",
+                modelName: provider.name || "gemini-2.0-flash-exp",
+                tokensInput: usage.totalTokens || 0,
+                tokensOutput: 0, // Not available in this format
+                metadata: {
+                  chatId,
+                  finishReason,
+                  toolCallsCount: toolCalls?.length || 0,
+                  provider: provider.name,
+                },
+              });
+            }
 
             // Track interaction if we have location context
             if (trackingContext?.locationId) {
@@ -1082,6 +1102,7 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
       allMessages,
       chat.id,
       trackingContext,
+      user,
     );
 
     if (result) return result.response;

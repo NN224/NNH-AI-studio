@@ -10,6 +10,7 @@ import {
   GRACEFUL_FALLBACK_RESPONSES,
 } from "@/lib/ai/adapter";
 import { checkAIAccess } from "@/lib/billing-gate";
+import { trackAIUsage } from "@/lib/ai/track-usage";
 
 interface LocationContext {
   locationName: string;
@@ -204,6 +205,11 @@ Return ONLY the description text, nothing else.`;
           systemPrompt,
           userPrompt,
           "smart",
+          {
+            userId: user.id,
+            locationId: input.locationId,
+            actionType: "analyze",
+          },
         );
         return { description: text.slice(0, 750) };
       } catch {

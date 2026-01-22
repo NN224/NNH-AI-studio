@@ -4393,6 +4393,52 @@ export const competitorSnapshots = pgTable(
 );
 
 // ============================================================================
+// AI USAGE TRACKING - Cost Tracking System
+// ============================================================================
+
+export const aiUsageLog = pgTable(
+  "ai_usage_log",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .references(() => profiles.id, { onDelete: "cascade" })
+      .notNull(),
+    locationId: uuid("location_id").references(() => locations.id, {
+      onDelete: "set null",
+    }),
+    actionType: text("action_type").notNull(),
+    modelName: text("model_name").notNull(),
+    tokensInput: integer("tokens_input").default(0).notNull(),
+    tokensOutput: integer("tokens_output").default(0).notNull(),
+    tokensTotal: integer("tokens_total").default(0).notNull(),
+    costUsd: decimal("cost_usd", { precision: 10, scale: 6 })
+      .default("0")
+      .notNull(),
+    metadata: jsonb("metadata"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    userDateIdx: index("ai_usage_user_date_idx").on(
+      table.userId,
+      table.createdAt,
+    ),
+    locationDateIdx: index("ai_usage_location_date_idx").on(
+      table.locationId,
+      table.createdAt,
+    ),
+    monthlyIdx: index("ai_usage_monthly_idx").on(
+      table.userId,
+      sql`date_trunc('month', ${table.createdAt})`,
+    ),
+    selectOwn: pgPolicy("ai_usage_select_own", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${table.userId} = ${_authUid}`,
+    }),
+  }),
+);
+
+// ============================================================================
 // INSIGHTS ENGINE v3.0 - Relations
 // ============================================================================
 
@@ -4715,3 +4761,7 @@ export type CompetitorTrackingEntry = typeof competitorTracking.$inferSelect;
 export type NewCompetitorTrackingEntry = typeof competitorTracking.$inferInsert;
 export type CompetitorSnapshot = typeof competitorSnapshots.$inferSelect;
 export type NewCompetitorSnapshot = typeof competitorSnapshots.$inferInsert;
+
+// AI Usage Tracking types
+export type AiUsageLog = typeof aiUsageLog.$inferSelect;
+export type NewAiUsageLog = typeof aiUsageLog.$inferInsert;

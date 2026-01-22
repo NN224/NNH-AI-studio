@@ -28,14 +28,23 @@ export const GRACEFUL_FALLBACK_RESPONSES = {
 export function getGracefulReviewReply(
   reviewerName: string,
   businessName: string,
-  rating: number
+  rating: number,
 ): string {
   if (rating >= 4) {
-    return GRACEFUL_FALLBACK_RESPONSES.reviewReply.positive(reviewerName, businessName);
+    return GRACEFUL_FALLBACK_RESPONSES.reviewReply.positive(
+      reviewerName,
+      businessName,
+    );
   } else if (rating === 3) {
-    return GRACEFUL_FALLBACK_RESPONSES.reviewReply.neutral(reviewerName, businessName);
+    return GRACEFUL_FALLBACK_RESPONSES.reviewReply.neutral(
+      reviewerName,
+      businessName,
+    );
   } else {
-    return GRACEFUL_FALLBACK_RESPONSES.reviewReply.negative(reviewerName, businessName);
+    return GRACEFUL_FALLBACK_RESPONSES.reviewReply.negative(
+      reviewerName,
+      businessName,
+    );
   }
 }
 
@@ -69,7 +78,18 @@ export async function generateEmbedding(text: string): Promise<number[]> {
 export async function generateAIResponse(
   systemPrompt: string,
   userPrompt: string,
-  modelPreference: "smart" | "fast" = "smart"
+  modelPreference: "smart" | "fast" = "smart",
+  options?: {
+    userId?: string;
+    locationId?: string;
+    actionType?:
+      | "chat"
+      | "reply"
+      | "post"
+      | "embedding"
+      | "daily_brief"
+      | "analyze";
+  },
 ): Promise<string> {
   try {
     // Smart = Gemini 2.0 Flash (Default)
@@ -77,13 +97,34 @@ export async function generateAIResponse(
     const model =
       modelPreference === "smart" ? AI_CONFIG.chatModel : AI_CONFIG.fastModel;
 
-    const { text } = await generateText({
+    const { text, usage } = await generateText({
       model: model,
       system: systemPrompt,
       prompt: userPrompt,
       temperature: 0.7,
       maxRetries: AI_CONFIG.maxRetries,
     });
+
+    // Track AI usage if options are provided
+    if (options?.userId && usage) {
+      const { trackAIUsage } = await import("./track-usage");
+      await trackAIUsage({
+        userId: options.userId,
+        locationId: options.locationId,
+        actionType: options.actionType || "analyze",
+        modelName:
+          modelPreference === "smart"
+            ? "gemini-2.0-flash-exp"
+            : "claude-3-haiku",
+        tokensInput: usage.totalTokens || 0,
+        tokensOutput: 0, // Not available in this format
+        metadata: {
+          modelPreference,
+          systemPromptLength: systemPrompt.length,
+          userPromptLength: userPrompt.length,
+        },
+      });
+    }
 
     return text;
   } catch (error) {

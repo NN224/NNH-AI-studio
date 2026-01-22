@@ -6,6 +6,7 @@ import { generateReviewReply } from "@/lib/ai/generate-reply";
 import { locations, businessDna } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { checkAIAccess } from "@/lib/billing-gate";
+import { trackAIUsage } from "@/lib/ai/track-usage";
 
 const generateReplySchema = z.object({
   locationId: z.string().uuid("Location ID is required"),
@@ -60,6 +61,7 @@ export const generateAIResponse = createSafeAction(
         businessName,
         dna,
         input.locationId,
+        user.id, // Pass userId for tracking
       );
 
       if (!result.success) {
