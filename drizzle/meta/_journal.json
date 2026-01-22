@@ -302,6 +302,13 @@
       "when": 1768656635704,
       "tag": "0042_red_pride",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1769126076209,
+      "tag": "0043_closed_hex",
+      "breakpoints": true
     }
   ]
 }
