@@ -22,25 +22,25 @@ import {
   max,
   ilike,
 } from "drizzle-orm";
-import { generateEmbedding } from "./adapter";
+import { generateEmbedding } from "../adapter";
 import {
   getAllMemories,
   getRelevantMemories,
   setPreference,
   getPreference,
-} from "./memory";
+} from "../memory";
 // Phase 2: Smart Review Analysis
-import { analyzeReview, analyzeAndSaveReview } from "./review-analysis";
+import { analyzeReview, analyzeAndSaveReview } from "../review-analysis";
 import {
   getTopUnaddressedComplaints,
   getPatternSummary,
   markPatternAddressed,
-} from "./review-analysis/pattern-detector";
+} from "../review-analysis/pattern-detector";
 import {
   generateMultipleResponses,
   selectBestStrategy,
   type ResponseStrategy,
-} from "./review-analysis/response-strategies";
+} from "../review-analysis/response-strategies";
 import { internalTickets, type NewInternalTicket } from "@/lib/db/schema";
 import { updateLocation } from "@/app/actions/locations";
 import { createPostAction } from "@/app/actions/posts";
@@ -3914,7 +3914,7 @@ Returns suggested actions like auto-replies, tickets, and alerts.`,
       const { locationId } = input;
 
       try {
-        const { getPendingActions } = await import("./autonomous");
+        const { getPendingActions } = await import("../autonomous");
         const pendingActions = await getPendingActions(locationId);
 
         if (pendingActions.length === 0) {
@@ -3970,7 +3970,7 @@ Use this after reviewing and confirming the suggested action is appropriate.`,
       const { actionId, modifications } = input;
 
       try {
-        const { approveAction } = await import("./autonomous");
+        const { approveAction } = await import("../autonomous");
         const approved = await approveAction(actionId, "user", modifications);
 
         return {
@@ -4012,7 +4012,7 @@ The agent will learn from rejections to improve future suggestions.`,
       const { actionId, reason } = input;
 
       try {
-        const { rejectAction } = await import("./autonomous");
+        const { rejectAction } = await import("../autonomous");
         const rejected = await rejectAction(actionId, "user", reason);
 
         return {
@@ -4290,7 +4290,7 @@ Returns the current autonomous settings.`,
         const { locations } = await import("@/lib/db/schema");
         const { db } = await import("@/lib/db");
         const { eq } = await import("drizzle-orm");
-        const { DEFAULT_AUTONOMOUS_SETTINGS } = await import("./autonomous");
+        const { DEFAULT_AUTONOMOUS_SETTINGS } = await import("../autonomous");
 
         // Get current location
         const [location] = await db
@@ -4370,7 +4370,7 @@ Each prediction includes probability, contributing factors, and suggested preven
 
       try {
         const { getActivePredictions, getRiskAssessment } =
-          await import("./predictions");
+          await import("../predictions");
 
         const predictions = await getActivePredictions(locationId);
         const riskAssessment = await getRiskAssessment(locationId);
@@ -4427,7 +4427,7 @@ Returns risk level, specific risk factors, and actionable recommendations.`,
       const { locationId } = input;
 
       try {
-        const { getRiskAssessment } = await import("./predictions");
+        const { getRiskAssessment } = await import("../predictions");
 
         const assessment = await getRiskAssessment(locationId);
 
@@ -4470,7 +4470,7 @@ Use this when you've addressed the predicted issue or want to clear the predicti
       const { predictionId } = input;
 
       try {
-        const { dismissPrediction } = await import("./predictions");
+        const { dismissPrediction } = await import("../predictions");
 
         await dismissPrediction(predictionId, "user");
 
@@ -4516,7 +4516,7 @@ Returns name, rating, review count, and address for each competitor found.`,
 
       try {
         const { searchPlacesByText, isGooglePlacesConfigured } =
-          await import("./competitive/google-places");
+          await import("../competitive/google-places");
 
         if (!isGooglePlacesConfigured()) {
           return {
@@ -4574,7 +4574,7 @@ You'll receive alerts about opportunities and threats.`,
       const { locationId, name, googlePlaceId, address } = input;
 
       try {
-        const { addCompetitor } = await import("./competitive");
+        const { addCompetitor } = await import("../competitive");
 
         const competitor = await addCompetitor(locationId, {
           name,
@@ -4622,7 +4622,7 @@ Shows how you compare to competitors and identifies opportunities.`,
           getActiveInsights,
           getOpportunities,
           getThreats,
-        } = await import("./competitive");
+        } = await import("../competitive");
 
         const competitorList = await getCompetitors(locationId);
         const position = await getCompetitivePosition(locationId);
@@ -4704,7 +4704,7 @@ Returns actionable insights with suggested responses.`,
 
       try {
         const { getActiveInsights, getOpportunities, getThreats } =
-          await import("./competitive");
+          await import("../competitive");
 
         const insights = await getActiveInsights(locationId);
         const opportunities = await getOpportunities(locationId);
