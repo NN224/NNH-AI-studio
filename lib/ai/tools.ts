@@ -43,6 +43,7 @@ import {
 } from "./review-analysis/response-strategies";
 import { internalTickets, type NewInternalTicket } from "@/lib/db/schema";
 import { updateLocation } from "@/app/actions/locations";
+import { createPostAction } from "@/app/actions/posts";
 import { revalidatePath } from "next/cache";
 
 // Advanced AI Analytics Actions (using SQL functions)
@@ -359,6 +360,8 @@ export interface UpdateLocationInfoResult {
   locationId: string;
   updatedFields: string[];
   message: string;
+  preview?: Record<string, unknown>;
+  requiresConfirmation?: boolean;
 }
 
 export interface SemanticReviewMatch {
@@ -1474,26 +1477,133 @@ Perfect for daily check-ins and general status updates.`,
    * Changes are saved to the database and will be synchronized with Google in the background.
    */
   update_location_info: tool({
-    description: `**CRITICAL: This tool ACTUALLY updates the database. Use it when the user approves changes.**
+    description: `⚠️ **REQUIRES USER APPROVAL** - Preview location info changes before updating.
 
-Updates location information including:
-- Business description (up to 750 characters)
+**CRITICAL WORKFLOW:**
+1. This tool ONLY shows a preview of changes
+2. Ask user: "Should I update your Google Business Profile with these changes?"
+3. Wait for explicit "yes", "confirm", "go ahead"
+4. THEN call execute_location_update
+
+**WHAT THIS UPDATES:**
+- Business description (max 750 chars)
 - Phone number
 - Website URL
 - Primary category
-- Additional categories (array of category names)
-- Regular business hours
+- Additional categories
+- Business hours
 
-**IMPORTANT**: 
-- When the user asks you to update something, YOU MUST CALL THIS TOOL.
-- Do not just SAY you updated it - actually call the tool.
-- After calling, confirm the update was successful.
-- The UI will automatically refresh to show the changes.
+**EXAMPLE:**
+AI: "I'll update your profile:
+- Description: [new description]
+- Phone: [new phone]
+Confirm these changes?"
+User: "yes"
+AI: [calls execute_location_update]`,
+    inputSchema: UpdateLocationInfoSchema,
+    execute: async (
+      input: UpdateLocationInfoInput,
+    ): Promise<UpdateLocationInfoResult> => {
+      const {
+        locationId,
+        description,
+        phone,
+        websiteUrl,
+        primaryCategory,
+        additionalCategories,
+        regularHours,
+      } = input;
 
-Examples:
-- User: "Update my description to: [new text]" → Call this tool with description parameter
-- User: "Add Restaurant category" → Call this tool with categories
-- User: "Change my phone number" → Call this tool with phone parameter`,
+      try {
+        // Build preview data
+        const previewData: Record<string, unknown> = {};
+        const updatedFields: string[] = [];
+
+        if (description !== undefined) {
+          previewData.description = description;
+          updatedFields.push("description");
+        }
+
+        if (phone !== undefined) {
+          previewData.phone = phone;
+          updatedFields.push("phone");
+        }
+
+        if (websiteUrl !== undefined) {
+          previewData.websiteUrl = websiteUrl;
+          updatedFields.push("websiteUrl");
+        }
+
+        if (regularHours !== undefined) {
+          previewData.regularHours = regularHours;
+          updatedFields.push("regularHours");
+        }
+
+        if (primaryCategory !== undefined) {
+          previewData.primaryCategory = primaryCategory;
+          updatedFields.push("primaryCategory");
+        }
+
+        if (additionalCategories !== undefined) {
+          previewData.additionalCategories = additionalCategories.map(
+            (cat) => ({
+              displayName: formatCategoryDisplayName(cat),
+              categoryId: cat,
+            }),
+          );
+          updatedFields.push("additionalCategories");
+        }
+
+        // Return preview instead of executing
+        return {
+          success: true,
+          locationId,
+          updatedFields,
+          message: `📋 **Preview of changes for location ${locationId}:**
+
+${updatedFields
+  .map((field) => {
+    const value = previewData[field];
+    if (field === "additionalCategories") {
+      const cats = value as { displayName: string; categoryId: string }[];
+      return `- **${field}**: ${cats.map((c) => c.displayName).join(", ")}`;
+    }
+    return `- **${field}**: ${value}`;
+  })
+  .join("\n")}
+
+**⚠️ To apply these changes, say "yes", "confirm", or "go ahead"**
+I will then call execute_location_update to actually update your profile.`,
+          preview: previewData,
+          requiresConfirmation: true,
+        };
+      } catch (error) {
+        console.error("[update_location_info] Error:", error);
+        return {
+          success: false,
+          locationId,
+          updatedFields: [],
+          message: `Failed to preview: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  /**
+   * Tool 4.1: Execute Location Update
+   * Actually executes the location update after user confirms.
+   * ONLY call this AFTER user says "yes", "confirm", "go ahead".
+   */
+  execute_location_update: tool({
+    description: `⚠️ **THIS ACTUALLY UPDATES THE DATABASE**
+ONLY use after user confirms the preview from update_location_info.
+
+This tool will:
+- Update the location information in the database
+- Revalidate the UI to show changes
+- Sync with Google Business Profile in background
+
+**IMPORTANT:** Do NOT call this directly. Always use update_location_info first to show preview.`,
     inputSchema: UpdateLocationInfoSchema,
     execute: async (
       input: UpdateLocationInfoInput,
@@ -1511,7 +1621,6 @@ Examples:
       try {
         // Build the data object for the server action
         const updateData: Record<string, unknown> = {};
-
         const updatedFields: string[] = [];
 
         if (description !== undefined) {
@@ -1535,10 +1644,7 @@ Examples:
         }
 
         // Handle primary category
-        // IMPORTANT: Expects Google category ID format (e.g., "categories/gcid:restaurant")
-        // The AI should use search_google_categories tool first to get valid category IDs
         if (primaryCategory !== undefined) {
-          // Check if it's a valid Google category ID format
           const isValidCategoryId =
             primaryCategory.startsWith("categories/gcid:");
           if (!isValidCategoryId) {
@@ -1547,13 +1653,11 @@ Examples:
             );
           }
           updateData.primaryCategory = primaryCategory;
-          // Also set primaryCategoryId for compatibility
           updateData.primaryCategoryId = primaryCategory;
           updatedFields.push("primaryCategory");
         }
 
         // Handle additional categories
-        // IMPORTANT: Expects array of Google category IDs (e.g., ["categories/gcid:bar", "categories/gcid:lounge"])
         if (additionalCategories !== undefined) {
           const invalidCategories = additionalCategories.filter(
             (cat) => !cat.startsWith("categories/gcid:"),
@@ -1603,7 +1707,7 @@ Examples:
           message: `✅ Successfully updated ${updatedFields.join(", ")} in the database. The UI has been refreshed with the new data.`,
         };
       } catch (error) {
-        console.error("[update_location_info] Error:", error);
+        console.error("[execute_location_update] Error:", error);
         return {
           success: false,
           locationId,
@@ -3104,8 +3208,25 @@ This finds relevant answers even if the question is asked differently.`,
    * Creates a Google Business post (requires approval)
    */
   create_post: tool({
-    description: `Create a post for Google Business Profile. Requires approval.
-Use this to announce updates, promotions, or events.`,
+    description: `⚠️ **REQUIRES USER APPROVAL** - Preview a Google Business Profile post before publishing.
+
+**CRITICAL WORKFLOW:**
+1. This tool ONLY shows a preview of the post
+2. Ask user: "Should I publish this post to your Google Business Profile?"
+3. Wait for explicit "yes", "publish", "post it"
+4. THEN call execute_post
+
+**WHAT THIS CREATES:**
+- Post content (max 1500 chars)
+- Call-to-action button (optional)
+- Media attachments (if any)
+
+**EXAMPLE:**
+AI: "Here's your post preview:
+[content]
+Should I publish this?"
+User: "yes"
+AI: [calls execute_post]`,
     inputSchema: z.object({
       locationId: z.string().uuid(),
       content: z.string().max(1500).describe("Post content"),
@@ -3118,16 +3239,85 @@ Use this to announce updates, promotions, or events.`,
 
       return {
         success: true,
-        requiresApproval: true,
+        requiresConfirmation: true,
         action: "create_post",
         data: {
           locationId,
           content,
           callToAction,
         },
-        preview: content,
-        message: "Post ready for approval. Click 'Approve' to publish.",
+        preview: {
+          content,
+          callToAction,
+        },
+        message: `📋 **Post Preview for location ${locationId}:**
+
+${content}
+
+${callToAction ? `Call-to-action: ${callToAction}` : ""}
+
+**⚠️ To publish this post, say "yes", "publish", or "post it"**
+I will then call execute_post to actually publish to your Google Business Profile.`,
       };
+    },
+  }),
+
+  /**
+   * Tool 13.1: Execute Post
+   * Actually publishes the post after user confirms.
+   * ONLY call this AFTER user says "yes", "publish", "post it".
+   */
+  execute_post: tool({
+    description: `⚠️ **THIS ACTUALLY PUBLISHES TO GOOGLE**
+ONLY use after user confirms the preview from create_post.
+
+This tool will:
+- Publish the post to Google Business Profile
+- The post will be visible to customers immediately
+
+**IMPORTANT:** Do NOT call this directly. Always use create_post first to show preview.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid(),
+      content: z.string().max(1500).describe("Post content"),
+      callToAction: z
+        .enum(["BOOK", "ORDER", "LEARN_MORE", "SIGN_UP", "CALL"])
+        .optional(),
+    }),
+    execute: async (input) => {
+      const { locationId, content, callToAction } = input;
+
+      try {
+        // Call the server action to create the post
+        const result = await createPostAction({
+          locationId,
+          summary: content,
+          topicType: "STANDARD",
+          callToAction: callToAction
+            ? {
+                actionType: callToAction,
+              }
+            : undefined,
+        });
+
+        if (!result.success) {
+          return {
+            success: false,
+            message: `Failed to publish post: ${result.error || "Unknown error"}`,
+          };
+        }
+
+        return {
+          success: true,
+          message: `✅ Post published successfully to your Google Business Profile!`,
+          postId: result.data?.post?.id,
+        };
+      } catch (error) {
+        console.error("[execute_post] Error:", error);
+        return {
+          success: false,
+          message: `Failed to publish post: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
     },
   }),
 
@@ -4943,7 +5133,7 @@ Set quiet hours to avoid notifications during specific times.`,
    */
   audit_profile: tool({
     description: `Audit a Google Business Profile for completeness and SEO optimization.
-    
+
 Returns a comprehensive report covering:
 - Missing critical fields (phone, website, hours, description)
 - Description quality and keyword optimization
@@ -5205,7 +5395,7 @@ Use this when the user wants to:
    */
   get_profile_data: tool({
     description: `Get the current profile information for a location.
-    
+
 Returns all profile data including:
 - Business name and description
 - Contact information (phone, website)
