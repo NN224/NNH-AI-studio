@@ -1,18 +1,48 @@
 // lib/ai/tools/index.ts
-// Re-export everything from the main tools file
-// The split files are available for reference but the main tools.ts is the source of truth
+// Combines all tool modules into a single agentTools export
 
-// Re-export from the original file for backward compatibility
-export * from "../tools";
+// Import all tool modules
+import { reviewTools } from "./reviews";
+import { profileTools } from "./profile";
+import { postTools } from "./posts";
+import { memoryTools } from "./memory";
+import { analyticsTools } from "./analytics";
+import { autonomousTools } from "./autonomous";
+import { competitorTools } from "./competitors";
+import { notificationTools } from "./notifications";
 
-// Individual tool modules are available for future gradual migration:
-// - reviews.ts
-// - profile.ts
-// - posts.ts
-// - memory.ts
-// - analytics.ts
-// - autonomous.ts
-// - competitors.ts
-// - predictions.ts
-// - notifications.ts
-// - types.ts (shared schemas and types)
+// Re-export types
+export * from "./types";
+
+// Combine all tools into a single object
+export const agentTools = {
+  // Review tools (get, filter, reply, sync)
+  ...reviewTools,
+
+  // Profile tools (stats, health, update location)
+  ...profileTools,
+
+  // Post tools (create, execute)
+  ...postTools,
+
+  // Memory tools (preferences, context)
+  ...memoryTools,
+
+  // Analytics tools (activity, alerts, pending actions, knowledge base)
+  ...analyticsTools,
+
+  // Autonomous agent tools (actions, anomalies)
+  ...autonomousTools,
+
+  // Competitor tools (search, add, analyze)
+  ...competitorTools,
+
+  // Notification tools (get, mark read)
+  ...notificationTools,
+};
+
+// Export tool names as a type for use in frontend type guards
+export type AgentToolName = keyof typeof agentTools;
+
+// Re-export RegularHours type
+export type { RegularHours } from "./types";
