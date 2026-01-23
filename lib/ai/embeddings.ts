@@ -1,34 +1,30 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { createHash } from "crypto";
+import { generateEmbedding as generateEmbeddingViaAdapter } from "./adapter";
 
-// Initialize Gemini AI for embeddings
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
+// Initialize Gemini AI for multimodal features only (image analysis)
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
 
 /**
- * Generate text embeddings using Gemini's text-embedding-004 model
+ * Generate text embeddings using the unified AI adapter
+ * Uses Vercel AI SDK with configurable model from AI_CONFIG
  * @param text - The text to generate embeddings for
  * @returns Promise<number[]> - 768-dimensional vector
  */
 export async function generateEmbedding(text: string): Promise<number[]> {
-  try {
-    const model = genAI.getGenerativeModel({ model: "text-embedding-004" });
+  const cleaned = prepareTextForEmbedding(text);
+  if (!cleaned) return [];
 
-    const result = await model.embedContent(text);
-    const embedding = result.embedding;
+  const embedding = await generateEmbeddingViaAdapter(cleaned);
 
-    if (!embedding || embedding.values.length !== 768) {
-      throw new Error(
-        `Invalid embedding dimensions: expected 768, got ${embedding?.values?.length || 0}`,
-      );
-    }
-
-    return embedding.values;
-  } catch (error) {
-    console.error("Error generating embedding:", error);
-    throw new Error(
-      `Failed to generate embedding: ${error instanceof Error ? error.message : "Unknown error"}`,
+  // Validate dimensions if we got a result
+  if (embedding.length > 0 && embedding.length !== 768) {
+    console.warn(
+      `Unexpected embedding dimensions: expected 768, got ${embedding.length}`,
     );
   }
+
+  return embedding;
 }
 
 /**
@@ -127,11 +123,14 @@ export function prepareTextForEmbedding(text: string): string {
     return "";
   }
 
-  return text
-    .trim()
-    .replace(/\s+/g, " ") // Normalize whitespace
-    .replace(/[^\w\s\-.,!?;:'']/g, "") // Remove special characters except basic punctuation
-    .substring(0, 8000); // Limit length to avoid token limits
+  return (
+    text
+      .trim()
+      .replace(/\s+/g, " ") // Normalize whitespace
+      // eslint-disable-next-line no-control-regex
+      .replace(/[\x00-\x1F\x7F]/g, "") // Remove control characters only, keep Unicode (Arabic, etc.)
+      .substring(0, 8000)
+  ); // Limit length to avoid token limits
 }
 
 /**

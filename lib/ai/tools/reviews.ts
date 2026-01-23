@@ -6,7 +6,7 @@ import { tool } from "ai";
 import { db } from "@/lib/db";
 import { reviews, internalTickets } from "@/lib/db/schema";
 import { eq, desc, sql, and, isNotNull, gte } from "drizzle-orm";
-import { generateEmbedding } from "../adapter";
+import { generateEmbedding } from "../embeddings";
 import {
   GetRecentReviewsSchema,
   SearchReviewsSemanticallySchema,

@@ -66,13 +66,16 @@ export const predictionTools = {
     description: `Dismiss a prediction as not relevant.`,
     inputSchema: z.object({
       predictionId: z.string().uuid(),
-      reason: z.string().optional(),
+      userId: z
+        .string()
+        .uuid()
+        .describe("The user ID dismissing the prediction"),
     }),
     execute: async (input) => {
-      const { predictionId, reason } = input;
+      const { predictionId, userId } = input;
       try {
         const { dismissPrediction } = await import("../predictions");
-        await dismissPrediction(predictionId, reason || "Dismissed by user");
+        await dismissPrediction(predictionId, userId);
         return { success: true, predictionId, message: "Prediction dismissed" };
       } catch (error) {
         console.error("[dismiss_prediction] Error:", error);

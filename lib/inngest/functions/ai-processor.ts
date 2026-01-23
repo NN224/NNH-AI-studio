@@ -8,7 +8,7 @@ import {
   knowledgeBase,
   locations,
 } from "@/lib/db/schema";
-import { generateEmbedding } from "@/lib/ai/adapter";
+import { generateEmbedding } from "@/lib/ai/embeddings";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
 // ============================================================================

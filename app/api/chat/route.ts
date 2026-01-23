@@ -15,10 +15,8 @@ import {
 } from "@/lib/db/schema";
 import { randomUUID } from "crypto";
 import { agentTools } from "@/lib/ai/tools";
-import {
-  GRACEFUL_FALLBACK_RESPONSES,
-  generateEmbedding,
-} from "@/lib/ai/adapter";
+import { GRACEFUL_FALLBACK_RESPONSES } from "@/lib/ai/adapter";
+import { generateEmbedding } from "@/lib/ai/embeddings";
 // NEW: Modular prompts system
 import {
   buildSystemPrompt,
