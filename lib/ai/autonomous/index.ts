@@ -30,6 +30,7 @@ import {
   agentActions,
   agentGuardrails,
   anomalyDetections,
+  googleAccounts,
   type Location,
   type AgentAction,
   type NewAgentAction,
@@ -45,6 +46,8 @@ import {
   sql,
   or,
 } from "drizzle-orm";
+import { canUseAI } from "@/lib/config/subscription-plans";
+import { profiles } from "@/lib/db/schema";
 import { checkForAnomalies, type AnomalyResult } from "./anomaly-detector";
 import { runReviewMonitor } from "./monitors/review-monitor";
 import { runRatingMonitor } from "./monitors/rating-monitor";
@@ -244,6 +247,30 @@ export async function createPendingAction(
   location?: Location,
 ): Promise<AgentAction | null> {
   let requiresApproval = true;
+
+  // Check AI access for the location owner
+  const accountProfile = await db
+    .select({ subscriptionTier: profiles.subscriptionTier })
+    .from(locations)
+    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+    .innerJoin(profiles, eq(googleAccounts.profileId, profiles.id))
+    .where(eq(locations.id, locationId))
+    .limit(1);
+
+  if (accountProfile.length === 0) {
+    console.error(`[AUTONOMOUS] No account found for location ${locationId}`);
+    return null;
+  }
+
+  const planId = accountProfile[0].subscriptionTier || "free";
+
+  // Skip auto-reply for free tier users
+  if (!canUseAI(planId)) {
+    console.warn(
+      `[AUTONOMOUS] Skipping AI action for free tier user, location ${locationId}`,
+    );
+    return null;
+  }
 
   // For reply_to_review actions, check auto-reply settings first
   if (action.type === "reply_to_review") {

@@ -44,7 +44,7 @@ export function ChangelogLayout({ children }: ChangelogLayoutProps) {
       <footer className="border-t border-[#222] py-8 mt-20">
         <div className="max-w-4xl mx-auto px-6 flex items-center justify-between">
           <p className="text-xs text-[#333] font-mono">
-            // NNH AI Studio v1.0.0-beta
+            // NNH AI Studio v1.1.0-beta
           </p>
           <Link
             href="/"

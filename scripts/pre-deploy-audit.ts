@@ -2,16 +2,24 @@
 /**
  * ╔══════════════════════════════════════════════════════════════════════════╗
  * ║                                                                          ║
- * ║   🚀 NNH AI STUDIO - PRE-DEPLOY AUDIT v3.0                              ║
+ * ║   🚀 NNH AI STUDIO - PRE-DEPLOY AUDIT v5.0                              ║
  * ║                                                                          ║
- * ║   Complete production readiness check.                                   ║
+ * ║   Complete production readiness check with RULES.md enforcement.        ║
  * ║   If this passes, you can deploy with 100% confidence!                  ║
  * ║                                                                          ║
+ * ║   v5.0 - Complete Production Readiness Suite (17 checks):               ║
+ * ║   - TypeScript, ESLint, Safe Actions, Client Components                 ║
+ * ║   - Inngest, Security, Env Vars, Zombie Routes                          ║
+ * ║   - Code Quality, Dependencies, Database Schema                         ║
+ * ║   - Bundle Size, Security Vulnerabilities (npm audit)                   ║
+ * ║   - Circular Dependencies, Dead Code, Performance Patterns              ║
+ * ║   - Production Build                                                    ║
+ * ║                                                                          ║
  * ║   Usage:                                                                 ║
- * ║     pnpm run audit           - Run full audit                               ║
- * ║     pnpm run audit --fix     - Auto-fix what's possible                     ║
- * ║     pnpm run audit --verbose - Show all details                             ║
- * ║     pnpm run audit --quick   - Skip build test (faster)                     ║
+ * ║     pnpm run audit           - Run full audit                           ║
+ * ║     pnpm run audit --fix     - Auto-fix what's possible                 ║
+ * ║     pnpm run audit --verbose - Show all details                         ║
+ * ║     pnpm run audit --quick   - Skip build test (faster)                 ║
  * ║                                                                          ║
  * ╚══════════════════════════════════════════════════════════════════════════╝
  */
@@ -19,6 +27,7 @@
 import fs from "fs";
 import path from "path";
 import { execSync, spawnSync } from "child_process";
+import ts from "typescript";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // 🎨 CONFIGURATION
@@ -186,6 +195,55 @@ function printSection(title: string) {
   console.log(`\n${c.cyan}${c.bold}━━━ ${title} ━━━${c.reset}`);
 }
 
+function stripCommentsAndStrings(code: string): string {
+  const scanner = ts.createScanner(
+    ts.ScriptTarget.Latest,
+    false,
+    ts.LanguageVariant.Standard,
+    code,
+  );
+  const chars = code.split("");
+  let token = scanner.scan();
+
+  while (token !== ts.SyntaxKind.EndOfFileToken) {
+    const start = scanner.getTokenPos();
+    const end = scanner.getTextPos();
+    const isComment =
+      token === ts.SyntaxKind.SingleLineCommentTrivia ||
+      token === ts.SyntaxKind.MultiLineCommentTrivia;
+    const isStringLike =
+      token === ts.SyntaxKind.StringLiteral ||
+      token === ts.SyntaxKind.NoSubstitutionTemplateLiteral ||
+      token === ts.SyntaxKind.TemplateHead ||
+      token === ts.SyntaxKind.TemplateMiddle ||
+      token === ts.SyntaxKind.TemplateTail ||
+      token === ts.SyntaxKind.RegularExpressionLiteral;
+
+    if (isComment || isStringLike) {
+      for (let i = start; i < end; i += 1) {
+        chars[i] = " ";
+      }
+    }
+
+    token = scanner.scan();
+  }
+
+  return chars.join("");
+}
+
+function parseJsonLines(stdout: string): any[] {
+  const items: any[] = [];
+  const lines = stdout.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  for (const line of lines) {
+    try {
+      items.push(JSON.parse(line));
+    } catch {
+      // ignore non-JSON lines
+    }
+  }
+  return items;
+}
+
 function runCheck(
   name: string,
   fn: () => Issue[]
@@ -266,10 +324,10 @@ function runCheck(
 function checkTypeScript(): Issue[] {
   const issues: Issue[] = [];
 
-  try {
-    execSync("npx tsc --noEmit 2>&1", { encoding: "utf8" });
+    try {
+      execSync("npx tsc --noEmit", { encoding: "utf8" });
   } catch (error: any) {
-    const output = error.stdout || error.message || "";
+    const output = (error.stdout || error.stderr || error.message || "").toString();
     const errorLines = output.split("\n").filter((l: string) => l.includes("error TS"));
 
     errorLines.forEach((line: string) => {
@@ -285,11 +343,13 @@ function checkTypeScript(): Issue[] {
       }
     });
 
-    if (issues.length === 0 && output.includes("error")) {
+    // If we couldn't parse TS error lines (e.g., tsconfig parse failures), include a short excerpt
+    if (issues.length === 0) {
+      const excerpt = output.split("\n").slice(0, 20).join("\n").trim();
       issues.push({
         file: "project",
         rule: "typescript",
-        message: "TypeScript compilation failed",
+        message: excerpt ? `TypeScript compilation failed:\n${excerpt}` : "TypeScript compilation failed",
         severity: "error",
       });
     }
@@ -330,6 +390,18 @@ function checkESLint(): Issue[] {
         // ESLint output wasn't valid JSON
       }
     }
+    // If ESLint exited with an error but JSON parsing yielded no issues, surface stderr/stdout as a generic error
+    if (result.status !== 0 && issues.length === 0) {
+      const stderr = (result.stderr || "").toString().trim();
+      const stdout = (result.stdout || "").toString().trim();
+      const msg = stderr || stdout || "ESLint failed";
+      issues.push({
+        file: "project",
+        rule: "eslint",
+        message: msg,
+        severity: "error",
+      });
+    }
   } catch {
     // ESLint not available or failed
   }
@@ -364,6 +436,7 @@ function checkSafeActions(): Issue[] {
   for (const file of files) {
     const content = fs.readFileSync(file, "utf8");
     const lines = content.split("\n");
+    const scan = stripCommentsAndStrings(content);
 
     // Rule 1: Must have "use server"
     if (content.includes("createSafeAction") && !content.includes('"use server"')) {
@@ -433,6 +506,67 @@ function checkSafeActions(): Issue[] {
         });
       }
     }
+
+    // Rule 6: Authorization check - actions with locationId should verify ownership
+    if (scan.includes("createSafeAction") || scan.includes("createEnhancedAction")) {
+      // Check for escape-hatch comment to skip this check
+      const hasAuditOkComment = /\/\/\s*@audit-ok:\s*auth-handled-externally/i.test(content);
+      
+      if (!hasAuditOkComment) {
+        // Detect locationId in schema or usage
+        const hasLocationIdSignal = scan.includes("locationId:") || scan.includes("input.locationId");
+
+        // Detect optional schema variants - improved regex to allow chained methods
+        const locationIdOptionalSchema =
+          /locationId\s*:\s*z\.[\w.()]+\.uuid\(\)\.(?:optional|nullish|nullable)\(\)(?:\.[\w()]+)*/.test(scan) ||
+          scan.includes("locationId: z.string().uuid().optional()") ||
+          scan.includes("locationId: z.string().uuid().nullish()") ||
+          scan.includes("locationId: z.string().uuid().nullable()");
+
+        // If optional, only require auth if locationId is actually used in the handler body
+        // Broadened to catch indirect paths like input.data.locationId
+        const locationIdUsed =
+          scan.includes("input.locationId") ||
+          /input\.[\w$]+\.(?:.*\.)?locationId/.test(scan) ||
+          /\bconst\s*\{[^}]*\blocationId\b[^}]*\}\s*=\s*input\b/m.test(scan) ||
+          /\blocationId\b\s*=\s*input\.locationId\b/m.test(scan);
+
+        const requiresLocationAuth = hasLocationIdSignal && (!locationIdOptionalSchema || locationIdUsed);
+
+        // Multiple valid ownership verification patterns (heuristic)
+        const isOwnerScopedPath = file.includes(`${path.sep}app${path.sep}actions${path.sep}owner${path.sep}`);
+
+        const hasOwnershipCheck =
+          scan.includes("verifyLocationOwnership") ||
+          scan.includes("verifyOwnership") ||
+          scan.includes("verifyReviewOwnership") ||
+          scan.includes("verifyAccountOwnership") ||
+          scan.includes("getOwnedLocation") || // New helper function
+          scan.includes("googleAccounts.profileId, user.id") ||
+          scan.includes("profileId === user.id") ||
+          scan.includes("profileId: user.id") ||
+          (isOwnerScopedPath && scan.includes("isOwnerEmail"));
+
+        // Fallback: Check original content if scan failed
+        const hasOwnershipCheckInOriginal =
+          content.includes("verifyLocationOwnership") ||
+          content.includes("verifyOwnership") ||
+          content.includes("verifyReviewOwnership") ||
+          content.includes("verifyAccountOwnership") ||
+          content.includes("getOwnedLocation");
+
+        if (requiresLocationAuth && !hasOwnershipCheck && !hasOwnershipCheckInOriginal) {
+          issues.push({
+            file,
+            line: 1,
+            rule: "missing-authorization",
+            message:
+              "Action uses locationId (or consumes it) but doesn't perform an ownership/authorization check. Add ctx.helpers.verifyLocationOwnership(locationId) or // @audit-ok: auth-handled-externally comment.",
+            severity: "error",
+          });
+        }
+      }
+    }
   }
 
   // Apply fixes
@@ -489,6 +623,72 @@ function checkClientComponents(): Issue[] {
             rule: "use-react-hook-form",
             message: `Found ${matches.length} useState calls. Consider using react-hook-form for complex forms.`,
             severity: "info",
+          });
+        }
+      }
+
+      // Rule 3: useEffect for data fetching (RULES.md #7)
+      if (content.includes('"use client"')) {
+        const useEffectFetchPattern =
+          /useEffect\s*\(\s*(?:async\s*)?(?:\(\s*\)\s*=>|function\s*\(\s*\)|async\s*function\s*\(\s*\))\s*\{[\s\S]*?(?:fetch\s*\(|await\s+\w+Action|\.then\()[\s\S]*?\}\s*(?:,|\))/g;
+        const fetchInEffectMatches = [...content.matchAll(useEffectFetchPattern)];
+        for (const match of fetchInEffectMatches) {
+          issues.push({
+            file,
+            line: getLineNumber(content, match.index!),
+            rule: "no-useEffect-fetch",
+            message:
+              "Don't fetch data in useEffect. Use Server Components or pass initialData as props. (Heuristic check; may miss or misidentify cases.)",
+            severity: "warn",
+          });
+        }
+      }
+
+      // Rule 4: Unnecessary "use client" - no hooks or event handlers
+      if (content.includes('"use client"')) {
+        const hasInteractivity =
+          content.includes("useState") ||
+          content.includes("useEffect") ||
+          content.includes("useRef") ||
+          content.includes("useCallback") ||
+          content.includes("useMemo") ||
+          content.includes("useTransition") ||
+          content.includes("useContext") ||
+          content.includes("useReducer") ||
+          content.includes("useLayoutEffect") ||
+          content.includes("useId") ||
+          content.includes("useSyncExternalStore") ||
+          // React 19 hooks
+          content.includes("useOptimistic") ||
+          content.includes("useFormStatus") ||
+          content.includes("useActionState") ||
+          content.includes("useFormState") ||
+          // Event handlers
+          content.includes("onClick") ||
+          content.includes("onChange") ||
+          content.includes("onSubmit") ||
+          content.includes("onBlur") ||
+          content.includes("onFocus") ||
+          content.includes("onKeyDown") ||
+          // Next.js client hooks
+          content.includes("useTranslations") ||
+          content.includes("useRouter") ||
+          content.includes("useParams") ||
+          content.includes("useSearchParams") ||
+          // Third-party hooks
+          content.includes("motion.") || // framer-motion
+          content.includes("useForm") || // react-hook-form
+          content.includes("useQuery") ||
+          content.includes("useMutation") ||
+          content.includes("useAtom");
+
+        if (!hasInteractivity) {
+          issues.push({
+            file,
+            line: 1,
+            rule: "unnecessary-use-client",
+            message: "\"use client\" directive found but no hooks/event handlers detected. Consider Server Component.",
+            severity: "warn",
           });
         }
       }
@@ -789,6 +989,83 @@ function checkCodeQuality(): Issue[] {
           severity: "info",
         });
       }
+
+      // Rule 5: No default exports (RULES.md #5)
+      // Skip Next.js special files that require default exports
+      const isNextJsSpecialFile =
+        file.includes("page.tsx") ||
+        file.includes("layout.tsx") ||
+        file.includes("loading.tsx") ||
+        file.includes("error.tsx") ||
+        file.includes("not-found.tsx") ||
+        file.includes("template.tsx") ||
+        file.includes("default.tsx") ||
+        file.includes("global-error.tsx") ||
+        file.endsWith("instrumentation.ts");
+      
+      if (!isNextJsSpecialFile) {
+        const defaultExportMatches = [...content.matchAll(/export\s+default\s+(?:function|const|class|async\s+function)/g)];
+        for (const match of defaultExportMatches) {
+          issues.push({
+            file,
+            line: getLineNumber(content, match.index!),
+            rule: "no-default-export",
+            message: "Use named exports instead of default exports",
+            severity: "warn",
+          });
+        }
+      }
+
+      // Rule 6: Hardcoded strings in JSX (should use translations)
+      if (file.endsWith(".tsx") && !file.includes("/ui/") && !file.includes("__tests__")) {
+        // Match common hardcoded user-facing strings in JSX
+        const hardcodedPatterns = [
+          // Button text
+          />(?:Save|Cancel|Delete|Edit|Submit|Close|Continue|Back|Next|Confirm|Approve|Reject|Loading|Send)<\//g,
+          // Headings and labels
+          /<(?:h[1-6]|label|p)(?:\s[^>]*)?>(?![\s{<])([A-Z][a-z]+(?: [a-z]+)*)<\/(?:h[1-6]|label|p)>/g,
+          // Toast messages with hardcoded strings
+          /toast\.(?:success|error|info|warning)\s*\(\s*["'`](?!t\()/g,
+        ];
+
+        for (const pattern of hardcodedPatterns) {
+          const matches = [...content.matchAll(pattern)];
+          for (const match of matches.slice(0, 3)) {
+            // Limit to first 3 to avoid noise
+            issues.push({
+              file,
+              line: getLineNumber(content, match.index!),
+              rule: "use-translations",
+              message: "Hardcoded string detected. Use t('key') for i18n support.",
+              severity: "info",
+            });
+          }
+        }
+      }
+
+      // Rule 7: Sequential awaits (could use Promise.all)
+      const awaitLines = content.split("\n");
+      let consecutiveAwaits = 0;
+      let firstAwaitLine = 0;
+      for (let i = 0; i < awaitLines.length; i++) {
+        const line = awaitLines[i].trim();
+        // Check for standalone await (not in Promise.all, not conditional)
+        if (line.startsWith("const ") && line.includes("await ") && !line.includes("Promise.all")) {
+          if (consecutiveAwaits === 0) firstAwaitLine = i + 1;
+          consecutiveAwaits++;
+        } else if (line !== "" && !line.startsWith("//")) {
+          if (consecutiveAwaits >= 3) {
+            issues.push({
+              file,
+              line: firstAwaitLine,
+              rule: "sequential-awaits",
+              message: `Found ${consecutiveAwaits} sequential awaits. Consider using Promise.all() for parallel execution.`,
+              severity: "info",
+            });
+          }
+          consecutiveAwaits = 0;
+        }
+      }
     }
   }
 
@@ -885,7 +1162,471 @@ function checkDatabaseSchema(): Issue[] {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// 🔍 CHECK 12: Build Test (Most Important!)
+// 🔍 CHECK 12: Bundle Size Analysis
+// ═══════════════════════════════════════════════════════════════════════════
+
+function checkBundleSize(): Issue[] {
+  const issues: Issue[] = [];
+  const nextDir = path.join(process.cwd(), ".next");
+
+  if (!fs.existsSync(nextDir)) {
+    console.log(`${c.yellow}${icons.skip} No .next folder (run build first)${c.reset}`);
+    return issues;
+  }
+
+  // Check static chunks
+  const staticDir = path.join(nextDir, "static", "chunks");
+  if (fs.existsSync(staticDir)) {
+    try {
+      const files = fs.readdirSync(staticDir);
+      const jsFiles = files.filter((f) => f.endsWith(".js"));
+
+      let totalSize = 0;
+      const largeFiles: { name: string; size: number }[] = [];
+
+      for (const file of jsFiles) {
+        const filePath = path.join(staticDir, file);
+        const stats = fs.statSync(filePath);
+        const sizeKB = stats.size / 1024;
+        totalSize += sizeKB;
+
+        // Flag files larger than 500KB
+        if (sizeKB > 500) {
+          largeFiles.push({ name: file, size: sizeKB });
+        }
+      }
+
+      // Warn if total bundle > 2MB
+      if (totalSize > 2048) {
+        issues.push({
+          file: ".next/static/chunks",
+          rule: "bundle-too-large",
+          message: `Total JS bundle is ${(totalSize / 1024).toFixed(1)}MB. Consider code splitting.`,
+          severity: "warn",
+        });
+      }
+
+      // Warn about individual large files
+      for (const large of largeFiles) {
+        issues.push({
+          file: `.next/static/chunks/${large.name}`,
+          rule: "large-chunk",
+          message: `Chunk is ${(large.size / 1024).toFixed(1)}MB. Consider dynamic imports.`,
+          severity: "info",
+        });
+      }
+    } catch {
+      // Ignore errors reading bundle
+    }
+  }
+
+  return issues;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 🔍 CHECK 13: npm audit (Security Vulnerabilities)
+// ═══════════════════════════════════════════════════════════════════════════
+
+function checkNpmAudit(): Issue[] {
+  const issues: Issue[] = [];
+
+  try {
+    // Run pnpm audit with timeout (5 minutes)
+    const result = spawnSync("pnpm", ["audit", "--json"], {
+      encoding: "utf8",
+      maxBuffer: 10 * 1024 * 1024,
+      timeout: 5 * 60 * 1000, // 5 minutes timeout
+    });
+    
+    // Check for timeout
+    if (result.error && result.error.message && result.error.message.includes("ETIMEDOUT")) {
+      console.warn("⚠️  pnpm audit timed out after 5 minutes");
+      issues.push({
+        file: "package.json",
+        rule: "audit-timeout",
+        message: "pnpm audit timed out. Try running manually: pnpm audit",
+        severity: "warn",
+      });
+      return issues;
+    }
+    
+    if (result.signal === "SIGTERM" || result.status === null) {
+      console.warn("⚠️  pnpm audit was terminated or timed out");
+      issues.push({
+        file: "package.json",
+        rule: "audit-timeout",
+        message: "pnpm audit timed out or was terminated",
+        severity: "warn",
+      });
+      return issues;
+    }
+
+    if (result.stdout) {
+      try {
+        const items = parseJsonLines(result.stdout);
+
+        // pnpm often emits JSON lines; try to find a summary object first
+        let critical = 0;
+        let high = 0;
+        let moderate = 0;
+
+        // Best-effort aggregation across possible shapes
+        for (const it of items) {
+          const summary = (it?.data?.vulnerabilities || it?.vulnerabilities || it?.data || it) as any;
+          if (!summary) continue;
+
+          // Common shapes: { critical, high, moderate } or { vulnerabilities: { ... } }
+          if (typeof summary.critical === "number") critical = Math.max(critical, summary.critical);
+          if (typeof summary.high === "number") high = Math.max(high, summary.high);
+          if (typeof summary.moderate === "number") moderate = Math.max(moderate, summary.moderate);
+
+          if (summary.vulnerabilities) {
+            const v = summary.vulnerabilities;
+            if (typeof v.critical === "number") critical = Math.max(critical, v.critical);
+            if (typeof v.high === "number") high = Math.max(high, v.high);
+            if (typeof v.moderate === "number") moderate = Math.max(moderate, v.moderate);
+          }
+        }
+
+        if (critical + high + moderate > 0) {
+          if (critical > 0) {
+            issues.push({
+              file: "package.json",
+              rule: "critical-vulnerability",
+              message: `${critical} critical vulnerabilities found! Run 'pnpm audit' for details.`,
+              severity: "error",
+            });
+          }
+
+          if (high > 0) {
+            issues.push({
+              file: "package.json",
+              rule: "high-vulnerability",
+              message: `${high} high severity vulnerabilities found.`,
+              severity: "error",
+            });
+          }
+
+          if (moderate > 0) {
+            issues.push({
+              file: "package.json",
+              rule: "moderate-vulnerability",
+              message: `${moderate} moderate vulnerabilities found.`,
+              severity: "warn",
+            });
+          }
+        }
+      } catch {
+        // pnpm audit output format varies; surface a short excerpt for debugging
+        const excerpt = (result.stdout || "").toString().split("\n").slice(0, 20).join("\n").trim();
+        if (excerpt.includes("critical") || excerpt.includes("high") || excerpt.includes("moderate")) {
+          issues.push({
+            file: "package.json",
+            rule: "security-vulnerabilities",
+            message: excerpt
+              ? `Security vulnerabilities detected (pnpm audit excerpt):\n${excerpt}`
+              : "Security vulnerabilities detected. Run 'pnpm audit' for details.",
+            severity: "warn",
+          });
+        }
+      }
+    }
+  } catch {
+    // pnpm audit not available or failed silently
+  }
+
+  return issues;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 🔍 CHECK 14: Circular Dependencies
+// ═══════════════════════════════════════════════════════════════════════════
+
+function checkCircularDependencies(): Issue[] {
+  const issues: Issue[] = [];
+  const importGraph = new Map<string, Set<string>>();
+
+  // Build import graph for key directories
+  for (const dir of ["lib", "hooks", "stores"]) {
+    const dirPath = path.join(process.cwd(), dir);
+    if (!fs.existsSync(dirPath)) continue;
+
+    const files = getAllFiles(dirPath, [".ts", ".tsx"]);
+
+    for (const file of files) {
+      const content = fs.readFileSync(file, "utf8");
+      const imports = new Set<string>();
+
+      // Match relative imports
+      const importMatches = [
+        ...content.matchAll(/import\s+.*?\s+from\s+["'](\.[^"']+)["']/g),
+        ...content.matchAll(/import\s+["'](\.[^"']+)["']/g),
+      ];
+
+      for (const match of importMatches) {
+        const importPath = match[1];
+        const resolvedPath = path.resolve(path.dirname(file), importPath);
+        imports.add(resolvedPath);
+      }
+
+      importGraph.set(file, imports);
+    }
+  }
+
+  // Detect cycles using DFS
+  const visited = new Set<string>();
+  const recursionStack = new Set<string>();
+  const cycles: string[][] = [];
+
+  function detectCycle(node: string, pathStack: string[]): boolean {
+    if (recursionStack.has(node)) {
+      // Found cycle
+      const cycleStart = pathStack.indexOf(node);
+      cycles.push(pathStack.slice(cycleStart));
+      return true;
+    }
+
+    if (visited.has(node)) return false;
+
+    visited.add(node);
+    recursionStack.add(node);
+    pathStack.push(node);
+
+    let foundCycle = false;
+    const imports = importGraph.get(node);
+    if (imports) {
+      for (const imp of imports) {
+        // Try with common extensions
+        const possiblePaths = [
+          imp,
+          imp + ".ts",
+          imp + ".tsx",
+          imp + "/index.ts",
+          imp + "/index.tsx",
+        ];
+
+        for (const possiblePath of possiblePaths) {
+          if (importGraph.has(possiblePath)) {
+            // Continue exploring even if cycle found
+            if (detectCycle(possiblePath, pathStack)) {
+              foundCycle = true;
+              // Don't break - keep searching for more cycles
+            }
+          }
+        }
+      }
+    }
+
+    // Clean up stack before returning
+    recursionStack.delete(node);
+    pathStack.pop();
+    return foundCycle;
+  }
+
+  // Scan all nodes to find all cycles across disconnected subgraphs
+  for (const file of importGraph.keys()) {
+    if (!visited.has(file)) {
+      detectCycle(file, []);
+      // Don't break - continue to find all cycles
+    }
+  }
+
+  // Report cycles (limit to first 3)
+  for (const cycle of cycles.slice(0, 3)) {
+    const cycleFiles = cycle.map((f) => relativePath(f)).join(" → ");
+    issues.push({
+      file: relativePath(cycle[0]),
+      rule: "circular-dependency",
+      message: `Circular import detected: ${cycleFiles}`,
+      severity: "warn",
+    });
+  }
+
+  if (cycles.length > 3) {
+    issues.push({
+      file: "project",
+      rule: "circular-dependency",
+      message: `${cycles.length - 3} more circular dependencies found.`,
+      severity: "info",
+    });
+  }
+
+  return issues;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 🔍 CHECK 15: Dead Code Detection
+// ═══════════════════════════════════════════════════════════════════════════
+
+function checkDeadCode(): Issue[] {
+  const issues: Issue[] = [];
+
+  // Collect all exported functions/components
+  const exports = new Map<string, { file: string; name: string; type: string }>();
+  const usages = new Set<string>();
+
+  for (const dir of CONFIG.srcDirs) {
+    const dirPath = path.join(process.cwd(), dir);
+    if (!fs.existsSync(dirPath)) continue;
+
+    const files = getAllFiles(dirPath, [".ts", ".tsx"]);
+
+    for (const file of files) {
+      const content = fs.readFileSync(file, "utf8");
+
+      // Find exports
+      const exportMatches = [
+        ...content.matchAll(/export\s+(?:async\s+)?function\s+(\w+)/g),
+        ...content.matchAll(/export\s+const\s+(\w+)/g),
+        ...content.matchAll(/export\s+class\s+(\w+)/g),
+      ];
+
+      for (const match of exportMatches) {
+        const name = match[1];
+        // Skip common patterns that are always used
+        if (
+          name.startsWith("use") || // hooks
+          name.endsWith("Action") || // server actions
+          name.endsWith("Schema") || // zod schemas
+          name === "default" ||
+          name === "metadata" ||
+          name === "generateMetadata" ||
+          name === "revalidate"
+        ) {
+          continue;
+        }
+        exports.set(`${file}:${name}`, { file, name, type: "export" });
+      }
+
+      // Find usages (imports and references)
+      const importMatches = [...content.matchAll(/import\s*\{([^}]+)\}/g)];
+      for (const match of importMatches) {
+        const names = match[1].split(",").map((n) => n.trim().split(" as ")[0].trim());
+        names.forEach((n) => usages.add(n));
+      }
+
+      // Find JSX usages
+      const jsxMatches = [...content.matchAll(/<([A-Z]\w+)/g)];
+      for (const match of jsxMatches) {
+        usages.add(match[1]);
+      }
+
+      // Find function calls
+      const callMatches = [...content.matchAll(/(?<![.\w])([A-Z]\w+|[a-z]\w+)\s*\(/g)];
+      for (const match of callMatches) {
+        usages.add(match[1]);
+      }
+    }
+  }
+
+  // Find unused exports
+  let unusedCount = 0;
+  for (const [key, exp] of exports) {
+    if (!usages.has(exp.name)) {
+      unusedCount++;
+      if (unusedCount <= 5) {
+        issues.push({
+          file: exp.file,
+          rule: "potentially-unused-export",
+          message: `'${exp.name}' is exported but never imported elsewhere. Manual verification required — this is a heuristic detection.`,
+          severity: "info",
+        });
+      }
+    }
+  }
+
+  if (unusedCount > 5) {
+    issues.push({
+      file: "project",
+      rule: "potentially-unused-export",
+      message: `${unusedCount - 5} more potentially unused exports found. Manual verification required — this is a heuristic detection.`,
+      severity: "info",
+    });
+  }
+
+  return issues;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 🔍 CHECK 16: Performance Patterns
+// ═══════════════════════════════════════════════════════════════════════════
+
+function checkPerformancePatterns(): Issue[] {
+  const issues: Issue[] = [];
+
+  for (const dir of ["app", "components"]) {
+    const dirPath = path.join(process.cwd(), dir);
+    if (!fs.existsSync(dirPath)) continue;
+
+    const files = getAllFiles(dirPath, [".tsx"]);
+
+    for (const file of files) {
+      const content = fs.readFileSync(file, "utf8");
+
+      // Check for unoptimized images
+      if (content.includes("<img ") && !content.includes("next/image")) {
+        const imgMatches = [...content.matchAll(/<img\s+[^>]*src=/g)];
+        for (const match of imgMatches) {
+          issues.push({
+            file,
+            line: getLineNumber(content, match.index!),
+            rule: "unoptimized-image",
+            message: "Use next/image instead of <img> for automatic optimization.",
+            severity: "warn",
+          });
+        }
+      }
+
+      // Check for large inline styles
+      const styleMatches = [...content.matchAll(/style=\{\{[^}]{200,}\}\}/g)];
+      if (styleMatches.length > 0) {
+        issues.push({
+          file,
+          rule: "large-inline-styles",
+          message: "Large inline styles detected. Consider using Tailwind classes.",
+          severity: "info",
+        });
+      }
+
+      // Check for missing React.memo on list items
+      if (content.includes(".map(") && content.includes("key={")) {
+        if (!content.includes("memo(") && !content.includes("React.memo")) {
+          // Check if it's a heavy component (has multiple hooks or complex JSX)
+          const hookCount = (content.match(/use[A-Z]\w+/g) || []).length;
+          if (hookCount > 3) {
+            issues.push({
+              file,
+              rule: "consider-memo",
+              message: "Component with list rendering has many hooks. Consider React.memo for list items.",
+              severity: "info",
+            });
+          }
+        }
+      }
+
+      // Check for missing loading states on async operations
+      if (content.includes("await ") && content.includes('"use client"')) {
+        const hasLoadingIndicator =
+          /\b(isLoading|isPending|loading|pending)\b/.test(content) ||
+          /\bstatus\s*===\s*['"]loading['"]/.test(content) ||
+          /\b\.loading\b/.test(content);
+        if (!hasLoadingIndicator) {
+          issues.push({
+            file,
+            rule: "missing-loading-state",
+            message: "Async operations detected without visible loading state.",
+            severity: "info",
+          });
+        }
+      }
+    }
+  }
+
+  return issues;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 🔍 CHECK 17: Build Test (Most Important!)
 // ═══════════════════════════════════════════════════════════════════════════
 
 function checkBuild(): Issue[] {
@@ -1059,7 +1800,7 @@ async function main() {
   console.log(`${c.bold}${c.cyan}`);
   console.log(`╔══════════════════════════════════════════════════════════════════════════╗`);
   console.log(`║                                                                          ║`);
-  console.log(`║   🚀 NNH AI STUDIO - PRE-DEPLOY AUDIT v3.0                              ║`);
+  console.log(`║   🚀 NNH AI STUDIO - PRE-DEPLOY AUDIT v5.0                              ║`);
   console.log(`║                                                                          ║`);
   console.log(`║   ${FIX_MODE ? "🔧 FIX MODE ENABLED" : "   Checking production readiness..."}                                       ║`);
   console.log(`║                                                                          ║`);
@@ -1078,6 +1819,11 @@ async function main() {
   runCheck("Code Quality", checkCodeQuality);
   runCheck("Dependencies", checkDependencies);
   runCheck("Database Schema", checkDatabaseSchema);
+  runCheck("Bundle Size", checkBundleSize);
+  runCheck("Security Vulnerabilities", checkNpmAudit);
+  runCheck("Circular Dependencies", checkCircularDependencies);
+  runCheck("Dead Code", checkDeadCode);
+  runCheck("Performance Patterns", checkPerformancePatterns);
   runCheck("Production Build", checkBuild);
 
   const passed = printFinalReport();

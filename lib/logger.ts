@@ -93,10 +93,8 @@ function log(level: LogLevel, context: LogContext): void {
 
   switch (level) {
     case "debug":
-      console.debug(formatted);
-      break;
     case "info":
-      console.info(formatted);
+      process.stdout.write(`${formatted}\n`);
       break;
     case "warn":
       console.warn(formatted);

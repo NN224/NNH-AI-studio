@@ -39,18 +39,18 @@ export default async function MediaPage({ params }: MediaPageProps) {
   }
 
   return (
-    <div className="p-6 space-y-6 max-w-6xl mx-auto">
+    <div className="p-6 pb-20 space-y-6 max-w-[1800px] mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-primary/10 text-primary">
-            <ImageIcon className="h-5 w-5" />
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2">
+        <div className="flex items-center gap-4">
+          <div className="p-3 rounded-xl bg-gradient-to-br from-primary/20 to-primary/10 border border-primary/20">
+            <ImageIcon className="h-6 w-6 text-primary" />
           </div>
           <div>
-            <h2 className="text-lg font-semibold text-white">
+            <h2 className="text-2xl font-bold text-white tracking-tight">
               {t("photo_gallery")}
             </h2>
-            <p className="text-sm text-zinc-500">
+            <p className="text-sm text-zinc-400 mt-0.5">
               {t("manage_photos_for", { name: location.locationName })}
             </p>
           </div>
@@ -62,7 +62,7 @@ export default async function MediaPage({ params }: MediaPageProps) {
           title={t("upload_photo")}
           description={t("add_new_photo")}
           trigger={
-            <Button className="gap-2">
+            <Button className="gap-2 shadow-[0_0_20px_rgba(255,107,0,0.25)] hover:shadow-[0_0_30px_rgba(255,107,0,0.35)] transition-shadow">
               <UploadCloud className="h-4 w-4" />
               {t("upload_photo")}
             </Button>

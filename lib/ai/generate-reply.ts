@@ -115,6 +115,7 @@ export async function generateReviewReply(
   businessName: string,
   dna?: BusinessDNA | null,
   locationId?: string,
+  userId?: string,
 ): Promise<GenerateReplyResult> {
   // Validate inputs
   if (!review.reviewerName || !businessName) {
@@ -245,13 +246,31 @@ Provide:
 
   try {
     // Use Gemini 2.0 Flash with structured output for self-evaluation
-    const { object } = await generateObject({
+    const { object, usage } = await generateObject({
       model: AI_CONFIG.chatModel,
       schema: replyEvaluationSchema,
       system: systemPrompt,
       prompt: userPrompt,
       temperature: 0.7,
     });
+
+    // Track AI usage if userId is provided
+    if (userId && usage) {
+      const { trackAIUsage } = await import("./track-usage");
+      await trackAIUsage({
+        userId,
+        locationId,
+        actionType: "reply",
+        modelName: "gemini-2.0-flash-exp",
+        tokensInput: usage.totalTokens || 0,
+        tokensOutput: 0, // Not available in this format
+        metadata: {
+          reviewerName: review.reviewerName,
+          rating: review.rating,
+          confidence: object.confidence,
+        },
+      });
+    }
 
     return {
       success: true,

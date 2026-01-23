@@ -3,7 +3,6 @@
 import { useParams, useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { ContextProvider } from "@/components/agent/context-provider";
 import {
   ProfileScoreHero,
   ProfileImprovements,
@@ -18,7 +17,6 @@ import {
   BrandingSection,
   SocialSection,
 } from "./components";
-import type { LocationsContextData } from "@/lib/store/agent-store";
 import type { ProfileImprovement } from "@/lib/profile/score-calculator";
 import { useState, useCallback, useEffect } from "react";
 import { getSubscriptionStatus } from "@/app/actions/subscription";
@@ -129,31 +127,8 @@ export default function ProfilePage() {
     );
   }
 
-  // Prepare context data for AI sidebar
-  const contextData: LocationsContextData = {
-    locations: [
-      {
-        id: data.id,
-        locationName: data.locationName,
-        averageRating: null,
-        totalReviewCount: null,
-      },
-    ],
-    selectedLocationId: data.id,
-  };
-
   return (
-    <ContextProvider
-      context={{
-        pageType: "locations",
-        data: contextData,
-        suggestedActions: [
-          t("action_optimize_description"),
-          t("action_check_nap"),
-          t("action_suggest_attributes"),
-        ],
-      }}
-    >
+    <>
       {/* Sync Prompt Banner */}
       <SyncPromptBanner
         show={syncPromptOpen}
@@ -226,6 +201,6 @@ export default function ProfilePage() {
           />
         </div>
       </div>
-    </ContextProvider>
+    </>
   );
 }

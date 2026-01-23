@@ -4,15 +4,15 @@ import { SettingsClient } from "./settings-client";
 // Loading skeleton for Suspense fallback
 function SettingsLoading() {
   return (
-    <div className="h-[calc(100vh-4rem)] flex flex-col">
+    <div className="min-h-screen flex flex-col bg-zinc-950">
       {/* Header Skeleton */}
-      <header className="h-14 border-b border-white/5 flex items-center px-6 bg-zinc-950/50 shrink-0">
+      <header className="h-14 border-b border-white/5 flex items-center px-6 bg-zinc-950/50 shrink-0 sticky top-0 z-10">
         <div className="h-6 w-32 bg-zinc-800 rounded animate-pulse" />
       </header>
 
       <div className="flex-1 flex flex-col md:flex-row">
         {/* Sidebar Skeleton */}
-        <aside className="hidden md:block md:w-72 lg:w-80 border-r border-white/5 bg-zinc-900/20 p-5">
+        <aside className="hidden md:block md:w-72 lg:w-80 border-r border-white/5 bg-zinc-900/20 p-5 md:sticky md:top-14 md:h-[calc(100vh-3.5rem)] md:overflow-y-auto">
           <div className="flex items-center gap-3 mb-6 p-3 rounded-xl bg-zinc-900/50 border border-white/5">
             <div className="w-11 h-11 rounded-full bg-zinc-800 animate-pulse" />
             <div className="flex-1 space-y-2">

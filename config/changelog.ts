@@ -17,13 +17,162 @@ export interface ChangelogEntry {
 
 export const changelogData: ChangelogEntry[] = [
   // ============================================================================
-  // v1.0.0-beta - AI Intelligence & Predictive Analytics (Current)
+  // v1.1.0-beta - Enterprise Security & Developer Experience (Current)
+  // ============================================================================
+  {
+    version: "v1.1.0-beta",
+    codename: "Enterprise Security & Developer Experience",
+    date: "Jan 23, 2026",
+    isCurrent: true,
+    changes: [
+      {
+        type: "new",
+        title: "AI Usage Dashboard",
+        description:
+          "Track your AI usage across all locations with detailed breakdowns, monthly summaries, and insights to help you get the most value from your plan.",
+      },
+      {
+        type: "new",
+        title: "Smart Plan-Based AI Access",
+        description:
+          "AI features are now seamlessly tailored to your subscription plan, ensuring you always have access to the right tools for your business needs.",
+      },
+      {
+        type: "new",
+        title: "Seamless Upgrade Experience",
+        description:
+          "Discover premium AI features with helpful prompts that guide you to unlock more powerful capabilities when you need them.",
+      },
+      {
+        type: "new",
+        title: "Approval Flow for Location Updates",
+        description:
+          "AI-generated location changes now require explicit user confirmation before publishing to Google Business Profile.",
+      },
+      {
+        type: "new",
+        title: "Approval Flow for Post Creation",
+        description:
+          "Posts created via AI agent now show a preview and require user approval before publishing to Google.",
+      },
+      {
+        type: "new",
+        title: "QR Code & Poster Generator",
+        description:
+          "Generate customizable QR codes and review request posters with multiple style options for in-store display.",
+      },
+      {
+        type: "new",
+        title: "Google Categories Search Tool",
+        description:
+          "AI agent can now search and validate Google Business Profile categories with intelligent suggestions.",
+      },
+      {
+        type: "new",
+        title: "Personalized AI for Each Location",
+        description:
+          "The AI assistant now remembers preferences and learns patterns specific to each of your business locations for smarter, more relevant responses.",
+      },
+      {
+        type: "new",
+        title: "Enhanced Security Controls",
+        description:
+          "Smart resource management ensures fair usage and optimal performance for all users across the platform.",
+      },
+      {
+        type: "new",
+        title: "Secure Notification Management",
+        description:
+          "Enhanced privacy controls ensure notification settings are protected and only accessible by authorized team members.",
+      },
+      {
+        type: "improved",
+        title: "Faster AI Response Times",
+        description:
+          "Architectural improvements to our AI engine deliver faster, more reliable responses across all features.",
+      },
+      {
+        type: "improved",
+        title: "Smoother Insights Navigation",
+        description:
+          "Navigate between analytics views seamlessly with improved page transitions and faster data loading.",
+      },
+      {
+        type: "improved",
+        title: "Redesigned Location Dashboard",
+        description:
+          "A fresh, intuitive location overview with AI-powered insights from day one and a streamlined onboarding experience.",
+      },
+      {
+        type: "improved",
+        title: "Localized Analytics Display",
+        description:
+          "Charts and metrics now display in your preferred language and regional format for easier interpretation.",
+      },
+      {
+        type: "improved",
+        title: "Faster Dashboard Loading",
+        description:
+          "Optimized performance across all dashboard views for a snappier, more responsive experience.",
+      },
+      {
+        type: "improved",
+        title: "Brand Colors & UI Consistency",
+        description:
+          "Introduced unified brand color system and updated UI components for visual consistency across the platform.",
+      },
+      {
+        type: "improved",
+        title: "Strengthened Data Privacy",
+        description:
+          "Enhanced security policies ensure your business data, competitor insights, and reports remain completely private.",
+      },
+      {
+        type: "fix",
+        title: "Stability & Reliability Improvements",
+        description:
+          "Comprehensive system enhancements for a more stable and reliable experience across all features.",
+      },
+      {
+        type: "fix",
+        title: "Improved Chat Management",
+        description:
+          "Chat history sidebar now responds more reliably when organizing and deleting conversations.",
+      },
+      {
+        type: "fix",
+        title: "Accurate Real-Time Data",
+        description:
+          "Insights and analytics now always display the most current data, even when navigating quickly between views.",
+      },
+      {
+        type: "fix",
+        title: "Better Confirmation Dialogs",
+        description:
+          "Improved confirmation prompts for keyword management with clearer messaging in your preferred language.",
+      },
+      {
+        type: "fix",
+        title: "Smarter Report Configuration",
+        description:
+          "Report settings now validate email addresses and guide you to complete required fields before saving.",
+      },
+      {
+        type: "fix",
+        title: "Consistent Number & Date Formatting",
+        description:
+          "Numbers, dates, and times now display consistently across all devices and browsers.",
+      },
+    ],
+  },
+  // ============================================================================
+  // v1.0.0-beta - AI Intelligence & Predictive Analytics
   // ============================================================================
   {
     version: "v1.0.0-beta",
     codename: "AI Intelligence & Predictive Analytics",
     date: "Jan 15, 2026",
-    isCurrent: true,
+    isCurrent: false,
     changes: [
       {
         type: "new",

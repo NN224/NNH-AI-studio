@@ -8,7 +8,6 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
-  Lock,
 } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -18,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
+import { AIUpgradePrompt } from "@/components/billing";
 
 interface ReviewCardNewProps {
   review: {
@@ -73,7 +73,7 @@ export function ReviewCardNew({
   onGenerateAIReply,
   onWriteReply,
   onEditReply,
-  onUpgradeClick,
+  onUpgradeClick: _onUpgradeClick,
 }: ReviewCardNewProps) {
   const t = useTranslations("review_card");
   const [showReply, setShowReply] = useState(false);
@@ -208,7 +208,7 @@ export function ReviewCardNew({
           )}
 
           {/* Action Buttons (compact) */}
-          {!review.isReplied && (
+          {!review.isReplied ? (
             <div className="flex items-center gap-2">
               {canUseAI ? (
                 <Button
@@ -223,17 +223,7 @@ export function ReviewCardNew({
                   {t("ai_reply")}
                 </Button>
               ) : (
-                <Button
-                  size="sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onUpgradeClick?.();
-                  }}
-                  className="h-7 px-2.5 text-[10px] bg-zinc-700 hover:bg-zinc-600 text-zinc-300"
-                >
-                  <Lock className="w-3 h-3 mr-1" />
-                  {t("upgrade_for_ai") || "Upgrade for AI"}
-                </Button>
+                <AIUpgradePrompt variant="compact" />
               )}
               <Button
                 size="sm"
@@ -247,6 +237,19 @@ export function ReviewCardNew({
                 {t("manual")}
               </Button>
             </div>
+          ) : (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={(e) => {
+                e.stopPropagation();
+                onEditReply?.(review);
+              }}
+              className="h-7 px-2.5 text-[10px] border-white/10 text-zinc-300"
+            >
+              <Edit3 className="w-3 h-3 mr-1" />
+              {t("edit_reply")}
+            </Button>
           )}
         </div>
       </div>
@@ -391,13 +394,7 @@ export function ReviewCardNew({
                 {t("generate_ai_reply")}
               </Button>
             ) : (
-              <Button
-                onClick={() => onUpgradeClick?.()}
-                className="flex-1 bg-zinc-700 hover:bg-zinc-600 text-zinc-300 gap-2"
-              >
-                <Lock className="h-4 w-4" />
-                {t("upgrade_for_ai") || "Upgrade for AI"}
-              </Button>
+              <AIUpgradePrompt variant="compact" className="flex-1" />
             )}
             <Button
               onClick={() => onWriteReply?.(review)}

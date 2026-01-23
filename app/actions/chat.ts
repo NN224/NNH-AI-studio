@@ -6,7 +6,7 @@
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
 import { chats, messages, locations, googleAccounts } from "@/lib/db/schema";
-import { eq, and, desc, asc } from "drizzle-orm";
+import { eq, and, desc, asc, inArray, sql } from "drizzle-orm";
 
 // ============================================================================
 // Zod Schemas
@@ -46,6 +46,11 @@ const updateChatTitleSchema = z.object({
   title: z.string().min(1).max(200),
 });
 
+const deleteAllChatsSchema = z.object({
+  locationId: z.string().uuid("Invalid location ID"),
+  tabName: z.string().min(1).max(50).optional(),
+});
+
 // ============================================================================
 // Safe Actions
 // ============================================================================
@@ -76,13 +81,14 @@ export const getChatsAction = createSafeAction(
         return [];
       }
 
-      // Get chats with message count
+      // Get chats (no need for message count - not used in UI)
       const chatList = await database
         .select({
           id: chats.id,
           title: chats.title,
           createdAt: chats.createdAt,
           updatedAt: chats.updatedAt,
+          metadata: chats.metadata,
         })
         .from(chats)
         .where(
@@ -94,24 +100,7 @@ export const getChatsAction = createSafeAction(
         .orderBy(desc(chats.updatedAt))
         .limit(input.limit);
 
-      // Get message count for each chat
-      const chatsWithCount = await Promise.all(
-        chatList.map(async (chat) => {
-          const [countResult] = await database
-            .select({
-              count: messages.id,
-            })
-            .from(messages)
-            .where(eq(messages.chatId, chat.id));
-
-          return {
-            ...chat,
-            messageCount: countResult ? 1 : 0, // Simplified - just check if has messages
-          };
-        }),
-      );
-
-      return chatsWithCount;
+      return chatList;
     } catch (error) {
       console.error("[getChatsAction] Failed", {
         requestId,
@@ -221,7 +210,7 @@ export const createChatAction = createSafeAction(
 );
 
 /**
- * Save messages to a chat
+ * Save messages to a chat (incremental - only adds new messages)
  */
 export const saveChatMessagesAction = createSafeAction(
   saveChatMessagesSchema,
@@ -240,24 +229,33 @@ export const saveChatMessagesAction = createSafeAction(
         throw new Error("Chat not found or access denied");
       }
 
-      // Delete existing messages and insert new ones (replace strategy)
-      await database.delete(messages).where(eq(messages.chatId, input.chatId));
+      // Get existing message count
+      const existingMessages = await database
+        .select({ id: messages.id })
+        .from(messages)
+        .where(eq(messages.chatId, input.chatId));
 
-      if (input.messages.length > 0) {
+      const existingCount = existingMessages.length;
+      const newCount = input.messages.length;
+
+      // Only insert new messages (incremental save)
+      if (newCount > existingCount) {
+        const newMessages = input.messages.slice(existingCount);
+
         await database.insert(messages).values(
-          input.messages.map((msg) => ({
+          newMessages.map((msg) => ({
             chatId: input.chatId,
             role: msg.role,
             content: msg.content,
           })),
         );
-      }
 
-      // Update chat's updatedAt
-      await database
-        .update(chats)
-        .set({ updatedAt: new Date() })
-        .where(eq(chats.id, input.chatId));
+        // Update chat's updatedAt only when new messages added
+        await database
+          .update(chats)
+          .set({ updatedAt: new Date() })
+          .where(eq(chats.id, input.chatId));
+      }
 
       return { success: true };
     } catch (error) {
@@ -340,24 +338,27 @@ export const getOrCreateTabChatAction = createSafeAction(
         throw new Error("Location not found or access denied");
       }
 
-      // Step 2: Look for existing chat for this tab
+      // Step 2: Look for existing chat for this tab (using database JSON query)
       const existingChats = await database
-        .select()
+        .select({
+          id: chats.id,
+          title: chats.title,
+          createdAt: chats.createdAt,
+          metadata: chats.metadata,
+        })
         .from(chats)
         .where(
           and(
             eq(chats.locationId, input.locationId),
             eq(chats.userId, user.id),
+            // Use SQL to query JSON field - PostgreSQL syntax
+            sql`${chats.metadata}->>'tabName' = ${input.tabName}`,
           ),
-        );
+        )
+        .limit(1);
 
-      // Find chat with matching tabName in metadata
-      const existingChat = existingChats.find((chat) => {
-        const metadata = chat.metadata as { tabName?: string } | null;
-        return metadata?.tabName === input.tabName;
-      });
-
-      if (existingChat) {
+      if (existingChats.length > 0) {
+        const existingChat = existingChats[0];
         return {
           id: existingChat.id,
           title: existingChat.title,
@@ -424,6 +425,75 @@ export const updateChatTitleAction = createSafeAction(
       console.error("[updateChatTitleAction] Failed", {
         requestId,
         chatId: input.chatId,
+        error,
+      });
+      throw error;
+    }
+  },
+);
+
+/**
+ * Delete all chats for a location (optionally scoped to a tab)
+ */
+export const deleteAllChatsAction = createSafeAction(
+  deleteAllChatsSchema,
+  async (input, ctx) => {
+    const { user, db: database, requestId } = ctx;
+
+    try {
+      // Verify ownership
+      const [location] = await database
+        .select({ id: locations.id })
+        .from(locations)
+        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+        .where(
+          and(
+            eq(locations.id, input.locationId),
+            eq(googleAccounts.profileId, user.id),
+          ),
+        )
+        .limit(1);
+
+      if (!location) {
+        throw new Error("Location not found or access denied");
+      }
+
+      const chatList = await database
+        .select({
+          id: chats.id,
+          metadata: chats.metadata,
+        })
+        .from(chats)
+        .where(
+          and(
+            eq(chats.locationId, input.locationId),
+            eq(chats.userId, user.id),
+          ),
+        );
+
+      const targetChats = input.tabName
+        ? chatList.filter((chat) => {
+            const metadata = chat.metadata as { tabName?: string } | null;
+            return !metadata?.tabName || metadata.tabName === input.tabName;
+          })
+        : chatList;
+
+      const chatIds = targetChats.map((chat) => chat.id);
+      if (chatIds.length === 0) {
+        return { deleted: 0 };
+      }
+
+      await database.delete(messages).where(inArray(messages.chatId, chatIds));
+      const deleted = await database
+        .delete(chats)
+        .where(inArray(chats.id, chatIds))
+        .returning({ id: chats.id });
+
+      return { deleted: deleted.length };
+    } catch (error) {
+      console.error("[deleteAllChatsAction] Failed", {
+        requestId,
+        locationId: input.locationId,
         error,
       });
       throw error;

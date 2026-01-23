@@ -1,109 +1,72 @@
-/**
- * Locale Management Utilities
- *
- * Handles locale detection, storage, and switching
- */
+export type Locale = "en" | "ar";
 
-export const SUPPORTED_LOCALES = ["en", "ar"] as const;
-export type Locale = (typeof SUPPORTED_LOCALES)[number];
-
+export const SUPPORTED_LOCALES: Locale[] = ["en", "ar"];
 export const DEFAULT_LOCALE: Locale = "en";
-export const LOCALE_COOKIE_NAME = "NEXT_LOCALE";
+export const LOCALE_COOKIE_NAME = "locale";
 
-/**
- * Get locale from cookie (client-side)
- */
-export function getLocaleFromCookie(): Locale | null {
+export const LOCALE_MAP: Record<Locale, string> = {
+  en: "en-US",
+  ar: "ar-SA",
+};
+
+export function getBcp47Locale(locale: string): string {
+  if (locale in LOCALE_MAP) {
+    return LOCALE_MAP[locale as Locale];
+  }
+  return locale;
+}
+
+export function isValidLocale(value: string): value is Locale {
+  return SUPPORTED_LOCALES.includes(value as Locale);
+}
+
+export function isRTL(locale: Locale): boolean {
+  return locale === "ar";
+}
+
+export function getLocaleDisplayName(locale: Locale): string {
+  return locale === "ar" ? "العربية" : "English";
+}
+
+function readCookie(name: string): string | null {
   if (typeof document === "undefined") return null;
-
-  const cookies = document.cookie.split(";");
+  const cookies = document.cookie.split(";").map((cookie) => cookie.trim());
   for (const cookie of cookies) {
-    const [name, value] = cookie.trim().split("=");
-    if (name === LOCALE_COOKIE_NAME) {
-      return isValidLocale(value) ? value : null;
+    if (cookie.startsWith(`${name}=`)) {
+      return decodeURIComponent(cookie.slice(name.length + 1));
     }
   }
   return null;
 }
 
-/**
- * Set locale cookie (client-side)
- */
 export function setLocaleCookie(locale: Locale): void {
   if (typeof document === "undefined") return;
-
-  // Set cookie for 1 year
+  const isSecureContext =
+    typeof location !== "undefined" && location.protocol === "https:";
   const maxAge = 60 * 60 * 24 * 365;
-  document.cookie = `${LOCALE_COOKIE_NAME}=${locale};path=/;max-age=${maxAge};SameSite=Lax`;
+  const securePart = isSecureContext ? "; secure" : "";
+  document.cookie = `${LOCALE_COOKIE_NAME}=${encodeURIComponent(
+    locale,
+  )}; path=/; max-age=${maxAge}; samesite=lax${securePart}`;
 }
 
-/**
- * Get locale from browser preferences
- */
-export function getLocaleFromBrowser(): Locale {
-  if (typeof navigator === "undefined") return DEFAULT_LOCALE;
+export function getBestLocale(): Locale {
+  const cookieLocale = readCookie(LOCALE_COOKIE_NAME);
+  if (cookieLocale && isValidLocale(cookieLocale)) {
+    return cookieLocale;
+  }
 
-  // Check navigator.languages first (array of preferred languages)
-  const languages = navigator.languages || [navigator.language];
+  if (typeof navigator !== "undefined") {
+    const candidates = [navigator.language, ...(navigator.languages ?? [])].map(
+      (lang) => lang.split("-")[0].toLowerCase(),
+    );
 
-  for (const lang of languages) {
-    const normalizedLang = lang.toLowerCase().split("-")[0];
-    if (isValidLocale(normalizedLang)) {
-      return normalizedLang;
+    for (const lang of candidates) {
+      if (isValidLocale(lang)) {
+        return lang;
+      }
     }
   }
 
   return DEFAULT_LOCALE;
-}
-
-/**
- * Check if a string is a valid locale
- */
-export function isValidLocale(locale: string): locale is Locale {
-  return SUPPORTED_LOCALES.includes(locale as Locale);
-}
-
-/**
- * Get the best locale: cookie > browser > default
- */
-export function getBestLocale(): Locale {
-  // 1. Check cookie first
-  const cookieLocale = getLocaleFromCookie();
-  if (cookieLocale) return cookieLocale;
-
-  // 2. Check browser preference
-  const browserLocale = getLocaleFromBrowser();
-  if (browserLocale) return browserLocale;
-
-  // 3. Default
-  return DEFAULT_LOCALE;
-}
-
-/**
- * Get locale display name
- */
-export function getLocaleDisplayName(locale: Locale): string {
-  const names: Record<Locale, string> = {
-    en: "English",
-    ar: "العربية",
-  };
-  return names[locale];
-}
-
-/**
- * Get locale flag emoji
- */
-export function getLocaleFlag(locale: Locale): string {
-  const flags: Record<Locale, string> = {
-    en: "🇺🇸",
-    ar: "🇦🇪",
-  };
-  return flags[locale];
-}
-
-/**
- * Check if locale is RTL
- */
-export function isRTL(locale: Locale): boolean {
-  return locale === "ar";
 }

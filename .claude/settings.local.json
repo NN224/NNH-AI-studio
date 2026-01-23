@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__memory__create_entities",
+      "mcp__memory__create_relations",
+      "Bash(pnpm type-check:*)",
+      "mcp__memory__add_observations",
+      "Bash(find:*)",
+      "Bash(ls:*)",
+      "mcp__supabase__apply_migration",
+      "Bash(pnpm tsc:*)",
+      "Bash(npx supabase db push:*)",
+      "Bash(npx supabase:*)",
+      "WebFetch(domain:supabase.com)",
+      "WebSearch",
+      "Bash(pnpm lint:*)",
+      "Bash(pnpm eslint:*)",
+      "Bash(npx drizzle-kit:*)",
+      "Bash(pnpm tsx:*)",
+      "Bash(grep:*)",
+      "Bash(pnpm build:*)",
+      "Bash(pnpm audit:*)",
+      "Bash(npx tsx:*)",
+      "Bash(pnpm run audit:*)",
+      "Bash(node -e:*)",
+      "Bash(wc:*)",
+      "Bash(claude mcp add:*)"
+    ]
+  },
+  "enableAllProjectMcpServers": true,
+  "enabledMcpjsonServers": ["supabase"]
+}

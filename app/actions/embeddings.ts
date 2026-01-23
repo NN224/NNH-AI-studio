@@ -35,6 +35,12 @@ export const generateReviewEmbeddingsAction = createSafeAction(
   async (input, ctx) => {
     const { db } = ctx;
 
+    // Verify user owns this location
+    const isOwner = await ctx.helpers.verifyLocationOwnership(input.locationId);
+    if (!isOwner) {
+      throw new Error("Unauthorized: You don't have access to this location");
+    }
+
     // Find reviews without embeddings
     const reviewsWithoutEmbeddings = await db
       .select({
@@ -114,6 +120,12 @@ export const generateKnowledgeBaseEmbeddingsAction = createSafeAction(
   generateKnowledgeBaseEmbeddingsSchema,
   async (input, ctx) => {
     const { db } = ctx;
+
+    // Verify user owns this location
+    const isOwner = await ctx.helpers.verifyLocationOwnership(input.locationId);
+    if (!isOwner) {
+      throw new Error("Unauthorized: You don't have access to this location");
+    }
 
     // Find knowledge base entries without embeddings
     const kbWithoutEmbeddings = await db
@@ -199,6 +211,12 @@ export const semanticSearchReviewsAction = createSafeAction(
   async (input, ctx) => {
     const { db } = ctx;
     const { locationId, query, limit, threshold, useCache } = input;
+
+    // Verify user owns this location
+    const isOwner = await ctx.helpers.verifyLocationOwnership(locationId);
+    if (!isOwner) {
+      throw new Error("Unauthorized: You don't have access to this location");
+    }
 
     // Generate query hash for caching
     const queryHash = generateQueryHash(query);
@@ -318,6 +336,12 @@ export const semanticSearchKnowledgeBaseAction = createSafeAction(
   async (input, ctx) => {
     const { db } = ctx;
     const { locationId, query, limit, threshold, useCache } = input;
+
+    // Verify user owns this location
+    const isOwner = await ctx.helpers.verifyLocationOwnership(locationId);
+    if (!isOwner) {
+      throw new Error("Unauthorized: You don't have access to this location");
+    }
 
     // Generate query hash for caching
     const queryHash = generateQueryHash(query);
@@ -459,6 +483,12 @@ export const getEmbeddingStatsAction = createSafeAction(
     const { db } = ctx;
     const { locationId } = input;
 
+    // Verify user owns this location
+    const isOwner = await ctx.helpers.verifyLocationOwnership(locationId);
+    if (!isOwner) {
+      throw new Error("Unauthorized: You don't have access to this location");
+    }
+
     // Get review embedding stats (only count reviews WITH comments - rating-only reviews can't have embeddings)
     const reviewStats = await db
       .select({
@@ -566,6 +596,12 @@ export const hybridSearchReviewsAction = createSafeAction(
       semanticWeight,
       useCache,
     } = input;
+
+    // Verify user owns this location
+    const isOwner = await ctx.helpers.verifyLocationOwnership(locationId);
+    if (!isOwner) {
+      throw new Error("Unauthorized: You don't have access to this location");
+    }
 
     // Generate query hash for caching (include weights in hash)
     const cacheKey = `hybrid:${query}:${fullTextWeight}:${semanticWeight}`;
@@ -693,6 +729,12 @@ export const hybridSearchKnowledgeBaseAction = createSafeAction(
     const { db } = ctx;
     const { locationId, query, limit, fullTextWeight, semanticWeight } = input;
 
+    // Verify user owns this location
+    const isOwner = await ctx.helpers.verifyLocationOwnership(locationId);
+    if (!isOwner) {
+      throw new Error("Unauthorized: You don't have access to this location");
+    }
+
     // Get the DNA ID for this location
     const dnaResult = await db
       .select({ id: businessDna.id })
@@ -761,6 +803,12 @@ export const keywordSearchReviewsAction = createSafeAction(
   async (input, ctx) => {
     const { db } = ctx;
     const { locationId, query, limit } = input;
+
+    // Verify user owns this location
+    const isOwner = await ctx.helpers.verifyLocationOwnership(locationId);
+    if (!isOwner) {
+      throw new Error("Unauthorized: You don't have access to this location");
+    }
 
     // Call the keyword_search_reviews database function
     const searchResults = (await db.execute(
@@ -851,6 +899,12 @@ export const findDuplicateReviewsAction = createSafeAction(
     const { db } = ctx;
     const { locationId, threshold, limit } = input;
 
+    // Verify user owns this location
+    const isOwner = await ctx.helpers.verifyLocationOwnership(locationId);
+    if (!isOwner) {
+      throw new Error("Unauthorized: You don't have access to this location");
+    }
+
     const results = (await db.execute(
       sql`SELECT * FROM find_duplicate_reviews(
         ${locationId}::UUID,
@@ -897,6 +951,12 @@ export const findSimilarKBEntriesAction = createSafeAction(
   async (input, ctx) => {
     const { db } = ctx;
     const { locationId, threshold, limit } = input;
+
+    // Verify user owns this location
+    const isOwner = await ctx.helpers.verifyLocationOwnership(locationId);
+    if (!isOwner) {
+      throw new Error("Unauthorized: You don't have access to this location");
+    }
 
     // Get DNA ID first
     const dnaResult = await db
@@ -962,6 +1022,12 @@ export const clusterReviewsAction = createSafeAction(
   async (input, ctx) => {
     const { db } = ctx;
     const { locationId, threshold, minClusterSize } = input;
+
+    // Verify user owns this location
+    const isOwner = await ctx.helpers.verifyLocationOwnership(locationId);
+    if (!isOwner) {
+      throw new Error("Unauthorized: You don't have access to this location");
+    }
 
     const results = (await db.execute(
       sql`SELECT * FROM cluster_reviews_by_topic(

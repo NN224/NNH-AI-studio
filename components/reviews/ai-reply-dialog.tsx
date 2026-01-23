@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Sparkles, Send, RefreshCw, X, PenLine } from "lucide-react";
 import {
   Dialog,
@@ -48,6 +48,14 @@ export function AIReplyDialog({
   const [replyText, setReplyText] = useState(existingReply || "");
   const [hasGenerated, setHasGenerated] = useState(false);
   const isEditing = !!existingReply;
+
+  // Sync replyText when existingReply changes (e.g., editing a different review)
+  useEffect(() => {
+    if (open) {
+      setReplyText(existingReply || "");
+      setHasGenerated(false);
+    }
+  }, [open, existingReply]);
 
   // ✅ NEW: Use Safe Action hook for AI generation
   const {

@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -142,6 +141,9 @@
   --color-chart-3: rgb(var(--chart-3));
   --color-chart-4: rgb(var(--chart-4));
   --color-chart-5: rgb(var(--chart-5));
+
+  /* Custom Animations */
+  --animate-shimmer: shimmer 2s infinite linear;
 
   /* Brand Colors - NNH AI Studio */
   --color-brand: #ff8c00; /* Deep Orange - Main brand color */
@@ -313,27 +315,6 @@ body {
 /* ===================================
    Animations - Smooth & Professional
    =================================== */
-
-/* Shimmer for loading states */
-@keyframes shimmer {
-  0% {
-    background-position: -1000px 0;
-  }
-  100% {
-    background-position: 1000px 0;
-  }
-}
-
-.shimmer {
-  animation: shimmer 2s infinite linear;
-  background: linear-gradient(
-    to right,
-    transparent 0%,
-    rgba(255, 107, 0, 0.2) 50%,
-    transparent 100%
-  );
-  background-size: 1000px 100%;
-}
 
 /* Blob animation for backgrounds */
 @keyframes blob {

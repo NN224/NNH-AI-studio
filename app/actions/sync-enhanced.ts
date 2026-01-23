@@ -172,8 +172,9 @@ export const triggerGlobalSync = createEnhancedAction(
 export const triggerLocationSync = createEnhancedAction(
   triggerLocationSyncSchema,
   async (input, ctx) => {
+    const { locationId, syncReviews, syncMedia } = input;
     // Verify ownership
-    if (!(await ctx.helpers.verifyLocationOwnership(input.locationId))) {
+    if (!(await ctx.helpers.verifyLocationOwnership(locationId))) {
       throw new Error("You don't have permission to sync this location");
     }
 
@@ -185,7 +186,7 @@ export const triggerLocationSync = createEnhancedAction(
         locationName: locations.locationName,
       })
       .from(locations)
-      .where(eq(locations.id, input.locationId))
+      .where(eq(locations.id, locationId))
       .limit(1);
 
     if (location.length === 0) {
@@ -195,10 +196,10 @@ export const triggerLocationSync = createEnhancedAction(
     // Trigger appropriate sync events based on options
     const events = [];
 
-    if (input.syncReviews) {
+    if (syncReviews) {
       events.push(
         ctx.helpers.triggerEvent("app/sync.location_reviews", {
-          locationId: input.locationId,
+          locationId,
           accountId: location[0].accountId,
         }),
       );
@@ -217,15 +218,15 @@ export const triggerLocationSync = createEnhancedAction(
     await Promise.all(events);
 
     // Revalidate location-specific pages
-    revalidatePath(`/dashboard/locations/${input.locationId}`);
-    revalidatePath(`/dashboard/locations/${input.locationId}/reviews`);
+    revalidatePath(`/dashboard/locations/${locationId}`);
+    revalidatePath(`/dashboard/locations/${locationId}/reviews`);
 
     return {
-      locationId: input.locationId,
+      locationId,
       locationName: location[0].locationName,
       syncedFeatures: {
-        reviews: input.syncReviews,
-        media: input.syncMedia,
+        reviews: syncReviews,
+        media: syncMedia,
       },
       triggeredAt: new Date(),
     };
@@ -427,17 +428,25 @@ export const checkSyncStatus = createSafeAction(
 export const getSyncStatus = createSafeAction(
   getSyncStatusSchema,
   async (input, ctx) => {
+    const { locationId } = input;
+    if (locationId) {
+      const isOwner = await ctx.helpers.verifyLocationOwnership(locationId);
+      if (!isOwner) {
+        throw new Error("Unauthorized: You don't have access to this location");
+      }
+    }
+
     // This would integrate with Inngest's run status API
     // For now, we'll return mock data showing the pattern
 
-    const lastSyncQuery = input.locationId
+    const lastSyncQuery = locationId
       ? ctx.db
           .select({
             updatedAt: locations.updatedAt,
             lastSyncAt: locations.lastSyncAt,
           })
           .from(locations)
-          .where(eq(locations.id, input.locationId))
+          .where(eq(locations.id, locationId))
           .limit(1)
       : ctx.db
           .select({
@@ -504,18 +513,19 @@ const markLocationSyncedSchema = z.object({
 export const syncLocationAction = createSafeAction(
   markLocationSyncedSchema,
   async (input, ctx) => {
-    const { db, helpers, requestId, user } = ctx;
+    const { locationId } = input;
+    const { db, requestId, user } = ctx;
     const startTime = Date.now();
 
     console.warn("✏️ [Sync Location Action] Starting", {
       requestId,
       userId: user.id,
-      locationId: input.locationId,
+      locationId,
     });
 
     try {
       // Verify ownership
-      const isOwner = await helpers.verifyLocationOwnership(input.locationId);
+      const isOwner = await ctx.helpers.verifyLocationOwnership(locationId);
       if (!isOwner) {
         throw new Error("Location not found or access denied");
       }
@@ -526,26 +536,26 @@ export const syncLocationAction = createSafeAction(
       await db
         .update(locations)
         .set({ lastSyncAt: new Date() })
-        .where(eq(locations.id, input.locationId));
+        .where(eq(locations.id, locationId));
 
       console.warn("✅ [Sync Location Action] Success", {
         requestId,
         userId: user.id,
-        locationId: input.locationId,
+        locationId,
         duration: `${Date.now() - startTime}ms`,
       });
 
       return {
         success: true,
         message: "Sync completed",
-        locationId: input.locationId,
+        locationId,
         syncedAt: new Date().toISOString(),
       };
     } catch (error) {
       console.error("❌ [Sync Location Action] Failed", {
         requestId,
         userId: user.id,
-        locationId: input.locationId,
+        locationId,
         error: error instanceof Error ? error.message : String(error),
         duration: `${Date.now() - startTime}ms`,
       });

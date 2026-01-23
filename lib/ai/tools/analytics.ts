@@ -1,0 +1,446 @@
+// lib/ai/tools/analytics.ts
+// Analytics and insights tools
+
+import { z } from "zod";
+import { tool } from "ai";
+import { db } from "@/lib/db";
+import { reviews, knowledgeBase, businessDna } from "@/lib/db/schema";
+import { eq, desc, sql, and } from "drizzle-orm";
+import {
+  GetActivitySummarySchema,
+  GetUrgentAlertsSchema,
+  type GetActivitySummaryInput,
+  type GetUrgentAlertsInput,
+  type ActivitySummaryResult,
+  type UrgentAlertsResult,
+  type UrgentAlert,
+} from "./types";
+
+export const analyticsTools = {
+  get_activity_summary: tool({
+    description: `Get a comprehensive summary of recent business activity for greeting context.`,
+    inputSchema: GetActivitySummarySchema,
+    execute: async (
+      input: GetActivitySummaryInput,
+    ): Promise<ActivitySummaryResult> => {
+      const { locationId } = input;
+      const now = new Date();
+      const todayStart = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+      );
+      const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+      const overallStats = await db
+        .select({
+          count: sql<number>`count(*)`,
+          avgRating: sql<number>`avg(${reviews.starRating})`,
+        })
+        .from(reviews)
+        .where(eq(reviews.locationId, locationId));
+      const todayReviews = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(reviews)
+        .where(
+          and(
+            eq(reviews.locationId, locationId),
+            sql`${reviews.reviewDate} >= ${todayStart.toISOString()}`,
+          ),
+        );
+      const weekReviews = await db
+        .select({
+          count: sql<number>`count(*)`,
+          positive: sql<number>`count(*) filter (where ${reviews.starRating} >= 4)`,
+          negative: sql<number>`count(*) filter (where ${reviews.starRating} <= 2)`,
+        })
+        .from(reviews)
+        .where(
+          and(
+            eq(reviews.locationId, locationId),
+            sql`${reviews.reviewDate} >= ${weekAgo.toISOString()}`,
+          ),
+        );
+      const pendingReplies = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(reviews)
+        .where(
+          and(eq(reviews.locationId, locationId), eq(reviews.isReplied, false)),
+        );
+
+      const totalReviews = Number(overallStats[0]?.count || 0);
+      const averageRating =
+        Math.round(Number(overallStats[0]?.avgRating || 0) * 10) / 10;
+      const newToday = Number(todayReviews[0]?.count || 0);
+      const newThisWeek = Number(weekReviews[0]?.count || 0);
+      const recentPositive = Number(weekReviews[0]?.positive || 0);
+      const recentNegative = Number(weekReviews[0]?.negative || 0);
+      const pending = Number(pendingReplies[0]?.count || 0);
+
+      const insights: string[] = [];
+      if (newToday > 0)
+        insights.push(
+          `📬 ${newToday} new review${newToday > 1 ? "s" : ""} today!`,
+        );
+      if (recentNegative > 0)
+        insights.push(
+          `⚠️ ${recentNegative} negative review${recentNegative > 1 ? "s" : ""} this week`,
+        );
+      if (pending > 0)
+        insights.push(
+          `💬 ${pending} review${pending > 1 ? "s" : ""} waiting for reply`,
+        );
+      if (recentPositive > 3)
+        insights.push(`🌟 Great week! ${recentPositive} positive reviews`);
+      if (averageRating >= 4.5)
+        insights.push(`⭐ Excellent rating: ${averageRating} stars`);
+
+      const hour = now.getHours();
+      const timeGreeting =
+        hour < 12
+          ? "Good morning"
+          : hour < 17
+            ? "Good afternoon"
+            : "Good evening";
+      const greeting =
+        newToday > 0
+          ? `${timeGreeting}! You have ${newToday} new review${newToday > 1 ? "s" : ""}.`
+          : `${timeGreeting}! Here's your overview.`;
+
+      return {
+        success: true,
+        locationId,
+        summary: {
+          totalReviews,
+          averageRating,
+          newReviewsToday: newToday,
+          newReviewsThisWeek: newThisWeek,
+          pendingReplies: pending,
+          recentPositive,
+          recentNegative,
+        },
+        insights,
+        greeting,
+      };
+    },
+  }),
+
+  get_urgent_alerts: tool({
+    description: `Get urgent alerts: negative reviews, reviews without replies for 24h+.`,
+    inputSchema: GetUrgentAlertsSchema,
+    execute: async (
+      input: GetUrgentAlertsInput,
+    ): Promise<UrgentAlertsResult> => {
+      const { locationId } = input;
+      const now = new Date();
+      const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+      const twoDaysAgo = new Date(now.getTime() - 48 * 60 * 60 * 1000);
+      const alerts: UrgentAlert[] = [];
+
+      const negativeReviews = await db
+        .select({
+          id: reviews.id,
+          reviewerName: reviews.reviewerName,
+          starRating: reviews.starRating,
+          reviewDate: reviews.reviewDate,
+          isReplied: reviews.isReplied,
+        })
+        .from(reviews)
+        .where(
+          and(
+            eq(reviews.locationId, locationId),
+            sql`${reviews.starRating} <= 2`,
+            sql`${reviews.reviewDate} >= ${twoDaysAgo.toISOString()}`,
+          ),
+        )
+        .orderBy(desc(reviews.reviewDate))
+        .limit(5);
+
+      for (const review of negativeReviews) {
+        const hoursAgo = Math.round(
+          (now.getTime() - new Date(review.reviewDate).getTime()) /
+            (1000 * 60 * 60),
+        );
+        alerts.push({
+          type: "negative_review",
+          severity: review.isReplied ? "medium" : "high",
+          message: review.isReplied
+            ? `${review.starRating}-star from ${review.reviewerName} (${hoursAgo}h ago) - replied`
+            : `🚨 ${review.starRating}-star from ${review.reviewerName} needs response!`,
+          reviewId: review.id,
+          reviewerName: review.reviewerName || "Anonymous",
+          rating: review.starRating || 0,
+          hoursAgo,
+        });
+      }
+
+      const unrepliedOld = await db
+        .select({
+          id: reviews.id,
+          reviewerName: reviews.reviewerName,
+          starRating: reviews.starRating,
+          reviewDate: reviews.reviewDate,
+        })
+        .from(reviews)
+        .where(
+          and(
+            eq(reviews.locationId, locationId),
+            eq(reviews.isReplied, false),
+            sql`${reviews.reviewDate} <= ${oneDayAgo.toISOString()}`,
+            sql`${reviews.reviewDate} >= ${twoDaysAgo.toISOString()}`,
+          ),
+        )
+        .orderBy(desc(reviews.reviewDate))
+        .limit(5);
+
+      for (const review of unrepliedOld) {
+        const hoursAgo = Math.round(
+          (now.getTime() - new Date(review.reviewDate).getTime()) /
+            (1000 * 60 * 60),
+        );
+        if (!alerts.find((a) => a.reviewId === review.id)) {
+          alerts.push({
+            type: "no_reply_24h",
+            severity: "medium",
+            message: `Review from ${review.reviewerName} (${review.starRating}★) waiting ${hoursAgo}h`,
+            reviewId: review.id,
+            reviewerName: review.reviewerName || "Anonymous",
+            rating: review.starRating || 0,
+            hoursAgo,
+          });
+        }
+      }
+
+      alerts.sort((a, b) => {
+        if (a.severity === "high" && b.severity !== "high") return -1;
+        if (a.severity !== "high" && b.severity === "high") return 1;
+        return (a.hoursAgo || 0) - (b.hoursAgo || 0);
+      });
+      return {
+        success: true,
+        locationId,
+        alerts,
+        hasUrgentItems: alerts.some((a) => a.severity === "high"),
+        message:
+          alerts.length > 0
+            ? `Found ${alerts.length} item(s) needing attention`
+            : "No urgent items ��",
+      };
+    },
+  }),
+
+  get_business_insights: tool({
+    description: `Get AI-generated business insights including sentiment and top issues.`,
+    inputSchema: z.object({ locationId: z.string().uuid() }),
+    execute: async (input) => {
+      const { locationId } = input;
+      try {
+        // Simplified - just return basic stats
+        const [stats] = await db
+          .select({
+            totalReviews: sql<number>`count(*)::int`,
+            avgRating: sql<number>`COALESCE(avg(${reviews.starRating}), 0)`,
+            positiveCount: sql<number>`count(*) FILTER (WHERE ${reviews.starRating} >= 4)::int`,
+            negativeCount: sql<number>`count(*) FILTER (WHERE ${reviews.starRating} <= 2)::int`,
+          })
+          .from(reviews)
+          .where(eq(reviews.locationId, locationId));
+
+        return {
+          success: true,
+          locationId,
+          insights: {
+            totalReviews: stats?.totalReviews || 0,
+            averageRating: Math.round(Number(stats?.avgRating || 0) * 10) / 10,
+            positiveCount: stats?.positiveCount || 0,
+            negativeCount: stats?.negativeCount || 0,
+            sentimentRatio: stats?.totalReviews
+              ? Math.round((stats.positiveCount / stats.totalReviews) * 100)
+              : 0,
+          },
+        };
+      } catch (error) {
+        console.error("[get_business_insights] Error:", error);
+        return {
+          success: false,
+          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  search_knowledge_base: tool({
+    description: `Search business FAQ and knowledge base for relevant information.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid(),
+      query: z.string().min(3).max(500),
+      limit: z.number().min(1).max(10).default(5).optional(),
+    }),
+    execute: async (input) => {
+      const { locationId, query, limit = 5 } = input;
+      try {
+        const [dna] = await db
+          .select({ id: businessDna.id })
+          .from(businessDna)
+          .where(eq(businessDna.locationId, locationId))
+          .limit(1);
+        if (!dna)
+          return {
+            success: true,
+            query,
+            results: [],
+            count: 0,
+            message: "No knowledge base found",
+          };
+        const results = await db
+          .select({
+            id: knowledgeBase.id,
+            question: knowledgeBase.question,
+            answer: knowledgeBase.answer,
+            category: knowledgeBase.category,
+          })
+          .from(knowledgeBase)
+          .where(eq(knowledgeBase.dnaId, dna.id))
+          .limit(limit);
+        return {
+          success: true,
+          query,
+          results,
+          count: results.length,
+          message:
+            results.length > 0
+              ? `Found ${results.length} entries`
+              : "No matching entries",
+        };
+      } catch (error) {
+        console.error("[search_knowledge_base] Error:", error);
+        return {
+          success: false,
+          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  detect_anomalies: tool({
+    description: `Detect rating anomalies and unusual patterns.`,
+    inputSchema: z.object({ locationId: z.string().uuid() }),
+    execute: async (input) => {
+      try {
+        const { detectRatingAnomaliesAction } =
+          await import("@/app/actions/analytics");
+        const result = await detectRatingAnomaliesAction({
+          locationId: input.locationId,
+          sensitivity: 2,
+        });
+        if (!result.success)
+          return {
+            success: false,
+            message: result.error || "Detection failed",
+          };
+        return {
+          success: true,
+          locationId: input.locationId,
+          anomalies: result.data,
+        };
+      } catch (error) {
+        return {
+          success: false,
+          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  get_ai_insights: tool({
+    description: `Get AI-generated insights for a location.`,
+    inputSchema: z.object({ locationId: z.string().uuid() }),
+    execute: async (input) => {
+      try {
+        const { getLocationInsightsAction } =
+          await import("@/app/actions/analytics");
+        const result = await getLocationInsightsAction({
+          locationId: input.locationId,
+        });
+        if (!result.success)
+          return {
+            success: false,
+            message: result.error || "Failed to get insights",
+          };
+        return {
+          success: true,
+          locationId: input.locationId,
+          insights: result.data,
+        };
+      } catch (error) {
+        return {
+          success: false,
+          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  get_sentiment_overview: tool({
+    description: `Get sentiment overview for reviews.`,
+    inputSchema: z.object({ locationId: z.string().uuid() }),
+    execute: async (input) => {
+      try {
+        const { getSentimentSummaryAction } =
+          await import("@/app/actions/analytics");
+        const result = await getSentimentSummaryAction({
+          locationId: input.locationId,
+          daysBack: 30,
+        });
+        if (!result.success)
+          return {
+            success: false,
+            message: result.error || "Failed to get sentiment",
+          };
+        return {
+          success: true,
+          locationId: input.locationId,
+          sentiment: result.data,
+        };
+      } catch (error) {
+        return {
+          success: false,
+          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+
+  get_top_issues: tool({
+    description: `Get top issues from reviews.`,
+    inputSchema: z.object({
+      locationId: z.string().uuid(),
+      limit: z.number().min(1).max(10).default(5).optional(),
+    }),
+    execute: async (input) => {
+      try {
+        const { getTopIssuesAction } = await import("@/app/actions/analytics");
+        const result = await getTopIssuesAction({
+          locationId: input.locationId,
+          daysBack: 30,
+          maxIssues: input.limit || 5,
+        });
+        if (!result.success)
+          return {
+            success: false,
+            message: result.error || "Failed to get issues",
+          };
+        return {
+          success: true,
+          locationId: input.locationId,
+          issues: result.data,
+        };
+      } catch (error) {
+        return {
+          success: false,
+          message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
+        };
+      }
+    },
+  }),
+};

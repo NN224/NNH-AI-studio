@@ -3,11 +3,15 @@
  *
  * Core business logic for AI learning from user edits.
  * Analyzes user modifications to draft replies and learns preferences.
+ *
+ * Uses the business_memory system for location-based preference storage.
  */
 
-import { db } from "@/lib/db";
-import { userPreferences } from "@/lib/db/schema";
-import { eq, and, desc } from "drizzle-orm";
+import {
+  recordMemory,
+  getMemoriesByType,
+  type MemoryType,
+} from "@/lib/ai/memory";
 
 // ============================================================================
 // Levenshtein Distance Algorithm
@@ -192,7 +196,7 @@ function detectPatterns(original: string, edited: string): DetectedPattern[] {
 // ============================================================================
 
 export interface LearnFromEditOptions {
-  userId: string;
+  locationId: string;
   originalDraft: string;
   editedDraft: string;
   reviewId: string;
@@ -214,12 +218,12 @@ export interface LearnFromEditResult {
  * This function:
  * 1. Calculates similarity between original and edited drafts
  * 2. Detects patterns in the changes
- * 3. Updates user preferences in the database
+ * 3. Stores patterns in business_memory (per location)
  */
 export async function learnFromEdit(
   options: LearnFromEditOptions,
 ): Promise<LearnFromEditResult> {
-  const { userId, originalDraft, editedDraft, reviewId } = options;
+  const { locationId, originalDraft, editedDraft, reviewId } = options;
 
   try {
     // 1. Calculate similarity
@@ -240,59 +244,51 @@ export async function learnFromEdit(
     // 2. Detect patterns
     const patterns = detectPatterns(originalDraft, editedDraft);
 
-    // 3. Update preferences in database
+    // 3. Store patterns in business_memory
     let preferencesUpdated = 0;
+    const memoryWrites = patterns.map((pattern) => {
+      const memoryType: MemoryType =
+        pattern.type === "tone" ||
+        pattern.type === "emoji" ||
+        pattern.type === "greeting" ||
+        pattern.type === "signature"
+          ? "preference"
+          : "pattern";
 
-    for (const pattern of patterns) {
-      // Check if preference already exists
-      const [existing] = await db
-        .select()
-        .from(userPreferences)
-        .where(
-          and(
-            eq(userPreferences.userId, userId),
-            eq(userPreferences.preferenceKey, pattern.type),
-          ),
-        )
-        .limit(1);
+      return recordMemory(
+        locationId,
+        memoryType,
+        `learned_${pattern.type}`,
+        {
+          value: pattern.value,
+          confidence: pattern.confidence,
+          reviewId,
+          learnedAt: new Date().toISOString(),
+        },
+        {
+          sourceType: "observed",
+          sourceInteractionId: reviewId,
+          confidence: pattern.confidence,
+          generateEmbedding: true, // Required to enable Semantic Search (RAG)
+        },
+      );
+    });
 
-      if (existing) {
-        // Update existing preference
-        const newLearnedFromEdits = (existing.learnedFromEdits || 0) + 1;
-        const newConfidence = Math.min(
-          0.95,
-          parseFloat(existing.confidence || "0") + 0.05,
-        );
-
-        await db
-          .update(userPreferences)
-          .set({
-            preferenceValue: pattern.value,
-            confidence: newConfidence.toString(),
-            learnedFromEdits: newLearnedFromEdits,
-            context: {
-              lastReviewId: reviewId,
-              lastUpdated: new Date().toISOString(),
-            },
-            updatedAt: new Date(),
-          })
-          .where(eq(userPreferences.id, existing.id));
-      } else {
-        // Create new preference
-        await db.insert(userPreferences).values({
-          userId: userId,
-          preferenceKey: pattern.type,
-          preferenceValue: pattern.value,
-          confidence: pattern.confidence.toString(),
-          learnedFromEdits: 1,
-          context: {
-            firstReviewId: reviewId,
-            created: new Date().toISOString(),
-          },
-        });
-      }
-
-      preferencesUpdated++;
+    const memoryResults = await Promise.allSettled(memoryWrites);
+    preferencesUpdated = memoryResults.filter(
+      (
+        res,
+      ): res is PromiseFulfilledResult<
+        Awaited<ReturnType<typeof recordMemory>>
+      > => res.status === "fulfilled",
+    ).length;
+    const failures = memoryResults.filter(
+      (res): res is PromiseRejectedResult => res.status === "rejected",
+    );
+    if (failures.length > 0) {
+      failures.forEach((failure) =>
+        console.error("[AI Learning] Memory write failed:", failure.reason),
+      );
     }
 
     return {
@@ -313,26 +309,50 @@ export async function learnFromEdit(
 }
 
 /**
- * Get user preferences for applying to future drafts
+ * Get location preferences for applying to future drafts
  */
-export async function getUserPreferences(userId: string) {
+export async function getLocationPreferences(locationId: string) {
   try {
-    const preferences = await db
-      .select()
-      .from(userPreferences)
-      .where(eq(userPreferences.userId, userId))
-      .orderBy(desc(userPreferences.confidence));
+    const memories = await getMemoriesByType(locationId, "preference");
 
-    return preferences.map((p) => ({
-      type: p.preferenceKey,
-      value: p.preferenceValue,
-      confidence: parseFloat(p.confidence || "0"),
-      learnedFromEdits: p.learnedFromEdits || 0,
-    }));
+    const isLearnedMemoryValue = (
+      value: unknown,
+    ): value is { value?: string; confidence?: number } => {
+      if (!value || typeof value !== "object") return false;
+      return "value" in value || "confidence" in value;
+    };
+
+    return memories
+      .filter((m) => m.key.startsWith("learned_"))
+      .map((m) => {
+        const value = isLearnedMemoryValue(m.value) ? m.value : null;
+        const confidence =
+          typeof value?.confidence === "number"
+            ? value.confidence
+            : m.confidence || 0;
+        return {
+          type: m.key.replace("learned_", ""),
+          value: value?.value || "",
+          confidence,
+          usageCount: m.usageCount || 0,
+        };
+      })
+      .sort((a, b) => b.confidence - a.confidence);
   } catch (error) {
     console.error("[AI Learning] Error getting preferences:", error);
     return [];
   }
+}
+
+/**
+ * @deprecated Use getLocationPreferences instead
+ * Kept for backward compatibility during migration
+ */
+export async function getUserPreferences(_userId: string) {
+  console.warn(
+    "[AI Learning] getUserPreferences is deprecated, use getLocationPreferences",
+  );
+  return [];
 }
 
 /**

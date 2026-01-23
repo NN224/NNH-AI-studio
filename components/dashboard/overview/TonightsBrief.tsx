@@ -56,9 +56,9 @@ interface TonightsBriefProps {
 // ============================================================================
 
 /**
- * Get trend indicator based on value comparison
+ * Get trend indicator based on value comparison (reserved for future use)
  */
-function getTrendIndicator(current: number, threshold: number = 0) {
+function _getTrendIndicator(current: number, threshold: number = 0) {
   if (current > threshold) {
     return { icon: TrendingUp, color: "text-green-500", label: "up" };
   }
@@ -224,12 +224,15 @@ export function TonightsBrief({
       <Card className="h-full border-indigo-500/20 bg-gradient-to-br from-indigo-950/20 to-violet-950/20 overflow-hidden">
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between">
-            <CardTitle className="text-base flex items-center gap-2">
-              <div className="size-8 rounded-lg bg-indigo-500/10 flex items-center justify-center">
-                <BarChart3 className="size-4 text-indigo-400" />
-              </div>
-              <span>{t(`brief_${timeOfDay}`)}</span>
-            </CardTitle>
+            <div>
+              <CardTitle className="text-base flex items-center gap-2">
+                <div className="size-8 rounded-lg bg-indigo-500/10 flex items-center justify-center">
+                  <BarChart3 className="size-4 text-indigo-400" />
+                </div>
+                <span>{t(`brief_${timeOfDay}`)}</span>
+              </CardTitle>
+              <p className="text-xs text-indigo-300/70">{locationName}</p>
+            </div>
             <Badge
               variant="outline"
               className="text-xs border-indigo-500/30 text-indigo-300"

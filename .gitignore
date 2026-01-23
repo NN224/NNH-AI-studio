@@ -92,3 +92,6 @@ full_export.sql
 .nx/workspace-data
 .cursor/rules/nx-rules.mdc
 .github/instructions/nx.instructions.md
+*.backup
+*.old
+*.bak

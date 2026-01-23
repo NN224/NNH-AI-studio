@@ -204,6 +204,11 @@ Return ONLY the description text, nothing else.`;
           systemPrompt,
           userPrompt,
           "smart",
+          {
+            userId: user.id,
+            locationId: input.locationId,
+            actionType: "analyze",
+          },
         );
         return { description: text.slice(0, 750) };
       } catch {

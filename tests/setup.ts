@@ -50,6 +50,87 @@ process.env.GEMINI_API_KEY = "test-gemini-key";
 process.env.GOOGLE_GENERATIVE_AI_API_KEY = "test-google-ai-key";
 
 // =============================================================================
+// ESM Module Mocks (chalk v5+, inngest, etc.)
+// =============================================================================
+
+// Mock chalk (ESM-only in v5+) with chainable support
+// Create a chainable style function that works like chalk.bold.red("x")
+jest.mock("chalk", () => {
+  const createChainable = (): any => {
+    const fn = (str: string) => str;
+    const styles = [
+      "red",
+      "green",
+      "blue",
+      "yellow",
+      "cyan",
+      "magenta",
+      "white",
+      "gray",
+      "bold",
+      "dim",
+      "underline",
+    ];
+    
+    styles.forEach((style) => {
+      Object.defineProperty(fn, style, {
+        get() {
+          return createChainable();
+        },
+      });
+    });
+    
+    return fn;
+  };
+  
+  const chalk = createChainable();
+  
+  return {
+    default: chalk,
+    // Also export top-level for named imports
+    red: chalk.red,
+    green: chalk.green,
+    blue: chalk.blue,
+    yellow: chalk.yellow,
+    cyan: chalk.cyan,
+    magenta: chalk.magenta,
+    white: chalk.white,
+    gray: chalk.gray,
+    bold: chalk.bold,
+    dim: chalk.dim,
+    underline: chalk.underline,
+  };
+});
+
+// Mock inngest to avoid chalk ESM issues
+jest.mock("inngest", () => {
+  class MockEventSchemas {
+    fromRecord() {
+      return this;
+    }
+  }
+
+  return {
+    Inngest: jest.fn().mockImplementation(() => ({
+      createFunction: jest.fn(),
+      send: jest.fn().mockResolvedValue({ ids: ["test-id"] }),
+      setEventKey: jest.fn(),
+    })),
+    EventSchemas: MockEventSchemas,
+    slugify: jest.fn((str: string) => str.toLowerCase().replace(/\s+/g, "-")),
+  };
+});
+
+// Mock inngest/next (serve function)
+jest.mock("inngest/next", () => ({
+  serve: jest.fn(() => ({
+    GET: jest.fn(),
+    POST: jest.fn(),
+    PUT: jest.fn(),
+  })),
+}));
+
+// =============================================================================
 // Next.js Mocks
 // =============================================================================
 

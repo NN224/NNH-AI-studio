@@ -281,6 +281,34 @@
       "when": 1768442880426,
       "tag": "0039_nice_black_crow",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1768595648569,
+      "tag": "0040_insights_engine_v3",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1768633539991,
+      "tag": "0041_wealthy_magdalene",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1768656635704,
+      "tag": "0042_red_pride",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1769126076209,
+      "tag": "0043_closed_hex",
+      "breakpoints": true
     }
   ]
 }

@@ -92,14 +92,19 @@ export function SettingsClient() {
   const locale = useLocale();
   const isRTL = locale === "ar";
   const searchParams = useSearchParams();
-  const [activeTab, setActiveTab] = useState<TabId>("connected"); // Default to connected tab if error
+
+  // Check for errors from URL - do this first before any other state
+  const disconnectError = searchParams.get("error") === "google_disconnected";
+  const tokenExpiredError = searchParams.get("error") === "token_expired";
+  const hasError = disconnectError || tokenExpiredError;
+
+  // Default to connected tab if there's an error
+  const [activeTab, setActiveTab] = useState<TabId>(
+    hasError ? "connected" : "profile",
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
-
-  // Check for errors from URL
-  const disconnectError = searchParams.get("error") === "google_disconnected";
-  const tokenExpiredError = searchParams.get("error") === "token_expired";
 
   // Profile state
   const [profile, setProfile] = useState<UserProfile>({
@@ -162,20 +167,31 @@ export function SettingsClient() {
   // Load user data from profiles table
   useEffect(() => {
     async function loadUserData() {
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      try {
+        const supabase = createClient();
+        const {
+          data: { user },
+          error: authError,
+        } = await supabase.auth.getUser();
 
-      if (user) {
+        if (authError || !user) {
+          console.error("[Settings] Auth error:", authError);
+          setIsLoading(false);
+          return;
+        }
+
         // Fetch profile from database
-        const { data: profileData } = await supabase
+        const { data: profileData, error: profileError } = await supabase
           .from("profiles")
           .select(
             "full_name, avatar_url, subscription_tier, stripe_customer_id, stripe_subscription_id, stripe_current_period_end",
           )
           .eq("id", user.id)
           .single();
+
+        if (profileError) {
+          console.error("[Settings] Profile error:", profileError);
+        }
 
         if (profileData) {
           const nameParts = (profileData.full_name || "").split(" ");
@@ -236,23 +252,42 @@ export function SettingsClient() {
               dailyDigestEnabled: prefs.dailyDigest?.enabled ?? true,
             });
           }
-        } catch {
-          // Notification preferences may not exist yet
+        } catch (error) {
+          console.error("[Settings] Notification preferences error:", error);
+          // Notification preferences may not exist yet - continue with defaults
         }
+      } catch (error) {
+        console.error("[Settings] Unexpected error loading user data:", error);
+      } finally {
+        setIsLoading(false);
       }
-      setIsLoading(false);
     }
 
     loadUserData();
   }, []);
 
+  // Auto-scroll to connected accounts section if there's an error
+  useEffect(() => {
+    if (!isLoading && hasError) {
+      setTimeout(() => {
+        const element = document.getElementById("connected");
+        if (element) {
+          element.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }, 300);
+    }
+  }, [isLoading, hasError]);
+
   // Handle tab click with smooth scroll
   const handleTabClick = (tabId: TabId) => {
     setActiveTab(tabId);
-    const element = document.getElementById(tabId);
-    if (element && contentRef.current) {
-      element.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
+    // Use setTimeout to ensure DOM is ready
+    setTimeout(() => {
+      const element = document.getElementById(tabId);
+      if (element) {
+        element.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }, 100);
   };
 
   // Save profile to both auth metadata and profiles table
@@ -476,15 +511,15 @@ export function SettingsClient() {
 
   if (isLoading) {
     return (
-      <div className="h-[calc(100vh-4rem)] flex flex-col">
+      <div className="min-h-screen flex flex-col bg-zinc-950">
         {/* Header Skeleton */}
-        <header className="h-14 border-b border-white/5 flex items-center px-6 bg-zinc-950/50 shrink-0">
+        <header className="h-14 border-b border-white/5 flex items-center px-6 bg-zinc-950/50 shrink-0 sticky top-0 z-10">
           <div className="h-6 w-32 bg-zinc-800 rounded animate-pulse" />
         </header>
 
         <div className="flex-1 flex flex-col md:flex-row">
           {/* Sidebar Skeleton */}
-          <aside className="hidden md:block md:w-72 lg:w-80 border-r border-white/5 bg-zinc-900/20 p-5">
+          <aside className="hidden md:block md:w-72 lg:w-80 border-r border-white/5 bg-zinc-900/20 p-5 md:sticky md:top-14 md:h-[calc(100vh-3.5rem)] md:overflow-y-auto">
             {/* User Card Skeleton */}
             <div className="flex items-center gap-3 mb-6 p-3 rounded-xl bg-zinc-900/50 border border-white/5">
               <div className="w-11 h-11 rounded-full bg-zinc-800 animate-pulse" />
@@ -538,9 +573,9 @@ export function SettingsClient() {
   }
 
   return (
-    <div className="h-[calc(100vh-4rem)] flex flex-col">
+    <div className="min-h-screen flex flex-col bg-zinc-950">
       {/* Header */}
-      <header className="h-14 border-b border-white/5 flex items-center px-6 bg-zinc-950/50 backdrop-blur-xl shrink-0">
+      <header className="h-14 border-b border-white/5 flex items-center px-6 bg-zinc-950/50 backdrop-blur-xl shrink-0 sticky top-0 z-10">
         <h1 className="text-lg font-medium text-white tracking-tight">
           {t("settings_title")}
         </h1>
@@ -548,18 +583,18 @@ export function SettingsClient() {
 
       {/* Error Alerts */}
       {(disconnectError || tokenExpiredError) && (
-        <div className="px-6 pt-4">
+        <div className="px-6 pt-6 pb-2">
           <Alert
             variant="destructive"
             className="border-red-500/50 bg-red-950/20"
           >
             <AlertCircle className="h-4 w-4" />
-            <AlertTitle>
+            <AlertTitle className="font-semibold">
               {tokenExpiredError
                 ? t("google_token_expired")
                 : t("google_disconnected")}
             </AlertTitle>
-            <AlertDescription>
+            <AlertDescription className="mt-2">
               {tokenExpiredError
                 ? t("google_token_expired_desc")
                 : t("google_disconnected_desc")}
@@ -597,10 +632,10 @@ export function SettingsClient() {
       </div>
 
       {/* Content Grid */}
-      <div className="flex-1 overflow-hidden">
-        <div className="h-full flex flex-col md:flex-row">
+      <div className="flex-1">
+        <div className="flex flex-col md:flex-row">
           {/* Left Sidebar (Desktop Only) */}
-          <aside className="hidden md:block md:w-72 lg:w-80 border-r border-white/5 bg-zinc-900/20 overflow-y-auto shrink-0">
+          <aside className="hidden md:block md:w-72 lg:w-80 border-r border-white/5 bg-zinc-900/20 shrink-0 md:sticky md:top-14 md:h-[calc(100vh-3.5rem)] md:overflow-y-auto">
             <div className="p-5">
               {/* User Card */}
               <div className="flex items-center gap-3 mb-6 p-3 rounded-xl bg-gradient-to-br from-zinc-900 to-zinc-900/50 border border-white/5">
@@ -676,9 +711,9 @@ export function SettingsClient() {
           {/* Right Content Area */}
           <div
             ref={contentRef}
-            className="flex-1 overflow-y-auto bg-zinc-950 p-5 md:p-8 lg:pe-16 scroll-smooth"
+            className="flex-1 bg-zinc-950 p-5 md:p-8 lg:pe-16"
           >
-            <div className="space-y-10">
+            <div className="max-w-5xl mx-auto space-y-10">
               {/* ═══════════════════════════════════════════════════════════════
                   PROFILE SECTION
               ═══════════════════════════════════════════════════════════════ */}
@@ -1489,7 +1524,7 @@ export function SettingsClient() {
               </section>
 
               {/* Bottom Spacer */}
-              <div className="h-20" />
+              <div className="pb-20" />
             </div>
           </div>
         </div>

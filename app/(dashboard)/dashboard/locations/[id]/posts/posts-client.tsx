@@ -34,8 +34,6 @@ import {
 import { CreatePostModal } from "@/components/posts";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { ContextProvider } from "@/components/agent/context-provider";
-import type { PostsContextData } from "@/lib/store/agent-store";
 import { getPostsAction, deletePostAction } from "@/app/actions/posts";
 import { getSubscriptionStatus } from "@/app/actions/subscription";
 import type { LocationPostsResult } from "@/app/data/posts"; // Import from DAL
@@ -288,6 +286,7 @@ function PostCard({
 
   const isExpired = post.state === "EXPIRED";
   const hasMedia = post.mediaItems && post.mediaItems.length > 0;
+  const [imageError, setImageError] = useState(false);
 
   return (
     <div
@@ -298,7 +297,7 @@ function PostCard({
     >
       {/* Media */}
       <div className="aspect-video bg-zinc-800 relative overflow-hidden">
-        {hasMedia ? (
+        {hasMedia && !imageError ? (
           <Image
             src={post.mediaItems![0].googleUrl}
             alt={post.summary.slice(0, 50)}
@@ -310,6 +309,14 @@ function PostCard({
               !isExpired && "group-hover:scale-105",
               isExpired && "grayscale",
             )}
+            onError={() => {
+              console.error(
+                "Failed to load image:",
+                post.mediaItems![0].googleUrl,
+              );
+              setImageError(true);
+            }}
+            unoptimized
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
@@ -652,161 +659,137 @@ export function PostsClient({ location, initialData }: PostsClientProps) {
     );
   }
 
-  // Prepare context data for AI sidebar
-  const contextData: PostsContextData = {
-    posts: posts.map((post) => ({
-      id: post.id,
-      content: post.summary,
-      state: post.state,
-      publishedAt: post.createTime ? new Date(post.createTime) : null,
-    })),
-  };
-
   return (
-    <ContextProvider
-      context={{
-        pageType: "posts",
-        data: contextData,
-        suggestedActions: [
-          t("suggestion_generate_ideas"),
-          t("suggestion_write_holiday"),
-          t("suggestion_improve_engagement"),
-        ],
-      }}
-    >
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-primary/10 text-primary">
-              <Newspaper className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="text-lg font-semibold text-white">
-                {t("google_posts")}
-              </h2>
-              <p className="text-sm text-zinc-500">{t("google_posts_desc")}</p>
-            </div>
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-lg bg-primary/10 text-primary">
+            <Newspaper className="h-5 w-5" />
           </div>
-
-          <CreatePostModal
-            locationId={location.id}
-            locationName={location.locationName}
-            canUseAI={canUseAI}
-            onUpgradeClick={() => router.push("/pricing")}
-            onSuccess={refreshPosts}
-          />
+          <div>
+            <h2 className="text-lg font-semibold text-white">
+              {t("google_posts")}
+            </h2>
+            <p className="text-sm text-zinc-500">{t("google_posts_desc")}</p>
+          </div>
         </div>
 
-        {/* Stats */}
-        <StatsCards
-          totalPosts={totalCount}
-          livePosts={stats.live}
-          scheduledPosts={stats.scheduled}
-          totalViews={stats.totalViews}
-          isLoading={isLoading}
+        <CreatePostModal
+          locationId={location.id}
+          locationName={location.locationName}
+          canUseAI={canUseAI}
+          onUpgradeClick={() => router.push("/pricing")}
+          onSuccess={refreshPosts}
         />
+      </div>
 
-        {/* Filters */}
-        <div className="flex flex-wrap items-center gap-2">
-          <Filter className="h-4 w-4 text-zinc-500" />
-          {[
-            { value: "all", labelKey: "filter_all", count: totalCount },
-            { value: "STANDARD", labelKey: "filter_updates" },
-            { value: "EVENT", labelKey: "filter_events" },
-            { value: "OFFER", labelKey: "filter_offers" },
-            { value: "ALERT", labelKey: "filter_alerts" },
-            { value: "LIVE", labelKey: "filter_live", count: stats.live },
-            {
-              value: "SCHEDULED",
-              labelKey: "filter_scheduled",
-              count: stats.scheduled,
-            },
-            { value: "EXPIRED", labelKey: "filter_expired" },
-            { value: "REJECTED", labelKey: "filter_rejected" },
-          ].map((item) => (
-            <Button
-              key={item.value}
-              variant={filter === item.value ? "default" : "outline"}
-              size="sm"
-              onClick={() => handleFilterChange(item.value as FilterType)}
-              disabled={isLoading}
-              className={cn(
-                filter === item.value
-                  ? "bg-primary text-black"
-                  : "border-white/10 text-zinc-400 hover:text-white",
-              )}
+      {/* Stats */}
+      <StatsCards
+        totalPosts={totalCount}
+        livePosts={stats.live}
+        scheduledPosts={stats.scheduled}
+        totalViews={stats.totalViews}
+        isLoading={isLoading}
+      />
+
+      {/* Filters */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Filter className="h-4 w-4 text-zinc-500" />
+        {[
+          { value: "all", labelKey: "filter_all", count: totalCount },
+          { value: "STANDARD", labelKey: "filter_updates" },
+          { value: "EVENT", labelKey: "filter_events" },
+          { value: "OFFER", labelKey: "filter_offers" },
+          { value: "ALERT", labelKey: "filter_alerts" },
+          { value: "LIVE", labelKey: "filter_live", count: stats.live },
+          {
+            value: "SCHEDULED",
+            labelKey: "filter_scheduled",
+            count: stats.scheduled,
+          },
+          { value: "EXPIRED", labelKey: "filter_expired" },
+          { value: "REJECTED", labelKey: "filter_rejected" },
+        ].map((item) => (
+          <Button
+            key={item.value}
+            variant={filter === item.value ? "default" : "outline"}
+            size="sm"
+            onClick={() => handleFilterChange(item.value as FilterType)}
+            disabled={isLoading}
+            className={cn(
+              filter === item.value
+                ? "bg-primary text-black"
+                : "border-white/10 text-zinc-400 hover:text-white",
+            )}
+          >
+            {t(item.labelKey)}
+            {item.count !== undefined && (
+              <span className="ml-1.5 text-xs opacity-70">({item.count})</span>
+            )}
+          </Button>
+        ))}
+      </div>
+
+      {/* Posts Grid or Empty State */}
+      {isLoading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div
+              key={i}
+              className="bg-zinc-900/50 border border-white/10 rounded-xl overflow-hidden"
             >
-              {t(item.labelKey)}
-              {item.count !== undefined && (
-                <span className="ml-1.5 text-xs opacity-70">
-                  ({item.count})
-                </span>
-              )}
-            </Button>
+              <Skeleton className="aspect-video w-full bg-zinc-800" />
+              <div className="p-4 space-y-3">
+                <Skeleton className="h-4 w-full bg-zinc-800" />
+                <Skeleton className="h-4 w-2/3 bg-zinc-800" />
+                <Skeleton className="h-3 w-1/2 bg-zinc-800" />
+              </div>
+            </div>
           ))}
         </div>
-
-        {/* Posts Grid or Empty State */}
-        {isLoading ? (
+      ) : posts.length > 0 ? (
+        <>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div
-                key={i}
-                className="bg-zinc-900/50 border border-white/10 rounded-xl overflow-hidden"
-              >
-                <Skeleton className="aspect-video w-full bg-zinc-800" />
-                <div className="p-4 space-y-3">
-                  <Skeleton className="h-4 w-full bg-zinc-800" />
-                  <Skeleton className="h-4 w-2/3 bg-zinc-800" />
-                  <Skeleton className="h-3 w-1/2 bg-zinc-800" />
-                </div>
-              </div>
+            {posts.map((post, index) => (
+              <PostCard
+                key={post.id}
+                post={post}
+                onDelete={handleDelete}
+                priority={index < 4}
+              />
             ))}
           </div>
-        ) : posts.length > 0 ? (
-          <>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {posts.map((post, index) => (
-                <PostCard
-                  key={post.id}
-                  post={post}
-                  onDelete={handleDelete}
-                  priority={index < 4}
-                />
-              ))}
-            </div>
 
-            {/* Load More Button - Now works with all filters! */}
-            {hasMore && (
-              <div className="flex justify-center pt-6">
-                <Button
-                  variant="outline"
-                  onClick={loadMore}
-                  disabled={isLoadingMore}
-                  className="min-w-[180px] border-white/10 hover:bg-white/5"
-                >
-                  {isLoadingMore ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      {t("loading")}
-                    </>
-                  ) : (
-                    <>
-                      {t("load_more_posts")}
-                      <span className="ml-2 text-xs text-zinc-500">
-                        ({posts.length} / {filteredCount})
-                      </span>
-                    </>
-                  )}
-                </Button>
-              </div>
-            )}
-          </>
-        ) : (
-          <EmptyState />
-        )}
-      </div>
-    </ContextProvider>
+          {/* Load More Button - Now works with all filters! */}
+          {hasMore && (
+            <div className="flex justify-center pt-6">
+              <Button
+                variant="outline"
+                onClick={loadMore}
+                disabled={isLoadingMore}
+                className="min-w-[180px] border-white/10 hover:bg-white/5"
+              >
+                {isLoadingMore ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    {t("loading")}
+                  </>
+                ) : (
+                  <>
+                    {t("load_more_posts")}
+                    <span className="ml-2 text-xs text-zinc-500">
+                      ({posts.length} / {filteredCount})
+                    </span>
+                  </>
+                )}
+              </Button>
+            </div>
+          )}
+        </>
+      ) : (
+        <EmptyState />
+      )}
+    </div>
   );
 }

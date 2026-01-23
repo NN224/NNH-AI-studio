@@ -14,6 +14,63 @@ import { getValidAccessToken } from "@/lib/google/api-client";
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// HELPER FUNCTIONS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+/**
+ * Sanitize payload for logging - remove sensitive data
+ * Moved to module scope for reusability
+ */
+function sanitizePayload(
+  payload: Record<string, unknown>,
+): Record<string, unknown> {
+  const sanitized = { ...payload };
+
+  // Redact phone numbers (keep structure, mask value)
+  if (sanitized.phoneNumbers) {
+    const phoneData = sanitized.phoneNumbers as {
+      primaryPhone?: string;
+    };
+    if (phoneData.primaryPhone) {
+      const phone = phoneData.primaryPhone;
+      const masked = phone.length > 4 ? `***${phone.slice(-4)}` : "***";
+      sanitized.phoneNumbers = {
+        primaryPhone: masked,
+      };
+    }
+  }
+
+  // Redact address details (keep structure, mask values)
+  if (sanitized.storefrontAddress) {
+    const address = sanitized.storefrontAddress as Record<string, unknown>;
+    sanitized.storefrontAddress = {
+      ...address,
+      addressLines: address.addressLines
+        ? (address.addressLines as string[]).map(() => "[REDACTED]")
+        : undefined,
+      locality: address.locality ? "[REDACTED]" : undefined,
+      postalCode: address.postalCode ? "[REDACTED]" : undefined,
+      administrativeArea: address.administrativeArea
+        ? "[REDACTED]"
+        : undefined,
+      // Keep regionCode and languageCode as they're not sensitive
+    };
+  }
+
+  // Truncate description if too long (keep first 50 chars)
+  if (sanitized.profile) {
+    const profile = sanitized.profile as { description?: string };
+    if (profile.description && profile.description.length > 50) {
+      sanitized.profile = {
+        description: `${profile.description.slice(0, 50)}... [TRUNCATED]`,
+      };
+    }
+  }
+
+  return sanitized;
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // LOCATION UPDATE ACTIONS (With Ownership Verification)
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Ownership Chain: User → GoogleAccount → Location
@@ -319,18 +376,54 @@ export const syncLocationToGoogle = createSafeAction(
 
       // === SAFE FIELDS (no re-verification needed) ===
 
-      // Phone numbers - only if we have a valid phone
+      // Phone numbers - use libphonenumber-js for reliable parsing
       if (loc.phone && loc.phone.trim()) {
-        updatePayload.phoneNumbers = {
-          primaryPhone: loc.phone.trim(),
-        };
-        updateMaskFields.push("phoneNumbers");
+        const rawPhone = loc.phone.trim();
+        
+        try {
+          // Import parsePhoneNumberFromString dynamically
+          const { parsePhoneNumberFromString } = await import("libphonenumber-js");
+          
+          // Try parsing - you can provide a default country code if known
+          // For international numbers, null works fine
+          const phoneNumber = parsePhoneNumberFromString(rawPhone);
+          
+          if (phoneNumber && phoneNumber.isValid()) {
+            const normalizedPhone = phoneNumber.format("E.164");
+            updatePayload.phoneNumbers = {
+              primaryPhone: normalizedPhone,
+            };
+            updateMaskFields.push("phoneNumbers");
+          } else {
+            console.warn(
+              "⚠️ [Sync] Invalid phone number format, skipping.",
+              { rawPhone },
+            );
+          }
+        } catch (error) {
+          console.warn(
+            "⚠️ [Sync] Failed to parse phone number, skipping.",
+            { rawPhone, error: error instanceof Error ? error.message : "Unknown" },
+          );
+        }
       }
 
-      // Website - only if we have a valid URL
+      // Website - only if we have a valid URL with proper protocol
       if (loc.websiteUrl && loc.websiteUrl.trim()) {
-        updatePayload.websiteUri = loc.websiteUrl.trim();
-        updateMaskFields.push("websiteUri");
+        let website = loc.websiteUrl.trim();
+        // Ensure URL has protocol
+        if (!website.startsWith("http://") && !website.startsWith("https://")) {
+          website = "https://" + website;
+        }
+        // Basic URL validation
+        try {
+          new URL(website);
+          updatePayload.websiteUri = website;
+          updateMaskFields.push("websiteUri");
+        } catch {
+          // Invalid URL, skip this field
+          console.warn("⚠️ [Sync] Invalid website URL, skipping:", website);
+        }
       }
 
       // Regular hours - only if we have valid periods
@@ -411,7 +504,7 @@ export const syncLocationToGoogle = createSafeAction(
         updateMaskFields.push("title");
       }
 
-      // Address (storefrontAddress)
+      // Address (storefrontAddress) - Google API is strict about empty fields
       const address = loc.address as {
         addressLines?: string[] | null;
         locality?: string | null;
@@ -422,14 +515,34 @@ export const syncLocationToGoogle = createSafeAction(
       } | null;
 
       if (address && (address.addressLines?.length || address.locality)) {
-        updatePayload.storefrontAddress = {
+        // Build address object, excluding empty/null fields
+        const storefrontAddress: Record<string, unknown> = {
           regionCode: address.regionCode || "AE",
           languageCode: address.languageCode || "en",
-          postalCode: address.postalCode || "",
-          administrativeArea: address.administrativeArea || "",
-          locality: address.locality || "",
-          addressLines: address.addressLines || [],
         };
+
+        // Only include non-empty optional fields
+        if (address.postalCode?.trim()) {
+          storefrontAddress.postalCode = address.postalCode.trim();
+        }
+        if (address.administrativeArea?.trim()) {
+          storefrontAddress.administrativeArea =
+            address.administrativeArea.trim();
+        }
+        if (address.locality?.trim()) {
+          storefrontAddress.locality = address.locality.trim();
+        }
+        if (address.addressLines && address.addressLines.length > 0) {
+          // Filter out empty address lines
+          const validLines = address.addressLines.filter(
+            (line) => line && line.trim(),
+          );
+          if (validLines.length > 0) {
+            storefrontAddress.addressLines = validLines.map((l) => l.trim());
+          }
+        }
+
+        updatePayload.storefrontAddress = storefrontAddress;
         updateMaskFields.push("storefrontAddress");
       }
 
@@ -480,6 +593,24 @@ export const syncLocationToGoogle = createSafeAction(
       const googleLocationId = loc.googleLocationId;
       const apiUrl = `https://mybusinessbusinessinformation.googleapis.com/v1/${googleLocationId}?updateMask=${updateMaskFields.join(",")}`;
 
+      // Sanitize payload for logging (redact sensitive fields)
+      // Use module-level sanitizePayload function
+
+      // DEBUG: Log the payload being sent to Google
+      const isDevelopment = process.env.NODE_ENV !== "production";
+      console.warn("📤 [Sync to Google] Request details:", {
+        apiUrl,
+        updateMaskFields,
+        ...(isDevelopment
+          ? {
+              payload: JSON.stringify(updatePayload, null, 2),
+            }
+          : {
+              payload: JSON.stringify(sanitizePayload(updatePayload), null, 2),
+              note: "Payload sanitized for production (sensitive fields redacted)",
+            }),
+      });
+
       const response = await fetch(apiUrl, {
         method: "PATCH",
         headers: {
@@ -491,10 +622,26 @@ export const syncLocationToGoogle = createSafeAction(
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        console.error("Google API error:", errorData);
-        throw new Error(
-          errorData.error?.message || `Google API error: ${response.status}`,
-        );
+        
+        // Sanitize error data before logging - remove sensitive fields
+        const safeErrorData = {
+          status: response.status,
+          statusText: response.statusText,
+          errorCode: errorData.error?.code,
+          errorMessage: errorData.error?.message,
+          // Only log first field violation if present (without full details)
+          fieldViolation: errorData.error?.details?.[0]?.fieldViolations?.[0]?.description,
+        };
+        
+        console.error("Google API error:", JSON.stringify(safeErrorData, null, 2));
+        
+        // Extract detailed error info if available
+        const errorDetails = errorData.error?.details?.[0];
+        const errorMessage =
+          errorDetails?.fieldViolations?.[0]?.description ||
+          errorData.error?.message ||
+          `Google API error: ${response.status}`;
+        throw new Error(errorMessage);
       }
 
       // Step 7: Update last sync time using db

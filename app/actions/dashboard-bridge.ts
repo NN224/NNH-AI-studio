@@ -15,10 +15,7 @@ import { eq, inArray } from "drizzle-orm";
 
 // Services
 import { generateDailyBrief } from "@/lib/services/daily-brief-service";
-import {
-  getUserPreferences,
-  learnFromEdit,
-} from "@/lib/services/ai-learning-service";
+import { getLocationPreferences } from "@/lib/services/ai-learning-service";
 import {
   getNotificationSettings,
   updateNotificationSettings,
@@ -32,10 +29,6 @@ const getDailyBriefSchema = z.object({
   locationId: z.string().uuid(),
 });
 
-const approveDraftSchema = z.object({
-  draftId: z.string().uuid(),
-});
-
 const approveAllDraftsSchema = z.object({
   locationId: z.string().uuid(),
   draftIds: z.array(z.string().uuid()),
@@ -43,13 +36,6 @@ const approveAllDraftsSchema = z.object({
 
 const approvePostSchema = z.object({
   postId: z.string().uuid(),
-});
-
-const editDraftSchema = z.object({
-  draftId: z.string().uuid(),
-  originalDraft: z.string(),
-  editedDraft: z.string(),
-  reviewId: z.string().uuid(),
 });
 
 // ============================================================================
@@ -126,63 +112,6 @@ export const getDailyBriefAction = createSafeAction(
       };
     } catch (error) {
       console.error("[Dashboard Bridge] Error:", error);
-      throw error;
-    }
-  },
-);
-
-/**
- * Approve a single draft
- *
- * Marks the draft as approved and triggers actual posting to Google.
- */
-export const approveDraftAction = createSafeAction(
-  approveDraftSchema,
-  async (input, ctx) => {
-    try {
-      // 1. Get draft
-      const [draft] = await ctx.db
-        .select()
-        .from(reviewDrafts)
-        .where(eq(reviewDrafts.id, input.draftId))
-        .limit(1);
-
-      if (!draft) {
-        throw new Error("Draft not found");
-      }
-
-      // 2. Verify ownership
-      const isOwner = await ctx.helpers.verifyLocationOwnership(
-        draft.locationId,
-      );
-      if (!isOwner) {
-        throw new Error("Access denied");
-      }
-
-      // 3. Update status to approved
-      await ctx.db
-        .update(reviewDrafts)
-        .set({
-          status: "approved",
-          updatedAt: new Date(),
-        })
-        .where(eq(reviewDrafts.id, input.draftId));
-
-      // 4. TODO: Send to Inngest for actual posting to Google
-      // await inngest.send({
-      //   name: "review/reply.post",
-      //   data: { draftId: input.draftId }
-      // });
-
-      // 5. Revalidate
-      revalidatePath(`/dashboard/locations/${draft.locationId}`);
-
-      return {
-        success: true,
-        draftId: input.draftId,
-      };
-    } catch (error) {
-      console.error("[Dashboard Bridge] Approve draft error:", error);
       throw error;
     }
   },
@@ -294,79 +223,63 @@ export const approvePostAction = createSafeAction(
 // ============================================================================
 
 /**
- * Learn from user edit
- *
- * When user edits a draft, analyze the changes and update preferences.
- */
-export const learnFromEditAction = createSafeAction(
-  editDraftSchema,
-  async (input, ctx) => {
-    const { user } = ctx;
-
-    try {
-      // Call service
-      const result = await learnFromEdit({
-        userId: user.id,
-        originalDraft: input.originalDraft,
-        editedDraft: input.editedDraft,
-        reviewId: input.reviewId,
-      });
-
-      if (!result.success) {
-        throw new Error(result.error || "Failed to learn from edit");
-      }
-
-      // Update draft status
-      await ctx.db
-        .update(reviewDrafts)
-        .set({
-          status: "edited",
-          draftReply: input.editedDraft,
-          updatedAt: new Date(),
-        })
-        .where(eq(reviewDrafts.id, input.draftId));
-
-      return {
-        success: true,
-        ...result.data,
-      };
-    } catch (error) {
-      console.error("[Dashboard Bridge] Learn from edit error:", error);
-      throw error;
-    }
-  },
-);
-
-/**
  * Get AI learning stats
  *
- * Returns user preferences and learning progress.
+ * Returns location preferences and learning progress.
+ * Now uses business_memory system (location-based).
  */
 export const getAILearningStatsAction = createSafeAction(
-  z.object({}),
-  async (_, ctx) => {
-    const { user } = ctx;
-
+  z.object({ locationId: z.string().uuid().optional() }),
+  async (input, ctx) => {
     try {
-      const preferences = await getUserPreferences(user.id);
+      // If locationId provided, get stats for that location
+      // Otherwise, get aggregate stats (via overview.ts getAiLearningStats)
+      if (input.locationId) {
+        // Verify ownership before fetching preferences
+        const isOwner = await ctx.helpers.verifyLocationOwnership(
+          input.locationId,
+        );
+        if (!isOwner) {
+          console.warn("dashboard-bridge: denied location access", {
+            locationId: input.locationId,
+            userId: ctx.user?.id,
+          });
+          // Return empty stats if user doesn't own the location
+          return {
+            totalEdits: 0,
+            accuracyScore: 0,
+            preferences: [],
+          };
+        }
+        const preferences = await getLocationPreferences(input.locationId);
 
-      // Calculate accuracy score (simplified)
-      const totalEdits = preferences.reduce(
-        (sum, p) => sum + p.learnedFromEdits,
-        0,
-      );
-      const avgConfidence =
-        preferences.reduce((sum, p) => sum + p.confidence, 0) /
-          (preferences.length || 1) || 0;
+        const totalEdits = preferences.reduce(
+          (sum, p) => sum + (p.usageCount || 0),
+          0,
+        );
+        const avgConfidence =
+          preferences.length === 0
+            ? 0
+            : preferences.reduce((sum, p) => sum + p.confidence, 0) /
+              preferences.length;
 
+        return {
+          totalEdits,
+          accuracyScore: Math.round(avgConfidence * 100),
+          preferences: preferences.slice(0, 5).map((p) => ({
+            type: p.type,
+            value: p.value,
+            confidence: p.confidence,
+          })),
+        };
+      }
+
+      // Fallback: return empty stats for now
+      // Full user-level aggregation is available via getAiLearningStats in overview.ts
       return {
-        totalEdits,
-        accuracyScore: Math.round(avgConfidence * 100),
-        preferences: preferences.slice(0, 5).map((p) => ({
-          type: p.type,
-          value: p.value,
-          confidence: p.confidence,
-        })),
+        totalEdits: 0,
+        accuracyScore: 0,
+        preferences: [],
       };
     } catch (error) {
       console.error("[Dashboard Bridge] Get AI stats error:", error);

@@ -6,12 +6,12 @@ import { db } from "@/lib/db";
 import {
   reviewDrafts,
   suggestedPosts,
-  userPreferences,
+  businessMemory,
   locations,
   googleAccounts,
   reviews,
 } from "@/lib/db/schema";
-import { eq, and, desc, sql, gte, count, avg } from "drizzle-orm";
+import { eq, and, desc, sql, gte, count, avg, inArray } from "drizzle-orm";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { z } from "zod";
@@ -423,29 +423,47 @@ export const getAiLearningStats = cache(
 
     const userId = user.id;
 
-    // 2. Fetch all preferences for this user
-    const preferences = await db
-      .select({
-        preferenceKey: userPreferences.preferenceKey,
-        preferenceValue: userPreferences.preferenceValue,
-        confidence: userPreferences.confidence,
-        learnedFromEdits: userPreferences.learnedFromEdits,
-        updatedAt: userPreferences.updatedAt,
-      })
-      .from(userPreferences)
-      .where(eq(userPreferences.userId, userId))
-      .orderBy(desc(userPreferences.updatedAt));
+    // 2. Get all locations for this user
+    const userLocations = await db
+      .select({ id: locations.id })
+      .from(locations)
+      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+      .where(eq(googleAccounts.profileId, userId));
 
-    // 3. Parse confidence values once (avoid repeated parseFloat)
-    const preferencesWithConfidence = preferences.map((p) => ({
-      ...p,
-      confidenceNum: parseFloat(p.confidence || "0"),
-    }));
+    if (userLocations.length === 0) {
+      return {
+        accuracyScore: 0,
+        totalEdits: 0,
+        totalPreferences: 0,
+        learnedPreferences: [],
+        learningProgress: 0,
+      };
+    }
+
+    const locationIds = userLocations.map((l) => l.id);
+
+    // 3. Fetch learned preferences from business_memory (per location, aggregated)
+    const memories = await db
+      .select({
+        key: businessMemory.key,
+        value: businessMemory.value,
+        confidence: businessMemory.confidence,
+        usageCount: businessMemory.usageCount,
+        updatedAt: businessMemory.updatedAt,
+      })
+      .from(businessMemory)
+      .where(
+        and(
+          inArray(businessMemory.locationId, locationIds),
+          eq(businessMemory.memoryType, "preference"),
+        ),
+      )
+      .orderBy(desc(businessMemory.updatedAt));
 
     // 4. Calculate stats
-    const totalPreferences = preferencesWithConfidence.length;
-    const totalEdits = preferencesWithConfidence.reduce(
-      (sum, p) => sum + p.learnedFromEdits,
+    const totalPreferences = memories.length;
+    const totalEdits = memories.reduce(
+      (sum, m) => sum + (m.usageCount || 0),
       0,
     );
 
@@ -453,30 +471,36 @@ export const getAiLearningStats = cache(
     const accuracyScore =
       totalPreferences > 0
         ? Math.round(
-            (preferencesWithConfidence.reduce(
-              (sum, p) => sum + p.confidenceNum,
-              0,
-            ) /
+            (memories.reduce((sum, m) => sum + (m.confidence || 0), 0) /
               totalPreferences) *
               100,
           )
         : 0;
 
     // Learning progress based on total preferences
-    // Formula: min(100, (totalPreferences / PREFERENCES_FOR_MASTERY) * 100)
     const learningProgress = Math.min(
       100,
       Math.round((totalPreferences / PREFERENCES_FOR_MASTERY) * 100),
     );
 
+    const isObservationValue = (
+      value: unknown,
+    ): value is { observation?: string; value?: string } => {
+      if (!value || typeof value !== "object") return false;
+      return "observation" in value || "value" in value;
+    };
+
     // Transform preferences for display (most recent first)
-    const learnedPreferences = preferencesWithConfidence
+    const learnedPreferences = memories
       .slice(0, MAX_DISPLAYED_PREFERENCES)
-      .map((p) => ({
-        category: p.preferenceKey,
-        observation: p.preferenceValue,
-        confidence: p.confidenceNum,
-      }));
+      .map((m) => {
+        const value = isObservationValue(m.value) ? m.value : null;
+        return {
+          category: m.key.replace("learned_", "").replace("edit_", ""),
+          observation: value?.observation || value?.value || "",
+          confidence: m.confidence || 0,
+        };
+      });
 
     return {
       accuracyScore,
