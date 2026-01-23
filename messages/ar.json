@@ -6098,6 +6098,17 @@
     "all_caught_up": "تم الرد على الكل!",
     "recovery_actions": "إجراءات التعافي"
   },
+  "billing": {
+    "upgrade_for_ai_title": "فعّل ميزات الذكاء الاصطناعي",
+    "upgrade_for_ai_description": "الردود والأوصاف والتحليلات الذكية تتطلب خطة Starter أو أعلى.",
+    "upgrade_required": "يتطلب ترقية",
+    "ai_requires_upgrade": "ميزات الذكاء الاصطناعي تتطلب خطة Starter أو أعلى.",
+    "see_plans": "عرض الخطط",
+    "maybe_later": "ربما لاحقاً",
+    "upgrade": "ترقية",
+    "upgrade_for_ai": "ترقية للذكاء الاصطناعي",
+    "dismiss": "إغلاق"
+  },
   "review_card": {
     "needs_reply": "يحتاج رد",
     "replied": "تم الرد",

@@ -6100,6 +6100,17 @@
     "all_caught_up": "All Caught Up!",
     "recovery_actions": "Recovery Actions"
   },
+  "billing": {
+    "upgrade_for_ai_title": "Unlock AI Features",
+    "upgrade_for_ai_description": "AI-powered replies, descriptions, and insights require a Starter plan or higher.",
+    "upgrade_required": "Upgrade Required",
+    "ai_requires_upgrade": "AI features require a Starter plan or higher.",
+    "see_plans": "See Plans",
+    "maybe_later": "Maybe Later",
+    "upgrade": "Upgrade",
+    "upgrade_for_ai": "Upgrade for AI",
+    "dismiss": "Dismiss"
+  },
   "review_card": {
     "needs_reply": "Needs Reply",
     "replied": "Replied",

@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
+import { AIUpgradePrompt } from "@/components/billing";
 
 interface ReviewCardNewProps {
   review: {
@@ -223,17 +224,7 @@ export function ReviewCardNew({
                   {t("ai_reply")}
                 </Button>
               ) : (
-                <Button
-                  size="sm"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onUpgradeClick?.();
-                  }}
-                  className="h-7 px-2.5 text-[10px] bg-zinc-700 hover:bg-zinc-600 text-zinc-300"
-                >
-                  <Lock className="w-3 h-3 mr-1" />
-                  {t("upgrade_for_ai") || "Upgrade for AI"}
-                </Button>
+                <AIUpgradePrompt variant="compact" />
               )}
               <Button
                 size="sm"
@@ -404,13 +395,7 @@ export function ReviewCardNew({
                 {t("generate_ai_reply")}
               </Button>
             ) : (
-              <Button
-                onClick={() => onUpgradeClick?.()}
-                className="flex-1 bg-zinc-700 hover:bg-zinc-600 text-zinc-300 gap-2"
-              >
-                <Lock className="h-4 w-4" />
-                {t("upgrade_for_ai") || "Upgrade for AI"}
-              </Button>
+              <AIUpgradePrompt variant="compact" className="flex-1" />
             )}
             <Button
               onClick={() => onWriteReply?.(review)}

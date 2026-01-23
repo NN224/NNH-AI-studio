@@ -44,6 +44,8 @@ import { EmptyChatState } from "@/components/agent/empty-chat-state";
 import { PendingApprovalsBanner } from "@/components/agent/pending-approvals-banner";
 import { useUserPlan } from "@/hooks/use-user-plan";
 import { useChatManagement } from "./_hooks/use-chat-management";
+import { useAIAccess } from "@/hooks/use-ai-access";
+import { AIUpgradePrompt } from "@/components/billing";
 
 // ============================================================================
 // Types & Validators
@@ -170,22 +172,19 @@ export function LocationOverviewClient({
     [locationId],
   );
 
+  // AI Access hook for unified error handling
+  const {
+    showUpgradeDialog,
+    setShowUpgradeDialog,
+    handleAIError,
+    dismissUpgrade,
+  } = useAIAccess();
+
   // Chat hook
   const { messages, sendMessage, setMessages, status } = useChat({
     transport,
     onError: (error) => {
-      const errorString = String(error);
-      if (
-        errorString.includes("AI_NOT_AVAILABLE") ||
-        errorString.includes("Upgrade")
-      ) {
-        toast.error(t("upgrade_required"), {
-          action: {
-            label: t("upgrade"),
-            onClick: () => router.push("/pricing"),
-          },
-        });
-      } else {
+      if (!handleAIError(error)) {
         toast.error(t("failed_send_message"));
       }
     },
@@ -742,6 +741,15 @@ export function LocationOverviewClient({
           </OverviewErrorBoundary>
         </aside>
       </div>
+
+      {/* AI Upgrade Dialog */}
+      <AIUpgradePrompt
+        variant="dialog"
+        open={showUpgradeDialog}
+        onOpenChange={setShowUpgradeDialog}
+        onDismiss={dismissUpgrade}
+        feature="AI Chat"
+      />
     </div>
   );
 }
