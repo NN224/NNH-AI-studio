@@ -20,6 +20,6 @@
   "coderabbit.autoReviewMode": "prompt",
   "sonarlint.connectedMode.project": {
     "connectionId": "nn224",
-    "projectKey": "nnh-ai-studio"
+    "projectKey": "NN224_NNH-AI-studio"
   }
 }
