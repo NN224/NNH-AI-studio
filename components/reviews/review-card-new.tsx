@@ -8,7 +8,6 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
-  Lock,
 } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -74,7 +73,7 @@ export function ReviewCardNew({
   onGenerateAIReply,
   onWriteReply,
   onEditReply,
-  onUpgradeClick,
+  onUpgradeClick: _onUpgradeClick,
 }: ReviewCardNewProps) {
   const t = useTranslations("review_card");
   const [showReply, setShowReply] = useState(false);

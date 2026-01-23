@@ -1,6 +1,6 @@
 "use client";
 
-import { Sparkles, Lock, ArrowRight, X } from "lucide-react";
+import { Sparkles, Lock, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

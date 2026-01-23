@@ -42,14 +42,16 @@ const TREND_THRESHOLDS = {
 /**
  * Verify user owns a location through RLS ownership chain
  * Returns location data if authorized, null otherwise
- * 
+ *
  * @param db - Database instance
  * @param userId - Authenticated user/profile ID
  * @param locationId - Location UUID to check
  * @returns Location object or null if unauthorized/not found
  */
+type InsightsDb = typeof import("@/lib/db").db;
+
 async function getOwnedLocation(
-  db: any,
+  db: InsightsDb,
   userId: string,
   locationId: string,
 ): Promise<{
@@ -66,10 +68,7 @@ async function getOwnedLocation(
     .from(locations)
     .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
     .where(
-      and(
-        eq(locations.id, locationId),
-        eq(googleAccounts.profileId, userId),
-      ),
+      and(eq(locations.id, locationId), eq(googleAccounts.profileId, userId)),
     )
     .limit(1);
 

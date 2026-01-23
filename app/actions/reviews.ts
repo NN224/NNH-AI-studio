@@ -14,10 +14,8 @@ import { createSafeAction } from "@/lib/safe-action";
 import {
   createMyBusinessClient, // <--- استيراد الدالة المصححة
   isRateLimitError,
-  parseStarRating,
   getValidAccessToken,
   buildResourceName,
-  type GoogleReview,
 } from "@/lib/google/api-client";
 
 // ==================== ZOD SCHEMAS ====================
@@ -264,11 +262,22 @@ export const fetchAndSyncReviews = createSafeAction(
     });
 
     try {
-      // Step 1: Get location and verify it exists
+      // Step 1: Verify ownership
+      const isOwner = await ctx.helpers.verifyLocationOwnership(
+        input.locationId,
+      );
+      if (!isOwner) {
+        console.error("❌ [Sync Reviews] Unauthorized", {
+          userId: user.id,
+          locationId: input.locationId,
+        });
+        throw new Error("Location not found or permission denied");
+      }
+
+      // Step 2: Get location account ID for the event payload
       const location = await db
         .select({
           id: locations.id,
-          googleLocationId: locations.googleLocationId,
           accountId: locations.accountId,
         })
         .from(locations)
@@ -282,172 +291,25 @@ export const fetchAndSyncReviews = createSafeAction(
         throw new Error("Location not found");
       }
 
-      // Step 2: Get Google account and verify ownership
-      const googleAccount = await db
-        .select({
-          id: googleAccounts.id,
-          googleAccountId: googleAccounts.googleAccountId,
-          accessToken: googleAccounts.accessToken,
-          refreshToken: googleAccounts.refreshToken,
-          tokenExpiresAt: googleAccounts.tokenExpiresAt,
-          status: googleAccounts.status,
-          profileId: googleAccounts.profileId,
-        })
-        .from(googleAccounts)
-        .where(
-          and(
-            eq(googleAccounts.id, location[0].accountId),
-            eq(googleAccounts.profileId, user.id), // ✅ Ownership verification
-          ),
-        )
-        .limit(1);
-
-      if (googleAccount.length === 0) {
-        console.error("❌ [Sync Reviews] Unauthorized or no Google account", {
-          userId: user.id,
-          accountId: location[0].accountId,
-        });
-        throw new Error("You don't have permission to sync this location");
-      }
-
-      const account = googleAccount[0];
-
-      // Step 3: Check account status
-      if (account.status === "disconnected" || account.status === "expired") {
-        console.error("❌ [Sync Reviews] Account disconnected/expired", {
-          accountId: account.id,
-          status: account.status,
-        });
-        throw new Error(
-          "Connection expired. Please reconnect your Google account in Settings",
-        );
-      }
-
-      // Step 4: Get valid access token (refresh if needed)
-      const accessToken = await getValidAccessToken(account);
-
-      if (!accessToken) {
-        await db
-          .update(googleAccounts)
-          .set({ status: "expired", updatedAt: new Date() })
-          .where(eq(googleAccounts.id, account.id));
-        console.error("❌ [Sync Reviews] Token refresh failed", {
-          accountId: account.id,
-        });
-        throw new Error("Token expired. Please reconnect your Google account");
-      }
-
-      // Step 5: Fetch reviews from Google API
-      const mybusiness = createMyBusinessClient(accessToken);
-
-      let syncedCount = 0;
-      let pageToken: string | undefined;
-
-      const validParent = buildResourceName(
-        account.googleAccountId,
-        location[0].googleLocationId,
-      );
-
-      do {
-        try {
-          const response = await mybusiness.accounts.locations.reviews.list({
-            parent: validParent,
-            pageSize: 50,
-            pageToken,
-          });
-
-          const fetchedReviews = (response.data.reviews ||
-            []) as GoogleReview[];
-          pageToken = response.data.nextPageToken ?? undefined;
-
-          for (const review of fetchedReviews) {
-            if (!review.reviewId || !review.reviewer?.displayName) continue;
-
-            const googleReviewId = review.reviewId;
-            const starRating = parseStarRating(review.starRating);
-            const reviewDate = review.createTime
-              ? new Date(review.createTime)
-              : new Date();
-
-            const existing = await db
-              .select({
-                id: reviews.id,
-                reply: reviews.reply,
-                isReplied: reviews.isReplied,
-              })
-              .from(reviews)
-              .where(eq(reviews.googleReviewId, googleReviewId))
-              .limit(1);
-
-            if (existing.length > 0) {
-              // Get reply from Google, but preserve local reply if Google hasn't propagated it yet
-              const googleReply = review.reviewReply?.comment ?? null;
-              const localReply = existing[0].reply;
-              const localIsReplied = existing[0].isReplied;
-
-              // Use Google's reply if it exists, otherwise keep local reply (handles propagation delay)
-              const finalReply = googleReply || localReply;
-              // Preserve isReplied if: Google has reply, OR we have local reply, OR user manually marked as replied
-              const finalIsReplied =
-                !!googleReply || !!localReply || !!localIsReplied;
-
-              await db
-                .update(reviews)
-                .set({
-                  reviewerName: review.reviewer.displayName,
-                  reviewerPhotoUrl: review.reviewer.profilePhotoUrl ?? null,
-                  starRating,
-                  comment: review.comment ?? null,
-                  reply: finalReply,
-                  isReplied: finalIsReplied,
-                  reviewDate,
-                })
-                .where(eq(reviews.googleReviewId, googleReviewId));
-            } else {
-              await db.insert(reviews).values({
-                locationId: location[0].id,
-                googleReviewId,
-                reviewerName: review.reviewer.displayName,
-                reviewerPhotoUrl: review.reviewer.profilePhotoUrl ?? null,
-                starRating,
-                comment: review.comment ?? null,
-                reply: review.reviewReply?.comment ?? null,
-                isReplied: !!review.reviewReply?.comment,
-                reviewDate,
-              });
-            }
-            syncedCount++;
-          }
-        } catch (apiError) {
-          if (isRateLimitError(apiError)) {
-            console.error("❌ [Sync Reviews] Rate limit exceeded", {
-              userId: user.id,
-            });
-            throw new Error(
-              "Rate limit exceeded. Please try again in a few minutes",
-            );
-          }
-          throw apiError;
-        }
-      } while (pageToken);
-
-      // Step 6: Update last sync timestamp
-      await db
-        .update(locations)
-        .set({ lastSyncAt: new Date() })
-        .where(eq(locations.id, input.locationId));
+      // Step 3: Trigger background sync
+      await ctx.helpers.triggerEvent("app/sync.location_reviews", {
+        locationId: input.locationId,
+        accountId: location[0].accountId,
+      });
 
       revalidatePath(`/dashboard/locations/${input.locationId}/reviews`);
 
-      console.warn("✅ [Sync Reviews] Success", {
+      console.warn("✅ [Sync Reviews] Triggered", {
         userId: user.id,
         locationId: input.locationId,
-        syncedCount,
         duration: `${Date.now() - startTime}ms`,
         requestId,
       });
 
-      return { syncedCount };
+      return {
+        triggered: true,
+        message: "Review sync started. Updates may take a few minutes.",
+      };
     } catch (error) {
       console.error("❌ [Sync Reviews] Failed", {
         timestamp: new Date().toISOString(),

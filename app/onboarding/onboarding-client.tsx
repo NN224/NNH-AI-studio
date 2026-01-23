@@ -147,7 +147,7 @@ export function OnboardingClient() {
         type: "header",
       },
       {
-        text: "│  🚀 NNH AI Studio v1.0.0                            │",
+        text: "│  🚀 NNH AI Studio v1.1.0                            │",
         type: "header",
       },
       { text: `│  ${t("terminal_tagline").padEnd(46)}│`, type: "header" },
@@ -187,7 +187,7 @@ export function OnboardingClient() {
           type: "header",
         },
         {
-          text: "│  🚀 NNH AI Studio v1.0.0                            │",
+          text: "│  🚀 NNH AI Studio v1.1.0                            │",
           type: "header",
         },
         { text: `│  ${t("terminal_tagline").padEnd(46)}│`, type: "header" },

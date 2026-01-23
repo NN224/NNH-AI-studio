@@ -10,7 +10,6 @@ import {
   GRACEFUL_FALLBACK_RESPONSES,
 } from "@/lib/ai/adapter";
 import { checkAIAccess } from "@/lib/billing-gate";
-import { trackAIUsage } from "@/lib/ai/track-usage";
 
 interface LocationContext {
   locationName: string;

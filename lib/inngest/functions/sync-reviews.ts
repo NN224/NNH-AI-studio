@@ -11,6 +11,9 @@ import {
 } from "@/lib/google/api-client";
 import { getValidAccessToken } from "../utils/auth";
 
+const MAX_PAGES = 50;
+const SLEEP_DURATION_MS = 2000;
+
 // ============================================================================
 // Dead Letter Handler for Review Sync
 // ============================================================================
@@ -165,32 +168,7 @@ export const syncReviews = inngest.createFunction(
       return result[0];
     });
 
-    // Step 3: Get valid access token
-    const accessToken = await step.run("get-valid-token", async () => {
-      // Convert tokenExpiresAt to Date if it's a string
-      const accountWithDate = {
-        ...account,
-        tokenExpiresAt: account.tokenExpiresAt
-          ? new Date(account.tokenExpiresAt)
-          : null,
-      };
-
-      const token = await getValidAccessToken(accountWithDate);
-
-      if (!token) {
-        // Mark account as expired
-        await db
-          .update(googleAccounts)
-          .set({ status: "expired", updatedAt: new Date() })
-          .where(eq(googleAccounts.id, accountId));
-
-        throw new Error(`Failed to get valid token for account: ${accountId}`);
-      }
-
-      return token;
-    });
-
-    // Step 4: Mark location as syncing
+    // Step 3: Mark location as syncing
     await step.run("mark-location-syncing", async () => {
       await db
         .update(locations)
@@ -198,8 +176,8 @@ export const syncReviews = inngest.createFunction(
         .where(eq(locations.id, locationId));
     });
 
-    // Step 5: Fetch and upsert reviews
-    let syncResult = {
+    // Step 4: Fetch and upsert reviews (page-by-page)
+    const syncResult = {
       syncedCount: 0,
       avgRating: null as number | null,
       totalCount: null as number | null,
@@ -207,278 +185,341 @@ export const syncReviews = inngest.createFunction(
       newReviewIds: [] as string[],
     };
     try {
-      syncResult = (await step.run("fetch-and-upsert-reviews", async () => {
-        // استخدام الدالة المخصصة التي تضمن العمل مع V4
-        const mybusiness = createMyBusinessClient(accessToken);
+      let pageToken: string | undefined;
+      let currentPage = 0;
 
-        let pageToken: string | undefined;
-        let syncedCount = 0;
-        let avgRating: number | null = null;
-        let totalCount: number | null = null;
-        const processedReviewIds: string[] = []; // Collect IDs for AI processing
-        const newReviewIds: string[] = []; // Track newly created reviews for auto-reply
+      do {
+        currentPage += 1;
 
-        // Build valid parent resource name with accounts prefix
-        let accountName = account.googleAccountId as string;
-        if (accountName && !accountName.startsWith("accounts/")) {
-          accountName = `accounts/${accountName}`;
+        if (currentPage > MAX_PAGES) {
+          logger.warn(
+            `Reached max page limit (${MAX_PAGES}) for location ${locationId}. Stopping pagination early.`,
+          );
+          break;
         }
-        const validParent = `${accountName}/${location.googleLocationId}`;
 
-        do {
-          try {
-            const response = await mybusiness.accounts.locations.reviews.list({
-              parent: validParent,
-              pageSize: 50,
-              pageToken,
-            });
+        const currentPageToken = pageToken;
 
-            const data = response.data;
-            const fetchedReviews = data.reviews ?? [];
-            pageToken = data.nextPageToken ?? undefined;
-
-            // Capture rating stats from first page
-            if (avgRating === null) {
-              avgRating = data.averageRating ?? null;
-              totalCount = data.totalReviewCount ?? null;
-            }
-
-            // ========================================
-            // PERFORMANCE FIX: Batch Processing
-            // ========================================
-            // Step 1: Fetch all existing reviews in ONE query (instead of N queries)
-
-            const existingReviews = await db
+        const pageResult = (await step.run(
+          `fetch-and-upsert-reviews-page-${currentPage}`,
+          async () => {
+            const accountForToken = await db
               .select({
-                id: reviews.id,
-                googleReviewId: reviews.googleReviewId,
-                reply: reviews.reply,
-                isReplied: reviews.isReplied,
+                id: googleAccounts.id,
+                accessToken: googleAccounts.accessToken,
+                refreshToken: googleAccounts.refreshToken,
+                tokenExpiresAt: googleAccounts.tokenExpiresAt,
               })
-              .from(reviews)
-              .where(eq(reviews.locationId, location.id));
+              .from(googleAccounts)
+              .where(eq(googleAccounts.id, accountId))
+              .limit(1);
 
-            // Create a map for O(1) lookup
-            const existingReviewsMap = new Map(
-              existingReviews.map((r) => [r.googleReviewId, r]),
-            );
-
-            // Step 2: Prepare batch data for upsert
-            const reviewsToUpsert = fetchedReviews
-              .filter((review) => !!review.reviewId)
-              .map((review) => {
-                const googleReviewId = review.reviewId!;
-                const starRating = parseStarRating(review.starRating);
-                const reviewDate = review.createTime
-                  ? new Date(review.createTime)
-                  : new Date();
-
-                const existingReview = existingReviewsMap.get(googleReviewId);
-                const googleReply = review.reviewReply?.comment ?? null;
-
-                // For existing reviews: preserve local reply/isReplied if Google hasn't propagated
-                let finalReply = googleReply;
-                let finalIsReplied = !!googleReply;
-
-                if (existingReview) {
-                  const localReply = existingReview.reply;
-                  const localIsReplied = existingReview.isReplied;
-                  // Use Google's reply if exists, otherwise keep local (handles propagation delay)
-                  finalReply = googleReply || localReply;
-                  // Preserve isReplied if: Google has reply, OR local has reply, OR user manually marked as replied
-                  finalIsReplied =
-                    !!googleReply || !!localReply || !!localIsReplied;
-                }
-
-                return {
-                  locationId: location.id,
-                  googleReviewId,
-                  reviewerName: review.reviewer?.displayName ?? "Anonymous",
-                  reviewerPhotoUrl: review.reviewer?.profilePhotoUrl ?? null,
-                  starRating,
-                  comment: review.comment ?? null,
-                  reply: finalReply,
-                  isReplied: finalIsReplied,
-                  reviewDate,
-                };
-              });
-
-            // Step 3: Bulk upsert in ONE database roundtrip
-            if (reviewsToUpsert.length > 0) {
-              const upsertedReviews = await db
-                .insert(reviews)
-                .values(reviewsToUpsert)
-                .onConflictDoUpdate({
-                  target: reviews.googleReviewId,
-                  set: {
-                    reviewerName: sql`EXCLUDED.reviewer_name`,
-                    reviewerPhotoUrl: sql`EXCLUDED.reviewer_photo_url`,
-                    starRating: sql`EXCLUDED.star_rating`,
-                    comment: sql`EXCLUDED.comment`,
-                    reply: sql`EXCLUDED.reply`,
-                    isReplied: sql`EXCLUDED.is_replied`,
-                    reviewDate: sql`EXCLUDED.review_date`,
-                  },
-                })
-                .returning({
-                  id: reviews.id,
-                  googleReviewId: reviews.googleReviewId,
-                  createdAt: reviews.createdAt,
-                });
-
-              // Step 4: Identify newly created reviews (for autonomous agent)
-              for (const upserted of upsertedReviews) {
-                processedReviewIds.push(upserted.id);
-
-                // Check if this is a newly inserted review
-                const isNewReview = !existingReviewsMap.has(
-                  upserted.googleReviewId,
-                );
-
-                if (isNewReview) {
-                  newReviewIds.push(upserted.id);
-                }
-              }
-
-              syncedCount += upsertedReviews.length;
+            if (accountForToken.length === 0) {
+              throw new Error(`Account not found: ${accountId}`);
             }
 
-            // ========================================
-            // AUTONOMOUS AGENT: Dispatch new review events
-            // ========================================
-            // For locations with autonomous mode enabled, trigger the autonomous agent
-            // This will use the new autonomousSettings instead of the old settings.autoReply
-            if (newReviewIds.length > 0 && location.autonomousEnabled) {
-              const newReviewsForAutonomous = await db
+            const accountWithDate = {
+              ...accountForToken[0],
+              tokenExpiresAt: accountForToken[0].tokenExpiresAt
+                ? new Date(accountForToken[0].tokenExpiresAt)
+                : null,
+            };
+
+            const accessToken = await getValidAccessToken(accountWithDate);
+
+            if (!accessToken) {
+              await db
+                .update(googleAccounts)
+                .set({ status: "expired", updatedAt: new Date() })
+                .where(eq(googleAccounts.id, accountId));
+
+              throw new NonRetriableError(
+                `Failed to get valid token for account: ${accountId}`,
+              );
+            }
+
+            const mybusiness = createMyBusinessClient(accessToken);
+
+            // Build valid parent resource name with accounts prefix
+            let accountName = account.googleAccountId as string;
+            if (accountName && !accountName.startsWith("accounts/")) {
+              accountName = `accounts/${accountName}`;
+            }
+            const validParent = `${accountName}/${location.googleLocationId}`;
+
+            try {
+              const response = await mybusiness.accounts.locations.reviews.list(
+                {
+                  parent: validParent,
+                  pageSize: 50,
+                  pageToken: currentPageToken,
+                },
+              );
+
+              const data = response.data;
+              const fetchedReviews = data.reviews ?? [];
+              const nextPageToken = data.nextPageToken ?? undefined;
+
+              // ========================================
+              // PERFORMANCE FIX: Batch Processing
+              // ========================================
+              // Step 1: Fetch all existing reviews in ONE query (instead of N queries)
+
+              const existingReviews = await db
                 .select({
                   id: reviews.id,
-                  reviewerName: reviews.reviewerName,
-                  starRating: reviews.starRating,
-                  comment: reviews.comment,
+                  googleReviewId: reviews.googleReviewId,
+                  reply: reviews.reply,
+                  isReplied: reviews.isReplied,
                 })
                 .from(reviews)
-                .where(
-                  and(
-                    eq(reviews.locationId, location.id),
-                    inArray(reviews.id, newReviewIds),
-                  ),
-                );
+                .where(eq(reviews.locationId, location.id));
 
-              // Dispatch events for each new review to trigger autonomous agent
-              if (newReviewsForAutonomous.length > 0) {
-                const reviewEvents = newReviewsForAutonomous.map((review) => ({
-                  name: "app/review.created" as const,
-                  data: {
-                    reviewId: review.id,
+              // Create a map for O(1) lookup
+              const existingReviewsMap = new Map(
+                existingReviews.map((r) => [r.googleReviewId, r]),
+              );
+
+              // Step 2: Prepare batch data for upsert
+              const reviewsToUpsert = fetchedReviews
+                .filter((review) => !!review.reviewId)
+                .map((review) => {
+                  const googleReviewId = review.reviewId!;
+                  const starRating = parseStarRating(review.starRating);
+                  const reviewDate = review.createTime
+                    ? new Date(review.createTime)
+                    : new Date();
+
+                  const existingReview = existingReviewsMap.get(googleReviewId);
+                  const googleReply = review.reviewReply?.comment ?? null;
+
+                  // For existing reviews: preserve local reply/isReplied if Google hasn't propagated
+                  let finalReply = googleReply;
+                  let finalIsReplied = !!googleReply;
+
+                  if (existingReview) {
+                    const localReply = existingReview.reply;
+                    const localIsReplied = existingReview.isReplied;
+                    // Use Google's reply if exists, otherwise keep local (handles propagation delay)
+                    finalReply = googleReply || localReply;
+                    // Preserve isReplied if: Google has reply, OR local has reply, OR user manually marked as replied
+                    finalIsReplied =
+                      !!googleReply || !!localReply || !!localIsReplied;
+                  }
+
+                  return {
                     locationId: location.id,
-                    starRating: review.starRating ?? 0,
-                    reviewerName: review.reviewerName || "Anonymous",
-                    comment: review.comment,
-                  },
-                }));
+                    googleReviewId,
+                    reviewerName: review.reviewer?.displayName ?? "Anonymous",
+                    reviewerPhotoUrl: review.reviewer?.profilePhotoUrl ?? null,
+                    starRating,
+                    comment: review.comment ?? null,
+                    reply: finalReply,
+                    isReplied: finalIsReplied,
+                    reviewDate,
+                  };
+                });
 
-                await step.sendEvent(
-                  "dispatch-new-review-events",
-                  reviewEvents,
-                );
-                logger.info(
-                  `Dispatched ${reviewEvents.length} new review events to autonomous agent for location ${locationId}`,
-                );
+              const processedReviewIds: string[] = [];
+              const newReviewIds: string[] = [];
+              let syncedCount = 0;
+
+              // Step 3: Bulk upsert in ONE database roundtrip
+              if (reviewsToUpsert.length > 0) {
+                const upsertedReviews = await db
+                  .insert(reviews)
+                  .values(reviewsToUpsert)
+                  .onConflictDoUpdate({
+                    target: reviews.googleReviewId,
+                    set: {
+                      reviewerName: sql`EXCLUDED.reviewer_name`,
+                      reviewerPhotoUrl: sql`EXCLUDED.reviewer_photo_url`,
+                      starRating: sql`EXCLUDED.star_rating`,
+                      comment: sql`EXCLUDED.comment`,
+                      reply: sql`EXCLUDED.reply`,
+                      isReplied: sql`EXCLUDED.is_replied`,
+                      reviewDate: sql`EXCLUDED.review_date`,
+                    },
+                  })
+                  .returning({
+                    id: reviews.id,
+                    googleReviewId: reviews.googleReviewId,
+                    createdAt: reviews.createdAt,
+                  });
+
+                // Step 4: Identify newly created reviews (for autonomous agent)
+                for (const upserted of upsertedReviews) {
+                  processedReviewIds.push(upserted.id);
+
+                  // Check if this is a newly inserted review
+                  const isNewReview = !existingReviewsMap.has(
+                    upserted.googleReviewId,
+                  );
+
+                  if (isNewReview) {
+                    newReviewIds.push(upserted.id);
+                  }
+                }
+
+                syncedCount += upsertedReviews.length;
               }
-            }
 
-            // Rate limit protection between pages
-            if (pageToken) {
-              await new Promise((resolve) => setTimeout(resolve, 500));
-            }
-          } catch (error) {
-            // Handle GoogleApiError with intelligent retry logic
-            if (isGoogleApiError(error)) {
-              const apiError = error as GoogleApiError;
+              // ========================================
+              // AUTONOMOUS AGENT: Dispatch new review events
+              // ========================================
+              // For locations with autonomous mode enabled, trigger the autonomous agent
+              // This will use the new autonomousSettings instead of the old settings.autoReply
+              if (newReviewIds.length > 0 && location.autonomousEnabled) {
+                const newReviewsForAutonomous = await db
+                  .select({
+                    id: reviews.id,
+                    reviewerName: reviews.reviewerName,
+                    starRating: reviews.starRating,
+                    comment: reviews.comment,
+                  })
+                  .from(reviews)
+                  .where(
+                    and(
+                      eq(reviews.locationId, location.id),
+                      inArray(reviews.id, newReviewIds),
+                    ),
+                  );
 
-              // Log structured error info
-              logger.error(`Google API error for location ${locationId}:`, {
-                status: apiError.status,
-                code: apiError.code,
-                message: apiError.message,
-                isRetryable: apiError.isRetryable,
-                retryAfterMs: apiError.retryAfterMs,
-              });
+                // Dispatch events for each new review to trigger autonomous agent
+                if (newReviewsForAutonomous.length > 0) {
+                  const reviewEvents = newReviewsForAutonomous.map(
+                    (review) => ({
+                      name: "app/review.created" as const,
+                      data: {
+                        reviewId: review.id,
+                        locationId: location.id,
+                        starRating: review.starRating ?? 0,
+                        reviewerName: review.reviewerName || "Anonymous",
+                        comment: review.comment,
+                      },
+                    }),
+                  );
 
-              // Rate limit / quota errors - retryable
-              if (
-                apiError.code === "RATE_LIMITED" ||
-                apiError.code === "QUOTA_EXCEEDED"
-              ) {
-                logger.warn(
-                  `Rate limit hit for location ${locationId}, will retry after backoff`,
-                );
-                // Throw to let Inngest retry with exponential backoff
+                  await step.sendEvent(
+                    `dispatch-new-review-events-page-${currentPage}`,
+                    reviewEvents,
+                  );
+                  logger.info(
+                    `Dispatched ${reviewEvents.length} new review events to autonomous agent for location ${locationId}`,
+                  );
+                }
+              }
+
+              return {
+                syncedCount,
+                avgRating: data.averageRating ?? null,
+                totalCount: data.totalReviewCount ?? null,
+                reviewIds: processedReviewIds,
+                newReviewIds,
+                nextPageToken,
+              };
+            } catch (error) {
+              // Handle GoogleApiError with intelligent retry logic
+              if (isGoogleApiError(error)) {
+                const apiError = error as GoogleApiError;
+
+                // Log structured error info
+                logger.error(`Google API error for location ${locationId}:`, {
+                  status: apiError.status,
+                  code: apiError.code,
+                  message: apiError.message,
+                  isRetryable: apiError.isRetryable,
+                  retryAfterMs: apiError.retryAfterMs,
+                });
+
+                // Rate limit / quota errors - retryable
+                if (
+                  apiError.code === "RATE_LIMITED" ||
+                  apiError.code === "QUOTA_EXCEEDED"
+                ) {
+                  logger.warn(
+                    `Rate limit hit for location ${locationId}, will retry after backoff`,
+                  );
+                  // Throw to let Inngest retry with exponential backoff
+                  throw apiError;
+                }
+
+                // Auth errors - non-retryable, mark account as expired
+                if (
+                  apiError.code === "UNAUTHORIZED" ||
+                  apiError.code === "FORBIDDEN"
+                ) {
+                  logger.error(
+                    `Auth error for location ${locationId} - marking account as expired`,
+                  );
+                  await db
+                    .update(googleAccounts)
+                    .set({ status: "expired", updatedAt: new Date() })
+                    .where(eq(googleAccounts.id, accountId));
+
+                  throw new NonRetriableError(
+                    `Google account authorization failed: ${apiError.toUserMessage()}`,
+                  );
+                }
+
+                // Server errors (5xx) - retryable
+                if (
+                  apiError.code === "SERVER_ERROR" ||
+                  apiError.code === "NETWORK_ERROR"
+                ) {
+                  logger.warn(
+                    `Server/network error for location ${locationId}, will retry`,
+                  );
+                  throw apiError;
+                }
+
+                // Other errors (400, 404, etc.) - non-retryable
+                if (!apiError.isRetryable) {
+                  throw new NonRetriableError(
+                    `Google API error: ${apiError.toUserMessage()}`,
+                  );
+                }
+
+                // Default: let it retry
                 throw apiError;
               }
 
-              // Auth errors - non-retryable, mark account as expired
-              if (
-                apiError.code === "UNAUTHORIZED" ||
-                apiError.code === "FORBIDDEN"
-              ) {
-                logger.error(
-                  `Auth error for location ${locationId} - marking account as expired`,
-                );
-                await db
-                  .update(googleAccounts)
-                  .set({ status: "expired", updatedAt: new Date() })
-                  .where(eq(googleAccounts.id, accountId));
-
-                throw new NonRetriableError(
-                  `Google account authorization failed: ${apiError.toUserMessage()}`,
-                );
-              }
-
-              // Server errors (5xx) - retryable
-              if (
-                apiError.code === "SERVER_ERROR" ||
-                apiError.code === "NETWORK_ERROR"
-              ) {
-                logger.warn(
-                  `Server/network error for location ${locationId}, will retry`,
-                );
-                throw apiError;
-              }
-
-              // Other errors (400, 404, etc.) - non-retryable
-              if (!apiError.isRetryable) {
-                throw new NonRetriableError(
-                  `Google API error: ${apiError.toUserMessage()}`,
-                );
-              }
-
-              // Default: let it retry
-              throw apiError;
+              // Non-GoogleApiError - log and rethrow
+              logger.error(`Error fetching reviews: ${error}`);
+              throw error;
             }
-
-            // Non-GoogleApiError - log and rethrow
-            logger.error(`Error fetching reviews: ${error}`);
-            throw error;
-          }
-        } while (pageToken);
-
-        logger.info(`Synced ${syncedCount} reviews for location ${locationId}`);
-
-        return {
-          syncedCount,
-          avgRating,
-          totalCount,
-          reviewIds: processedReviewIds,
-          newReviewIds,
+          },
+        )) as {
+          syncedCount: number;
+          avgRating: number | null;
+          totalCount: number | null;
+          reviewIds: string[];
+          newReviewIds: string[];
+          nextPageToken?: string;
         };
-      })) as unknown as {
-        syncedCount: number;
-        avgRating: number | null;
-        totalCount: number | null;
-        reviewIds: string[];
-        newReviewIds: string[];
-      };
+
+        syncResult.syncedCount += pageResult.syncedCount;
+        if (syncResult.avgRating === null && pageResult.avgRating !== null) {
+          syncResult.avgRating = pageResult.avgRating;
+        }
+        if (syncResult.totalCount === null && pageResult.totalCount !== null) {
+          syncResult.totalCount = pageResult.totalCount;
+        }
+        syncResult.reviewIds.push(...pageResult.reviewIds);
+        syncResult.newReviewIds.push(...pageResult.newReviewIds);
+        pageToken = pageResult.nextPageToken;
+
+        if (pageToken && currentPage < MAX_PAGES) {
+          await step.sleep(
+            `rate-limit-between-pages-${currentPage}`,
+            `${SLEEP_DURATION_MS}ms`,
+          );
+        }
+      } while (pageToken);
+
+      logger.info(
+        `Synced ${syncResult.syncedCount} reviews for location ${locationId}`,
+      );
     } catch (error) {
       // Reset syncing flag on error
       await step.run("reset-syncing-flag-error", async () => {
@@ -491,7 +532,7 @@ export const syncReviews = inngest.createFunction(
       throw error;
     }
 
-    // Step 6: Dispatch AI processing event (background processing)
+    // Step 5: Dispatch AI processing event (background processing)
     if (syncResult.reviewIds.length > 0) {
       await step.sendEvent("dispatch-ai-processing", [
         {
@@ -508,7 +549,7 @@ export const syncReviews = inngest.createFunction(
       );
     }
 
-    // Step 7: Update location stats and reset syncing flag
+    // Step 6: Update location stats and reset syncing flag
     await step.run("update-location-stats", async () => {
       await db
         .update(locations)
@@ -523,7 +564,7 @@ export const syncReviews = inngest.createFunction(
         .where(eq(locations.id, locationId));
     });
 
-    // Step 8: Add small delay to avoid hammering the API
+    // Step 7: Add small delay to avoid hammering the API
     await step.sleep("rate-limit-cooldown", "1s");
 
     logger.info(

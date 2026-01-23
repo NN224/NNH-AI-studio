@@ -1,16 +1,11 @@
 import { getLocationInsights } from "@/app/data/insights";
 import { InsightsClient } from "./insights-client";
 import { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
 import { redirect, notFound } from "next/navigation";
-import Link from "next/link";
 import { db } from "@/lib/db";
 import { locations, googleAccounts, profiles } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
 import { createClient } from "@/lib/supabase/server";
-import { Lock, ArrowLeft } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 
 // ============================================================================
 // Constants
@@ -86,7 +81,6 @@ export async function generateMetadata({
 
 export default async function InsightsPage({ params }: InsightsPageProps) {
   const { id: locationId } = await params;
-  const t = await getTranslations("location_layout");
 
   // ✅ جلب البيانات مرة واحدة من الـ DAL (Server Component)
   // DAL يتعامل مع التحقق من المصادقة والملكية داخلياً

@@ -356,7 +356,9 @@ export const reviewTools = {
           return { success: false, message: result.error || "Failed to sync" };
         return {
           success: true,
-          message: `Synced ${result.data?.syncedCount || 0} reviews.`,
+          message:
+            result.data?.message ||
+            "Review sync started. Updates may take a few minutes.",
           data: result.data,
         };
       } catch (error) {

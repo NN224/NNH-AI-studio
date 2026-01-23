@@ -5,7 +5,6 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { Trophy, Plus, RefreshCw } from "lucide-react";
@@ -115,7 +114,6 @@ export function RankTrackingSection({
   onRefreshAll,
   isLoading = false,
 }: RankTrackingSectionProps) {
-  const router = useRouter();
   const t = useTranslations("insights");
   const [selectedKeywordId, setSelectedKeywordId] = useState<string | null>(
     null,

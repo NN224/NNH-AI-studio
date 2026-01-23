@@ -96,7 +96,7 @@ export const notificationTools = {
   get_notification_preferences: tool({
     description: `Get notification preferences for a location.`,
     inputSchema: z.object({ locationId: z.string().uuid() }),
-    execute: async (input) => {
+    execute: async (_input) => {
       try {
         // Return default preferences
         return {
@@ -128,7 +128,7 @@ export const notificationTools = {
       negativeReviewAlerts: z.boolean().optional(),
       weeklyReport: z.boolean().optional(),
     }),
-    execute: async (input) => {
+    execute: async (_input) => {
       try {
         // Simplified - just acknowledge the update
         return { success: true, message: "Notification preferences updated" };

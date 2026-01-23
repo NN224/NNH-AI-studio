@@ -5,7 +5,7 @@ import { z } from "zod";
 import { tool } from "ai";
 import { db } from "@/lib/db";
 import { reviews, knowledgeBase, businessDna } from "@/lib/db/schema";
-import { eq, desc, sql, and, gte } from "drizzle-orm";
+import { eq, desc, sql, and } from "drizzle-orm";
 import {
   GetActivitySummarySchema,
   GetUrgentAlertsSchema,

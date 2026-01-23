@@ -266,7 +266,7 @@ export async function createPendingAction(
 
   // Skip auto-reply for free tier users
   if (!canUseAI(planId)) {
-    console.log(
+    console.warn(
       `[AUTONOMOUS] Skipping AI action for free tier user, location ${locationId}`,
     );
     return null;
