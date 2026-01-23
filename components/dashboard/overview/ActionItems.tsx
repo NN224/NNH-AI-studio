@@ -32,12 +32,16 @@ import { format } from "date-fns";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { learnFromEdit } from "@/app/actions/ai-learning";
+import type {
+  DraftStatus,
+  PostStatus,
+  ReviewDraftData,
+  SuggestedPostData,
+} from "@/app/data/overview";
 
 // ==================== TYPES ====================
 
-type DraftStatus = "pending" | "approved" | "rejected" | "edited";
-type PostStatus = "pending" | "approved" | "rejected";
-
+// Re-export types for component props (subset of full data types)
 interface ReviewDraft {
   id: string;
   reviewId: string;
@@ -45,12 +49,7 @@ interface ReviewDraft {
   confidence: string | null;
   status: DraftStatus;
   createdAt: Date;
-  review: {
-    reviewerName: string;
-    starRating: number | null;
-    comment: string | null;
-    reviewDate: Date | null;
-  } | null;
+  review: ReviewDraftData["review"];
 }
 
 interface SuggestedPost {

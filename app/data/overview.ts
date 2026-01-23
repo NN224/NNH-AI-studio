@@ -12,7 +12,6 @@ import {
   reviews,
 } from "@/lib/db/schema";
 import { eq, and, desc, sql, gte, count, avg, inArray } from "drizzle-orm";
-import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { z } from "zod";
 import { logger } from "@/lib/logger";
@@ -51,6 +50,12 @@ export const STATS_LOOKBACK_HOURS = 24;
  * Shows the most recent preferences for readability
  */
 export const MAX_DISPLAYED_PREFERENCES = 10;
+
+/**
+ * Maximum number of memories to fetch from DB for AI learning stats
+ * Limits query size for performance while still providing accurate stats
+ */
+const MAX_MEMORIES_QUERY = 200;
 
 // ============================================================================
 // Types
@@ -160,8 +165,8 @@ export type AiLearningStats = {
  * - Pending suggested posts (AI-generated content ideas)
  * - Quick stats from last 24 hours (new reviews, ratings, etc.)
  *
- * Uses React cache to prevent duplicate queries.
  * Verifies ownership through locations → google_accounts chain.
+ * NOTE: No React cache() - each request re-validates auth to prevent cross-tenant leakage.
  *
  * @param locationId - The location UUID to fetch data for
  * @returns {Promise<DailyBriefData | null>} Brief data or null if unauthorized
@@ -175,215 +180,209 @@ export type AiLearningStats = {
  * }
  * ```
  */
-export const getDailyBriefData = cache(
-  async (locationId: string): Promise<DailyBriefData | null> => {
-    // 0. Validate UUID format to prevent malformed queries
-    const validationResult = uuidSchema.safeParse(locationId);
-    if (!validationResult.success) {
-      logger.warn({
-        action: "getDailyBriefData",
-        error: "Invalid UUID format",
-        locationId,
-      });
-      return null;
-    }
+export async function getDailyBriefData(
+  locationId: string,
+): Promise<DailyBriefData | null> {
+  // 0. Validate UUID format to prevent malformed queries
+  const validationResult = uuidSchema.safeParse(locationId);
+  if (!validationResult.success) {
+    logger.warn({
+      action: "getDailyBriefData",
+      error: "Invalid UUID format",
+      locationId,
+    });
+    return null;
+  }
 
-    // 1. Verify authentication
-    const supabase = createClient();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
+  // 1. Verify authentication
+  const supabase = createClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
 
-    if (authError) {
-      logger.warn({
-        action: "getDailyBriefData",
-        error: authError.message,
-        locationId,
-      });
-      return null;
-    }
+  if (authError) {
+    logger.warn({
+      action: "getDailyBriefData",
+      error: authError.message,
+      locationId,
+    });
+    return null;
+  }
 
-    if (!user) {
-      logger.debug({
-        action: "getDailyBriefData",
-        error: "No authenticated user",
-        locationId,
-      });
-      return null;
-    }
+  if (!user) {
+    logger.debug({
+      action: "getDailyBriefData",
+      error: "No authenticated user",
+      locationId,
+    });
+    return null;
+  }
 
-    const userId = user.id;
+  const userId = user.id;
 
-    // 2. Verify ownership (user owns this location through google_accounts)
-    const ownershipCheck = await db
-      .select({ id: locations.id })
-      .from(locations)
-      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-      .where(
-        and(eq(locations.id, locationId), eq(googleAccounts.profileId, userId)),
-      )
-      .limit(1);
+  // 2. Verify ownership (user owns this location through google_accounts)
+  const ownershipCheck = await db
+    .select({ id: locations.id })
+    .from(locations)
+    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+    .where(
+      and(eq(locations.id, locationId), eq(googleAccounts.profileId, userId)),
+    )
+    .limit(1);
 
-    if (ownershipCheck.length === 0) {
-      logger.warn({
-        action: "getDailyBriefData",
-        error: "Unauthorized access attempt",
-        userId,
-        locationId,
-      });
-      return null;
-    }
+  if (ownershipCheck.length === 0) {
+    logger.warn({
+      action: "getDailyBriefData",
+      error: "Unauthorized access attempt",
+      userId,
+      locationId,
+    });
+    return null;
+  }
 
-    // 3. Calculate lookback timestamp (immutable)
-    const lookbackDate = new Date(
-      Date.now() - STATS_LOOKBACK_HOURS * 60 * 60 * 1000,
-    );
+  // 3. Calculate lookback timestamp (immutable)
+  const lookbackDate = new Date(
+    Date.now() - STATS_LOOKBACK_HOURS * 60 * 60 * 1000,
+  );
 
-    // 4. Fetch data in parallel for performance
-    const [draftsData, postsData, stats24hData, pendingRepliesData] =
-      await Promise.all([
-        // Fetch pending review drafts with review details
-        db
-          .select({
-            id: reviewDrafts.id,
-            reviewId: reviewDrafts.reviewId,
-            locationId: reviewDrafts.locationId,
-            draftReply: reviewDrafts.draftReply,
-            confidence: reviewDrafts.confidence,
-            status: reviewDrafts.status,
-            createdAt: reviewDrafts.createdAt,
-            // Join review details
-            reviewerName: reviews.reviewerName,
-            starRating: reviews.starRating,
-            comment: reviews.comment,
-            reviewDate: reviews.reviewDate,
-          })
-          .from(reviewDrafts)
-          .leftJoin(reviews, eq(reviewDrafts.reviewId, reviews.id))
-          .where(
-            and(
-              eq(reviewDrafts.locationId, locationId),
-              eq(reviewDrafts.status, "pending"),
-            ),
-          )
-          .orderBy(desc(reviewDrafts.createdAt))
-          .limit(MAX_PENDING_DRAFTS),
-
-        // Fetch pending suggested posts
-        db
-          .select({
-            id: suggestedPosts.id,
-            locationId: suggestedPosts.locationId,
-            content: suggestedPosts.content,
-            imageUrl: suggestedPosts.imageUrl,
-            imagePrompt: suggestedPosts.imagePrompt,
-            status: suggestedPosts.status,
-            scheduledFor: suggestedPosts.scheduledFor,
-            topicType: suggestedPosts.topicType,
-            createdAt: suggestedPosts.createdAt,
-          })
-          .from(suggestedPosts)
-          .where(
-            and(
-              eq(suggestedPosts.locationId, locationId),
-              eq(suggestedPosts.status, "pending"),
-            ),
-          )
-          .orderBy(desc(suggestedPosts.createdAt))
-          .limit(MAX_PENDING_POSTS),
-
-        // Fetch quick stats for last 24 hours (newReviews, averageRating, urgentReviews)
-        db
-          .select({
-            totalReviews: count(),
-            averageRating: avg(reviews.starRating),
-            // Conditional count still needs raw SQL
-            urgentReviews: sql<number>`COUNT(CASE WHEN ${reviews.starRating} <= 2 THEN 1 END)::int`,
-          })
-          .from(reviews)
-          .where(
-            and(
-              eq(reviews.locationId, locationId),
-              gte(reviews.createdAt, lookbackDate),
-            ),
+  // 4. Fetch data in parallel for performance
+  const [draftsData, postsData, stats24hData, pendingRepliesData] =
+    await Promise.all([
+      // Fetch pending review drafts with review details
+      db
+        .select({
+          id: reviewDrafts.id,
+          reviewId: reviewDrafts.reviewId,
+          locationId: reviewDrafts.locationId,
+          draftReply: reviewDrafts.draftReply,
+          confidence: reviewDrafts.confidence,
+          status: reviewDrafts.status,
+          createdAt: reviewDrafts.createdAt,
+          // Join review details
+          reviewerName: reviews.reviewerName,
+          starRating: reviews.starRating,
+          comment: reviews.comment,
+          reviewDate: reviews.reviewDate,
+        })
+        .from(reviewDrafts)
+        .leftJoin(reviews, eq(reviewDrafts.reviewId, reviews.id))
+        .where(
+          and(
+            eq(reviewDrafts.locationId, locationId),
+            eq(reviewDrafts.status, "pending"),
           ),
+        )
+        .orderBy(desc(reviewDrafts.createdAt))
+        .limit(MAX_PENDING_DRAFTS),
 
-        // Fetch pending replies count for ALL TIME (not just 24h)
-        // This is needed for accurate onboarding detection
-        db
-          .select({
-            pendingReplies: count(),
-          })
-          .from(reviews)
-          .where(
-            and(
-              eq(reviews.locationId, locationId),
-              eq(reviews.isReplied, false),
-            ),
+      // Fetch pending suggested posts
+      db
+        .select({
+          id: suggestedPosts.id,
+          locationId: suggestedPosts.locationId,
+          content: suggestedPosts.content,
+          imageUrl: suggestedPosts.imageUrl,
+          imagePrompt: suggestedPosts.imagePrompt,
+          status: suggestedPosts.status,
+          scheduledFor: suggestedPosts.scheduledFor,
+          topicType: suggestedPosts.topicType,
+          createdAt: suggestedPosts.createdAt,
+        })
+        .from(suggestedPosts)
+        .where(
+          and(
+            eq(suggestedPosts.locationId, locationId),
+            eq(suggestedPosts.status, "pending"),
           ),
-      ]);
+        )
+        .orderBy(desc(suggestedPosts.createdAt))
+        .limit(MAX_PENDING_POSTS),
 
-    // 5. Transform data
-    const reviewDraftsFormatted: ReviewDraftData[] = draftsData.map(
-      (draft) => ({
-        id: draft.id,
-        reviewId: draft.reviewId,
-        locationId: draft.locationId,
-        draftReply: draft.draftReply,
-        confidence: draft.confidence,
-        status: draft.status,
-        createdAt: draft.createdAt,
-        review: draft.reviewerName
-          ? {
-              reviewerName: draft.reviewerName,
-              starRating: draft.starRating,
-              comment: draft.comment,
-              reviewDate: draft.reviewDate,
-            }
-          : null,
-      }),
-    );
+      // Fetch quick stats for last 24 hours (newReviews, averageRating, urgentReviews)
+      db
+        .select({
+          totalReviews: count(),
+          averageRating: avg(reviews.starRating),
+          // Conditional count still needs raw SQL
+          urgentReviews: sql<number>`COUNT(CASE WHEN ${reviews.starRating} <= 2 THEN 1 END)::int`,
+        })
+        .from(reviews)
+        .where(
+          and(
+            eq(reviews.locationId, locationId),
+            gte(reviews.createdAt, lookbackDate),
+          ),
+        ),
 
-    // Posts data matches SuggestedPostData shape exactly - cast directly
-    // (status is filtered to "pending" in query, satisfies PostStatus)
-    const suggestedPostsFormatted = postsData as SuggestedPostData[];
+      // Fetch pending replies count for ALL TIME (not just 24h)
+      // This is needed for accurate onboarding detection
+      db
+        .select({
+          pendingReplies: count(),
+        })
+        .from(reviews)
+        .where(
+          and(eq(reviews.locationId, locationId), eq(reviews.isReplied, false)),
+        ),
+    ]);
 
-    const stats24h = stats24hData[0] || {
-      totalReviews: 0,
-      averageRating: null,
-      urgentReviews: 0,
-    };
+  // 5. Transform data
+  const reviewDraftsFormatted: ReviewDraftData[] = draftsData.map((draft) => ({
+    id: draft.id,
+    reviewId: draft.reviewId,
+    locationId: draft.locationId,
+    draftReply: draft.draftReply,
+    confidence: draft.confidence,
+    status: draft.status,
+    createdAt: draft.createdAt,
+    review: draft.reviewerName
+      ? {
+          reviewerName: draft.reviewerName,
+          starRating: draft.starRating,
+          comment: draft.comment,
+          reviewDate: draft.reviewDate,
+        }
+      : null,
+  }));
 
-    const pendingRepliesCount = pendingRepliesData[0]?.pendingReplies || 0;
+  // Posts data matches SuggestedPostData shape exactly - cast directly
+  // (status is filtered to "pending" in query, satisfies PostStatus)
+  const suggestedPostsFormatted = postsData as SuggestedPostData[];
 
-    // Parse averageRating (avg() returns string from PostgreSQL)
-    const avgRating = stats24h.averageRating
-      ? Number(stats24h.averageRating)
-      : null;
+  const stats24h = stats24hData[0] || {
+    totalReviews: 0,
+    averageRating: null,
+    urgentReviews: 0,
+  };
 
-    const quickStats: QuickStats = {
-      newReviews24h: Number(stats24h.totalReviews),
-      pendingReplies: Number(pendingRepliesCount),
-      averageRating24h: avgRating ? Math.round(avgRating * 100) / 100 : null,
-      urgentReviews: stats24h.urgentReviews,
-    };
+  const pendingRepliesCount = pendingRepliesData[0]?.pendingReplies || 0;
 
-    return {
-      reviewDrafts: reviewDraftsFormatted,
-      suggestedPosts: suggestedPostsFormatted,
-      quickStats,
-    };
-  },
-);
+  // Parse averageRating (avg() returns string from PostgreSQL)
+  const avgRating = stats24h.averageRating
+    ? Number(stats24h.averageRating)
+    : null;
+
+  const quickStats: QuickStats = {
+    newReviews24h: Number(stats24h.totalReviews),
+    pendingReplies: Number(pendingRepliesCount),
+    averageRating24h: avgRating ? Math.round(avgRating * 100) / 100 : null,
+    urgentReviews: stats24h.urgentReviews,
+  };
+
+  return {
+    reviewDrafts: reviewDraftsFormatted,
+    suggestedPosts: suggestedPostsFormatted,
+    quickStats,
+  };
+}
 
 /**
  * Get AI Learning Statistics for the current user
  *
  * Fetches learned preferences and calculates learning progress.
  * Shows how the AI is adapting to the user's editing patterns.
- *
- * Uses React cache to prevent duplicate queries.
+ * NOTE: No React cache() - each request re-validates auth to prevent cross-tenant leakage.
  *
  * @returns {Promise<AiLearningStats | null>} Learning stats or null if not authenticated
  *
@@ -396,118 +395,115 @@ export const getDailyBriefData = cache(
  * }
  * ```
  */
-export const getAiLearningStats = cache(
-  async (): Promise<AiLearningStats | null> => {
-    // 1. Verify authentication
-    const supabase = createClient();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
+export async function getAiLearningStats(): Promise<AiLearningStats | null> {
+  // 1. Verify authentication
+  const supabase = createClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
 
-    if (authError) {
-      logger.warn({
-        action: "getAiLearningStats",
-        error: authError.message,
-      });
-      return null;
-    }
+  if (authError) {
+    logger.warn({
+      action: "getAiLearningStats",
+      error: authError.message,
+    });
+    return null;
+  }
 
-    if (!user) {
-      logger.debug({
-        action: "getAiLearningStats",
-        error: "No authenticated user",
-      });
-      return null;
-    }
+  if (!user) {
+    logger.debug({
+      action: "getAiLearningStats",
+      error: "No authenticated user",
+    });
+    return null;
+  }
 
-    const userId = user.id;
+  const userId = user.id;
 
-    // 2. Get all locations for this user
-    const userLocations = await db
-      .select({ id: locations.id })
-      .from(locations)
-      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-      .where(eq(googleAccounts.profileId, userId));
+  // 2. Get all locations for this user
+  const userLocations = await db
+    .select({ id: locations.id })
+    .from(locations)
+    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+    .where(eq(googleAccounts.profileId, userId));
 
-    if (userLocations.length === 0) {
-      return {
-        accuracyScore: 0,
-        totalEdits: 0,
-        totalPreferences: 0,
-        learnedPreferences: [],
-        learningProgress: 0,
-      };
-    }
-
-    const locationIds = userLocations.map((l) => l.id);
-
-    // 3. Fetch learned preferences from business_memory (per location, aggregated)
-    const memories = await db
-      .select({
-        key: businessMemory.key,
-        value: businessMemory.value,
-        confidence: businessMemory.confidence,
-        usageCount: businessMemory.usageCount,
-        updatedAt: businessMemory.updatedAt,
-      })
-      .from(businessMemory)
-      .where(
-        and(
-          inArray(businessMemory.locationId, locationIds),
-          eq(businessMemory.memoryType, "preference"),
-        ),
-      )
-      .orderBy(desc(businessMemory.updatedAt));
-
-    // 4. Calculate stats
-    const totalPreferences = memories.length;
-    const totalEdits = memories.reduce(
-      (sum, m) => sum + (m.usageCount || 0),
-      0,
-    );
-
-    // Calculate accuracy score (weighted average of confidence scores)
-    const accuracyScore =
-      totalPreferences > 0
-        ? Math.round(
-            (memories.reduce((sum, m) => sum + (m.confidence || 0), 0) /
-              totalPreferences) *
-              100,
-          )
-        : 0;
-
-    // Learning progress based on total preferences
-    const learningProgress = Math.min(
-      100,
-      Math.round((totalPreferences / PREFERENCES_FOR_MASTERY) * 100),
-    );
-
-    const isObservationValue = (
-      value: unknown,
-    ): value is { observation?: string; value?: string } => {
-      if (!value || typeof value !== "object") return false;
-      return "observation" in value || "value" in value;
-    };
-
-    // Transform preferences for display (most recent first)
-    const learnedPreferences = memories
-      .slice(0, MAX_DISPLAYED_PREFERENCES)
-      .map((m) => {
-        const value = isObservationValue(m.value) ? m.value : null;
-        return {
-          category: m.key.replace("learned_", "").replace("edit_", ""),
-          observation: value?.observation || value?.value || "",
-          confidence: m.confidence || 0,
-        };
-      });
-
+  if (userLocations.length === 0) {
     return {
-      accuracyScore,
-      totalEdits,
-      totalPreferences,
-      learnedPreferences,
-      learningProgress,
+      accuracyScore: 0,
+      totalEdits: 0,
+      totalPreferences: 0,
+      learnedPreferences: [],
+      learningProgress: 0,
     };
-  },
-);
+  }
+
+  const locationIds = userLocations.map((l) => l.id);
+
+  // 3. Fetch learned preferences from business_memory (per location, aggregated)
+  // Limit query size for performance - fetch most recent memories
+  const memories = await db
+    .select({
+      key: businessMemory.key,
+      value: businessMemory.value,
+      confidence: businessMemory.confidence,
+      usageCount: businessMemory.usageCount,
+      updatedAt: businessMemory.updatedAt,
+    })
+    .from(businessMemory)
+    .where(
+      and(
+        inArray(businessMemory.locationId, locationIds),
+        eq(businessMemory.memoryType, "preference"),
+      ),
+    )
+    .orderBy(desc(businessMemory.updatedAt))
+    .limit(MAX_MEMORIES_QUERY);
+
+  // 4. Calculate stats (based on fetched sample, sufficient for display)
+  const totalPreferences = memories.length;
+  const totalEdits = memories.reduce((sum, m) => sum + (m.usageCount || 0), 0);
+
+  // Calculate accuracy score (weighted average of confidence scores)
+  const accuracyScore =
+    totalPreferences > 0
+      ? Math.round(
+          (memories.reduce((sum, m) => sum + (m.confidence || 0), 0) /
+            totalPreferences) *
+            100,
+        )
+      : 0;
+
+  // Learning progress based on total preferences
+  const learningProgress = Math.min(
+    100,
+    Math.round((totalPreferences / PREFERENCES_FOR_MASTERY) * 100),
+  );
+
+  const isObservationValue = (
+    value: unknown,
+  ): value is { observation?: string; value?: string } => {
+    if (!value || typeof value !== "object") return false;
+    return "observation" in value || "value" in value;
+  };
+
+  // Transform preferences for display (most recent first)
+  const learnedPreferences = memories
+    .slice(0, MAX_DISPLAYED_PREFERENCES)
+    .map((m) => {
+      const value = isObservationValue(m.value) ? m.value : null;
+      return {
+        category: m.key.replace("learned_", "").replace("edit_", ""),
+        observation: value?.observation || value?.value || "",
+        confidence: m.confidence || 0,
+      };
+    });
+
+  return {
+    accuracyScore,
+    totalEdits,
+    totalPreferences,
+    learnedPreferences,
+    learningProgress,
+  };
+}

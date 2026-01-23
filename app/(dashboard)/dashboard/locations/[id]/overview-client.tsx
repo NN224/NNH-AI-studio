@@ -35,10 +35,22 @@ import {
   getChatMessagesAction,
   saveChatMessagesAction,
 } from "@/app/actions/chat";
+import {
+  approveReviewDraft,
+  rejectReviewDraft,
+  updateReviewDraft,
+  approveSuggestedPost,
+  rejectSuggestedPost,
+} from "@/app/actions/overview";
 
 // Types
 import type { LocationDetail } from "@/app/data/locations";
-import type { DailyBriefData, AiLearningStats } from "@/app/data/overview";
+import type {
+  DailyBriefData,
+  AiLearningStats,
+  DraftStatus,
+  PostStatus,
+} from "@/app/data/overview";
 import { ChatLoading } from "@/components/agent/chat-loading";
 import { EmptyChatState } from "@/components/agent/empty-chat-state";
 import { PendingApprovalsBanner } from "@/components/agent/pending-approvals-banner";
@@ -48,15 +60,21 @@ import { useAIAccess } from "@/hooks/use-ai-access";
 import { AIUpgradePrompt } from "@/components/billing";
 
 // ============================================================================
-// Types & Validators
+// Constants & Validators
 // ============================================================================
 
-// Valid status values for drafts and posts
-const DRAFT_STATUSES = ["pending", "approved", "rejected", "edited"] as const;
-const POST_STATUSES = ["pending", "approved", "rejected"] as const;
-
-type DraftStatus = (typeof DRAFT_STATUSES)[number];
-type PostStatus = (typeof POST_STATUSES)[number];
+// Valid status values for drafts and posts (must match types from overview.ts)
+const DRAFT_STATUSES: readonly DraftStatus[] = [
+  "pending",
+  "approved",
+  "rejected",
+  "edited",
+];
+const POST_STATUSES: readonly PostStatus[] = [
+  "pending",
+  "approved",
+  "rejected",
+];
 
 function isValidDraftStatus(s: string): s is DraftStatus {
   return DRAFT_STATUSES.includes(s as DraftStatus);
@@ -119,6 +137,8 @@ export function LocationOverviewClient({
     Array<{ role: "user" | "assistant" | "system" | "data"; content: string }>
   >([]);
   const latestMessagesJsonRef = useRef<string>("");
+  const loadRequestIdRef = useRef<number>(0);
+  const isCreatingChatRef = useRef<boolean>(false);
 
   // Refresh callback for components
   const handleRefresh = () => {
@@ -193,11 +213,25 @@ export function LocationOverviewClient({
   const isLoading = status === "streaming" || status === "submitted";
   const isChatEmpty = !isLoadingHistory && messages.length === 0;
 
+  // Cleanup timeouts on unmount to prevent memory leaks
+  useEffect(() => {
+    return () => {
+      if (analysisTimeoutRef.current) {
+        clearTimeout(analysisTimeoutRef.current);
+        analysisTimeoutRef.current = null;
+      }
+      if (saveTimeoutRef.current) {
+        clearTimeout(saveTimeoutRef.current);
+        saveTimeoutRef.current = null;
+      }
+    };
+  }, []);
+
   // Load chat history (lazy - only when needed)
   const loadChatHistory = useCallback(
     async (targetChatId?: string | null) => {
-      // Create cancellation flag to track if this request should be ignored
-      let cancelled = false;
+      // Increment request ID to track this specific request
+      const thisRequestId = ++loadRequestIdRef.current;
 
       setIsLoadingHistory(true);
       setHistoryError(null);
@@ -206,26 +240,38 @@ export function LocationOverviewClient({
         let activeChatId = targetChatId ?? currentChatId;
 
         if (!activeChatId) {
-          const chatResult = await getOrCreateTabChatAction({
-            locationId,
-            tabName: "overview",
-          });
+          // Prevent duplicate chat creation from concurrent calls
+          if (isCreatingChatRef.current) {
+            return;
+          }
+          isCreatingChatRef.current = true;
 
-          const createdChat =
-            chatResult.success && chatResult.data ? chatResult.data : null;
-          if (createdChat) {
-            activeChatId = createdChat.id;
+          try {
+            const chatResult = await getOrCreateTabChatAction({
+              locationId,
+              tabName: "overview",
+            });
+
+            const createdChat =
+              chatResult.success && chatResult.data ? chatResult.data : null;
+            if (createdChat) {
+              activeChatId = createdChat.id;
+            }
+          } finally {
+            isCreatingChatRef.current = false;
           }
         }
 
-        if (cancelled) return; // Early exit if cancelled during async operation
+        // Check if a newer request was started - if so, abort this one
+        if (thisRequestId !== loadRequestIdRef.current) return;
 
         if (activeChatId) {
           const messagesResult = await getChatMessagesAction({
             chatId: activeChatId,
           });
 
-          if (cancelled) return; // Early exit if cancelled during async operation
+          // Check again after async operation
+          if (thisRequestId !== loadRequestIdRef.current) return;
 
           if (
             messagesResult.success &&
@@ -252,32 +298,26 @@ export function LocationOverviewClient({
               setMessages([]);
             }
           } else {
-            // No messages yet - that's okay
             setMessages([]);
           }
         } else {
-          if (!cancelled) {
+          if (thisRequestId === loadRequestIdRef.current) {
             setHistoryError(t("failed_load_chat_history"));
             toast.error(t("failed_load_chat_history"));
           }
         }
       } catch (error) {
-        if (!cancelled) {
+        if (thisRequestId === loadRequestIdRef.current) {
           console.error("[Chat] Failed to load history:", error);
           setHistoryError(t("failed_load_chat_history"));
           toast.error(t("failed_load_chat_history"));
         }
       } finally {
-        if (!cancelled) {
+        if (thisRequestId === loadRequestIdRef.current) {
           setIsLoadingHistory(false);
           setHistoryLoaded(true);
         }
       }
-
-      // Return cleanup function to cancel this request
-      return () => {
-        cancelled = true;
-      };
     },
     [currentChatId, locationId, setMessages, t],
   );
@@ -548,6 +588,50 @@ export function LocationOverviewClient({
   };
 
   // ============================================================================
+  // ActionItems Handlers
+  // ============================================================================
+
+  const handleApproveDraft = async (draftId: string) => {
+    const result = await approveReviewDraft({ draftId });
+    if (!result.success) {
+      throw new Error(result.error || t("failed_to_approve"));
+    }
+    handleRefresh();
+  };
+
+  const handleRejectDraft = async (draftId: string) => {
+    const result = await rejectReviewDraft({ draftId });
+    if (!result.success) {
+      throw new Error(result.error || t("failed_to_reject"));
+    }
+    handleRefresh();
+  };
+
+  const handleEditDraft = async (draftId: string, newReply: string) => {
+    const result = await updateReviewDraft({ draftId, draftReply: newReply });
+    if (!result.success) {
+      throw new Error(result.error || t("failed_to_update"));
+    }
+    handleRefresh();
+  };
+
+  const handleApprovePost = async (postId: string) => {
+    const result = await approveSuggestedPost({ postId });
+    if (!result.success) {
+      throw new Error(result.error || t("failed_to_approve"));
+    }
+    handleRefresh();
+  };
+
+  const handleRejectPost = async (postId: string) => {
+    const result = await rejectSuggestedPost({ postId });
+    if (!result.success) {
+      throw new Error(result.error || t("failed_to_reject"));
+    }
+    handleRefresh();
+  };
+
+  // ============================================================================
   // Render
   // ============================================================================
 
@@ -691,6 +775,9 @@ export function LocationOverviewClient({
                         onClick={handleSend}
                         disabled={!input.trim() || isLoading}
                         className="shrink-0 bg-gradient-to-r from-brand to-orange-600 hover:from-brand/90 hover:to-orange-600/90"
+                        aria-label={
+                          isLoading ? t("sending") : t("send_message")
+                        }
                       >
                         {isLoading ? (
                           <Loader2 className="size-5 animate-spin" />
@@ -726,6 +813,11 @@ export function LocationOverviewClient({
               <ActionItems
                 reviewDrafts={briefData.reviewDrafts}
                 suggestedPosts={briefData.suggestedPosts}
+                onApproveDraft={handleApproveDraft}
+                onRejectDraft={handleRejectDraft}
+                onEditDraft={handleEditDraft}
+                onApprovePost={handleApprovePost}
+                onRejectPost={handleRejectPost}
               />
             </OverviewErrorBoundary>
           )}

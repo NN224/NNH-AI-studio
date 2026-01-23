@@ -12,7 +12,7 @@
  */
 
 import { useState, useTransition, useMemo, useCallback } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { Sparkles, CheckCircle2, Clock, Send, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -101,6 +101,7 @@ export function DailyBriefCard({
   onRefresh,
 }: DailyBriefCardProps) {
   const t = useTranslations("daily_brief");
+  const prefersReducedMotion = useReducedMotion();
 
   // Separate transitions for different actions to avoid conflicts
   const [isApprovingAll, startApprovingAllTransition] = useTransition();
@@ -263,17 +264,25 @@ export function DailyBriefCard({
             <div className="flex items-center gap-3">
               <motion.div
                 className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-orange-500 to-yellow-500"
-                animate={{
-                  boxShadow: [
-                    "0 0 0 0 rgba(249, 115, 22, 0)",
-                    "0 0 0 10px rgba(249, 115, 22, 0)",
-                  ],
-                }}
-                transition={{
-                  duration: 2,
-                  repeat: Infinity,
-                  repeatType: "loop",
-                }}
+                animate={
+                  prefersReducedMotion
+                    ? {}
+                    : {
+                        boxShadow: [
+                          "0 0 0 0 rgba(249, 115, 22, 0)",
+                          "0 0 0 10px rgba(249, 115, 22, 0)",
+                        ],
+                      }
+                }
+                transition={
+                  prefersReducedMotion
+                    ? {}
+                    : {
+                        duration: 2,
+                        repeat: Infinity,
+                        repeatType: "loop",
+                      }
+                }
               >
                 <Sparkles className="h-6 w-6 text-white" />
               </motion.div>

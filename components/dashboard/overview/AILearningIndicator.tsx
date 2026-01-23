@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -79,6 +79,8 @@ export function AILearningIndicator({
   data: propData,
 }: AILearningIndicatorProps) {
   const t = useTranslations("ai_learning");
+  const prefersReducedMotion = useReducedMotion();
+
   // Only maintain local state for fetched data (when propData not provided)
   const [fetchedData, setFetchedData] = useState<typeof propData>(undefined);
   const [isLoading, setIsLoading] = useState(!propData);
@@ -230,17 +232,25 @@ export function AILearningIndicator({
             <CardTitle className="flex items-center gap-2 text-base">
               <motion.div
                 className="size-8 rounded-lg bg-violet-500/10 flex items-center justify-center"
-                animate={{
-                  boxShadow: [
-                    "0 0 0 0 rgba(139, 92, 246, 0)",
-                    "0 0 0 8px rgba(139, 92, 246, 0)",
-                  ],
-                }}
-                transition={{
-                  duration: 2,
-                  repeat: Infinity,
-                  repeatType: "loop",
-                }}
+                animate={
+                  prefersReducedMotion
+                    ? {}
+                    : {
+                        boxShadow: [
+                          "0 0 0 0 rgba(139, 92, 246, 0)",
+                          "0 0 0 8px rgba(139, 92, 246, 0)",
+                        ],
+                      }
+                }
+                transition={
+                  prefersReducedMotion
+                    ? {}
+                    : {
+                        duration: 2,
+                        repeat: Infinity,
+                        repeatType: "loop",
+                      }
+                }
               >
                 <Brain className="size-4 text-violet-400" />
               </motion.div>
@@ -251,7 +261,11 @@ export function AILearningIndicator({
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <button className="text-muted-foreground hover:text-foreground transition-colors">
+                  <button
+                    className="text-muted-foreground hover:text-foreground transition-colors"
+                    aria-label={t("learning_info")}
+                    type="button"
+                  >
                     <Info className="size-4" />
                   </button>
                 </TooltipTrigger>
