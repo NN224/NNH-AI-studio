@@ -47,7 +47,9 @@ function getMessageText(message: UIMessage): string {
   // Try parts first
   if (message.parts && Array.isArray(message.parts)) {
     const textParts = message.parts
-      .filter((part) => part.type === "text")
+      .filter(
+        (part): part is { type: "text"; text?: string } => part.type === "text",
+      )
       .map((part) => part.text || "")
       .filter(Boolean)
       .join("");

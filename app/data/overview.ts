@@ -345,7 +345,7 @@ export async function getDailyBriefData(
       createdAt: draft.createdAt,
       review: hasReviewData
         ? {
-            reviewerName: draft.reviewerName,
+            reviewerName: draft.reviewerName || "Anonymous",
             starRating: draft.starRating,
             comment: draft.comment,
             reviewDate: draft.reviewDate,

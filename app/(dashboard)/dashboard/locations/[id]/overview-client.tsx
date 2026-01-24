@@ -241,9 +241,11 @@ export function LocationOverviewClient({
           locationId,
           activeTab: "overview",
         },
-        prepareSendMessagesRequest: (_id, _messages, requestBody) => ({
-          ...requestBody,
-          chatId: currentChatIdRef.current || undefined,
+        prepareSendMessagesRequest: ({ body }) => ({
+          body: {
+            ...(body ?? {}),
+            chatId: currentChatIdRef.current || undefined,
+          },
         }),
       }),
     [locationId],
