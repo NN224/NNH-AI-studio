@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Bell, Clock, Mail, AlertCircle, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
@@ -43,15 +43,25 @@ type NotificationFormData = z.infer<typeof notificationFormSchema>;
 // Time Options
 // ============================================================================
 
-const timeOptions = [
-  { value: "06:00", label: "6:00 AM" },
-  { value: "07:00", label: "7:00 AM" },
-  { value: "08:00", label: "8:00 AM" },
-  { value: "09:00", label: "9:00 AM" },
-  { value: "10:00", label: "10:00 AM" },
-  { value: "11:00", label: "11:00 AM" },
-  { value: "12:00", label: "12:00 PM" },
-];
+const DIGEST_TIME_VALUES = [
+  "06:00",
+  "07:00",
+  "08:00",
+  "09:00",
+  "10:00",
+  "11:00",
+  "12:00",
+] as const;
+
+const formatTimeLabel = (value: string, locale: string) => {
+  const [hours, minutes] = value.split(":").map((part) => Number(part));
+  const date = new Date();
+  date.setHours(hours ?? 0, minutes ?? 0, 0, 0);
+  return new Intl.DateTimeFormat(locale, {
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
+};
 
 // ============================================================================
 // Component
@@ -59,8 +69,17 @@ const timeOptions = [
 
 export function NotificationSettings() {
   const t = useTranslations("notification_settings");
+  const locale = useLocale();
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const timeOptions = useMemo(
+    () =>
+      DIGEST_TIME_VALUES.map((value) => ({
+        value,
+        label: formatTimeLabel(value, locale),
+      })),
+    [locale],
+  );
 
   // React Hook Form
   const {
@@ -82,7 +101,7 @@ export function NotificationSettings() {
   const formValues = watch();
 
   // Error message for loading failure
-  const loadErrorMessage = t("failed_to_save");
+  const loadErrorMessage = t("failed_to_load");
 
   // Load settings on mount
   useEffect(() => {

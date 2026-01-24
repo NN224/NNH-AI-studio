@@ -5,6 +5,7 @@
 
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
+import { ERROR_CODES } from "@/lib/errors";
 import { chats, messages, locations, googleAccounts } from "@/lib/db/schema";
 import { eq, and, desc, asc, inArray, sql } from "drizzle-orm";
 
@@ -13,22 +14,22 @@ import { eq, and, desc, asc, inArray, sql } from "drizzle-orm";
 // ============================================================================
 
 const getChatsSchema = z.object({
-  locationId: z.string().uuid("Invalid location ID"),
+  locationId: z.string().uuid(),
   limit: z.number().min(1).max(50).default(20),
 });
 
 const getChatMessagesSchema = z.object({
-  chatId: z.string().uuid("Invalid chat ID"),
+  chatId: z.string().uuid(),
 });
 
 const createChatSchema = z.object({
-  locationId: z.string().uuid("Invalid location ID"),
-  title: z.string().min(1).max(200).default("New Chat"),
+  locationId: z.string().uuid(),
+  title: z.string().min(1).max(200),
   metadata: z.record(z.string(), z.unknown()).optional(), // { tabName?: string, ... }
 });
 
 const saveChatMessagesSchema = z.object({
-  chatId: z.string().uuid("Invalid chat ID"),
+  chatId: z.string().uuid(),
   messages: z.array(
     z.object({
       role: z.enum(["user", "assistant", "system", "data"]),
@@ -38,16 +39,16 @@ const saveChatMessagesSchema = z.object({
 });
 
 const deleteChatSchema = z.object({
-  chatId: z.string().uuid("Invalid chat ID"),
+  chatId: z.string().uuid(),
 });
 
 const updateChatTitleSchema = z.object({
-  chatId: z.string().uuid("Invalid chat ID"),
+  chatId: z.string().uuid(),
   title: z.string().min(1).max(200),
 });
 
 const deleteAllChatsSchema = z.object({
-  locationId: z.string().uuid("Invalid location ID"),
+  locationId: z.string().uuid(),
   tabName: z.string().min(1).max(50).optional(),
 });
 
@@ -179,7 +180,7 @@ export const createChatAction = createSafeAction(
         .limit(1);
 
       if (!location) {
-        throw new Error("Location not found or access denied");
+        throw new Error(ERROR_CODES.PERMISSION_DENIED);
       }
 
       // Create chat
@@ -226,7 +227,7 @@ export const saveChatMessagesAction = createSafeAction(
         .limit(1);
 
       if (!chat) {
-        throw new Error("Chat not found or access denied");
+        throw new Error(ERROR_CODES.PERMISSION_DENIED);
       }
 
       // Get existing message count
@@ -314,7 +315,7 @@ export const deleteChatAction = createSafeAction(
  */
 export const getOrCreateTabChatAction = createSafeAction(
   z.object({
-    locationId: z.string().uuid("Invalid location ID"),
+    locationId: z.string().uuid(),
     tabName: z.string().min(1).max(50),
   }),
   async (input, ctx) => {
@@ -335,7 +336,7 @@ export const getOrCreateTabChatAction = createSafeAction(
         .limit(1);
 
       if (!location) {
-        throw new Error("Location not found or access denied");
+        throw new Error(ERROR_CODES.PERMISSION_DENIED);
       }
 
       // Step 2: Look for existing chat for this tab (using database JSON query)
@@ -367,23 +368,12 @@ export const getOrCreateTabChatAction = createSafeAction(
       }
 
       // Step 3: Create new chat for this tab
-      const tabTitles: Record<string, string> = {
-        overview: "Overview Chat",
-        reviews: "Reviews Chat",
-        posts: "Posts Chat",
-        insights: "Insights Chat",
-        profile: "Profile Chat",
-        "knowledge-base": "Knowledge Base Chat",
-      };
-
-      const title = tabTitles[input.tabName] || `${input.tabName} Chat`;
-
       const [newChat] = await database
         .insert(chats)
         .values({
           userId: user.id,
           locationId: input.locationId,
-          title,
+          title: input.tabName,
           metadata: { tabName: input.tabName },
         })
         .returning({
@@ -455,7 +445,7 @@ export const deleteAllChatsAction = createSafeAction(
         .limit(1);
 
       if (!location) {
-        throw new Error("Location not found or access denied");
+        throw new Error(ERROR_CODES.PERMISSION_DENIED);
       }
 
       const chatList = await database

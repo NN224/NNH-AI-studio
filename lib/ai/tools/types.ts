@@ -186,6 +186,22 @@ export const GetPendingActionsSchema = z.object({
     .string()
     .uuid()
     .describe("The UUID of the location to check for pending actions"),
+  limit: z
+    .number()
+    .int()
+    .min(1)
+    .max(50)
+    .default(20)
+    .optional()
+    .describe("Maximum number of pending actions to return"),
+  daysBack: z
+    .number()
+    .int()
+    .min(1)
+    .max(365)
+    .default(90)
+    .optional()
+    .describe("Only include reviews from the last N days"),
 });
 
 // ==================== INFERRED TYPES ====================

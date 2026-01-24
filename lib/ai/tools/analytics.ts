@@ -5,7 +5,7 @@ import { z } from "zod";
 import { tool } from "ai";
 import { db } from "@/lib/db";
 import { reviews, knowledgeBase, businessDna } from "@/lib/db/schema";
-import { eq, desc, sql, and } from "drizzle-orm";
+import { eq, desc, sql, and, or, ilike } from "drizzle-orm";
 import {
   GetActivitySummarySchema,
   GetUrgentAlertsSchema,
@@ -32,41 +32,47 @@ export const analyticsTools = {
       );
       const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
 
-      const overallStats = await db
-        .select({
-          count: sql<number>`count(*)`,
-          avgRating: sql<number>`avg(${reviews.starRating})`,
-        })
-        .from(reviews)
-        .where(eq(reviews.locationId, locationId));
-      const todayReviews = await db
-        .select({ count: sql<number>`count(*)` })
-        .from(reviews)
-        .where(
-          and(
-            eq(reviews.locationId, locationId),
-            sql`${reviews.reviewDate} >= ${todayStart.toISOString()}`,
-          ),
-        );
-      const weekReviews = await db
-        .select({
-          count: sql<number>`count(*)`,
-          positive: sql<number>`count(*) filter (where ${reviews.starRating} >= 4)`,
-          negative: sql<number>`count(*) filter (where ${reviews.starRating} <= 2)`,
-        })
-        .from(reviews)
-        .where(
-          and(
-            eq(reviews.locationId, locationId),
-            sql`${reviews.reviewDate} >= ${weekAgo.toISOString()}`,
-          ),
-        );
-      const pendingReplies = await db
-        .select({ count: sql<number>`count(*)` })
-        .from(reviews)
-        .where(
-          and(eq(reviews.locationId, locationId), eq(reviews.isReplied, false)),
-        );
+      const [overallStats, todayReviews, weekReviews, pendingReplies] =
+        await Promise.all([
+          db
+            .select({
+              count: sql<number>`count(*)`,
+              avgRating: sql<number>`avg(${reviews.starRating})`,
+            })
+            .from(reviews)
+            .where(eq(reviews.locationId, locationId)),
+          db
+            .select({ count: sql<number>`count(*)` })
+            .from(reviews)
+            .where(
+              and(
+                eq(reviews.locationId, locationId),
+                sql`${reviews.reviewDate} >= ${todayStart.toISOString()}`,
+              ),
+            ),
+          db
+            .select({
+              count: sql<number>`count(*)`,
+              positive: sql<number>`count(*) filter (where ${reviews.starRating} >= 4)`,
+              negative: sql<number>`count(*) filter (where ${reviews.starRating} <= 2)`,
+            })
+            .from(reviews)
+            .where(
+              and(
+                eq(reviews.locationId, locationId),
+                sql`${reviews.reviewDate} >= ${weekAgo.toISOString()}`,
+              ),
+            ),
+          db
+            .select({ count: sql<number>`count(*)` })
+            .from(reviews)
+            .where(
+              and(
+                eq(reviews.locationId, locationId),
+                eq(reviews.isReplied, false),
+              ),
+            ),
+        ]);
 
       const totalReviews = Number(overallStats[0]?.count || 0);
       const averageRating =
@@ -224,7 +230,7 @@ export const analyticsTools = {
         message:
           alerts.length > 0
             ? `Found ${alerts.length} item(s) needing attention`
-            : "No urgent items ��",
+            : "No urgent items",
       };
     },
   }),
@@ -300,7 +306,15 @@ export const analyticsTools = {
             category: knowledgeBase.category,
           })
           .from(knowledgeBase)
-          .where(eq(knowledgeBase.dnaId, dna.id))
+          .where(
+            and(
+              eq(knowledgeBase.dnaId, dna.id),
+              or(
+                ilike(knowledgeBase.question, `%${query}%`),
+                ilike(knowledgeBase.answer, `%${query}%`),
+              ),
+            ),
+          )
           .limit(limit);
         return {
           success: true,

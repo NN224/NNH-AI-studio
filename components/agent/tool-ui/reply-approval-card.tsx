@@ -91,8 +91,8 @@ export function ReplyApprovalCard({
   const handleCopy = () => {
     const textToCopy = isEditing ? editedReply : replyText;
     navigator.clipboard.writeText(textToCopy);
-    toast.success("Reply copied to clipboard!", {
-      description: canUseAI ? "" : "Upgrade to post automatically",
+    toast.success(t("reply_copied_to_clipboard"), {
+      description: canUseAI ? "" : t("upgrade_to_post_automatically"),
       icon: canUseAI ? "✅" : "🔒",
     });
   };
@@ -181,10 +181,10 @@ export function ReplyApprovalCard({
               size="sm"
               onClick={handleCopy}
               className="border-white/10 text-gray-400 hover:text-white hover:bg-white/5 gap-1"
-              aria-label="Copy reply text"
+              aria-label={t("copy_message")}
             >
               <Copy className="size-4" />
-              {t("copy") || "Copy"}
+              {t("copy_message")}
             </Button>
 
             {/* ✏️ Edit/Cancel Button */}
@@ -258,8 +258,8 @@ export function ReplyApprovalCard({
       <UpgradeModal
         open={showUpgradeModal}
         onClose={() => setShowUpgradeModal(false)}
-        featureName="Auto-Post AI Replies"
-        featureDescription="Automatically post AI-generated replies to your Google Business Profile"
+        featureName={t("feature_autopost_title")}
+        featureDescription={t("feature_autopost_desc")}
         recommendedPlan="starter"
         previewContent={
           <div className="p-4 rounded-lg bg-zinc-900/50 border border-white/5">

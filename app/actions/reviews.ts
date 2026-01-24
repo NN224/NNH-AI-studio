@@ -17,6 +17,7 @@ import {
   getValidAccessToken,
   buildResourceName,
 } from "@/lib/google/api-client";
+import { ERROR_CODES } from "@/lib/errors";
 
 // ==================== ZOD SCHEMAS ====================
 
@@ -91,7 +92,7 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
     // Step 1: Verify ownership using centralized helper
     const isOwner = await ctx.helpers.verifyReviewOwnership(input.reviewId);
     if (!isOwner) {
-      throw new Error("Review not found or permission denied");
+      throw new Error(ERROR_CODES.PERMISSION_DENIED);
     }
 
     // Step 2: Get review data needed for the API call
@@ -271,7 +272,7 @@ export const fetchAndSyncReviews = createSafeAction(
           userId: user.id,
           locationId: input.locationId,
         });
-        throw new Error("Location not found or permission denied");
+        throw new Error(ERROR_CODES.PERMISSION_DENIED);
       }
 
       // Step 2: Get location account ID for the event payload
@@ -372,7 +373,7 @@ export const saveAutoReplySettings = createSafeAction(
           userId: user.id,
           accountId: location[0].accountId,
         });
-        throw new Error("You don't have permission to modify this location");
+        throw new Error(ERROR_CODES.PERMISSION_DENIED);
       }
 
       // Step 3: Save settings
@@ -437,9 +438,7 @@ export const triggerBatchReplyAction = createSafeAction(
     // Verify location ownership
     const isOwner = await ctx.helpers.verifyLocationOwnership(input.locationId);
     if (!isOwner) {
-      throw new Error(
-        "You don't have permission to generate replies for this location",
-      );
+      throw new Error(ERROR_CODES.PERMISSION_DENIED);
     }
 
     // Trigger Inngest event for background processing
@@ -489,7 +488,7 @@ export const getReviewsPageAction = createSafeAction(
 
     // Verify ownership
     if (!(await helpers.verifyLocationOwnership(locationId))) {
-      throw new Error("Location not found or unauthorized");
+      throw new Error(ERROR_CODES.PERMISSION_DENIED);
     }
 
     // Build filtering conditions

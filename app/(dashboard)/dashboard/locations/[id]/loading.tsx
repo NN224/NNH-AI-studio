@@ -86,7 +86,7 @@ export default function OverviewLoading() {
       </div>
 
       {/* Sidebar Skeleton - matches overview-client.tsx sidebar width */}
-      <aside className="hidden lg:flex w-full md:max-w-sm lg:max-w-md flex-col gap-4 shrink-0 overflow-y-auto">
+      <aside className="hidden lg:flex lg:w-96 flex-col gap-4 shrink-0 overflow-y-auto">
         {/* Action Items Skeleton */}
         <Card className="p-4">
           <div className="space-y-3">

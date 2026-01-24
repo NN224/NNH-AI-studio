@@ -18,7 +18,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   approveAllDraftsAction,
   approvePostAction,
@@ -101,6 +101,7 @@ export function DailyBriefCard({
   onRefresh,
 }: DailyBriefCardProps) {
   const t = useTranslations("daily_brief");
+  const locale = useLocale();
   const prefersReducedMotion = useReducedMotion();
 
   // Separate transitions for different actions to avoid conflicts
@@ -173,7 +174,7 @@ export function DailyBriefCard({
               // Clear optimistic IDs after successful refresh
               clearApprovedDraftIds(draftIds);
             } else {
-              reject(new Error(result.error || "Failed"));
+              reject(new Error(result.error || t("failed_to_approve")));
             }
           } catch (error) {
             reject(error);
@@ -207,7 +208,7 @@ export function DailyBriefCard({
               // Clear optimistic ID after successful refresh
               clearApprovedPostIds([postId]);
             } else {
-              reject(new Error(result.error || "Failed"));
+              reject(new Error(result.error || t("failed_to_approve")));
             }
           } catch (error) {
             reject(error);
@@ -388,7 +389,14 @@ export function DailyBriefCard({
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-muted-foreground">
                       {post.scheduledFor
-                        ? `${t("scheduled")}: ${new Date(post.scheduledFor).toLocaleDateString()}`
+                        ? `${t("scheduled")}: ${new Intl.DateTimeFormat(
+                            locale,
+                            {
+                              month: "short",
+                              day: "numeric",
+                              year: "numeric",
+                            },
+                          ).format(new Date(post.scheduledFor))}`
                         : t("not_scheduled")}
                     </span>
                     <Button

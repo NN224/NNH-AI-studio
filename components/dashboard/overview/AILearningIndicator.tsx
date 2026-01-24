@@ -128,12 +128,12 @@ export function AILearningIndicator({
             ),
           });
         } else {
-          setError(result.error || "");
+          setError(result.error || t("failed_to_load"));
         }
       } catch (err) {
         if (!isMounted) return;
         console.error("[AILearningIndicator] Error:", err);
-        setError("");
+        setError(t("failed_to_load"));
       } finally {
         if (isMounted) {
           setIsLoading(false);
@@ -146,7 +146,7 @@ export function AILearningIndicator({
     return () => {
       isMounted = false;
     };
-  }, [propData]);
+  }, [propData, t]);
 
   // Loading state
   if (isLoading) {
@@ -182,7 +182,9 @@ export function AILearningIndicator({
           </CardTitle>
         </CardHeader>
         <CardContent className="text-center py-8">
-          <p className="text-sm text-muted-foreground">{error || ""}</p>
+          <p className="text-sm text-muted-foreground">
+            {error || t("failed_to_load")}
+          </p>
         </CardContent>
       </Card>
     );

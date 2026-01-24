@@ -20,6 +20,7 @@ interface Chat {
   id: string;
   title: string;
   updatedAt: Date | string | null;
+  metadata?: { tabName?: string } | null;
 }
 
 export interface ChatHeaderProps {
@@ -113,6 +114,34 @@ export function ChatHeader({
   className,
 }: ChatHeaderProps) {
   const t = useTranslations("overview_page");
+  const tTabs = useTranslations("location_layout");
+
+  const TAB_LABEL_KEYS: Record<string, string> = {
+    overview: "tab_overview",
+    reviews: "tab_reviews",
+    posts: "tab_posts",
+    insights: "tab_insights",
+    profile: "tab_profile",
+    media: "tab_media",
+    attributes: "tab_attributes",
+    settings: "tab_settings",
+  };
+
+  const getChatTitle = (chat: Chat) => {
+    const tabName = chat.metadata?.tabName;
+    const labelKey = tabName ? TAB_LABEL_KEYS[tabName] : undefined;
+    const normalizedTitle = chat.title.trim().toLowerCase();
+    const normalizedTab = tabName?.toLowerCase();
+    const isTabTitle =
+      normalizedTab &&
+      (normalizedTitle === normalizedTab ||
+        normalizedTitle === `${normalizedTab} chat`);
+
+    if (labelKey && isTabTitle) {
+      return tTabs(labelKey);
+    }
+    return chat.title;
+  };
 
   return (
     <div
@@ -150,7 +179,7 @@ export function ChatHeader({
             <SelectContent>
               {chatList.map((chat) => (
                 <SelectItem key={chat.id} value={chat.id}>
-                  {chat.title}
+                  {getChatTitle(chat)}
                 </SelectItem>
               ))}
             </SelectContent>

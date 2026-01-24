@@ -6,6 +6,7 @@ import { SystemStatus } from "./system-status";
 
 export function CompactFooter() {
   const t = useTranslations("location_layout");
+  const tCommon = useTranslations("common");
   const currentYear = new Date().getFullYear();
 
   return (
@@ -15,7 +16,7 @@ export function CompactFooter() {
           href="/dashboard"
           className="hover:text-zinc-300 transition-colors"
         >
-          © {currentYear} NNH AI Studio
+          © {currentYear} {tCommon("app_name")}
         </Link>
         <span>•</span>
         <Link href="/privacy" className="hover:text-zinc-300 transition-colors">

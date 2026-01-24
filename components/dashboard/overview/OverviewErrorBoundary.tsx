@@ -11,7 +11,7 @@ interface ErrorBoundaryProps {
   fallback?: ReactNode;
   onReset?: () => void;
   // Translation strings (passed from wrapper)
-  translations?: {
+  translations: {
     somethingWentWrong: string;
     unexpectedError: string;
     tryAgain: string;
@@ -22,13 +22,6 @@ interface State {
   hasError: boolean;
   error: Error | null;
 }
-
-// Default English strings for fallback
-const DEFAULT_TRANSLATIONS = {
-  somethingWentWrong: "Something went wrong",
-  unexpectedError: "An unexpected error occurred",
-  tryAgain: "Try again",
-};
 
 /**
  * Error Boundary Class Component
@@ -57,7 +50,7 @@ class ErrorBoundaryClass extends Component<ErrorBoundaryProps, State> {
   };
 
   render() {
-    const translations = this.props.translations || DEFAULT_TRANSLATIONS;
+    const translations = this.props.translations;
 
     if (this.state.hasError) {
       if (this.props.fallback) {

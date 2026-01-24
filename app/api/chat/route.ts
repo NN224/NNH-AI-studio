@@ -132,6 +132,13 @@ function extractTextContent(message: IncomingMessage): string {
   return message.content || "";
 }
 
+function isUuid(value: string | undefined): value is string {
+  if (!value) return false;
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+    value,
+  );
+}
+
 /**
  * Filters out empty messages to prevent Gemini 400 Errors
  */
@@ -740,32 +747,40 @@ export async function POST(req: Request) {
       activeTab,
       pageContext,
     } = body;
+    const resolvedChatId = isUuid(chatId) ? chatId : undefined;
 
     const firstUserMessage = incomingMessages.find((m) => m.role === "user");
     const firstMessageContent = firstUserMessage
       ? extractTextContent(firstUserMessage)
       : undefined;
+    const lastUserMessage = [...incomingMessages]
+      .reverse()
+      .find((m) => m.role === "user");
+    const lastMessageContent = lastUserMessage
+      ? extractTextContent(lastUserMessage)
+      : undefined;
 
     const chat = await getOrCreateChat(
       user.id,
-      chatId,
+      resolvedChatId,
       locationId,
-      !chatId ? firstMessageContent : undefined,
+      !resolvedChatId ? firstMessageContent : undefined,
     );
 
     // ========================================
     // PARALLEL DATA FETCHING (Performance Optimization)
     // ========================================
     // Run independent queries in parallel to reduce latency
-    const [locationContext, , historyForContext] = await Promise.all([
+    const [locationContext, , historyMessages] = await Promise.all([
       // Fetch location context if locationId provided
       locationId ? fetchLocationContext(locationId, user.id) : null,
       // Initialize intent embeddings (lazy, cached after first call)
       initializeIntentEmbeddings(),
-      // Build chat history for shared context (last 10 messages)
-      chatId ? loadChatHistory(chat.id, 10) : Promise.resolve([]),
+      // Load chat history once (reuse for routing + full context)
+      chatId ? loadChatHistory(chat.id, 50) : Promise.resolve([]),
     ]);
-    const chatHistoryForRouter: ChatMessage[] = historyForContext
+    const chatHistoryForRouter: ChatMessage[] = historyMessages
+      .slice(-10)
       .filter((m) => m.role === "user" || m.role === "assistant")
       .map((m) => ({
         role: m.role as "user" | "assistant",
@@ -774,7 +789,7 @@ export async function POST(req: Request) {
       .filter((m) => m.content.length > 0);
 
     // Route the message to appropriate agent
-    const routeResult = await smartRoute(firstMessageContent || "", activeTab, {
+    const routeResult = await smartRoute(lastMessageContent || "", activeTab, {
       preferCurrentTab: true,
       minConfidence: 0.65,
       chatHistory: chatHistoryForRouter,
@@ -948,18 +963,6 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
       }
     }
 
-    // NEW: Use modular prompt system with owner-assistant mode
-    // Include: base prompt + agent context + clarification + page context
-    let systemPrompt =
-      buildSystemPrompt({
-        mode: "owner-assistant" as AgentMode,
-        locationContext: locationContext || undefined,
-        includeToolsGuide: true,
-      }) +
-      agentContextPrompt +
-      clarificationPrefix +
-      pageContextPrompt;
-
     // ========================================
     // TAB-SPECIFIC CONTEXT PROMPTS
     // ========================================
@@ -995,14 +998,14 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
       const [memoryResult, learnedPatsResult] = await Promise.all([
         // Memory context for personalization
         buildMemoryContextSection(locationId, {
-          userMessage: firstMessageContent,
+          userMessage: lastMessageContent,
           maxPerSection: 5,
           language: "en", // TODO: Detect from user preferences or DNA
         }).catch(() => undefined), // Silent fail - not critical
 
         // Learned patterns for self-learning
-        firstMessageContent
-          ? fetchLearnedPatterns(locationId, firstMessageContent, 3).catch(
+        lastMessageContent
+          ? fetchLearnedPatterns(locationId, lastMessageContent, 3).catch(
               () => [],
             )
           : Promise.resolve([]),
@@ -1025,6 +1028,7 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
       : undefined;
 
     // Rebuild prompt with memory + learned patterns + agent context + clarification + page context
+    let systemPrompt = "";
     if (memoryContext || learnedPatternsContext) {
       systemPrompt =
         buildSystemPrompt({
@@ -1057,7 +1061,6 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
       systemPrompt += `\n\nCURRENT CONTEXT: ${TAB_CONTEXT_PROMPTS[activeTab]}`;
     }
 
-    const historyMessages = chatId ? await loadChatHistory(chat.id) : [];
     const convertedIncoming = convertToModelMessages(incomingMessages);
 
     // Ensure ALL messages combined are also filtered
@@ -1113,7 +1116,8 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
         "X-Fallback": "true",
       },
     });
-  } catch {
+  } catch (error) {
+    console.error("[Chat API] Unhandled error", error);
     return new Response(GRACEFUL_FALLBACK_RESPONSES.chat, {
       headers: { "Content-Type": "text/plain" },
     });

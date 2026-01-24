@@ -21,18 +21,9 @@ export function ChatLoading() {
 
         <div className="flex items-center gap-2 px-4 py-3 rounded-2xl bg-muted">
           <div className="flex gap-1">
-            <div
-              className="w-2 h-2 rounded-full bg-muted-foreground/60 animate-bounce"
-              style={{ animationDelay: "0ms", animationDuration: "1.4s" }}
-            />
-            <div
-              className="w-2 h-2 rounded-full bg-muted-foreground/60 animate-bounce"
-              style={{ animationDelay: "200ms", animationDuration: "1.4s" }}
-            />
-            <div
-              className="w-2 h-2 rounded-full bg-muted-foreground/60 animate-bounce"
-              style={{ animationDelay: "400ms", animationDuration: "1.4s" }}
-            />
+            <div className="w-2 h-2 rounded-full bg-muted-foreground/60 animate-bounce [animation-delay:0ms] [animation-duration:1.4s]" />
+            <div className="w-2 h-2 rounded-full bg-muted-foreground/60 animate-bounce [animation-delay:200ms] [animation-duration:1.4s]" />
+            <div className="w-2 h-2 rounded-full bg-muted-foreground/60 animate-bounce [animation-delay:400ms] [animation-duration:1.4s]" />
           </div>
           <span className="text-xs text-muted-foreground ml-1">
             {t("ai_thinking")}

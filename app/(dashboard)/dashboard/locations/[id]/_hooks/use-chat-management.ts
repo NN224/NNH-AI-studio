@@ -9,6 +9,7 @@ import {
   createChatAction,
   deleteAllChatsAction,
 } from "@/app/actions/chat";
+import { isErrorCode } from "@/lib/errors";
 
 // ============================================================================
 // Types
@@ -62,6 +63,7 @@ export function useChatManagement({
 }: UseChatManagementParams): UseChatManagementReturn {
   const router = useRouter();
   const t = useTranslations("overview_page");
+  const tErrors = useTranslations("errors");
 
   const [currentChatId, setCurrentChatId] = useState<string | null>(null);
   const [chatList, setChatList] = useState<Chat[]>([]);
@@ -72,6 +74,11 @@ export function useChatManagement({
   // Use ref to track currentChatId without triggering re-renders
   const currentChatIdRef = useRef<string | null>(null);
   currentChatIdRef.current = currentChatId;
+
+  const getErrorMessage = (error?: string | null) => {
+    if (!error) return "";
+    return isErrorCode(error) ? tErrors(error) : error;
+  };
 
   // Load chat list
   const loadChatList = useCallback(async () => {
@@ -140,7 +147,7 @@ export function useChatManagement({
 
         toast.success(t("chat_created"));
       } else {
-        toast.error(result.error || t("failed_create_chat"));
+        toast.error(getErrorMessage(result.error) || t("failed_create_chat"));
       }
     } catch (error) {
       console.error("[Chat] Failed to create chat:", error);
@@ -148,7 +155,7 @@ export function useChatManagement({
     } finally {
       setIsCreatingChat(false);
     }
-  }, [locationId, tabName, t]);
+  }, [locationId, tabName, t, getErrorMessage]);
 
   // Delete all chats
   const deleteAllChats = useCallback(async () => {
@@ -165,7 +172,7 @@ export function useChatManagement({
         toast.success(t("chats_deleted"));
         router.refresh();
       } else {
-        toast.error(result.error || t("failed_delete_chats"));
+        toast.error(getErrorMessage(result.error) || t("failed_delete_chats"));
       }
     } catch (error) {
       console.error("[Chat] Failed to delete chats:", error);
@@ -173,7 +180,7 @@ export function useChatManagement({
     } finally {
       setIsDeleting(false);
     }
-  }, [locationId, tabName, router, t]);
+  }, [locationId, tabName, router, t, getErrorMessage]);
 
   // Refresh chat list
   const refreshChatList = useCallback(async () => {

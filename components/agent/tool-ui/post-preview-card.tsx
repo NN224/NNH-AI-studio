@@ -83,8 +83,8 @@ export function PostPreviewCard({
   // 📋 Allow copying text (even for free users)
   const handleCopy = () => {
     navigator.clipboard.writeText(content);
-    toast.success("Post copied to clipboard!", {
-      description: canUseAI ? "" : "Upgrade to publish automatically",
+    toast.success(t("post_copied_to_clipboard"), {
+      description: canUseAI ? "" : t("upgrade_to_publish_automatically"),
       icon: canUseAI ? "✅" : "🔒",
     });
   };
@@ -158,7 +158,7 @@ export function PostPreviewCard({
               <div className="text-center">
                 <Lock className="size-6 text-brand mx-auto mb-2" />
                 <p className="text-xs font-semibold text-white">
-                  Upgrade to unlock
+                  {t("upgrade_to_unlock")}
                 </p>
               </div>
             </div>
@@ -180,10 +180,10 @@ export function PostPreviewCard({
               size="sm"
               onClick={handleCopy}
               className="border-white/10 text-gray-400 hover:text-white hover:bg-white/5 gap-1"
-              aria-label="Copy post text"
+              aria-label={t("copy_message")}
             >
               <Copy className="size-4" />
-              {t("copy") || "Copy"}
+              {t("copy_message")}
             </Button>
 
             {isEditing ? (
@@ -278,8 +278,8 @@ export function PostPreviewCard({
       <UpgradeModal
         open={showUpgradeModal}
         onClose={() => setShowUpgradeModal(false)}
-        featureName="AI Post Publishing"
-        featureDescription="Automatically publish AI-generated posts to your Google Business Profile"
+        featureName={t("feature_post_publishing_title")}
+        featureDescription={t("feature_post_publishing_desc")}
         recommendedPlan="starter"
         previewContent={
           <div className="space-y-3">
@@ -295,7 +295,7 @@ export function PostPreviewCard({
             </div>
             <div className="flex items-center gap-2 text-xs text-gray-400">
               <Sparkles className="size-3 text-brand" />
-              <span>Unlock unlimited posts with AI-generated images</span>
+              <span>{t("feature_post_images_teaser")}</span>
             </div>
           </div>
         }

@@ -15,9 +15,7 @@ const getNotificationSettingsSchema = z.object({});
 const updateNotificationSettingsSchema = z.object({
   urgentReviewsEnabled: z.boolean(),
   dailyDigestEnabled: z.boolean(),
-  digestTime: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, {
-    message: "Invalid time format. Expected HH:MM",
-  }),
+  digestTime: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/),
   weeklyReportEnabled: z.boolean(),
 });
 
@@ -147,9 +145,6 @@ export const updateNotificationSettings = createSafeAction(
 
     console.warn(`[Notification Settings] Settings updated successfully`);
 
-    return {
-      success: true,
-      message: "Notification settings updated successfully",
-    };
+    return { success: true };
   },
 );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useRef } from "react";
 import { useTranslations } from "next-intl";
 import {
   Loader2,
@@ -12,17 +12,16 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { getAgentStatsAction } from "@/app/actions/analytics";
 import Link from "next/link";
 
 interface EmptyChatStateProps {
-  locationId?: string;
+  stats?: LocationStats | null;
   activeTab?: string;
   onSuggestedPrompt?: (prompt: string) => void;
   upgradeRequired?: boolean;
 }
 
-interface LocationStats {
+export interface LocationStats {
   rating: number;
   totalReviews: number;
   pendingReplies: number;
@@ -237,39 +236,15 @@ const getActions = (
 };
 
 export function EmptyChatState({
-  locationId,
+  stats = null,
   activeTab = "overview",
   onSuggestedPrompt,
   upgradeRequired = false,
 }: EmptyChatStateProps) {
   const t = useTranslations("agent");
-  const [loading, setLoading] = useState(true);
-  const [stats, setStats] = useState<LocationStats | null>(null);
   const [message, setMessage] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
-
-  // Fetch location stats using server action
-  const fetchStats = useCallback(async () => {
-    if (!locationId) {
-      setLoading(false);
-      return;
-    }
-
-    try {
-      const result = await getAgentStatsAction({ locationId });
-      if (result.success && result.data) {
-        setStats(result.data.stats);
-      }
-    } catch (error) {
-      console.error("Failed to fetch stats:", error);
-    } finally {
-      setLoading(false);
-    }
-  }, [locationId]);
-
-  useEffect(() => {
-    fetchStats();
-  }, [fetchStats]);
+  const loading = false;
 
   const handleSubmit = () => {
     if (!message.trim()) return;
@@ -300,8 +275,7 @@ export function EmptyChatState({
                   {t("welcome_page_suffix")}
                 </p>
                 <p className="text-amber-400/80 text-sm mt-2 leading-relaxed">
-                  🔒 AI features require Starter plan or above. Upgrade to
-                  unlock smart replies, content generation, and analysis.
+                  {t("upgrade_required_message")}
                 </p>
               </>
             ) : (
@@ -433,17 +407,17 @@ export function EmptyChatState({
               </div>
               <div className="flex-1 min-w-0">
                 <h4 className="text-sm font-semibold text-white">
-                  Unlock AI Assistant
+                  {t("upgrade_title")}
                 </h4>
                 <p className="text-xs text-zinc-400 mt-0.5">
-                  Get AI-powered replies, analysis, and smart suggestions
+                  {t("upgrade_description")}
                 </p>
               </div>
             </div>
             <Link href="/pricing" className="block mt-3">
               <Button className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white rounded-xl h-10">
                 <Sparkles className="w-4 h-4 mr-2" />
-                Upgrade to Starter - $19/mo
+                {t("upgrade_cta")}
               </Button>
             </Link>
           </div>

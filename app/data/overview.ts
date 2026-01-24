@@ -328,23 +328,31 @@ export async function getDailyBriefData(
     ]);
 
   // 5. Transform data
-  const reviewDraftsFormatted: ReviewDraftData[] = draftsData.map((draft) => ({
-    id: draft.id,
-    reviewId: draft.reviewId,
-    locationId: draft.locationId,
-    draftReply: draft.draftReply,
-    confidence: draft.confidence,
-    status: draft.status,
-    createdAt: draft.createdAt,
-    review: draft.reviewerName
-      ? {
-          reviewerName: draft.reviewerName,
-          starRating: draft.starRating,
-          comment: draft.comment,
-          reviewDate: draft.reviewDate,
-        }
-      : null,
-  }));
+  const reviewDraftsFormatted: ReviewDraftData[] = draftsData.map((draft) => {
+    const hasReviewData =
+      Boolean(draft.reviewerName) ||
+      Boolean(draft.comment) ||
+      draft.starRating !== null ||
+      draft.reviewDate !== null;
+
+    return {
+      id: draft.id,
+      reviewId: draft.reviewId,
+      locationId: draft.locationId,
+      draftReply: draft.draftReply,
+      confidence: draft.confidence,
+      status: draft.status,
+      createdAt: draft.createdAt,
+      review: hasReviewData
+        ? {
+            reviewerName: draft.reviewerName,
+            starRating: draft.starRating,
+            comment: draft.comment,
+            reviewDate: draft.reviewDate,
+          }
+        : null,
+    };
+  });
 
   // Posts data matches SuggestedPostData shape exactly - cast directly
   // (status is filtered to "pending" in query, satisfies PostStatus)

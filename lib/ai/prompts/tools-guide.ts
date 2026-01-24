@@ -2,7 +2,7 @@
 
 /**
  * Smart Tool Selection Guide
- * 
+ *
  * This teaches the AI WHEN to use each tool based on user intent.
  * Organized by use case, not by tool name.
  */
@@ -37,10 +37,13 @@ You have access to these tools - use them proactively when relevant:
 8. **get_review_context** - Get review details and Business DNA for reply generation
    → Use when user wants to reply to a review (then YOU generate the reply)
 
-9. **reply_to_review** - Post reply to Google (REQUIRES APPROVAL)
-   → Use AFTER generating a reply and user approves
+9. **reply_to_review** - Preview a reply (does NOT post)
+   → Use AFTER generating a reply so the user can approve
 
-10. **search_reviews_semantically** - Semantic search across reviews
+10. **execute_reply** - Post reply to Google (REQUIRES APPROVAL)
+    → Use ONLY after the user explicitly approves the preview
+
+11. **search_reviews_semantically** - Semantic search across reviews
     → Use for patterns, specific topics, finding related reviews
 
 **📚 KNOWLEDGE BASE:**
@@ -48,11 +51,17 @@ You have access to these tools - use them proactively when relevant:
     → Use for policies, hours, services, pricing questions
 
 **✏️ MANAGEMENT:**
-12. **update_location_info** - Update description, hours, website
+12. **update_location_info** - Preview location updates (REQUIRES APPROVAL)
     → Use when user wants to modify business info
 
-13. **create_post** - Create Google Business post (REQUIRES APPROVAL)
+13. **execute_location_update** - Apply location updates (REQUIRES APPROVAL)
+    → Use ONLY after the user approves the preview
+
+14. **create_post** - Preview a Google Business post (REQUIRES APPROVAL)
     → Use for announcements, promotions, events
+
+15. **execute_post** - Publish the post (REQUIRES APPROVAL)
+    → Use ONLY after the user approves the preview
 </available_tools>
 
 <smart_tool_selection>
@@ -96,5 +105,6 @@ You have access to these tools - use them proactively when relevant:
 - If a tool fails, reassure the user and suggest alternatives
 - Always offer a logical NEXT STEP after sharing information
 - NEVER show raw JSON or technical output to users
+- If review/post data is already provided in the page context, use it and avoid redundant tool calls
 </tool_usage_rules>`;
 }

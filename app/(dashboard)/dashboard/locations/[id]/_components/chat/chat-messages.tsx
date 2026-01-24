@@ -1,5 +1,6 @@
 "use client";
 
+import type { ComponentProps } from "react";
 import { Bot, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -9,17 +10,9 @@ import { ToolMessageRenderer } from "@/components/agent/tool-message-renderer";
 // Types
 // ============================================================================
 
-interface MessagePart {
-  type: string;
-  text?: string;
-}
+type ToolMessage = ComponentProps<typeof ToolMessageRenderer>["message"];
 
-export interface UIMessage {
-  id?: string;
-  role: "user" | "assistant" | "system";
-  parts?: MessagePart[];
-  content?: string | unknown;
-}
+export type UIMessage = ToolMessage;
 
 export interface ChatMessagesProps {
   /**
@@ -122,8 +115,7 @@ export function ChatMessages({
           >
             {message.role === "assistant" ? (
               <ToolMessageRenderer
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                message={message as any}
+                message={message}
                 locationId={locationId}
                 onApproveReply={onApproveReply}
               />

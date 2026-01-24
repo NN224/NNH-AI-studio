@@ -28,15 +28,13 @@ import {
   Brain,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { format } from "date-fns";
 import { toast } from "sonner";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { learnFromEdit } from "@/app/actions/ai-learning";
 import type {
   DraftStatus,
   PostStatus,
   ReviewDraftData,
-  SuggestedPostData,
 } from "@/app/data/overview";
 
 // ==================== TYPES ====================
@@ -118,6 +116,8 @@ function ReviewDraftCard({
   onEdit?: (draftId: string, newReply: string) => Promise<void>;
 }) {
   const t = useTranslations("daily_brief");
+  const locale = useLocale();
+  const anonymousReviewer = t("anonymous_reviewer");
   const [isEditing, setIsEditing] = useState(false);
   const [editedReply, setEditedReply] = useState(draft.draftReply);
   const [isLoading, setIsLoading] = useState(false);
@@ -229,7 +229,8 @@ function ReviewDraftCard({
             {/* Reviewer Avatar */}
             <Avatar className="size-10">
               <AvatarFallback className="bg-blue-500/10 text-blue-500">
-                {draft.review?.reviewerName?.charAt(0).toUpperCase() || "U"}
+                {draft.review?.reviewerName?.charAt(0).toUpperCase() ||
+                  anonymousReviewer.charAt(0)}
               </AvatarFallback>
             </Avatar>
 
@@ -237,7 +238,7 @@ function ReviewDraftCard({
             <div className="flex-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <CardTitle className="text-base">
-                  {draft.review?.reviewerName || t("anonymous_reviewer")}
+                  {draft.review?.reviewerName || anonymousReviewer}
                 </CardTitle>
                 {draft.review?.starRating && (
                   <StarRating rating={draft.review.starRating} size="sm" />
@@ -259,7 +260,11 @@ function ReviewDraftCard({
               {/* Review Date */}
               {draft.review?.reviewDate && (
                 <p className="text-xs text-muted-foreground mt-1">
-                  {format(new Date(draft.review.reviewDate), "MMM d, yyyy")}
+                  {new Intl.DateTimeFormat(locale, {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                  }).format(new Date(draft.review.reviewDate))}
                 </p>
               )}
             </div>
@@ -388,6 +393,7 @@ function SuggestedPostCard({
   onReject?: (postId: string) => Promise<void>;
 }) {
   const t = useTranslations("daily_brief");
+  const locale = useLocale();
   const [isLoading, setIsLoading] = useState(false);
   const [imageError, setImageError] = useState(false);
 
@@ -443,7 +449,11 @@ function SuggestedPostCard({
           <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
             <Calendar className="size-3" />
             {t("suggested_for")}{" "}
-            {format(new Date(post.scheduledFor), "MMM d, yyyy")}
+            {new Intl.DateTimeFormat(locale, {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            }).format(new Date(post.scheduledFor))}
           </div>
         )}
       </CardHeader>

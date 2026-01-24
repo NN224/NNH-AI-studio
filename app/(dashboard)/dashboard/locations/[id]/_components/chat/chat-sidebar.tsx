@@ -26,6 +26,7 @@ interface Chat {
   id: string;
   title: string;
   updatedAt: Date | string | null;
+  metadata?: { tabName?: string } | null;
 }
 
 export interface ChatSidebarProps {
@@ -110,8 +111,36 @@ export function ChatSidebar({
   className,
 }: ChatSidebarProps) {
   const t = useTranslations("overview_page");
+  const tTabs = useTranslations("location_layout");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isLocalDeleting, setIsLocalDeleting] = useState(false);
+
+  const TAB_LABEL_KEYS: Record<string, string> = {
+    overview: "tab_overview",
+    reviews: "tab_reviews",
+    posts: "tab_posts",
+    insights: "tab_insights",
+    profile: "tab_profile",
+    media: "tab_media",
+    attributes: "tab_attributes",
+    settings: "tab_settings",
+  };
+
+  const getChatTitle = (chat: Chat) => {
+    const tabName = chat.metadata?.tabName;
+    const labelKey = tabName ? TAB_LABEL_KEYS[tabName] : undefined;
+    const normalizedTitle = chat.title.trim().toLowerCase();
+    const normalizedTab = tabName?.toLowerCase();
+    const isTabTitle =
+      normalizedTab &&
+      (normalizedTitle === normalizedTab ||
+        normalizedTitle === `${normalizedTab} chat`);
+
+    if (labelKey && isTabTitle) {
+      return tTabs(labelKey);
+    }
+    return chat.title;
+  };
 
   // Store onRefresh in a ref to avoid dependency issues
   const onRefreshRef = useRef(onRefresh);
@@ -243,7 +272,7 @@ export function ChatSidebar({
                     "bg-brand/10 text-brand border border-brand/20",
                 )}
               >
-                <div className="font-medium truncate">{chat.title}</div>
+                <div className="font-medium truncate">{getChatTitle(chat)}</div>
                 {chat.updatedAt && (
                   <div className="text-xs text-muted-foreground mt-1">
                     {new Date(chat.updatedAt).toLocaleDateString()}

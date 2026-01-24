@@ -103,7 +103,9 @@ export function QuickActions({
                       <action.icon className={cn("size-5", action.color)} />
                       {action.badge && (
                         <span className="absolute -top-1.5 -right-1.5 size-4 bg-red-500 rounded-full text-[10px] font-bold text-white flex items-center justify-center">
-                          {action.badge > 9 ? "9+" : action.badge}
+                          {action.badge > 9
+                            ? t("badge_overflow")
+                            : action.badge}
                         </span>
                       )}
                     </div>

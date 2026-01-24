@@ -33,7 +33,6 @@ import { postReply } from "@/app/actions/reviews";
 import {
   getOrCreateTabChatAction,
   getChatMessagesAction,
-  saveChatMessagesAction,
 } from "@/app/actions/chat";
 import {
   approveReviewDraft,
@@ -52,12 +51,19 @@ import type {
   PostStatus,
 } from "@/app/data/overview";
 import { ChatLoading } from "@/components/agent/chat-loading";
-import { EmptyChatState } from "@/components/agent/empty-chat-state";
-import { PendingApprovalsBanner } from "@/components/agent/pending-approvals-banner";
+import {
+  EmptyChatState,
+  type LocationStats,
+} from "@/components/agent/empty-chat-state";
+import {
+  PendingApprovalsBanner,
+  type PendingAction,
+} from "@/components/agent/pending-approvals-banner";
 import { useUserPlan } from "@/hooks/use-user-plan";
 import { useChatManagement } from "./_hooks/use-chat-management";
 import { useAIAccess } from "@/hooks/use-ai-access";
 import { AIUpgradePrompt } from "@/components/billing";
+import { isErrorCode } from "@/lib/errors";
 
 // ============================================================================
 // Constants & Validators
@@ -100,6 +106,8 @@ export function LocationOverviewClient({
   learningStats,
 }: LocationOverviewClientProps) {
   const t = useTranslations("overview_page");
+  const tErrors = useTranslations("errors");
+  const tDailyBrief = useTranslations("daily_brief");
   const router = useRouter();
   const locationId = location.id;
   const { features } = useUserPlan();
@@ -131,14 +139,9 @@ export function LocationOverviewClient({
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const analysisTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const lastSavedMessagesRef = useRef<string>("");
-  const latestMessagesRef = useRef<
-    Array<{ role: "user" | "assistant" | "system" | "data"; content: string }>
-  >([]);
-  const latestMessagesJsonRef = useRef<string>("");
   const loadRequestIdRef = useRef<number>(0);
   const isCreatingChatRef = useRef<boolean>(false);
+  const currentChatIdRef = useRef<string | null>(null);
 
   // Refresh callback for components
   const handleRefresh = () => {
@@ -179,6 +182,56 @@ export function LocationOverviewClient({
     [briefData?.suggestedPosts],
   );
 
+  const agentStats = useMemo<LocationStats>(
+    () => ({
+      rating: Number(location.averageRating ?? 0),
+      totalReviews: Number(location.totalReviewCount ?? 0),
+      pendingReplies: Number(briefData?.quickStats.pendingReplies ?? 0),
+      ratingChange: 0,
+      positiveUnreplied: 0,
+      negativeUnreplied: 0,
+      neutralUnreplied: 0,
+      newReviewsThisWeek: 0,
+    }),
+    [
+      briefData?.quickStats.pendingReplies,
+      location.averageRating,
+      location.totalReviewCount,
+    ],
+  );
+
+  const pendingReviewActions = useMemo<PendingAction[]>(
+    () =>
+      briefData?.reviewDrafts
+        .filter((draft) => draft.status === "pending")
+        .map((draft) => {
+          const review = draft.review;
+          const reviewerName = review?.reviewerName?.trim();
+          const draftReplyText = draft.draftReply ?? "";
+          const description =
+            draftReplyText.length > 100
+              ? `${draftReplyText.slice(0, 100)}…`
+              : draftReplyText;
+
+          let priority: PendingAction["priority"] = "medium";
+          if (review?.starRating && review.starRating <= 2) {
+            priority = "high";
+          } else if (review?.starRating && review.starRating >= 4) {
+            priority = "low";
+          }
+
+          return {
+            id: draft.id,
+            type: "review_reply",
+            title: reviewerName || tDailyBrief("anonymous_reviewer"),
+            description,
+            createdAt: draft.createdAt,
+            priority,
+          };
+        }) ?? [],
+    [briefData?.reviewDrafts, tDailyBrief],
+  );
+
   // Chat transport
   const transport = useMemo(
     () =>
@@ -188,6 +241,10 @@ export function LocationOverviewClient({
           locationId,
           activeTab: "overview",
         },
+        prepareSendMessagesRequest: (_id, _messages, requestBody) => ({
+          ...requestBody,
+          chatId: currentChatIdRef.current || undefined,
+        }),
       }),
     [locationId],
   );
@@ -199,6 +256,14 @@ export function LocationOverviewClient({
     handleAIError,
     dismissUpgrade,
   } = useAIAccess();
+
+  const getErrorMessage = useCallback(
+    (error?: string | null) => {
+      if (!error) return "";
+      return isErrorCode(error) ? tErrors(error) : error;
+    },
+    [tErrors],
+  );
 
   // Chat hook
   const { messages, sendMessage, setMessages, status } = useChat({
@@ -220,12 +285,12 @@ export function LocationOverviewClient({
         clearTimeout(analysisTimeoutRef.current);
         analysisTimeoutRef.current = null;
       }
-      if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current);
-        saveTimeoutRef.current = null;
-      }
     };
   }, []);
+
+  useEffect(() => {
+    currentChatIdRef.current = currentChatId || null;
+  }, [currentChatId]);
 
   // Load chat history (lazy - only when needed)
   const loadChatHistory = useCallback(
@@ -256,6 +321,8 @@ export function LocationOverviewClient({
               chatResult.success && chatResult.data ? chatResult.data : null;
             if (createdChat) {
               activeChatId = createdChat.id;
+              currentChatIdRef.current = createdChat.id;
+              selectChat(createdChat.id);
             }
           } finally {
             isCreatingChatRef.current = false;
@@ -266,6 +333,7 @@ export function LocationOverviewClient({
         if (thisRequestId !== loadRequestIdRef.current) return;
 
         if (activeChatId) {
+          currentChatIdRef.current = activeChatId;
           const messagesResult = await getChatMessagesAction({
             chatId: activeChatId,
           });
@@ -288,12 +356,6 @@ export function LocationOverviewClient({
 
             if (loadedMessages.length > 0) {
               setMessages(loadedMessages);
-              lastSavedMessagesRef.current = JSON.stringify(
-                loadedMessages.map((m) => ({
-                  role: m.role,
-                  content: m.parts[0].text,
-                })),
-              );
             } else {
               setMessages([]);
             }
@@ -319,8 +381,33 @@ export function LocationOverviewClient({
         }
       }
     },
-    [currentChatId, locationId, setMessages, t],
+    [currentChatId, locationId, selectChat, setMessages, t],
   );
+
+  const ensureChatId = useCallback(async () => {
+    if (currentChatIdRef.current) return currentChatIdRef.current;
+    if (currentChatId) {
+      currentChatIdRef.current = currentChatId;
+      return currentChatId;
+    }
+
+    try {
+      const chatResult = await getOrCreateTabChatAction({
+        locationId,
+        tabName: "overview",
+      });
+      const createdChat =
+        chatResult.success && chatResult.data ? chatResult.data : null;
+      if (createdChat) {
+        currentChatIdRef.current = createdChat.id;
+        selectChat(createdChat.id);
+        return createdChat.id;
+      }
+    } catch (error) {
+      console.error("[Chat] Failed to ensure chat:", error);
+    }
+    return null;
+  }, [currentChatId, locationId, selectChat]);
 
   // Handle chat selection
   const handleSelectChat = useCallback(
@@ -328,126 +415,10 @@ export function LocationOverviewClient({
       if (!nextChatId || nextChatId === currentChatId) return;
       selectChat(nextChatId);
       setMessages([]);
-      lastSavedMessagesRef.current = "";
       await loadChatHistory(nextChatId);
     },
     [currentChatId, loadChatHistory, selectChat, setMessages],
   );
-
-  // Memoize messages to save (avoid re-computing on every render)
-  const messagesToSave = useMemo(
-    () =>
-      messages.map((m) => ({
-        role: m.role as "user" | "assistant" | "system" | "data",
-        content:
-          m.parts
-            ?.filter(
-              (p): p is { type: "text"; text: string } => p.type === "text",
-            )
-            .map((p) => p.text)
-            .join("") || "",
-      })),
-    [messages],
-  );
-
-  const messagesJson = useMemo(
-    () => JSON.stringify(messagesToSave),
-    [messagesToSave],
-  );
-
-  // Save messages when they change (debounced)
-  useEffect(() => {
-    latestMessagesRef.current = messagesToSave;
-    latestMessagesJsonRef.current = messagesJson;
-
-    if (!currentChatId || messages.length === 0 || isLoading || !historyLoaded)
-      return;
-
-    if (messagesJson === lastSavedMessagesRef.current) return;
-
-    if (saveTimeoutRef.current) {
-      clearTimeout(saveTimeoutRef.current);
-    }
-
-    saveTimeoutRef.current = setTimeout(async () => {
-      const pendingMessages = latestMessagesRef.current;
-      const pendingJson = latestMessagesJsonRef.current;
-      try {
-        await saveChatMessagesAction({
-          chatId: currentChatId,
-          messages: pendingMessages,
-        });
-        lastSavedMessagesRef.current = pendingJson;
-      } catch (error) {
-        console.error("[Chat] Failed to save messages:", error);
-      }
-    }, 2000); // Increased from 1s to 2s for less frequent saves
-
-    return () => {
-      if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current);
-      }
-
-      // On cleanup, attempt to save pending messages synchronously using sendBeacon
-      const pendingJson = latestMessagesJsonRef.current;
-      if (
-        currentChatId &&
-        pendingJson &&
-        pendingJson !== lastSavedMessagesRef.current
-      ) {
-        // Try sendBeacon for reliable background save during unload
-        if (typeof navigator !== "undefined" && navigator.sendBeacon) {
-          const payload = JSON.stringify({
-            chatId: currentChatId,
-            messages: latestMessagesRef.current,
-          });
-          const blob = new Blob([payload], { type: "application/json" });
-
-          // Attempt sendBeacon to /api/chat/save endpoint
-          // Note: This requires a corresponding API endpoint that accepts POST
-          const sent = navigator.sendBeacon("/api/chat/save", blob);
-
-          if (!sent) {
-            // Fallback: attempt synchronous save (may be cancelled by browser)
-            console.warn("[Chat] sendBeacon failed, messages may not be saved");
-          }
-        }
-      }
-    };
-  }, [
-    currentChatId,
-    messagesToSave,
-    messagesJson,
-    messages.length,
-    isLoading,
-    historyLoaded,
-  ]);
-
-  // Register beforeunload handler for reliable save on navigation/close
-  useEffect(() => {
-    const handleBeforeUnload = () => {
-      const pendingJson = latestMessagesJsonRef.current;
-      if (
-        currentChatId &&
-        pendingJson &&
-        pendingJson !== lastSavedMessagesRef.current
-      ) {
-        if (typeof navigator !== "undefined" && navigator.sendBeacon) {
-          const payload = JSON.stringify({
-            chatId: currentChatId,
-            messages: latestMessagesRef.current,
-          });
-          const blob = new Blob([payload], { type: "application/json" });
-          navigator.sendBeacon("/api/chat/save", blob);
-        }
-      }
-    };
-
-    window.addEventListener("beforeunload", handleBeforeUnload);
-    return () => {
-      window.removeEventListener("beforeunload", handleBeforeUnload);
-    };
-  }, [currentChatId]);
 
   // Auto-scroll to bottom
   useEffect(() => {
@@ -456,22 +427,19 @@ export function LocationOverviewClient({
     }
   }, [messages]);
 
-  // Cleanup timeouts on unmount
-  useEffect(() => {
-    return () => {
-      if (analysisTimeoutRef.current) {
-        clearTimeout(analysisTimeoutRef.current);
-      }
-    };
-  }, []);
-
   // Handle send message
   const handleSend = useCallback(async () => {
     if (!input.trim() || isLoading) return;
 
+    const ensuredChatId = await ensureChatId();
+    if (!ensuredChatId) {
+      toast.error(t("failed_load_chat_history"));
+      return;
+    }
+
     // Lazy load chat history on first message
     if (!historyLoaded && messages.length === 0) {
-      await loadChatHistory();
+      await loadChatHistory(ensuredChatId);
     }
 
     const userMessage = input.trim();
@@ -495,6 +463,7 @@ export function LocationOverviewClient({
     historyLoaded,
     messages.length,
     loadChatHistory,
+    ensureChatId,
   ]);
 
   // Handle keyboard shortcuts
@@ -513,10 +482,12 @@ export function LocationOverviewClient({
         toast.success(t("reply_posted"));
         router.refresh();
       } else {
-        throw new Error(result.error || t("failed_post_reply"));
+        throw new Error(
+          getErrorMessage(result.error) || t("failed_post_reply"),
+        );
       }
     },
-    [router, t],
+    [getErrorMessage, router, t],
   );
 
   // Handle suggested prompt from EmptyChatState
@@ -576,7 +547,14 @@ export function LocationOverviewClient({
           setIsAnalyzing(false);
         }, 1500);
       } else {
-        toast.error(result.error || t("failed_generate"));
+        if (result.code === "AI_NOT_AVAILABLE") {
+          setShowUpgradeDialog(true);
+          setIsAnalyzing(false);
+          return;
+        }
+        const errorMessage =
+          getErrorMessage(result.error) || t("failed_generate");
+        toast.error(errorMessage);
         setIsAnalyzing(false);
       }
     } catch (error) {
@@ -594,7 +572,7 @@ export function LocationOverviewClient({
   const handleApproveDraft = async (draftId: string) => {
     const result = await approveReviewDraft({ draftId });
     if (!result.success) {
-      throw new Error(result.error || t("failed_to_approve"));
+      throw new Error(getErrorMessage(result.error) || t("failed_to_approve"));
     }
     handleRefresh();
   };
@@ -602,7 +580,7 @@ export function LocationOverviewClient({
   const handleRejectDraft = async (draftId: string) => {
     const result = await rejectReviewDraft({ draftId });
     if (!result.success) {
-      throw new Error(result.error || t("failed_to_reject"));
+      throw new Error(getErrorMessage(result.error) || t("failed_to_reject"));
     }
     handleRefresh();
   };
@@ -610,7 +588,7 @@ export function LocationOverviewClient({
   const handleEditDraft = async (draftId: string, newReply: string) => {
     const result = await updateReviewDraft({ draftId, draftReply: newReply });
     if (!result.success) {
-      throw new Error(result.error || t("failed_to_update"));
+      throw new Error(getErrorMessage(result.error) || t("failed_to_update"));
     }
     handleRefresh();
   };
@@ -618,7 +596,7 @@ export function LocationOverviewClient({
   const handleApprovePost = async (postId: string) => {
     const result = await approveSuggestedPost({ postId });
     if (!result.success) {
-      throw new Error(result.error || t("failed_to_approve"));
+      throw new Error(getErrorMessage(result.error) || t("failed_to_approve"));
     }
     handleRefresh();
   };
@@ -626,7 +604,7 @@ export function LocationOverviewClient({
   const handleRejectPost = async (postId: string) => {
     const result = await rejectSuggestedPost({ postId });
     if (!result.success) {
-      throw new Error(result.error || t("failed_to_reject"));
+      throw new Error(getErrorMessage(result.error) || t("failed_to_reject"));
     }
     handleRefresh();
   };
@@ -656,13 +634,17 @@ export function LocationOverviewClient({
           <PendingApprovalsBanner
             locationId={locationId}
             type="reviews"
+            pendingActions={pendingReviewActions}
             className="shrink-0"
           />
 
           {/* Daily Brief - Only show if there are pending drafts */}
           {briefData && memoizedDrafts.length > 0 && (
             <DailyBriefCard
-              userName={location.locationName?.trim().split(" ")[0] || "there"}
+              userName={
+                location.locationName?.trim().split(" ")[0] ||
+                tDailyBrief("default_name")
+              }
               locationId={locationId}
               drafts={memoizedDrafts}
               posts={[]}
@@ -717,9 +699,7 @@ export function LocationOverviewClient({
                 <div className="flex-1 flex items-center justify-center">
                   <div className="flex flex-col items-center gap-3 text-muted-foreground">
                     <Loader2 className="size-6 animate-spin text-brand" />
-                    <span className="text-sm">
-                      {t("loading_chat_history") || "Loading chat history..."}
-                    </span>
+                    <span className="text-sm">{t("loading_chat_history")}</span>
                   </div>
                 </div>
               ) : historyError ? (
@@ -738,10 +718,10 @@ export function LocationOverviewClient({
                 </div>
               ) : isChatEmpty ? (
                 <EmptyChatState
-                  locationId={locationId}
                   activeTab="overview"
                   onSuggestedPrompt={handleSuggestedPrompt}
                   upgradeRequired={!features.ai}
+                  stats={agentStats}
                 />
               ) : (
                 <>
@@ -776,7 +756,7 @@ export function LocationOverviewClient({
                         disabled={!input.trim() || isLoading}
                         className="shrink-0 bg-gradient-to-r from-brand to-orange-600 hover:from-brand/90 hover:to-orange-600/90"
                         aria-label={
-                          isLoading ? t("sending") : t("send_message")
+                          isLoading ? t("sending_message") : t("send_message")
                         }
                       >
                         {isLoading ? (

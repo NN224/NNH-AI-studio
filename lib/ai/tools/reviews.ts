@@ -21,6 +21,19 @@ import {
   type PendingAction,
 } from "./types";
 
+function formatEmbeddingForPgvector(embedding: number[]): string {
+  if (!Array.isArray(embedding) || embedding.length === 0) {
+    throw new Error("Invalid embedding: array is empty");
+  }
+  for (let i = 0; i < embedding.length; i++) {
+    const val = embedding[i];
+    if (typeof val !== "number" || !Number.isFinite(val)) {
+      throw new Error(`Invalid embedding value at index ${i}`);
+    }
+  }
+  return `[${embedding.join(",")}]`;
+}
+
 export const reviewTools = {
   get_recent_reviews: tool({
     description: "Get the most recent 5 reviews for a specific location.",
@@ -207,6 +220,7 @@ export const reviewTools = {
       const { query, locationId, limit = 10, minSimilarity = 0.5 } = input;
       try {
         const queryEmbedding = await generateEmbedding(query);
+        const embeddingVector = formatEmbeddingForPgvector(queryEmbedding);
         const results = await db
           .select({
             id: reviews.id,
@@ -214,7 +228,7 @@ export const reviewTools = {
             starRating: reviews.starRating,
             comment: reviews.comment,
             reviewDate: reviews.reviewDate,
-            similarity: sql<number>`1 - (${reviews.embedding} <=> ${`[${queryEmbedding.join(",")}]`}::vector)`,
+            similarity: sql<number>`1 - (${reviews.embedding} <=> ${embeddingVector}::vector)`,
           })
           .from(reviews)
           .where(
@@ -222,12 +236,10 @@ export const reviewTools = {
               eq(reviews.locationId, locationId),
               isNotNull(reviews.embedding),
               isNotNull(reviews.comment),
-              sql`1 - (${reviews.embedding} <=> ${`[${queryEmbedding.join(",")}]`}::vector) > ${minSimilarity}`,
+              sql`1 - (${reviews.embedding} <=> ${embeddingVector}::vector) > ${minSimilarity}`,
             ),
           )
-          .orderBy(
-            sql`${reviews.embedding} <=> ${`[${queryEmbedding.join(",")}]`}::vector`,
-          )
+          .orderBy(sql`${reviews.embedding} <=> ${embeddingVector}::vector`)
           .limit(limit);
         const formattedResults: SemanticReviewMatch[] = results.map((row) => ({
           id: row.id,
@@ -268,8 +280,10 @@ export const reviewTools = {
     execute: async (
       input: GetPendingActionsInput,
     ): Promise<PendingActionsResult> => {
-      const { locationId } = input;
+      const { locationId, limit = 20, daysBack = 90 } = input;
       const now = new Date();
+      const cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - daysBack);
       const unreplied = await db
         .select({
           id: reviews.id,
@@ -280,27 +294,42 @@ export const reviewTools = {
         })
         .from(reviews)
         .where(
-          and(eq(reviews.locationId, locationId), eq(reviews.isReplied, false)),
+          and(
+            eq(reviews.locationId, locationId),
+            eq(reviews.isReplied, false),
+            isNotNull(reviews.reviewDate),
+            gte(reviews.reviewDate, cutoff),
+          ),
         )
         .orderBy(desc(reviews.reviewDate))
-        .limit(20);
+        .limit(limit);
       const actions: PendingAction[] = unreplied.map((review) => {
-        const daysSince = Math.round(
-          (now.getTime() - new Date(review.reviewDate).getTime()) /
-            (1000 * 60 * 60 * 24),
+        const reviewDate = review.reviewDate
+          ? new Date(review.reviewDate)
+          : now;
+        const daysSince = Math.max(
+          0,
+          Math.round(
+            (now.getTime() - reviewDate.getTime()) / (1000 * 60 * 60 * 24),
+          ),
         );
-        let priority: "high" | "medium" | "low" = "low";
-        let type: "needs_reply" | "low_rating_unreplied" = "needs_reply";
-        if ((review.starRating || 0) <= 2) {
-          priority = "high";
-          type = "low_rating_unreplied";
-        } else if ((review.starRating || 0) === 3) priority = "medium";
+        const rating = review.starRating || 0;
+        const comment = review.comment || "";
+        const baseScore = rating <= 2 ? 100 : rating === 3 ? 60 : 30;
+        const ageScore = Math.min(daysSince, 14) * 2;
+        const commentScore = comment.trim().length >= 40 ? 5 : 0;
+        const urgencyScore = baseScore + ageScore + commentScore;
+
+        const priority: "high" | "medium" | "low" =
+          urgencyScore >= 100 ? "high" : urgencyScore >= 70 ? "medium" : "low";
+        const type: "needs_reply" | "low_rating_unreplied" =
+          rating <= 2 ? "low_rating_unreplied" : "needs_reply";
         return {
           type,
           reviewId: review.id,
           reviewerName: review.reviewerName || "Anonymous",
-          rating: review.starRating || 0,
-          comment: review.comment || "",
+          rating,
+          comment,
           daysSinceReview: daysSince,
           priority,
         };

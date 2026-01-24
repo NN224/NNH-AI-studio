@@ -14,6 +14,7 @@ import { generateText } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
 import { revalidatePath } from "next/cache";
 import { checkAIAccess } from "@/lib/billing-gate";
+import { ERROR_CODES } from "@/lib/errors";
 
 // ============================================================================
 // Schemas
@@ -174,7 +175,7 @@ export const triggerDailyBrief = createSafeAction(
     // 1. Verify ownership
     const isOwner = await helpers.verifyLocationOwnership(input.locationId);
     if (!isOwner) {
-      throw new Error("Location not found or you don't have access");
+      throw new Error(ERROR_CODES.PERMISSION_DENIED);
     }
 
     // 2. Check AI access based on subscription plan
@@ -193,7 +194,7 @@ export const triggerDailyBrief = createSafeAction(
       .limit(1);
 
     if (!locationData) {
-      throw new Error("Location not found");
+      throw new Error(ERROR_CODES.PERMISSION_DENIED);
     }
 
     const dna = locationData.dna || {
@@ -280,7 +281,7 @@ export const triggerDailyBrief = createSafeAction(
     console.warn(`✅ [Daily Brief] Created ${postsCreated} post suggestion`);
 
     // 6. Revalidate overview page
-    revalidatePath(`/dashboard/locations/${input.locationId}/overview`);
+    revalidatePath(`/dashboard/locations/${input.locationId}`);
 
     console.warn("🎉 [Daily Brief On-Demand] Complete", {
       requestId,

@@ -162,10 +162,12 @@ function calculateHealthScore(location: LocationDetail): {
 
 function CircularProgress({
   score,
+  label,
   size = 120,
   strokeWidth = 8,
 }: {
   score: number;
+  label: string;
   size?: number;
   strokeWidth?: number;
 }) {
@@ -241,7 +243,7 @@ function CircularProgress({
         >
           {score}%
         </motion.span>
-        <span className="text-xs text-zinc-500">optimized</span>
+        <span className="text-xs text-zinc-500">{label}</span>
       </div>
     </div>
   );
@@ -300,7 +302,7 @@ export function ProfileHealthScore({
         <CardContent className="space-y-4">
           {/* Score Circle */}
           <div className="flex items-center gap-6">
-            <CircularProgress score={score} />
+            <CircularProgress score={score} label={t("optimized")} />
 
             <div className="flex-1 space-y-2">
               <p className="text-sm font-medium text-zinc-200">

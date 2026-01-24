@@ -3,6 +3,7 @@ import { getDailyBriefData, getAiLearningStats } from "@/app/data/overview";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import { LocationOverviewClient } from "./overview-client";
+import { createClient } from "@/lib/supabase/server";
 
 interface PageProps {
   params: Promise<{
@@ -23,6 +24,19 @@ export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { id } = await params;
+
+  // SECURITY: Avoid leaking location data to unauthenticated users
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return {
+      title: "Overview | NNH AI Studio",
+      description: "Your AI-powered business management dashboard",
+    };
+  }
 
   // Skip DB query if invalid UUID
   if (!isValidUUID(id)) {

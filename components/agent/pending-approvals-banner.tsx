@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { X, Clock, CheckCircle2, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 
-interface PendingAction {
+export interface PendingAction {
   id: string;
   type: "review_reply" | "post_creation" | "profile_update";
   title: string;
@@ -20,6 +20,7 @@ interface PendingAction {
 interface PendingApprovalsBannerProps {
   locationId: string;
   type: "reviews" | "posts";
+  pendingActions: PendingAction[];
   className?: string;
 }
 
@@ -32,58 +33,11 @@ interface PendingApprovalsBannerProps {
 export function PendingApprovalsBanner({
   locationId,
   type,
+  pendingActions,
   className,
 }: PendingApprovalsBannerProps) {
-  const _t = useTranslations("agent");
+  const t = useTranslations("agent");
   const [isDismissed, setIsDismissed] = useState(false);
-  const [pendingActions, setPendingActions] = useState<PendingAction[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-
-  // Fetch pending actions
-  useEffect(() => {
-    async function fetchPendingActions() {
-      try {
-        const response = await fetch(
-          `/api/agent/pending-actions?locationId=${locationId}&type=${type}`,
-        );
-        if (!response.ok) throw new Error("Failed to fetch");
-
-        const data = await response.json();
-        setPendingActions(data.actions || []);
-      } catch (error) {
-        console.error("Failed to fetch pending actions:", error);
-        setPendingActions([]);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-
-    fetchPendingActions();
-  }, [locationId, type]);
-
-  // Don't show if dismissed or no actions
-  if (isDismissed || (!isLoading && pendingActions.length === 0)) {
-    return null;
-  }
-
-  // Show loading state
-  if (isLoading) {
-    return (
-      <div
-        className={cn(
-          "bg-zinc-900/50 border border-white/10 rounded-xl p-4",
-          className,
-        )}
-      >
-        <div className="flex items-center gap-3">
-          <Clock className="h-5 w-5 animate-spin text-muted-foreground" />
-          <span className="text-sm text-muted-foreground">
-            Checking for pending actions...
-          </span>
-        </div>
-      </div>
-    );
-  }
 
   const highPriorityCount = pendingActions.filter(
     (a) => a.priority === "high",
@@ -111,6 +65,47 @@ export function PendingApprovalsBanner({
     }
   };
 
+  const typeLabels = useMemo(
+    () => ({
+      singular:
+        type === "reviews"
+          ? t("pending_reply_singular")
+          : t("pending_post_singular"),
+      plural:
+        type === "reviews"
+          ? t("pending_reply_plural")
+          : t("pending_post_plural"),
+      item:
+        type === "reviews"
+          ? t("pending_reviews_item")
+          : t("pending_posts_item"),
+    }),
+    [t, type],
+  );
+
+  const priorityLabels = useMemo(
+    () => ({
+      high: t("priority_high"),
+      medium: t("priority_medium"),
+      low: t("priority_low"),
+    }),
+    [t],
+  );
+
+  // Don't show if dismissed or no actions
+  if (isDismissed || pendingActions.length === 0) {
+    return null;
+  }
+
+  const reviewHref =
+    type === "reviews"
+      ? `/dashboard/locations/${locationId}/reviews?showPending=true`
+      : `/dashboard/locations/${locationId}/posts?showPending=true`;
+  const detailsHref =
+    type === "reviews"
+      ? `/dashboard/locations/${locationId}/reviews`
+      : `/dashboard/locations/${locationId}/posts`;
+
   return (
     <div
       className={cn(
@@ -127,17 +122,21 @@ export function PendingApprovalsBanner({
             </div>
             <div>
               <h3 className="text-sm font-semibold text-white">
-                {pendingActions.length} Pending{" "}
-                {type === "reviews" ? "Reply" : "Post"}
-                {pendingActions.length > 1 ? "s" : ""} Awaiting Approval
+                {t("pending_actions_title", {
+                  count: pendingActions.length,
+                  item:
+                    pendingActions.length === 1
+                      ? typeLabels.singular
+                      : typeLabels.plural,
+                })}
               </h3>
               <p className="text-xs text-muted-foreground">
-                AI has prepared{" "}
-                {type === "reviews" ? "review replies" : "post drafts"} for your
-                review
+                {t("pending_actions_desc", { item: typeLabels.item })}
                 {highPriorityCount > 0 && (
                   <span className="text-red-400 font-medium ml-1">
-                    ({highPriorityCount} urgent)
+                    {t("pending_actions_urgent", {
+                      count: highPriorityCount,
+                    })}
                   </span>
                 )}
               </p>
@@ -165,7 +164,7 @@ export function PendingApprovalsBanner({
                     </p>
                   </div>
                   <Badge variant="outline" className="shrink-0">
-                    {action.priority}
+                    {priorityLabels[action.priority]}
                   </Badge>
                 </div>
               </div>
@@ -173,19 +172,27 @@ export function PendingApprovalsBanner({
 
             {pendingActions.length > 3 && (
               <p className="text-xs text-muted-foreground text-center py-2">
-                +{pendingActions.length - 3} more pending actions
+                {t("pending_actions_more", {
+                  count: pendingActions.length - 3,
+                })}
               </p>
             )}
           </div>
 
           {/* Action Buttons */}
           <div className="flex items-center gap-2 mt-4">
-            <Button size="sm" className="bg-primary hover:bg-primary/90">
-              <CheckCircle2 className="w-4 h-4 mr-2" />
-              Review All
+            <Button
+              size="sm"
+              className="bg-primary hover:bg-primary/90"
+              asChild
+            >
+              <Link href={reviewHref}>
+                <CheckCircle2 className="w-4 h-4 mr-2" />
+                {t("review_all")}
+              </Link>
             </Button>
-            <Button size="sm" variant="outline">
-              View Details
+            <Button size="sm" variant="outline" asChild>
+              <Link href={detailsHref}>{t("view_details")}</Link>
             </Button>
           </div>
         </div>
@@ -220,6 +227,7 @@ export function PendingApprovalsCompact({
   count: number;
   className?: string;
 }) {
+  const t = useTranslations("agent");
   if (count === 0) return null;
 
   return (
@@ -232,7 +240,7 @@ export function PendingApprovalsCompact({
     >
       <Clock className="w-3.5 h-3.5 text-primary" />
       <span className="text-xs font-medium text-white">
-        {count} pending approval{count > 1 ? "s" : ""}
+        {t("pending_approval_label", { count })}
       </span>
     </Link>
   );

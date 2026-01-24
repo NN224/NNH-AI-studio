@@ -19,27 +19,24 @@ import { logger } from "@/lib/logger";
 // ==================== ZOD SCHEMAS ====================
 
 const approveReviewDraftSchema = z.object({
-  draftId: z.string().uuid("Invalid draft ID"),
+  draftId: z.string().uuid(),
 });
 
 const rejectReviewDraftSchema = z.object({
-  draftId: z.string().uuid("Invalid draft ID"),
+  draftId: z.string().uuid(),
 });
 
 const approveSuggestedPostSchema = z.object({
-  postId: z.string().uuid("Invalid post ID"),
+  postId: z.string().uuid(),
 });
 
 const rejectSuggestedPostSchema = z.object({
-  postId: z.string().uuid("Invalid post ID"),
+  postId: z.string().uuid(),
 });
 
 const updateReviewDraftSchema = z.object({
-  draftId: z.string().uuid("Invalid draft ID"),
-  draftReply: z
-    .string()
-    .min(1, "Reply cannot be empty")
-    .max(4096, "Reply is too long (max 4096 characters)"),
+  draftId: z.string().uuid(),
+  draftReply: z.string().min(1).max(4096),
 });
 
 // ==================== HELPER FUNCTIONS ====================

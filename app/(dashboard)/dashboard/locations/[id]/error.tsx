@@ -56,7 +56,7 @@ export default function LocationOverviewError({ error, reset }: ErrorProps) {
           {/* Error ID for support */}
           {error.digest && (
             <p className="mt-4 text-xs text-muted-foreground">
-              Error ID: {error.digest}
+              {t("error_id", { id: error.digest })}
             </p>
           )}
         </CardContent>

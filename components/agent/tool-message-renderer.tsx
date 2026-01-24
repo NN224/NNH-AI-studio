@@ -21,6 +21,7 @@ import {
   Brain,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 
 // ============================================================================
 // Types
@@ -122,32 +123,32 @@ const TOOL_ICONS: Record<string, typeof Wrench> = {
   get_notifications: Bell,
 };
 
-const TOOL_LABELS: Record<string, string> = {
-  get_recent_reviews: "Fetching reviews",
-  get_review_by_id: "Loading review",
-  get_reviews_filtered: "Searching reviews",
-  get_review_context: "Getting context",
-  reply_to_review: "Generating reply",
-  execute_reply: "Posting reply",
-  generate_multi_strategy_reply: "Creating reply strategies",
-  analyze_review_sentiment: "Analyzing sentiment",
-  detect_review_patterns: "Detecting patterns",
-  search_reviews_semantically: "Semantic search",
-  hybrid_search_reviews: "Hybrid search",
-  find_similar_reviews: "Finding similar",
-  get_business_stats: "Loading stats",
-  get_location_health: "Checking health",
-  get_daily_briefing: "Loading briefing",
-  get_business_insights: "Generating insights",
-  audit_profile: "Auditing profile",
-  create_post: "Creating post",
-  search_knowledge_base: "Searching KB",
-  remember_preference: "Saving preference",
-  recall_context: "Recalling context",
-  get_pending_actions: "Loading actions",
-  get_pending_agent_actions: "Loading agent actions",
-  get_urgent_alerts: "Checking alerts",
-  get_notifications: "Loading notifications",
+const TOOL_LABEL_KEYS: Record<string, string> = {
+  get_recent_reviews: "tool_label_get_recent_reviews",
+  get_review_by_id: "tool_label_get_review_by_id",
+  get_reviews_filtered: "tool_label_get_reviews_filtered",
+  get_review_context: "tool_label_get_review_context",
+  reply_to_review: "tool_label_reply_to_review",
+  execute_reply: "tool_label_execute_reply",
+  generate_multi_strategy_reply: "tool_label_generate_multi_strategy_reply",
+  analyze_review_sentiment: "tool_label_analyze_review_sentiment",
+  detect_review_patterns: "tool_label_detect_review_patterns",
+  search_reviews_semantically: "tool_label_search_reviews_semantically",
+  hybrid_search_reviews: "tool_label_hybrid_search_reviews",
+  find_similar_reviews: "tool_label_find_similar_reviews",
+  get_business_stats: "tool_label_get_business_stats",
+  get_location_health: "tool_label_get_location_health",
+  get_daily_briefing: "tool_label_get_daily_briefing",
+  get_business_insights: "tool_label_get_business_insights",
+  audit_profile: "tool_label_audit_profile",
+  create_post: "tool_label_create_post",
+  search_knowledge_base: "tool_label_search_knowledge_base",
+  remember_preference: "tool_label_remember_preference",
+  recall_context: "tool_label_recall_context",
+  get_pending_actions: "tool_label_get_pending_actions",
+  get_pending_agent_actions: "tool_label_get_pending_agent_actions",
+  get_urgent_alerts: "tool_label_get_urgent_alerts",
+  get_notifications: "tool_label_get_notifications",
 };
 
 // ============================================================================
@@ -191,12 +192,13 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
   onPublishPost,
   onActionClick,
 }: ToolResultRendererProps) {
+  const t = useTranslations("agent");
   if (result == null) {
     return (
       <Card className="p-3 border-red-500/20 bg-red-950/10">
         <div className="flex items-center gap-2">
           <AlertCircle className="size-4 text-red-400 shrink-0" />
-          <span className="text-sm text-red-300">No result returned</span>
+          <span className="text-sm text-red-300">{t("tool_no_result")}</span>
         </div>
       </Card>
     );
@@ -206,7 +208,7 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
   const data =
     typeof result === "object" && result !== null && !Array.isArray(result)
       ? (result as Record<string, unknown>)
-      : { success: true, message: "Completed" };
+      : { success: true, message: t("tool_completed") };
 
   // Handle reply generation tools
   if (
@@ -265,7 +267,7 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
             <div className="flex items-center gap-2">
               <AlertCircle className="size-4 text-amber-400 shrink-0" />
               <span className="text-sm text-amber-300">
-                Post created but location ID is missing
+                {t("tool_missing_location")}
               </span>
             </div>
           </Card>
@@ -305,7 +307,7 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
   const message =
     (data?.message as string) ||
     (data?.error as string) ||
-    (success ? "Completed" : "Failed");
+    (success ? t("tool_completed") : t("tool_failed"));
 
   return (
     <Card
@@ -337,15 +339,21 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
 // ============================================================================
 
 function PendingToolCard({ toolName }: { toolName: string }) {
+  const t = useTranslations("agent");
   const Icon = TOOL_ICONS[toolName] || Wrench;
-  const label = TOOL_LABELS[toolName] || toolName.replace(/_/g, " ");
+  const labelKey = TOOL_LABEL_KEYS[toolName];
+  const label = labelKey
+    ? t(labelKey)
+    : t("tool_label_unknown", { tool: toolName.replace(/_/g, " ") });
 
   return (
     <Card className="p-3 border-brand/20 bg-brand/5">
       <div className="flex items-center gap-2">
         <Loader2 className="size-4 text-brand animate-spin" />
         <Icon className="size-4 text-brand/60" />
-        <span className="text-sm text-brand/80 capitalize">{label}...</span>
+        <span className="text-sm text-brand/80 capitalize">
+          {t("tool_label_loading", { label })}
+        </span>
       </div>
     </Card>
   );
@@ -363,6 +371,7 @@ function ToolMessageRendererComponent({
   onPublishPost,
   onActionClick,
 }: ToolMessageRendererProps) {
+  const t = useTranslations("agent");
   // Parse message into text and tool parts
   const { textContent, toolInvocations } = useMemo(() => {
     let text = "";
@@ -408,7 +417,7 @@ function ToolMessageRendererComponent({
               <div className="flex items-center gap-2">
                 <AlertCircle className="size-4 text-red-400 shrink-0" />
                 <span className="text-sm text-red-300">
-                  Tool error: {tool.toolName}
+                  {t("tool_error", { tool: tool.toolName })}
                 </span>
               </div>
             </Card>
