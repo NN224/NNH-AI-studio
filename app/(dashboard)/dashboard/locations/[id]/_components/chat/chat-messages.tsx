@@ -126,9 +126,13 @@ export function ChatMessages({
                 "max-w-[80%] rounded-2xl px-4 py-3 shadow-lg transition-all duration-300",
                 message.role === "user"
                   ? "bg-gradient-to-br from-brand to-orange-600 text-white rounded-tr-none"
-                  : "bg-zinc-900/50 backdrop-blur-md border border-white/5 rounded-tl-none pr-1",
-                message.role === "assistant" && "max-h-[400px] overflow-y-auto",
+                  : "bg-zinc-900/50 backdrop-blur-md border border-white/5 rounded-tl-none pr-1 overflow-y-auto",
               )}
+              style={
+                message.role === "assistant"
+                  ? { maxHeight: "var(--chat-max-height, 50vh)" }
+                  : undefined
+              }
             >
               {message.role === "assistant" ? (
                 <ToolMessageRenderer

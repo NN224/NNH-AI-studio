@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useTransition } from "react";
 import { motion } from "framer-motion";
 import Image from "next/image";
 import { CardTitle, CardDescription } from "@/components/ui/card";
@@ -52,6 +52,8 @@ interface SuggestedPost {
   content: string;
   imageUrl: string | null;
   imagePrompt: string | null;
+  imageAlt?: string | null;
+  title?: string | null;
   status: PostStatus;
   scheduledFor: string | null;
   topicType: string | null;
@@ -61,11 +63,11 @@ interface SuggestedPost {
 interface ActionItemsProps {
   reviewDrafts: ReviewDraft[];
   suggestedPosts: SuggestedPost[];
-  onApproveDraft?: (draftId: string) => Promise<void>;
-  onRejectDraft?: (draftId: string) => Promise<void>;
-  onEditDraft?: (draftId: string, newReply: string) => Promise<void>;
-  onApprovePost?: (postId: string) => Promise<void>;
-  onRejectPost?: (postId: string) => Promise<void>;
+  onApproveDraft?: (draftId: string) => void;
+  onRejectDraft?: (draftId: string) => void;
+  onEditDraft?: (draftId: string, newReply: string) => void;
+  onApprovePost?: (postId: string) => void;
+  onRejectPost?: (postId: string) => void;
 }
 
 // ==================== COMPONENTS ====================
@@ -80,14 +82,15 @@ function ReviewDraftCard({
   onEdit,
 }: {
   draft: ReviewDraft;
-  onApprove?: (draftId: string) => Promise<void>;
-  onReject?: (draftId: string) => Promise<void>;
-  onEdit?: (draftId: string, newReply: string) => Promise<void>;
+  onApprove?: (draftId: string) => void;
+  onReject?: (draftId: string) => void;
+  onEdit?: (draftId: string, newReply: string) => void;
 }) {
   const t = useTranslations("daily_brief");
   const [isEditing, setIsEditing] = useState(false);
   const [editedReply, setEditedReply] = useState(draft.draftReply);
   const [isLoading, setIsLoading] = useState(false);
+  const [isPending, startTransition] = useTransition();
   const originalAiText = useMemo(
     () => draft.draftReply.trim(),
     [draft.draftReply],
@@ -96,37 +99,35 @@ function ReviewDraftCard({
   const confidence = draft.confidence ? Number.parseFloat(draft.confidence) : 0;
   const isHighConfidence = confidence >= 0.85;
 
-  const handleApprove = async () => {
+  const handleApprove = () => {
     if (!onApprove) return;
-    setIsLoading(true);
-    try {
-      await onApprove(draft.id);
-      toast.success(t("draft_approved"));
-    } catch {
-      toast.error(t("failed_to_approve"));
-    } finally {
-      setIsLoading(false);
-    }
+    startTransition(async () => {
+      try {
+        await onApprove(draft.id);
+        toast.success(t("draft_approved"));
+      } catch {
+        toast.error(t("failed_to_approve"));
+      }
+    });
   };
 
-  const handleReject = async () => {
+  const handleReject = () => {
     if (!onReject) return;
-    setIsLoading(true);
-    try {
-      await onReject(draft.id);
-      toast.success(t("draft_rejected"));
-    } catch {
-      toast.error(t("failed_to_reject"));
-    } finally {
-      setIsLoading(false);
-    }
+    startTransition(async () => {
+      try {
+        await onReject(draft.id);
+        toast.success(t("draft_rejected"));
+      } catch {
+        toast.error(t("failed_to_reject"));
+      }
+    });
   };
 
   const handleSaveEdit = async () => {
     if (!onEdit) return;
     setIsLoading(true);
     try {
-      await onEdit(draft.id, editedReply);
+      onEdit(draft.id, editedReply);
       const hasUserEdits = editedReply.trim() !== originalAiText;
       if (hasUserEdits) {
         await learnFromEdit({
@@ -231,10 +232,10 @@ function ReviewDraftCard({
             <Button
               size="sm"
               onClick={handleApprove}
-              disabled={isLoading}
+              disabled={isPending || isLoading}
               className="bg-green-600 hover:bg-green-700"
             >
-              {isLoading ? (
+              {isPending || isLoading ? (
                 <Loader2 className="size-4 animate-spin" />
               ) : (
                 <>
@@ -247,7 +248,7 @@ function ReviewDraftCard({
               size="sm"
               variant="outline"
               onClick={() => setIsEditing(true)}
-              disabled={isLoading}
+              disabled={isPending || isLoading}
             >
               <Edit3 className="size-4 mr-1" />
               {t("edit")}
@@ -256,7 +257,7 @@ function ReviewDraftCard({
               size="sm"
               variant="ghost"
               onClick={handleReject}
-              disabled={isLoading}
+              disabled={isPending || isLoading}
               className="text-red-400 hover:text-red-300"
             >
               <X className="size-4 mr-1" />
@@ -278,17 +279,17 @@ function SuggestedPostCard({
   onReject,
 }: {
   post: SuggestedPost;
-  onApprove?: (postId: string) => Promise<void>;
-  onReject?: (postId: string) => Promise<void>;
+  onApprove?: (postId: string) => void;
+  onReject?: (postId: string) => void;
 }) {
   const t = useTranslations("daily_brief");
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleApprove = async () => {
+  const handleApprove = () => {
     if (!onApprove) return;
     setIsLoading(true);
     try {
-      await onApprove(post.id);
+      onApprove(post.id);
       toast.success(t("post_approved"));
     } catch {
       toast.error(t("failed_to_approve_post"));
@@ -297,11 +298,11 @@ function SuggestedPostCard({
     }
   };
 
-  const handleReject = async () => {
+  const handleReject = () => {
     if (!onReject) return;
     setIsLoading(true);
     try {
-      await onReject(post.id);
+      onReject(post.id);
       toast.success(t("post_rejected"));
     } catch {
       toast.error(t("failed_to_reject_post"));
@@ -337,7 +338,15 @@ function SuggestedPostCard({
         <p className="text-sm text-zinc-300">{post.content}</p>
         {post.imageUrl && (
           <div className="relative aspect-video rounded-lg overflow-hidden bg-zinc-800">
-            <Image src={post.imageUrl} alt="" fill className="object-cover" />
+            <Image
+              src={post.imageUrl}
+              alt={
+                post.imageAlt ||
+                `Image for ${post.title || post.topicType || "post"}`
+              }
+              fill
+              className="object-cover"
+            />
           </div>
         )}
         {post.imagePrompt && !post.imageUrl && (

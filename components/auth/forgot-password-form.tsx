@@ -12,13 +12,8 @@ import { Mail, ArrowLeft, Check } from "lucide-react";
 import Link from "next/link";
 import { forgotPasswordAction } from "@/app/actions/auth";
 import { useServerAction } from "@/hooks/use-server-action";
-import { LoadingButton } from "./auth-components";
+import { LoadingButton, type TranslateFn } from "./auth-components";
 import { useTranslations } from "next-intl";
-
-type TranslateFn = (
-  key: string,
-  values?: Record<string, string | number>,
-) => string;
 
 function createForgotPasswordSchema(t: TranslateFn) {
   return z.object({

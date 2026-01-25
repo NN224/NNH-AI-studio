@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useTransition } from "react";
 import { useDebouncedCallback } from "use-debounce";
 import { Button } from "@/components/ui/button";
 import {
@@ -72,7 +72,7 @@ export function EmptyStateOnboarding({
 }: EmptyStateOnboardingProps) {
   const t = useTranslations("empty_state");
   const [currentStep, setCurrentStep] = useState(0);
-  const [isStarting, setIsStarting] = useState(false);
+  const [isPending, startTransition] = useTransition();
 
   // Cycle through steps during analysis
   useEffect(() => {
@@ -89,19 +89,16 @@ export function EmptyStateOnboarding({
 
   // Handle start analysis with debounce to prevent rapid clicks
   const handleStartAnalysis = useDebouncedCallback(
-    async () => {
-      if (isStarting || isAnalyzing) return;
+    () => {
+      if (isPending || isAnalyzing) return;
 
-      setIsStarting(true);
-      try {
-        await onStartAnalysis();
-      } catch (error) {
-        toast.error(
-          error instanceof Error ? error.message : t("failed_start_analysis"),
-        );
-      } finally {
-        setIsStarting(false);
-      }
+      startTransition(() => {
+        onStartAnalysis().catch((error) => {
+          toast.error(
+            error instanceof Error ? error.message : t("failed_start_analysis"),
+          );
+        });
+      });
     },
     1000,
     { leading: true, trailing: false },
@@ -272,11 +269,11 @@ export function EmptyStateOnboarding({
           <div className="text-center">
             <Button
               onClick={handleStartAnalysis}
-              disabled={isStarting}
+              disabled={isPending}
               size="lg"
               className={CTA_BUTTON_CLASSES}
             >
-              {isStarting ? (
+              {isPending ? (
                 <>
                   <Loader2 className="size-6 mr-3 animate-spin" />
                   {t("starting")}

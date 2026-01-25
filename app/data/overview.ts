@@ -15,21 +15,7 @@ import { eq, and, desc, sql, gte, count, avg, inArray } from "drizzle-orm";
 import { createClient } from "@/lib/supabase/server";
 import { logger } from "@/lib/logger";
 import { AI_LEARNING_CONFIG } from "@/lib/constants";
-
-// ============================================================================
-// UUID Validation
-// ============================================================================
-
-/**
- * Validates UUID format to prevent SQL injection
- * @param id - String to validate
- * @returns true if valid UUID format
- */
-function isValidUUID(id: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-    id,
-  );
-}
+import { isValidUUID } from "@/lib/utils/validation";
 
 // ============================================================================
 // Constants
@@ -511,8 +497,37 @@ export async function getAiLearningStats(): Promise<AiLearningStats | null> {
 }
 
 /**
- * Internal logic for AI learning stats calculation
- * Exported for unit testing
+ * Calculate AI learning statistics from user preference memories
+ *
+ * Computes accuracy score (weighted average of confidence), learning progress,
+ * and aggregates total edits from usage counts. Used to track how well the AI
+ * understands user preferences over time.
+ *
+ * @param memories - Array of user preference memories from the database
+ * @param memories[].confidence - Confidence score (0-1) for this preference, or null if not yet rated
+ * @param memories[].usageCount - Number of times this preference was applied in edits, or null if never used
+ * @returns Object containing learning statistics
+ * @returns totalPreferences - Total number of learned preferences
+ * @returns totalEdits - Sum of all usage counts across preferences
+ * @returns accuracyScore - Weighted average confidence as percentage (0-100)
+ * @returns learningProgress - Progress toward mastery as percentage (0-100), based on PREFERENCES_FOR_MASTERY threshold
+ *
+ * @example
+ * ```ts
+ * const memories = [
+ *   { confidence: 0.95, usageCount: 10 },
+ *   { confidence: 0.80, usageCount: 5 },
+ *   { confidence: null, usageCount: 0 },
+ * ];
+ * const stats = calculateLearningStats(memories);
+ * // Returns:
+ * // {
+ * //   totalPreferences: 3,
+ * //   totalEdits: 15,
+ * //   accuracyScore: 88,  // (0.95 + 0.80 + 0) / 3 * 100
+ * //   learningProgress: 6  // 3 / 50 * 100
+ * // }
+ * ```
  */
 export function calculateLearningStats(
   memories: Array<{

@@ -93,15 +93,16 @@ export function QuickActions({
                 transition={{ delay: idx * 0.1 }}
                 className="flex-1"
               >
-                <Link href={action.href}>
-                  <Button
-                    variant="ghost"
-                    className={cn(
-                      "w-full h-auto py-3 px-4 flex flex-col items-center gap-2 rounded-xl transition-all duration-300",
-                      action.bgColor,
-                      "border border-white/5 hover:border-brand/30 hover:shadow-[0_0_15px_rgba(249,115,22,0.1)]",
-                    )}
-                  >
+                <Button
+                  variant="ghost"
+                  asChild
+                  className={cn(
+                    "w-full h-auto py-3 px-4 flex flex-col items-center gap-2 rounded-xl transition-all duration-300",
+                    action.bgColor,
+                    "border border-white/5 hover:border-brand/30 hover:shadow-[0_0_15px_rgba(249,115,22,0.1)]",
+                  )}
+                >
+                  <Link href={action.href}>
                     <div className="relative">
                       <action.icon className={cn("size-5", action.color)} />
                       {action.badge && (
@@ -115,8 +116,8 @@ export function QuickActions({
                     <span className="text-xs font-medium text-zinc-300">
                       {t(action.key)}
                     </span>
-                  </Button>
-                </Link>
+                  </Link>
+                </Button>
               </motion.div>
             ))}
           </div>

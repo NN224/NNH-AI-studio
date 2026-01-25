@@ -40,8 +40,43 @@ class ErrorBoundaryClass extends Component<ErrorBoundaryProps, State> {
   }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
-    // Log error for debugging
+    // Log to console for local debugging
     console.error("[OverviewErrorBoundary] Caught error:", error, errorInfo);
+
+    // Report to error monitoring service
+    // In a real app, this would be Sentry.captureException or similar
+    try {
+      // Send error to monitoring API
+      // Example: reportErrorToMonitoring(error, errorInfo)
+
+      // For now, log structured error for production monitoring
+      if (typeof window !== "undefined") {
+        // Client-side error reporting
+        fetch("/api/log-error", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            error: error.message,
+            stack: error.stack,
+            componentStack: errorInfo.componentStack,
+            timestamp: new Date().toISOString(),
+            context: "OverviewErrorBoundary",
+          }),
+        }).catch((reportError) => {
+          // Fail silently if error reporting fails
+          console.error(
+            "[OverviewErrorBoundary] Failed to report error:",
+            reportError,
+          );
+        });
+      }
+    } catch (reportError) {
+      // Ensure error reporting never crashes the app
+      console.error(
+        "[OverviewErrorBoundary] Failed to report error:",
+        reportError,
+      );
+    }
   }
 
   handleReset = () => {
@@ -58,7 +93,10 @@ class ErrorBoundaryClass extends Component<ErrorBoundaryProps, State> {
       }
 
       return (
-        <Card className="border-red-500/20 bg-red-950/10">
+        <Card
+          className="border-red-500/20 bg-red-950/10"
+          data-testid="overview-error-boundary"
+        >
           <CardContent className="flex flex-col items-center justify-center py-8 text-center">
             <div className="size-12 rounded-full bg-red-500/10 flex items-center justify-center mb-4">
               <AlertCircle className="size-6 text-red-500" />
@@ -74,6 +112,7 @@ class ErrorBoundaryClass extends Component<ErrorBoundaryProps, State> {
               size="sm"
               onClick={this.handleReset}
               className="gap-2"
+              data-testid="overview-error-retry"
             >
               <RefreshCw className="size-4" />
               {translations.tryAgain}

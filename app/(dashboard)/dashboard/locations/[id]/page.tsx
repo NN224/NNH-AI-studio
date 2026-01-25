@@ -2,19 +2,13 @@ import { redirect } from "next/navigation";
 import { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { getLocation } from "@/app/data/locations";
+import { logger } from "@/lib/logger";
+import { isValidUUID } from "@/lib/utils/validation";
 
 interface PageProps {
   params: Promise<{
     id: string;
   }>;
-}
-
-// UUID validation regex
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function isValidUUID(id: string): boolean {
-  return typeof id === "string" && UUID_REGEX.test(id);
 }
 
 // Dynamic Metadata - Shows location name in browser tab
@@ -67,7 +61,15 @@ export default async function LocationRootPage({ params }: PageProps) {
 
     redirect(`/dashboard/locations/${id}/overview`);
   } catch (error) {
-    console.error("Failed to process location redirect:", error);
+    logger.error({
+      action: "locationRootPageRedirect",
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to process location redirect",
+      stack: error instanceof Error ? error.stack : undefined,
+      locationId: "unknown",
+    });
     redirect("/dashboard/locations");
   }
 }

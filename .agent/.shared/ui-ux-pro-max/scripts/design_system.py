@@ -16,9 +16,12 @@ Usage:
 import csv
 import json
 import os
+import logging
 from datetime import datetime
 from pathlib import Path
-from core import search, DATA_DIR
+from .core import search, DATA_DIR
+
+logger = logging.getLogger(__name__)
 
 
 # ============ CONFIGURATION ============
@@ -105,8 +108,10 @@ class DesignSystemGenerator:
         decision_rules = {}
         try:
             decision_rules = json.loads(rule.get("Decision_Rules", "{}"))
-        except json.JSONDecodeError:
-            pass
+        except json.JSONDecodeError as e:
+            rule_id = rule.get("UI_Category", "Unknown")
+            logger.error(f"Failed to parse Decision_Rules JSON for rule '{rule_id}': {e}")
+            # Keep default empty dict
 
         return {
             "pattern": rule.get("Recommended_Pattern", ""),
@@ -519,18 +524,26 @@ def persist_design_system(design_system: dict, page: str = None, output_dir: str
     master_file = design_system_dir / "MASTER.md"
     
     # Generate and write MASTER.md
-    master_content = format_master_md(design_system)
-    with open(master_file, 'w', encoding='utf-8') as f:
-        f.write(master_content)
-    created_files.append(str(master_file))
+    try:
+        master_content = format_master_md(design_system)
+        with open(master_file, 'w', encoding='utf-8') as f:
+            f.write(master_content)
+        created_files.append(str(master_file))
+    except OSError as e:
+        logger.error(f"Failed to write MASTER.md to {master_file}: {e}")
+        raise RuntimeError(f"Failed to create MASTER.md at {master_file}") from e
     
     # If page is specified, create page override file with intelligent content
     if page:
         page_file = pages_dir / f"{page.lower().replace(' ', '-')}.md"
-        page_content = format_page_override_md(design_system, page, page_query)
-        with open(page_file, 'w', encoding='utf-8') as f:
-            f.write(page_content)
-        created_files.append(str(page_file))
+        try:
+            page_content = format_page_override_md(design_system, page, page_query)
+            with open(page_file, 'w', encoding='utf-8') as f:
+                f.write(page_content)
+            created_files.append(str(page_file))
+        except OSError as e:
+            logger.error(f"Failed to write page override to {page_file}: {e}")
+            raise RuntimeError(f"Failed to create page override at {page_file}") from e
     
     return {
         "status": "success",
@@ -918,8 +931,6 @@ def _generate_intelligent_overrides(page_name: str, page_query: str, design_syst
     Uses the existing search infrastructure to find relevant style, UX, and layout
     data instead of hardcoded page types.
     """
-    from core import search
-    
     page_lower = page_name.lower()
     query_lower = (page_query or "").lower()
     combined_context = f"{page_lower} {query_lower}"

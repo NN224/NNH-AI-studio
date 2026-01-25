@@ -6,7 +6,11 @@ Validates OpenAPI specs, response formats, and common issues.
 import sys
 import json
 import re
+import yaml
 from pathlib import Path
+
+# Maximum API files to check
+MAX_API_FILES_TO_CHECK = 15
 
 # Fix Windows console encoding for Unicode output
 try:
@@ -45,23 +49,31 @@ def check_openapi_spec(file_path: Path) -> dict:
         if file_path.suffix == '.json':
             spec = json.loads(content)
         else:
-            # Basic YAML check
-            if 'openapi:' in content or 'swagger:' in content:
-                passed.append("[OK] OpenAPI/Swagger version defined")
-            else:
-                issues.append("[X] No OpenAPI version found")
-            
-            if 'paths:' in content:
-                passed.append("[OK] Paths section exists")
-            else:
-                issues.append("[X] No paths defined")
-            
-            if 'components:' in content or 'definitions:' in content:
-                passed.append("[OK] Schema components defined")
-            
-            return {'file': str(file_path), 'passed': passed, 'issues': issues, 'type': 'openapi'}
+            # Parse YAML file
+            try:
+                spec = yaml.safe_load(content)
+                
+                # Check for OpenAPI/Swagger version
+                if 'openapi' in spec or 'swagger' in spec:
+                    passed.append("[OK] OpenAPI/Swagger version defined")
+                else:
+                    issues.append("[X] No OpenAPI version found")
+                
+                # Check for paths
+                if 'paths' in spec and isinstance(spec['paths'], dict):
+                    passed.append("[OK] Paths section exists")
+                else:
+                    issues.append("[X] No paths defined")
+                
+                # Check for components/definitions
+                if 'components' in spec or 'definitions' in spec:
+                    passed.append("[OK] Schema components defined")
+                
+            except yaml.YAMLError as e:
+                issues.append(f"[X] YAML parse error: {e}")
+                return {'file': str(file_path), 'passed': passed, 'issues': issues, 'type': 'openapi'}
         
-        # JSON OpenAPI checks
+        # Common checks for both JSON and YAML
         if 'openapi' in spec or 'swagger' in spec:
             passed.append("[OK] OpenAPI version defined")
         
@@ -79,8 +91,12 @@ def check_openapi_spec(file_path: Path) -> dict:
             
             # Check each path
             for path, methods in spec['paths'].items():
+                if not isinstance(methods, dict):
+                    continue
                 for method, details in methods.items():
                     if method in ['get', 'post', 'put', 'patch', 'delete']:
+                        if not isinstance(details, dict):
+                            continue
                         if 'responses' not in details:
                             issues.append(f"[X] {method.upper()} {path}: No responses defined")
                         if 'summary' not in details and 'description' not in details:
@@ -175,7 +191,7 @@ def main():
         sys.exit(0)
     
     results = []
-    for file_path in api_files[:15]:  # Limit
+    for file_path in api_files[:MAX_API_FILES_TO_CHECK]:
         if 'openapi' in file_path.name.lower() or 'swagger' in file_path.name.lower():
             result = check_openapi_spec(file_path)
         else:

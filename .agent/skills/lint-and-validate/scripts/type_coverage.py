@@ -5,7 +5,6 @@ Identifies untyped functions, any usage, and type safety issues.
 """
 import sys
 import re
-import subprocess
 from pathlib import Path
 
 # Fix Windows console encoding for Unicode output
@@ -27,7 +26,9 @@ def check_typescript_coverage(project_path: Path) -> dict:
     if not ts_files:
         return {'type': 'typescript', 'files': 0, 'passed': [], 'issues': ["[!] No TypeScript files found"], 'stats': stats}
     
+    analyzed_files = []
     for file_path in ts_files[:30]:  # Limit
+        analyzed_files.append(file_path)
         try:
             content = file_path.read_text(encoding='utf-8', errors='ignore')
             
@@ -35,17 +36,20 @@ def check_typescript_coverage(project_path: Path) -> dict:
             any_matches = re.findall(r':\s*any\b', content)
             stats['any_count'] += len(any_matches)
             
-            # Find functions without return types
-            # function name(params) { - no return type
-            untyped = re.findall(r'function\s+\w+\s*\([^)]*\)\s*{', content)
-            # Arrow functions without types: const fn = (x) => or (x) =>
-            untyped += re.findall(r'=\s*\([^:)]*\)\s*=>', content)
-            stats['untyped_functions'] += len(untyped)
+            # Find function names without return types
+            untyped_names = set(re.findall(r'function\s+(\w+)\s*\([^)]*\)\s*{', content))
+            # Arrow functions with assignment: const fn = (params) => - must have assignment
+            arrow_assigns = re.findall(r'(?:const|let|var)\s+(\w+)\s*=\s*\([^)]*\)\s*=>', content)
+            untyped_names.update(arrow_assigns)
             
-            # Count typed functions
-            typed = re.findall(r'function\s+\w+\s*\([^)]*\)\s*:\s*\w+', content)
-            typed += re.findall(r':\s*\([^)]*\)\s*=>\s*\w+', content)
-            stats['total_functions'] += len(typed) + len(untyped)
+            # Count typed functions (extract names)
+            typed_func_names = set(re.findall(r'function\s+(\w+)\s*\([^)]*\)\s*:\s*\w+', content))
+            # Typed arrow functions: const fn = (params): ReturnType =>
+            typed_arrow = re.findall(r'(?:const|let|var)\s+(\w+)\s*=\s*\([^)]*\)\s*:\s*\w+\s*=>', content)
+            typed_func_names.update(typed_arrow)
+            
+            stats['untyped_functions'] += len(untyped_names - typed_func_names)
+            stats['total_functions'] += len(untyped_names | typed_func_names)
             
         except Exception:
             continue
@@ -67,7 +71,7 @@ def check_typescript_coverage(project_path: Path) -> dict:
         else:
             issues.append(f"[X] Type coverage: {typed_ratio:.0f}% (too low)")
     
-    passed.append(f"[OK] Analyzed {len(ts_files)} TypeScript files")
+    passed.append(f"[OK] Analyzed {len(analyzed_files)} TypeScript files")
     
     return {'type': 'typescript', 'files': len(ts_files), 'passed': passed, 'issues': issues, 'stats': stats}
 
@@ -83,7 +87,9 @@ def check_python_coverage(project_path: Path) -> dict:
     if not py_files:
         return {'type': 'python', 'files': 0, 'passed': [], 'issues': ["[!] No Python files found"], 'stats': stats}
     
+    analyzed_files = []
     for file_path in py_files[:30]:  # Limit
+        analyzed_files.append(file_path)
         try:
             content = file_path.read_text(encoding='utf-8', errors='ignore')
             
@@ -91,14 +97,16 @@ def check_python_coverage(project_path: Path) -> dict:
             any_matches = re.findall(r':\s*Any\b', content)
             stats['any_count'] += len(any_matches)
             
-            # Find functions with type hints
-            typed_funcs = re.findall(r'def\s+\w+\s*\([^)]*:[^)]+\)', content)
-            typed_funcs += re.findall(r'def\s+\w+\s*\([^)]*\)\s*->', content)
-            stats['typed_functions'] += len(typed_funcs)
+            # Find functions with type hints (use name extraction to deduplicate)
+            typed_param = re.findall(r'def\s+(\w+)\s*\([^)]*:[^)]+\)', content)
+            typed_return = re.findall(r'def\s+(\w+)\s*\([^)]*\)\s*->', content)
+            typed_names = set(typed_param + typed_return)
+            stats['typed_functions'] += len(typed_names)
             
-            # Find functions without type hints
-            all_funcs = re.findall(r'def\s+\w+\s*\(', content)
-            stats['untyped_functions'] += len(all_funcs) - len(typed_funcs)
+            # Find all functions
+            all_func_names = set(re.findall(r'def\s+(\w+)\s*\(', content))
+            untyped_names = all_func_names - typed_names
+            stats['untyped_functions'] += len(untyped_names)
             
         except Exception:
             continue
@@ -121,13 +129,21 @@ def check_python_coverage(project_path: Path) -> dict:
     else:
         issues.append(f"[X] {stats['any_count']} 'Any' types found")
     
-    passed.append(f"[OK] Analyzed {len(py_files)} Python files")
+    passed.append(f"[OK] Analyzed {len(analyzed_files)} Python files")
     
     return {'type': 'python', 'files': len(py_files), 'passed': passed, 'issues': issues, 'stats': stats}
 
 def main():
     target = sys.argv[1] if len(sys.argv) > 1 else "."
     project_path = Path(target)
+    
+    # Validate project path
+    if not project_path.exists():
+        print(f"[ERROR] Project path does not exist: {project_path}", file=sys.stderr)
+        sys.exit(1)
+    if not project_path.is_dir():
+        print(f"[ERROR] Project path is not a directory: {project_path}", file=sys.stderr)
+        sys.exit(1)
     
     print("\n" + "=" * 60)
     print("  TYPE COVERAGE CHECKER")

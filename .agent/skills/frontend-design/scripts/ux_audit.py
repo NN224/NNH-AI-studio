@@ -106,7 +106,9 @@ class UXAuditor:
         try:
             with open(filepath, 'r', encoding='utf-8', errors='replace') as f:
                 content = f.read()
-        except: return
+        except (FileNotFoundError, PermissionError, OSError, UnicodeDecodeError) as e:
+            logging.getLogger(__name__).error(f"Failed to read {filepath}: {e}")
+            return
         
         self.files_checked += 1
         filename = os.path.basename(filepath)
@@ -279,8 +281,11 @@ class UXAuditor:
             # Extract line-height values
             line_heights = re.findall(r'(?:leading-|line-height:\s*)([\d.]+)', content)
             for lh in line_heights:
-                if float(lh) > 1.5:
-                    self.warnings.append(f"[Typography] {filename}: Heading has line-height {lh} (>1.3). Headings should be tighter (1.1-1.3).")
+                try:
+                    if float(lh) > 1.5:
+                        self.warnings.append(f"[Typography] {filename}: Heading has line-height {lh} (>1.3). Headings should be tighter (1.1-1.3).")
+                except ValueError:
+                    continue  # Skip invalid line-height values
 
         # 2.4 Letter Spacing (Tracking)
         # Uppercase without tracking
@@ -498,12 +503,14 @@ class UXAuditor:
         # --- 4. COLOR SYSTEM (color-system.md) ---
 
         # 4.1 PURPLE BAN - Critical check from color-system.md
-        purple_hexes = ['#8B5CF6', '#A855F7', '#9333EA', '#7C3AED', '#6D28D9',
-                        '#8B5CF6', '#A78BFA', '#C4B5FD', '#DDD6FE', '#EDE9FE',
-                        '#8b5cf6', '#a855f7', '#9333ea', '#7c3aed', '#6d28d9',
+        # Normalize to deduplicated lowercase set and check once
+        purple_hexes_list = ['#8B5CF6', '#A855F7', '#9333EA', '#7C3AED', '#6D28D9',
+                        '#A78BFA', '#C4B5FD', '#DDD6FE', '#EDE9FE',
                         'purple', 'violet', 'fuchsia', 'magenta', 'lavender']
+        purple_hexes = set(p.lower() for p in purple_hexes_list)
+        content_lower = content.lower()
         for purple in purple_hexes:
-            if purple.lower() in content.lower():
+            if purple in content_lower:
                 self.issues.append(f"[Color] {filename}: PURPLE DETECTED ('{purple}'). Banned by Maestro rules. Use Teal/Cyan/Emerald instead.")
                 break
 
@@ -689,7 +696,11 @@ class UXAuditor:
         }
 
 def main():
-    if len(sys.argv) < 2: sys.exit(1)
+    if len(sys.argv) < 2:
+        print("Usage: python ux_audit.py <directory|file> [--json]")
+        print("  <directory|file>  Path to audit (directory or single file)")
+        print("  --json            Output results in JSON format")
+        sys.exit(1)
     
     path = sys.argv[1]
     is_json = "--json" in sys.argv

@@ -29,10 +29,9 @@ import {
   PasswordStrength,
   SuccessOverlay,
   LoadingButton,
+  type TranslateFn,
 } from "./auth-components";
 import { useTranslations } from "next-intl";
-
-type TranslateFn = (key: string) => string;
 
 function createLoginSchema(t: TranslateFn) {
   return z.object({

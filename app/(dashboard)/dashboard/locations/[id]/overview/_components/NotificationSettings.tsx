@@ -1,15 +1,15 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useEffect, useMemo, useTransition } from "react";
 import { motion } from "framer-motion";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Bell, Clock, Mail, AlertCircle, Loader2 } from "lucide-react";
+import { Bell, Clock, Mail, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
 
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -22,10 +22,7 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
-import {
-  getNotificationSettings,
-  updateNotificationSettings,
-} from "@/app/actions/notification-settings";
+import { updateNotificationSettings } from "@/app/actions/notification-settings";
 
 // ============================================================================
 // Schema & Types
@@ -68,11 +65,20 @@ const formatTimeLabel = (value: string, locale: string) => {
 // Component
 // ============================================================================
 
-export function NotificationSettings() {
+interface NotificationSettingsProps {
+  /**
+   * Initial settings loaded from Server Component
+   */
+  initialSettings: NotificationFormData;
+}
+
+export function NotificationSettings({
+  initialSettings,
+}: NotificationSettingsProps) {
   const t = useTranslations("notification_settings");
   const locale = useLocale();
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
+  const [isPending, startTransition] = useTransition();
+
   const timeOptions = useMemo(
     () =>
       DIGEST_TIME_VALUES.map((value) => ({
@@ -91,95 +97,35 @@ export function NotificationSettings() {
     formState: { isDirty },
   } = useForm<NotificationFormData>({
     resolver: zodResolver(notificationFormSchema),
-    defaultValues: {
-      urgentReviewsEnabled: true,
-      dailyDigestEnabled: true,
-      digestTime: "08:00",
-      weeklyReportEnabled: true,
-    },
+    defaultValues: initialSettings,
   });
 
   const formValues = watch();
 
-  // Error message for loading failure
-  const loadErrorMessage = t("failed_to_load");
-
-  // Load settings on mount
+  // Reset form with initial settings without marking as dirty
   useEffect(() => {
-    let isMounted = true;
-
-    async function loadSettings() {
-      try {
-        const result = await getNotificationSettings({});
-
-        if (!isMounted) return;
-
-        if (result.success && result.data) {
-          // Use reset to properly set values without marking form as dirty
-          reset({
-            urgentReviewsEnabled: result.data.urgentReviewsEnabled,
-            dailyDigestEnabled: result.data.dailyDigestEnabled,
-            digestTime: result.data.digestTime,
-            weeklyReportEnabled: result.data.weeklyReportEnabled,
-          });
-        }
-      } catch (error) {
-        if (!isMounted) return;
-        console.error("Failed to load notification settings:", error);
-        toast.error(loadErrorMessage);
-      } finally {
-        if (isMounted) {
-          setIsLoading(false);
-        }
-      }
-    }
-
-    loadSettings();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [reset, loadErrorMessage]);
+    reset(initialSettings);
+  }, [reset, initialSettings]);
 
   // Save settings
-  const onSubmit = async (data: NotificationFormData) => {
-    setIsSaving(true);
+  const onSubmit = (data: NotificationFormData) => {
+    startTransition(async () => {
+      try {
+        const result = await updateNotificationSettings(data);
 
-    try {
-      const result = await updateNotificationSettings(data);
-
-      if (result.success) {
-        toast.success(t("settings_saved"));
-      } else {
-        throw new Error(result.error || t("failed_to_save"));
+        if (result.success) {
+          toast.success(t("settings_saved"));
+          // Reset form to mark as clean after successful save
+          reset(data);
+        } else {
+          throw new Error(result.error || t("failed_to_save"));
+        }
+      } catch (error) {
+        console.error("Failed to save notification settings:", error);
+        toast.error(t("failed_to_save"));
       }
-    } catch (error) {
-      console.error("Failed to save notification settings:", error);
-      toast.error(t("failed_to_save"));
-    } finally {
-      setIsSaving(false);
-    }
+    });
   };
-
-  if (isLoading) {
-    return (
-      <Card className="border-zinc-800/50 bg-zinc-900/30">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <div className="size-8 rounded-lg bg-violet-500/10 flex items-center justify-center">
-              <Bell className="size-4 text-violet-400" />
-            </div>
-            <span>{t("title")}</span>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center justify-center py-8">
-            <Loader2 className="size-6 animate-spin text-zinc-400" />
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
 
   return (
     <motion.div
@@ -315,13 +261,13 @@ export function NotificationSettings() {
             <div className="pt-3 border-t border-zinc-800">
               <Button
                 type="submit"
-                disabled={!isDirty || isSaving}
-                isLoading={isSaving}
+                disabled={!isDirty || isPending}
+                isLoading={isPending}
                 loadingText={t("saving")}
                 className={cn(
                   "w-full",
                   isDirty &&
-                    !isSaving &&
+                    !isPending &&
                     "shadow-[0_0_15px_rgba(139,92,246,0.3)]",
                 )}
               >

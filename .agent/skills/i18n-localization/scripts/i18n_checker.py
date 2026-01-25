@@ -6,7 +6,11 @@ Scans for untranslated text in React, Vue, and Python files.
 import sys
 import re
 import json
+import os
 from pathlib import Path
+
+# Configurable file limit
+MAX_FILE_CHECKS = int(os.environ.get('I18N_CHECK_LIMIT', '50'))
 
 # Fix Windows console encoding for Unicode output
 try:
@@ -85,8 +89,8 @@ def check_locale_completeness(locale_files: list) -> dict:
                 if lang not in locales:
                     locales[lang] = {}
                 locales[lang][f.stem] = set(flatten_keys(content))
-            except:
-                continue
+            except (json.JSONDecodeError, OSError) as e:
+                continue  # Skip files that can't be parsed
     
     if len(locales) < 2:
         passed.append(f"[OK] Found {len(locale_files)} locale file(s)")
@@ -154,7 +158,8 @@ def check_hardcoded_strings(project_path: Path) -> dict:
     files_with_hardcoded = 0
     hardcoded_examples = []
     
-    for file_path in code_files[:50]:  # Limit
+    # Configurable limit via constant or environment
+    for file_path in code_files[:MAX_FILE_CHECKS]:
         try:
             content = file_path.read_text(encoding='utf-8', errors='ignore')
             ext = file_path.suffix
@@ -179,8 +184,10 @@ def check_hardcoded_strings(project_path: Path) -> dict:
             if hardcoded_found:
                 files_with_hardcoded += 1
                 
-        except:
-            continue
+        except (KeyboardInterrupt, SystemExit):
+            raise
+        except Exception as e:
+            continue  # Skip files that can't be read
     
     passed.append(f"[OK] Analyzed {len(code_files)} code files")
     
@@ -199,6 +206,17 @@ def check_hardcoded_strings(project_path: Path) -> dict:
 def main():
     target = sys.argv[1] if len(sys.argv) > 1 else "."
     project_path = Path(target)
+    
+    # Validate filesystem path
+    if not project_path.exists():
+        print(f"\n[ERROR] Project path does not exist: {target}")
+        print(f"  Provided: {target}")
+        print(f"  Resolved: {project_path.resolve()}")
+        sys.exit(1)
+    
+    if not project_path.is_dir():
+        print(f"\n[ERROR] Project path is not a directory: {target}")
+        sys.exit(1)
     
     print("\n" + "=" * 60)
     print("  i18n CHECKER - Internationalization Audit")

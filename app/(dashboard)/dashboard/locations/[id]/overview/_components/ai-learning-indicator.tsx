@@ -1,13 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Brain, TrendingUp, Sparkles, Info, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { AI_LEARNING_CONFIG } from "@/lib/constants";
 import { useTranslations } from "next-intl";
 import {
   Tooltip,
@@ -15,7 +13,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { getAILearningStatsAction } from "@/app/actions/dashboard-bridge";
 
 // Maximum preferences to display in the UI
 const MAX_DISPLAYED_PREFERENCES = 6;
@@ -40,20 +37,22 @@ const formatPreference = (pref: { category: string; observation: string }) => {
 
 interface AILearningIndicatorProps {
   /**
-   * Optional: If you want to manually pass data
-   * Otherwise, component fetches data automatically
+   * AI learning statistics data
+   * Data is fetched in the parent Server Component and passed down
    */
-  data?: {
-    accuracyScore: number;
-    totalEdits: number;
-    totalPreferences: number;
-    learnedPreferences: Array<{
-      category: string;
-      observation: string;
-      confidence: number;
-    }>;
-    learningProgress: number;
-  };
+  readonly data?: Readonly<{
+    readonly accuracyScore: number;
+    readonly totalEdits: number;
+    readonly totalPreferences: number;
+    readonly learnedPreferences: ReadonlyArray<
+      Readonly<{
+        readonly category: string;
+        readonly observation: string;
+        readonly confidence: number;
+      }>
+    >;
+    readonly learningProgress: number;
+  }>;
 }
 
 /**
@@ -67,89 +66,23 @@ interface AILearningIndicatorProps {
  * - Progress bar for learning journey
  * - Top learned preferences as badges
  * - Tooltips for explanations
- * - Automatic data fetching
  * - Framer Motion animations
  *
  * @example
  * ```tsx
- * <AILearningIndicator />
+ * // Fetch data in Server Component
+ * const learningStats = await getAILearningStats();
+ *
+ * // Pass down to client component
+ * <AILearningIndicator data={learningStats} />
  * ```
  */
-export function AILearningIndicator({
-  data: propData,
-}: AILearningIndicatorProps) {
+export function AILearningIndicator({ data }: AILearningIndicatorProps) {
   const t = useTranslations("ai_learning");
   const prefersReducedMotion = useReducedMotion();
 
-  // Only maintain local state for fetched data (when propData not provided)
-  const [fetchedData, setFetchedData] = useState<typeof propData>(undefined);
-  const [isLoading, setIsLoading] = useState(!propData);
-  const [error, setError] = useState<string | null>(null);
-
-  // Use propData if provided, otherwise use fetched data
-  const data = propData ?? fetchedData;
-
-  // Fetch data on mount if not provided via props
-  useEffect(() => {
-    if (propData) return;
-
-    let isMounted = true;
-
-    async function fetchData() {
-      try {
-        setIsLoading(true);
-        setError(null);
-
-        const result = await getAILearningStatsAction({});
-
-        // Prevent state updates if component unmounted
-        if (!isMounted) return;
-
-        if (result.success && result.data) {
-          // Transform API data to component format
-          const preferences = result.data.preferences || [];
-
-          setFetchedData({
-            accuracyScore: result.data.accuracyScore || 0,
-            totalEdits: result.data.totalEdits || 0,
-            totalPreferences: preferences.length,
-            learnedPreferences: preferences.map((p) => ({
-              category: p.type,
-              observation: p.value,
-              confidence: p.confidence,
-            })),
-            learningProgress: Math.min(
-              100,
-              Math.round(
-                (result.data.totalEdits /
-                  AI_LEARNING_CONFIG.EDITS_FOR_MASTERY) *
-                  100,
-              ),
-            ),
-          });
-        } else {
-          setError(result.error || t("failed_to_load"));
-        }
-      } catch (err) {
-        if (!isMounted) return;
-        console.error("[AILearningIndicator] Error:", err);
-        setError(t("failed_to_load"));
-      } finally {
-        if (isMounted) {
-          setIsLoading(false);
-        }
-      }
-    }
-
-    fetchData();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [propData, t]);
-
-  // Loading state
-  if (isLoading) {
+  // Loading state (when data is being fetched by parent)
+  if (data === undefined) {
     return (
       <Card className="border-violet-500/20 bg-gradient-to-br from-violet-950/20 to-purple-950/20">
         <CardHeader>
@@ -169,8 +102,8 @@ export function AILearningIndicator({
     );
   }
 
-  // Error state
-  if (error || !data) {
+  // Error/null state
+  if (!data) {
     return (
       <Card className="border-violet-500/20 bg-gradient-to-br from-violet-950/20 to-purple-950/20">
         <CardHeader>
@@ -182,9 +115,7 @@ export function AILearningIndicator({
           </CardTitle>
         </CardHeader>
         <CardContent className="text-center py-8">
-          <p className="text-sm text-muted-foreground">
-            {error || t("failed_to_load")}
-          </p>
+          <p className="text-sm text-muted-foreground">{t("failed_to_load")}</p>
         </CardContent>
       </Card>
     );
@@ -197,6 +128,7 @@ export function AILearningIndicator({
     learnedPreferences,
     learningProgress,
   } = data;
+
   // Get color based on accuracy score
   const getAccuracyColor = (score: number) => {
     if (score >= 80) return "text-green-400";

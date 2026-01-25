@@ -23,19 +23,18 @@ Priority Order:
 import sys
 import subprocess
 import argparse
+import json
 from pathlib import Path
 from typing import List, Tuple, Optional
+from colors import Colors
 
-# ANSI colors for terminal output
-class Colors:
-    HEADER = '\033[95m'
-    BLUE = '\033[94m'
-    CYAN = '\033[96m'
-    GREEN = '\033[92m'
-    YELLOW = '\033[93m'
-    RED = '\033[91m'
-    ENDC = '\033[0m'
-    BOLD = '\033[1m'
+# Load checks configuration
+CHECKS_CONFIG_FILE = Path(__file__).parent / "checks.json"
+
+def load_checks_config():
+    """Load checks configuration from JSON file"""
+    with open(CHECKS_CONFIG_FILE, 'r') as f:
+        return json.load(f)
 
 def print_header(text: str):
     print(f"\n{Colors.BOLD}{Colors.CYAN}{'='*60}{Colors.ENDC}")
@@ -54,26 +53,6 @@ def print_warning(text: str):
 def print_error(text: str):
     print(f"{Colors.RED}❌ {text}{Colors.ENDC}")
 
-# Define priority-ordered checks
-CORE_CHECKS = [
-    ("NNH Rules Check", ".agent/scripts/nnh-validate.py", True),
-    ("Security Scan", ".agent/skills/vulnerability-scanner/scripts/security_scan.py", True),
-    ("Lint Check", ".agent/skills/lint-and-validate/scripts/lint_runner.py", True),
-    ("Schema Validation", ".agent/skills/database-design/scripts/schema_validator.py", False),
-    ("Test Runner", ".agent/skills/testing-patterns/scripts/test_runner.py", False),
-    ("UX Audit", ".agent/skills/frontend-design/scripts/ux_audit.py", False),
-    ("SEO Check", ".agent/skills/seo-fundamentals/scripts/seo_checker.py", False),
-]
-
-PERFORMANCE_CHECKS = [
-    ("Lighthouse Audit", ".agent/skills/performance-profiling/scripts/lighthouse_audit.py", True),
-    ("Playwright E2E", ".agent/skills/webapp-testing/scripts/playwright_runner.py", False),
-]
-
-def check_script_exists(script_path: Path) -> bool:
-    """Check if script file exists"""
-    return script_path.exists() and script_path.is_file()
-
 def run_script(name: str, script_path: Path, project_path: str, url: Optional[str] = None) -> dict:
     """
     Run a validation script and capture results
@@ -81,14 +60,33 @@ def run_script(name: str, script_path: Path, project_path: str, url: Optional[st
     Returns:
         dict with keys: name, passed, output, skipped
     """
-    if not check_script_exists(script_path):
+    if not script_path.is_file():
         print_warning(f"{name}: Script not found, skipping")
         return {"name": name, "passed": True, "output": "", "skipped": True}
     
     print_step(f"Running: {name}")
     
-    # Build command
-    cmd = ["python", str(script_path), project_path]
+    # Validate and sanitize inputs
+    from urllib.parse import urlparse
+    
+    # Validate project_path
+    validated_path = Path(project_path).resolve()
+    if not validated_path.exists() or not validated_path.is_dir():
+        print_error(f"{name}: Invalid project path: {project_path}")
+        return {"name": name, "passed": False, "output": "", "error": "Invalid project path", "skipped": False}
+    
+    # Validate URL if provided
+    if url:
+        parsed = urlparse(url)
+        if parsed.scheme not in ('http', 'https'):
+            print_error(f"{name}: Invalid URL scheme (must be http/https): {url}")
+            return {"name": name, "passed": False, "output": "", "error": "Invalid URL", "skipped": False}
+        if not parsed.netloc:
+            print_error(f"{name}: Invalid URL (missing hostname): {url}")
+            return {"name": name, "passed": False, "output": "", "error": "Invalid URL", "skipped": False}
+    
+    # Build command (list-style, no shell)
+    cmd = ["python", str(script_path), str(validated_path)]
     if url and ("lighthouse" in script_path.name.lower() or "playwright" in script_path.name.lower()):
         cmd.append(url)
     
@@ -126,7 +124,7 @@ def run_script(name: str, script_path: Path, project_path: str, url: Optional[st
         print_error(f"{name}: ERROR - {str(e)}")
         return {"name": name, "passed": False, "output": "", "error": str(e), "skipped": False}
 
-def print_summary(results: List[dict]):
+def print_summary(results: List[dict]) -> bool:
     """Print final summary report"""
     print_header("📊 CHECKLIST SUMMARY")
     
@@ -186,11 +184,17 @@ Examples:
     print(f"Project: {project_path}")
     print(f"URL: {args.url if args.url else 'Not provided (performance checks skipped)'}")
     
+    # Load checks configuration
+    checks_config = load_checks_config()
+    
     results = []
     
     # Run core checks
     print_header("📋 CORE CHECKS")
-    for name, script_path, required in CORE_CHECKS:
+    for check in checks_config["core_checks"]:
+        name = check["name"]
+        script_path = check["script"]
+        required = check["required"]
         script = project_path / script_path
         result = run_script(name, script, str(project_path))
         results.append(result)
@@ -204,7 +208,9 @@ Examples:
     # Run performance checks if URL provided
     if args.url and not args.skip_performance:
         print_header("⚡ PERFORMANCE CHECKS")
-        for name, script_path, required in PERFORMANCE_CHECKS:
+        for check in checks_config["performance_checks"]:
+            name = check["name"]
+            script_path = check["script"]
             script = project_path / script_path
             result = run_script(name, script, str(project_path), args.url)
             results.append(result)

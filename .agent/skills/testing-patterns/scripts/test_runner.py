@@ -20,8 +20,8 @@ from datetime import datetime
 # Fix Windows console encoding
 try:
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
-except:
-    pass
+except AttributeError:
+    pass  # reconfigure may not be available
 
 
 def detect_test_framework(project_path: Path) -> dict:
@@ -76,6 +76,27 @@ def detect_test_framework(project_path: Path) -> dict:
     return result
 
 
+def parse_test_counts(output: str) -> dict:
+    """Parse test counts from test output (centralized logic)"""
+    import re
+    
+    counts = {"passed": 0, "failed": 0, "skipped": 0}
+    
+    # Jest/Vitest/Pytest patterns (case-insensitive)
+    match = re.search(r'(\d+)\s+passed', output, re.IGNORECASE)
+    if match:
+        counts["passed"] = int(match.group(1))
+    
+    match = re.search(r'(\d+)\s+failed', output, re.IGNORECASE)
+    if match:
+        counts["failed"] = int(match.group(1))
+    
+    match = re.search(r'(\d+)\s+skipped', output, re.IGNORECASE)
+    if match:
+        counts["skipped"] = int(match.group(1))
+    
+    return counts
+
 def run_tests(cmd: list, cwd: Path) -> dict:
     """Run tests and return results."""
     result = {
@@ -84,7 +105,8 @@ def run_tests(cmd: list, cwd: Path) -> dict:
         "error": "",
         "tests_run": 0,
         "tests_passed": 0,
-        "tests_failed": 0
+        "tests_failed": 0,
+        "tests_skipped": 0
     }
     
     try:
@@ -102,30 +124,12 @@ def run_tests(cmd: list, cwd: Path) -> dict:
         result["error"] = proc.stderr[:500] if proc.stderr else ""
         result["passed"] = proc.returncode == 0
         
-        # Try to parse test counts from output
-        output = proc.stdout or ""
-        
-        # Jest/Vitest pattern: "Tests: X passed, Y failed, Z total"
-        if "passed" in output.lower() and "failed" in output.lower():
-            import re
-            match = re.search(r'(\d+)\s+passed', output, re.IGNORECASE)
-            if match:
-                result["tests_passed"] = int(match.group(1))
-            match = re.search(r'(\d+)\s+failed', output, re.IGNORECASE)
-            if match:
-                result["tests_failed"] = int(match.group(1))
-            result["tests_run"] = result["tests_passed"] + result["tests_failed"]
-        
-        # Pytest pattern: "X passed, Y failed"
-        if "pytest" in str(cmd):
-            import re
-            match = re.search(r'(\d+)\s+passed', output)
-            if match:
-                result["tests_passed"] = int(match.group(1))
-            match = re.search(r'(\d+)\s+failed', output)
-            if match:
-                result["tests_failed"] = int(match.group(1))
-            result["tests_run"] = result["tests_passed"] + result["tests_failed"]
+        # Parse test counts using centralized helper
+        counts = parse_test_counts(proc.stdout or "")
+        result["tests_passed"] = counts["passed"]
+        result["tests_failed"] = counts["failed"]
+        result["tests_skipped"] = counts["skipped"]
+        result["tests_run"] = counts["passed"] + counts["failed"] + counts["skipped"]
         
     except FileNotFoundError:
         result["error"] = f"Command not found: {cmd[0]}"

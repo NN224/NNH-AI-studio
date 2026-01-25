@@ -82,8 +82,12 @@ class MobileAuditor:
         try:
             with open(filepath, 'r', encoding='utf-8', errors='replace') as f:
                 content = f.read()
-        except:
+        except (FileNotFoundError, PermissionError, OSError, UnicodeDecodeError) as e:
+            import logging
+            logging.getLogger(__name__).error(f"Failed to read {filepath}: {e}")
             return
+        except (KeyboardInterrupt, SystemExit, MemoryError):
+            raise
 
         self.files_checked += 1
         filename = os.path.basename(filepath)
@@ -98,15 +102,15 @@ class MobileAuditor:
         # --- 1. TOUCH PSYCHOLOGY CHECKS ---
 
         # 1.1 Touch Target Size Check
-        # Look for small touch targets
-        small_sizes = re.findall(r'(?:width|height|size):\s*([0-3]\d)', content)
+        # Look for small touch targets (improved regex to match 1-3 digit numbers)
+        small_sizes = re.findall(r'(?:width|height|size):\s*(\d{1,3})', content)
         for size in small_sizes:
             if int(size) < 44:
                 self.issues.append(f"[Touch Target] {filename}: Touch target size {size}px < 44px minimum (iOS: 44pt, Android: 48dp)")
 
         # 1.2 Touch Target Spacing Check
-        # Look for inadequate spacing between touchable elements
-        small_gaps = re.findall(r'(?:margin|gap):\s*([0-7])\s*(?:px|dp)', content)
+        # Look for inadequate spacing between touchable elements (improved regex)
+        small_gaps = re.findall(r'(?:margin|gap):\s*(\d{1,3})\s*(?:px|dp)', content)
         for gap in small_gaps:
             if int(gap) < 8:
                 self.warnings.append(f"[Touch Spacing] {filename}: Touch target spacing {gap}px < 8px minimum. Accidental taps risk.")
@@ -228,14 +232,13 @@ class MobileAuditor:
         if has_custom_back and not has_back_listener:
             self.warnings.append(f"[Navigation] {filename}: Custom back handling without BackHandler listener. May not work correctly.")
 
-        # 3.4 Deep Link Support Check
+        # 3.4 Deep Link Support Check (fix inverted logic)
         has_linking = bool(re.search(r'Linking\.|Linking\.openURL|deepLink|universalLink', content))
         has_config = bool(re.search(r'apollo-link|react-native-screens|navigation\.link', content))
-        if not has_linking and not has_config:
-            self.passed_count += 1
-        else:
-            if has_linking and not has_config:
-                self.warnings.append(f"[Navigation] {filename}: Deep linking detected but may lack proper configuration. Test notification/share flows.")
+        if has_linking and has_config:
+            self.passed_count += 1  # Both present: properly configured
+        elif has_linking and not has_config:
+            self.warnings.append(f"[Navigation] {filename}: Deep linking detected but may lack proper configuration. Test notification/share flows.")
 
         # --- 4. MOBILE TYPOGRAPHY CHECKS ---
 
@@ -274,9 +277,9 @@ class MobileAuditor:
         if re.search(r'#000000|color:\s*black|backgroundColor:\s*["\']?black', content):
             self.warnings.append(f"[Color] {filename}: Pure black (#000000) detected. Use dark gray (#1C1C1E iOS, #121212 Android) for better OLED/battery.")
 
-        # 5.2 Dark Mode Support
+        # 5.2 Dark Mode Support (fix malformed regex)
         has_color_schemes = bool(re.search(r'useColorScheme|colorScheme|appearance:\s*["\']?dark', content))
-        has_dark_mode_style = bool(re.search(r'\\\?.*dark|style:\s*.*dark|isDark', content))
+        has_dark_mode_style = bool(re.search(r'\?.*\bdark\b|style:\s*.*dark|isDark', content))
         if not has_color_schemes and not has_dark_mode_style:
             self.warnings.append(f"[Color] {filename}: No dark mode support detected. Consider useColorScheme for system dark mode.")
 
@@ -314,12 +317,11 @@ class MobileAuditor:
             if has_pressable and not has_ripple:
                 self.warnings.append(f"[Android] {filename}: Touchable without ripple effect. Android users expect ripple feedback.")
 
-            # 7.3 Hardware Back Button
-            if is_react_native:
-                has_back_button = bool(re.search(r'BackHandler|useBackHandler', content))
-                has_navigation = bool(re.search(r'@react-navigation', content))
-                if has_navigation and not has_back_button:
-                    self.warnings.append(f"[Android] {filename}: React Navigation detected without BackHandler listener. Android hardware back may not work correctly.")
+        # 7.3 Hardware Back Button (remove redundant inner check)
+        has_back_button = bool(re.search(r'BackHandler|useBackHandler', content))
+        has_navigation = bool(re.search(r'@react-navigation', content))
+        if has_navigation and not has_back_button:
+            self.warnings.append(f"[Android] {filename}: React Navigation detected without BackHandler listener. Android hardware back may not work correctly.")
 
         # --- 8. MOBILE BACKEND CHECKS ---
 
@@ -410,8 +412,8 @@ class MobileAuditor:
                 val = weight_map.get(w.lower(), w)
                 try:
                     numeric_weights.append(int(val))
-                except:
-                    pass
+                except ValueError:
+                    pass  # Skip non-numeric weights
 
             # Check if overusing bold (mobile should be regular-dominant)
             bold_count = sum(1 for w in numeric_weights if w >= 700)
@@ -447,8 +449,8 @@ class MobileAuditor:
                     saturation = (max_val - min_val) / max_val
                     if saturation > 0.8:  # Highly saturated
                         saturated_count += 1
-            except:
-                pass
+            except ValueError:
+                pass  # Skip malformed hex values
 
         if saturated_count > 10:
             self.warnings.append(f"[Mobile Color] {filename}: {saturated_count} highly saturated colors detected. Desaturated colors save battery on OLED screens.")
@@ -557,10 +559,11 @@ class MobileAuditor:
 
         # --- 13. MOBILE TESTING CHECKS ---
 
-        # 13.1 Testing Tool Detection
+        # 13.1 Testing Tool Detection (fix Maestro detection)
         has_rntl = bool(re.search(r'react-native-testing-library|@testing-library', content))
         has_detox = bool(re.search(r'detox|element\(|by\.text|by\.id', content))
-        has_maestro = bool(re.search(r'maestro|\.yaml$', content))
+        # Maestro: look for maestro word boundary or flow/steps keys
+        has_maestro = bool(re.search(r'\bmaestro\b|^\s*flow:|^\s*steps:', content, re.MULTILINE))
         has_jest = bool(re.search(r'jest|describe\(|test\(|it\(', content))
 
         testing_tools = []
@@ -606,14 +609,17 @@ class MobileAuditor:
 
         # 14.3 Hermes Check (React Native specific)
         if is_react_native:
-            # Check if using Hermes engine (should be default in modern RN)
-            # This is more of a configuration check, not code pattern
-            self.passed_count += 1  # Hermes is default in RN 0.70+
+            # Attempt to detect Hermes usage
+            # Check package.json or build configs for hermes flag
+            has_hermes = bool(re.search(r'"hermes".*true|hermesEnabled.*true', content, re.IGNORECASE))
+            if has_hermes:
+                self.passed_count += 1  # Hermes detected
 
     def audit_directory(self, directory: str) -> None:
         extensions = {'.tsx', '.ts', '.jsx', '.js', '.dart'}
         for root, dirs, files in os.walk(directory):
-            dirs[:] = [d for d in dirs if d not in {'node_modules', '.git', 'dist', 'build', '.next', 'ios', 'android', 'build', '.idea'}]
+            # Fixed: remove duplicate 'build', add '__pycache__' and '.dart_tool'
+            dirs[:] = [d for d in dirs if d not in {'node_modules', '.git', 'dist', 'build', '.next', 'ios', 'android', '.idea', '__pycache__', '.dart_tool'}]
             for file in files:
                 if Path(file).suffix in extensions:
                     self.audit_file(os.path.join(root, file))
@@ -665,6 +671,4 @@ def main():
 
 
 if __name__ == "__main__":
-    # Fix missing import
-    import re
     main()

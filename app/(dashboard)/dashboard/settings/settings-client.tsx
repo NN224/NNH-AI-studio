@@ -99,7 +99,6 @@ function AvatarDisplay({
   lastName: string;
   size?: "sm" | "md";
 }) {
-  const sizeClasses = size === "sm" ? "w-11 h-11 text-sm" : "w-16 h-16 text-xl";
   const iconSize = size === "sm" ? "w-5 h-5" : "w-7 h-7";
 
   if (avatarUrl) {
@@ -114,7 +113,7 @@ function AvatarDisplay({
 
   if (firstName) {
     return (
-      <span className={sizeClasses.includes("text-sm") ? "text-sm" : "text-xl"}>
+      <span className={size === "sm" ? "text-sm" : "text-xl"}>
         {firstName.charAt(0)}
         {lastName.charAt(0)}
       </span>
@@ -1279,7 +1278,14 @@ export function SettingsClient() {
                   </p>
                 </div>
 
-                <OverviewNotificationSettings />
+                <OverviewNotificationSettings
+                  initialSettings={{
+                    urgentReviewsEnabled: true,
+                    dailyDigestEnabled: true,
+                    digestTime: "08:00",
+                    weeklyReportEnabled: true,
+                  }}
+                />
               </section>
 
               {/* ═══════════════════════════════════════════════════════════════

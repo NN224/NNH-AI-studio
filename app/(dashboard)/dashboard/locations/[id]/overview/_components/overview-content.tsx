@@ -18,6 +18,17 @@ import type {
 import type { PendingAction } from "@/components/agent/pending-approvals-banner";
 import type { Chat, UIMessage } from "../../_hooks/use-chat-management";
 
+/**
+ * TODO: Refactor to reduce prop drilling
+ * Consider extracting chat-related props into a dedicated ChatContext or custom useChat hook
+ * to avoid passing ~20 individual props through the component tree.
+ *
+ * Chat props that could be extracted:
+ * - currentChatId, chatList, isLoadingChats, isCreatingChat
+ * - isLoadingHistory, historyError, isChatEmpty, messages, isLoading
+ * - input, setInput, handleSend, handleKeyDown, handleSuggestedPrompt
+ * - handleSelectChat, createNewChat, loadChatHistory, scrollRef, textareaRef
+ */
 interface OverviewContentProps {
   location: LocationDetail;
   briefData: DailyBriefData | null;
@@ -68,7 +79,6 @@ interface OverviewContentProps {
   handleSelectChat: (id: string) => Promise<void>;
   createNewChat: () => Promise<void>;
   loadChatHistory: (id?: string | null) => Promise<void>;
-  historyLoaded: boolean;
   features: { ai: boolean };
   scrollRef: React.RefObject<HTMLDivElement>;
   textareaRef: React.RefObject<HTMLTextAreaElement>;
@@ -102,7 +112,6 @@ export function OverviewContent({
   handleSelectChat,
   createNewChat,
   loadChatHistory,
-  historyLoaded: _historyLoaded,
   features,
   scrollRef,
   textareaRef,

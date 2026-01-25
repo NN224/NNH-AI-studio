@@ -26,8 +26,8 @@ from datetime import datetime
 # Fix Windows console encoding
 try:
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
-except:
-    pass
+except Exception:
+    pass  # reconfigure may not be available
 
 
 # Directories to skip
@@ -102,11 +102,12 @@ def check_page(file_path: Path) -> dict:
     except Exception as e:
         return {"file": str(file_path.name), "issues": [f"Error: {e}"]}
     
-    # Detect if this is a layout/template file (has Head component)
-    is_layout = 'Head>' in content or '<head' in content.lower()
+    # Detect if this is a layout/template file (has Head component or head tag)
+    # Use word-boundary search for Head/head tags
+    is_layout = bool(re.search(r'<Head\b|<head\b', content, re.IGNORECASE))
     
     # 1. Title tag
-    has_title = '<title' in content.lower() or 'title=' in content or 'Head>' in content
+    has_title = '<title' in content.lower() or 'title=' in content or bool(re.search(r'<Head\b', content, re.IGNORECASE))
     if not has_title and is_layout:
         issues.append("Missing <title> tag")
     
@@ -125,16 +126,14 @@ def check_page(file_path: Path) -> dict:
     if len(h1_matches) > 1:
         issues.append(f"Multiple H1 tags ({len(h1_matches)})")
     
-    # 5. Images without alt
+    # 5. Images without alt (report all violations, not just first)
     img_pattern = r'<img[^>]+>'
     imgs = re.findall(img_pattern, content, re.I)
     for img in imgs:
         if 'alt=' not in img.lower():
             issues.append("Image missing alt attribute")
-            break
-        if 'alt=""' in img or "alt=''" in img:
+        elif 'alt=""' in img or "alt=''" in img:
             issues.append("Image has empty alt attribute")
-            break
     
     # 6. Check for canonical link (nice to have)
     # has_canonical = 'rel="canonical"' in content.lower()

@@ -13,11 +13,13 @@ import { Lock, Eye, EyeOff, Check, ArrowRight, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { updatePasswordAction } from "@/app/actions/auth";
 import { useServerAction } from "@/hooks/use-server-action";
-import { LoadingButton, PasswordStrength } from "./auth-components";
+import {
+  LoadingButton,
+  PasswordStrength,
+  type TranslateFn,
+} from "./auth-components";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
-
-type TranslateFn = (key: string) => string;
 
 function createResetPasswordSchema(t: TranslateFn) {
   return z

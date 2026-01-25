@@ -74,6 +74,75 @@ export interface ChatSidebarProps {
 }
 
 // ============================================================================
+// Helper Components
+// ============================================================================
+
+/**
+ * ChatList - Renders the list of chats with loading and empty states
+ */
+function ChatList({
+  isLoadingChats,
+  chatList,
+  currentChatId,
+  onChatSelect,
+  getChatTitle,
+  t,
+}: {
+  isLoadingChats: boolean;
+  chatList: Chat[];
+  currentChatId: string | null;
+  onChatSelect: (id: string) => void;
+  getChatTitle: (chat: Chat) => string;
+  t: ReturnType<typeof useTranslations>;
+}) {
+  if (isLoadingChats) {
+    return (
+      <div className="flex items-center justify-center p-8">
+        <Loader2 className="size-5 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (chatList.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center p-8 text-center">
+        <MessageSquare className="size-8 text-muted-foreground mb-2" />
+        <p className="text-sm text-muted-foreground">{t("no_chats_yet")}</p>
+        <p className="text-xs text-muted-foreground mt-1">
+          {t("start_conversation")}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-2 space-y-1">
+      {chatList.map((chat) => (
+        <button
+          key={chat.id}
+          type="button"
+          onClick={() => onChatSelect(chat.id)}
+          className={cn(
+            "w-full text-left px-3 py-2 rounded-lg text-sm transition-colors",
+            "hover:bg-accent hover:text-accent-foreground",
+            currentChatId === chat.id
+              ? "bg-brand/10 text-brand border-brand/30 shadow-lg shadow-brand/5"
+              : "border-transparent text-zinc-400 hover:bg-white/5 hover:text-white",
+          )}
+        >
+          <div className="font-medium truncate">{getChatTitle(chat)}</div>
+          {chat.updatedAt && (
+            <div className="text-xs text-muted-foreground mt-1">
+              {new Date(chat.updatedAt).toLocaleDateString()}
+            </div>
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ============================================================================
 // Component
 // ============================================================================
 
@@ -247,57 +316,14 @@ export function ChatSidebar({
 
       {/* Chat List */}
       <ScrollArea className="flex-1 max-h-64">
-        {(() => {
-          if (isLoadingChats) {
-            return (
-              <div className="flex items-center justify-center p-8">
-                <Loader2 className="size-5 animate-spin text-muted-foreground" />
-              </div>
-            );
-          }
-
-          if (chatList.length === 0) {
-            return (
-              <div className="flex flex-col items-center justify-center p-8 text-center">
-                <MessageSquare className="size-8 text-muted-foreground mb-2" />
-                <p className="text-sm text-muted-foreground">
-                  {t("no_chats_yet")}
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {t("start_conversation")}
-                </p>
-              </div>
-            );
-          }
-
-          return (
-            <div className="p-2 space-y-1">
-              {chatList.map((chat) => (
-                <button
-                  key={chat.id}
-                  type="button"
-                  onClick={() => onChatSelect(chat.id)}
-                  className={cn(
-                    "w-full text-left px-3 py-2 rounded-lg text-sm transition-colors",
-                    "hover:bg-accent hover:text-accent-foreground",
-                    currentChatId === chat.id
-                      ? "bg-brand/10 text-brand border-brand/30 shadow-lg shadow-brand/5"
-                      : "border-transparent text-zinc-400 hover:bg-white/5 hover:text-white",
-                  )}
-                >
-                  <div className="font-medium truncate">
-                    {getChatTitle(chat)}
-                  </div>
-                  {chat.updatedAt && (
-                    <div className="text-xs text-muted-foreground mt-1">
-                      {new Date(chat.updatedAt).toLocaleDateString()}
-                    </div>
-                  )}
-                </button>
-              ))}
-            </div>
-          );
-        })()}
+        <ChatList
+          isLoadingChats={isLoadingChats}
+          chatList={chatList}
+          currentChatId={currentChatId}
+          onChatSelect={onChatSelect}
+          getChatTitle={getChatTitle}
+          t={t}
+        />
       </ScrollArea>
     </div>
   );

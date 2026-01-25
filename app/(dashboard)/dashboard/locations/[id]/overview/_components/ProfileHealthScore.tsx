@@ -27,6 +27,20 @@ import { useTranslations } from "next-intl";
 import type { LocationDetail } from "@/app/data/locations";
 
 // ============================================================================
+// Constants
+// ============================================================================
+
+/**
+ * Health score thresholds for categorization
+ * These thresholds determine the color, gradient, and status message
+ */
+const SCORE_EXCELLENT = 90; // 90+ = Excellent
+const SCORE_GREAT = 80; // 80-89 = Great
+const SCORE_GOOD = 60; // 60-79 = Good
+const SCORE_NEEDS_WORK = 40; // 40-59 = Needs Work
+// Below 40 = Needs Attention
+
+// ============================================================================
 // Types
 // ============================================================================
 
@@ -182,20 +196,31 @@ function CircularProgress({
 
   // Color based on score
   const getColor = (score: number) => {
-    if (score >= 80) return "text-emerald-500";
-    if (score >= 60) return "text-amber-500";
+    if (score >= SCORE_GREAT) return "text-emerald-500";
+    if (score >= SCORE_GOOD) return "text-amber-500";
     return "text-red-500";
   };
 
   const getGradientId = (score: number) => {
-    if (score >= 80) return "gradient-green";
-    if (score >= 60) return "gradient-amber";
+    if (score >= SCORE_GREAT) return "gradient-green";
+    if (score >= SCORE_GOOD) return "gradient-amber";
     return "gradient-red";
   };
 
+  const titleId = `health-score-${score}`;
+
   return (
     <div className="relative" style={{ width: size, height: size }}>
-      <svg className="transform -rotate-90" width={size} height={size}>
+      <svg
+        className="transform -rotate-90"
+        width={size}
+        height={size}
+        role="img"
+        aria-labelledby={titleId}
+      >
+        <title id={titleId}>
+          {label}: {score}% complete
+        </title>
         <defs>
           <linearGradient id="gradient-green" x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" stopColor="#10b981" />
@@ -280,10 +305,10 @@ export function ProfileHealthScore({
 
   // Get status message based on score
   const getStatusMessage = (score: number) => {
-    if (score >= 90) return t("status_excellent");
-    if (score >= 80) return t("status_great");
-    if (score >= 60) return t("status_good");
-    if (score >= 40) return t("status_needs_work");
+    if (score >= SCORE_EXCELLENT) return t("status_excellent");
+    if (score >= SCORE_GREAT) return t("status_great");
+    if (score >= SCORE_GOOD) return t("status_good");
+    if (score >= SCORE_NEEDS_WORK) return t("status_needs_work");
     return t("status_needs_attention");
   };
 
@@ -318,7 +343,7 @@ export function ProfileHealthScore({
                 {getStatusMessage(score)}
               </p>
               <p className="text-xs text-zinc-500">
-                {score >= 80
+                {score >= SCORE_GREAT
                   ? t("message_high_score")
                   : t("message_improve_score")}
               </p>
@@ -350,7 +375,7 @@ export function ProfileHealthScore({
           )}
 
           {/* All complete message */}
-          {suggestions.length === 0 && score >= 80 && (
+          {suggestions.length === 0 && score >= SCORE_GREAT && (
             <div className="flex items-center gap-2 pt-2 border-t border-white/5">
               <CheckCircle2 className="size-4 text-emerald-500" />
               <span className="text-sm text-emerald-400">

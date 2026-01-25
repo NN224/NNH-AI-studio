@@ -25,20 +25,12 @@ Includes ALL checks:
 import sys
 import subprocess
 import argparse
+import os
 from pathlib import Path
 from typing import List, Dict, Optional
 from datetime import datetime
-
-# ANSI colors
-class Colors:
-    HEADER = '\033[95m'
-    BLUE = '\033[94m'
-    CYAN = '\033[96m'
-    GREEN = '\033[92m'
-    YELLOW = '\033[93m'
-    RED = '\033[91m'
-    ENDC = '\033[0m'
-    BOLD = '\033[1m'
+from urllib.parse import urlparse
+from colors import Colors
 
 def print_header(text: str):
     print(f"\n{Colors.BOLD}{Colors.CYAN}{'='*70}{Colors.ENDC}")
@@ -156,8 +148,35 @@ def run_script(name: str, script_path: Path, project_path: str, url: Optional[st
     print_step(f"Running: {name}")
     start_time = datetime.now()
     
+    # Validate project_path
+    validated_path = Path(project_path).resolve()
+    if not validated_path.exists() or not validated_path.is_dir():
+        error_msg = f"Invalid project path: {project_path}"
+        print_error(f"{name}: {error_msg}")
+        return {"name": name, "passed": False, "skipped": False, "duration": 0, "error": error_msg}
+    
+    # Sanitize project_path: check for dangerous characters
+    path_str = str(validated_path)
+    dangerous_chars = {';', '|', '&', '`', '$', '<', '>', '*', '?'}
+    if any(char in path_str for char in dangerous_chars):
+        error_msg = f"Project path contains dangerous characters: {project_path}"
+        print_error(f"{name}: {error_msg}")
+        return {"name": name, "passed": False, "skipped": False, "duration": 0, "error": error_msg}
+    
+    # Validate URL if provided
+    if url:
+        parsed = urlparse(url)
+        if parsed.scheme not in ('http', 'https'):
+            error_msg = f"Invalid URL scheme (must be http/https): {url}"
+            print_error(f"{name}: {error_msg}")
+            return {"name": name, "passed": False, "skipped": False, "duration": 0, "error": error_msg}
+        if not parsed.netloc:
+            error_msg = f"Invalid URL (missing hostname): {url}"
+            print_error(f"{name}: {error_msg}")
+            return {"name": name, "passed": False, "skipped": False, "duration": 0, "error": error_msg}
+    
     # Build command
-    cmd = ["python", str(script_path), project_path]
+    cmd = ["python", str(script_path), path_str]
     if url and ("lighthouse" in script_path.name.lower() or "playwright" in script_path.name.lower()):
         cmd.append(url)
     
@@ -178,7 +197,22 @@ def run_script(name: str, script_path: Path, project_path: str, url: Optional[st
         else:
             print_error(f"{name}: FAILED ({duration:.1f}s)")
             if result.stderr:
+                # Print truncated preview to console
                 print(f"  {result.stderr[:300]}")
+                
+                # Log full stderr to file
+                log_dir = Path(__file__).parent / "logs"
+                log_dir.mkdir(exist_ok=True)
+                timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+                safe_name = "".join(c if c.isalnum() else "_" for c in name)
+                log_file = log_dir / f"{safe_name}_{timestamp}_stderr.log"
+                with open(log_file, 'w', encoding='utf-8') as f:
+                    f.write(f"Script: {name}\n")
+                    f.write(f"Command: {' '.join(cmd)}\n")
+                    f.write(f"Timestamp: {datetime.now().isoformat()}\n")
+                    f.write("-" * 60 + "\n")
+                    f.write(result.stderr)
+                print(f"  (Full stderr logged to: {log_file.name})")
         
         return {
             "name": name,
@@ -199,7 +233,7 @@ def run_script(name: str, script_path: Path, project_path: str, url: Optional[st
         print_error(f"{name}: ERROR - {str(e)}")
         return {"name": name, "passed": False, "skipped": False, "duration": duration, "error": str(e)}
 
-def print_final_report(results: List[dict], start_time: datetime):
+def print_final_report(results: List[dict], start_time: datetime) -> bool:
     """Print comprehensive final report"""
     total_duration = (datetime.now() - start_time).total_seconds()
     
@@ -268,10 +302,11 @@ def main():
 Examples:
   python scripts/verify_all.py . --url http://localhost:3000
   python scripts/verify_all.py . --url https://staging.example.com --no-e2e
+  python scripts/verify_all.py .  # Run checks without URL-dependent tests
         """
     )
     parser.add_argument("project", help="Project path to validate")
-    parser.add_argument("--url", required=True, help="URL for performance & E2E checks")
+    parser.add_argument("--url", help="URL for performance & E2E checks (optional)")
     parser.add_argument("--no-e2e", action="store_true", help="Skip E2E tests")
     parser.add_argument("--stop-on-fail", action="store_true", help="Stop on first failure")
     
@@ -285,7 +320,7 @@ Examples:
     
     print_header("🚀 ANTIGRAVITY KIT - FULL VERIFICATION SUITE")
     print(f"Project: {project_path}")
-    print(f"URL: {args.url}")
+    print(f"URL: {args.url if args.url else 'Not provided (URL-dependent checks will be skipped)'}")
     print(f"Started: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     
     start_time = datetime.now()

@@ -4,6 +4,7 @@
 // Renders AI messages with Generative UI for tool results
 
 import { memo, useMemo } from "react";
+import { z } from "zod";
 import { MarkdownRenderer } from "./markdown-renderer";
 import { ReplyApprovalCard } from "./tool-ui/reply-approval-card";
 import { PostPreviewCard } from "./tool-ui/post-preview-card";
@@ -26,6 +27,22 @@ import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 
 // ============================================================================
+// Validation Schemas
+// ============================================================================
+
+const BusinessStatsSummarySchema = z.object({
+  totalReviews: z.number(),
+  averageRating: z.number(),
+  newReviewsToday: z.number(),
+  newReviewsThisWeek: z.number(),
+  pendingReplies: z.number(),
+  recentPositive: z.number(),
+  recentNegative: z.number(),
+});
+
+const InsightsSchema = z.array(z.string());
+
+// ============================================================================
 // Types
 // ============================================================================
 
@@ -38,16 +55,7 @@ interface ToolInvocation {
   result?: unknown;
 }
 
-/** Matches BusinessStatsCard summary prop */
-interface BusinessStatsSummary {
-  totalReviews: number;
-  averageRating: number;
-  newReviewsToday: number;
-  newReviewsThisWeek: number;
-  pendingReplies: number;
-  recentPositive: number;
-  recentNegative: number;
-}
+// BusinessStatsSummary interface removed - using Zod schema for validation instead
 
 /** Matches LocationHealthCard health prop */
 interface LocationHealthSummary {
@@ -134,6 +142,7 @@ const TOOL_ICONS: Record<string, typeof Wrench> = {
 
   // Business tools
   get_business_stats: BarChart3,
+  get_activity_summary: BarChart3,
   get_location_health: BarChart3,
   get_daily_briefing: Bell,
   get_business_insights: Brain,
@@ -168,6 +177,7 @@ const TOOL_LABEL_KEYS: Record<string, string> = {
   hybrid_search_reviews: "tool_label_hybrid_search_reviews",
   find_similar_reviews: "tool_label_find_similar_reviews",
   get_business_stats: "tool_label_get_business_stats",
+  get_activity_summary: "tool_label_get_business_stats",
   get_location_health: "tool_label_get_location_health",
   get_daily_briefing: "tool_label_get_daily_briefing",
   get_business_insights: "tool_label_get_business_insights",
@@ -313,10 +323,31 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
     toolName === "get_business_stats"
   ) {
     if (data?.summary) {
+      // Runtime validation with Zod
+      const summaryResult = BusinessStatsSummarySchema.safeParse(data.summary);
+      const insightsResult = InsightsSchema.safeParse(data.insights);
+
+      if (!summaryResult.success) {
+        console.error(
+          "[ToolMessageRenderer] Invalid summary data:",
+          summaryResult.error,
+        );
+        return (
+          <Card className="p-3 border-amber-500/20 bg-amber-950/10">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="size-4 text-amber-400 shrink-0" />
+              <span className="text-sm text-amber-300">
+                {t("tool_invalid_data")}
+              </span>
+            </div>
+          </Card>
+        );
+      }
+
       return (
         <BusinessStatsCard
-          summary={data.summary as BusinessStatsSummary}
-          insights={(data.insights as string[]) || []}
+          summary={summaryResult.data}
+          insights={insightsResult.success ? insightsResult.data : []}
           greeting={(data.greeting as string) || ""}
         />
       );

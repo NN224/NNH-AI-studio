@@ -55,8 +55,9 @@ def start_server(port=3000):
             if is_running(pid):
                 print(f"⚠️  Preview already running (PID: {pid})")
                 return
-        except:
-            pass # Invalid PID file
+        except Exception as e:
+            print(f"Invalid PID file: {e}")
+            # Continue with starting server
 
     root = get_project_root()
     cmd = get_start_command(root)
@@ -71,15 +72,23 @@ def start_server(port=3000):
     
     print(f"🚀 Starting preview on port {port}...")
     
-    with open(LOG_FILE, "w") as log:
-        process = subprocess.Popen(
-            cmd,
-            cwd=str(root),
-            stdout=log,
-            stderr=log,
-            env=env,
-            shell=True # Required for npm on windows often, or consistent path handling
-        )
+    # Open log file and keep it alive
+    log = open(LOG_FILE, "w")
+    
+    # Spawn with proper process group handling
+    preexec_fn = os.setsid if sys.platform != 'win32' else None
+    creationflags = subprocess.CREATE_NEW_PROCESS_GROUP if sys.platform == 'win32' else 0
+    
+    process = subprocess.Popen(
+        cmd,
+        cwd=str(root),
+        stdout=log,
+        stderr=log,
+        env=env,
+        shell=False,
+        preexec_fn=preexec_fn,
+        creationflags=creationflags if sys.platform == 'win32' else None
+    )
     
     PID_FILE.write_text(str(process.pid))
     print(f"✅ Preview started! (PID: {process.pid})")
@@ -94,8 +103,16 @@ def stop_server():
     try:
         pid = int(PID_FILE.read_text().strip())
         if is_running(pid):
-            # Try gentle kill first
-            os.kill(pid, signal.SIGTERM) if sys.platform != 'win32' else subprocess.call(['taskkill', '/F', '/T', '/PID', str(pid)])
+            # Try gentle kill with proper platform handling
+            if sys.platform != 'win32':
+                # On POSIX, kill the process group to get child processes
+                try:
+                    os.killpg(os.getpgid(pid), signal.SIGTERM)
+                except ProcessLookupError:
+                    os.kill(pid, signal.SIGTERM)
+            else:
+                # On Windows, use taskkill with tree flag
+                subprocess.call(['taskkill', '/F', '/T', '/PID', str(pid)])
             print(f"🛑 Preview stopped (PID: {pid})")
         else:
             print("ℹ️  Process was not running.")
@@ -116,8 +133,9 @@ def status_server():
             if is_running(pid):
                 running = True
                 # Heuristic for URL, strictly we should save it
-                url = "http://localhost:3000" 
-        except:
+                url = "http://localhost:3000"
+        except (ValueError, OSError, FileNotFoundError):
+            # PID file invalid or unreadable, treat as not running
             pass
             
     print("\n=== Preview Status ===")

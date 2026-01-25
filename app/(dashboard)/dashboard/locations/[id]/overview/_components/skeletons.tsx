@@ -202,7 +202,7 @@ export function NotificationSettingsSkeleton() {
         <div className="space-y-3">
           {Array.from({ length: 3 }).map((_, i) => (
             <div
-              key={i}
+              key={`notification-setting-${i}`}
               className="flex items-center justify-between p-3 rounded-lg bg-white/5 border border-white/5"
             >
               <div className="space-y-2">

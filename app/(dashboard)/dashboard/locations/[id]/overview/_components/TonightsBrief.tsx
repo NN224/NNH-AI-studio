@@ -13,9 +13,7 @@
 import { useMemo } from "react";
 import { motion } from "framer-motion";
 import {
-  TrendingUp,
   TrendingDown,
-  Minus,
   Lightbulb,
   BarChart3,
   MessageSquare,
@@ -56,24 +54,10 @@ interface TonightsBriefProps {
 // ============================================================================
 
 /**
- * Get trend indicator based on value comparison (reserved for future use)
- */
-function _getTrendIndicator(current: number, threshold: number = 0) {
-  if (current > threshold) {
-    return { icon: TrendingUp, color: "text-green-500", label: "up" };
-  }
-  if (current < threshold) {
-    return { icon: TrendingDown, color: "text-red-500", label: "down" };
-  }
-  return { icon: Minus, color: "text-zinc-500", label: "neutral" };
-}
-
-/**
  * Generate contextual tip based on business data
  */
 function generateTip(
   stats: QuickStats,
-  pendingDrafts: number,
   businessType?: string,
 ): { key: string; emoji: string } {
   // Priority 1: Urgent reviews need attention
@@ -183,8 +167,8 @@ export function TonightsBrief({
 
   // Generate contextual tip
   const tip = useMemo(
-    () => generateTip(stats, pendingDrafts, businessType),
-    [stats, pendingDrafts, businessType],
+    () => generateTip(stats, businessType),
+    [stats, businessType],
   );
 
   // Get time-based greeting

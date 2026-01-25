@@ -35,7 +35,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import Link from "next/link";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useTransition } from "react";
 import { useTranslations } from "next-intl";
 
 export interface DashboardStats {
@@ -53,29 +53,28 @@ export function OwnerDashboardClient({
 }: OwnerDashboardClientProps) {
   const t = useTranslations("owner");
   const [stats, setStats] = useState<DashboardStats>(initialStats);
-  const [refreshing, setRefreshing] = useState(false);
+  const [isPending, startTransition] = useTransition();
 
-  const fetchAllStats = useCallback(async () => {
-    setRefreshing(true);
-    try {
-      const [healthRes, integrationsRes, dataRes] = await Promise.all([
-        checkSystemHealthAction({}),
-        checkIntegrationsAction({}),
-        checkDataIntegrityAction({}),
-      ]);
+  const fetchAllStats = useCallback(() => {
+    startTransition(async () => {
+      try {
+        const [healthRes, integrationsRes, dataRes] = await Promise.all([
+          checkSystemHealthAction({}),
+          checkIntegrationsAction({}),
+          checkDataIntegrityAction({}),
+        ]);
 
-      setStats({
-        systemHealth: healthRes.success ? (healthRes.data ?? null) : null,
-        integrations: integrationsRes.success
-          ? (integrationsRes.data ?? null)
-          : null,
-        dataIntegrity: dataRes.success ? (dataRes.data ?? null) : null,
-      });
-    } catch (error) {
-      console.error("[OwnerDashboard] Error fetching stats:", error);
-    } finally {
-      setRefreshing(false);
-    }
+        setStats({
+          systemHealth: healthRes.success ? (healthRes.data ?? null) : null,
+          integrations: integrationsRes.success
+            ? (integrationsRes.data ?? null)
+            : null,
+          dataIntegrity: dataRes.success ? (dataRes.data ?? null) : null,
+        });
+      } catch (error) {
+        console.error("[OwnerDashboard] Error fetching stats:", error);
+      }
+    });
   }, []);
 
   const getOverallHealth = () => {
@@ -151,9 +150,9 @@ export function OwnerDashboardClient({
           </h1>
           <p className="text-muted-foreground">{t("system_overview_desc")}</p>
         </div>
-        <Button onClick={fetchAllStats} variant="outline" disabled={refreshing}>
+        <Button onClick={fetchAllStats} variant="outline" disabled={isPending}>
           <RefreshCw
-            className={`h-4 w-4 mr-2 ${refreshing ? "animate-spin" : ""}`}
+            className={`h-4 w-4 mr-2 ${isPending ? "animate-spin" : ""}`}
           />
           {t("refresh_all")}
         </Button>

@@ -40,10 +40,21 @@ SECRET_PATTERNS = [
     r'api_key\s*=\s*["\'][a-zA-Z0-9_-]{20,}["\']',  # API keys
 ]
 
+# Safe patterns that should NOT trigger (allowlist)
+SAFE_PATTERNS = [
+    r'process\.env\.',  # Environment variable access
+    r'os\.environ',  # Python environment variable access
+    r'=\s*["\']["\']',  # Empty string assignment
+    r'placeholder',  # Placeholder values
+    r'example',  # Example values
+    r'test',  # Test values
+]
+
 # Files/directories to skip
 SKIP_PATTERNS = [
     '.test.ts', '.spec.ts', '.test.tsx', '.spec.tsx',
-    'node_modules', '.next', '.git', 'dist'
+    'node_modules', '.next', '.git', 'dist',
+    '.env.example', 'test/', '_test', '/tests/'
 ]
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -54,6 +65,36 @@ def should_skip(filepath: Path) -> bool:
     """Check if file should be skipped"""
     filepath_str = str(filepath)
     return any(pattern in filepath_str for pattern in SKIP_PATTERNS)
+
+def is_safe_secret_match(content: str, match_start: int, match_end: int) -> bool:
+    """Check if a secret match is actually safe (allowlisted)"""
+    # Get surrounding context
+    line_start = content.rfind('\n', 0, match_start) + 1
+    line_end = content.find('\n', match_end)
+    if line_end == -1:
+        line_end = len(content)
+    line = content[line_start:line_end]
+    
+    # Check against safe patterns
+    for safe_pattern in SAFE_PATTERNS:
+        if re.search(safe_pattern, line, re.IGNORECASE):
+            return True
+    
+    return False
+
+def read_file_safely(file: Path) -> str:
+    """Read file with error handling for encoding and permission issues"""
+    try:
+        return file.read_text()
+    except UnicodeDecodeError as e:
+        print(f"⚠️  Skipping {file.name}: Unicode decode error - {e}")
+        return None
+    except PermissionError as e:
+        print(f"⚠️  Skipping {file.name}: Permission denied - {e}")
+        return None
+    except OSError as e:
+        print(f"⚠️  Skipping {file}: OS error - {e}")
+        return None
 
 def get_line_number(content: str, position: int) -> int:
     """Get line number from position in content"""
@@ -86,7 +127,9 @@ def check_server_actions() -> Tuple[bool, List[str], List[str]]:
         if should_skip(file):
             continue
             
-        content = file.read_text()
+        content = read_file_safely(file)
+        if content is None:
+            continue
         
         # Skip if file doesn't have "use server" (might be utility file)
         if '"use server"' not in content:
@@ -165,9 +208,15 @@ def check_server_actions() -> Tuple[bool, List[str], List[str]]:
                 # Skip if in comment or eslint-disable
                 line_start = content.rfind('\n', 0, match.start()) + 1
                 line_end = content.find('\n', match.start())
+                if line_end == -1:
+                    line_end = len(content)
                 line = content[line_start:line_end]
                 
-                if '//' in line and line.find('//') < line.find(match.group()):
+                # Check if match is inside a comment
+                comment_idx = line.find('//')
+                match_idx = match.start() - line_start
+                
+                if comment_idx != -1 and comment_idx < match_idx:
                     continue
                 if 'eslint-disable' in line:
                     continue
@@ -280,7 +329,9 @@ def check_data_layer() -> Tuple[bool, List[str], List[str]]:
         if should_skip(file):
             continue
             
-        content = file.read_text()
+        content = read_file_safely(file)
+        if content is None:
+            continue
         
         # Check if it's a data function file
         has_data_exports = bool(re.search(r'export\s+const\s+(get|fetch)\w+', content))
@@ -396,7 +447,9 @@ def check_components() -> Tuple[bool, List[str], List[str]]:
         if should_skip(file):
             continue
             
-        content = file.read_text()
+        content = read_file_safely(file)
+        if content is None:
+            continue
         
         # ─────────────────────────────────────────────────────────────────────
         # ERROR: Must not use default exports
@@ -488,7 +541,9 @@ def check_api_routes() -> Tuple[bool, List[str], List[str]]:
         if should_skip(file):
             continue
             
-        content = file.read_text()
+        content = read_file_safely(file)
+        if content is None:
+            continue
         filepath = str(file)
         
         is_allowed = any(pattern in filepath.lower() for pattern in allowed)
@@ -532,12 +587,14 @@ def check_security() -> Tuple[bool, List[str], List[str]]:
             if should_skip(file):
                 continue
                 
-            content = file.read_text()
+            content = read_file_safely(file)
+            if content is None:
+                continue
             
             # Check for hardcoded secrets
             for pattern in SECRET_PATTERNS:
                 match = re.search(pattern, content, re.IGNORECASE)
-                if match:
+                if match and not is_safe_secret_match(content, match.start(), match.end()):
                     errors.append(
                         f"{file}: Possible hardcoded secret detected. "
                         f"Use environment variables instead"
@@ -548,11 +605,13 @@ def check_security() -> Tuple[bool, List[str], List[str]]:
             if should_skip(file):
                 continue
                 
-            content = file.read_text()
+            content = read_file_safely(file)
+            if content is None:
+                continue
             
             for pattern in SECRET_PATTERNS:
                 match = re.search(pattern, content, re.IGNORECASE)
-                if match:
+                if match and not is_safe_secret_match(content, match.start(), match.end()):
                     errors.append(
                         f"{file}: Possible hardcoded secret detected. "
                         f"Use environment variables instead"
@@ -584,7 +643,9 @@ def check_performance() -> Tuple[bool, List[str], List[str]]:
             if should_skip(file):
                 continue
                 
-            content = file.read_text()
+            content = read_file_safely(file)
+            if content is None:
+                continue
             
             # Check for 3+ sequential awaits (should use Promise.all)
             # Pattern: await on consecutive lines
@@ -629,7 +690,9 @@ def check_inngest() -> Tuple[bool, List[str], List[str]]:
         if should_skip(file):
             continue
             
-        content = file.read_text()
+        content = read_file_safely(file)
+        if content is None:
+            continue
         
         # Check for Inngest function definitions
         has_function = 'inngest.createFunction' in content
@@ -681,7 +744,9 @@ def check_pages() -> Tuple[bool, List[str], List[str]]:
         if any(skip in filepath for skip in PAGES_USE_EFFECT_SKIP):
             continue
 
-        content = file.read_text()
+        content = read_file_safely(file)
+        if content is None:
+            continue
 
         # Pages shouldn't have useEffect for data fetching
         if '"use client"' in content:

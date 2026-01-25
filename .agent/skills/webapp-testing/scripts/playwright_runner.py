@@ -51,6 +51,10 @@ def run_basic_test(url: str, take_screenshot: bool = False) -> dict:
             )
             page = context.new_page()
             
+            # Console errors collection (attach before navigation)
+            console_errors = []
+            page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
+            
             # Navigate
             response = page.goto(url, wait_until="networkidle", timeout=30000)
             
@@ -69,10 +73,6 @@ def run_basic_test(url: str, take_screenshot: bool = False) -> dict:
                 "has_links": page.locator("a").count() > 0,
                 "has_images": page.locator("img").count() > 0
             }
-            
-            # Console errors
-            console_errors = []
-            page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
             
             # Performance metrics
             result["performance"] = {
@@ -98,6 +98,9 @@ def run_basic_test(url: str, take_screenshot: bool = False) -> dict:
                 "images": page.locator("img").count(),
                 "forms": page.locator("form").count()
             }
+            
+            # Add console errors to result
+            result["console_errors"] = console_errors
             
             browser.close()
             
@@ -125,12 +128,23 @@ def run_accessibility_check(url: str) -> dict:
             page = browser.new_page()
             page.goto(url, wait_until="networkidle", timeout=30000)
             
-            # Basic a11y checks
+            # Basic a11y checks (improved selectors)
+            # Count buttons with meaningful labels
+            buttons_with_aria = page.locator("button[aria-label]").count()
+            # Buttons with non-empty text (filter empty ones programmatically)
+            all_buttons = page.locator("button").all()
+            buttons_with_text = sum(1 for btn in all_buttons if btn.inner_text().strip())
+            buttons_with_label = buttons_with_aria + buttons_with_text
+            
+            # Links with non-empty text
+            all_links = page.locator("a").all()
+            links_with_text = sum(1 for link in all_links if link.inner_text().strip())
+            
             result["accessibility"] = {
                 "images_with_alt": page.locator("img[alt]").count(),
                 "images_without_alt": page.locator("img:not([alt])").count(),
-                "buttons_with_label": page.locator("button[aria-label], button:has-text('')").count(),
-                "links_with_text": page.locator("a:has-text('')").count(),
+                "buttons_with_label": buttons_with_label,
+                "links_with_text": links_with_text,
                 "form_labels": page.locator("label").count(),
                 "headings": {
                     "h1": page.locator("h1").count(),

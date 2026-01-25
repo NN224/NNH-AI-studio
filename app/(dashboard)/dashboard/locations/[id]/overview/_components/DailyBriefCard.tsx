@@ -107,13 +107,18 @@ export function DailyBriefCard({
 
   // Separate transitions for different actions to avoid conflicts
   const [isApprovingAll, startApprovingAllTransition] = useTransition();
-  const [isApprovingPost, startApprovingPostTransition] = useTransition();
+  const [_isApprovingPost, startApprovingPostTransition] = useTransition();
 
   // Track optimistically approved IDs to avoid race conditions with prop updates
   const [approvedDraftIds, setApprovedDraftIds] = useState<Set<string>>(
     () => new Set(),
   );
   const [approvedPostIds, setApprovedPostIds] = useState<Set<string>>(
+    () => new Set(),
+  );
+
+  // Track per-post loading states
+  const [approvingPosts, setApprovingPosts] = useState<Set<string>>(
     () => new Set(),
   );
 
@@ -199,6 +204,9 @@ export function DailyBriefCard({
 
   // Handle approve single post
   const handleApprovePost = (postId: string) => {
+    // Set loading state for this specific post
+    setApprovingPosts((prev) => new Set([...prev, postId]));
+
     // Optimistic update - add ID to approved set
     setApprovedPostIds((prev) => new Set([...prev, postId]));
 
@@ -220,6 +228,13 @@ export function DailyBriefCard({
             reject(error);
             // Revert optimistic update on error
             clearApprovedPostIds([postId]);
+          } finally {
+            // Clear loading state for this post
+            setApprovingPosts((prev) => {
+              const next = new Set(prev);
+              next.delete(postId);
+              return next;
+            });
           }
         });
       }),
@@ -432,12 +447,12 @@ export function DailyBriefCard({
                       <Button
                         size="sm"
                         onClick={() => handleApprovePost(post.id)}
-                        disabled={isApprovingPost}
+                        disabled={approvingPosts.has(post.id)}
                         variant="outline"
                         className="border-blue-500/30 text-blue-400 hover:bg-blue-500/10"
                         aria-label={t("approve_and_publish")}
                       >
-                        {isApprovingPost ? (
+                        {approvingPosts.has(post.id) ? (
                           <Loader2 className="h-4 w-4 animate-spin" />
                         ) : (
                           <>

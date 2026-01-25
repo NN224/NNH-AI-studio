@@ -30,6 +30,31 @@ import { ToolMessageRenderer } from "@/components/agent/tool-message-renderer";
 
 export type UIMessage = ComponentProps<typeof ToolMessageRenderer>["message"];
 
+/**
+ * Database message shape from getChatMessagesAction
+ */
+interface DBMessage {
+  id: string;
+  role: string;
+  content: string | null;
+}
+
+/**
+ * Type-safe mapper from DB message format to UI message format
+ * Ensures role is narrowed to 'user' | 'assistant' and content is converted to parts
+ * Generates a unique ID if one is not present to satisfy UIMessage requirements
+ */
+function toUIMessage(dbMessage: DBMessage): UIMessage {
+  const message: UIMessage = {
+    id:
+      dbMessage.id ||
+      `msg-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+    role: dbMessage.role as "user" | "assistant",
+    parts: [{ type: "text" as const, text: dbMessage.content || "" }],
+  };
+  return message;
+}
+
 export interface Chat {
   id: string;
   title: string | null;
@@ -122,6 +147,7 @@ export function useChatManagement({
   const currentChatIdRef = useRef<string | null>(null);
   const loadRequestIdRef = useRef<number>(0);
   const isCreatingInternalChatRef = useRef<boolean>(false);
+  const isUserNearBottomRef = useRef<boolean>(true);
 
   useEffect(() => {
     currentChatIdRef.current = currentChatId;
@@ -223,14 +249,10 @@ export function useChatManagement({
           ) {
             const loadedMessages = messagesResult.data
               .filter((m) => m.role === "user" || m.role === "assistant")
-              .map((m) => ({
-                id: m.id,
-                role: m.role as "user" | "assistant",
-                parts: [{ type: "text" as const, text: m.content || "" }],
-              }));
+              .map(toUIMessage);
 
-            // DB message shape differs slightly from useChat UIMessage; cast required
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- AI SDK setMessages expects UIMessage[], we map from DB
+            // Type assertion: toUIMessage ensures all messages have required id and parts
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             setMessages(loadedMessages as any);
           } else {
             setMessages([]);
@@ -491,9 +513,26 @@ export function useChatManagement({
     ],
   );
 
-  // Auto-scroll to bottom
+  // Track if user is near bottom of scroll area
   useEffect(() => {
-    if (scrollRef.current) {
+    const scrollElement = scrollRef.current;
+    if (!scrollElement) return;
+
+    const handleScroll = () => {
+      const { scrollHeight, scrollTop, clientHeight } = scrollElement;
+      const distanceFromBottom = scrollHeight - scrollTop - clientHeight;
+      const threshold = 100; // pixels from bottom to be considered "near bottom"
+
+      isUserNearBottomRef.current = distanceFromBottom < threshold;
+    };
+
+    scrollElement.addEventListener("scroll", handleScroll);
+    return () => scrollElement.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  // Auto-scroll to bottom only when user is near the bottom
+  useEffect(() => {
+    if (scrollRef.current && isUserNearBottomRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages]);

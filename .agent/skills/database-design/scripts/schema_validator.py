@@ -22,8 +22,8 @@ from datetime import datetime
 # Fix Windows console encoding
 try:
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
-except:
-    pass
+except Exception:
+    pass  # reconfigure may not be available on all platforms
 
 
 def find_schema_files(project_path: Path) -> list:
@@ -51,8 +51,12 @@ def validate_prisma_schema(file_path: Path) -> list:
     try:
         content = file_path.read_text(encoding='utf-8', errors='ignore')
         
-        # Find all models
-        models = re.findall(r'model\s+(\w+)\s*{([^}]+)}', content, re.DOTALL)
+        # Note: These heuristics may produce false positives/negatives
+        # Find all models (improved regex handling for nested structures)
+        models = []
+        model_pattern = r'model\s+(\w+)\s*\{([^}]*(?:\{[^}]*\}[^}]*)*)\}'
+        for match in re.finditer(model_pattern, content, re.DOTALL):
+            models.append((match.group(1), match.group(2)))
         
         for model_name, model_body in models:
             # Check naming convention (PascalCase)
@@ -73,14 +77,20 @@ def validate_prisma_schema(file_path: Path) -> list:
                 if 'fields:' not in rel and 'references:' not in rel:
                     pass  # Implicit relation, ok
             
-            # Check for @@index suggestions
-            foreign_keys = re.findall(r'(\w+Id)\s+\w+', model_body)
+            # Heuristic: Check for @@index suggestions on foreign keys
+            # Improved FK detection: require field name boundary and type
+            foreign_keys = re.findall(r'\b(\w+Id)\s+\w+', model_body)
             for fk in foreign_keys:
-                if f'@@index([{fk}])' not in content and f'@@index(["{fk}"])' not in content:
-                    issues.append(f"Consider adding @@index([{fk}]) for better query performance in {model_name}")
+                # Check if FK is indexed (including composite indexes)
+                # Look for the FK inside any @@index([...]) directive
+                index_pattern = r'@@index\s*\(\s*\[([^\]]+)\]\s*\)'
+                indexes = re.findall(index_pattern, content)
+                fk_indexed = any(fk in idx for idx in indexes)
+                if not fk_indexed:
+                    issues.append(f"Consider adding @@index([{fk}]) for better query performance in {model_name} (heuristic suggestion)")
         
         # Check for enum definitions
-        enums = re.findall(r'enum\s+(\w+)\s*{', content)
+        enums = re.findall(r'enum\s+(\w+)\s*\{', content)
         for enum_name in enums:
             if not enum_name[0].isupper():
                 issues.append(f"Enum '{enum_name}' should be PascalCase")

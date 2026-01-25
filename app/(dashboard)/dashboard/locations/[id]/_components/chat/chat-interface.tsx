@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useTranslations, useLocale } from "next-intl";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Loader2,
@@ -115,6 +115,8 @@ export function ChatInterface({
   className,
 }: ChatInterfaceProps) {
   const t = useTranslations("overview_page");
+  const locale = useLocale();
+  const isRtl = locale === "ar";
 
   return (
     <motion.div
@@ -149,9 +151,6 @@ export function ChatInterface({
 
       {/* Chat Content */}
       {(() => {
-        // RTL optimization: Detect current language/direction
-        const isRtl = document.dir === "rtl";
-
         if (isLoadingHistory) {
           return (
             <motion.div
@@ -217,9 +216,9 @@ export function ChatInterface({
 
             {/* Input */}
             <div className="p-4 border-t border-white/5 bg-zinc-900/20 space-y-4">
-              {/* Suggested Quick Actions */}
+              {/* Suggested Quick Actions - show when messages are present but input is empty */}
               <AnimatePresence>
-                {isChatEmpty && (
+                {messages.length > 0 && !input.trim() && (
                   <motion.div
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}

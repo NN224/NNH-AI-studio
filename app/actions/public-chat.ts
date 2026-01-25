@@ -39,7 +39,7 @@ const conversationSummarySchema = z.object({
  * Submit a handoff request when the AI can't help
  * Public action - no authentication required
  */
-export const submitHandoffRequest = createPublicAction(
+export const submitHandoffRequestAction = createPublicAction(
   handoffSchema,
   async (input, _ctx) => {
     const {
@@ -137,7 +137,7 @@ export const submitHandoffRequest = createPublicAction(
  * Submit feedback for a chat message
  * Public action - no authentication required
  */
-export const submitChatFeedback = createPublicAction(
+export const submitChatFeedbackAction = createPublicAction(
   feedbackSchema,
   async (input, _ctx) => {
     const { messageId, rating } = input;
@@ -156,7 +156,7 @@ export const submitChatFeedback = createPublicAction(
  * Get conversation summary for handoff
  * Public action - no authentication required
  */
-export const getConversationSummary = createPublicAction(
+export const getConversationSummaryAction = createPublicAction(
   conversationSummarySchema,
   async (input, _ctx) => {
     const { sessionId } = input;

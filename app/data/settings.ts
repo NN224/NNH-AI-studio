@@ -7,22 +7,8 @@ import { locations, businessDna, googleAccounts } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { isValidUUID } from "@/lib/utils/validation";
 import type { LocationSettings } from "@/lib/db/schema";
-
-// ============================================================================
-// UUID Validation
-// ============================================================================
-
-/**
- * Validates UUID format to prevent SQL injection
- * @param id - String to validate
- * @returns true if valid UUID format
- */
-function isValidUUID(id: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-    id,
-  );
-}
 
 // ============================================================================
 // Types

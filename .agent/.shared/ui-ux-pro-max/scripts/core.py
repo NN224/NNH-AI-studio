@@ -162,8 +162,21 @@ class BM25:
 # ============ SEARCH FUNCTIONS ============
 def _load_csv(filepath):
     """Load CSV and return list of dicts"""
-    with open(filepath, 'r', encoding='utf-8') as f:
-        return list(csv.DictReader(f))
+    import logging
+    logger = logging.getLogger(__name__)
+    
+    try:
+        with open(filepath, 'r', encoding='utf-8') as f:
+            return list(csv.DictReader(f))
+    except FileNotFoundError as e:
+        logger.error(f"CSV file not found: {filepath}. Original error: {e}")
+        raise RuntimeError(f"Failed to load CSV file: {filepath}") from e
+    except PermissionError as e:
+        logger.error(f"Permission denied reading CSV file: {filepath}. Original error: {e}")
+        raise RuntimeError(f"Permission denied for CSV file: {filepath}") from e
+    except csv.Error as e:
+        logger.error(f"CSV parsing error in file: {filepath}. Original error: {e}")
+        raise RuntimeError(f"Failed to parse CSV file: {filepath}") from e
 
 
 def _search_csv(filepath, search_cols, output_cols, query, max_results):

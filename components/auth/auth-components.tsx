@@ -4,7 +4,14 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Check, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type TranslateFn = (key: string) => string;
+/**
+ * Translation function type used across auth components
+ * Compatible with next-intl's useTranslations hook
+ */
+export type TranslateFn = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
 
 interface TabSwitcherProps {
   activeTab: "signin" | "signup";
