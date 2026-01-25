@@ -238,10 +238,25 @@ export async function getRelevantMemories(
   // Filter to only memories with embeddings and calculate similarity
   const memoriesWithScores: RelevantMemory[] = memories
     .filter((m) => m.embedding && m.embedding.length > 0)
-    .map((m) => ({
-      ...m,
-      relevanceScore: cosineSimilarity(queryEmbedding, m.embedding as number[]),
-    }))
+    .map((m) => {
+      // Validate dimensions match before calculating similarity
+      const embedding = m.embedding as number[];
+      const relevanceScore =
+        embedding.length === queryEmbedding.length
+          ? cosineSimilarity(queryEmbedding, embedding)
+          : 0;
+
+      if (embedding.length !== queryEmbedding.length) {
+        console.warn(
+          `[Memory] Dimension mismatch for memory ${m.id}: query=${queryEmbedding.length}, memory=${embedding.length}`,
+        );
+      }
+
+      return {
+        ...m,
+        relevanceScore,
+      };
+    })
     .filter((m) => (m.relevanceScore || 0) >= minSimilarity)
     .sort((a, b) => (b.relevanceScore || 0) - (a.relevanceScore || 0))
     .slice(0, limit);

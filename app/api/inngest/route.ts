@@ -1,4 +1,20 @@
 // app/api/inngest/route.ts
+/**
+ * Known Issue: Inngest Dev Server Body Parsing
+ *
+ * You may see "Unexpected end of JSON input" errors in development logs when the
+ * Inngest Dev Server sends PUT requests for function introspection/registration.
+ * These errors are benign - the requests complete successfully (200 status) and
+ * functionality is not affected. This is a known Inngest v3 logging issue.
+ *
+ * The error occurs during:
+ * - Function registration with Dev Server
+ * - Function state synchronization
+ * - Dev Server introspection requests
+ *
+ * Production environments using Inngest Cloud don't experience this issue.
+ */
+
 import { serve } from "inngest/next";
 import { inngest } from "@/lib/inngest/client";
 import {
@@ -108,4 +124,7 @@ export const { GET, POST, PUT } = serve({
     // Phase 8: Overview Automation
     generateDailyBrief, // Overview: Generate daily brief (7 AM cron)
   ],
+  servePath: "/api/inngest",
+  // Add logging for debugging body parsing issues
+  logLevel: process.env.NODE_ENV === "development" ? "info" : "error",
 });

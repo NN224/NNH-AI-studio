@@ -91,7 +91,7 @@ export const PATTERN_TOPICS = {
 export async function findMatchingPatterns(
   locationId: string,
   reviewText: string,
-  threshold: number = 0.7
+  threshold: number = 0.7,
 ): Promise<PatternMatch[]> {
   if (!reviewText || reviewText.length < 10) return [];
 
@@ -109,7 +109,20 @@ export async function findMatchingPatterns(
   for (const pattern of patterns) {
     if (!pattern.embedding) continue;
 
-    const similarity = cosineSimilarity(reviewEmbedding, pattern.embedding as number[]);
+    const patternEmbedding = pattern.embedding as number[];
+
+    // Validate dimensions match before calculating similarity
+    if (
+      patternEmbedding.length === 0 ||
+      reviewEmbedding.length !== patternEmbedding.length
+    ) {
+      console.warn(
+        `[PatternDetector] Dimension mismatch for pattern ${pattern.id}: review=${reviewEmbedding.length}, pattern=${patternEmbedding.length}`,
+      );
+      continue;
+    }
+
+    const similarity = cosineSimilarity(reviewEmbedding, patternEmbedding);
     if (similarity >= threshold) {
       matches.push({
         patternId: pattern.id,
@@ -130,19 +143,36 @@ export async function findMatchingPatterns(
 export function detectPatternType(
   starRating: number,
   sentiment: SentimentAnalysis,
-  issues: IssueCategory[]
+  issues: IssueCategory[],
 ): "complaint" | "praise" | "question" | "suggestion" {
   // Check for questions
-  const questionIndicators = ["?", "do you", "can you", "is there", "what time", "how"];
-  const hasQuestion = questionIndicators.some(q =>
-    sentiment.aspects.some(a => a.mentions.some(m => m.toLowerCase().includes(q)))
+  const questionIndicators = [
+    "?",
+    "do you",
+    "can you",
+    "is there",
+    "what time",
+    "how",
+  ];
+  const hasQuestion = questionIndicators.some((q) =>
+    sentiment.aspects.some((a) =>
+      a.mentions.some((m) => m.toLowerCase().includes(q)),
+    ),
   );
   if (hasQuestion) return "question";
 
   // Check for suggestions
-  const suggestionIndicators = ["should", "could", "would be nice", "suggestion", "recommend"];
-  const hasSuggestion = suggestionIndicators.some(s =>
-    sentiment.aspects.some(a => a.mentions.some(m => m.toLowerCase().includes(s)))
+  const suggestionIndicators = [
+    "should",
+    "could",
+    "would be nice",
+    "suggestion",
+    "recommend",
+  ];
+  const hasSuggestion = suggestionIndicators.some((s) =>
+    sentiment.aspects.some((a) =>
+      a.mentions.some((m) => m.toLowerCase().includes(s)),
+    ),
   );
   if (hasSuggestion) return "suggestion";
 
@@ -163,7 +193,7 @@ export function detectPatternType(
  */
 export function extractTopic(
   issues: IssueCategory[],
-  sentiment: SentimentAnalysis
+  sentiment: SentimentAnalysis,
 ): string {
   // Use first issue category if available
   if (issues.length > 0) {
@@ -172,12 +202,16 @@ export function extractTopic(
   }
 
   // Extract from aspects
-  const negativeAspects = sentiment.aspects.filter(a => a.sentiment === "negative");
+  const negativeAspects = sentiment.aspects.filter(
+    (a) => a.sentiment === "negative",
+  );
   if (negativeAspects.length > 0) {
     return negativeAspects[0].aspect;
   }
 
-  const positiveAspects = sentiment.aspects.filter(a => a.sentiment === "positive");
+  const positiveAspects = sentiment.aspects.filter(
+    (a) => a.sentiment === "positive",
+  );
   if (positiveAspects.length > 0) {
     return positiveAspects[0].aspect;
   }
@@ -198,7 +232,7 @@ export async function upsertPattern(
   topic: string,
   patternType: "complaint" | "praise" | "question" | "suggestion",
   quote: string | null,
-  severity?: "critical" | "major" | "minor"
+  severity?: "critical" | "major" | "minor",
 ): Promise<void> {
   // Check if pattern already exists
   const [existingPattern] = await db
@@ -208,8 +242,8 @@ export async function upsertPattern(
       and(
         eq(reviewPatterns.locationId, locationId),
         eq(reviewPatterns.topic, topic),
-        eq(reviewPatterns.patternType, patternType)
-      )
+        eq(reviewPatterns.patternType, patternType),
+      ),
     )
     .limit(1);
 
@@ -221,9 +255,10 @@ export async function upsertPattern(
     // Avoid duplicates
     if (!existingReviewIds.includes(reviewId)) {
       const updatedReviewIds = [...existingReviewIds, reviewId];
-      const updatedQuotes = quote && existingQuotes.length < 5
-        ? [...existingQuotes, quote]
-        : existingQuotes;
+      const updatedQuotes =
+        quote && existingQuotes.length < 5
+          ? [...existingQuotes, quote]
+          : existingQuotes;
 
       await db
         .update(reviewPatterns)
@@ -234,8 +269,10 @@ export async function upsertPattern(
           lastSeenAt: new Date(),
           updatedAt: new Date(),
           // Update severity if more critical
-          ...(severity && (!existingPattern.severity ||
-            getSeverityWeight(severity) > getSeverityWeight(existingPattern.severity as string))
+          ...(severity &&
+          (!existingPattern.severity ||
+            getSeverityWeight(severity) >
+              getSeverityWeight(existingPattern.severity as string))
             ? { severity }
             : {}),
         })
@@ -265,10 +302,14 @@ export async function upsertPattern(
 
 function getSeverityWeight(severity: string): number {
   switch (severity) {
-    case "critical": return 3;
-    case "major": return 2;
-    case "minor": return 1;
-    default: return 0;
+    case "critical":
+      return 3;
+    case "major":
+      return 2;
+    case "minor":
+      return 1;
+    default:
+      return 0;
   }
 }
 
@@ -277,7 +318,7 @@ function getSeverityWeight(severity: string): number {
  */
 export async function markPatternAddressed(
   patternId: string,
-  resolutionNotes?: string
+  resolutionNotes?: string,
 ): Promise<void> {
   await db
     .update(reviewPatterns)
@@ -299,14 +340,16 @@ export async function markPatternAddressed(
  */
 export async function getTopUnaddressedComplaints(
   locationId: string,
-  limit: number = 10
-): Promise<Array<{
-  id: string;
-  topic: string;
-  occurrenceCount: number;
-  severity: string | null;
-  sampleQuotes: string[];
-}>> {
+  limit: number = 10,
+): Promise<
+  Array<{
+    id: string;
+    topic: string;
+    occurrenceCount: number;
+    severity: string | null;
+    sampleQuotes: string[];
+  }>
+> {
   const patterns = await db
     .select({
       id: reviewPatterns.id,
@@ -320,13 +363,13 @@ export async function getTopUnaddressedComplaints(
       and(
         eq(reviewPatterns.locationId, locationId),
         eq(reviewPatterns.patternType, "complaint"),
-        eq(reviewPatterns.isAddressed, false)
-      )
+        eq(reviewPatterns.isAddressed, false),
+      ),
     )
     .orderBy(desc(reviewPatterns.occurrenceCount))
     .limit(limit);
 
-  return patterns.map(p => ({
+  return patterns.map((p) => ({
     ...p,
     sampleQuotes: (p.sampleQuotes as string[]) || [],
   }));
@@ -337,14 +380,16 @@ export async function getTopUnaddressedComplaints(
  */
 export async function getTrendingPatterns(
   locationId: string,
-  daysSince: number = 7
-): Promise<Array<{
-  id: string;
-  topic: string;
-  patternType: string;
-  recentCount: number;
-  totalCount: number;
-}>> {
+  daysSince: number = 7,
+): Promise<
+  Array<{
+    id: string;
+    topic: string;
+    patternType: string;
+    recentCount: number;
+    totalCount: number;
+  }>
+> {
   const cutoffDate = new Date();
   cutoffDate.setDate(cutoffDate.getDate() - daysSince);
 
@@ -354,12 +399,12 @@ export async function getTrendingPatterns(
     .where(
       and(
         eq(reviewPatterns.locationId, locationId),
-        gte(reviewPatterns.lastSeenAt, cutoffDate)
-      )
+        gte(reviewPatterns.lastSeenAt, cutoffDate),
+      ),
     )
     .orderBy(desc(reviewPatterns.lastSeenAt));
 
-  return patterns.map(p => {
+  return patterns.map((p) => {
     const reviewIds = (p.reviewIds as string[]) || [];
     // Estimate recent count (would need timestamps per review for accuracy)
     const recentCount = Math.ceil(reviewIds.length * 0.3); // Rough estimate
@@ -388,9 +433,9 @@ export async function getPatternSummary(locationId: string): Promise<{
     .from(reviewPatterns)
     .where(eq(reviewPatterns.locationId, locationId));
 
-  const complaints = patterns.filter(p => p.patternType === "complaint");
-  const praises = patterns.filter(p => p.patternType === "praise");
-  const unaddressed = complaints.filter(p => !p.isAddressed);
+  const complaints = patterns.filter((p) => p.patternType === "complaint");
+  const praises = patterns.filter((p) => p.patternType === "praise");
+  const unaddressed = complaints.filter((p) => !p.isAddressed);
 
   return {
     totalPatterns: patterns.length,
@@ -398,10 +443,10 @@ export async function getPatternSummary(locationId: string): Promise<{
     topComplaints: complaints
       .sort((a, b) => b.occurrenceCount - a.occurrenceCount)
       .slice(0, 5)
-      .map(p => p.topic),
+      .map((p) => p.topic),
     topPraises: praises
       .sort((a, b) => b.occurrenceCount - a.occurrenceCount)
       .slice(0, 5)
-      .map(p => p.topic),
+      .map((p) => p.topic),
   };
 }

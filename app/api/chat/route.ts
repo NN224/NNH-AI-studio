@@ -741,7 +741,7 @@ export async function POST(req: Request) {
 
     const body: ChatRequestBody = await req.json();
     const {
-      messages: incomingMessages,
+      messages: incomingMessages = [],
       locationId,
       chatId,
       activeTab,
@@ -749,11 +749,16 @@ export async function POST(req: Request) {
     } = body;
     const resolvedChatId = isUuid(chatId) ? chatId : undefined;
 
-    const firstUserMessage = incomingMessages.find((m) => m.role === "user");
+    // Guard against undefined/null messages array
+    const safeMessages = Array.isArray(incomingMessages)
+      ? incomingMessages
+      : [];
+
+    const firstUserMessage = safeMessages.find((m) => m.role === "user");
     const firstMessageContent = firstUserMessage
       ? extractTextContent(firstUserMessage)
       : undefined;
-    const lastUserMessage = [...incomingMessages]
+    const lastUserMessage = [...safeMessages]
       .reverse()
       .find((m) => m.role === "user");
     const lastMessageContent = lastUserMessage
@@ -1061,7 +1066,7 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
       systemPrompt += `\n\nCURRENT CONTEXT: ${TAB_CONTEXT_PROMPTS[activeTab]}`;
     }
 
-    const convertedIncoming = convertToModelMessages(incomingMessages);
+    const convertedIncoming = convertToModelMessages(safeMessages);
 
     // Ensure ALL messages combined are also filtered
     const allMessages: ModelMessage[] = [
@@ -1073,7 +1078,7 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
     });
 
     // Save incoming user messages
-    for (const msg of incomingMessages) {
+    for (const msg of safeMessages) {
       if (msg.role === "user") {
         const content = extractTextContent(msg);
         await saveMessage(chat.id, msg.role, content);
