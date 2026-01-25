@@ -139,12 +139,17 @@ function calculateHealthScore(location: LocationDetail): {
   const totalCount = items.length;
 
   // Weighted score: high priority items worth more
+  const getPriorityWeight = (priority: "high" | "medium" | "low"): number => {
+    if (priority === "high") return 3;
+    if (priority === "medium") return 2;
+    return 1;
+  };
+
   let weightedScore = 0;
   let totalWeight = 0;
 
   items.forEach((item) => {
-    const weight =
-      item.priority === "high" ? 3 : item.priority === "medium" ? 2 : 1;
+    const weight = getPriorityWeight(item.priority);
     totalWeight += weight;
     if (item.completed) {
       weightedScore += weight;
@@ -289,17 +294,21 @@ export function ProfileHealthScore({
       transition={{ duration: 0.3 }}
       className={cn("h-full", className)}
     >
-      <Card className="h-full border-zinc-800 bg-gradient-to-br from-zinc-900/80 to-zinc-950/80">
-        <CardHeader className="pb-2">
+      <motion.div
+        whileHover={{ scale: 1.01 }}
+        className="h-full border border-white/5 bg-zinc-950/40 backdrop-blur-xl rounded-2xl shadow-xl p-6 relative overflow-hidden group"
+      >
+        <div className="absolute inset-0 bg-gradient-to-br from-brand/5 to-orange-500/5 pointer-events-none group-hover:from-brand/10 transition-colors duration-500" />
+        <div className="relative z-10">
           <CardTitle className="text-base flex items-center justify-between">
             <span>{t("title")}</span>
             <span className="text-xs text-zinc-500 font-normal">
               {completedCount}/{totalCount} {t("complete")}
             </span>
           </CardTitle>
-        </CardHeader>
+        </div>
 
-        <CardContent className="space-y-4">
+        <div className="space-y-4 relative z-10">
           {/* Score Circle */}
           <div className="flex items-center gap-6">
             <CircularProgress score={score} label={t("optimized")} />
@@ -318,7 +327,7 @@ export function ProfileHealthScore({
 
           {/* Suggestions for incomplete items */}
           {suggestions.length > 0 && (
-            <div className="space-y-2 pt-2 border-t border-zinc-800">
+            <div className="space-y-2 pt-2 border-t border-white/5">
               <p className="text-xs font-medium text-zinc-400 uppercase tracking-wide">
                 {t("suggested_improvements")}
               </p>
@@ -342,15 +351,15 @@ export function ProfileHealthScore({
 
           {/* All complete message */}
           {suggestions.length === 0 && score >= 80 && (
-            <div className="flex items-center gap-2 pt-2 border-t border-zinc-800">
+            <div className="flex items-center gap-2 pt-2 border-t border-white/5">
               <CheckCircle2 className="size-4 text-emerald-500" />
               <span className="text-sm text-emerald-400">
                 {t("all_essentials_complete")}
               </span>
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </motion.div>
     </motion.div>
   );
 }

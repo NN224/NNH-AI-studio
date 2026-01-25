@@ -19,13 +19,13 @@ export function ChatLoading() {
           </AvatarFallback>
         </Avatar>
 
-        <div className="flex items-center gap-2 px-4 py-3 rounded-2xl bg-muted">
-          <div className="flex gap-1">
-            <div className="w-2 h-2 rounded-full bg-muted-foreground/60 animate-bounce [animation-delay:0ms] [animation-duration:1.4s]" />
-            <div className="w-2 h-2 rounded-full bg-muted-foreground/60 animate-bounce [animation-delay:200ms] [animation-duration:1.4s]" />
-            <div className="w-2 h-2 rounded-full bg-muted-foreground/60 animate-bounce [animation-delay:400ms] [animation-duration:1.4s]" />
+        <div className="flex items-center gap-3 px-4 py-3 rounded-2xl rounded-tl-none bg-zinc-900/50 backdrop-blur-md border border-white/5 shadow-lg">
+          <div className="flex gap-1.5">
+            <div className="w-1.5 h-1.5 rounded-full bg-brand animate-bounce [animation-delay:0ms] [animation-duration:1s]" />
+            <div className="w-1.5 h-1.5 rounded-full bg-brand animate-bounce [animation-delay:200ms] [animation-duration:1s]" />
+            <div className="w-1.5 h-1.5 rounded-full bg-brand animate-bounce [animation-delay:400ms] [animation-duration:1s]" />
           </div>
-          <span className="text-xs text-muted-foreground ml-1">
+          <span className="text-[10px] uppercase font-bold tracking-widest text-zinc-500 ml-1">
             {t("ai_thinking")}
           </span>
         </div>

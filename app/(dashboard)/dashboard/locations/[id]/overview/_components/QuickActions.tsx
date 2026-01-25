@@ -79,8 +79,12 @@ export function QuickActions({
       transition={{ duration: 0.3, delay: 0.1 }}
       className={className}
     >
-      <Card className="border-zinc-800 bg-gradient-to-br from-zinc-900/50 to-zinc-950/50">
-        <CardContent className="p-3">
+      <motion.div
+        whileHover={{ y: -2 }}
+        className="border border-white/5 bg-zinc-950/40 backdrop-blur-xl rounded-2xl shadow-xl overflow-hidden relative group"
+      >
+        <div className="absolute inset-0 bg-gradient-to-br from-brand/5 to-orange-500/5 pointer-events-none group-hover:from-brand/10 transition-colors duration-500" />
+        <div className="p-3 relative z-10">
           <div className="flex items-center gap-2">
             {actions.map((action, idx) => (
               <motion.div
@@ -94,9 +98,9 @@ export function QuickActions({
                   <Button
                     variant="ghost"
                     className={cn(
-                      "w-full h-auto py-3 px-4 flex flex-col items-center gap-2 rounded-xl transition-all",
+                      "w-full h-auto py-3 px-4 flex flex-col items-center gap-2 rounded-xl transition-all duration-300",
                       action.bgColor,
-                      "border border-transparent hover:border-zinc-700",
+                      "border border-white/5 hover:border-brand/30 hover:shadow-[0_0_15px_rgba(249,115,22,0.1)]",
                     )}
                   >
                     <div className="relative">
@@ -117,8 +121,8 @@ export function QuickActions({
               </motion.div>
             ))}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </motion.div>
     </motion.div>
   );
 }

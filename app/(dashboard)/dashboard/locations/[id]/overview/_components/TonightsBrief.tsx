@@ -22,7 +22,7 @@ import {
   Star,
   Eye,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
@@ -203,13 +203,12 @@ export function TonightsBrief({
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, delay: 0.1 }}
       >
-        <Card className="border-zinc-800 bg-gradient-to-br from-zinc-900/50 to-zinc-950/50">
-          <CardContent className="p-4 text-center">
-            <p className="text-sm text-muted-foreground">
-              {t("no_activity_yet")}
-            </p>
-          </CardContent>
-        </Card>
+        <div className="border border-white/5 bg-zinc-950/40 backdrop-blur-xl rounded-2xl shadow-xl p-4 text-center relative overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-br from-brand/5 to-orange-500/5 pointer-events-none" />
+          <div className="relative z-10">
+            <p className="text-sm text-zinc-400">{t("no_activity_yet")}</p>
+          </div>
+        </div>
       </motion.div>
     );
   }
@@ -221,12 +220,13 @@ export function TonightsBrief({
       transition={{ duration: 0.3, delay: 0.1 }}
       className="h-full"
     >
-      <Card className="h-full border-indigo-500/20 bg-gradient-to-br from-indigo-950/20 to-violet-950/20 overflow-hidden">
-        <CardHeader className="pb-2">
-          <div className="flex items-center justify-between">
+      <div className="h-full border border-indigo-500/20 bg-zinc-950/40 backdrop-blur-xl rounded-2xl shadow-xl p-6 relative overflow-hidden group">
+        <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 to-violet-500/5 pointer-events-none group-hover:from-indigo-500/10 transition-colors duration-500" />
+        <div className="relative z-10 space-y-4">
+          <div className="flex items-center justify-between pb-2">
             <div>
-              <CardTitle className="text-base flex items-center gap-2">
-                <div className="size-8 rounded-lg bg-indigo-500/10 flex items-center justify-center">
+              <CardTitle className="text-base flex items-center gap-2 text-white">
+                <div className="size-8 rounded-lg bg-indigo-500/10 flex items-center justify-center border border-indigo-500/20">
                   <BarChart3 className="size-4 text-indigo-400" />
                 </div>
                 <span>{t(`brief_${timeOfDay}`)}</span>
@@ -235,14 +235,12 @@ export function TonightsBrief({
             </div>
             <Badge
               variant="outline"
-              className="text-xs border-indigo-500/30 text-indigo-300"
+              className="text-xs border-indigo-500/30 text-indigo-300 bg-indigo-500/5"
             >
               {t("last_24h")}
             </Badge>
           </div>
-        </CardHeader>
 
-        <CardContent className="space-y-4">
           {/* Insights Grid */}
           <div className="grid grid-cols-2 gap-3">
             {insights.map((insight, idx) => (
@@ -252,21 +250,21 @@ export function TonightsBrief({
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: idx * 0.1 }}
                 className={cn(
-                  "p-3 rounded-lg bg-zinc-900/50 border",
+                  "p-3 rounded-xl bg-zinc-900/50 border backdrop-blur-md transition-all duration-300",
                   insight.highlight
-                    ? "border-indigo-500/30"
-                    : "border-zinc-800/50",
+                    ? "border-indigo-500/30 shadow-lg shadow-indigo-500/10 bg-indigo-500/5"
+                    : "border-white/5",
                 )}
               >
                 <div className="flex items-center gap-2 mb-1">
                   <insight.icon className={cn("size-4", insight.color)} />
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-[10px] uppercase font-bold tracking-wider text-zinc-500">
                     {insight.label}
                   </span>
                 </div>
                 <p
                   className={cn(
-                    "text-lg font-semibold",
+                    "text-lg font-bold",
                     insight.highlight ? "text-white" : "text-zinc-300",
                   )}
                 >
@@ -281,21 +279,23 @@ export function TonightsBrief({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.3 }}
-            className="p-3 rounded-lg bg-gradient-to-r from-indigo-500/10 to-violet-500/10 border border-indigo-500/20"
+            className="p-4 rounded-xl bg-gradient-to-r from-indigo-500/10 to-violet-500/10 border border-indigo-500/20 shadow-inner"
           >
-            <div className="flex items-start gap-2">
-              <span className="text-lg">{tip.emoji}</span>
+            <div className="flex items-start gap-3 relative z-10">
+              <span className="text-xl leading-none">{tip.emoji}</span>
               <div>
-                <p className="text-xs font-medium text-indigo-300">
-                  <Lightbulb className="size-3 inline mr-1" />
+                <p className="text-[10px] uppercase font-bold tracking-wider text-indigo-300 flex items-center gap-1.5 mb-1">
+                  <Lightbulb className="size-3" />
                   {t("insight")}
                 </p>
-                <p className="text-sm text-zinc-300 mt-1">{t(tip.key)}</p>
+                <p className="text-sm text-zinc-300 leading-relaxed">
+                  {t(tip.key)}
+                </p>
               </div>
             </div>
           </motion.div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </motion.div>
   );
 }

@@ -8,6 +8,8 @@ import { MarkdownRenderer } from "./markdown-renderer";
 import { ReplyApprovalCard } from "./tool-ui/reply-approval-card";
 import { PostPreviewCard } from "./tool-ui/post-preview-card";
 import { ActionListCard } from "./tool-ui/action-list-card";
+import { BusinessStatsCard } from "./tool-ui/business-stats-card";
+import { LocationHealthCard } from "./tool-ui/location-health-card";
 import { Card } from "@/components/ui/card";
 import {
   CheckCircle2,
@@ -273,6 +275,35 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
           </Card>
         );
       }
+    }
+  }
+
+  // Handle business stats
+  if (
+    toolName === "get_activity_summary" ||
+    toolName === "get_business_stats"
+  ) {
+    if (data?.summary) {
+      return (
+        <BusinessStatsCard
+          summary={data.summary as any}
+          insights={(data.insights as string[]) || []}
+          greeting={(data.greeting as string) || ""}
+        />
+      );
+    }
+  }
+
+  // Handle location health
+  if (toolName === "get_location_health") {
+    if (data?.health) {
+      return (
+        <LocationHealthCard
+          health={data.health as any}
+          urgentIssues={(data.urgentIssues as any[]) || []}
+          message={(data.message as string) || ""}
+        />
+      );
     }
   }
 

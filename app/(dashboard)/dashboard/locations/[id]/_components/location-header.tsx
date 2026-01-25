@@ -31,7 +31,7 @@ export function LocationHeader({ location }: LocationHeaderProps) {
       <button
         type="button"
         onClick={() => router.push("/dashboard/locations")}
-        className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-white/10 hover:bg-primary/20 border border-white/10 hover:border-primary/30 text-white transition-all group"
+        className="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-zinc-900/50 backdrop-blur-md hover:bg-brand/20 border border-white/10 hover:border-brand/30 text-white transition-all group shadow-lg"
       >
         <ArrowLeft className="h-5 w-5 group-hover:-translate-x-1 transition-transform" />
         <span className="text-sm font-semibold hidden sm:inline">
@@ -42,9 +42,9 @@ export function LocationHeader({ location }: LocationHeaderProps) {
       <div className="h-6 w-px bg-white/10 hidden sm:block" />
 
       {/* Location Info */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 bg-white/5 px-3 py-1.5 rounded-2xl border border-white/5 backdrop-blur-sm">
         {/* Logo */}
-        <div className="w-9 h-9 rounded-lg overflow-hidden bg-zinc-800 flex items-center justify-center">
+        <div className="w-9 h-9 rounded-lg overflow-hidden bg-zinc-800 flex items-center justify-center border border-white/10">
           {logoUrl ? (
             <Image
               src={logoUrl}

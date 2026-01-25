@@ -228,8 +228,9 @@ export function AILearningIndicator({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, delay: 0.1 }}
     >
-      <Card className="border-violet-500/20 bg-gradient-to-br from-violet-950/20 to-purple-950/20">
-        <CardHeader>
+      <div className="border border-violet-500/20 bg-zinc-950/40 backdrop-blur-xl rounded-2xl shadow-xl p-6 relative overflow-hidden group">
+        <div className="absolute inset-0 bg-gradient-to-br from-violet-500/5 to-purple-500/5 pointer-events-none group-hover:from-violet-500/10 transition-colors duration-500" />
+        <div className="relative z-10 space-y-4">
           <div className="flex items-center justify-between">
             <CardTitle className="flex items-center gap-2 text-base">
               <motion.div
@@ -277,11 +278,11 @@ export function AILearningIndicator({
               </Tooltip>
             </TooltipProvider>
           </div>
-        </CardHeader>
+        </div>
 
-        <CardContent className="space-y-4">
+        <div className="space-y-4">
           {/* Accuracy Score - Big Number */}
-          <div className="text-center p-4 rounded-lg bg-zinc-900/50 border border-zinc-800">
+          <div className="text-center p-4 rounded-xl bg-zinc-900/50 border border-white/5 backdrop-blur-md">
             <div className="flex items-center justify-center gap-2 mb-1">
               <TrendingUp
                 className={cn("size-5", getAccuracyColor(accuracyScore))}
@@ -384,7 +385,7 @@ export function AILearningIndicator({
 
           {/* Empty State */}
           {!hasPreferences && (
-            <div className="text-center p-4 rounded-lg bg-zinc-900/30 border border-dashed border-zinc-800">
+            <div className="text-center p-4 rounded-xl bg-zinc-950/30 border border-dashed border-white/10">
               <Brain className="size-8 text-muted-foreground mx-auto mb-2 opacity-50" />
               <p className="text-sm text-muted-foreground">
                 {t("start_editing")}
@@ -406,8 +407,8 @@ export function AILearningIndicator({
               </p>
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </motion.div>
   );
 }

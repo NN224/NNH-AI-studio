@@ -15,13 +15,14 @@ import { AI_CONFIG } from "@/lib/ai/config";
 import { revalidatePath } from "next/cache";
 import { checkAIAccess } from "@/lib/billing-gate";
 import { ERROR_CODES } from "@/lib/errors";
+import { calculateReplyConfidence } from "@/lib/ai/reply-confidence";
 
 // ============================================================================
 // Schemas
 // ============================================================================
 
 const triggerDailyBriefSchema = z.object({
-  locationId: z.string().uuid(),
+  locationId: z.uuid({ message: "Invalid location ID" }),
 });
 
 // ============================================================================
@@ -75,22 +76,7 @@ Reply:`;
     });
 
     const reply = result.text.trim();
-
-    // Calculate confidence based on rating and content quality
-    let confidence = 0.7; // Base confidence
-
-    if (rating >= 4) {
-      confidence += 0.1; // Positive reviews are easier
-    } else if (rating <= 2) {
-      confidence -= 0.1; // Negative reviews need care
-    }
-
-    if (reply.length > 50 && reply.length < 200) {
-      confidence += 0.08; // Good length
-    }
-
-    // Ensure confidence is between 0.65 and 0.88
-    confidence = Math.max(0.65, Math.min(0.88, confidence));
+    const confidence = calculateReplyConfidence(rating, reply);
 
     return { reply, confidence };
   } catch (error) {

@@ -1,6 +1,7 @@
 "use client";
 
 import type { ComponentProps } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import { Bot, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -10,9 +11,9 @@ import { ToolMessageRenderer } from "@/components/agent/tool-message-renderer";
 // Types
 // ============================================================================
 
-type ToolMessage = ComponentProps<typeof ToolMessageRenderer>["message"];
+import type { UIMessage as BaseUIMessage } from "../../_hooks/use-chat-management";
 
-export type UIMessage = ToolMessage;
+export type UIMessage = BaseUIMessage;
 
 export interface ChatMessagesProps {
   /**
@@ -29,6 +30,15 @@ export interface ChatMessagesProps {
    * Callback for handling AI-generated reply approvals
    */
   onApproveReply: (reviewId: string, replyText: string) => Promise<void>;
+
+  /**
+   * Callback for publishing suggested posts
+   */
+  onPublishPost: (
+    locationId: string,
+    content: string,
+    callToAction?: string,
+  ) => Promise<void>;
 
   /**
    * Optional className for styling
@@ -85,59 +95,67 @@ export function ChatMessages({
   messages,
   locationId,
   onApproveReply,
+  onPublishPost,
   className,
 }: ChatMessagesProps) {
   return (
     <div className={cn("space-y-4", className)}>
-      {messages.map((message, index) => (
-        <div
-          key={message.id ?? `msg-${index}`}
-          className={cn(
-            "flex gap-3",
-            message.role === "user" ? "justify-end" : "justify-start",
-          )}
-        >
-          {/* Assistant Avatar */}
-          {message.role === "assistant" && (
-            <Avatar className="size-8 shrink-0">
-              <AvatarFallback className="bg-gradient-to-br from-brand to-orange-600">
-                <Bot className="size-4 text-white" />
-              </AvatarFallback>
-            </Avatar>
-          )}
-
-          {/* Message Content */}
-          <div
+      <AnimatePresence initial={false}>
+        {messages.map((message, index) => (
+          <motion.div
+            key={message.id ?? `msg-${index}`}
+            initial={{ opacity: 0, y: 10, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
             className={cn(
-              "max-w-[80%] rounded-2xl px-4 py-3",
-              message.role === "user"
-                ? "bg-brand text-white"
-                : "bg-zinc-900/50 border border-zinc-800 max-h-[320px] overflow-y-auto pr-1",
+              "flex gap-3",
+              message.role === "user" ? "flex-row-reverse" : "flex-row",
             )}
           >
-            {message.role === "assistant" ? (
-              <ToolMessageRenderer
-                message={message}
-                locationId={locationId}
-                onApproveReply={onApproveReply}
-              />
-            ) : (
-              <p className="text-sm whitespace-pre-wrap">
-                {getMessageText(message)}
-              </p>
+            {/* Assistant Avatar */}
+            {message.role === "assistant" && (
+              <Avatar className="size-8 shrink-0">
+                <AvatarFallback className="bg-gradient-to-br from-brand to-orange-600">
+                  <Bot className="size-4 text-white" />
+                </AvatarFallback>
+              </Avatar>
             )}
-          </div>
 
-          {/* User Avatar */}
-          {message.role === "user" && (
-            <Avatar className="size-8 shrink-0">
-              <AvatarFallback className="bg-blue-500">
-                <User className="size-4 text-white" />
-              </AvatarFallback>
-            </Avatar>
-          )}
-        </div>
-      ))}
+            {/* Message Content */}
+            <div
+              className={cn(
+                "max-w-[80%] rounded-2xl px-4 py-3 shadow-lg transition-all duration-300",
+                message.role === "user"
+                  ? "bg-gradient-to-br from-brand to-orange-600 text-white rounded-tr-none"
+                  : "bg-zinc-900/50 backdrop-blur-md border border-white/5 rounded-tl-none pr-1",
+                message.role === "assistant" && "max-h-[400px] overflow-y-auto",
+              )}
+            >
+              {message.role === "assistant" ? (
+                <ToolMessageRenderer
+                  message={message}
+                  locationId={locationId}
+                  onApproveReply={onApproveReply}
+                  onPublishPost={onPublishPost}
+                />
+              ) : (
+                <p className="text-sm whitespace-pre-wrap">
+                  {getMessageText(message)}
+                </p>
+              )}
+            </div>
+
+            {/* User Avatar */}
+            {message.role === "user" && (
+              <Avatar className="size-8 shrink-0">
+                <AvatarFallback className="bg-blue-500">
+                  <User className="size-4 text-white" />
+                </AvatarFallback>
+              </Avatar>
+            )}
+          </motion.div>
+        ))}
+      </AnimatePresence>
     </div>
   );
 }

@@ -19,23 +19,23 @@ import { logger } from "@/lib/logger";
 // ==================== ZOD SCHEMAS ====================
 
 const approveReviewDraftSchema = z.object({
-  draftId: z.string().uuid(),
+  draftId: z.uuid({ message: "Invalid draft ID" }),
 });
 
 const rejectReviewDraftSchema = z.object({
-  draftId: z.string().uuid(),
+  draftId: z.uuid({ message: "Invalid draft ID" }),
 });
 
 const approveSuggestedPostSchema = z.object({
-  postId: z.string().uuid(),
+  postId: z.uuid({ message: "Invalid post ID" }),
 });
 
 const rejectSuggestedPostSchema = z.object({
-  postId: z.string().uuid(),
+  postId: z.uuid({ message: "Invalid post ID" }),
 });
 
 const updateReviewDraftSchema = z.object({
-  draftId: z.string().uuid(),
+  draftId: z.uuid({ message: "Invalid draft ID" }),
   draftReply: z.string().min(1).max(4096),
 });
 

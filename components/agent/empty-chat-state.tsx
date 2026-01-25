@@ -266,7 +266,8 @@ export function EmptyChatState({
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {/* AI Welcome Message - Glass Card */}
         <div>
-          <div className="bg-zinc-900/40 backdrop-blur-sm border border-white/10 rounded-3xl p-5 transition-all duration-300 hover:shadow-[0_0_30px_rgba(124,58,237,0.1)]">
+          <div className="bg-zinc-950/40 backdrop-blur-xl border border-brand/20 rounded-3xl p-5 transition-all duration-300 shadow-2xl relative overflow-hidden group">
+            <div className="absolute inset-0 bg-gradient-to-br from-brand/5 to-orange-600/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
             {upgradeRequired ? (
               <>
                 <p className="text-zinc-200 text-sm leading-relaxed">
@@ -370,7 +371,7 @@ export function EmptyChatState({
                 <button
                   key={index}
                   onClick={() => handlePromptClick(action.promptKey)}
-                  className="w-full flex items-center gap-3 p-3 bg-zinc-900/60 hover:bg-zinc-800/80 rounded-2xl transition-all duration-300 hover:scale-[1.02] text-left group"
+                  className="w-full flex items-center gap-3 p-3 bg-zinc-950/40 backdrop-blur-md border border-white/5 hover:border-brand/30 hover:bg-zinc-900/60 rounded-2xl transition-all duration-300 hover:scale-[1.01] text-left group shadow-lg"
                 >
                   <div
                     className={cn(
@@ -423,7 +424,8 @@ export function EmptyChatState({
           </div>
         ) : (
           <>
-            <div className="relative flex items-center gap-2 bg-zinc-900/90 backdrop-blur-xl border border-white/10 rounded-3xl p-2 shadow-2xl">
+            <div className="relative flex items-center gap-2 bg-zinc-950/60 backdrop-blur-2xl border border-brand/20 rounded-3xl p-2 shadow-2xl group focus-within:border-brand/50 transition-all duration-300">
+              <div className="absolute -inset-1 bg-gradient-to-r from-brand/10 to-orange-600/10 rounded-[2rem] blur opacity-0 group-focus-within:opacity-100 transition duration-500" />
               <input
                 ref={inputRef}
                 type="text"

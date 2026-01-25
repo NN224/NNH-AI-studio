@@ -12,7 +12,7 @@
  */
 
 import { useState, useTransition, useMemo, useCallback } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion, AnimatePresence } from "framer-motion";
 import { Sparkles, CheckCircle2, Clock, Send, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,7 @@ import {
   approveAllDraftsAction,
   approvePostAction,
 } from "@/app/actions/dashboard-bridge";
+import { cn } from "@/lib/utils";
 
 // ============================================================================
 // Constants
@@ -87,6 +88,7 @@ interface DailyBriefCardProps {
   drafts: ReviewDraft[];
   posts: SuggestedPost[];
   onRefresh?: () => void;
+  onBatchApprove?: (ids: string[]) => void;
 }
 
 // ============================================================================
@@ -99,6 +101,7 @@ export function DailyBriefCard({
   drafts,
   posts,
   onRefresh,
+  onBatchApprove,
 }: DailyBriefCardProps) {
   const t = useTranslations("daily_brief");
   const locale = useLocale();
@@ -159,6 +162,9 @@ export function DailyBriefCard({
     // Optimistic update - add IDs to approved set
     setApprovedDraftIds((prev) => new Set([...prev, ...draftIds]));
 
+    // Notify parent for optimistic update
+    onBatchApprove?.(draftIds);
+
     toast.promise(
       new Promise((resolve, reject) => {
         startApprovingAllTransition(async () => {
@@ -175,11 +181,13 @@ export function DailyBriefCard({
               clearApprovedDraftIds(draftIds);
             } else {
               reject(new Error(result.error || t("failed_to_approve")));
+              onRefresh?.(); // Rollback in parent
             }
           } catch (error) {
             reject(error);
             // Revert optimistic update on error
             clearApprovedDraftIds(draftIds);
+            onRefresh?.(); // Rollback in parent
           }
         });
       }),
@@ -233,21 +241,23 @@ export function DailyBriefCard({
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <Card className="border-green-500/20 bg-gradient-to-br from-green-500/5 to-emerald-500/5">
-          <CardHeader>
-            <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-green-500/10">
-                <CheckCircle2 className="h-6 w-6 text-green-500" />
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold">{t("all_updated")} ✨</h3>
-                <p className="text-sm text-muted-foreground">
-                  {t("no_pending_tasks")}
-                </p>
-              </div>
+        <motion.div
+          whileHover={{ scale: 1.01 }}
+          className="border border-green-500/20 bg-zinc-950/40 backdrop-blur-xl rounded-2xl shadow-xl p-6 relative overflow-hidden"
+        >
+          <div className="absolute inset-0 bg-gradient-to-br from-green-500/5 to-emerald-500/5 pointer-events-none" />
+          <div className="flex items-center gap-3 relative z-10">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-green-500/10">
+              <CheckCircle2 className="h-6 w-6 text-green-500" />
             </div>
-          </CardHeader>
-        </Card>
+            <div>
+              <h3 className="text-lg font-semibold text-white">
+                {t("all_updated")} ✨
+              </h3>
+              <p className="text-sm text-zinc-400">{t("no_pending_tasks")}</p>
+            </div>
+          </div>
+        </motion.div>
       </motion.div>
     );
   }
@@ -258,19 +268,24 @@ export function DailyBriefCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
     >
-      <Card className="border-orange-500/20 bg-gradient-to-br from-orange-500/5 to-yellow-500/5">
-        <CardHeader>
-          {/* Header */}
+      <motion.div
+        whileHover={{ scale: 1.005 }}
+        className="border border-white/5 bg-zinc-950/40 backdrop-blur-xl rounded-2xl shadow-2xl relative overflow-hidden group"
+      >
+        <div className="absolute inset-0 bg-gradient-to-br from-brand/5 to-orange-500/5 pointer-events-none group-hover:from-brand/10 transition-colors duration-500" />
+
+        {/* Header Content */}
+        <div className="p-6 relative z-10">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-3">
               <motion.div
-                className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-orange-500 to-yellow-500"
+                className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-brand to-orange-600 shadow-lg shadow-brand/20"
                 animate={
                   prefersReducedMotion
                     ? {}
                     : {
                         boxShadow: [
-                          "0 0 0 0 rgba(249, 115, 22, 0)",
+                          "0 0 0 0 rgba(249, 115, 22, 0.4)",
                           "0 0 0 10px rgba(249, 115, 22, 0)",
                         ],
                       }
@@ -288,152 +303,171 @@ export function DailyBriefCard({
                 <Sparkles className="h-6 w-6 text-white" />
               </motion.div>
               <div>
-                <h2 className="text-2xl font-bold">
+                <h2 className="text-2xl font-bold text-white">
                   {t(getGreetingKey())}، {userName}! ☀️
                 </h2>
-                <p className="text-sm text-muted-foreground">
-                  {t("prepared_tasks")}
-                </p>
+                <p className="text-sm text-zinc-400">{t("prepared_tasks")}</p>
               </div>
             </div>
             {highConfidenceDrafts.length > 0 && (
-              <Badge variant="secondary" className="text-xs">
+              <Badge
+                variant="outline"
+                className="text-xs border-brand/20 bg-brand/5 text-brand backdrop-blur-md"
+              >
                 <Clock className="mr-1 h-3 w-3" />
                 {t("action_needed")}
               </Badge>
             )}
           </div>
-        </CardHeader>
+        </div>
 
-        <CardContent className="space-y-6">
+        {/* Main Content Sections */}
+        <div className="px-6 pb-6 space-y-6 relative z-10">
           {/* Pending Drafts Section */}
-          {pendingDrafts.length > 0 && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.2 }}
-              className="space-y-3"
-            >
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-muted-foreground">
-                  📬 {pendingDrafts.length} {t("replies_ready")}
-                </h3>
-                {highConfidenceDrafts.length > 0 && (
-                  <span className="text-xs text-muted-foreground">
-                    {highConfidenceDrafts.length} {t("high_confidence")} ({">"}
-                    85%)
-                  </span>
-                )}
-              </div>
-
-              {highConfidenceDrafts.length > 0 && (
-                <div className="rounded-lg border border-green-500/20 bg-green-500/5 p-4">
-                  <p className="mb-3 text-sm text-muted-foreground">
-                    {highConfidenceDrafts.length} {t("ready_to_publish")}
-                  </p>
-                  <Button
-                    onClick={handleApproveAll}
-                    disabled={isApprovingAll}
-                    aria-label={`${t("approve_all")} ${highConfidenceDrafts.length} ${t("replies_ready")}`}
-                    className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700"
-                  >
-                    {isApprovingAll ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        {t("approving")}
-                      </>
-                    ) : (
-                      <>
-                        <CheckCircle2 className="mr-2 h-4 w-4" />
-                        {t("approve_all")} ({highConfidenceDrafts.length})
-                      </>
-                    )}
-                  </Button>
-                </div>
-              )}
-
-              {pendingDrafts.length > highConfidenceDrafts.length && (
-                <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-4">
-                  <p className="text-sm text-amber-700 dark:text-amber-400">
-                    ⚠️ {pendingDrafts.length - highConfidenceDrafts.length}{" "}
-                    {t("needs_your_review")}
-                  </p>
-                </div>
-              )}
-            </motion.div>
-          )}
-
-          {/* Pending Posts Section */}
-          {pendingPosts.length > 0 && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.3 }}
-              className="space-y-3"
-            >
-              <h3 className="text-sm font-semibold text-muted-foreground">
-                📝 {pendingPosts.length}{" "}
-                {pendingPosts.length === 1
-                  ? t("suggested_post")
-                  : t("suggested_posts")}
-              </h3>
-
-              {pendingPosts.slice(0, 1).map((post) => (
-                <div
-                  key={post.id}
-                  className="rounded-lg border border-blue-500/20 bg-blue-500/5 p-4"
-                >
-                  <p className="mb-3 line-clamp-2 text-sm">
-                    {post.content || t("no_content")}
-                  </p>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-muted-foreground">
-                      {post.scheduledFor
-                        ? `${t("scheduled")}: ${new Intl.DateTimeFormat(
-                            locale,
-                            {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            },
-                          ).format(new Date(post.scheduledFor))}`
-                        : t("not_scheduled")}
+          <AnimatePresence mode="popLayout">
+            {pendingDrafts.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 20 }}
+                className="space-y-3"
+              >
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-semibold text-zinc-300 flex items-center gap-2">
+                    <span className="text-lg">📬</span>
+                    {pendingDrafts.length} {t("replies_ready")}
+                  </h3>
+                  {highConfidenceDrafts.length > 0 && (
+                    <span className="text-xs text-zinc-500">
+                      {highConfidenceDrafts.length} {t("high_confidence")} (
+                      {">"}
+                      85%)
                     </span>
+                  )}
+                </div>
+
+                {highConfidenceDrafts.length > 0 && (
+                  <motion.div
+                    layout
+                    className="rounded-xl border border-green-500/20 bg-green-500/5 p-4 backdrop-blur-md shadow-inner"
+                  >
+                    <p className="mb-3 text-sm text-zinc-400">
+                      {highConfidenceDrafts.length} {t("ready_to_publish")}
+                    </p>
                     <Button
-                      size="sm"
-                      onClick={() => handleApprovePost(post.id)}
-                      disabled={isApprovingPost}
-                      variant="outline"
-                      aria-label={t("approve_and_publish")}
+                      onClick={handleApproveAll}
+                      disabled={isApprovingAll}
+                      aria-label={`${t("approve_all")} ${highConfidenceDrafts.length} ${t("replies_ready")}`}
+                      className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white shadow-lg shadow-green-900/20"
                     >
-                      {isApprovingPost ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
+                      {isApprovingAll ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          {t("approving")}
+                        </>
                       ) : (
                         <>
-                          <Send className="mr-2 h-4 w-4" />
-                          {t("approve_and_publish")}
+                          <CheckCircle2 className="mr-2 h-4 w-4" />
+                          {t("approve_all")} ({highConfidenceDrafts.length})
                         </>
                       )}
                     </Button>
-                  </div>
-                </div>
-              ))}
-            </motion.div>
-          )}
+                  </motion.div>
+                )}
+
+                {pendingDrafts.length > highConfidenceDrafts.length && (
+                  <motion.div
+                    layout
+                    className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 backdrop-blur-md shadow-inner"
+                  >
+                    <p className="text-sm text-amber-500/90 flex items-center gap-2">
+                      <span className="text-lg">⚠️</span>
+                      {pendingDrafts.length - highConfidenceDrafts.length}{" "}
+                      {t("needs_your_review")}
+                    </p>
+                  </motion.div>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Pending Posts Section */}
+          <AnimatePresence mode="popLayout">
+            {pendingPosts.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 20 }}
+                className="space-y-3"
+              >
+                <h3 className="text-sm font-semibold text-zinc-300 flex items-center gap-2">
+                  <span className="text-lg">📝</span>
+                  {pendingPosts.length}{" "}
+                  {pendingPosts.length === 1
+                    ? t("suggested_post")
+                    : t("suggested_posts")}
+                </h3>
+
+                {pendingPosts.slice(0, 1).map((post) => (
+                  <motion.div
+                    key={post.id}
+                    layout
+                    className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-4 backdrop-blur-md shadow-inner"
+                  >
+                    <p className="mb-3 line-clamp-2 text-sm text-zinc-300 italic">
+                      "{post.content || t("no_content")}"
+                    </p>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs text-zinc-500 flex items-center gap-1">
+                        <Clock className="size-3" />
+                        {post.scheduledFor
+                          ? `${t("scheduled")}: ${new Intl.DateTimeFormat(
+                              locale,
+                              {
+                                month: "short",
+                                day: "numeric",
+                                year: "numeric",
+                              },
+                            ).format(new Date(post.scheduledFor))}`
+                          : t("not_scheduled")}
+                      </span>
+                      <Button
+                        size="sm"
+                        onClick={() => handleApprovePost(post.id)}
+                        disabled={isApprovingPost}
+                        variant="outline"
+                        className="border-blue-500/30 text-blue-400 hover:bg-blue-500/10"
+                        aria-label={t("approve_and_publish")}
+                      >
+                        {isApprovingPost ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <>
+                            <Send className="mr-2 h-4 w-4" />
+                            {t("approve_and_publish")}
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </motion.div>
+                ))}
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* CTA Footer */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.4 }}
-            className="border-t pt-4"
+            className="border-t border-white/5 pt-4"
           >
-            <p className="text-center text-xs text-muted-foreground">
-              💡 {t("every_approval_helps")}
+            <p className="text-center text-xs text-zinc-500 italic">
+              ✨ {t("every_approval_helps")}
             </p>
           </motion.div>
-        </CardContent>
-      </Card>
+        </div>
+      </motion.div>
     </motion.div>
   );
 }

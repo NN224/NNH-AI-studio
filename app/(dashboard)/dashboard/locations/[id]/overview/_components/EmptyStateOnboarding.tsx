@@ -57,39 +57,14 @@ const PROGRESS_STEPS = [
 ];
 
 interface EmptyStateOnboardingProps {
-  /**
-   * Location name for personalization
-   */
   locationName: string;
-
-  /**
-   * Callback when "Start AI Analysis" is clicked
-   */
   onStartAnalysis: () => Promise<void>;
-
-  /**
-   * Whether analysis is currently running
-   */
   isAnalyzing?: boolean;
 }
 
 /**
  * Empty State Onboarding Component
- *
  * Shown when a user first visits Overview and has no AI-generated content yet.
- * Features:
- * - Engaging CTA to trigger on-demand AI analysis
- * - Beautiful loading animation with progress steps
- * - Creates immediate value and "wow" moment
- *
- * @example
- * ```tsx
- * <EmptyStateOnboarding
- *   locationName="Pizza Palace"
- *   onStartAnalysis={handleStartAnalysis}
- *   isAnalyzing={isAnalyzing}
- * />
- * ```
  */
 export function EmptyStateOnboarding({
   locationName,
@@ -135,9 +110,10 @@ export function EmptyStateOnboarding({
 
   if (isAnalyzing) {
     return (
-      <div className="flex-1 flex items-center justify-center p-8">
-        <Card className="max-w-2xl w-full border-brand/20 bg-gradient-to-br from-surface-dark to-zinc-900/50">
-          <CardContent className="p-8">
+      <div className="flex-1 flex items-center justify-center p-8 bg-mesh">
+        <div className="max-w-2xl w-full border border-brand/20 bg-zinc-950/40 backdrop-blur-xl rounded-3xl shadow-2xl relative overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-br from-brand/5 to-orange-500/5 pointer-events-none" />
+          <div className="p-8 relative z-10">
             {/* Header */}
             <div className="text-center mb-8">
               <div className="size-20 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-brand to-orange-600 flex items-center justify-center shadow-lg shadow-brand/30 animate-pulse">
@@ -151,14 +127,14 @@ export function EmptyStateOnboarding({
 
             {/* Progress Steps */}
             <div className="space-y-4">
-              {PROGRESS_STEPS.map((step, index) => {
+              {PROGRESS_STEPS.map((step, stepIndex) => {
                 const Icon = step.icon;
-                const isActive = index === currentStep;
-                const isCompleted = index < currentStep && isAnalyzing;
+                const isActive = stepIndex === currentStep;
+                const isCompleted = stepIndex < currentStep && isAnalyzing;
 
                 return (
                   <div
-                    key={index}
+                    key={step.labelKey}
                     className={cn(
                       "flex items-start gap-4 p-4 rounded-lg transition-all duration-500",
                       isActive &&
@@ -237,17 +213,18 @@ export function EmptyStateOnboarding({
                 </div>
               </div>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
     );
   }
 
   // Empty state - before analysis
   return (
-    <div className="flex-1 flex items-center justify-center p-8">
-      <Card className="max-w-2xl w-full border-brand/20 bg-gradient-to-br from-surface-dark to-zinc-900/50">
-        <CardContent className="p-12">
+    <div className="flex-1 flex items-center justify-center p-8 bg-mesh">
+      <div className="max-w-2xl w-full border border-brand/20 bg-zinc-950/40 backdrop-blur-xl rounded-3xl shadow-2xl relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-brand/5 to-orange-500/5 pointer-events-none" />
+        <div className="p-12 relative z-10">
           {/* Icon */}
           <div className="text-center mb-8">
             <div className="size-24 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-brand to-orange-600 flex items-center justify-center shadow-2xl shadow-brand/30">
@@ -327,8 +304,8 @@ export function EmptyStateOnboarding({
               </span>
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }

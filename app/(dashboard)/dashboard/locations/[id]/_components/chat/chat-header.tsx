@@ -11,17 +11,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import type { Chat } from "../../_hooks/use-chat-management";
 
 // ============================================================================
 // Types
 // ============================================================================
-
-interface Chat {
-  id: string;
-  title: string;
-  updatedAt: Date | string | null;
-  metadata?: { tabName?: string } | null;
-}
 
 export interface ChatHeaderProps {
   /**
@@ -128,9 +122,11 @@ export function ChatHeader({
   };
 
   const getChatTitle = (chat: Chat) => {
-    const tabName = chat.metadata?.tabName;
+    const metadata = chat.metadata as { tabName?: string } | null;
+    const tabName = metadata?.tabName;
     const labelKey = tabName ? TAB_LABEL_KEYS[tabName] : undefined;
-    const normalizedTitle = chat.title.trim().toLowerCase();
+    const chatTitle = chat.title || "";
+    const normalizedTitle = chatTitle.trim().toLowerCase();
     const normalizedTab = tabName?.toLowerCase();
     const isTabTitle =
       normalizedTab &&
@@ -140,16 +136,17 @@ export function ChatHeader({
     if (labelKey && isTabTitle) {
       return tTabs(labelKey);
     }
-    return chat.title;
+    return chatTitle;
   };
 
   return (
     <div
       className={cn(
-        "flex items-center justify-between p-4 border-b border-zinc-800",
+        "flex items-center justify-between p-4 border-b border-white/5 bg-zinc-950/20 backdrop-blur-md relative overflow-hidden",
         className,
       )}
     >
+      <div className="absolute inset-0 bg-gradient-to-r from-brand/5 to-transparent pointer-events-none" />
       {/* Left: Branding */}
       <div className="flex items-center gap-3">
         <div className="size-10 rounded-xl bg-gradient-to-br from-brand to-orange-600 flex items-center justify-center shadow-lg shadow-brand/20">
@@ -169,7 +166,7 @@ export function ChatHeader({
             onValueChange={onChatSelect}
             disabled={isLoadingChats || chatList.length === 0}
           >
-            <SelectTrigger className="h-8 w-[180px] text-xs">
+            <SelectTrigger className="h-8 w-[180px] text-xs bg-zinc-900/50 border-white/10 hover:border-brand/30 transition-colors">
               <SelectValue
                 placeholder={
                   isLoadingChats ? t("loading_chats") : t("chat_history")
@@ -188,7 +185,7 @@ export function ChatHeader({
           <Button
             variant="outline"
             size="sm"
-            className="h-8"
+            className="h-8 border-brand/20 bg-brand/5 text-brand hover:bg-brand/10 hover:border-brand/40"
             onClick={onNewChat}
             disabled={isCreatingChat}
           >
