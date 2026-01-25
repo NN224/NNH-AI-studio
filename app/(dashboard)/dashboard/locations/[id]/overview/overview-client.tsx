@@ -334,7 +334,7 @@ export function LocationOverviewClient({
             priority,
           };
         }) ?? [],
-    [briefData?.reviewDrafts, tDailyBrief],
+    [optimisticBriefData?.reviewDrafts, tDailyBrief],
   );
 
   const getErrorMessage = useCallback(
@@ -380,7 +380,12 @@ export function LocationOverviewClient({
         topicType: "STANDARD",
         callToAction: callToAction
           ? {
-              actionType: callToAction as any,
+              actionType: callToAction as
+                | "BOOK"
+                | "ORDER"
+                | "LEARN_MORE"
+                | "SIGN_UP"
+                | "CALL",
             }
           : undefined,
       });

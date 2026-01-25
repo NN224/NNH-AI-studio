@@ -1,6 +1,5 @@
 "use client";
 
-import type { ComponentProps } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Bot, User } from "lucide-react";
 import { cn } from "@/lib/utils";

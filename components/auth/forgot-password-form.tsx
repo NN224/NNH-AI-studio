@@ -15,8 +15,12 @@ import { useServerAction } from "@/hooks/use-server-action";
 import { LoadingButton } from "./auth-components";
 import { useTranslations } from "next-intl";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function createForgotPasswordSchema(t: any) {
+type TranslateFn = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
+
+function createForgotPasswordSchema(t: TranslateFn) {
   return z.object({
     email: z.string().email(t("validation_email_invalid")),
   });
@@ -119,8 +123,7 @@ function ForgotPasswordFormContent({
   >["formState"]["errors"];
   actionError: string | null | undefined;
   isPending: boolean;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  t: any;
+  t: TranslateFn;
 }) {
   return (
     <motion.div
@@ -185,8 +188,7 @@ function ForgotPasswordFormContent({
   );
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function EmailSentSuccess({ email, t }: { email: string; t: any }) {
+function EmailSentSuccess({ email, t }: { email: string; t: TranslateFn }) {
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}

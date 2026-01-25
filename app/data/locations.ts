@@ -35,6 +35,21 @@ import type {
   LocationSettings,
 } from "@/lib/types/location";
 
+// ============================================================================
+// UUID Validation
+// ============================================================================
+
+/**
+ * Validates UUID format to prevent SQL injection
+ * @param id - String to validate
+ * @returns true if valid UUID format
+ */
+function isValidUUID(id: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+    id,
+  );
+}
+
 /**
  * Location data with pending reviews count
  * Compatible with LocationData interface from components
@@ -528,6 +543,11 @@ export type LocationBasicInfo = Pick<
  */
 export const getLocation = cache(
   async (locationId: string): Promise<LocationDetail | null> => {
+    // 0. Validate UUID format to prevent malformed queries
+    if (!isValidUUID(locationId)) {
+      return null;
+    }
+
     // 1. Verify authentication
     const supabase = createClient();
     const {

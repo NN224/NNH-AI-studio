@@ -17,8 +17,9 @@ import { LoadingButton, PasswordStrength } from "./auth-components";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function createResetPasswordSchema(t: any) {
+type TranslateFn = (key: string) => string;
+
+function createResetPasswordSchema(t: TranslateFn) {
   return z
     .object({
       password: z
@@ -204,8 +205,7 @@ function ResetPasswordFormContent({
   actionError: string | null | undefined;
   isPending: boolean;
   password: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  t: any;
+  t: TranslateFn;
 }) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -318,8 +318,7 @@ function ResetPasswordFormContent({
   );
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function VerifyingToken({ t }: { t: any }) {
+function VerifyingToken({ t }: { t: TranslateFn }) {
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -339,8 +338,13 @@ function VerifyingToken({ t }: { t: any }) {
   );
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function VerificationErrorState({ error, t }: { error: string; t: any }) {
+function VerificationErrorState({
+  error,
+  t,
+}: {
+  error: string;
+  t: TranslateFn;
+}) {
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
@@ -366,8 +370,7 @@ function VerificationErrorState({ error, t }: { error: string; t: any }) {
   );
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function PasswordResetSuccess({ t }: { t: any }) {
+function PasswordResetSuccess({ t }: { t: TranslateFn }) {
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}

@@ -4,7 +4,15 @@
  * Verifies that Server Actions in the Overview tab correctly enforce ownership.
  */
 
-import { describe, it, expect, jest, beforeEach } from "@jest/globals";
+import {
+  describe,
+  it,
+  expect,
+  jest,
+  beforeEach,
+  beforeAll,
+  afterAll,
+} from "@jest/globals";
 import { triggerDailyBrief } from "@/app/actions/daily-brief";
 import {
   getChatsAction,
@@ -16,36 +24,32 @@ import {
   deleteAllChatsAction,
 } from "@/app/actions/chat";
 import { ERROR_CODES } from "@/lib/errors";
-
-// Mock database
-const mockDb = {
-  select: jest.fn().mockReturnThis(),
-  from: jest.fn().mockReturnThis(),
-  innerJoin: jest.fn().mockReturnThis(),
-  leftJoin: jest.fn().mockReturnThis(),
-  where: jest.fn().mockReturnThis(),
-  limit: jest.fn().mockReturnThis(),
-  orderBy: jest.fn().mockReturnThis(),
-  insert: jest.fn().mockReturnThis(),
-  values: jest.fn().mockReturnThis(),
-  returning: jest.fn().mockReturnThis(),
-  update: jest.fn().mockReturnThis(),
-  set: jest.fn().mockReturnThis(),
-  delete: jest.fn().mockReturnThis(),
-};
+import { mockDb } from "../setup";
 
 // =============================================================================
 // Integration Tests
 // =============================================================================
 
 describe("Overview Server Actions - Ownership Enforcement", () => {
+  let warnSpy: ReturnType<typeof jest.spyOn>;
+  let errorSpy: ReturnType<typeof jest.spyOn>;
+
+  beforeAll(() => {
+    warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+    errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterAll(() => {
+    warnSpy.mockRestore();
+    errorSpy.mockRestore();
+  });
+
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
   describe("triggerDailyBrief", () => {
     it("should return error if user does not own the location", async () => {
-      // @ts-expect-error - Mock DB for testing
       mockDb.limit.mockResolvedValueOnce([]);
 
       const result = await triggerDailyBrief({
@@ -59,7 +63,6 @@ describe("Overview Server Actions - Ownership Enforcement", () => {
 
   describe("Chat Actions (Ownership via ctx.db queries)", () => {
     it("getChatsAction returns empty array if no ownership found", async () => {
-      // @ts-expect-error - Mock DB for testing
       mockDb.limit.mockResolvedValueOnce([]);
 
       const result = await getChatsAction({
@@ -72,7 +75,6 @@ describe("Overview Server Actions - Ownership Enforcement", () => {
     });
 
     it("createChatAction returns error if no ownership found", async () => {
-      // @ts-expect-error - Mock DB for testing
       mockDb.limit.mockResolvedValueOnce([]);
 
       const result = await createChatAction({
@@ -85,7 +87,6 @@ describe("Overview Server Actions - Ownership Enforcement", () => {
     });
 
     it("getOrCreateTabChatAction returns error if no ownership found", async () => {
-      // @ts-expect-error - Mock DB for testing
       mockDb.limit.mockResolvedValueOnce([]);
 
       const result = await getOrCreateTabChatAction({
@@ -98,7 +99,6 @@ describe("Overview Server Actions - Ownership Enforcement", () => {
     });
 
     it("deleteAllChatsAction returns error if no ownership found", async () => {
-      // @ts-expect-error - Mock DB for testing
       mockDb.limit.mockResolvedValueOnce([]);
 
       const result = await deleteAllChatsAction({
@@ -112,7 +112,6 @@ describe("Overview Server Actions - Ownership Enforcement", () => {
 
   describe("Chat Record Ownership (via userId check)", () => {
     it("getChatMessagesAction returns empty if chat does not belong to user", async () => {
-      // @ts-expect-error - Mock DB for testing
       mockDb.limit.mockResolvedValueOnce([]);
 
       const result = await getChatMessagesAction({
@@ -124,7 +123,6 @@ describe("Overview Server Actions - Ownership Enforcement", () => {
     });
 
     it("saveChatMessagesAction returns error if chat does not belong to user", async () => {
-      // @ts-expect-error - Mock DB for testing
       mockDb.limit.mockResolvedValueOnce([]);
 
       const result = await saveChatMessagesAction({
@@ -137,7 +135,6 @@ describe("Overview Server Actions - Ownership Enforcement", () => {
     });
 
     it("deleteChatAction returns deleted: false if chat does not belong to user", async () => {
-      // @ts-expect-error - Mock DB for testing
       mockDb.returning.mockResolvedValueOnce([]);
 
       const result = await deleteChatAction({

@@ -10,7 +10,6 @@ import {
   BarChart3,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { ChatHeader, ChatMessages } from "./";
 import { ChatLoading } from "@/components/agent/chat-loading";

@@ -262,7 +262,7 @@ export function useWidgetChat(
     async (data: HandoffData) => {
       try {
         // Get conversation summary
-        const summaryResult = await getConversationSummary(sessionId);
+        const summaryResult = await getConversationSummary({ sessionId });
 
         const result = await submitHandoffRequest({
           sessionId,

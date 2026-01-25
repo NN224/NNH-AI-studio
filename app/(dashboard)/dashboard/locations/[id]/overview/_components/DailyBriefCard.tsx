@@ -14,7 +14,6 @@
 import { useState, useTransition, useMemo, useCallback } from "react";
 import { motion, useReducedMotion, AnimatePresence } from "framer-motion";
 import { Sparkles, CheckCircle2, Clock, Send, Loader2 } from "lucide-react";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
@@ -23,7 +22,6 @@ import {
   approveAllDraftsAction,
   approvePostAction,
 } from "@/app/actions/dashboard-bridge";
-import { cn } from "@/lib/utils";
 
 // ============================================================================
 // Constants

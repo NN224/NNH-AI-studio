@@ -164,7 +164,7 @@ export function useChatManagement({
 
   // --- AI SDK Chat Hook ---
   const { messages, sendMessage, setMessages, status } = useChat({
-    transport: transport as any,
+    transport: transport as InstanceType<typeof DefaultChatTransport>,
     onError: (error: Error) => {
       if (!handleAIError(error)) {
         toast.error(t("failed_send_message"));
@@ -229,6 +229,8 @@ export function useChatManagement({
                 parts: [{ type: "text" as const, text: m.content || "" }],
               }));
 
+            // DB message shape differs slightly from useChat UIMessage; cast required
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- AI SDK setMessages expects UIMessage[], we map from DB
             setMessages(loadedMessages as any);
           } else {
             setMessages([]);

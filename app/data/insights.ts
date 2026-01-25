@@ -20,6 +20,21 @@ import {
 } from "@/lib/google/performance-service";
 
 // ============================================================================
+// UUID Validation
+// ============================================================================
+
+/**
+ * Validates UUID format to prevent SQL injection
+ * @param id - String to validate
+ * @returns true if valid UUID format
+ */
+function isValidUUID(id: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+    id,
+  );
+}
+
+// ============================================================================
 // Constants
 // ============================================================================
 
@@ -154,6 +169,10 @@ export const getLocationInsights = cache(
     options: LocationInsightsOptions,
   ): Promise<LocationInsightsResult | null> => {
     const { locationId, days = 30 } = options;
+
+    if (!isValidUUID(locationId)) {
+      return null;
+    }
 
     try {
       // 1. Verify authentication

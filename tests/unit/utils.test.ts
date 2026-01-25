@@ -4,10 +4,20 @@
  * ╚══════════════════════════════════════════════════════════════════════════╝
  */
 
-import { describe, it, expect } from "@jest/globals";
+import { describe, it, expect, jest, beforeAll, afterAll } from "@jest/globals";
 import { cn, sanitizeUrl, isValidUrl, formatTimeAgo } from "@/lib/utils";
 
 describe("Utils", () => {
+  let warnSpy: ReturnType<typeof jest.spyOn>;
+
+  beforeAll(() => {
+    warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+  });
+
+  afterAll(() => {
+    warnSpy.mockRestore();
+  });
+
   describe("cn (className merger)", () => {
     it("should merge class names", () => {
       expect(cn("foo", "bar")).toBe("foo bar");

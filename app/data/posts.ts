@@ -9,6 +9,21 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 
 // ============================================================================
+// UUID Validation
+// ============================================================================
+
+/**
+ * Validates UUID format to prevent SQL injection
+ * @param id - String to validate
+ * @returns true if valid UUID format
+ */
+function isValidUUID(id: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+    id,
+  );
+}
+
+// ============================================================================
 // Types
 // ============================================================================
 
@@ -134,6 +149,10 @@ export const getLocationPosts = cache(
     options: LocationPostsOptions,
   ): Promise<LocationPostsResult | null> => {
     const { locationId, page = 1, limit = 20, type, state } = options;
+
+    if (!isValidUUID(locationId)) {
+      return null;
+    }
 
     // 1. Verify authentication
     const supabase = createClient();

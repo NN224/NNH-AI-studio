@@ -38,6 +38,35 @@ interface ToolInvocation {
   result?: unknown;
 }
 
+/** Matches BusinessStatsCard summary prop */
+interface BusinessStatsSummary {
+  totalReviews: number;
+  averageRating: number;
+  newReviewsToday: number;
+  newReviewsThisWeek: number;
+  pendingReplies: number;
+  recentPositive: number;
+  recentNegative: number;
+}
+
+/** Matches LocationHealthCard health prop */
+interface LocationHealthSummary {
+  totalReviews: number;
+  averageRating: number;
+  unrepliedCount: number;
+  recentReviews: number;
+  negativeUnreplied: number;
+  positiveReviews: number;
+  ratingTrend: "improving" | "declining" | "stable";
+}
+
+/** Matches LocationHealthCard urgentIssues prop */
+interface UrgentIssueItem {
+  type: string;
+  message: string;
+  severity: "high" | "medium" | "low";
+}
+
 interface TextPart {
   type: "text";
   text: string;
@@ -286,7 +315,7 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
     if (data?.summary) {
       return (
         <BusinessStatsCard
-          summary={data.summary as any}
+          summary={data.summary as BusinessStatsSummary}
           insights={(data.insights as string[]) || []}
           greeting={(data.greeting as string) || ""}
         />
@@ -299,8 +328,8 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
     if (data?.health) {
       return (
         <LocationHealthCard
-          health={data.health as any}
-          urgentIssues={(data.urgentIssues as any[]) || []}
+          health={data.health as LocationHealthSummary}
+          urgentIssues={(data.urgentIssues as UrgentIssueItem[]) || []}
           message={(data.message as string) || ""}
         />
       );

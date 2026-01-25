@@ -11,7 +11,6 @@
 
 import { motion } from "framer-motion";
 import { PenSquare, Star, BarChart3 } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";

@@ -102,7 +102,7 @@ export function OverviewContent({
   handleSelectChat,
   createNewChat,
   loadChatHistory,
-  historyLoaded,
+  historyLoaded: _historyLoaded,
   features,
   scrollRef,
   textareaRef,

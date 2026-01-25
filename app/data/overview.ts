@@ -13,12 +13,23 @@ import {
 } from "@/lib/db/schema";
 import { eq, and, desc, sql, gte, count, avg, inArray } from "drizzle-orm";
 import { createClient } from "@/lib/supabase/server";
-import { z } from "zod";
 import { logger } from "@/lib/logger";
 import { AI_LEARNING_CONFIG } from "@/lib/constants";
 
-// UUID validation schema
-const uuidSchema = z.uuid();
+// ============================================================================
+// UUID Validation
+// ============================================================================
+
+/**
+ * Validates UUID format to prevent SQL injection
+ * @param id - String to validate
+ * @returns true if valid UUID format
+ */
+function isValidUUID(id: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+    id,
+  );
+}
 
 // ============================================================================
 // Constants
@@ -184,8 +195,7 @@ export async function getDailyBriefData(
   locationId: string,
 ): Promise<DailyBriefData | null> {
   // 0. Validate UUID format to prevent malformed queries
-  const validationResult = uuidSchema.safeParse(locationId);
-  if (!validationResult.success) {
+  if (!isValidUUID(locationId)) {
     logger.warn({
       action: "getDailyBriefData",
       error: "Invalid UUID format",

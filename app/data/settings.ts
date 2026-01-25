@@ -10,6 +10,21 @@ import { createClient } from "@/lib/supabase/server";
 import type { LocationSettings } from "@/lib/db/schema";
 
 // ============================================================================
+// UUID Validation
+// ============================================================================
+
+/**
+ * Validates UUID format to prevent SQL injection
+ * @param id - String to validate
+ * @returns true if valid UUID format
+ */
+function isValidUUID(id: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+    id,
+  );
+}
+
+// ============================================================================
 // Types
 // ============================================================================
 
@@ -93,6 +108,11 @@ export type LocationSettingsResult = {
  */
 export const getLocationSettings = cache(
   async (locationId: string): Promise<LocationSettingsResult | null> => {
+    // 0. Validate UUID format to prevent malformed queries
+    if (!isValidUUID(locationId)) {
+      return null;
+    }
+
     // 1. Verify authentication
     const supabase = createClient();
     const {

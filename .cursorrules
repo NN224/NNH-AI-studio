@@ -1,10 +1,15 @@
 # NNH AI Studio - Cursor Rules
 
 > **📂 Full documentation: `.ai-docs/` folder**
+> **🤖 AI Agent Guidelines: `.agent/` folder**
 
 ## Quick Reference
 
-Read `.ai-docs/README.md` for complete project documentation.
+**ALWAYS read these files in order:**
+1. `.ai-docs/README.md` - Project documentation
+2. `.agent/rules/GEMINI.md` - AI agent rules (always-on)
+3. `.agent/skills/nnh-ai-studio/SKILL.md` - Project-specific skill
+4. `.ai-docs/RULES.md` - Critical rules (before coding)
 
 ## Critical Rules
 
@@ -54,4 +59,20 @@ export const getData = cache(async (id: string) => {
 
 ---
 
+## AI Agent Integration
+
+This project uses **Antigravity Kit** for AI agent guidelines:
+
+- `.agent/rules/GEMINI.md` - Always-on rules (read first)
+- `.agent/skills/nnh-ai-studio/SKILL.md` - Project-specific knowledge
+- `.agent/rules/glob-rules.md` - Folder-specific rules
+
+**When working on this project:**
+1. Read `.agent/rules/GEMINI.md` first (NNH AI Studio Integration section)
+2. Load `nnh-ai-studio` skill from `.agent/skills/nnh-ai-studio/SKILL.md`
+3. Reference `.ai-docs/` folder for all project patterns
+
+---
+
 **Full documentation:** `.ai-docs/README.md`
+**AI Agent Guidelines:** `.agent/README.md`
