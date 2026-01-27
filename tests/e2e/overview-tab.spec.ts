@@ -1,8 +1,8 @@
 import { test, expect } from "@playwright/test";
 
 // Use existing test account from agent-os-journey
-const TEST_EMAIL = "nnh.ai.studio@gmail.com";
-const TEST_PASSWORD = "Bs@224bs";
+const TEST_EMAIL = "test@nnh.com";
+const TEST_PASSWORD = "a123321a";
 const TARGET_LOCATION_ID = "a2a017d2-c8fc-4687-b4a0-b9048762f572";
 
 test.describe("Overview Tab E2E", () => {
