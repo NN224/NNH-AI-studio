@@ -13,12 +13,9 @@ import {
 } from "@/lib/db/schema";
 import { eq, and, desc, sql, gte, count, avg, inArray } from "drizzle-orm";
 import { createClient } from "@/lib/supabase/server";
-import { z } from "zod";
 import { logger } from "@/lib/logger";
 import { AI_LEARNING_CONFIG } from "@/lib/constants";
-
-// UUID validation schema
-const uuidSchema = z.string().uuid();
+import { isValidUUID } from "@/lib/utils/validation";
 
 // ============================================================================
 // Constants
@@ -184,8 +181,7 @@ export async function getDailyBriefData(
   locationId: string,
 ): Promise<DailyBriefData | null> {
   // 0. Validate UUID format to prevent malformed queries
-  const validationResult = uuidSchema.safeParse(locationId);
-  if (!validationResult.success) {
+  if (!isValidUUID(locationId)) {
     logger.warn({
       action: "getDailyBriefData",
       error: "Invalid UUID format",
@@ -469,24 +465,8 @@ export async function getAiLearningStats(): Promise<AiLearningStats | null> {
     .limit(MAX_MEMORIES_QUERY);
 
   // 4. Calculate stats (based on fetched sample, sufficient for display)
-  const totalPreferences = memories.length;
-  const totalEdits = memories.reduce((sum, m) => sum + (m.usageCount || 0), 0);
-
-  // Calculate accuracy score (weighted average of confidence scores)
-  const accuracyScore =
-    totalPreferences > 0
-      ? Math.round(
-          (memories.reduce((sum, m) => sum + (m.confidence || 0), 0) /
-            totalPreferences) *
-            100,
-        )
-      : 0;
-
-  // Learning progress based on total preferences
-  const learningProgress = Math.min(
-    100,
-    Math.round((totalPreferences / PREFERENCES_FOR_MASTERY) * 100),
-  );
+  const { totalPreferences, totalEdits, accuracyScore, learningProgress } =
+    calculateLearningStats(memories);
 
   const isObservationValue = (
     value: unknown,
@@ -512,6 +492,72 @@ export async function getAiLearningStats(): Promise<AiLearningStats | null> {
     totalEdits,
     totalPreferences,
     learnedPreferences,
+    learningProgress,
+  };
+}
+
+/**
+ * Calculate AI learning statistics from user preference memories
+ *
+ * Computes accuracy score (weighted average of confidence), learning progress,
+ * and aggregates total edits from usage counts. Used to track how well the AI
+ * understands user preferences over time.
+ *
+ * @param memories - Array of user preference memories from the database
+ * @param memories[].confidence - Confidence score (0-1) for this preference, or null if not yet rated
+ * @param memories[].usageCount - Number of times this preference was applied in edits, or null if never used
+ * @returns Object containing learning statistics
+ * @returns totalPreferences - Total number of learned preferences
+ * @returns totalEdits - Sum of all usage counts across preferences
+ * @returns accuracyScore - Weighted average confidence as percentage (0-100)
+ * @returns learningProgress - Progress toward mastery as percentage (0-100), based on PREFERENCES_FOR_MASTERY threshold
+ *
+ * @example
+ * ```ts
+ * const memories = [
+ *   { confidence: 0.95, usageCount: 10 },
+ *   { confidence: 0.80, usageCount: 5 },
+ *   { confidence: null, usageCount: 0 },
+ * ];
+ * const stats = calculateLearningStats(memories);
+ * // Returns:
+ * // {
+ * //   totalPreferences: 3,
+ * //   totalEdits: 15,
+ * //   accuracyScore: 88,  // (0.95 + 0.80 + 0) / 3 * 100
+ * //   learningProgress: 6  // 3 / 50 * 100
+ * // }
+ * ```
+ */
+export function calculateLearningStats(
+  memories: Array<{
+    confidence: number | null;
+    usageCount: number | null;
+  }>,
+) {
+  const totalPreferences = memories.length;
+  const totalEdits = memories.reduce((sum, m) => sum + (m.usageCount || 0), 0);
+
+  // Calculate accuracy score (weighted average of confidence scores)
+  const accuracyScore =
+    totalPreferences > 0
+      ? Math.round(
+          (memories.reduce((sum, m) => sum + (m.confidence || 0), 0) /
+            totalPreferences) *
+            100,
+        )
+      : 0;
+
+  // Learning progress based on total preferences
+  const learningProgress = Math.min(
+    100,
+    Math.round((totalPreferences / PREFERENCES_FOR_MASTERY) * 100),
+  );
+
+  return {
+    totalPreferences,
+    totalEdits,
+    accuracyScore,
     learningProgress,
   };
 }

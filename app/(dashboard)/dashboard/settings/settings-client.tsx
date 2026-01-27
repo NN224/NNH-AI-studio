@@ -41,7 +41,7 @@ import {
   SUBSCRIPTION_PLANS,
   type PlanId,
 } from "@/lib/config/subscription-plans";
-import { NotificationSettings as OverviewNotificationSettings } from "@/components/dashboard/overview";
+import { NotificationSettings as OverviewNotificationSettings } from "@/app/(dashboard)/dashboard/locations/[id]/overview/_components/NotificationSettings";
 
 // Types
 interface UserProfile {
@@ -86,6 +86,42 @@ const navItems: NavItem[] = [
   { id: "billing", labelKey: "billing", icon: CreditCard },
   { id: "connected", labelKey: "connected_accounts", icon: Link2 },
 ];
+
+// Helper component to reduce cognitive complexity
+function AvatarDisplay({
+  avatarUrl,
+  firstName,
+  lastName,
+  size = "md",
+}: {
+  avatarUrl: string | null;
+  firstName: string;
+  lastName: string;
+  size?: "sm" | "md";
+}) {
+  const iconSize = size === "sm" ? "w-5 h-5" : "w-7 h-7";
+
+  if (avatarUrl) {
+    return (
+      <img
+        src={avatarUrl}
+        alt="Avatar"
+        className="w-full h-full object-cover"
+      />
+    );
+  }
+
+  if (firstName) {
+    return (
+      <span className={size === "sm" ? "text-sm" : "text-xl"}>
+        {firstName.charAt(0)}
+        {lastName.charAt(0)}
+      </span>
+    );
+  }
+
+  return <User className={cn(iconSize, "text-zinc-400")} />;
+}
 
 export function SettingsClient() {
   const t = useTranslations("settings");
@@ -641,20 +677,12 @@ export function SettingsClient() {
               <div className="flex items-center gap-3 mb-6 p-3 rounded-xl bg-gradient-to-br from-zinc-900 to-zinc-900/50 border border-white/5">
                 <div className="relative">
                   <div className="w-11 h-11 rounded-full bg-zinc-800 flex items-center justify-center text-white font-medium border border-white/10 overflow-hidden">
-                    {avatarUrl ? (
-                      <img
-                        src={avatarUrl}
-                        alt="Avatar"
-                        className="w-full h-full object-cover"
-                      />
-                    ) : profile.firstName ? (
-                      <span className="text-sm">
-                        {profile.firstName.charAt(0)}
-                        {profile.lastName.charAt(0)}
-                      </span>
-                    ) : (
-                      <User className="w-5 h-5 text-zinc-400" />
-                    )}
+                    <AvatarDisplay
+                      avatarUrl={avatarUrl}
+                      firstName={profile.firstName}
+                      lastName={profile.lastName}
+                      size="sm"
+                    />
                   </div>
                   <div className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 bg-green-500 rounded-full border-2 border-zinc-900" />
                 </div>
@@ -731,20 +759,12 @@ export function SettingsClient() {
                 <div className="flex items-center gap-4 p-4 rounded-xl bg-zinc-900/30 border border-white/5">
                   <div className="relative group">
                     <div className="w-16 h-16 rounded-full bg-zinc-800 flex items-center justify-center text-white font-medium border border-white/10 overflow-hidden">
-                      {avatarUrl ? (
-                        <img
-                          src={avatarUrl}
-                          alt="Avatar"
-                          className="w-full h-full object-cover"
-                        />
-                      ) : profile.firstName ? (
-                        <span className="text-xl">
-                          {profile.firstName.charAt(0)}
-                          {profile.lastName.charAt(0)}
-                        </span>
-                      ) : (
-                        <User className="w-7 h-7 text-zinc-400" />
-                      )}
+                      <AvatarDisplay
+                        avatarUrl={avatarUrl}
+                        firstName={profile.firstName}
+                        lastName={profile.lastName}
+                        size="md"
+                      />
                     </div>
                     {isUploadingAvatar && (
                       <div className="absolute inset-0 rounded-full bg-black/50 flex items-center justify-center">
@@ -1258,7 +1278,14 @@ export function SettingsClient() {
                   </p>
                 </div>
 
-                <OverviewNotificationSettings />
+                <OverviewNotificationSettings
+                  initialSettings={{
+                    urgentReviewsEnabled: true,
+                    dailyDigestEnabled: true,
+                    digestTime: "08:00",
+                    weeklyReportEnabled: true,
+                  }}
+                />
               </section>
 
               {/* ═══════════════════════════════════════════════════════════════

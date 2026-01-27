@@ -37,6 +37,18 @@ import { TextEncoder, TextDecoder } from "util";
 global.TextEncoder = TextEncoder;
 global.TextDecoder = TextDecoder as typeof global.TextDecoder;
 
+import {
+  TransformStream,
+  ReadableStream,
+  WritableStream,
+} from "node:stream/web";
+// @ts-expect-error - Mock DB for testing
+global.TransformStream = TransformStream;
+// @ts-expect-error - Mock DB for testing
+global.ReadableStream = ReadableStream;
+// @ts-expect-error - Mock DB for testing
+global.WritableStream = WritableStream;
+
 // =============================================================================
 // Mock Environment Variables
 // =============================================================================
@@ -48,6 +60,36 @@ process.env.OPENAI_API_KEY = "test-openai-key";
 process.env.ANTHROPIC_API_KEY = "test-anthropic-key";
 process.env.GEMINI_API_KEY = "test-gemini-key";
 process.env.GOOGLE_GENERATIVE_AI_API_KEY = "test-google-ai-key";
+process.env.DATABASE_URL =
+  "postgresql://postgres:postgres@localhost:5432/postgres";
+
+// =============================================================================
+// Database Mocks
+// =============================================================================
+
+// Define mockDb first so it can be exported and used in jest.mock
+export const mockDb = {
+  select: jest.fn().mockReturnThis(),
+  from: jest.fn().mockReturnThis(),
+  innerJoin: jest.fn().mockReturnThis(),
+  leftJoin: jest.fn().mockReturnThis(),
+  where: jest.fn().mockReturnThis(),
+  orderBy: jest.fn().mockReturnThis(),
+  limit: jest.fn().mockImplementation(() => Promise.resolve([])),
+  insert: jest.fn().mockReturnThis(),
+  values: jest.fn().mockReturnThis(),
+  returning: jest.fn().mockImplementation(() => Promise.resolve([])),
+  update: jest.fn().mockReturnThis(),
+  set: jest.fn().mockReturnThis(),
+  delete: jest.fn().mockReturnThis(),
+  execute: jest.fn().mockResolvedValue([]),
+  // Add then to make the mock object itself awaitable if needed
+  then: (onfulfilled: any) => Promise.resolve([]).then(onfulfilled),
+};
+
+jest.mock("@/lib/db", () => ({
+  db: mockDb,
+}));
 
 // =============================================================================
 // ESM Module Mocks (chalk v5+, inngest, etc.)
@@ -71,7 +113,7 @@ jest.mock("chalk", () => {
       "dim",
       "underline",
     ];
-    
+
     styles.forEach((style) => {
       Object.defineProperty(fn, style, {
         get() {
@@ -79,12 +121,12 @@ jest.mock("chalk", () => {
         },
       });
     });
-    
+
     return fn;
   };
-  
+
   const chalk = createChainable();
-  
+
   return {
     default: chalk,
     // Also export top-level for named imports
@@ -187,7 +229,10 @@ jest.mock("@/lib/supabase/client", () => ({
     auth: {
       getUser: jest
         .fn()
-        .mockResolvedValue({ data: { user: mockUser }, error: null }),
+        .mockResolvedValue({
+          data: { user: { ...mockUser, id: "test-user-id" } },
+          error: null,
+        }),
       getSession: jest
         .fn()
         .mockResolvedValue({ data: { session: mockSession }, error: null }),
@@ -222,7 +267,10 @@ jest.mock("@/lib/supabase/server", () => ({
     auth: {
       getUser: jest
         .fn()
-        .mockResolvedValue({ data: { user: mockUser }, error: null }),
+        .mockResolvedValue({
+          data: { user: { ...mockUser, id: "test-user-id" } },
+          error: null,
+        }),
       getSession: jest
         .fn()
         .mockResolvedValue({ data: { session: mockSession }, error: null }),

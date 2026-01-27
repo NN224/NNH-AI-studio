@@ -1,22 +1,14 @@
-import { getLocation } from "@/app/data/locations";
-import { getDailyBriefData, getAiLearningStats } from "@/app/data/overview";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { Metadata } from "next";
-import { LocationOverviewClient } from "./overview-client";
 import { createClient } from "@/lib/supabase/server";
+import { getLocation } from "@/app/data/locations";
+import { logger } from "@/lib/logger";
+import { isValidUUID } from "@/lib/utils/validation";
 
 interface PageProps {
   params: Promise<{
     id: string;
   }>;
-}
-
-// UUID validation regex
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function isValidUUID(id: string): boolean {
-  return typeof id === "string" && UUID_REGEX.test(id);
 }
 
 // Dynamic Metadata - Shows location name in browser tab
@@ -58,32 +50,26 @@ export async function generateMetadata({
   };
 }
 
-export default async function LocationDashboardPage({ params }: PageProps) {
-  const { id: locationId } = await params;
+export default async function LocationRootPage({ params }: PageProps) {
+  try {
+    const { id } = await params;
 
-  // Early validation - avoid unnecessary DB queries
-  if (!isValidUUID(locationId)) {
-    notFound();
+    // Validate UUID before redirect
+    if (!id || !isValidUUID(id)) {
+      redirect("/dashboard/locations");
+    }
+
+    redirect(`/dashboard/locations/${id}/overview`);
+  } catch (error) {
+    logger.error({
+      action: "locationRootPageRedirect",
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to process location redirect",
+      stack: error instanceof Error ? error.stack : undefined,
+      locationId: "unknown",
+    });
+    redirect("/dashboard/locations");
   }
-
-  // Fetch all data in parallel for optimal performance
-  const [location, briefData, learningStats] = await Promise.all([
-    getLocation(locationId),
-    getDailyBriefData(locationId),
-    getAiLearningStats(),
-  ]);
-
-  // Handle not found - Next.js will display 404 page
-  if (!location) {
-    notFound();
-  }
-
-  // Pass data to Client Component for interactivity
-  return (
-    <LocationOverviewClient
-      location={location}
-      briefData={briefData}
-      learningStats={learningStats}
-    />
-  );
 }

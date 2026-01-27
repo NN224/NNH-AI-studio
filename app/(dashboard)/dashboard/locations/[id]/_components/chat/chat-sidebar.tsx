@@ -18,16 +18,11 @@ import {
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 
+import type { Chat } from "../../_hooks/use-chat-management";
+
 // ============================================================================
 // Types
 // ============================================================================
-
-interface Chat {
-  id: string;
-  title: string;
-  updatedAt: Date | string | null;
-  metadata?: { tabName?: string } | null;
-}
 
 export interface ChatSidebarProps {
   /**
@@ -79,6 +74,75 @@ export interface ChatSidebarProps {
 }
 
 // ============================================================================
+// Helper Components
+// ============================================================================
+
+/**
+ * ChatList - Renders the list of chats with loading and empty states
+ */
+function ChatList({
+  isLoadingChats,
+  chatList,
+  currentChatId,
+  onChatSelect,
+  getChatTitle,
+  t,
+}: {
+  isLoadingChats: boolean;
+  chatList: Chat[];
+  currentChatId: string | null;
+  onChatSelect: (id: string) => void;
+  getChatTitle: (chat: Chat) => string;
+  t: ReturnType<typeof useTranslations>;
+}) {
+  if (isLoadingChats) {
+    return (
+      <div className="flex items-center justify-center p-8">
+        <Loader2 className="size-5 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (chatList.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center p-8 text-center">
+        <MessageSquare className="size-8 text-muted-foreground mb-2" />
+        <p className="text-sm text-muted-foreground">{t("no_chats_yet")}</p>
+        <p className="text-xs text-muted-foreground mt-1">
+          {t("start_conversation")}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-2 space-y-1">
+      {chatList.map((chat) => (
+        <button
+          key={chat.id}
+          type="button"
+          onClick={() => onChatSelect(chat.id)}
+          className={cn(
+            "w-full text-left px-3 py-2 rounded-lg text-sm transition-colors",
+            "hover:bg-accent hover:text-accent-foreground",
+            currentChatId === chat.id
+              ? "bg-brand/10 text-brand border-brand/30 shadow-lg shadow-brand/5"
+              : "border-transparent text-zinc-400 hover:bg-white/5 hover:text-white",
+          )}
+        >
+          <div className="font-medium truncate">{getChatTitle(chat)}</div>
+          {chat.updatedAt && (
+            <div className="text-xs text-muted-foreground mt-1">
+              {new Date(chat.updatedAt).toLocaleDateString()}
+            </div>
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ============================================================================
 // Component
 // ============================================================================
 
@@ -127,9 +191,10 @@ export function ChatSidebar({
   };
 
   const getChatTitle = (chat: Chat) => {
-    const tabName = chat.metadata?.tabName;
+    const metadata = chat.metadata as { tabName?: string } | null;
+    const tabName = metadata?.tabName;
     const labelKey = tabName ? TAB_LABEL_KEYS[tabName] : undefined;
-    const normalizedTitle = chat.title.trim().toLowerCase();
+    const normalizedTitle = (chat.title || "").trim().toLowerCase();
     const normalizedTab = tabName?.toLowerCase();
     const isTabTitle =
       normalizedTab &&
@@ -139,7 +204,7 @@ export function ChatSidebar({
     if (labelKey && isTabTitle) {
       return tTabs(labelKey);
     }
-    return chat.title;
+    return chat.title || t("new_chat");
   };
 
   // Store onRefresh in a ref to avoid dependency issues
@@ -178,9 +243,14 @@ export function ChatSidebar({
   };
 
   return (
-    <div className={cn("flex flex-col border-b border-border", className)}>
+    <div
+      className={cn(
+        "flex flex-col border-b border-white/5 bg-zinc-950/20 backdrop-blur-md",
+        className,
+      )}
+    >
       {/* Header */}
-      <div className="flex items-center justify-between p-4 border-b">
+      <div className="flex items-center justify-between p-4 border-b border-white/5 bg-white/5">
         <h3 className="text-sm font-semibold">{t("chat_history")}</h3>
 
         <div className="flex items-center gap-2">
@@ -246,42 +316,14 @@ export function ChatSidebar({
 
       {/* Chat List */}
       <ScrollArea className="flex-1 max-h-64">
-        {isLoadingChats ? (
-          <div className="flex items-center justify-center p-8">
-            <Loader2 className="size-5 animate-spin text-muted-foreground" />
-          </div>
-        ) : chatList.length === 0 ? (
-          <div className="flex flex-col items-center justify-center p-8 text-center">
-            <MessageSquare className="size-8 text-muted-foreground mb-2" />
-            <p className="text-sm text-muted-foreground">{t("no_chats_yet")}</p>
-            <p className="text-xs text-muted-foreground mt-1">
-              {t("start_conversation")}
-            </p>
-          </div>
-        ) : (
-          <div className="p-2 space-y-1">
-            {chatList.map((chat) => (
-              <button
-                key={chat.id}
-                type="button"
-                onClick={() => onChatSelect(chat.id)}
-                className={cn(
-                  "w-full text-left px-3 py-2 rounded-lg text-sm transition-colors",
-                  "hover:bg-accent hover:text-accent-foreground",
-                  currentChatId === chat.id &&
-                    "bg-brand/10 text-brand border border-brand/20",
-                )}
-              >
-                <div className="font-medium truncate">{getChatTitle(chat)}</div>
-                {chat.updatedAt && (
-                  <div className="text-xs text-muted-foreground mt-1">
-                    {new Date(chat.updatedAt).toLocaleDateString()}
-                  </div>
-                )}
-              </button>
-            ))}
-          </div>
-        )}
+        <ChatList
+          isLoadingChats={isLoadingChats}
+          chatList={chatList}
+          currentChatId={currentChatId}
+          onChatSelect={onChatSelect}
+          getChatTitle={getChatTitle}
+          t={t}
+        />
       </ScrollArea>
     </div>
   );

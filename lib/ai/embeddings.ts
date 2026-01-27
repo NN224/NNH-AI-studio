@@ -13,18 +13,33 @@ const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
  */
 export async function generateEmbedding(text: string): Promise<number[]> {
   const cleaned = prepareTextForEmbedding(text);
-  if (!cleaned) return [];
-
-  const embedding = await generateEmbeddingViaAdapter(cleaned);
-
-  // Validate dimensions if we got a result
-  if (embedding.length > 0 && embedding.length !== 768) {
+  if (!cleaned) {
     console.warn(
-      `Unexpected embedding dimensions: expected 768, got ${embedding.length}`,
+      "[Embeddings] Empty text after cleaning, returning empty array",
     );
+    return [];
   }
 
-  return embedding;
+  try {
+    const embedding = await generateEmbeddingViaAdapter(cleaned);
+
+    // Validate dimensions if we got a result
+    if (embedding.length === 0) {
+      console.warn("[Embeddings] Adapter returned empty embedding");
+      return [];
+    }
+
+    if (embedding.length !== 768) {
+      console.warn(
+        `[Embeddings] Unexpected dimensions: expected 768, got ${embedding.length}`,
+      );
+    }
+
+    return embedding;
+  } catch (error) {
+    console.error("[Embeddings] Failed to generate embedding:", error);
+    return [];
+  }
 }
 
 /**
@@ -325,10 +340,22 @@ export async function compareImages(
     generateMultimodalEmbedding(imageUrl2),
   ]);
 
-  const semanticSimilarity = cosineSimilarity(
-    analysis1.embedding,
-    analysis2.embedding,
-  );
+  // Validate embeddings before comparison
+  let semanticSimilarity = 0;
+  if (
+    analysis1.embedding.length > 0 &&
+    analysis2.embedding.length > 0 &&
+    analysis1.embedding.length === analysis2.embedding.length
+  ) {
+    semanticSimilarity = cosineSimilarity(
+      analysis1.embedding,
+      analysis2.embedding,
+    );
+  } else {
+    console.warn(
+      `[Embeddings] Cannot compare images: dimension mismatch (${analysis1.embedding.length} vs ${analysis2.embedding.length})`,
+    );
+  }
 
   // Find shared objects
   const objects1 = new Set(

@@ -545,6 +545,26 @@ export async function routeMessage(
   // Step 2: Generate embedding for user message
   const messageEmbedding = await generateEmbedding(message);
 
+  // Guard: If embedding generation failed or returned empty, fallback to keyword-based routing
+  if (!messageEmbedding || messageEmbedding.length === 0) {
+    console.warn(
+      "[SemanticRouter] Failed to generate embedding for message, using keyword fallback",
+    );
+    return {
+      agent: "overview",
+      confidence: 0.3,
+      scores: {
+        overview: 0.3,
+        reviews: 0,
+        posts: 0,
+        insights: 0,
+        profile: 0,
+        "knowledge-base": 0,
+      },
+      reasoning: "Embedding generation failed, defaulting to overview",
+    };
+  }
+
   // Step 3: Calculate similarity with each intent
   const scores: Record<AgentType, number> = {
     overview: 0,
@@ -556,6 +576,19 @@ export async function routeMessage(
   };
 
   for (const [agent, avgEmbedding] of embeddingsCache.averages) {
+    // Validate dimensions match before calculating similarity
+    if (
+      !avgEmbedding ||
+      avgEmbedding.length === 0 ||
+      messageEmbedding.length !== avgEmbedding.length
+    ) {
+      console.warn(
+        `[SemanticRouter] Dimension mismatch for agent ${agent}: message=${messageEmbedding.length}, cached=${avgEmbedding?.length || 0}`,
+      );
+      scores[agent] = 0;
+      continue;
+    }
+
     const similarity = cosineSimilarity(messageEmbedding, avgEmbedding);
     scores[agent] = similarity;
   }

@@ -11,9 +11,10 @@ npx drizzle-kit studio
 ## Useful Commands
 
 ```bash
-pnpm dev:full
-pnpm validate:system
-pnpm check-all
+pnpm pre-deploy           # الفحص الشامل
+pnpm pre-deploy:quick     # بدون tests
+pnpm pre-deploy:full      # مع build test
+pnpm pre-deploy:verbose   # تفاصيل كاملة
 ```
 
 ---

@@ -9,15 +9,7 @@ import {
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { sendEmail } from "@/lib/email/send-email";
-
-// ==================== TYPES ====================
-
-type ActionState<T = void> = {
-  success: boolean;
-  data?: T;
-  error?: string;
-  fieldErrors?: Record<string, string[]>;
-};
+import { createPublicAction } from "@/lib/safe-action";
 
 // ==================== VALIDATION SCHEMAS ====================
 
@@ -37,24 +29,19 @@ const feedbackSchema = z.object({
   comment: z.string().optional(),
 });
 
+const conversationSummarySchema = z.object({
+  sessionId: z.string().min(1, "Session ID is required"),
+});
+
 // ==================== SERVER ACTIONS ====================
 
 /**
  * Submit a handoff request when the AI can't help
+ * Public action - no authentication required
  */
-export async function submitHandoffRequest(
-  input: z.infer<typeof handoffSchema>,
-): Promise<ActionState<{ ticketId: string }>> {
-  try {
-    // Validate input
-    const validated = handoffSchema.safeParse(input);
-    if (!validated.success) {
-      return {
-        success: false,
-        fieldErrors: validated.error.flatten().fieldErrors,
-      };
-    }
-
+export const submitHandoffRequestAction = createPublicAction(
+  handoffSchema,
+  async (input, _ctx) => {
     const {
       sessionId,
       email,
@@ -62,7 +49,7 @@ export async function submitHandoffRequest(
       message,
       conversationSummary,
       unresolvedQuery,
-    } = validated.data;
+    } = input;
 
     // Find the session
     const session = await db.query.widgetChatSessions.findFirst({
@@ -70,10 +57,7 @@ export async function submitHandoffRequest(
     });
 
     if (!session) {
-      return {
-        success: false,
-        error: "Session not found",
-      };
+      throw new Error("Session not found");
     }
 
     // Mark session as handoff requested
@@ -145,36 +129,18 @@ export async function submitHandoffRequest(
       `,
     });
 
-    return {
-      success: true,
-      data: { ticketId: request.id },
-    };
-  } catch (error) {
-    console.error("Handoff request error:", error);
-    return {
-      success: false,
-      error: "Failed to submit request. Please try again.",
-    };
-  }
-}
+    return { ticketId: request.id };
+  },
+);
 
 /**
  * Submit feedback for a chat message
+ * Public action - no authentication required
  */
-export async function submitChatFeedback(
-  input: z.infer<typeof feedbackSchema>,
-): Promise<ActionState> {
-  try {
-    // Validate input
-    const validated = feedbackSchema.safeParse(input);
-    if (!validated.success) {
-      return {
-        success: false,
-        fieldErrors: validated.error.flatten().fieldErrors,
-      };
-    }
-
-    const { messageId, rating } = validated.data;
+export const submitChatFeedbackAction = createPublicAction(
+  feedbackSchema,
+  async (input, _ctx) => {
+    const { messageId, rating } = input;
 
     // Update message with feedback
     await db
@@ -182,33 +148,26 @@ export async function submitChatFeedback(
       .set({ feedback: rating })
       .where(eq(widgetChatMessages.id, messageId));
 
-    return { success: true };
-  } catch (error) {
-    console.error("Feedback error:", error);
-    return {
-      success: false,
-      error: "Failed to submit feedback",
-    };
-  }
-}
+    return undefined;
+  },
+);
 
 /**
  * Get conversation summary for handoff
+ * Public action - no authentication required
  */
-export async function getConversationSummary(
-  sessionId: string,
-): Promise<ActionState<{ summary: string; lastQuery: string }>> {
-  try {
+export const getConversationSummaryAction = createPublicAction(
+  conversationSummarySchema,
+  async (input, _ctx) => {
+    const { sessionId } = input;
+
     // Find session
     const session = await db.query.widgetChatSessions.findFirst({
       where: eq(widgetChatSessions.sessionId, sessionId),
     });
 
     if (!session) {
-      return {
-        success: false,
-        error: "Session not found",
-      };
+      throw new Error("Session not found");
     }
 
     // Get recent messages
@@ -219,10 +178,7 @@ export async function getConversationSummary(
     });
 
     if (messages.length === 0) {
-      return {
-        success: true,
-        data: { summary: "No conversation history", lastQuery: "" },
-      };
+      return { summary: "No conversation history", lastQuery: "" };
     }
 
     // Build summary
@@ -238,17 +194,8 @@ export async function getConversationSummary(
     const lastUserMessage = reversed.filter((m) => m.role === "user").pop();
 
     return {
-      success: true,
-      data: {
-        summary,
-        lastQuery: lastUserMessage?.content || "",
-      },
+      summary,
+      lastQuery: lastUserMessage?.content || "",
     };
-  } catch (error) {
-    console.error("Summary error:", error);
-    return {
-      success: false,
-      error: "Failed to get conversation summary",
-    };
-  }
-}
+  },
+);

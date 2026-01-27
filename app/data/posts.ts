@@ -7,6 +7,7 @@ import { posts, locations, googleAccounts } from "@/lib/db/schema";
 import { eq, and, desc, count, type SQL } from "drizzle-orm";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { isValidUUID } from "@/lib/utils/validation";
 
 // ============================================================================
 // Types
@@ -134,6 +135,10 @@ export const getLocationPosts = cache(
     options: LocationPostsOptions,
   ): Promise<LocationPostsResult | null> => {
     const { locationId, page = 1, limit = 20, type, state } = options;
+
+    if (!isValidUUID(locationId)) {
+      return null;
+    }
 
     // 1. Verify authentication
     const supabase = createClient();

@@ -28,7 +28,7 @@ function getTabsForLocation(locationId: string): TabItem[] {
     {
       id: "overview",
       labelKey: "tab_overview",
-      href: `/dashboard/locations/${locationId}`,
+      href: `/dashboard/locations/${locationId}/overview`,
       icon: Building2,
     },
     {
@@ -89,11 +89,10 @@ const VALID_TABS = [
 function getActiveTab(pathname: string, locationId: string): string {
   const basePath = `/dashboard/locations/${locationId}`;
 
-  // Exact match for overview
-  if (pathname === basePath) return "overview";
-
   // Extract the first segment after basePath
   const segment = pathname.replace(basePath, "").split("/")[1];
+
+  if (segment === "overview" || !segment) return "overview";
 
   // Validate against known tabs
   return VALID_TABS.includes(segment as (typeof VALID_TABS)[number])
@@ -112,7 +111,7 @@ export function TabsNavigation({ locationId }: TabsNavigationProps) {
   const activeTab = getActiveTab(pathname, locationId);
 
   return (
-    <nav className="flex w-full items-center justify-start gap-1 overflow-x-auto scrollbar-hide snap-x snap-mandatory">
+    <nav className="flex w-full items-center justify-start gap-2 overflow-x-auto scrollbar-hide snap-x snap-mandatory py-1">
       {tabs.map((tab) => {
         const isActive = tab.id === activeTab;
         const Icon = tab.icon;
@@ -122,21 +121,26 @@ export function TabsNavigation({ locationId }: TabsNavigationProps) {
             key={tab.id}
             href={tab.href}
             className={cn(
-              "relative z-10 flex items-center gap-2 px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-lg transition-all whitespace-nowrap shrink-0 snap-start",
+              "relative z-10 flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all duration-300 whitespace-nowrap shrink-0 snap-start uppercase tracking-wider",
               isActive
-                ? "text-white"
-                : "text-zinc-500 hover:text-white hover:bg-white/5",
+                ? "text-brand"
+                : "text-zinc-500 hover:text-zinc-300 hover:bg-white/5",
             )}
           >
-            <Icon className="h-4 w-4" />
+            <Icon
+              className={cn(
+                "h-4 w-4 transition-transform duration-300",
+                isActive && "scale-110",
+              )}
+            />
             <span>{t(tab.labelKey)}</span>
 
             {isActive && (
               <motion.div
                 layoutId="activeTabIndicator"
-                className="absolute inset-0 -z-10 bg-white/[0.08] rounded-lg"
+                className="absolute inset-0 -z-10 bg-brand/10 border border-brand/20 rounded-xl shadow-[0_0_15px_rgba(249,115,22,0.1)]"
                 initial={false}
-                transition={{ type: "spring", bounce: 0.2, duration: 0.4 }}
+                transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
               />
             )}
           </Link>

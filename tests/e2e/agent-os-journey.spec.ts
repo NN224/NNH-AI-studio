@@ -1,8 +1,8 @@
 import { test, expect } from "@playwright/test";
 
 // ⚠️ استبدل هذه القيم ببيانات حسابك التجريبي للتسجيل
-const TEST_EMAIL = "nnh.ai.studio@gmail.com";
-const TEST_PASSWORD = "Bs@224bs"; // ضع كلمة المرور هنا أو في .env
+const TEST_EMAIL = "test@nnh.com";
+const TEST_PASSWORD = "a123321a";
 const TARGET_LOCATION_ID = "a2a017d2-c8fc-4687-b4a0-b9048762f572"; // ضع أي ID لفرع تجريبي
 
 test.describe("🕵️ Agent OS UI/UX Journey", () => {

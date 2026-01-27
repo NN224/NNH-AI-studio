@@ -13,6 +13,7 @@ import { eq, and, desc, gte, inArray } from "drizzle-orm";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { getTranslations } from "next-intl/server";
+import { isValidUUID } from "@/lib/utils/validation";
 import {
   getLocationPerformance,
   getPerformanceComparison,
@@ -154,6 +155,10 @@ export const getLocationInsights = cache(
     options: LocationInsightsOptions,
   ): Promise<LocationInsightsResult | null> => {
     const { locationId, days = 30 } = options;
+
+    if (!isValidUUID(locationId)) {
+      return null;
+    }
 
     try {
       // 1. Verify authentication

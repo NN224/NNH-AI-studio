@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { eq } from "drizzle-orm";
-import { createEnhancedAction } from "@/lib/safe-action";
+import { createSafeAction } from "@/lib/safe-action";
 import { locations } from "@/lib/db/schema";
 import {
   getValidAccessToken,
@@ -114,7 +114,7 @@ function calculateTrend(current: number, previous: number): number {
  * OPTIMIZED: Uses Redis cache to avoid repeated API calls
  * Cache TTL: 15 minutes (performance data doesn't change frequently)
  */
-export const getPerformanceMetrics = createEnhancedAction(
+export const getPerformanceMetrics = createSafeAction(
   getPerformanceMetricsSchema,
   async (input, ctx) => {
     // Verify ownership

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { motion } from "framer-motion";
 import { useTranslations } from "next-intl";
 import { X, Clock, CheckCircle2, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,19 +10,19 @@ import { cn } from "@/lib/utils";
 import Link from "next/link";
 
 export interface PendingAction {
-  id: string;
-  type: "review_reply" | "post_creation" | "profile_update";
-  title: string;
-  description: string;
-  createdAt: Date;
-  priority: "low" | "medium" | "high";
+  readonly id: string;
+  readonly type: "review_reply" | "post_creation" | "profile_update";
+  readonly title: string;
+  readonly description: string;
+  readonly createdAt: Date;
+  readonly priority: "low" | "medium" | "high";
 }
 
 interface PendingApprovalsBannerProps {
-  locationId: string;
-  type: "reviews" | "posts";
-  pendingActions: PendingAction[];
-  className?: string;
+  readonly locationId: string;
+  readonly type: "reviews" | "posts";
+  readonly pendingActions: readonly PendingAction[];
+  readonly className?: string;
 }
 
 /**
@@ -107,12 +108,15 @@ export function PendingApprovalsBanner({
       : `/dashboard/locations/${locationId}/posts`;
 
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0, y: -20 }}
+      animate={{ opacity: 1, y: 0 }}
       className={cn(
-        "bg-gradient-to-r from-primary/10 via-purple-500/10 to-blue-500/10 border border-primary/20 rounded-xl p-4",
+        "bg-zinc-950/40 backdrop-blur-xl border border-brand/20 rounded-2xl p-5 shadow-2xl relative overflow-hidden",
         className,
       )}
     >
+      <div className="absolute inset-0 bg-gradient-to-r from-brand/10 via-purple-500/5 to-transparent pointer-events-none" />
       <div className="flex items-start justify-between gap-4">
         <div className="flex-1">
           {/* Header */}
@@ -180,10 +184,10 @@ export function PendingApprovalsBanner({
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center gap-2 mt-4">
+          <div className="flex items-center gap-3 mt-5 relative z-10">
             <Button
               size="sm"
-              className="bg-primary hover:bg-primary/90"
+              className="bg-gradient-to-r from-brand to-orange-600 hover:from-brand/90 hover:to-orange-600/90 text-white shadow-lg shadow-brand/20 border-none px-6"
               asChild
             >
               <Link href={reviewHref}>
@@ -201,13 +205,13 @@ export function PendingApprovalsBanner({
         <Button
           variant="ghost"
           size="icon"
-          className="h-8 w-8 shrink-0"
+          className="h-8 w-8 shrink-0 hover:bg-white/5 text-zinc-500 hover:text-white transition-colors relative z-10"
           onClick={() => setIsDismissed(true)}
         >
           <X className="h-4 w-4" />
         </Button>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -222,10 +226,10 @@ export function PendingApprovalsCompact({
   count,
   className,
 }: {
-  locationId: string;
-  type: "reviews" | "posts";
-  count: number;
-  className?: string;
+  readonly locationId: string;
+  readonly type: "reviews" | "posts";
+  readonly count: number;
+  readonly className?: string;
 }) {
   const t = useTranslations("agent");
   if (count === 0) return null;

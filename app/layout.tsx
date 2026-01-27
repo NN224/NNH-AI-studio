@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import type React from "react";
-import { Inter } from "next/font/google";
+import { Inter, Tajawal } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
@@ -14,6 +14,13 @@ import "./globals.css";
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-sans",
+  display: "swap",
+});
+
+const tajawal = Tajawal({
+  subsets: ["arabic"],
+  weight: ["200", "300", "400", "500", "700", "800", "900"],
+  variable: "--font-arabic",
   display: "swap",
 });
 
@@ -103,7 +110,7 @@ export default async function RootLayout({
     <html
       lang={locale}
       dir={dir}
-      className={inter.variable}
+      className={cn(inter.variable, tajawal.variable)}
       suppressHydrationWarning
     >
       <head>

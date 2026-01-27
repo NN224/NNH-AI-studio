@@ -4,11 +4,19 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Check, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+/**
+ * Translation function type used across auth components
+ * Compatible with next-intl's useTranslations hook
+ */
+export type TranslateFn = (
+  key: string,
+  values?: Record<string, string | number>,
+) => string;
+
 interface TabSwitcherProps {
   activeTab: "signin" | "signup";
   setActiveTab: (tab: "signin" | "signup") => void;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  t: any;
+  t: TranslateFn;
 }
 
 export function TabSwitcher({ activeTab, setActiveTab, t }: TabSwitcherProps) {
@@ -42,8 +50,7 @@ export function TabSwitcher({ activeTab, setActiveTab, t }: TabSwitcherProps) {
 
 interface PasswordStrengthProps {
   password: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  t: any;
+  t: TranslateFn;
 }
 
 export function PasswordStrength({ password, t }: PasswordStrengthProps) {

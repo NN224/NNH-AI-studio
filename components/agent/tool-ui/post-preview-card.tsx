@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { motion } from "framer-motion";
 import { useTranslations } from "next-intl";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
@@ -99,11 +99,12 @@ export function PostPreviewCard({
 
   return (
     <>
-      <Card
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
         className={cn(
-          "p-4 border-brand/30 bg-gradient-to-br from-surface-dark to-zinc-900/50",
-          isPublished &&
-            "border-green-500/30 bg-gradient-to-br from-green-950/20 to-zinc-900/50",
+          "p-4 border border-brand/30 bg-zinc-950/40 backdrop-blur-xl rounded-xl shadow-xl transition-all duration-500",
+          isPublished && "border-green-500/30 bg-green-950/20",
         )}
       >
         {/* Header */}
@@ -272,7 +273,7 @@ export function PostPreviewCard({
             <span>{t("post_published_to_gbp")}</span>
           </div>
         )}
-      </Card>
+      </motion.div>
 
       {/* 🔒 Upgrade Modal */}
       <UpgradeModal

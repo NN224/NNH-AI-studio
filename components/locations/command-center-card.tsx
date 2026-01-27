@@ -29,7 +29,7 @@ import { toast } from "sonner";
 import type { LocationData } from "./location-card";
 
 interface CommandCenterCardProps {
-  location: LocationData;
+  readonly location: LocationData;
 }
 
 // Get Open/Closed status with translations
@@ -77,6 +77,75 @@ function getOpenStatus(
   return { isOpen: false, text: t("hours_closed") };
 }
 
+// Helper to calculate trend direction
+function getTrendDirection(
+  trendValue: number | undefined,
+): "up" | "down" | "neutral" {
+  if (trendValue === undefined) return "neutral";
+  if (trendValue > 0) return "up";
+  if (trendValue < 0) return "down";
+  return "neutral";
+}
+
+// Helper to format trend value string
+function formatTrendValue(trendValue: number | undefined): string | undefined {
+  if (trendValue === undefined) return undefined;
+  return `${trendValue >= 0 ? "+" : ""}${trendValue}%`;
+}
+
+// Helper to determine status badge
+function getStatusBadge(
+  pendingReviews: number,
+  rating: number,
+  profilePercentage: number,
+  t: (key: string) => string,
+): { label: string; color: string } {
+  if (pendingReviews > 5) {
+    return {
+      label: t("status_needs_attention"),
+      color: "bg-amber-500/20 text-amber-400",
+    };
+  }
+  if (rating < 3.5) {
+    return {
+      label: t("status_low_rating"),
+      color: "bg-red-500/20 text-red-400",
+    };
+  }
+  if (profilePercentage < 70) {
+    return {
+      label: t("status_incomplete_profile"),
+      color: "bg-blue-500/20 text-blue-400",
+    };
+  }
+  return {
+    label: t("status_all_good"),
+    color: "bg-emerald-500/20 text-emerald-400",
+  };
+}
+
+// Helper to format address
+function formatAddress(address: LocationData["address"]): string {
+  if (!address) return "No address";
+  return address.locality || address.addressLines?.[0] || "No address";
+}
+
+// Helper to render rating stars
+function renderStars(rating: number): JSX.Element[] {
+  const fullStars = Math.floor(rating);
+  return Array.from({ length: 5 }, (_, i) => (
+    <Star
+      key={`star-${i}`}
+      className={cn(
+        "w-4 h-4",
+        i < fullStars
+          ? "text-amber-400 fill-amber-400"
+          : "text-zinc-600 fill-zinc-600",
+      )}
+    />
+  ));
+}
+
 // Stat Card Component
 function StatCard({
   label,
@@ -86,12 +155,12 @@ function StatCard({
   trendValue,
   children,
 }: {
-  label: string;
-  value: string | number;
-  suffix?: string;
-  trend?: "up" | "down" | "neutral";
-  trendValue?: string;
-  children?: React.ReactNode;
+  readonly label: string;
+  readonly value: string | number;
+  readonly suffix?: string;
+  readonly trend?: "up" | "down" | "neutral";
+  readonly trendValue?: string;
+  readonly children?: React.ReactNode;
 }) {
   return (
     <div className="p-4 hover:bg-white/5 transition-colors cursor-pointer">
@@ -210,63 +279,12 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
     }
   };
 
-  // Determine status badge
-  const getStatusBadge = () => {
-    if (pendingReviews > 5) {
-      return {
-        label: t("status_needs_attention"),
-        color: "bg-amber-500/20 text-amber-400",
-      };
-    }
-    if (rating < 3.5) {
-      return {
-        label: t("status_low_rating"),
-        color: "bg-red-500/20 text-red-400",
-      };
-    }
-    if (profileScore.percentage < 70) {
-      return {
-        label: t("status_incomplete_profile"),
-        color: "bg-blue-500/20 text-blue-400",
-      };
-    }
-    return {
-      label: t("status_all_good"),
-      color: "bg-emerald-500/20 text-emerald-400",
-    };
-  };
-
-  const statusBadge = getStatusBadge();
-
-  // Format address
-  const formatAddress = () => {
-    if (!location.address) return "No address";
-    return (
-      location.address.locality ||
-      location.address.addressLines?.[0] ||
-      "No address"
-    );
-  };
-
-  // Rating stars
-  const renderStars = (rating: number) => {
-    const stars = [];
-    const fullStars = Math.floor(rating);
-    for (let i = 0; i < 5; i++) {
-      stars.push(
-        <Star
-          key={i}
-          className={cn(
-            "w-4 h-4",
-            i < fullStars
-              ? "text-amber-400 fill-amber-400"
-              : "text-zinc-600 fill-zinc-600",
-          )}
-        />,
-      );
-    }
-    return stars;
-  };
+  const statusBadge = getStatusBadge(
+    pendingReviews,
+    rating,
+    profileScore.percentage,
+    t,
+  );
 
   return (
     <motion.div
@@ -333,7 +351,7 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
               <span className="text-zinc-700">•</span>
               <span className="text-zinc-400 flex items-center gap-1">
                 <MapPin className="w-3.5 h-3.5" />
-                {formatAddress()}
+                {formatAddress(location.address)}
               </span>
               {openStatus && (
                 <>
@@ -382,7 +400,7 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
             </Link>
           </Button>
           <Button className="bg-primary hover:bg-primary/90 text-white" asChild>
-            <Link href={`/dashboard/locations/${location.id}`}>
+            <Link href={`/dashboard/locations/${location.id}/overview`}>
               {t("view_dashboard")}
             </Link>
           </Button>
@@ -421,18 +439,8 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
               : (performanceData?.totalViews ?? 0).toLocaleString()
           }
           suffix="7d"
-          trend={
-            performanceData && performanceData.viewsTrend > 0
-              ? "up"
-              : performanceData && performanceData.viewsTrend < 0
-                ? "down"
-                : "neutral"
-          }
-          trendValue={
-            performanceData
-              ? `${performanceData.viewsTrend >= 0 ? "+" : ""}${performanceData.viewsTrend}%`
-              : undefined
-          }
+          trend={getTrendDirection(performanceData?.viewsTrend)}
+          trendValue={formatTrendValue(performanceData?.viewsTrend)}
         >
           <div className="flex items-center gap-1 text-zinc-500">
             <Eye className="w-3 h-3" />
@@ -449,18 +457,8 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
               : (performanceData?.totalActions ?? 0).toLocaleString()
           }
           suffix="7d"
-          trend={
-            performanceData && performanceData.actionsTrend > 0
-              ? "up"
-              : performanceData && performanceData.actionsTrend < 0
-                ? "down"
-                : "neutral"
-          }
-          trendValue={
-            performanceData
-              ? `${performanceData.actionsTrend >= 0 ? "+" : ""}${performanceData.actionsTrend}%`
-              : undefined
-          }
+          trend={getTrendDirection(performanceData?.actionsTrend)}
+          trendValue={formatTrendValue(performanceData?.actionsTrend)}
         >
           <div className="flex items-center gap-1 text-zinc-500">
             <MousePointerClick className="w-3 h-3" />

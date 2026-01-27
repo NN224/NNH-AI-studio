@@ -1,25 +1,69 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import {
+  useState,
+  useCallback,
+  useRef,
+  useEffect,
+  useMemo,
+  type ComponentProps,
+} from "react";
 import { useRouter } from "next/navigation";
+import { useChat } from "@ai-sdk/react";
+import { DefaultChatTransport } from "ai";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import {
   getChatsAction,
   createChatAction,
   deleteAllChatsAction,
+  getOrCreateTabChatAction,
+  getChatMessagesAction,
 } from "@/app/actions/chat";
 import { isErrorCode } from "@/lib/errors";
+import { useAIAccess } from "@/hooks/use-ai-access";
+import { ToolMessageRenderer } from "@/components/agent/tool-message-renderer";
 
 // ============================================================================
 // Types
 // ============================================================================
 
-interface Chat {
+export type UIMessage = ComponentProps<typeof ToolMessageRenderer>["message"];
+
+/**
+ * Database message shape from getChatMessagesAction
+ */
+interface DBMessage {
   id: string;
-  title: string;
-  updatedAt: Date | string | null;
-  metadata?: Record<string, unknown> | null;
+  role: string;
+  content: string | null;
+}
+
+/**
+ * Type-safe mapper from DB message format to UI message format
+ * Ensures role is narrowed to 'user' | 'assistant' and content is converted to parts
+ * Generates a unique ID if one is not present to satisfy UIMessage requirements
+ */
+function toUIMessage(dbMessage: DBMessage): UIMessage {
+  const message: UIMessage = {
+    id:
+      dbMessage.id ||
+      `msg-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+    role: dbMessage.role as "user" | "assistant",
+    parts: [{ type: "text" as const, text: dbMessage.content || "" }],
+  };
+  return message;
+}
+
+export interface Chat {
+  id: string;
+  title: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  metadata?: {
+    tabName?: string;
+    [key: string]: unknown;
+  } | null;
 }
 
 interface UseChatManagementParams {
@@ -28,15 +72,42 @@ interface UseChatManagementParams {
 }
 
 interface UseChatManagementReturn {
+  // List State
   currentChatId: string | null;
   chatList: Chat[];
   isLoadingChats: boolean;
   isCreatingChat: boolean;
   isDeleting: boolean;
-  selectChat: (chatId: string) => void;
+
+  // Message State
+  messages: UIMessage[];
+  status: string;
+  isLoading: boolean;
+  input: string;
+  setInput: (val: string) => void;
+  isLoadingHistory: boolean;
+  historyLoaded: boolean;
+  historyError: string | null;
+  isChatEmpty: boolean;
+
+  // Actions
+  selectChat: (chatId: string) => Promise<void>;
   createNewChat: () => Promise<void>;
   deleteAllChats: () => Promise<void>;
   refreshChatList: () => Promise<void>;
+  handleSend: (customInput?: string) => Promise<void>;
+  handleKeyDown: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
+  loadChatHistory: (targetChatId?: string | null) => Promise<void>;
+  handleSuggestedPrompt: (prompt: string) => Promise<void>;
+
+  // Refs
+  scrollRef: React.RefObject<HTMLDivElement>;
+  textareaRef: React.RefObject<HTMLTextAreaElement>;
+
+  // AI Access
+  showUpgradeDialog: boolean;
+  setShowUpgradeDialog: (open: boolean) => void;
+  dismissUpgrade: () => void;
 }
 
 // ============================================================================
@@ -44,18 +115,10 @@ interface UseChatManagementReturn {
 // ============================================================================
 
 /**
- * useChatManagement - Manages chat list and selection
+ * useChatManagement - Manages chat list, selection, streaming, and history.
  *
- * Handles loading, creating, selecting, and deleting chats.
- * Filters chats by tab metadata.
- *
- * @example
- * const {
- *   currentChatId,
- *   chatList,
- *   selectChat,
- *   createNewChat
- * } = useChatManagement({ locationId, tabName: "overview" });
+ * This hook centralizes all chat logic including Vercel AI SDK integration,
+ * chat session management, and history loading.
  */
 export function useChatManagement({
   locationId,
@@ -65,37 +128,206 @@ export function useChatManagement({
   const t = useTranslations("overview_page");
   const tErrors = useTranslations("errors");
 
+  // --- List State ---
   const [currentChatId, setCurrentChatId] = useState<string | null>(null);
   const [chatList, setChatList] = useState<Chat[]>([]);
   const [isLoadingChats, setIsLoadingChats] = useState(false);
   const [isCreatingChat, setIsCreatingChat] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Use ref to track currentChatId without triggering re-renders
+  // --- Message State ---
+  const [input, setInput] = useState("");
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+
+  // --- Refs ---
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const currentChatIdRef = useRef<string | null>(null);
-  currentChatIdRef.current = currentChatId;
+  const loadRequestIdRef = useRef<number>(0);
+  const isCreatingInternalChatRef = useRef<boolean>(false);
+  const isUserNearBottomRef = useRef<boolean>(true);
 
-  const getErrorMessage = (error?: string | null) => {
-    if (!error) return "";
-    return isErrorCode(error) ? tErrors(error) : error;
-  };
+  useEffect(() => {
+    currentChatIdRef.current = currentChatId;
+  }, [currentChatId]);
 
-  // Load chat list
+  // AI Access hook for unified error handling
+  const {
+    showUpgradeDialog,
+    setShowUpgradeDialog,
+    handleAIError,
+    dismissUpgrade,
+  } = useAIAccess();
+
+  const getErrorMessage = useCallback(
+    (error?: string | null) => {
+      if (!error) return "";
+      return isErrorCode(error) ? tErrors(error) : error;
+    },
+    [tErrors],
+  );
+
+  // --- Chat Transport ---
+  const transport = useMemo(
+    () =>
+      new DefaultChatTransport({
+        api: "/api/chat",
+        body: {
+          locationId,
+          activeTab: tabName,
+        },
+        prepareSendMessagesRequest: ({ body }) => ({
+          body: {
+            ...(body ?? {}),
+            chatId: currentChatIdRef.current || undefined,
+          },
+        }),
+      }),
+    [locationId, tabName],
+  );
+
+  // --- AI SDK Chat Hook ---
+  const { messages, sendMessage, setMessages, status } = useChat({
+    transport: transport as InstanceType<typeof DefaultChatTransport>,
+    onError: (error: Error) => {
+      if (!handleAIError(error)) {
+        toast.error(t("failed_send_message"));
+      }
+    },
+  });
+
+  const isLoading = status === "streaming" || status === "submitted";
+  const isChatEmpty = !isLoadingHistory && messages.length === 0;
+
+  // --- History Loading ---
+  const loadChatHistory = useCallback(
+    async (targetChatId?: string | null) => {
+      const thisRequestId = ++loadRequestIdRef.current;
+      setIsLoadingHistory(true);
+      setHistoryError(null);
+
+      try {
+        let activeChatId = targetChatId ?? currentChatIdRef.current;
+
+        if (!activeChatId) {
+          if (isCreatingInternalChatRef.current) return;
+          isCreatingInternalChatRef.current = true;
+
+          try {
+            const chatResult = await getOrCreateTabChatAction({
+              locationId,
+              tabName,
+            });
+
+            const createdChat =
+              chatResult.success && chatResult.data ? chatResult.data : null;
+            if (createdChat) {
+              activeChatId = createdChat.id;
+              currentChatIdRef.current = createdChat.id;
+              setCurrentChatId(createdChat.id);
+            }
+          } finally {
+            isCreatingInternalChatRef.current = false;
+          }
+        }
+
+        if (thisRequestId !== loadRequestIdRef.current) return;
+
+        if (activeChatId) {
+          const messagesResult = await getChatMessagesAction({
+            chatId: activeChatId,
+          });
+
+          if (thisRequestId !== loadRequestIdRef.current) return;
+
+          if (
+            messagesResult.success &&
+            messagesResult.data &&
+            messagesResult.data.length > 0
+          ) {
+            const loadedMessages = messagesResult.data
+              .filter((m) => m.role === "user" || m.role === "assistant")
+              .map(toUIMessage);
+
+            // Type assertion: toUIMessage ensures all messages have required id and parts
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            setMessages(loadedMessages as any);
+          } else {
+            setMessages([]);
+          }
+        } else {
+          if (thisRequestId === loadRequestIdRef.current) {
+            setHistoryError(t("failed_load_chat_history"));
+          }
+        }
+      } catch (error) {
+        if (thisRequestId === loadRequestIdRef.current) {
+          console.error("[Chat] Failed to load history:", error);
+          setHistoryError(t("failed_load_chat_history"));
+        }
+      } finally {
+        if (thisRequestId === loadRequestIdRef.current) {
+          setIsLoadingHistory(false);
+          setHistoryLoaded(true);
+        }
+      }
+    },
+    [locationId, tabName, setMessages, t],
+  );
+
+  const ensureChatId = useCallback(async () => {
+    if (currentChatIdRef.current) return currentChatIdRef.current;
+
+    try {
+      const chatResult = await getOrCreateTabChatAction({
+        locationId,
+        tabName,
+      });
+      const createdChat =
+        chatResult.success && chatResult.data ? chatResult.data : null;
+      if (createdChat) {
+        currentChatIdRef.current = createdChat.id;
+        setCurrentChatId(createdChat.id);
+        return createdChat.id;
+      }
+    } catch (error) {
+      console.error("[Chat] Failed to ensure chat:", error);
+    }
+    return null;
+  }, [locationId, tabName]);
+
+  // --- Actions ---
+
   const loadChatList = useCallback(async () => {
     setIsLoadingChats(true);
     try {
       const chatsResult = await getChatsAction({ locationId, limit: 30 });
       if (chatsResult.success && Array.isArray(chatsResult.data)) {
-        // Filter by tab metadata
         const tabChats = chatsResult.data.filter((chat) => {
           const metadata = chat.metadata as { tabName?: string } | null;
           return !metadata?.tabName || metadata.tabName === tabName;
         });
 
-        const mappedChats = tabChats.map((chat) => ({
+        const getUpdatedAt = (
+          updatedAt: Date | null,
+          createdAt: Date | null,
+        ): Date => {
+          if (updatedAt) {
+            return updatedAt;
+          }
+          if (createdAt) {
+            return createdAt;
+          }
+          return new Date();
+        };
+
+        const mappedChats: Chat[] = tabChats.map((chat) => ({
           id: chat.id,
           title: chat.title,
-          updatedAt: chat.updatedAt ?? chat.createdAt ?? null,
+          createdAt: chat.createdAt ?? new Date(),
+          updatedAt: getUpdatedAt(chat.updatedAt, chat.createdAt),
           metadata:
             chat.metadata && typeof chat.metadata === "object"
               ? (chat.metadata as Record<string, unknown>)
@@ -104,7 +336,6 @@ export function useChatManagement({
 
         setChatList(mappedChats);
 
-        // Auto-select first chat if none selected
         if (!currentChatIdRef.current && mappedChats.length > 0) {
           setCurrentChatId(mappedChats[0].id);
         }
@@ -119,12 +350,16 @@ export function useChatManagement({
     }
   }, [locationId, tabName]);
 
-  // Select chat
-  const selectChat = useCallback((chatId: string) => {
-    setCurrentChatId(chatId);
-  }, []);
+  const selectChat = useCallback(
+    async (chatId: string) => {
+      if (!chatId || chatId === currentChatIdRef.current) return;
+      setCurrentChatId(chatId);
+      setMessages([]);
+      await loadChatHistory(chatId);
+    },
+    [loadChatHistory, setMessages],
+  );
 
-  // Create new chat
   const createNewChat = useCallback(async () => {
     setIsCreatingChat(true);
     try {
@@ -135,16 +370,22 @@ export function useChatManagement({
       });
 
       if (result.success && result.data) {
-        const newChat = {
+        const newChat: Chat = {
           id: result.data.id,
           title: result.data.title,
-          updatedAt: result.data.createdAt ?? null,
+          createdAt: result.data.createdAt
+            ? new Date(result.data.createdAt)
+            : new Date(),
+          updatedAt: result.data.createdAt
+            ? new Date(result.data.createdAt)
+            : new Date(),
           metadata: { tabName },
         };
 
         setChatList((prev) => [newChat, ...prev]);
         setCurrentChatId(newChat.id);
-
+        setMessages([]);
+        setHistoryLoaded(true); // New chat has no history
         toast.success(t("chat_created"));
       } else {
         toast.error(getErrorMessage(result.error) || t("failed_create_chat"));
@@ -155,9 +396,8 @@ export function useChatManagement({
     } finally {
       setIsCreatingChat(false);
     }
-  }, [locationId, tabName, t, getErrorMessage]);
+  }, [locationId, tabName, t, getErrorMessage, setMessages]);
 
-  // Delete all chats
   const deleteAllChats = useCallback(async () => {
     setIsDeleting(true);
     try {
@@ -169,6 +409,7 @@ export function useChatManagement({
       if (result.success) {
         setChatList([]);
         setCurrentChatId(null);
+        setMessages([]);
         toast.success(t("chats_deleted"));
         router.refresh();
       } else {
@@ -180,15 +421,121 @@ export function useChatManagement({
     } finally {
       setIsDeleting(false);
     }
-  }, [locationId, tabName, router, t, getErrorMessage]);
+  }, [locationId, tabName, router, t, getErrorMessage, setMessages]);
 
-  // Refresh chat list
   const refreshChatList = useCallback(async () => {
     await loadChatList();
   }, [loadChatList]);
 
-  // DO NOT load on mount - lazy load only when sidebar is opened
-  // This saves 1 database query on page load
+  const handleSend = useCallback(
+    async (customInput?: string) => {
+      const messageToSend = customInput || input.trim();
+      if (!messageToSend || isLoading) return;
+
+      const ensuredChatId = await ensureChatId();
+      if (!ensuredChatId) {
+        toast.error(t("failed_load_chat_history"));
+        return;
+      }
+
+      if (!historyLoaded && messages.length === 0) {
+        await loadChatHistory(ensuredChatId);
+      }
+
+      const userMessage = messageToSend;
+      if (!customInput) setInput("");
+      textareaRef.current?.focus();
+
+      try {
+        await sendMessage({
+          role: "user",
+          parts: [{ type: "text", text: userMessage }],
+        });
+      } catch (error) {
+        console.error("[Chat] Unexpected error:", error);
+        toast.error(t("failed_send_message"));
+      }
+    },
+    [
+      input,
+      isLoading,
+      sendMessage,
+      t,
+      historyLoaded,
+      messages.length,
+      loadChatHistory,
+      ensureChatId,
+    ],
+  );
+
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        handleSend();
+      }
+    },
+    [handleSend],
+  );
+
+  const handleSuggestedPrompt = useCallback(
+    async (prompt: string) => {
+      if (!prompt.trim() || isLoading) return;
+
+      const ensuredChatId = await ensureChatId();
+      if (!ensuredChatId) {
+        toast.error(t("failed_load_chat_history"));
+        return;
+      }
+
+      if (!historyLoaded && messages.length === 0) {
+        await loadChatHistory(ensuredChatId);
+      }
+
+      try {
+        await sendMessage({
+          role: "user",
+          parts: [{ type: "text", text: prompt }],
+        });
+      } catch (error) {
+        console.error("[Chat] Error sending suggested prompt:", error);
+        toast.error(t("failed_send_message"));
+      }
+    },
+    [
+      isLoading,
+      sendMessage,
+      t,
+      historyLoaded,
+      messages.length,
+      loadChatHistory,
+      ensureChatId,
+    ],
+  );
+
+  // Track if user is near bottom of scroll area
+  useEffect(() => {
+    const scrollElement = scrollRef.current;
+    if (!scrollElement) return;
+
+    const handleScroll = () => {
+      const { scrollHeight, scrollTop, clientHeight } = scrollElement;
+      const distanceFromBottom = scrollHeight - scrollTop - clientHeight;
+      const threshold = 100; // pixels from bottom to be considered "near bottom"
+
+      isUserNearBottomRef.current = distanceFromBottom < threshold;
+    };
+
+    scrollElement.addEventListener("scroll", handleScroll);
+    return () => scrollElement.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  // Auto-scroll to bottom only when user is near the bottom
+  useEffect(() => {
+    if (scrollRef.current && isUserNearBottomRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [messages]);
 
   return {
     currentChatId,
@@ -196,9 +543,27 @@ export function useChatManagement({
     isLoadingChats,
     isCreatingChat,
     isDeleting,
+    messages: messages as UIMessage[],
+    status,
+    isLoading,
+    input,
+    setInput,
+    isLoadingHistory,
+    historyLoaded,
+    historyError,
+    isChatEmpty,
     selectChat,
     createNewChat,
     deleteAllChats,
     refreshChatList,
+    handleSend,
+    handleKeyDown,
+    loadChatHistory,
+    handleSuggestedPrompt,
+    scrollRef,
+    textareaRef,
+    showUpgradeDialog,
+    setShowUpgradeDialog,
+    dismissUpgrade,
   };
 }

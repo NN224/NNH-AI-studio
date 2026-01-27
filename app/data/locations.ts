@@ -23,6 +23,7 @@ import {
 } from "drizzle-orm";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { isValidUUID } from "@/lib/utils/validation";
 import type {
   LocationAddress,
   RegularHours,
@@ -528,6 +529,11 @@ export type LocationBasicInfo = Pick<
  */
 export const getLocation = cache(
   async (locationId: string): Promise<LocationDetail | null> => {
+    // 0. Validate UUID format to prevent malformed queries
+    if (!isValidUUID(locationId)) {
+      return null;
+    }
+
     // 1. Verify authentication
     const supabase = createClient();
     const {

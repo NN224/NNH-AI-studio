@@ -178,7 +178,7 @@ function LocationGridCard({
   const coverUrl = location.metadata?.coverUrl;
 
   return (
-    <Link href={`/dashboard/locations/${location.id}`}>
+    <Link href={`/dashboard/locations/${location.id}/overview`}>
       <motion.div
         whileHover={{ y: -2 }}
         className="group relative overflow-hidden rounded-xl border border-white/10 bg-zinc-900/50 transition-all hover:border-primary/30 hover:bg-zinc-900/80"
@@ -275,7 +275,7 @@ function LocationListRow({ location }: { location: LocationWithHealth }) {
   const logoUrl = location.metadata?.logoUrl;
 
   return (
-    <Link href={`/dashboard/locations/${location.id}`}>
+    <Link href={`/dashboard/locations/${location.id}/overview`}>
       <motion.div
         whileHover={{ x: 2 }}
         className="group flex items-center gap-4 p-4 rounded-xl border border-white/10 bg-zinc-900/50 transition-all hover:border-primary/30 hover:bg-zinc-900/80"
@@ -354,7 +354,7 @@ function AttentionCard({ location }: { location: LocationWithHealth }) {
   const mainIssue = location.issues[0];
 
   return (
-    <Link href={`/dashboard/locations/${location.id}`}>
+    <Link href={`/dashboard/locations/${location.id}/overview`}>
       <motion.div
         whileHover={{ scale: 1.02 }}
         className={cn(

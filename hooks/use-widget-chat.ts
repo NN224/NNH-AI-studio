@@ -5,8 +5,8 @@ import { useChat, type UIMessage } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { useLocale } from "next-intl";
 import {
-  submitHandoffRequest,
-  getConversationSummary,
+  submitHandoffRequestAction,
+  getConversationSummaryAction,
 } from "@/app/actions/public-chat";
 
 // ==================== TYPES ====================
@@ -262,9 +262,9 @@ export function useWidgetChat(
     async (data: HandoffData) => {
       try {
         // Get conversation summary
-        const summaryResult = await getConversationSummary(sessionId);
+        const summaryResult = await getConversationSummaryAction({ sessionId });
 
-        const result = await submitHandoffRequest({
+        const result = await submitHandoffRequestAction({
           sessionId,
           email: data.email,
           name: data.name,

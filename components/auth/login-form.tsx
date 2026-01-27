@@ -29,20 +29,18 @@ import {
   PasswordStrength,
   SuccessOverlay,
   LoadingButton,
+  type TranslateFn,
 } from "./auth-components";
 import { useTranslations } from "next-intl";
 
-// Schema factories with translations
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function createLoginSchema(t: any) {
+function createLoginSchema(t: TranslateFn) {
   return z.object({
     email: z.string().email(t("validation_email_invalid")),
     password: z.string().min(6, t("validation_password_min_6")),
   });
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function createSignupSchema(t: any) {
+function createSignupSchema(t: TranslateFn) {
   return z
     .object({
       fullName: z.string().min(2, t("validation_name_min_2")),
@@ -154,8 +152,7 @@ function SignInForm({
   router: RouterInstance;
   supabase: SupabaseClient;
   onSwitchToSignup: () => void;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  t: any;
+  t: TranslateFn;
 }) {
   const [showPassword, setShowPassword] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
@@ -368,8 +365,7 @@ function SignUpForm({
   setSignupSuccess: (success: boolean) => void;
   supabase: SupabaseClient;
   onSwitchToSignin: () => void;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  t: any;
+  t: TranslateFn;
 }) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -651,9 +647,7 @@ function SignUpForm({
   );
 }
 
-// Sign Up Success Component
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function SignUpSuccess({ t }: { t: any }) {
+function SignUpSuccess({ t }: { t: TranslateFn }) {
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}

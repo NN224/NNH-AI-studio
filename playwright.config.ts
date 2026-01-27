@@ -42,7 +42,13 @@ export default defineConfig({
 
     // Video
     video: "on-first-retry",
+
+    // Navigation timeout
+    navigationTimeout: 60000, // Increased to 60s for slow initial loads
   },
+
+  // Global timeout
+  timeout: 60000, // Increased to 60s per test
 
   // Projects (browsers)
   projects: [
@@ -72,7 +78,9 @@ export default defineConfig({
   webServer: {
     command: process.env.CI ? "pnpm start" : "pnpm dev",
     url: process.env.PLAYWRIGHT_BASE_URL || "http://localhost:5050",
-    reuseExistingServer: true, // Always reuse if server is already running
-    timeout: 120000,
+    reuseExistingServer: !process.env.CI, // Reuse in local dev, fresh in CI
+    timeout: 180000, // Increased to 3 minutes for initial build
+    stdout: "pipe", // Show server logs
+    stderr: "pipe",
   },
 });

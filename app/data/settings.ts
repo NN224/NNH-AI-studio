@@ -7,6 +7,7 @@ import { locations, businessDna, googleAccounts } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { isValidUUID } from "@/lib/utils/validation";
 import type { LocationSettings } from "@/lib/db/schema";
 
 // ============================================================================
@@ -93,6 +94,11 @@ export type LocationSettingsResult = {
  */
 export const getLocationSettings = cache(
   async (locationId: string): Promise<LocationSettingsResult | null> => {
+    // 0. Validate UUID format to prevent malformed queries
+    if (!isValidUUID(locationId)) {
+      return null;
+    }
+
     // 1. Verify authentication
     const supabase = createClient();
     const {

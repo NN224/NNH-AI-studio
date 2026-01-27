@@ -82,8 +82,7 @@ function StatsCard({
 }: {
   hoveredDay: number | null;
   setHoveredDay: (day: number | null) => void;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  t: any;
+  t: (key: string) => string;
 }) {
   const days = [
     {
@@ -229,8 +228,7 @@ function StatsCard({
   );
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function SocialProof({ t }: { t: any }) {
+function SocialProof({ t }: { t: (key: string) => string }) {
   const avatars = [
     "https://i.pravatar.cc/100?img=33",
     "https://i.pravatar.cc/100?img=47",
