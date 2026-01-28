@@ -346,8 +346,9 @@ export const runAIDiagnosticsAction = createSafeAction(
       const embeddingsStart = performance.now();
       try {
         const result = await embed({
-          model: google.textEmbeddingModel("text-embedding-004"),
+          model: google.embeddingModel("gemini-embedding-001"),
           value: "Test embedding generation",
+          providerOptions: { google: { outputDimensionality: 768 } },
         });
 
         const hasEmbedding = result.embedding && result.embedding.length > 0;
@@ -361,12 +362,12 @@ export const runAIDiagnosticsAction = createSafeAction(
             : "Failed to generate embedding",
           latency: Math.round(performance.now() - embeddingsStart),
           details: {
-            model: "text-embedding-004",
+            model: "gemini-embedding-001",
             dimensions: result.embedding?.length,
           },
           error: !hasEmbedding
             ? `[Gemini Embeddings Failed]\n` +
-              `  Model: text-embedding-004\n` +
+              `  Model: gemini-embedding-001\n` +
               `  Error: Empty embedding returned\n` +
               `  Fix: Check if embedding model is available`
             : undefined,
@@ -382,7 +383,7 @@ export const runAIDiagnosticsAction = createSafeAction(
           latency: Math.round(performance.now() - embeddingsStart),
           error:
             `[Gemini Embeddings Failed]\n` +
-            `  Model: text-embedding-004\n` +
+            `  Model: gemini-embedding-001\n` +
             `  Error: ${errorMsg}\n` +
             `  Possible causes:\n` +
             `    - Invalid API key\n` +

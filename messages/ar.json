@@ -6087,7 +6087,13 @@
     "deleting": "جاري الحذف...",
     "chat_created": "تم إنشاء محادثة جديدة",
     "failed_delete_chats": "فشل حذف المحادثات",
-    "sending_message": "جاري الإرسال..."
+    "sending_message": "جاري الإرسال...",
+    "action_reply_pending": "الرد على المراجعات المعلقة",
+    "prompt_reply_pending": "اعرض لي المراجعات التي تحتاج رداً واكتب مسودات الردود.",
+    "action_create_post": "إنشاء منشور",
+    "prompt_create_post": "اقترح فكرة منشور لهذا الأسبوع واكتب مسودة.",
+    "action_daily_briefing": "ملخص يومي",
+    "prompt_daily_briefing": "أعطني ملخصاً يومياً سريعاً: المراجعات الجديدة، التقييمات، وما يجب التركيز عليه."
   },
   "reviews": {
     "replied": "تم الرد",

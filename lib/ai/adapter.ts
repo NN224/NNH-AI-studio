@@ -62,6 +62,9 @@ export async function generateEmbedding(text: string): Promise<number[]> {
     const { embedding } = await embed({
       model: AI_CONFIG.embeddingModel,
       value: cleanText,
+      providerOptions: {
+        google: { outputDimensionality: 768 },
+      },
     });
 
     return embedding;

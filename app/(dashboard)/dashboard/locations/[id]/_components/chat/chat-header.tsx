@@ -1,7 +1,7 @@
 "use client";
 
 import { Sparkles, Plus, Loader2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations } from "use-intl/react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -162,8 +162,8 @@ export function ChatHeader({
       {showHistoryControls && (
         <div className="flex items-center gap-2">
           <Select
-            value={currentChatId ?? undefined}
-            onValueChange={onChatSelect}
+            value={currentChatId ?? ""}
+            onValueChange={(v) => v && onChatSelect?.(v)}
             disabled={isLoadingChats || chatList.length === 0}
           >
             <SelectTrigger className="h-8 w-[180px] text-xs bg-zinc-900/50 border-white/10 hover:border-brand/30 transition-colors">

@@ -765,6 +765,15 @@ export async function POST(req: Request) {
       ? extractTextContent(lastUserMessage)
       : undefined;
 
+    // Reject empty or whitespace-only user messages to avoid embedding + AI errors
+    const lastContentTrimmed = (lastMessageContent ?? "").trim();
+    if (!lastContentTrimmed) {
+      return NextResponse.json(
+        { error: "Message cannot be empty", code: "EMPTY_MESSAGE" },
+        { status: 400 },
+      );
+    }
+
     const chat = await getOrCreateChat(
       user.id,
       resolvedChatId,
@@ -1076,6 +1085,14 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
       if (typeof m.content === "string") return m.content.trim() !== "";
       return Array.isArray(m.content) && m.content.length > 0;
     });
+
+    // Guard: AI SDK requires at least one message (prevents AI_InvalidPromptError)
+    if (allMessages.length === 0) {
+      return NextResponse.json(
+        { error: "No valid messages to process", code: "NO_VALID_MESSAGES" },
+        { status: 400 },
+      );
+    }
 
     // Save incoming user messages
     for (const msg of safeMessages) {

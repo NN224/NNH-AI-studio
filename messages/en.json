@@ -6089,7 +6089,13 @@
     "deleting": "Deleting...",
     "chat_created": "New chat created",
     "failed_delete_chats": "Failed to delete chats",
-    "sending_message": "Sending..."
+    "sending_message": "Sending...",
+    "action_reply_pending": "Reply to pending reviews",
+    "prompt_reply_pending": "Show me reviews that need a reply and draft responses.",
+    "action_create_post": "Create a post",
+    "prompt_create_post": "Suggest a post idea for this week and write a draft.",
+    "action_daily_briefing": "Daily briefing",
+    "prompt_daily_briefing": "Give me a quick daily briefing: new reviews, ratings, and what to focus on."
   },
   "reviews": {
     "replied": "Replied",
