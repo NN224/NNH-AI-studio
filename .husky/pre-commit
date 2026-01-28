@@ -3,7 +3,7 @@ echo "🔍 Running pre-commit checks..."
 
 # 1. PROTECTED FILES - CRITICAL INFRASTRUCTURE LOCK
 # This block PREVENTS any AI from modifying the validation scripts themselves.
-PROTECTED_FILES=".ai-docs/RULES.md scripts/check-dependencies.sh .husky/pre-commit"
+PROTECTED_FILES=".ai-docs/RULES.md scripts/ultimate-check.sh scripts/check-dependencies.sh .husky/pre-commit"
 for file in $PROTECTED_FILES; do
   if git diff --cached --name-only | grep -q "^${file}$"; then
     echo ""
