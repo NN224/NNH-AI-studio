@@ -87,6 +87,7 @@ export default tseslint.config(
       "storybook-static/**",
       "*.config.js",
       "*.config.mjs",
+      "next-env.d.ts",
     ],
   },
   // Edge Functions (Deno) override: relax noisy rules in functions code

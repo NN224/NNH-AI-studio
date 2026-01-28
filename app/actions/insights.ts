@@ -67,7 +67,7 @@ async function verifyLocationOwnership(
 /**
  * Get owned location data - helper for actions that need location details
  */
-async function getOwnedLocation(
+async function _getOwnedLocation(
   db: InsightsDb,
   userId: string,
   locationId: string,
