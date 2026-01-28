@@ -59,8 +59,8 @@ export interface ChatInterfaceProps {
   /**
    * Refs
    */
-  scrollRef: React.RefObject<HTMLDivElement>;
-  textareaRef: React.RefObject<HTMLTextAreaElement>;
+  scrollRef: React.RefObject<HTMLDivElement | null>;
+  textareaRef: React.RefObject<HTMLTextAreaElement | null>;
 
   /**
    * Additional props

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { motion } from "framer-motion";
 import Image from "next/image";
@@ -131,7 +131,7 @@ function formatAddress(address: LocationData["address"]): string {
 }
 
 // Helper to render rating stars
-function renderStars(rating: number): JSX.Element[] {
+function renderStars(rating: number): React.ReactElement[] {
   const fullStars = Math.floor(rating);
   return Array.from({ length: 5 }, (_, i) => (
     <Star

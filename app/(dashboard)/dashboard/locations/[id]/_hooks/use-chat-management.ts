@@ -46,7 +46,9 @@ interface DBMessage {
  */
 function toUIMessage(dbMessage: DBMessage): UIMessage {
   // Ensure id is always a string
-  const id: string = dbMessage.id || `msg-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+  const id: string =
+    dbMessage.id ||
+    `msg-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
 
   const message: UIMessage = {
     id,
@@ -102,8 +104,8 @@ interface UseChatManagementReturn {
   handleSuggestedPrompt: (prompt: string) => Promise<void>;
 
   // Refs
-  scrollRef: React.RefObject<HTMLDivElement>;
-  textareaRef: React.RefObject<HTMLTextAreaElement>;
+  scrollRef: React.RefObject<HTMLDivElement | null>;
+  textareaRef: React.RefObject<HTMLTextAreaElement | null>;
 
   // AI Access
   showUpgradeDialog: boolean;
@@ -253,7 +255,7 @@ export function useChatManagement({
             setMessages(
               messagesResult.data
                 .filter((m) => m.role === "user" || m.role === "assistant")
-                .map(toUIMessage) as Parameters<typeof setMessages>[0]
+                .map(toUIMessage) as Parameters<typeof setMessages>[0],
             );
           } else {
             setMessages([]);

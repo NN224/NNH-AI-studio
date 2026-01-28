@@ -80,8 +80,8 @@ interface OverviewContentProps {
   createNewChat: () => Promise<void>;
   loadChatHistory: (id?: string | null) => Promise<void>;
   features: { ai: boolean };
-  scrollRef: React.RefObject<HTMLDivElement>;
-  textareaRef: React.RefObject<HTMLTextAreaElement>;
+  scrollRef: React.RefObject<HTMLDivElement | null>;
+  textareaRef: React.RefObject<HTMLTextAreaElement | null>;
 }
 
 export function OverviewContent({
