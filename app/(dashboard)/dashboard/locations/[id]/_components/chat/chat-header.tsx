@@ -162,7 +162,7 @@ export function ChatHeader({
       {showHistoryControls && (
         <div className="flex items-center gap-2">
           <Select
-            value={currentChatId ?? ""}
+            value={currentChatId ?? undefined}
             onValueChange={(v) => v && onChatSelect?.(v)}
             disabled={isLoadingChats || chatList.length === 0}
           >
