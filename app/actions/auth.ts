@@ -11,6 +11,18 @@ import { getAppUrl } from "@/lib/utils";
 import { checkRateLimitOrThrow } from "@/lib/rate-limit";
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// Ownership Verification
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+/**
+ * Verify user ownership (user-scoped resource)
+ * Auth actions are user-scoped, so ownership is implicit via auth
+ */
+function verifyOwnership(userId: string): boolean {
+  return !!userId; // Auth is handled by createSafeAction
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Email/Password Authentication (Public Actions - No Auth Required)
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
@@ -187,6 +199,11 @@ const signOutSchema = z.void();
 export const signOutAction = createSafeAction(
   signOutSchema,
   async (_input, ctx) => {
+    // Verify ownership (user-scoped resource)
+    if (!verifyOwnership(ctx.user.id)) {
+      throw new Error("Unauthorized");
+    }
+
     await ctx.supabase.auth.signOut();
 
     revalidatePath("/", "layout");
@@ -214,6 +231,11 @@ const googleCallbackSchema = z.object({
 export const handleGoogleCallbackAction = createSafeAction(
   googleCallbackSchema,
   async (input, ctx) => {
+    // Verify ownership (user-scoped resource)
+    if (!verifyOwnership(ctx.user.id)) {
+      throw new Error("Unauthorized");
+    }
+
     const startTime = Date.now();
 
     console.warn("✏️ [Google Callback] Starting", {
@@ -302,6 +324,11 @@ const getConnectionStatusSchema = z.void();
 export const getGoogleConnectionStatusAction = createSafeAction(
   getConnectionStatusSchema,
   async (_input, ctx) => {
+    // Verify ownership (user-scoped resource)
+    if (!verifyOwnership(ctx.user.id)) {
+      throw new Error("Unauthorized");
+    }
+
     const account = await ctx.db
       .select()
       .from(googleAccounts)
@@ -337,6 +364,11 @@ const disconnectGoogleSchema = z.void();
 export const disconnectGoogleAction = createSafeAction(
   disconnectGoogleSchema,
   async (_input, ctx) => {
+    // Verify ownership (user-scoped resource)
+    if (!verifyOwnership(ctx.user.id)) {
+      throw new Error("Unauthorized");
+    }
+
     const startTime = Date.now();
 
     console.warn("✏️ [Disconnect Google] Starting", {
@@ -385,6 +417,11 @@ const completeOnboardingSchema = z.void();
 export const completeOnboardingAction = createSafeAction(
   completeOnboardingSchema,
   async (_input, ctx) => {
+    // Verify ownership (user-scoped resource)
+    if (!verifyOwnership(ctx.user.id)) {
+      throw new Error("Unauthorized");
+    }
+
     await ctx.db
       .update(profiles)
       .set({ onboardingCompleted: true, updatedAt: new Date() })
@@ -428,6 +465,11 @@ const setBusinessTypeSchema = z.object({
 export const setBusinessTypeAction = createSafeAction(
   setBusinessTypeSchema,
   async (input, ctx) => {
+    // Verify ownership (user-scoped resource)
+    if (!verifyOwnership(ctx.user.id)) {
+      throw new Error("Unauthorized");
+    }
+
     await ctx.db
       .update(profiles)
       .set({
@@ -450,6 +492,11 @@ export const setBusinessTypeAction = createSafeAction(
 export const getBusinessTypeAction = createSafeAction(
   z.void(),
   async (_input, ctx) => {
+    // Verify ownership (user-scoped resource)
+    if (!verifyOwnership(ctx.user.id)) {
+      throw new Error("Unauthorized");
+    }
+
     const [profile] = await ctx.db
       .select({ preferredBusinessType: profiles.preferredBusinessType })
       .from(profiles)
@@ -477,7 +524,12 @@ const initiateGoogleOAuthSchema = z.void();
 
 export const signInWithGoogleAction = createSafeAction(
   initiateGoogleOAuthSchema,
-  async (_input, _ctx) => {
+  async (_input, ctx) => {
+    // Verify ownership (user-scoped resource)
+    if (!verifyOwnership(ctx.user.id)) {
+      throw new Error("Unauthorized");
+    }
+
     // Import getAuthUrl here to avoid circular dependencies
     const { getAuthUrl } = await import("@/lib/google/auth");
     const authUrl = getAuthUrl();

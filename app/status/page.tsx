@@ -88,8 +88,7 @@ function ServiceRow({
   expanded?: boolean;
   onToggle?: () => void;
   hasChildren?: boolean;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  t: any;
+  t: (key: string) => string;
 }) {
   const colors = statusColors[status];
   const bars = generateUptimeBars(status);

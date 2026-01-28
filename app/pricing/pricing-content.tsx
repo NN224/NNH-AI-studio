@@ -59,8 +59,7 @@ interface Plan {
   icon: React.ElementType;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function getPlans(t: any): Plan[] {
+function getPlans(t: (key: string) => string): Plan[] {
   // Feature configurations for each plan (display-only, prices come from SUBSCRIPTION_PLANS)
   const planFeatures = {
     free: [
@@ -187,8 +186,7 @@ interface PricingCardProps {
   onSubscribe: (priceId: string) => void;
   isLoading: boolean;
   loadingPlanId: string | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  t: any;
+  t: (key: string) => string;
 }
 
 function PricingCard({

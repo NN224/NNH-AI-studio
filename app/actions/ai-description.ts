@@ -39,6 +39,29 @@ const generateDescriptionSchema = z.object({
 // ============================================================================
 
 /**
+ * Verify user owns a location through ownership chain:
+ * user → googleAccounts → locations
+ */
+async function verifyLocationOwnership(
+  db: typeof import("@/lib/db").db,
+  userId: string,
+  locationId: string,
+): Promise<{ isOwner: boolean; locationId?: string }> {
+  const result = await db
+    .select({ locationId: locations.id })
+    .from(locations)
+    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+    .where(
+      and(eq(locations.id, locationId), eq(googleAccounts.profileId, userId)),
+    )
+    .limit(1);
+
+  return result.length === 0
+    ? { isOwner: false }
+    : { isOwner: true, locationId: result[0].locationId };
+}
+
+/**
  * Extract top keywords from reviews for better description generation
  */
 async function getReviewKeywords(
@@ -107,20 +130,20 @@ export const generateDescription = createSafeAction(
     await checkAIAccess(user.id);
 
     try {
-      // Step 1: Get user's Google account
-      const googleAccount = await db
-        .select({
-          id: googleAccounts.id,
-        })
-        .from(googleAccounts)
-        .where(eq(googleAccounts.profileId, user.id))
-        .limit(1);
+      // Step 1: Verify ownership
+      const { isOwner } = await verifyLocationOwnership(
+        db,
+        user.id,
+        input.locationId,
+      );
 
-      if (googleAccount.length === 0) {
-        throw new Error("No Google account connected");
+      if (!isOwner) {
+        throw new Error(
+          "Location not found or you don't have permission to access it",
+        );
       }
 
-      // Step 2: Verify ownership and get location data
+      // Step 2: Get location data
       const locationData = await db
         .select({
           id: locations.id,
@@ -131,18 +154,11 @@ export const generateDescription = createSafeAction(
           description: locations.description,
         })
         .from(locations)
-        .where(
-          and(
-            eq(locations.id, input.locationId),
-            eq(locations.accountId, googleAccount[0].id),
-          ),
-        )
+        .where(eq(locations.id, input.locationId))
         .limit(1);
 
       if (locationData.length === 0) {
-        throw new Error(
-          "Location not found or you don't have permission to access it",
-        );
+        throw new Error("Location not found");
       }
 
       const loc = locationData[0];
@@ -253,8 +269,21 @@ const generateDescriptionVariationsSchema = z.object({
 
 export const generateDescriptionVariationsAction = createSafeAction(
   generateDescriptionVariationsSchema,
-  async (input, _ctx) => {
+  async (input, ctx) => {
+    const { user, db } = ctx;
+
     try {
+      // Verify ownership
+      const { isOwner } = await verifyLocationOwnership(
+        db,
+        user.id,
+        input.locationId,
+      );
+
+      if (!isOwner) {
+        throw new Error("Location not found or access denied");
+      }
+
       const results = await Promise.all([
         generateDescription({
           locationId: input.locationId,

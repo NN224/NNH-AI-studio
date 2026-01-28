@@ -28,8 +28,7 @@ export type MemoryType = "preference" | "decision" | "pattern" | "insight";
 export type MemorySource = "explicit" | "inferred" | "observed";
 
 export interface MemoryValue {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface RelevantMemory extends BusinessMemory {

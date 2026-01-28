@@ -24,6 +24,34 @@ import {
 import { revalidatePath } from "next/cache";
 
 // ============================================================================
+// HELPER FUNCTIONS
+// ============================================================================
+
+/**
+ * Verify user owns a keyword through ownership chain:
+ * user → googleAccounts → locations → keywords
+ */
+async function verifyLocationOwnership(
+  db: typeof import("@/lib/db").db,
+  userId: string,
+  keywordId: string,
+): Promise<{ isOwner: boolean; locationId?: string }> {
+  const result = await db
+    .select({ locationId: keywords.locationId })
+    .from(keywords)
+    .innerJoin(locations, eq(keywords.locationId, locations.id))
+    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+    .where(
+      and(eq(keywords.id, keywordId), eq(googleAccounts.profileId, userId)),
+    )
+    .limit(1);
+
+  return result.length === 0
+    ? { isOwner: false }
+    : { isOwner: true, locationId: result[0].locationId };
+}
+
+// ============================================================================
 // SCHEMAS
 // ============================================================================
 
@@ -141,24 +169,14 @@ export const setupGeoGridAction = createSafeAction(
   async (input, ctx) => {
     const { db, user } = ctx;
 
-    // Verify user owns this keyword through location chain
-    const keyword = await db
-      .select({
-        id: keywords.id,
-        locationId: keywords.locationId,
-      })
-      .from(keywords)
-      .innerJoin(locations, eq(keywords.locationId, locations.id))
-      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-      .where(
-        and(
-          eq(keywords.id, input.keywordId),
-          eq(googleAccounts.profileId, user.id),
-        ),
-      )
-      .limit(1);
+    // Verify ownership
+    const { isOwner, locationId } = await verifyLocationOwnership(
+      db,
+      user.id,
+      input.keywordId,
+    );
 
-    if (!keyword.length) {
+    if (!isOwner || !locationId) {
       throw new Error("Keyword not found or access denied");
     }
 
@@ -171,7 +189,7 @@ export const setupGeoGridAction = createSafeAction(
       checkFrequency: input.checkFrequency,
     });
 
-    revalidatePath(`/dashboard/locations/${keyword[0].locationId}/insights`);
+    revalidatePath(`/dashboard/locations/${locationId}/insights`);
 
     return {
       id: config.id,
@@ -242,24 +260,14 @@ export const getGeoGridResultsAction = createSafeAction(
   async (input, ctx) => {
     const { db, user } = ctx;
 
-    // Verify ownership and get config
-    const keyword = await db
-      .select({
-        id: keywords.id,
-        locationId: keywords.locationId,
-      })
-      .from(keywords)
-      .innerJoin(locations, eq(keywords.locationId, locations.id))
-      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-      .where(
-        and(
-          eq(keywords.id, input.keywordId),
-          eq(googleAccounts.profileId, user.id),
-        ),
-      )
-      .limit(1);
+    // Verify ownership
+    const { isOwner } = await verifyLocationOwnership(
+      db,
+      user.id,
+      input.keywordId,
+    );
 
-    if (!keyword.length) {
+    if (!isOwner) {
       throw new Error("Keyword not found or access denied");
     }
 
@@ -367,22 +375,13 @@ export const getGeoGridHistoryAction = createSafeAction(
     const { db, user } = ctx;
 
     // Verify ownership
-    const keyword = await db
-      .select({
-        id: keywords.id,
-      })
-      .from(keywords)
-      .innerJoin(locations, eq(keywords.locationId, locations.id))
-      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-      .where(
-        and(
-          eq(keywords.id, input.keywordId),
-          eq(googleAccounts.profileId, user.id),
-        ),
-      )
-      .limit(1);
+    const { isOwner } = await verifyLocationOwnership(
+      db,
+      user.id,
+      input.keywordId,
+    );
 
-    if (!keyword.length) {
+    if (!isOwner) {
       throw new Error("Keyword not found or access denied");
     }
 
@@ -442,22 +441,13 @@ export const getGeoGridConfigAction = createSafeAction(
     const { db, user } = ctx;
 
     // Verify ownership
-    const keyword = await db
-      .select({
-        id: keywords.id,
-      })
-      .from(keywords)
-      .innerJoin(locations, eq(keywords.locationId, locations.id))
-      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-      .where(
-        and(
-          eq(keywords.id, input.keywordId),
-          eq(googleAccounts.profileId, user.id),
-        ),
-      )
-      .limit(1);
+    const { isOwner } = await verifyLocationOwnership(
+      db,
+      user.id,
+      input.keywordId,
+    );
 
-    if (!keyword.length) {
+    if (!isOwner) {
       throw new Error("Keyword not found or access denied");
     }
 

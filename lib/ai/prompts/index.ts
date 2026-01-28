@@ -208,5 +208,4 @@ export function buildSystemPromptLegacy(
   });
 }
 
-// Default export for easy migration
-export default buildSystemPrompt;
+// Note: Use named export - buildSystemPrompt

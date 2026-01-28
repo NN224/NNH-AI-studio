@@ -34,6 +34,77 @@ const deleteKnowledgeEntrySchema = z.object({
 
 // ==================== HELPER FUNCTIONS ====================
 
+/**
+ * Verify user owns a DNA through ownership chain:
+ * user → googleAccounts → locations → businessDna
+ */
+async function verifyAccountOwnership(
+  db: typeof import("@/lib/db").db,
+  userId: string,
+  dnaId: string,
+): Promise<{ isOwner: boolean; locationId?: string }> {
+  const result = await db
+    .select({ locationId: businessDna.locationId })
+    .from(businessDna)
+    .innerJoin(locations, eq(businessDna.locationId, locations.id))
+    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+    .where(
+      and(eq(businessDna.id, dnaId), eq(googleAccounts.profileId, userId)),
+    )
+    .limit(1);
+
+  return result.length === 0
+    ? { isOwner: false }
+    : { isOwner: true, locationId: result[0].locationId };
+}
+
+/**
+ * Verify user owns a knowledge base entry through ownership chain:
+ * user → googleAccounts → locations → businessDna → knowledgeBase
+ */
+async function verifyLocationOwnership(
+  db: typeof import("@/lib/db").db,
+  userId: string,
+  entryId: string,
+): Promise<{ isOwner: boolean; locationId?: string }> {
+  const result = await db
+    .select({ locationId: businessDna.locationId })
+    .from(knowledgeBase)
+    .innerJoin(businessDna, eq(knowledgeBase.dnaId, businessDna.id))
+    .innerJoin(locations, eq(businessDna.locationId, locations.id))
+    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+    .where(
+      and(eq(knowledgeBase.id, entryId), eq(googleAccounts.profileId, userId)),
+    )
+    .limit(1);
+
+  return result.length === 0
+    ? { isOwner: false }
+    : { isOwner: true, locationId: result[0].locationId };
+}
+
+/**
+ * Verify user owns a location through ownership chain:
+ * user → googleAccounts → locations
+ */
+async function verifyLocationOwnership(
+  db: typeof import("@/lib/db").db,
+  userId: string,
+  locationId: string,
+): Promise<{ isOwner: boolean; locationId?: string }> {
+  const result = await db
+    .select({ locationId: locations.id })
+    .from(locations)
+    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+    .where(
+      and(eq(locations.id, locationId), eq(googleAccounts.profileId, userId)),
+    )
+    .limit(1);
+
+  return result.length === 0
+    ? { isOwner: false }
+    : { isOwner: true, locationId: result[0].locationId };
+}
 
 // ==================== ACTIONS ====================
 
@@ -47,21 +118,10 @@ export const getKnowledgeBase = createSafeAction(
     const { user, db } = ctx;
 
     try {
-      // Verify ownership through chain: user → googleAccounts → locations → businessDna
-      const ownership = await db
-        .select({ id: businessDna.id })
-        .from(businessDna)
-        .innerJoin(locations, eq(businessDna.locationId, locations.id))
-        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-        .where(
-          and(
-            eq(businessDna.id, dnaId),
-            eq(googleAccounts.profileId, user.id)
-          )
-        )
-        .limit(1);
+      // Verify ownership
+      const { isOwner } = await verifyAccountOwnership(db, user.id, dnaId);
 
-      if (ownership.length === 0) {
+      if (!isOwner) {
         throw new Error("Unauthorized: You don't have access to this DNA");
       }
 
@@ -109,20 +169,9 @@ export const addKnowledgeEntry = createSafeAction(
 
     try {
       // Verify ownership
-      const ownership = await db
-        .select({ id: businessDna.id })
-        .from(businessDna)
-        .innerJoin(locations, eq(businessDna.locationId, locations.id))
-        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-        .where(
-          and(
-            eq(businessDna.id, dnaId),
-            eq(googleAccounts.profileId, user.id)
-          )
-        )
-        .limit(1);
+      const { isOwner } = await verifyAccountOwnership(db, user.id, dnaId);
 
-      if (ownership.length === 0) {
+      if (!isOwner) {
         throw new Error("Unauthorized: You don't have access to this DNA");
       }
 
@@ -184,21 +233,13 @@ export const updateKnowledgeEntry = createSafeAction(
 
     try {
       // Verify ownership
-      const ownership = await db
-        .select({ id: knowledgeBase.id })
-        .from(knowledgeBase)
-        .innerJoin(businessDna, eq(knowledgeBase.dnaId, businessDna.id))
-        .innerJoin(locations, eq(businessDna.locationId, locations.id))
-        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-        .where(
-          and(
-            eq(knowledgeBase.id, entryId),
-            eq(googleAccounts.profileId, user.id)
-          )
-        )
-        .limit(1);
+      const { isOwner } = await verifyLocationOwnership(
+        db,
+        user.id,
+        entryId,
+      );
 
-      if (ownership.length === 0) {
+      if (!isOwner) {
         throw new Error("Unauthorized: You don't have access to this entry");
       }
 
@@ -260,21 +301,13 @@ export const deleteKnowledgeEntry = createSafeAction(
 
     try {
       // Verify ownership
-      const ownership = await db
-        .select({ id: knowledgeBase.id })
-        .from(knowledgeBase)
-        .innerJoin(businessDna, eq(knowledgeBase.dnaId, businessDna.id))
-        .innerJoin(locations, eq(businessDna.locationId, locations.id))
-        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-        .where(
-          and(
-            eq(knowledgeBase.id, entryId),
-            eq(googleAccounts.profileId, user.id)
-          )
-        )
-        .limit(1);
+      const { isOwner } = await verifyLocationOwnership(
+        db,
+        user.id,
+        entryId,
+      );
 
-      if (ownership.length === 0) {
+      if (!isOwner) {
         throw new Error("Unauthorized: You don't have access to this entry");
       }
 
@@ -575,7 +608,14 @@ export const autoGenerateFAQ = createSafeAction(
     const { locationId } = input;
     const { user, db } = ctx;
 
-    // Verify ownership and get location data
+    // Verify ownership
+    const { isOwner } = await verifyLocationOwnership(db, user.id, locationId);
+
+    if (!isOwner) {
+      throw new Error("Location not found or unauthorized");
+    }
+
+    // Get location data
     const locationData = await db
       .select({
         id: locations.id,
@@ -587,17 +627,11 @@ export const autoGenerateFAQ = createSafeAction(
         category: locations.primaryCategory,
       })
       .from(locations)
-      .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-      .where(
-        and(
-          eq(locations.id, locationId),
-          eq(googleAccounts.profileId, user.id)
-        )
-      )
+      .where(eq(locations.id, locationId))
       .limit(1);
 
     if (locationData.length === 0) {
-      throw new Error("Location not found or unauthorized");
+      throw new Error("Location not found");
     }
 
     const location = locationData[0];
@@ -761,27 +795,28 @@ export const regenerateKnowledgeBase = createSafeAction(
     const { user, db } = ctx;
 
     try {
-      // Verify ownership through chain: user → googleAccounts → locations → businessDna
+      // Verify ownership
+      const { isOwner } = await verifyAccountOwnership(db, user.id, dnaId);
+
+      if (!isOwner) {
+        throw new Error("Unauthorized: You don't have access to this DNA");
+      }
+
+      // Get location data for Inngest event
       const ownership = await db
         .select({
-          locationId: locations.id,
           googleLocationId: locations.googleLocationId,
           accountId: locations.accountId,
         })
         .from(businessDna)
         .innerJoin(locations, eq(businessDna.locationId, locations.id))
-        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
         .where(
-          and(
-            eq(businessDna.id, dnaId),
-            eq(businessDna.locationId, locationId),
-            eq(googleAccounts.profileId, user.id)
-          )
+          and(eq(businessDna.id, dnaId), eq(businessDna.locationId, locationId)),
         )
         .limit(1);
 
       if (ownership.length === 0) {
-        throw new Error("Unauthorized: You don't have access to this DNA");
+        throw new Error("Location data not found");
       }
 
       const { googleLocationId, accountId } = ownership[0];

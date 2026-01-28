@@ -27,7 +27,37 @@ import {
 import { generateEmbedding } from "@/lib/ai/embeddings";
 import { randomUUID } from "crypto";
 
+// ============================================================================
+// Helper Functions
+// ============================================================================
+
+/**
+ * Verify user owns a location through ownership chain:
+ * user → googleAccounts → locations
+ */
+async function verifyLocationOwnership(
+  db: typeof import("@/lib/db").db,
+  userId: string,
+  locationId: string,
+): Promise<{ isOwner: boolean; locationId?: string }> {
+  const result = await db
+    .select({ locationId: locations.id })
+    .from(locations)
+    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+    .where(
+      and(eq(locations.id, locationId), eq(googleAccounts.profileId, userId)),
+    )
+    .limit(1);
+
+  return result.length === 0
+    ? { isOwner: false }
+    : { isOwner: true, locationId: result[0].locationId };
+}
+
+// ============================================================================
 // Types for analytics
+// ============================================================================
+
 export interface InteractionMetrics {
   totalInteractions: number;
   averageResponseTime: number;
@@ -86,29 +116,14 @@ export const trackInteractionAction = createSafeAction(
     const startTime = Date.now();
 
     try {
-      // Get user's google account IDs for ownership check
-      const userAccounts = await db
-        .select({ id: googleAccounts.id })
-        .from(googleAccounts)
-        .where(eq(googleAccounts.profileId, user.id));
+      // Verify ownership
+      const { isOwner } = await verifyLocationOwnership(
+        db,
+        user.id,
+        input.locationId,
+      );
 
-      const accountIds = userAccounts.map((a) => a.id);
-
-      // Verify ownership with database-level check
-      const location = await db
-        .select({ id: locations.id })
-        .from(locations)
-        .where(
-          and(
-            eq(locations.id, input.locationId),
-            accountIds.length > 0
-              ? inArray(locations.accountId, accountIds)
-              : eq(locations.id, ""),
-          ),
-        )
-        .limit(1);
-
-      if (location.length === 0) {
+      if (!isOwner) {
         throw new Error("Location not found or access denied");
       }
 
@@ -427,34 +442,26 @@ export const getAnalyticsAction = createSafeAction(
     const startTime = Date.now();
 
     try {
-      // Get user's google account IDs for ownership check
-      const userAccounts = await db
-        .select({ id: googleAccounts.id })
-        .from(googleAccounts)
-        .where(eq(googleAccounts.profileId, user.id));
+      // Verify ownership
+      const { isOwner } = await verifyLocationOwnership(
+        db,
+        user.id,
+        input.locationId,
+      );
 
-      const accountIds = userAccounts.map((a) => a.id);
+      if (!isOwner) {
+        throw new Error("Location not found or access denied");
+      }
 
-      // Verify ownership with database-level check and get location data
+      // Get location data
       const locationResult = await db
         .select({
           id: locations.id,
           locationName: locations.locationName,
         })
         .from(locations)
-        .where(
-          and(
-            eq(locations.id, input.locationId),
-            accountIds.length > 0
-              ? inArray(locations.accountId, accountIds)
-              : eq(locations.id, ""),
-          ),
-        )
+        .where(eq(locations.id, input.locationId))
         .limit(1);
-
-      if (locationResult.length === 0) {
-        throw new Error("Location not found or access denied");
-      }
 
       const location = locationResult[0];
 
@@ -603,29 +610,14 @@ export const getOptimizationSuggestionsAction = createSafeAction(
     const startTime = Date.now();
 
     try {
-      // Get user's google account IDs for ownership check
-      const userAccounts = await db
-        .select({ id: googleAccounts.id })
-        .from(googleAccounts)
-        .where(eq(googleAccounts.profileId, user.id));
+      // Verify ownership
+      const { isOwner } = await verifyLocationOwnership(
+        db,
+        user.id,
+        input.locationId,
+      );
 
-      const accountIds = userAccounts.map((a) => a.id);
-
-      // Verify ownership with database-level check
-      const locationResult = await db
-        .select({ id: locations.id })
-        .from(locations)
-        .where(
-          and(
-            eq(locations.id, input.locationId),
-            accountIds.length > 0
-              ? inArray(locations.accountId, accountIds)
-              : eq(locations.id, ""),
-          ),
-        )
-        .limit(1);
-
-      if (locationResult.length === 0) {
+      if (!isOwner) {
         throw new Error("Location not found or access denied");
       }
 
@@ -914,15 +906,18 @@ export const getAgentStatsAction = createSafeAction(
       const { reviews, posts } = await import("@/lib/db/schema");
       const { lt } = await import("drizzle-orm");
 
-      // Get user's google account IDs for ownership check
-      const userAccounts = await db
-        .select({ id: googleAccounts.id })
-        .from(googleAccounts)
-        .where(eq(googleAccounts.profileId, user.id));
+      // Verify ownership
+      const { isOwner } = await verifyLocationOwnership(
+        db,
+        user.id,
+        input.locationId,
+      );
 
-      const accountIds = userAccounts.map((a) => a.id);
+      if (!isOwner) {
+        throw new Error("Location not found or access denied");
+      }
 
-      // Verify ownership and get location data
+      // Get location data
       const locationResult = await db
         .select({
           id: locations.id,
@@ -931,19 +926,8 @@ export const getAgentStatsAction = createSafeAction(
           totalReviewCount: locations.totalReviewCount,
         })
         .from(locations)
-        .where(
-          and(
-            eq(locations.id, input.locationId),
-            accountIds.length > 0
-              ? inArray(locations.accountId, accountIds)
-              : eq(locations.id, ""),
-          ),
-        )
+        .where(eq(locations.id, input.locationId))
         .limit(1);
-
-      if (locationResult.length === 0) {
-        throw new Error("Location not found or access denied");
-      }
 
       const location = locationResult[0];
 
@@ -1479,27 +1463,13 @@ export const getLocationInsightsAction = createSafeAction(
 
     try {
       // Verify ownership
-      const userAccounts = await db
-        .select({ id: googleAccounts.id })
-        .from(googleAccounts)
-        .where(eq(googleAccounts.profileId, user.id));
+      const { isOwner } = await verifyLocationOwnership(
+        db,
+        user.id,
+        input.locationId,
+      );
 
-      const accountIds = userAccounts.map((a) => a.id);
-
-      const locationResult = await db
-        .select({ id: locations.id })
-        .from(locations)
-        .where(
-          and(
-            eq(locations.id, input.locationId),
-            accountIds.length > 0
-              ? inArray(locations.accountId, accountIds)
-              : eq(locations.id, ""),
-          ),
-        )
-        .limit(1);
-
-      if (locationResult.length === 0) {
+      if (!isOwner) {
         throw new Error("Location not found or access denied");
       }
 

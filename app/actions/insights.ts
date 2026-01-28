@@ -39,17 +39,34 @@ const TREND_THRESHOLDS = {
 // HELPERS
 // ============================================================================
 
-/**
- * Verify user owns a location through RLS ownership chain
- * Returns location data if authorized, null otherwise
- *
- * @param db - Database instance
- * @param userId - Authenticated user/profile ID
- * @param locationId - Location UUID to check
- * @returns Location object or null if unauthorized/not found
- */
 type InsightsDb = typeof import("@/lib/db").db;
 
+/**
+ * Verify user owns a location through ownership chain:
+ * user → googleAccounts → locations
+ */
+async function verifyLocationOwnership(
+  db: InsightsDb,
+  userId: string,
+  locationId: string,
+): Promise<{ isOwner: boolean; locationId?: string }> {
+  const result = await db
+    .select({ locationId: locations.id })
+    .from(locations)
+    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+    .where(
+      and(eq(locations.id, locationId), eq(googleAccounts.profileId, userId)),
+    )
+    .limit(1);
+
+  return result.length === 0
+    ? { isOwner: false }
+    : { isOwner: true, locationId: result[0].locationId };
+}
+
+/**
+ * Get owned location data - helper for actions that need location details
+ */
 async function getOwnedLocation(
   db: InsightsDb,
   userId: string,
@@ -181,9 +198,9 @@ export const getInsightsPerformance = createSafeAction(
     const { db, user } = ctx;
 
     // Verify user owns this location
-    const location = await getOwnedLocation(db, user.id, locationId);
+    const { isOwner } = await verifyLocationOwnership(db, user.id, locationId);
 
-    if (!location) {
+    if (!isOwner) {
       throw new Error("Location not found or unauthorized");
     }
 
@@ -223,9 +240,9 @@ export const getInsightsComparison = createSafeAction(
     const { db, user } = ctx;
 
     // Verify user owns this location
-    const location = await getOwnedLocation(db, user.id, locationId);
+    const { isOwner } = await verifyLocationOwnership(db, user.id, locationId);
 
-    if (!location) {
+    if (!isOwner) {
       throw new Error("Location not found or unauthorized");
     }
 
@@ -283,9 +300,9 @@ export const getInsightsCustomRange = createSafeAction(
     const { db, user } = ctx;
 
     // Verify user owns this location
-    const location = await getOwnedLocation(db, user.id, locationId);
+    const { isOwner } = await verifyLocationOwnership(db, user.id, locationId);
 
-    if (!location) {
+    if (!isOwner) {
       throw new Error("Location not found or unauthorized");
     }
 
@@ -323,9 +340,9 @@ export const getQuickStats = createSafeAction(
     const { db, user } = ctx;
 
     // Verify user owns this location
-    const location = await getOwnedLocation(db, user.id, locationId);
+    const { isOwner } = await verifyLocationOwnership(db, user.id, locationId);
 
-    if (!location) {
+    if (!isOwner) {
       throw new Error("Location not found or unauthorized");
     }
 
@@ -423,9 +440,9 @@ export const getSearchKeywordsAction = createSafeAction(
     const { db, user } = ctx;
 
     // Verify user owns this location
-    const location = await getOwnedLocation(db, user.id, locationId);
+    const { isOwner } = await verifyLocationOwnership(db, user.id, locationId);
 
-    if (!location) {
+    if (!isOwner) {
       throw new Error("Location not found or unauthorized");
     }
 

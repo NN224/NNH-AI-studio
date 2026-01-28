@@ -252,8 +252,7 @@ export function useChatManagement({
               .map(toUIMessage);
 
             // Type assertion: toUIMessage ensures all messages have required id and parts
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            setMessages(loadedMessages as any);
+            setMessages(loadedMessages as UIMessage[]);
           } else {
             setMessages([]);
           }

@@ -1,25 +1,4 @@
 {
-  "rest-client.certificates": {},
-  "geminicodeassist.agentDebugMode": true,
-  "geminicodeassist.agentYoloMode": true,
-  "geminicodeassist.inlineSuggestions.nextEditPredictions": true,
-  "kiroAgent.configureMCP": "Enabled",
-  "files.encoding": "utf8",
-  "terminal.integrated.fontFamily": "JetBrains Mono, Fira Code, Cascadia Mono, monospace",
-  "terminal.integrated.env.osx": {
-    "LANG": "ar_AE.UTF-8",
-    "LC_ALL": "ar_AE.UTF-8"
-  },
-  "terminal.integrated.env.linux": {
-    "LANG": "ar_AE.UTF-8",
-    "LC_ALL": "ar_AE.UTF-8"
-  },
-  "snyk.advanced.organization": "90ad7582-476f-47b2-85cc-c94c3aa8b9b9",
-  "snyk.advanced.autoSelectOrganization": true,
-  "claudeCode.useTerminal": true,
-  "coderabbit.autoReviewMode": "prompt",
-  "sonarlint.connectedMode.project": {
-    "connectionId": "nn224",
-    "projectKey": "NN224_NNH-AI-studio"
-  }
+    "snyk.advanced.organization": "90ad7582-476f-47b2-85cc-c94c3aa8b9b9",
+    "snyk.advanced.autoSelectOrganization": true
 }

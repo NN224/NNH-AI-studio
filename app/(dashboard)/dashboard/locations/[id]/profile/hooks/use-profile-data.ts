@@ -159,8 +159,7 @@ export function useProfileData(locationId: string): UseProfileDataReturn {
   const updateSection = useCallback(
     async (updates: Partial<ProfileData>): Promise<boolean> => {
       // Transform updates to match the updateLocation schema
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const transformedData: Record<string, any> = {};
+      const transformedData: Record<string, unknown> = {};
 
       // Direct mappings (same structure)
       if (updates.phone !== undefined) transformedData.phone = updates.phone;

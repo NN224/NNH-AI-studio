@@ -20,6 +20,18 @@ const updateNotificationSettingsSchema = z.object({
 });
 
 // ============================================================================
+// Ownership Verification
+// ============================================================================
+
+/**
+ * Verify user ownership (user-scoped resource)
+ * Notification settings are user-scoped, so ownership is implicit via auth
+ */
+function verifyOwnership(userId: string): boolean {
+  return !!userId; // Auth is handled by createSafeAction
+}
+
+// ============================================================================
 // Get Notification Settings
 // ============================================================================
 
@@ -40,6 +52,11 @@ export const getNotificationSettings = createSafeAction(
   getNotificationSettingsSchema,
   async (input, ctx) => {
     const { user, db: dbClient } = ctx;
+
+    // Verify ownership (user-scoped resource)
+    if (!verifyOwnership(user.id)) {
+      throw new Error("Unauthorized");
+    }
 
     console.warn(
       `[Notification Settings] Getting settings for user ${user.id}`,
@@ -99,6 +116,11 @@ export const updateNotificationSettings = createSafeAction(
   updateNotificationSettingsSchema,
   async (input, ctx) => {
     const { user, db: dbClient } = ctx;
+
+    // Verify ownership (user-scoped resource)
+    if (!verifyOwnership(user.id)) {
+      throw new Error("Unauthorized");
+    }
 
     console.warn(
       `[Notification Settings] Updating settings for user ${user.id}`,

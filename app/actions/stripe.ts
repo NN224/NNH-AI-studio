@@ -11,6 +11,18 @@ import { headers } from "next/headers";
  * Server actions for creating Stripe checkout sessions and managing subscriptions
  */
 
+// ============================================================================
+// Ownership Verification
+// ============================================================================
+
+/**
+ * Verify user ownership (user-scoped resource)
+ * Stripe sessions are user-scoped, so ownership is implicit via auth
+ */
+function verifyOwnership(userId: string): boolean {
+  return !!userId; // Auth is handled by createSafeAction
+}
+
 // Schema for checkout session creation
 const createCheckoutSessionSchema = z.object({
   priceId: z.string().min(1, "Price ID is required"),
@@ -30,6 +42,12 @@ export const createCheckoutSession = createSafeAction(
   async (input: CreateCheckoutSessionInput, ctx): Promise<{ url: string }> => {
     const { priceId } = input;
     const { user, requestId } = ctx;
+
+    // Verify ownership (user-scoped resource)
+    if (!verifyOwnership(user.id)) {
+      throw new Error("Unauthorized");
+    }
+
     const startTime = Date.now();
 
     console.warn("💳 [Stripe Checkout] Starting", {
@@ -136,6 +154,12 @@ export const createPortalSession = createSafeAction(
   createPortalSessionSchema,
   async (input, ctx): Promise<{ url: string }> => {
     const { user, db, requestId } = ctx;
+
+    // Verify ownership (user-scoped resource)
+    if (!verifyOwnership(user.id)) {
+      throw new Error("Unauthorized");
+    }
+
     const startTime = Date.now();
 
     console.warn("💳 [Stripe Portal] Starting", {

@@ -176,10 +176,10 @@ export const getHealthStatusAction = createPublicAction(
 
     // Determine overall status
     const allOperational = Object.values(services).every(s => s.status === "operational");
-    const anyDegraded = Object.values(services).some(s => s.status === "degraded");
+    const hasDegraded = Object.values(services).some(s => s.status === "degraded");
 
     return {
-      status: allOperational ? "operational" : anyDegraded ? "degraded" : "outage",
+      status: allOperational ? "operational" : hasDegraded ? "degraded" : "outage",
       services,
       timestamp: new Date().toISOString(),
     };

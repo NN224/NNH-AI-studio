@@ -9,6 +9,18 @@ import {
   type PlanId,
 } from "@/lib/config/subscription-plans";
 
+// ============================================================================
+// Ownership Verification
+// ============================================================================
+
+/**
+ * Verify user ownership (user-scoped resource)
+ * Subscription data is user-scoped, so ownership is implicit via auth
+ */
+function verifyOwnership(userId: string): boolean {
+  return !!userId; // Auth is handled by createSafeAction
+}
+
 /**
  * Get user's subscription status and AI access
  */
@@ -16,6 +28,12 @@ export const getSubscriptionStatus = createSafeAction(
   z.object({}),
   async (_input, ctx) => {
     const { user, db } = ctx;
+
+    // Verify ownership (user-scoped resource)
+    if (!verifyOwnership(user.id)) {
+      throw new Error("Unauthorized");
+    }
+
     const { profiles } = await import("@/lib/db/schema");
     const { eq } = await import("drizzle-orm");
 

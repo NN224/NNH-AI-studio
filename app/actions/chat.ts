@@ -10,6 +10,33 @@ import { chats, messages, locations, googleAccounts } from "@/lib/db/schema";
 import { eq, and, desc, asc, inArray, sql } from "drizzle-orm";
 
 // ============================================================================
+// Helper Functions
+// ============================================================================
+
+/**
+ * Verify user owns a location through ownership chain:
+ * user → googleAccounts → locations
+ */
+async function verifyLocationOwnership(
+  db: typeof import("@/lib/db").db,
+  userId: string,
+  locationId: string,
+): Promise<{ isOwner: boolean; locationId?: string }> {
+  const result = await db
+    .select({ locationId: locations.id })
+    .from(locations)
+    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+    .where(
+      and(eq(locations.id, locationId), eq(googleAccounts.profileId, userId)),
+    )
+    .limit(1);
+
+  return result.length === 0
+    ? { isOwner: false }
+    : { isOwner: true, locationId: result[0].locationId };
+}
+
+// ============================================================================
 // Zod Schemas
 // ============================================================================
 
@@ -66,19 +93,13 @@ export const getChatsAction = createSafeAction(
 
     try {
       // Verify ownership
-      const [location] = await database
-        .select({ id: locations.id })
-        .from(locations)
-        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-        .where(
-          and(
-            eq(locations.id, input.locationId),
-            eq(googleAccounts.profileId, user.id),
-          ),
-        )
-        .limit(1);
+      const { isOwner } = await verifyLocationOwnership(
+        database,
+        user.id,
+        input.locationId,
+      );
 
-      if (!location) {
+      if (!isOwner) {
         return [];
       }
 
@@ -167,19 +188,13 @@ export const createChatAction = createSafeAction(
 
     try {
       // Verify ownership
-      const [location] = await database
-        .select({ id: locations.id })
-        .from(locations)
-        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-        .where(
-          and(
-            eq(locations.id, input.locationId),
-            eq(googleAccounts.profileId, user.id),
-          ),
-        )
-        .limit(1);
+      const { isOwner } = await verifyLocationOwnership(
+        database,
+        user.id,
+        input.locationId,
+      );
 
-      if (!location) {
+      if (!isOwner) {
         throw new Error(ERROR_CODES.PERMISSION_DENIED);
       }
 
@@ -323,19 +338,13 @@ export const getOrCreateTabChatAction = createSafeAction(
 
     try {
       // Step 1: Verify ownership
-      const [location] = await database
-        .select({ id: locations.id, locationName: locations.locationName })
-        .from(locations)
-        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-        .where(
-          and(
-            eq(locations.id, input.locationId),
-            eq(googleAccounts.profileId, user.id),
-          ),
-        )
-        .limit(1);
+      const { isOwner } = await verifyLocationOwnership(
+        database,
+        user.id,
+        input.locationId,
+      );
 
-      if (!location) {
+      if (!isOwner) {
         throw new Error(ERROR_CODES.PERMISSION_DENIED);
       }
 
@@ -432,19 +441,13 @@ export const deleteAllChatsAction = createSafeAction(
 
     try {
       // Verify ownership
-      const [location] = await database
-        .select({ id: locations.id })
-        .from(locations)
-        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-        .where(
-          and(
-            eq(locations.id, input.locationId),
-            eq(googleAccounts.profileId, user.id),
-          ),
-        )
-        .limit(1);
+      const { isOwner } = await verifyLocationOwnership(
+        database,
+        user.id,
+        input.locationId,
+      );
 
-      if (!location) {
+      if (!isOwner) {
         throw new Error(ERROR_CODES.PERMISSION_DENIED);
       }
 

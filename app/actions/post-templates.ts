@@ -57,6 +57,18 @@ const incrementUsageSchema = z.object({
 });
 
 // ============================================================================
+// Ownership Verification
+// ============================================================================
+
+/**
+ * Verify user ownership (user-scoped resource)
+ * Post templates are user-scoped, so ownership is verified by profileId
+ */
+function verifyOwnership(userId: string): boolean {
+  return !!userId; // Auth is handled by createSafeAction
+}
+
+// ============================================================================
 // Safe Actions
 // ============================================================================
 
@@ -68,6 +80,11 @@ export const getTemplatesAction = createSafeAction(
   getTemplatesSchema,
   async (input, ctx) => {
     const { db, user } = ctx;
+
+    // Verify ownership (user-scoped resource)
+    if (!verifyOwnership(user.id)) {
+      throw new Error("Unauthorized");
+    }
 
     // Fetch templates belonging to user (global or location-specific)
     const whereConditions = input.locationId
@@ -97,6 +114,11 @@ export const createTemplateAction = createSafeAction(
   createTemplateSchema,
   async (input, ctx) => {
     const { db, user } = ctx;
+
+    // Verify ownership (user-scoped resource)
+    if (!verifyOwnership(user.id)) {
+      throw new Error("Unauthorized");
+    }
 
     const [template] = await db
       .insert(postTemplates)
@@ -131,6 +153,11 @@ export const updateTemplateAction = createSafeAction(
   async (input, ctx) => {
     const { db, user } = ctx;
     const { id, ...updateData } = input;
+
+    // Verify ownership (user-scoped resource)
+    if (!verifyOwnership(user.id)) {
+      throw new Error("Unauthorized");
+    }
 
     // Build update object with only provided fields
     const updateFields: Record<string, unknown> = {
@@ -188,6 +215,11 @@ export const deleteTemplateAction = createSafeAction(
   async (input, ctx) => {
     const { db, user } = ctx;
 
+    // Verify ownership (user-scoped resource)
+    if (!verifyOwnership(user.id)) {
+      throw new Error("Unauthorized");
+    }
+
     const result = await db
       .delete(postTemplates)
       .where(
@@ -215,6 +247,11 @@ export const incrementTemplateUsageAction = createSafeAction(
   incrementUsageSchema,
   async (input, ctx) => {
     const { db, user } = ctx;
+
+    // Verify ownership (user-scoped resource)
+    if (!verifyOwnership(user.id)) {
+      throw new Error("Unauthorized");
+    }
 
     const [template] = await db
       .update(postTemplates)

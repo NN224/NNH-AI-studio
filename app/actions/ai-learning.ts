@@ -40,6 +40,30 @@ interface LearningAnalysis {
 // ============================================================================
 
 /**
+ * Verify user owns a review draft through ownership chain:
+ * user → googleAccounts → locations → reviewDrafts
+ */
+async function verifyReviewOwnership(
+  db: typeof import("@/lib/db").db,
+  userId: string,
+  draftId: string,
+): Promise<{ isOwner: boolean; locationId?: string }> {
+  const result = await db
+    .select({ locationId: reviewDrafts.locationId })
+    .from(reviewDrafts)
+    .innerJoin(locations, eq(reviewDrafts.locationId, locations.id))
+    .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+    .where(
+      and(eq(reviewDrafts.id, draftId), eq(googleAccounts.profileId, userId)),
+    )
+    .limit(1);
+
+  return result.length === 0
+    ? { isOwner: false }
+    : { isOwner: true, locationId: result[0].locationId };
+}
+
+/**
  * Calculate text similarity (Levenshtein distance ratio)
  * Returns a value between 0 (completely different) and 1 (identical)
  */
@@ -214,25 +238,16 @@ export const learnFromEdit = createSafeAction(
     });
 
     try {
-      // Step 0: Get locationId from the draft
-      const draft = await dbClient
-        .select({ locationId: reviewDrafts.locationId })
-        .from(reviewDrafts)
-        .innerJoin(locations, eq(reviewDrafts.locationId, locations.id))
-        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
-        .where(
-          and(
-            eq(reviewDrafts.id, input.draftId),
-            eq(googleAccounts.profileId, user.id),
-          ),
-        )
-        .limit(1);
+      // Step 0: Verify ownership and get locationId
+      const { isOwner, locationId } = await verifyReviewOwnership(
+        dbClient,
+        user.id,
+        input.draftId,
+      );
 
-      if (!draft.length || !draft[0].locationId) {
-        throw new Error("Draft not found or missing locationId");
+      if (!isOwner || !locationId) {
+        throw new Error("Draft not found or access denied");
       }
-
-      const locationId = draft[0].locationId;
 
       // Step 1: Calculate similarity
       const similarity = calculateSimilarity(
