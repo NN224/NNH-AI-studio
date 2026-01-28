@@ -66,7 +66,9 @@ async function verifyLocationOwnership(
 
 /**
  * Get owned location data - helper for actions that need location details
+ * Currently unused but kept for future use
  */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 async function getOwnedLocation(
   db: InsightsDb,
   userId: string,
