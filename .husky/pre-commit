@@ -1,44 +1,27 @@
 #!/bin/sh
-
 echo "🔍 Running pre-commit checks..."
 
-# ═══════════════════════════════════════════════════════════════════════════
-# 🔒 PROTECTED FILES - Cannot be modified without explicit approval
-# ═══════════════════════════════════════════════════════════════════════════
-PROTECTED_FILES="scripts/pre-deploy-audit.ts .github/workflows/ci.yml"
+# 1. Project Hygiene & Ultimate Validation (The Constitution)
+echo "🛡️ Running Ultimate Project Validator..."
+./scripts/ultimate-check.sh || exit 1
 
-# Check if any protected file is being modified
+# 2. PROTECTED FILES - Critical infrastructure
+PROTECTED_FILES=".github/workflows/ci.yml .ai-docs/RULES.md scripts/ultimate-check.sh"
 for file in $PROTECTED_FILES; do
   if git diff --cached --name-only | grep -q "^${file}$"; then
     echo ""
-    echo "🚫 ═══════════════════════════════════════════════════════════════"
-    echo "🚫  BLOCKED: You are trying to modify a protected file!"
-    echo "🚫 ═══════════════════════════════════════════════════════════════"
-    echo ""
-    echo "   Protected file: ${file}"
-    echo ""
-    echo "   These files are critical for the CI/CD pipeline and"
-    echo "   should not be modified without team approval."
-    echo ""
-    echo "   If you REALLY need to modify this file:"
-    echo "   1. Get approval from the team lead"
-    echo "   2. Use: git commit --no-verify -m 'your message'"
-    echo ""
-    echo "🚫 ═══════════════════════════════════════════════════════════════"
+    echo "🚫 BLOCKED: You are trying to modify a protected file: ${file}"
+    echo "   These files are critical and require explicit owner approval."
     echo ""
     exit 1
   fi
 done
 
-# ═══════════════════════════════════════════════════════════════════════════
-# 🔍 Regular checks
-# ═══════════════════════════════════════════════════════════════════════════
-
-# Run lint-staged (only checks staged files - FAST!)
+# 3. Regular checks (lint-staged)
 echo "📝 Running lint-staged..."
 npx lint-staged || exit 1
 
-# Type check with increased memory
+# 4. Type check
 echo "🔷 Type checking..."
 NODE_OPTIONS="--max-old-space-size=4096" npx tsc --noEmit --skipLibCheck || exit 1
 
