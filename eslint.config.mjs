@@ -1,10 +1,10 @@
 // For more info, see https://github.com/storybookjs/eslint-plugin-storybook#configuration-flat-config-format
 import storybook from "eslint-plugin-storybook";
-
 import js from "@eslint/js";
 import reactPlugin from "eslint-plugin-react";
 import reactHooksPlugin from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
+import importPlugin from "eslint-plugin-import";
 
 export default tseslint.config(
   // Base configs
@@ -15,6 +15,7 @@ export default tseslint.config(
     plugins: {
       react: reactPlugin,
       "react-hooks": reactHooksPlugin,
+      import: importPlugin,
     },
     languageOptions: {
       parserOptions: {
@@ -35,7 +36,11 @@ export default tseslint.config(
         "warn",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
-      "@typescript-eslint/no-explicit-any": "warn",
+      // 🛡️ Strict Mode: No 'any' allowed
+      "@typescript-eslint/no-explicit-any": "error",
+
+      // 🛡️ Standard: No default exports (except Next.js special files)
+      "import/no-default-export": "error",
 
       // General rules
       "no-console": ["warn", { allow: ["warn", "error"] }],
@@ -45,6 +50,27 @@ export default tseslint.config(
       react: {
         version: "detect",
       },
+    },
+  },
+  // Overrides for Next.js special files where default exports are REQUIRED
+  {
+    files: [
+      "app/**/page.tsx",
+      "app/**/layout.tsx",
+      "app/**/loading.tsx",
+      "app/**/error.tsx",
+      "app/**/not-found.tsx",
+      "app/**/template.tsx",
+      "app/**/default.tsx",
+      "app/sitemap.ts",
+      "app/robots.ts",
+      "middleware.ts",
+      "next.config.mjs",
+      "eslint.config.mjs",
+      "app/api/**/route.ts"
+    ],
+    rules: {
+      "import/no-default-export": "off",
     },
   },
   // Ignore patterns
@@ -69,6 +95,7 @@ export default tseslint.config(
     rules: {
       "no-console": "off",
       "@typescript-eslint/no-explicit-any": "off",
+      "import/no-default-export": "off",
     },
   },
   // YouTube Dashboard: disabled feature, relax linting temporarily
@@ -79,6 +106,7 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": "off",
       "no-empty": "off",
       "react-hooks/exhaustive-deps": "off",
+      "import/no-default-export": "off",
     },
   },
   // Test files: relax rules for mocks and test utilities
@@ -101,6 +129,7 @@ export default tseslint.config(
       "@typescript-eslint/no-explicit-any": "off",
       "@typescript-eslint/no-unused-vars": "off",
       "no-undef": "off",
+      "import/no-default-export": "off",
     },
   },
   storybook.configs["flat/recommended"],
