@@ -45,10 +45,11 @@ interface DBMessage {
  * Generates a unique ID if one is not present to satisfy UIMessage requirements
  */
 function toUIMessage(dbMessage: DBMessage): UIMessage {
+  // Ensure id is always a string
+  const id: string = dbMessage.id || `msg-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+
   const message: UIMessage = {
-    id:
-      dbMessage.id ||
-      `msg-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+    id,
     role: dbMessage.role as "user" | "assistant",
     parts: [{ type: "text" as const, text: dbMessage.content || "" }],
   };
@@ -247,12 +248,13 @@ export function useChatManagement({
             messagesResult.data &&
             messagesResult.data.length > 0
           ) {
-            const loadedMessages = messagesResult.data
-              .filter((m) => m.role === "user" || m.role === "assistant")
-              .map(toUIMessage);
-
-            // Type assertion: toUIMessage ensures all messages have required id and parts
-            setMessages(loadedMessages as UIMessage[]);
+            // Map DB messages to UI message format
+            // Type assertion needed: toUIMessage creates compatible message structure
+            setMessages(
+              messagesResult.data
+                .filter((m) => m.role === "user" || m.role === "assistant")
+                .map(toUIMessage) as Parameters<typeof setMessages>[0]
+            );
           } else {
             setMessages([]);
           }

@@ -62,7 +62,7 @@ async function verifyAccountOwnership(
  * Verify user owns a knowledge base entry through ownership chain:
  * user → googleAccounts → locations → businessDna → knowledgeBase
  */
-async function verifyLocationOwnership(
+async function verifyKnowledgeEntryOwnership(
   db: typeof import("@/lib/db").db,
   userId: string,
   entryId: string,
@@ -233,7 +233,7 @@ export const updateKnowledgeEntry = createSafeAction(
 
     try {
       // Verify ownership
-      const { isOwner } = await verifyLocationOwnership(
+      const { isOwner } = await verifyKnowledgeEntryOwnership(
         db,
         user.id,
         entryId,
@@ -301,7 +301,7 @@ export const deleteKnowledgeEntry = createSafeAction(
 
     try {
       // Verify ownership
-      const { isOwner } = await verifyLocationOwnership(
+      const { isOwner } = await verifyKnowledgeEntryOwnership(
         db,
         user.id,
         entryId,
