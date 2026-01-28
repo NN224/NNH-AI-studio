@@ -162,7 +162,7 @@ export const getLocationInsights = cache(
 
     try {
       // 1. Verify authentication
-      const supabase = createClient();
+      const supabase = await createClient();
       const {
         data: { user },
         error: authError,

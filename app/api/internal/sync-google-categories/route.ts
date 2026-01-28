@@ -18,10 +18,10 @@ export async function POST(request: NextRequest) {
     // Check for API key or admin auth
     const authHeader = request.headers.get("authorization");
     const apiKey = process.env.INTERNAL_API_KEY;
-    
+
     // Allow if valid API key OR authenticated admin
     let accessToken: string | null = null;
-    
+
     if (authHeader === `Bearer ${apiKey}` && apiKey) {
       // Use service account or first available Google account
       const anyAccount = await db.select().from(googleAccounts).limit(1);
@@ -30,26 +30,31 @@ export async function POST(request: NextRequest) {
       }
     } else {
       // Try user auth
-      const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
-      
+      const supabase = await createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
       if (!user) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
       }
-      
+
       const googleAccount = await db
         .select()
         .from(googleAccounts)
         .where(eq(googleAccounts.profileId, user.id))
         .limit(1);
-        
+
       if (googleAccount.length > 0) {
         accessToken = await getValidAccessToken(googleAccount[0]);
       }
     }
 
     if (!accessToken) {
-      return NextResponse.json({ error: "No valid Google token" }, { status: 401 });
+      return NextResponse.json(
+        { error: "No valid Google token" },
+        { status: 401 },
+      );
     }
 
     // Get params
@@ -62,7 +67,9 @@ export async function POST(request: NextRequest) {
     let pageToken: string | undefined;
 
     do {
-      const url = new URL("https://mybusinessbusinessinformation.googleapis.com/v1/categories");
+      const url = new URL(
+        "https://mybusinessbusinessinformation.googleapis.com/v1/categories",
+      );
       url.searchParams.set("regionCode", regionCode);
       url.searchParams.set("languageCode", languageCode);
       url.searchParams.set("pageSize", "100");
@@ -82,14 +89,16 @@ export async function POST(request: NextRequest) {
       }
 
       const data = await res.json();
-      
-      const pageCategories = (data.categories ?? []).map((c: { name?: string; displayName?: string }) => ({
-        name: c.name || "",
-        displayName: c.displayName || "",
-      }));
-      
+
+      const pageCategories = (data.categories ?? []).map(
+        (c: { name?: string; displayName?: string }) => ({
+          name: c.name || "",
+          displayName: c.displayName || "",
+        }),
+      );
+
       allCategories.push(...pageCategories);
-      
+
       pageToken = data.nextPageToken;
     } while (pageToken);
 
@@ -130,8 +139,11 @@ export async function POST(request: NextRequest) {
   } catch (err) {
     console.error("[SYNC CATEGORIES]", err);
     return NextResponse.json(
-      { error: "Sync failed", details: err instanceof Error ? err.message : "Unknown error" },
-      { status: 500 }
+      {
+        error: "Sync failed",
+        details: err instanceof Error ? err.message : "Unknown error",
+      },
+      { status: 500 },
     );
   }
 }

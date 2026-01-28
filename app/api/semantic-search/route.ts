@@ -16,7 +16,10 @@ const searchSchema = z.object({
   type: z.enum(["reviews", "knowledge-base"]).default("reviews"),
   limit: z.coerce.number().min(1).max(50).default(10),
   threshold: z.coerce.number().min(0).max(1).default(0.7),
-  useCache: z.string().default("true").transform(val => val === "true"),
+  useCache: z
+    .string()
+    .default("true")
+    .transform((val) => val === "true"),
 });
 
 const generateEmbeddingsSchema = z.object({
@@ -45,7 +48,7 @@ const statsSchema = z.object({
 export async function GET(request: NextRequest) {
   try {
     // 1. Authentication check
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -85,12 +88,18 @@ export async function GET(request: NextRequest) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: (result as unknown as { message?: string }).message || "Search failed" },
-        { status: 500 }
+        {
+          error:
+            (result as unknown as { message?: string }).message ||
+            "Search failed",
+        },
+        { status: 500 },
       );
     }
 
-    const data = result.data as { results?: unknown[]; fromCache?: boolean } | undefined;
+    const data = result.data as
+      | { results?: unknown[]; fromCache?: boolean }
+      | undefined;
     return NextResponse.json({
       success: true,
       data: data?.results,
@@ -102,14 +111,17 @@ export async function GET(request: NextRequest) {
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Invalid query parameters", details: (error as unknown as { errors?: unknown[] }).errors },
-        { status: 400 }
+        {
+          error: "Invalid query parameters",
+          details: (error as unknown as { errors?: unknown[] }).errors,
+        },
+        { status: 400 },
       );
     }
 
     return NextResponse.json(
       { error: "Internal server error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -127,7 +139,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     // 1. Authentication check
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -160,12 +172,18 @@ export async function POST(request: NextRequest) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: (result as unknown as { message?: string }).message || "Embedding generation failed" },
-        { status: 500 }
+        {
+          error:
+            (result as unknown as { message?: string }).message ||
+            "Embedding generation failed",
+        },
+        { status: 500 },
       );
     }
 
-    const genData = result.data as { message?: string; processed?: number } | undefined;
+    const genData = result.data as
+      | { message?: string; processed?: number }
+      | undefined;
     return NextResponse.json({
       success: true,
       message: genData?.message,
@@ -177,14 +195,17 @@ export async function POST(request: NextRequest) {
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Invalid request body", details: (error as unknown as { errors?: unknown[] }).errors },
-        { status: 400 }
+        {
+          error: "Invalid request body",
+          details: (error as unknown as { errors?: unknown[] }).errors,
+        },
+        { status: 400 },
       );
     }
 
     return NextResponse.json(
       { error: "Internal server error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -200,7 +221,7 @@ export async function POST(request: NextRequest) {
 export async function PUT(request: NextRequest) {
   try {
     // 1. Authentication check
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -224,8 +245,12 @@ export async function PUT(request: NextRequest) {
 
     if (!result.success) {
       return NextResponse.json(
-        { error: (result as unknown as { message?: string }).message || "Failed to get stats" },
-        { status: 500 }
+        {
+          error:
+            (result as unknown as { message?: string }).message ||
+            "Failed to get stats",
+        },
+        { status: 500 },
       );
     }
 
@@ -238,14 +263,17 @@ export async function PUT(request: NextRequest) {
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Invalid query parameters", details: (error as unknown as { errors?: unknown[] }).errors },
-        { status: 400 }
+        {
+          error: "Invalid query parameters",
+          details: (error as unknown as { errors?: unknown[] }).errors,
+        },
+        { status: 400 },
       );
     }
 
     return NextResponse.json(
       { error: "Internal server error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

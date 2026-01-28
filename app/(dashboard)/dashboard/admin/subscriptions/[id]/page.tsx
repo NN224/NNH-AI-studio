@@ -30,7 +30,7 @@ interface PageProps {
 }
 
 export default async function SubscriptionDetailPage({ params }: PageProps) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
     error,
