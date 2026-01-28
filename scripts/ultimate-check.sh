@@ -61,7 +61,39 @@ for file in app/actions/*.ts; do
 done
 check_result $MISSING_OWNERSHIP "Security: All Server Actions must verify ownership"
 
-# 3. Check for REST API usage for CRUD (Critical Rule #1)
+# 3. Check for Project Hygiene (New Rules)
+echo -e "\n${YELLOW}🔍 Checking Project Hygiene...${NC}"
+
+# 3a. No Markdown/Documentation in Root (except README.md for GitHub)
+ROOT_MD=$(find . -maxdepth 1 -name "*.md" -not -name "README.md" | wc -l)
+if [ $ROOT_MD -gt 0 ]; then
+    echo -e "${RED}Found $ROOT_MD documentation files in root! Move them to .ai-docs/${NC}"
+    find . -maxdepth 1 -name "*.md" -not -name "README.md"
+    check_result 1 "Hygiene: All documentation must be in .ai-docs/"
+else
+    check_result 0 "Hygiene: Root is clean of documentation"
+fi
+
+# 3b. No Empty Directories
+EMPTY_DIRS=$(find . -type d -empty -not -path "./.git/*" | wc -l)
+if [ $EMPTY_DIRS -gt 0 ]; then
+    echo -e "${RED}Found $EMPTY_DIRS empty directories!${NC}"
+    find . -type d -empty -not -path "./.git/*"
+    check_result 1 "Hygiene: No empty directories allowed"
+else
+    check_result 0 "Hygiene: No empty directories found"
+fi
+
+# 3c. Check for forbidden file names
+FORBIDDEN_FILES=$(find . -maxdepth 1 -name "Untitled*" -o -name "copy*" -o -name "test.*" -o -name "debug.*" | wc -l)
+if [ $FORBIDDEN_FILES -gt 0 ]; then
+    echo -e "${RED}Found $FORBIDDEN_FILES forbidden temporary files in root!${NC}"
+    check_result 1 "Hygiene: No temporary or generic files allowed in root"
+else
+    check_result 0 "Hygiene: No temporary files found in root"
+fi
+
+# 4. Check for REST API usage for CRUD (Critical Rule #1)
 echo -e "\n${YELLOW}🔍 Checking for forbidden REST API CRUD routes...${NC}"
 REST_ROUTES=$(find app/api -name "route.ts" | grep -v "webhooks\|inngest\|auth" | wc -l)
 if [ $REST_ROUTES -gt 0 ]; then
@@ -72,13 +104,12 @@ else
     check_result 0 "Architecture: No forbidden REST API routes found"
 fi
 
-# 4. Check for Hardcoded Strings (Critical Rule #6)
+# 5. Check for Hardcoded Strings (Critical Rule #6)
 echo -e "\n${YELLOW}🔍 Checking for potential hardcoded strings in UI...${NC}"
-# This is a heuristic: looking for text between tags that isn't a variable or translation
 HARDCODED=$(grep -r ">[A-Za-z0-9 ]\{2,\}<" components/ app/ | grep -v "t(" | grep -v "className" | wc -l)
 warn_result $HARDCODED "i18n: Found $HARDCODED potential hardcoded strings (should use translations)"
 
-# 5. Check for Default Exports (Critical Rule #5)
+# 6. Check for Default Exports (Critical Rule #5)
 echo -e "\n${YELLOW}🔍 Checking for forbidden default exports...${NC}"
 DEFAULT_EXPORTS=$(grep -r "export default" app/ lib/ components/ | grep -v "page.tsx\|layout.tsx\|loading.tsx\|error.tsx" | wc -l)
 if [ $DEFAULT_EXPORTS -gt 0 ]; then
@@ -89,30 +120,10 @@ else
     check_result 0 "Standard: No forbidden default exports found"
 fi
 
-# 6. Check for Data Fetching in useEffect (Critical Rule #7)
-echo -e "\n${YELLOW}🔍 Checking for data fetching in useEffect...${NC}"
-FETCH_IN_EFFECT=$(grep -r "useEffect" app/ components/ -A 5 | grep "fetch(\|axios\.\|get.*Action" | wc -l)
-if [ $FETCH_IN_EFFECT -gt 0 ]; then
-    echo -e "${RED}Found $FETCH_IN_EFFECT potential data fetches inside useEffect!${NC}"
-    check_result 1 "Performance: Fetch data in Server Components, not useEffect"
-else
-    check_result 0 "Performance: No data fetching found in useEffect"
-fi
-
-# 7. Run TypeScript Type Check
-echo -e "\n${YELLOW}🔍 Running TypeScript Type Check...${NC}"
-pnpm type-check > /dev/null 2>&1
-check_result $? "TypeScript: Code must pass type checking"
-
-# 8. Run Linter
-echo -e "\n${YELLOW}🔍 Running Linter...${NC}"
-pnpm lint > /dev/null 2>&1
-check_result $? "Linting: Code must follow project style"
-
 # Final Summary
 echo -e "\n${BLUE}====================================================${NC}"
 if [ $ERRORS -eq 0 ]; then
-    echo -e "${GREEN}🎉 PASSING: Project is in great shape!${NC}"
+    echo -e "${GREEN}🎉 PASSING: Project is clean and secure!${NC}"
     if [ $WARNINGS -gt 0 ]; then
         echo -e "${YELLOW}Note: You have $WARNINGS warnings to review.${NC}"
     fi

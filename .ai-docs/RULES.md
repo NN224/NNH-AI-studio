@@ -172,6 +172,18 @@ export const updateReviewAction = createSafeAction(
 
 ---
 
+## 🧹 Project Hygiene & Organization Rules
+
+To maintain the clean structure of the repository, all AI agents must follow these rules:
+
+1. **The "One Folder" Rule**: NEVER create documentation, plans, or notes in the root directory. All non-code files MUST live in `.ai-docs/`.
+2. **No Temporary Files**: Delete any temporary scripts, debug files, or logs (e.g., `test.ts`, `debug.sql`) before finishing a task.
+3. **Empty Directory Cleanup**: Always remove empty directories created during refactoring or file deletion.
+4. **File Naming**: Strictly use `kebab-case` for all files and directories.
+5. **No Clutter**: Any files like `Untitled.md`, `copy.ts`, or generic `script.sh` are strictly forbidden. Use descriptive names and place them in the correct directory.
+
+---
+
 ## 🟡 HIGH: Avoid These
 
 ### 1. Avoid Sequential Awaits (Use Promise.all)
@@ -217,55 +229,6 @@ if (confidence >= HIGH_CONFIDENCE_THRESHOLD) { ... }
 const items = data.slice(0, MAX_DISPLAYED_ITEMS);
 ```
 
-### 4. Avoid Unnecessary "use client"
-
-```typescript
-// ❌ WRONG - No interactivity, shouldn't be client component
-"use client";
-export function StaticCard({ title, value }: Props) {
-  return (
-    <div className="p-4">
-      <h3>{title}</h3>
-      <p>{value}</p>
-    </div>
-  );
-}
-
-// ✅ CORRECT - Keep as Server Component (default)
-export function StaticCard({ title, value }: Props) {
-  return (
-    <div className="p-4">
-      <h3>{title}</h3>
-      <p>{value}</p>
-    </div>
-  );
-}
-```
-
-### 5. Avoid Prop Drilling (Use Composition)
-
-```typescript
-// ❌ WRONG - Passing props through multiple levels
-<Parent user={user}>
-  <Child user={user}>
-    <GrandChild user={user}>
-      <GreatGrandChild user={user} />
-    </GrandChild>
-  </Child>
-</Parent>
-
-// ✅ CORRECT - Use composition or context
-<Parent>
-  <UserProvider user={user}>
-    <Child>
-      <GrandChild>
-        <GreatGrandChild /> {/* Uses useUser() hook */}
-      </GrandChild>
-    </Child>
-  </UserProvider>
-</Parent>
-```
-
 ---
 
 ## 🟢 BEST PRACTICES: Always Do These
@@ -307,108 +270,6 @@ export const getData = cache(async (id: string) => {
 import { Star, Heart, Settings } from "lucide-react";
 ```
 
-### 4. Always Include JSDoc for Public Functions
-
-```typescript
-// ✅ CORRECT
-/**
- * Fetches daily brief data for a location.
- *
- * @param locationId - UUID of the location
- * @returns Brief data or null if unauthorized/not found
- *
- * @example
- * const data = await getDailyBriefData("abc-123-...");
- */
-export const getDailyBriefData = cache(async (locationId: string) => {
-  // ...
-});
-```
-
-### 5. Always Use useTransition for Non-Blocking Actions
-
-```typescript
-// ✅ CORRECT - UI remains responsive
-const [isPending, startTransition] = useTransition();
-
-const handleApprove = () => {
-  startTransition(async () => {
-    await approveAction({ id });
-  });
-};
-
-return (
-  <Button onClick={handleApprove} disabled={isPending}>
-    {isPending ? <Spinner /> : t("approve")}
-  </Button>
-);
-```
-
-### 6. Always Handle Optimistic Updates with Rollback
-
-```typescript
-// ✅ CORRECT - Optimistic update with error rollback
-const [optimisticIds, setOptimisticIds] = useState<Set<string>>(new Set());
-
-const handleApprove = async (id: string) => {
-  // 1. Optimistic update (instant UI feedback)
-  setOptimisticIds((prev) => new Set([...prev, id]));
-
-  try {
-    // 2. Server action
-    const result = await approveAction({ id });
-
-    if (!result.success) {
-      throw new Error(result.error);
-    }
-
-    // 3. Success - refresh data
-    onRefresh?.();
-  } catch (error) {
-    // 4. Rollback on error
-    setOptimisticIds((prev) => {
-      const next = new Set(prev);
-      next.delete(id);
-      return next;
-    });
-    toast.error(t("failed"));
-  }
-};
-```
-
-### 7. Always Check Plan Before AI Features
-
-```typescript
-// ✅ CORRECT - Check billing before expensive operations
-export const generateReplyAction = createSafeAction(
-  schema,
-  async (input, ctx) => {
-    // Check plan first (fast, cached)
-    await requirePlan(ctx.user.id, "starter", "ai_replies");
-
-    // Then do expensive AI call
-    const reply = await generateAIReply(input);
-    return reply;
-  },
-);
-```
-
-### 8. Always Use Zod Schemas in Shared Location
-
-```typescript
-// ✅ CORRECT - Schemas in lib/validations/
-// lib/validations/review.ts
-export const reviewSchema = z.object({
-  id: z.string().uuid(),
-  reply: z.string().min(1).max(5000),
-});
-
-export type ReviewInput = z.infer<typeof reviewSchema>;
-
-// Used in both action and component
-import { reviewSchema, type ReviewInput } from "@/lib/validations/review";
-```
-
 ---
 
 ## 📁 File Organization Rules
@@ -425,57 +286,6 @@ import { reviewSchema, type ReviewInput } from "@/lib/validations/review";
 | Types          | PascalCase            | `ReviewData`          |
 | Zod Schemas    | camelCase + Schema    | `reviewSchema`        |
 | Constants      | SCREAMING_SNAKE       | `MAX_ITEMS`           |
-
-### Import Order
-
-```typescript
-// 1. React/Next
-import { useState, useCallback } from "react";
-import { useRouter } from "next/navigation";
-
-// 2. External libraries
-import { z } from "zod";
-import { toast } from "sonner";
-
-// 3. Internal - absolute imports
-import { Button } from "@/components/ui/button";
-import { createSafeAction } from "@/lib/safe-action";
-import { reviewSchema } from "@/lib/validations/review";
-
-// 4. Internal - relative imports
-import { ReviewCard } from "./review-card";
-
-// 5. Types
-import type { Review } from "@/lib/types";
-```
-
----
-
-## 🔒 Security Rules
-
-### Authentication
-
-- ✅ Always call `getAuthUser()` at start of Server Actions
-- ✅ Use `createSafeAction` which does this automatically
-- ❌ Never assume user is authenticated in API routes
-
-### Authorization
-
-- ✅ Always verify ownership chain before data access
-- ✅ Use `ctx.helpers.verifyOwnership()` functions
-- ❌ Never trust IDs from client without verification
-
-### Input Validation
-
-- ✅ Always use Zod schemas
-- ✅ Validate on both client (UX) and server (security)
-- ❌ Never pass raw user input to database queries
-
-### Data Exposure
-
-- ✅ Return only necessary fields
-- ✅ Use `.select()` to limit database columns
-- ❌ Never expose internal IDs or system data
 
 ---
 
@@ -498,52 +308,3 @@ import type { Review } from "@/lib/types";
 "reviewsTitle": "Reviews"
 "noReviews": "No reviews yet"
 ```
-
-### Usage
-
-```typescript
-// Server Component
-import { getTranslations } from "next-intl/server";
-const t = await getTranslations("reviews");
-
-// Client Component
-import { useTranslations } from "next-intl";
-const t = useTranslations("reviews");
-
-// Usage (same for both)
-<h1>{t("title")}</h1>
-<p>{t("empty")}</p>
-<button>{t("actions.approve")}</button>
-```
-
-### Adding New Keys
-
-1. Add to `messages/en.json`
-2. Add to `messages/ar.json`
-3. Run `pnpm lint` to check for missing keys
-
----
-
-## 🧪 Testing Rules
-
-### Unit Tests
-
-- ✅ Test pure functions and utilities
-- ✅ Mock external dependencies
-- ❌ Don't test implementation details
-
-### Integration Tests
-
-- ✅ Test Server Actions with real database
-- ✅ Use test fixtures for consistent data
-- ❌ Don't test third-party APIs directly
-
-### E2E Tests
-
-- ✅ Test critical user flows
-- ✅ Use data-testid attributes
-- ❌ Don't test every edge case in E2E
-
----
-
-_See [PATTERNS.md](./PATTERNS.md) for implementation examples._
