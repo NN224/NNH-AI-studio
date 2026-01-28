@@ -128,7 +128,7 @@ export type PaginatedLocationsResult = {
  */
 export const getLocations = cache(async (): Promise<LocationsResult | null> => {
   // 1. Verify authentication
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
     error: authError,
@@ -273,7 +273,7 @@ export const getLocationsPaginated = cache(
     const sortOrder = options.sortOrder ?? "asc";
 
     // 1. Verify authentication
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
       error: authError,
@@ -535,7 +535,7 @@ export const getLocation = cache(
     }
 
     // 1. Verify authentication
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
       error: authError,

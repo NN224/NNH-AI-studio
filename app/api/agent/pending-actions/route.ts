@@ -73,7 +73,7 @@ export async function GET(req: NextRequest) {
 
     const { locationId, type } = parsedQuery.data;
 
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -112,12 +112,13 @@ export async function GET(req: NextRequest) {
 
       // Batch fetch all reviews to avoid N+1 query
       const reviewIds = pendingDrafts.map((d) => d.reviewId);
-      const reviewsList = reviewIds.length > 0
-        ? await db.query.reviews.findMany({
-            where: inArray(reviews.id, reviewIds),
-          })
-        : [];
-      
+      const reviewsList =
+        reviewIds.length > 0
+          ? await db.query.reviews.findMany({
+              where: inArray(reviews.id, reviewIds),
+            })
+          : [];
+
       // Build a map for O(1) lookup
       const reviewsMap = new Map(reviewsList.map((r) => [r.id, r]));
 

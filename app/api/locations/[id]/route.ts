@@ -12,7 +12,7 @@ export async function GET(
     const { id: locationId } = await params;
 
     // Verify user is authenticated
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
       error: authError,

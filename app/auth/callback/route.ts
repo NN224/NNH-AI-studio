@@ -39,7 +39,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
     // Always redirect to onboarding after Google OAuth to ensure sync flow runs
     // This guarantees users see the sync progress and empty state handling
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user: authUser },
     } = await supabase.auth.getUser();
