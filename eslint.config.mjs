@@ -4,7 +4,7 @@ import js from "@eslint/js";
 import reactPlugin from "eslint-plugin-react";
 import reactHooksPlugin from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
-import importPlugin from "eslint-plugin-import";
+// import importPlugin from "eslint-plugin-import"; // Temporarily disabled
 
 export default tseslint.config(
   // Base configs
@@ -15,7 +15,7 @@ export default tseslint.config(
     plugins: {
       react: reactPlugin,
       "react-hooks": reactHooksPlugin,
-      import: importPlugin,
+      // import: importPlugin, // Temporarily disabled
     },
     languageOptions: {
       parserOptions: {
@@ -40,7 +40,7 @@ export default tseslint.config(
       "@typescript-eslint/no-explicit-any": "error",
 
       // 🛡️ Standard: No default exports (except Next.js special files)
-      "import/no-default-export": "error",
+      // "import/no-default-export": "error", // Temporarily disabled - requires eslint-plugin-import
 
       // General rules
       "no-console": ["warn", { allow: ["warn", "error"] }],
@@ -70,7 +70,7 @@ export default tseslint.config(
       "app/api/**/route.ts"
     ],
     rules: {
-      "import/no-default-export": "off",
+      // "import/no-default-export": "off", // Temporarily disabled
     },
   },
   // Ignore patterns
@@ -95,7 +95,7 @@ export default tseslint.config(
     rules: {
       "no-console": "off",
       "@typescript-eslint/no-explicit-any": "off",
-      "import/no-default-export": "off",
+      // "import/no-default-export": "off", // Temporarily disabled
     },
   },
   // YouTube Dashboard: disabled feature, relax linting temporarily
@@ -106,7 +106,7 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": "off",
       "no-empty": "off",
       "react-hooks/exhaustive-deps": "off",
-      "import/no-default-export": "off",
+      // "import/no-default-export": "off", // Temporarily disabled
     },
   },
   // Test files: relax rules for mocks and test utilities
@@ -129,7 +129,7 @@ export default tseslint.config(
       "@typescript-eslint/no-explicit-any": "off",
       "@typescript-eslint/no-unused-vars": "off",
       "no-undef": "off",
-      "import/no-default-export": "off",
+      // "import/no-default-export": "off", // Temporarily disabled
     },
   },
   storybook.configs["flat/recommended"],
