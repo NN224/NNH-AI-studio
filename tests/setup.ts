@@ -49,6 +49,52 @@ global.ReadableStream = ReadableStream;
 // @ts-expect-error - Mock DB for testing
 global.WritableStream = WritableStream;
 
+// Polyfills for Next.js 15 Web APIs (Request, Response, Headers, FormData)
+// These are needed for Server Actions and Next.js 15 web APIs in tests
+if (typeof global.Request === "undefined") {
+  // @ts-expect-error - Polyfill for Next.js 15
+  global.Request = class Request {
+    constructor(public url: string, public init?: any) {}
+    headers = new Map();
+    method = "GET";
+  };
+}
+
+if (typeof global.Response === "undefined") {
+  // @ts-expect-error - Polyfill for Next.js 15
+  global.Response = class Response {
+    constructor(public body?: any, public init?: any) {}
+    status = 200;
+    statusText = "OK";
+    headers = new Map();
+    ok = true;
+  };
+}
+
+if (typeof global.Headers === "undefined") {
+  // @ts-expect-error - Polyfill for Next.js 15
+  global.Headers = Map;
+}
+
+if (typeof global.FormData === "undefined") {
+  // @ts-expect-error - Polyfill for Next.js 15
+  global.FormData = class FormData {
+    private data: Map<string, any> = new Map();
+    append(key: string, value: any) {
+      this.data.set(key, value);
+    }
+    get(key: string) {
+      return this.data.get(key);
+    }
+    has(key: string) {
+      return this.data.has(key);
+    }
+    entries() {
+      return this.data.entries();
+    }
+  };
+}
+
 // =============================================================================
 // Mock Environment Variables
 // =============================================================================
