@@ -14,9 +14,9 @@ import {
 } from "lucide-react";
 
 interface ComponentDetailPageProps {
-  params: {
+  params: Promise<{
     component: string;
-  };
+  }>;
 }
 
 const VALID_COMPONENTS = ["database", "google_api", "ai", "inngest"];
@@ -112,7 +112,7 @@ function getStatusBadge(status: string) {
 export default async function ComponentDetailPage({
   params,
 }: ComponentDetailPageProps) {
-  const component = params.component;
+  const { component } = await params;
 
   // Validate component name
   if (!VALID_COMPONENTS.includes(component)) {
