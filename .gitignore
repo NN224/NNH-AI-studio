@@ -95,3 +95,5 @@ full_export.sql
 *.backup
 *.old
 *.bak
+/.vscode/
+/.cursor/
