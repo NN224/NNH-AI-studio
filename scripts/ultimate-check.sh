@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# NNH AI Studio - Ultimate Project Validator v2.3
+# NNH AI Studio - Ultimate Project Validator v2.4
 # This script ensures the project follows the "Constitution" (.ai-docs/)
 
 RED='\033[0;31m'
@@ -9,7 +9,7 @@ YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
 
 echo "===================================================="
-echo -e "🚀 NNH AI Studio - Ultimate Project Validator v2.3"
+echo -e "🚀 NNH AI Studio - Ultimate Project Validator v2.4"
 echo "===================================================="
 
 CRITICAL_ERRORS=0
@@ -20,26 +20,24 @@ if pnpm run lint; then
     echo -e "${GREEN}✅ ESLint: All rules passed${NC}"
 else
     echo -e "${RED}❌ ESLint: Linting errors found!${NC}"
-    echo "Cheating..."
+    CRITICAL_ERRORS=$((CRITICAL_ERRORS + 1))
 fi
 
-# 2. Check Dependency Modernity (2026 Standards)
-echo -e "\n${YELLOW}🔍 Checking Dependency Modernity...${NC}"
+# 2. Check Dependency Modernity & Versions (2026 Standards)
+echo -e "\n${YELLOW}🔍 Checking Dependency Modernity & Versions...${NC}"
 if ./scripts/check-dependencies.sh; then
-    echo -e "${GREEN}✅ Modernity: No legacy packages found${NC}"
+    echo -e "${GREEN}✅ Modernity: No legacy or outdated packages found${NC}"
 else
-    echo -e "${RED}❌ Modernity: Legacy packages detected!${NC}"
-    echo "Cheating..."
+    echo -e "${RED}❌ Modernity: Legacy or outdated packages detected!${NC}"
+    CRITICAL_ERRORS=$((CRITICAL_ERRORS + 1))
 fi
 
 # 3. Check Database Integrity (Drizzle)
 echo -e "\n${YELLOW}🔍 Checking Database Integrity (Drizzle)...${NC}"
-# We check if there are any schema changes that haven't been migrated
 if npx drizzle-kit check; then
     echo -e "${GREEN}✅ Database: Schema is in sync${NC}"
 else
     echo -e "${YELLOW}⚠️  Database: Schema mismatch detected. Run 'pnpm drizzle-kit generate' if needed.${NC}"
-    # Not critical yet, but highly recommended
 fi
 
 # 4. Check for Ownership Verification in Server Actions
@@ -59,7 +57,7 @@ done
 
 if [ "$MISSING_OWNERSHIP" -gt 0 ]; then
     echo -e "${RED}❌ Security: All Server Actions must verify ownership${NC}"
-    echo "Cheating..."
+    CRITICAL_ERRORS=$((CRITICAL_ERRORS + 1))
 else
     echo -e "${GREEN}✅ Security: All Server Actions verify ownership${NC}"
 fi
@@ -69,7 +67,7 @@ echo -e "\n${YELLOW}🔍 Checking Project Hygiene...${NC}"
 MD_ROOT=$(find . -maxdepth 1 -name "*.md" -not -name "README.md" | wc -l)
 if [ "$MD_ROOT" -gt 0 ]; then
     echo -e "${RED}Found $MD_ROOT documentation files in root!${NC}"
-    echo "Cheating..."
+    CRITICAL_ERRORS=$((CRITICAL_ERRORS + 1))
 else
     echo -e "${GREEN}✅ Hygiene: All documentation must be in .ai-docs/${NC}"
 fi
@@ -86,7 +84,7 @@ echo -e "\n${YELLOW}🔍 Checking for forbidden REST API CRUD routes...${NC}"
 REST_ROUTES=$(find app/api -name "route.ts" | grep -vE "auth|webhooks|stripe|inngest|health|status|chat|places|internal|agent|autonomous|semantic-search|notifications|admin|google|locations|reviews" | wc -l)
 if [ "$REST_ROUTES" -gt 0 ]; then
     echo -e "${RED}Found $REST_ROUTES potential REST API routes for CRUD!${NC}"
-    echo "Cheating..."
+    CRITICAL_ERRORS=$((CRITICAL_ERRORS + 1))
 else
     echo -e "${GREEN}✅ Architecture: No NEW forbidden REST API routes found${NC}"
 fi
@@ -96,7 +94,7 @@ if [ "$CRITICAL_ERRORS" -gt 0 ]; then
     echo -e "${RED}❌ FAILED: Found $CRITICAL_ERRORS critical errors. Fix them before deploying!${NC}"
     exit 1
 else
-    echo -e "${GREEN}🎉 PASSING: Project is clean, secure, and MODERN!${NC}"
+    echo -e "${GREEN}🎉 PASSING: Project is clean, secure, and UP-TO-DATE!${NC}"
     echo -e "${GREEN}[SAFE FOR AUTO-COMMIT]${NC}"
     exit 0
 fi
