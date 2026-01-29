@@ -1,5 +1,9 @@
 # Project Architecture Rules (Non-Obvious Only)
 
+## Architecture Philosophy
+
+- **Server‑first architecture** – The project uses server‑first architecture with Server Actions and Data Layer; there is no REST API for internal operations. Webhooks and external callbacks use `/api/` routes.
+
 ## Data Access & RLS
 
 - **Ownership chain** – Every table defines RLS policies that chain through `profiles` → `google_accounts` → `locations`. This chain must be respected in all queries.

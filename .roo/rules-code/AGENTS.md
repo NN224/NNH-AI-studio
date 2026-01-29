@@ -4,6 +4,7 @@
 
 - **Always use safe actions** – Use `createSafeAction`, `createPublicAction`, or `createServiceRoleAction` from `lib/safe‑action.ts`. Never write raw server actions without validation and error handling.
 - **Ownership verification** – Use the built‑in helpers (`ctx.helpers.verifyAccountOwnership`, `verifyLocationOwnership`, `verifyReviewOwnership`) to enforce RLS‑style ownership chains (profile → google_accounts → locations).
+- **Billing gate** – Use `requirePlan` from `lib/billing-gate.ts` to enforce subscription tier restrictions.
 - **Background jobs** – Trigger Inngest events with `ctx.helpers.triggerEvent`. Event types are defined in `lib/inngest/client.ts`.
 
 ## Logging & Errors
@@ -32,6 +33,7 @@
 ## AI & External APIs
 
 - **Google API tokens** – Use `ctx.helpers.getFullGoogleAccount` to obtain fresh tokens; tokens expire and must be refreshed.
+- **AI SDK provider selection** – Primary provider is Gemini 2.0 Flash; Claude Haiku is used as fallback. AI usage is tracked in `ai_usage_log`.
 - **Geo‑grid tracking** – Advanced keyword‑rank tracking across a geographic grid; see `geo_grid_configs` / `geo_grid_results` tables.
 - **Competitor tracking** – Competitor snapshots and changes are stored in `competitor_tracking` / `competitor_snapshots`.
 

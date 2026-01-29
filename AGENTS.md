@@ -25,6 +25,7 @@ This file provides guidance to agents when working with code in this repository.
 
 - **Safe Actions** – Use `createSafeAction` (or `createPublicAction`, `createServiceRoleAction`) from `lib/safe‑action.ts` for server actions. Automates Zod validation, authentication, and ownership verification.
 - **Ownership helpers** – `ctx.helpers.verifyAccountOwnership`, `verifyLocationOwnership`, `verifyReviewOwnership` enforce RLS‑style ownership chains (profile → google_accounts → locations).
+- **Billing gate** – Use `requirePlan` from `lib/billing-gate.ts` to enforce subscription tier restrictions.
 - **Structured logging** – Use `logger` from `lib/logger.ts` (JSON in production, colored in dev). Include `action`, `requestId`, `userId`, `locationId` where possible.
 - **URL security** – Always use `sanitizeUrl` / `isValidUrl` from `lib/utils.ts` to prevent XSS.
 - **Base URL resolution** – Use `getAppUrl` (from `lib/utils.ts`) to get the application base URL consistently across environments.
@@ -49,6 +50,8 @@ This file provides guidance to agents when working with code in this repository.
 - **Feature flags via subscription tiers** – The `FeatureNotAvailableError` (handled in safe‑action error handler) includes metadata (`requiredPlan`, `currentPlan`, `feature`).
 - **Geo‑grid tracking** – Advanced keyword‑rank tracking across a geographic grid; see `geo_grid_configs` / `geo_grid_results` tables.
 - **Competitor tracking** – Competitor snapshots and changes are stored in `competitor_tracking` / `competitor_snapshots`.
+- **Server‑first architecture** – The project uses server‑first architecture with Server Actions and Data Layer; there is no REST API for internal operations. Webhooks and external callbacks use `/api/` routes.
+- **AI agent documentation** – Comprehensive project documentation is in `.ai‑docs/` directory (single source of truth for AI agents).
 
 ## Non‑Standard Directories
 

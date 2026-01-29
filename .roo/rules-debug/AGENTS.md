@@ -16,6 +16,7 @@
 
 - **Google API token expiration** – Tokens expire; use `ctx.helpers.getFullGoogleAccount` to obtain fresh tokens.
 - **Inngest events** – Background jobs are triggered via `ctx.helpers.triggerEvent`. Check `lib/inngest/client.ts` for event definitions.
+- **Inngest dev server** – Runs on port 9288; use `pnpm dev:full` to start both Next.js and Inngest dev servers concurrently.
 - **Competitor tracking** – Data is stored in `competitor_tracking` / `competitor_snapshots`.
 
 ## Testing & Mocks

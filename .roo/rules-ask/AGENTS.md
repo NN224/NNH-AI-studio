@@ -5,6 +5,7 @@
 - **Core flow** – Next.js app with Supabase auth, Drizzle ORM, Inngest background jobs, AI SDK for generative AI, and Google Business Profile APIs.
 - **Ownership chain** – Data access follows `profiles` → `google_accounts` → `locations` → other entities. RLS policies enforce this chain.
 - **AI integration** – Uses AI SDK (Anthropic, Google Gemini) for generating replies, posts, insights; token usage tracked in `ai_usage_log`.
+- **AI agent documentation** – Comprehensive project documentation is in `.ai‑docs/` directory (single source of truth for AI agents).
 
 ## Key Directories
 
