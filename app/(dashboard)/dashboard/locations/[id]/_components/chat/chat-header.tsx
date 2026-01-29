@@ -1,7 +1,7 @@
 "use client";
 
 import { Sparkles, Plus, Loader2 } from "lucide-react";
-import { useTranslations } from "use-intl/react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
