@@ -153,18 +153,22 @@ export async function ComponentDetailPage({
     }
   };
 
-  if (!VALID_COMPONENTS.includes(component)) {
+  const componentKey = VALID_COMPONENTS.includes(
+    component as (typeof VALID_COMPONENTS)[number],
+  )
+    ? (component as (typeof VALID_COMPONENTS)[number])
+    : null;
+  if (componentKey === null) {
     notFound();
   }
-
-  const stats = await getComponentStats(component);
+  const stats = await getComponentStats(componentKey);
 
   if (!stats) {
     return (
       <div className="space-y-6">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">
-            {getComponentName(component)}
+            {getComponentName(componentKey)}
           </h1>
           <p className="text-muted-foreground">{t("componentHealthDetails")}</p>
         </div>
@@ -184,7 +188,7 @@ export async function ComponentDetailPage({
       <div>
         <div className="flex items-center gap-3">
           <h1 className="text-3xl font-bold tracking-tight">
-            {getComponentName(component)}
+            {getComponentName(componentKey)}
           </h1>
           {getStatusBadge(stats.latestStatus)}
         </div>

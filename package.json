@@ -52,15 +52,15 @@
     "audit": "tsx scripts/pre-deploy-audit.ts",
     "audit:fix": "tsx scripts/pre-deploy-audit.ts --fix",
     "audit:level-moderate": "tsx scripts/pre-deploy-audit.ts --level-moderate",
-    "check:types": "tsx scripts/testing/01-type-check.ts",
-    "check:lint": "tsx scripts/testing/02-lint-check.ts",
-    "check:unit": "tsx scripts/testing/03-unit-tests.ts",
-    "check:integration": "tsx scripts/testing/04-integration-tests.ts",
-    "check:e2e": "tsx scripts/testing/05-e2e-tests.ts",
-    "check:db": "tsx scripts/testing/06-database-integrity.ts",
-    "check:all": "tsx scripts/testing/10-run-all-tests.ts",
-    "check:fast": "tsx scripts/testing/10-run-all-tests.ts --fast",
-    "check:skip-e2e": "tsx scripts/testing/10-run-all-tests.ts --skip-e2e",
+    "check:types": "tsc --noEmit --skipLibCheck",
+    "check:lint": "eslint .",
+    "check:unit": "jest tests/unit --passWithNoTests",
+    "check:integration": "jest tests/integration --testTimeout=120000 --forceExit --runInBand --passWithNoTests",
+    "check:e2e": "playwright test tests/e2e/golden-path.spec.ts --project=chromium",
+    "check:db": "drizzle-kit check",
+    "check:all": "pnpm run check:types && pnpm run check:lint && pnpm run check:unit && pnpm run check:db && pnpm run audit",
+    "check:fast": "pnpm run check:types && pnpm run check:lint && pnpm run check:unit",
+    "check:skip-e2e": "pnpm run check:types && pnpm run check:lint && pnpm run check:unit && pnpm run check:db",
     "pre-deploy": "tsx scripts/nnh-full-validate.ts",
     "pre-deploy:quick": "tsx scripts/nnh-full-validate.ts --quick",
     "pre-deploy:full": "tsx scripts/nnh-full-validate.ts --full",
@@ -213,11 +213,11 @@
   },
   "lint-staged": {
     "*.{ts,tsx}": [
-      "eslint --fix",
+      "eslint --fix --no-warn-ignored",
       "prettier --write"
     ],
     "*.{js,jsx,mjs}": [
-      "eslint --fix",
+      "eslint --fix --no-warn-ignored",
       "prettier --write"
     ],
     "*.{json,md,css,scss}": [

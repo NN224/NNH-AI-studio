@@ -96,7 +96,6 @@ export function LocationOverviewClient({
 }: LocationOverviewClientProps) {
   const t = useTranslations("overview_page");
   const tErrors = useTranslations("errors");
-  const tDailyBrief = useTranslations("daily_brief");
   const router = useRouter();
   const locationId = location.id;
   const { features } = useUserPlan();
