@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
-import { useTranslations } from "next-intl";
+import { useEffect, useState, useCallback, useMemo } from "react";
+import { useTranslations, useLocale } from "next-intl";
 import { getCompetitors } from "@/app/actions/competitors";
 import { AddCompetitorDialog } from "./add-competitor-dialog";
 import { CompetitorCard } from "./competitor-card";
@@ -34,6 +34,15 @@ interface CompetitorComparisonData {
 
 export function CompetitorsSection({ locationId }: CompetitorsSectionProps) {
   const t = useTranslations("insights");
+  const locale = useLocale();
+  const ratingFormat = useMemo(
+    () =>
+      new Intl.NumberFormat(locale, {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      }),
+    [locale],
+  );
   const [data, setData] = useState<CompetitorComparisonData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -123,7 +132,10 @@ export function CompetitorsSection({ locationId }: CompetitorsSectionProps) {
             <div className="flex gap-6">
               <div>
                 <div className="text-2xl font-bold">
-                  {data.yourBusiness.rating || "N/A"}
+                  {data.yourBusiness.rating != null &&
+                  data.yourBusiness.rating !== ""
+                    ? ratingFormat.format(Number(data.yourBusiness.rating))
+                    : "N/A"}
                 </div>
                 <div className="text-xs text-muted-foreground">
                   {t("avg_rating")}
@@ -131,7 +143,9 @@ export function CompetitorsSection({ locationId }: CompetitorsSectionProps) {
               </div>
               <div>
                 <div className="text-2xl font-bold">
-                  {data.yourBusiness.reviews || 0}
+                  {new Intl.NumberFormat(locale).format(
+                    data.yourBusiness.reviews ?? 0,
+                  )}
                 </div>
                 <div className="text-xs text-muted-foreground">
                   {t("total_reviews")}
