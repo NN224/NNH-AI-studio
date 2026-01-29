@@ -30,6 +30,10 @@
 - **Geo‑grid tracking** – Heavy keyword‑rank tracking across a geographic grid; see `geo_grid_configs` / `geo_grid_results` tables.
 - **AI cost tracking** – Respect `ai_usage_log` table for token/cost tracking per user.
 
+## Development Commands
+
+- **Build/lint/test** – Refer to the Code mode rules for detailed commands (`pnpm run validate:config`, `pnpm run pre‑deploy`, `pnpm run test:unit`, `pnpm run test:integration`, `pnpm run test:e2e:golden`, `pnpm run dev:full`). Debug‑mode agents may need to run tests to reproduce issues.
+
 ## Environment Variables
 
 - **Required for dev** – `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `DATABASE_URL`.

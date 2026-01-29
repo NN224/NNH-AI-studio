@@ -40,6 +40,10 @@
 - **Base URL resolution** – Use `getAppUrl` (from `lib/utils.ts`) to get the application base URL consistently across environments.
 - **Logging** – Use `logger` from `lib/logger.ts` with structured context (`action`, `requestId`, `userId`, `locationId`).
 
+## Development Commands
+
+- **Build/lint/test** – Refer to the Code mode rules for detailed commands (`pnpm run validate:config`, `pnpm run pre‑deploy`, `pnpm run test:unit`, `pnpm run test:integration`, `pnpm run test:e2e:golden`, `pnpm run dev:full`). Architects should ensure the project passes validation before proposing architectural changes.
+
 ## Non‑Standard Directories
 
 - `app/(dashboard)/` – Route group for the main dashboard.

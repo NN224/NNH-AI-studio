@@ -37,6 +37,16 @@
 - **Geo‑grid tracking** – Advanced keyword‑rank tracking across a geographic grid; see `geo_grid_configs` / `geo_grid_results` tables.
 - **Competitor tracking** – Competitor snapshots and changes are stored in `competitor_tracking` / `competitor_snapshots`.
 
+## Build & Code Style
+
+- **Build/Lint/Test Commands** – Use `pnpm run validate:config` before building; `pnpm run pre‑deploy` for full validation; `pnpm run test:unit` for unit tests; `pnpm run test:integration` for integration tests; `pnpm run test:e2e:golden` for golden‑path E2E; `pnpm run dev:full` to start Inngest dev server and Next.js concurrently.
+- **No `any`** – `@typescript-eslint/no-explicit-any` is set to `error`. Never use `any`; use `unknown` or proper types.
+- **Limited `console`** – Only `console.warn` and `console.error` are allowed; `console.log` is a lint warning.
+- **Prefer `const`** – `prefer‑const` warning.
+- **Next.js special files** – `app/**/page.tsx`, `layout.tsx`, `error.tsx`, etc. are exempt from default‑export rules.
+- **Test files** – Relaxed linting (`no‑explicit‑any` off, `no‑unused‑vars` off) in `tests/` directory.
+- **i18n audit** – Before release, run `pnpm run i18n:audit insights app/(dashboard)/dashboard/locations/[id]/insights` (and optionally other namespaces) to ensure all `t("key")` keys exist in `messages/en.json`. See `scripts/audit-i18n-keys.ts`.
+
 ## Non‑Standard Directories
 
 - `app/(dashboard)/` – Route group for the main dashboard.
