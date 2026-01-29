@@ -22,6 +22,7 @@ import {
 import Link from "next/link";
 import { getUserDetails } from "@/app/actions/admin/users";
 import { UserActivityTimeline } from "@/components/admin/user-activity-timeline";
+import { isValidUUID } from "@/lib/utils/validation";
 import { formatDistanceToNow } from "date-fns";
 
 export const dynamic = "force-dynamic";
@@ -35,6 +36,11 @@ interface UserDetailPageProps {
 
 export default async function UserDetailPage({ params }: UserDetailPageProps) {
   const { id } = await params;
+
+  if (!isValidUUID(id)) {
+    notFound();
+  }
+
   const result = await getUserDetails({ userId: id });
 
   if (!result.success) {

@@ -36,7 +36,7 @@ import {
 } from "@/components/ui/card";
 import {
   Select,
-  SelectContent,
+  CustomSelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -482,7 +482,7 @@ export function BrandDNAEditor({
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent>
+                    <CustomSelectContent>
                       <SelectItem value="formal">{t("tone_formal")}</SelectItem>
                       <SelectItem value="friendly">
                         {t("tone_friendly")}
@@ -492,7 +492,7 @@ export function BrandDNAEditor({
                         {t("tone_empathetic")}
                       </SelectItem>
                       <SelectItem value="witty">{t("tone_witty")}</SelectItem>
-                    </SelectContent>
+                    </CustomSelectContent>
                   </Select>
                 </div>
 
@@ -507,7 +507,7 @@ export function BrandDNAEditor({
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent>
+                    <CustomSelectContent>
                       <SelectItem value="direct">
                         {t("style_direct")}
                       </SelectItem>
@@ -517,7 +517,7 @@ export function BrandDNAEditor({
                       <SelectItem value="traditional">
                         {t("style_traditional")}
                       </SelectItem>
-                    </SelectContent>
+                    </CustomSelectContent>
                   </Select>
                 </div>
               </div>

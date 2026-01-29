@@ -1,5 +1,4 @@
-"use client";
-
+import { getTranslations } from "next-intl/server";
 import {
   PendingApprovalsBanner,
   type PendingAction,
@@ -13,34 +12,39 @@ interface OverviewHeaderProps {
 /**
  * OverviewHeader Component
  *
- * Conditionally renders a pending approvals banner when there are review actions requiring approval.
- * Returns null early when there are no pending actions to avoid rendering empty UI.
+ * Renders a pending approvals banner when there are review actions requiring approval.
+ * When there are no pending actions, shows a subtle "All caught up" line so layout doesn't jump.
  *
  * @param props - OverviewHeaderProps
  * @param props.locationId - UUID of the location for routing/context
  * @param props.pendingReviewActions - Array of pending review actions to display
- * @returns PendingApprovalsBanner component when there are pending actions, null otherwise
- *
+ * @returns PendingApprovalsBanner when there are pending actions, or "All caught up" when none
  * @example
- * ```tsx
  * <OverviewHeader
  *   locationId={location.id}
- *   pendingReviewActions={pendingActions}
+ *   pendingReviewActions={pendingReviewActions}
  * />
- * ```
  */
-export function OverviewHeader({
+export async function OverviewHeader({
   locationId,
   pendingReviewActions,
 }: OverviewHeaderProps) {
-  if (pendingReviewActions.length === 0) return null;
+  const t = await getTranslations("overview_page");
+
+  if (pendingReviewActions.length > 0) {
+    return (
+      <PendingApprovalsBanner
+        locationId={locationId}
+        type="reviews"
+        pendingActions={pendingReviewActions}
+        className="shrink-0"
+      />
+    );
+  }
 
   return (
-    <PendingApprovalsBanner
-      locationId={locationId}
-      type="reviews"
-      pendingActions={pendingReviewActions}
-      className="shrink-0"
-    />
+    <p className="text-xs text-muted-foreground py-1 px-2" aria-live="polite">
+      {t("all_caught_up")}
+    </p>
   );
 }

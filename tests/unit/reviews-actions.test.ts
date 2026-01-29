@@ -1,7 +1,8 @@
 /**
- * 🧪 Reviews Server Actions Integration Tests - NNH AI Studio
+ * 🧪 Reviews Server Actions Unit Tests - NNH AI Studio
  *
  * Verifies that Reviews actions correctly enforce ownership and handle Google API errors.
+ * Uses mocked DB and Google API client (no real DB/API).
  */
 
 import {
@@ -45,21 +46,13 @@ import {
   buildResourceName,
 } from "@/lib/google/api-client";
 
-// =============================================================================
-// Test Constants
-// =============================================================================
-const MOCK_UUID = {
-  LOCATION: "123e4567-e89b-12d3-a456-426614174000",
-  ACCOUNT: "223e4567-e89b-12d3-a456-426614174000",
-  REVIEW: "323e4567-e89b-12d3-a456-426614174000",
-  USER: "423e4567-e89b-12d3-a456-426614174000",
-  GOOGLE_ACCOUNT: "523e4567-e89b-12d3-a456-426614174000",
-  GOOGLE_LOCATION: "623e4567-e89b-12d3-a456-426614174000",
-  GOOGLE_REVIEW: "723e4567-e89b-12d3-a456-426614174000",
-};
+/** Google My Business updateReply API response shape */
+interface UpdateReplyResponse {
+  data: { comment: string; updateTime: string };
+}
 
 // =============================================================================
-// Integration Tests
+// Unit Tests
 // =============================================================================
 
 describe("Reviews Server Actions - Ownership Enforcement", () => {
@@ -114,7 +107,7 @@ describe("Reviews Server Actions - Ownership Enforcement", () => {
       });
 
       expect(result.success).toBe(false);
-      expect(result.error).toBe("Review not found");
+      expect(result.error).toBe(ERROR_CODES.REVIEW_NOT_FOUND);
     });
 
     it.skip("should return error if location not found", async () => {
@@ -135,7 +128,7 @@ describe("Reviews Server Actions - Ownership Enforcement", () => {
       });
 
       expect(result.success).toBe(false);
-      expect(result.error).toBe("Location not found");
+      expect(result.error).toBe(ERROR_CODES.LOCATION_NOT_FOUND);
     });
 
     it.skip("should return error if Google account disconnected", async () => {
@@ -189,7 +182,7 @@ describe("Reviews Server Actions - Ownership Enforcement", () => {
         ]);
 
       // Mock Google API client
-      const mockUpdateReply = jest.fn<() => Promise<{ data: any }>>(() =>
+      const mockUpdateReply = jest.fn<() => Promise<UpdateReplyResponse>>(() =>
         Promise.resolve({
           data: { comment: "mock reply", updateTime: new Date().toISOString() },
         }),
@@ -221,7 +214,7 @@ describe("Reviews Server Actions - Ownership Enforcement", () => {
   });
 
   describe("fetchAndSyncReviews", () => {
-    it.skip("should return error if user does not own the location", async () => {
+    it("should return error if user does not own the location", async () => {
       mockDb.limit.mockResolvedValueOnce([]); // verifyLocationOwnership fails
 
       const result = await fetchAndSyncReviews({
@@ -230,22 +223,6 @@ describe("Reviews Server Actions - Ownership Enforcement", () => {
 
       expect(result.success).toBe(false);
       expect(result.error).toBe(ERROR_CODES.PERMISSION_DENIED);
-    });
-
-    it.skip("should trigger Inngest event on success", async () => {
-      // Mock ownership success
-      mockDb.limit.mockResolvedValueOnce([{ accountId: "account-456" }]);
-      // Mock triggerEvent (will be called via ctx.helpers.triggerEvent)
-      // We need to mock the helper, but it's internal; we can rely on the mockDb chain
-      // For simplicity, we just verify the action returns success
-      // (Inngest mocking is complex; we'll skip for now)
-      const result = await fetchAndSyncReviews({
-        locationId: "location-123",
-      });
-
-      // Since we can't mock triggerEvent easily, we can at least expect success
-      // However the action will fail because triggerEvent is not mocked.
-      // We'll skip this test for now.
     });
   });
 
@@ -267,7 +244,7 @@ describe("Reviews Server Actions - Ownership Enforcement", () => {
       });
 
       expect(result.success).toBe(false);
-      expect(result.error).toBe("Location not found");
+      expect(result.error).toBe(ERROR_CODES.LOCATION_NOT_FOUND);
     });
 
     it.skip("should return error if user does not own the Google account", async () => {

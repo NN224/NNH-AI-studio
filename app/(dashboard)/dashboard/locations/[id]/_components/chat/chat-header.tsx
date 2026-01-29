@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   Select,
-  SelectContent,
+  CustomSelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -173,13 +173,13 @@ export function ChatHeader({
                 }
               />
             </SelectTrigger>
-            <SelectContent>
+            <CustomSelectContent>
               {chatList.map((chat) => (
                 <SelectItem key={chat.id} value={chat.id}>
                   {getChatTitle(chat)}
                 </SelectItem>
               ))}
-            </SelectContent>
+            </CustomSelectContent>
           </Select>
 
           <Button

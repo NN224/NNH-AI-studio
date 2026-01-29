@@ -20,7 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import {
   Select,
-  SelectContent,
+  CustomSelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -356,13 +356,13 @@ export function GeoGridSetup({
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <CustomSelectContent>
                 <SelectItem value="daily">{t("frequency_daily")}</SelectItem>
                 <SelectItem value="twice_weekly">
                   {t("frequency_twice_weekly")}
                 </SelectItem>
                 <SelectItem value="weekly">{t("frequency_weekly")}</SelectItem>
-              </SelectContent>
+              </CustomSelectContent>
             </Select>
           </div>
 

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
   Select,
-  SelectContent,
+  CustomSelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -71,30 +71,32 @@ interface HoursEditorProps {
 }
 
 // Convert periods array to day-based schedule
-function periodsToSchedule(periods?: TimePeriod[] | null): Record<string, DaySchedule> {
+function periodsToSchedule(
+  periods?: TimePeriod[] | null,
+): Record<string, DaySchedule> {
   const schedule: Record<string, DaySchedule> = {};
-  
+
   // Initialize all days as closed
-  DAYS.forEach(day => {
+  DAYS.forEach((day) => {
     schedule[day.value] = { isOpen: false, periods: [] };
   });
 
   if (!periods || !Array.isArray(periods)) return schedule;
 
   // Group periods by day
-  periods.forEach(period => {
+  periods.forEach((period) => {
     if (!period) return;
-    
+
     const day = period.openDay;
     if (day && schedule[day]) {
       schedule[day].isOpen = true;
-      
+
       // Handle Google's 24-hour format: openTime: {} means 00:00, closeTime: {hours: 24} means 24:00
-      const openHours = period.openTime?.hours ?? 0;  // Empty object = 0 (midnight)
+      const openHours = period.openTime?.hours ?? 0; // Empty object = 0 (midnight)
       const openMinutes = period.openTime?.minutes ?? 0;
       const closeHours = period.closeTime?.hours ?? 24; // Default to 24 if missing
       const closeMinutes = period.closeTime?.minutes ?? 0;
-      
+
       schedule[day].periods.push({
         openTime: { hours: openHours, minutes: openMinutes },
         closeTime: { hours: closeHours, minutes: closeMinutes },
@@ -106,13 +108,15 @@ function periodsToSchedule(periods?: TimePeriod[] | null): Record<string, DaySch
 }
 
 // Convert day-based schedule back to periods array
-function scheduleToPeriods(schedule: Record<string, DaySchedule>): TimePeriod[] {
+function scheduleToPeriods(
+  schedule: Record<string, DaySchedule>,
+): TimePeriod[] {
   const periods: TimePeriod[] = [];
 
-  DAYS.forEach(day => {
+  DAYS.forEach((day) => {
     const daySchedule = schedule[day.value];
     if (daySchedule.isOpen && daySchedule.periods.length > 0) {
-      daySchedule.periods.forEach(period => {
+      daySchedule.periods.forEach((period) => {
         periods.push({
           openDay: day.value,
           openTime: period.openTime,
@@ -127,8 +131,14 @@ function scheduleToPeriods(schedule: Record<string, DaySchedule>): TimePeriod[] 
 }
 
 // Format time for display
-function formatTime(time: { hours: number; minutes: number } | undefined | null): string {
-  if (!time || typeof time.hours !== 'number' || typeof time.minutes !== 'number') {
+function formatTime(
+  time: { hours: number; minutes: number } | undefined | null,
+): string {
+  if (
+    !time ||
+    typeof time.hours !== "number" ||
+    typeof time.minutes !== "number"
+  ) {
     return "09:00"; // Default fallback
   }
   return `${time.hours.toString().padStart(2, "0")}:${time.minutes.toString().padStart(2, "0")}`;
@@ -147,14 +157,13 @@ function TimeSelect({
   disabled?: boolean;
 }) {
   const isCompleteTime = (
-    candidate: DayTime | undefined | null
+    candidate: DayTime | undefined | null,
   ): candidate is { hours: number; minutes: number } =>
-    typeof candidate?.hours === "number" && typeof candidate.minutes === "number";
+    typeof candidate?.hours === "number" &&
+    typeof candidate.minutes === "number";
 
-  const safeValue = isCompleteTime(value)
-    ? value
-    : { hours: 9, minutes: 0 };
-  
+  const safeValue = isCompleteTime(value) ? value : { hours: 9, minutes: 0 };
+
   return (
     <Select
       value={formatTime(safeValue)}
@@ -167,20 +176,20 @@ function TimeSelect({
       <SelectTrigger className="w-[100px] bg-zinc-900/50 border-white/10">
         <SelectValue />
       </SelectTrigger>
-      <SelectContent className="max-h-[200px]">
+      <CustomSelectContent className="max-h-[200px]">
         {options.map((opt) => (
           <SelectItem key={opt.label} value={opt.label}>
             {opt.label}
           </SelectItem>
         ))}
-      </SelectContent>
+      </CustomSelectContent>
     </Select>
   );
 }
 
 export function HoursEditor({ value, onChange, disabled }: HoursEditorProps) {
   const [schedule, setSchedule] = useState<Record<string, DaySchedule>>(() =>
-    periodsToSchedule(value?.periods)
+    periodsToSchedule(value?.periods),
   );
 
   // Sync external value changes
@@ -202,7 +211,12 @@ export function HoursEditor({ value, onChange, disabled }: HoursEditorProps) {
       isOpen: !newSchedule[dayValue].isOpen,
       periods: newSchedule[dayValue].isOpen
         ? []
-        : [{ openTime: { hours: 9, minutes: 0 }, closeTime: { hours: 17, minutes: 0 } }],
+        : [
+            {
+              openTime: { hours: 9, minutes: 0 },
+              closeTime: { hours: 17, minutes: 0 },
+            },
+          ],
     };
     updateSchedule(newSchedule);
   };
@@ -232,7 +246,7 @@ export function HoursEditor({ value, onChange, disabled }: HoursEditorProps) {
     dayValue: string,
     periodIndex: number,
     field: "openTime" | "closeTime",
-    time: { hours: number; minutes: number }
+    time: { hours: number; minutes: number },
   ) => {
     const newSchedule = { ...schedule };
     newSchedule[dayValue].periods[periodIndex][field] = time;
@@ -245,11 +259,11 @@ export function HoursEditor({ value, onChange, disabled }: HoursEditorProps) {
     if (!sourceSchedule.isOpen) return;
 
     const newSchedule = { ...schedule };
-    DAYS.forEach(day => {
+    DAYS.forEach((day) => {
       if (day.value !== sourceDayValue) {
         newSchedule[day.value] = {
           isOpen: true,
-          periods: sourceSchedule.periods.map(p => ({ ...p })),
+          periods: sourceSchedule.periods.map((p) => ({ ...p })),
         };
       }
     });
@@ -260,7 +274,7 @@ export function HoursEditor({ value, onChange, disabled }: HoursEditorProps) {
     <div className="space-y-3">
       {DAYS.map((day) => {
         const daySchedule = schedule[day.value];
-        
+
         return (
           <div
             key={day.value}
@@ -268,7 +282,7 @@ export function HoursEditor({ value, onChange, disabled }: HoursEditorProps) {
               "flex flex-col gap-2 p-3 rounded-lg transition-colors",
               daySchedule.isOpen
                 ? "bg-zinc-800/50 border border-white/10"
-                : "bg-zinc-900/30"
+                : "bg-zinc-900/30",
             )}
           >
             {/* Day header */}
@@ -279,10 +293,12 @@ export function HoursEditor({ value, onChange, disabled }: HoursEditorProps) {
                   onCheckedChange={() => toggleDay(day.value)}
                   disabled={disabled}
                 />
-                <span className={cn(
-                  "font-medium min-w-[100px]",
-                  daySchedule.isOpen ? "text-white" : "text-zinc-500"
-                )}>
+                <span
+                  className={cn(
+                    "font-medium min-w-[100px]",
+                    daySchedule.isOpen ? "text-white" : "text-zinc-500",
+                  )}
+                >
                   {day.label}
                 </span>
               </div>
@@ -323,7 +339,12 @@ export function HoursEditor({ value, onChange, disabled }: HoursEditorProps) {
                     <TimeSelect
                       value={period.openTime}
                       onChange={(time) =>
-                        updatePeriodTime(day.value, periodIndex, "openTime", time)
+                        updatePeriodTime(
+                          day.value,
+                          periodIndex,
+                          "openTime",
+                          time,
+                        )
                       }
                       options={TIME_OPTIONS}
                       disabled={disabled}
@@ -332,7 +353,12 @@ export function HoursEditor({ value, onChange, disabled }: HoursEditorProps) {
                     <TimeSelect
                       value={period.closeTime}
                       onChange={(time) =>
-                        updatePeriodTime(day.value, periodIndex, "closeTime", time)
+                        updatePeriodTime(
+                          day.value,
+                          periodIndex,
+                          "closeTime",
+                          time,
+                        )
                       }
                       options={CLOSE_TIME_OPTIONS}
                       disabled={disabled}
@@ -382,19 +408,24 @@ export function HoursDisplay({ hours }: { hours: RegularHours | null }) {
     <div className="space-y-1">
       {DAYS.map((day) => {
         const daySchedule = schedule[day.value];
-        
+
         return (
           <div key={day.value} className="flex items-center gap-4 text-sm">
-            <span className={cn(
-              "w-24",
-              daySchedule.isOpen ? "text-zinc-300" : "text-zinc-500"
-            )}>
+            <span
+              className={cn(
+                "w-24",
+                daySchedule.isOpen ? "text-zinc-300" : "text-zinc-500",
+              )}
+            >
               {day.label}
             </span>
             {daySchedule.isOpen ? (
               <span className="text-white">
                 {daySchedule.periods
-                  .map((p) => `${formatTime(p.openTime)} - ${formatTime(p.closeTime)}`)
+                  .map(
+                    (p) =>
+                      `${formatTime(p.openTime)} - ${formatTime(p.closeTime)}`,
+                  )
                   .join(", ")}
               </span>
             ) : (

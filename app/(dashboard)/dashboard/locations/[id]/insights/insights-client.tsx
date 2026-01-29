@@ -13,9 +13,10 @@ import {
   CompetitorsSection,
 } from "./_components";
 import type { LocationInsightsResult } from "@/app/data/insights";
+import { getCompetitors } from "@/app/actions/competitors";
 import { useInsightsState } from "./_hooks/use-insights-state";
 import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
-import { useState } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 
 // ============================================================================
 // Types
@@ -52,6 +53,22 @@ export function InsightsClient({
     refresh,
   } = useInsightsState({ locationId });
 
+  const hasPrefetchedCompetitors = useRef(false);
+
+  useEffect(() => {
+    hasPrefetchedCompetitors.current = false;
+  }, [locationId]);
+
+  const handleSectionHover = useCallback(
+    (section: "performance" | "rankings" | "competitors") => {
+      if (section === "competitors" && !hasPrefetchedCompetitors.current) {
+        hasPrefetchedCompetitors.current = true;
+        void getCompetitors({ locationId });
+      }
+    },
+    [locationId],
+  );
+
   return (
     <div
       className="flex flex-col h-full overflow-auto bg-background"
@@ -75,6 +92,7 @@ export function InsightsClient({
               activeSection={activeSection}
               onSectionChange={handleSectionChange}
               keywordsCount={keywords.length}
+              onSectionHover={handleSectionHover}
             />
           }
         />

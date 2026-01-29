@@ -36,7 +36,10 @@ export async function POST(request: NextRequest) {
       } = await supabase.auth.getUser();
 
       if (!user) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        return NextResponse.json(
+          { error: "Unauthorized", code: "AUTH_UNAUTHORIZED" },
+          { status: 401 },
+        );
       }
 
       const googleAccount = await db
@@ -52,7 +55,7 @@ export async function POST(request: NextRequest) {
 
     if (!accessToken) {
       return NextResponse.json(
-        { error: "No valid Google token" },
+        { error: "No valid Google token", code: "AUTH_UNAUTHORIZED" },
         { status: 401 },
       );
     }
@@ -137,12 +140,9 @@ export async function POST(request: NextRequest) {
       languageCode,
     });
   } catch (err) {
-    console.error("[SYNC CATEGORIES]", err);
+    console.error("[SYNC CATEGORIES] full error:", err);
     return NextResponse.json(
-      {
-        error: "Sync failed",
-        details: err instanceof Error ? err.message : "Unknown error",
-      },
+      { code: "SYNC_FAILED", error: "Sync failed" },
       { status: 500 },
     );
   }

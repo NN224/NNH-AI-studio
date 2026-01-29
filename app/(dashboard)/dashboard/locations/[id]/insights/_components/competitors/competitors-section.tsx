@@ -43,6 +43,7 @@ export function CompetitorsSection({ locationId }: CompetitorsSectionProps) {
       }),
     [locale],
   );
+  const reviewsFormat = useMemo(() => new Intl.NumberFormat(locale), [locale]);
   const [data, setData] = useState<CompetitorComparisonData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -135,7 +136,7 @@ export function CompetitorsSection({ locationId }: CompetitorsSectionProps) {
                   {data.yourBusiness.rating != null &&
                   data.yourBusiness.rating !== ""
                     ? ratingFormat.format(Number(data.yourBusiness.rating))
-                    : "N/A"}
+                    : t("not_available")}
                 </div>
                 <div className="text-xs text-muted-foreground">
                   {t("avg_rating")}
@@ -143,9 +144,7 @@ export function CompetitorsSection({ locationId }: CompetitorsSectionProps) {
               </div>
               <div>
                 <div className="text-2xl font-bold">
-                  {new Intl.NumberFormat(locale).format(
-                    data.yourBusiness.reviews ?? 0,
-                  )}
+                  {reviewsFormat.format(data.yourBusiness.reviews ?? 0)}
                 </div>
                 <div className="text-xs text-muted-foreground">
                   {t("total_reviews")}

@@ -16,7 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
-  SelectContent,
+  CustomSelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -173,7 +173,7 @@ export function ExportDialog({ selectedUserIds, trigger }: ExportDialogProps) {
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <CustomSelectContent>
                 <SelectItem value="csv">
                   <div className="flex items-center">
                     <File className="h-4 w-4 mr-2" />
@@ -186,7 +186,7 @@ export function ExportDialog({ selectedUserIds, trigger }: ExportDialogProps) {
                     Excel (XLSX)
                   </div>
                 </SelectItem>
-              </SelectContent>
+              </CustomSelectContent>
             </Select>
           </div>
 

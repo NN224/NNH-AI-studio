@@ -52,6 +52,7 @@ This file provides guidance to agents when working with code in this repository.
 - **Competitor tracking** – Competitor snapshots and changes are stored in `competitor_tracking` / `competitor_snapshots`.
 - **Server‑first architecture** – The project uses server‑first architecture with Server Actions and Data Layer; there is no REST API for internal operations. Webhooks and external callbacks use `/api/` routes.
 - **AI agent documentation** – Comprehensive project documentation is in `.ai‑docs/` directory (single source of truth for AI agents).
+- **i18n audit** – Before release, run `pnpm run i18n:audit insights app/(dashboard)/dashboard/locations/[id]/insights` (and optionally other namespaces) to ensure all `t("key")` keys exist in `messages/en.json`. See `scripts/audit-i18n-keys.ts`.
 
 ## Non‑Standard Directories
 

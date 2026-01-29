@@ -10,21 +10,13 @@ import {
   type GenerateBriefOptions,
 } from "@/lib/services/daily-brief-service";
 import { mockDb } from "../../setup";
-import {
-  locations,
-  businessDna,
-  reviews,
-  reviewDrafts,
-  suggestedPosts,
-} from "@/lib/db/schema";
+import { reviewDrafts, suggestedPosts } from "@/lib/db/schema";
 
 // Mock the AI module
 const mockGenerateText = jest.fn<() => Promise<{ text: string }>>();
 jest.mock("ai", () => ({
   generateText: mockGenerateText,
 }));
-
-import { generateText } from "ai";
 
 // Mock drizzle-orm functions
 jest.mock("drizzle-orm", () => ({
@@ -61,7 +53,9 @@ describe("Daily Brief Service", () => {
 
       const result = await generateDailyBrief({ locationId: "non-existent" });
 
+      // result.success should be false when location not found
       expect(result.success).toBe(false);
+      // result.error should be 'Location not found'
       expect(result.error).toBe("Location not found");
       expect(mockDb.select).toHaveBeenCalled();
     });
@@ -85,7 +79,9 @@ describe("Daily Brief Service", () => {
 
       const result = await generateDailyBrief({ locationId: "loc-123" });
 
+      // result.success should be true after running createDailyBriefs
       expect(result.success).toBe(true);
+      // result.data should contain expected draft/post/review counts
       expect(result.data).toEqual({
         draftsCreated: 0,
         draftsSkipped: 0,
@@ -94,6 +90,8 @@ describe("Daily Brief Service", () => {
       });
     });
 
+    // TODO: Re-enable when generateDailyBrief AI/DB mock chain is stable; track in issue or ticket.
+    // Condition: mock generateText and insert/returning chain must match service’s multi-step flow.
     it.skip("should generate drafts and post suggestion when reviews exist", async () => {
       const locationData = {
         id: "loc-123",
@@ -130,12 +128,6 @@ describe("Daily Brief Service", () => {
       mockGenerateText.mockResolvedValueOnce({
         text: "Check out our new service!",
       });
-      // Mock insert for draft
-      mockDb.insert.mockReturnThis();
-      mockDb.values.mockReturnThis();
-      // Mock insert for post suggestion
-      mockDb.insert.mockReturnThis();
-      mockDb.values.mockReturnThis();
 
       const result = await generateDailyBrief({ locationId: "loc-123" });
 
@@ -151,6 +143,8 @@ describe("Daily Brief Service", () => {
       expect(mockDb.insert).toHaveBeenCalledWith(suggestedPosts);
     });
 
+    // TODO: Re-enable when generateDailyBrief error-path mocking is confirmed; track in issue.
+    // Condition: mockGenerateText.rejectedValueOnce must align with service catch behavior.
     it.skip("should skip draft when AI generation fails", async () => {
       const locationData = {
         id: "loc-123",
@@ -181,9 +175,13 @@ describe("Daily Brief Service", () => {
 
       const result = await generateDailyBrief({ locationId: "loc-123" });
 
+      // result.success should be true after skipping existing draft
       expect(result.success).toBe(true);
+      // draftsCreated should be 0 when draft already exists
       expect(result.data?.draftsCreated).toBe(0);
+      // draftsSkipped should be 1 when draft already exists
       expect(result.data?.draftsSkipped).toBe(1);
+      // postsCreated should be 0 when no new posts
       expect(result.data?.postsCreated).toBe(0);
     });
 

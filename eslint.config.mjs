@@ -1,4 +1,9 @@
 // For more info, see https://github.com/storybookjs/eslint-plugin-storybook#configuration-flat-config-format
+//
+// TODO: Rules currently disabled or pending reinstatement:
+// - import/no-default-export: Requires eslint-plugin-import; re-enable when plugin is
+//   re-enabled in plugins and add "off" in Next.js/Edge/YouTube/Test overrides where needed.
+//
 import storybook from "eslint-plugin-storybook";
 import js from "@eslint/js";
 import reactPlugin from "eslint-plugin-react";
@@ -52,7 +57,8 @@ export default tseslint.config(
       },
     },
   },
-  // Overrides for Next.js special files where default exports are REQUIRED
+  // Overrides for Next.js special files (default exports required).
+  // See TODO at top for import/no-default-export when re-enabling.
   {
     files: [
       "app/**/page.tsx",
@@ -67,11 +73,9 @@ export default tseslint.config(
       "middleware.ts",
       "next.config.mjs",
       "eslint.config.mjs",
-      "app/api/**/route.ts"
+      "app/api/**/route.ts",
     ],
-    rules: {
-      // "import/no-default-export": "off", // Temporarily disabled
-    },
+    rules: {},
   },
   // Ignore patterns
   {
@@ -96,7 +100,6 @@ export default tseslint.config(
     rules: {
       "no-console": "off",
       "@typescript-eslint/no-explicit-any": "off",
-      // "import/no-default-export": "off", // Temporarily disabled
     },
   },
   // YouTube Dashboard: disabled feature, relax linting temporarily
@@ -107,7 +110,6 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": "off",
       "no-empty": "off",
       "react-hooks/exhaustive-deps": "off",
-      // "import/no-default-export": "off", // Temporarily disabled
     },
   },
   // Test files: relax rules for mocks and test utilities
@@ -130,7 +132,6 @@ export default tseslint.config(
       "@typescript-eslint/no-explicit-any": "off",
       "@typescript-eslint/no-unused-vars": "off",
       "no-undef": "off",
-      // "import/no-default-export": "off", // Temporarily disabled
     },
   },
   storybook.configs["flat/recommended"],

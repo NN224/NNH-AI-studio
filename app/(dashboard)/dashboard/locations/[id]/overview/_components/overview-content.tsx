@@ -8,14 +8,12 @@ import { QuickActions } from "./QuickActions";
 import { OverviewErrorBoundary } from "./OverviewErrorBoundary";
 import { ChatInterface } from "../../_components/chat";
 import { type LocationStats } from "@/components/agent/empty-chat-state";
-import { OverviewHeader } from "./overview-header";
 import type { LocationDetail } from "@/app/data/locations";
 import type {
   DailyBriefData,
   DraftStatus,
   PostStatus,
 } from "@/app/data/overview";
-import type { PendingAction } from "@/components/agent/pending-approvals-banner";
 import type { Chat, UIMessage } from "../../_hooks/use-chat-management";
 
 /**
@@ -30,6 +28,8 @@ import type { Chat, UIMessage } from "../../_hooks/use-chat-management";
  * - handleSelectChat, createNewChat, loadChatHistory, scrollRef, textareaRef
  */
 interface OverviewContentProps {
+  /** Server-rendered header slot (OverviewHeader) */
+  headerSlot: React.ReactNode;
   location: LocationDetail;
   briefData: DailyBriefData | null;
   memoizedDrafts: Array<{
@@ -49,7 +49,6 @@ interface OverviewContentProps {
     createdAt: Date;
   }>;
   agentStats: LocationStats;
-  pendingReviewActions: PendingAction[];
   handleRefresh: () => void;
   handleBatchApproveDrafts?: (ids: string[]) => Promise<void>;
   onPublishPost: (
@@ -85,12 +84,12 @@ interface OverviewContentProps {
 }
 
 export function OverviewContent({
+  headerSlot,
   location,
   briefData,
   memoizedDrafts,
   memoizedPosts,
   agentStats,
-  pendingReviewActions,
   handleRefresh,
   handleBatchApproveDrafts,
   onPublishPost,
@@ -121,11 +120,7 @@ export function OverviewContent({
 
   return (
     <div className="flex-1 flex flex-col gap-6 p-4 lg:p-6 overflow-auto bg-mesh scrollbar-thin">
-      {/* Pending Approvals Banner */}
-      <OverviewHeader
-        locationId={locationId}
-        pendingReviewActions={pendingReviewActions}
-      />
+      {headerSlot}
 
       {/* Daily Brief - Only show if there are pending drafts */}
       {briefData && memoizedDrafts.length > 0 && (
@@ -143,7 +138,7 @@ export function OverviewContent({
       )}
 
       {/* Profile Health + Tonight's Brief */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
         <ProfileHealthScore location={location} />
         {briefData && (
           <TonightsBrief

@@ -3,6 +3,7 @@ import { eq, and } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { googleAccounts, locations } from "@/lib/db/schema";
 import { createClient } from "@/lib/supabase/server";
+import { isValidUUID } from "@/lib/utils/validation";
 
 export async function GET(
   request: NextRequest,
@@ -10,6 +11,13 @@ export async function GET(
 ) {
   try {
     const { id: locationId } = await params;
+
+    if (!isValidUUID(locationId)) {
+      return NextResponse.json(
+        { error: "Invalid location ID", code: "INVALID_PARAM" },
+        { status: 400 },
+      );
+    }
 
     // Verify user is authenticated
     const supabase = await createClient();

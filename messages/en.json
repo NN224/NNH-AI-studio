@@ -4189,6 +4189,7 @@
     "export_pdf_title": "{locationName} – Performance",
     "export_pdf_subtitle": "Period: {period}",
     "export_no_content": "No content available to export.",
+    "export_tooltip": "Export Performance data for the selected period.",
     "export_as_csv": "Export as CSV",
     "export_as_pdf": "Export as PDF (Screenshot)",
     "add_competitor": "Add Competitor",
@@ -4262,6 +4263,9 @@
     "avg_rating": "Avg Rating",
     "total_reviews": "Total Reviews",
     "competitors_empty_state": "No competitors tracked yet. Add one to see comparisons.",
+    "competitor_limit_reached": "Maximum 10 competitors. Remove one to add another.",
+    "not_available": "N/A",
+    "try_again": "Try again",
     "keyword": "Keyword",
     "current_rank": "Current rank",
     "change": "Change",
@@ -5913,7 +5917,10 @@
     "cancel": "Cancel",
     "suggested_for": "Suggested for",
     "ai_generated_reply": "AI-Generated Reply",
+    "anonymous": "Anonymous",
     "anonymous_reviewer": "Anonymous",
+    "failed_to_approve_post": "Failed to approve post",
+    "failed_to_reject_post": "Failed to reject post",
     "edit_reply_placeholder": "Edit the reply...",
     "post_preview_alt": "Post preview",
     "suggested_image": "Suggested Image",
@@ -5948,7 +5955,8 @@
     "expert_level": "Expert Level",
     "confidence": "Confidence",
     "more": "more",
-    "learning_info": "Learn more about AI learning progress"
+    "learning_info": "Learn more about AI learning progress",
+    "empty_state_hint": "Start chatting and editing suggestions to build your profile."
   },
   "tonights_brief": {
     "brief_morning": "Today's Brief",
@@ -6032,6 +6040,7 @@
     "title": "Notification Settings",
     "urgent_alerts": "Urgent Review Alerts (1-2 Stars)",
     "urgent_alerts_desc": "Get instant push and email notifications for negative reviews",
+    "urgent_alerts_tooltip": "You'll be notified when someone leaves a 1–2 star review so you can respond quickly.",
     "daily_digest": "Daily Digest Email",
     "daily_digest_desc": "Receive a morning summary of pending drafts and posts",
     "send_digest_at": "Send digest at",
@@ -6044,6 +6053,7 @@
     "failed_to_load": "Failed to load settings"
   },
   "overview_page": {
+    "all_caught_up": "All caught up — no pending actions.",
     "ai_assistant": "AI Assistant",
     "chat_placeholder": "Ask me anything about your business...",
     "press_enter": "Press Enter to send, Shift+Enter for new line",
@@ -6096,6 +6106,7 @@
     "send_message": "Send message",
     "reply_posted": "Reply posted successfully!",
     "failed_post_reply": "Failed to post reply. Please try again.",
+    "failed_publish_post": "Failed to publish post.",
     "loading_chat_history": "Loading chat history...",
     "failed_load_chat_history": "We couldn't load your chat history.",
     "retry": "Retry",

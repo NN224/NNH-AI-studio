@@ -48,7 +48,7 @@ function toUIMessage(dbMessage: DBMessage): UIMessage {
   // Ensure id is always a string
   const id: string =
     dbMessage.id ||
-    `msg-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    `msg-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
 
   const message: UIMessage = {
     id,

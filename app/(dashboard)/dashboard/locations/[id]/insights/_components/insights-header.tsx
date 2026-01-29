@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   Select,
-  SelectContent,
+  CustomSelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -87,13 +87,13 @@ export function InsightsHeader({
             <Calendar className="h-4 w-4 mr-2" />
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <CustomSelectContent>
             {periodOptions.map((option) => (
               <SelectItem key={option.value} value={option.value}>
                 {t(option.labelKey)}
               </SelectItem>
             ))}
-          </SelectContent>
+          </CustomSelectContent>
         </Select>
 
         {/* Export Menu */}

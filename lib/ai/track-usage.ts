@@ -8,7 +8,7 @@ const GEMINI_PRICING = {
     input: 0.0001 / 1000, // $0.0001 per 1K tokens
     output: 0.0004 / 1000, // $0.0004 per 1K tokens
   },
-  "gemini-embedding-001": {
+  "text-embedding-004": {
     input: 0.00001 / 1000, // $0.00001 per 1K tokens
     output: 0,
   },

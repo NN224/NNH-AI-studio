@@ -157,3 +157,27 @@ export function getAppUrl(requestUrl?: string): string {
 
   return "http://localhost:5050";
 }
+
+/**
+ * Format a number for display using the user's locale.
+ * Use for counts, targets, and metrics so decimals/thousands match locale (e.g. 25,000.00 vs 25.000,00).
+ *
+ * @param value - Number to format
+ * @param locale - BCP 47 locale (e.g. "en", "ar")
+ * @param options - Optional Intl.NumberFormatOptions (defaults: max 2 fraction digits)
+ * @returns Formatted string (e.g. "25,000" for en, "٢٥٬٠٠٠٫٥" for ar)
+ * @example
+ * formatLocaleNumber(25000, "en")   // => "25,000"
+ * formatLocaleNumber(25000.5, "ar") // => "٢٥٬٠٠٠٫٥"
+ */
+export function formatLocaleNumber(
+  value: number,
+  locale: string,
+  options?: Intl.NumberFormatOptions,
+): string {
+  return new Intl.NumberFormat(locale, {
+    maximumFractionDigits: 2,
+    minimumFractionDigits: 0,
+    ...options,
+  }).format(value);
+}

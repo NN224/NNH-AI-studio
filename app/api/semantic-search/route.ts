@@ -4,11 +4,19 @@ import {
   semanticSearchKnowledgeBaseAction,
   generateReviewEmbeddingsAction,
   generateKnowledgeBaseEmbeddingsAction,
-  getEmbeddingStatsAction,
+  type SemanticSearchActionResult,
+  type GenerateEmbeddingsActionResult,
 } from "@/app/actions/embeddings";
+import type { ActionState } from "@/lib/safe-action";
 import { createClient } from "@/lib/supabase/server";
 import { applyRateLimit } from "@/lib/rate-limit";
 import { z } from "zod";
+
+function isActionFailure(
+  result: ActionState<unknown>,
+): result is ActionState<never> & { success: false; error?: string } {
+  return result.success === false;
+}
 
 const searchSchema = z.object({
   query: z.string().min(1).max(1000),
@@ -26,10 +34,6 @@ const generateEmbeddingsSchema = z.object({
   locationId: z.string().uuid(),
   type: z.enum(["reviews", "knowledge-base"]).default("reviews"),
   batchSize: z.coerce.number().min(1).max(10).default(5),
-});
-
-const statsSchema = z.object({
-  locationId: z.string().uuid(),
 });
 
 /**
@@ -53,7 +57,10 @@ export async function GET(request: NextRequest) {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { error: "Unauthorized", code: "AUTH_UNAUTHORIZED" },
+        { status: 401 },
+      );
     }
 
     // 2. Rate limiting (by user ID)
@@ -86,24 +93,19 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    if (!result.success) {
+    if (isActionFailure(result)) {
+      const message = result.error ?? "Search failed";
       return NextResponse.json(
-        {
-          error:
-            (result as unknown as { message?: string }).message ||
-            "Search failed",
-        },
+        { error: message, code: "SEARCH_FAILED" },
         { status: 500 },
       );
     }
 
-    const data = result.data as
-      | { results?: unknown[]; fromCache?: boolean }
-      | undefined;
+    const data: SemanticSearchActionResult | undefined = result.data;
     return NextResponse.json({
       success: true,
       data: data?.results,
-      fromCache: data?.fromCache || false,
+      fromCache: data?.fromCache ?? false,
       type: validatedParams.type,
     });
   } catch (error) {
@@ -113,14 +115,15 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(
         {
           error: "Invalid query parameters",
-          details: (error as unknown as { errors?: unknown[] }).errors,
+          details: error.errors,
+          code: "VALIDATION_ERROR",
         },
         { status: 400 },
       );
     }
 
     return NextResponse.json(
-      { error: "Internal server error" },
+      { error: "Internal server error", code: "INTERNAL_SERVER_ERROR" },
       { status: 500 },
     );
   }
@@ -144,7 +147,10 @@ export async function POST(request: NextRequest) {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return NextResponse.json(
+        { error: "Unauthorized", code: "AUTH_UNAUTHORIZED" },
+        { status: 401 },
+      );
     }
 
     // 2. Rate limiting (strict - embedding generation is expensive)
@@ -170,20 +176,15 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    if (!result.success) {
+    if (isActionFailure(result)) {
+      const message = result.error ?? "Embedding generation failed";
       return NextResponse.json(
-        {
-          error:
-            (result as unknown as { message?: string }).message ||
-            "Embedding generation failed",
-        },
+        { error: message, code: "EMBEDDING_GENERATION_FAILED" },
         { status: 500 },
       );
     }
 
-    const genData = result.data as
-      | { message?: string; processed?: number }
-      | undefined;
+    const genData: GenerateEmbeddingsActionResult | undefined = result.data;
     return NextResponse.json({
       success: true,
       message: genData?.message,
@@ -197,82 +198,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           error: "Invalid request body",
-          details: (error as unknown as { errors?: unknown[] }).errors,
+          details: error.errors,
+          code: "VALIDATION_ERROR",
         },
         { status: 400 },
       );
     }
 
     return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
-    );
-  }
-}
-
-/**
- * PUT /api/semantic-search/stats
- *
- * Get embedding statistics for a location
- *
- * Query Parameters:
- * - locationId: Location UUID
- */
-export async function PUT(request: NextRequest) {
-  try {
-    // 1. Authentication check
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    // 2. Rate limiting (by user ID)
-    const rateLimitResponse = await applyRateLimit(user.id, "search");
-    if (rateLimitResponse) return rateLimitResponse;
-
-    const { searchParams } = new URL(request.url);
-    const params = Object.fromEntries(searchParams.entries());
-
-    // Parse and validate query parameters
-    const validatedParams = statsSchema.parse(params);
-
-    const result = await getEmbeddingStatsAction({
-      locationId: validatedParams.locationId,
-    });
-
-    if (!result.success) {
-      return NextResponse.json(
-        {
-          error:
-            (result as unknown as { message?: string }).message ||
-            "Failed to get stats",
-        },
-        { status: 500 },
-      );
-    }
-
-    return NextResponse.json({
-      success: true,
-      data: result.data,
-    });
-  } catch (error) {
-    console.error("Stats error:", error);
-
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        {
-          error: "Invalid query parameters",
-          details: (error as unknown as { errors?: unknown[] }).errors,
-        },
-        { status: 400 },
-      );
-    }
-
-    return NextResponse.json(
-      { error: "Internal server error" },
+      { error: "Internal server error", code: "INTERNAL_SERVER_ERROR" },
       { status: 500 },
     );
   }

@@ -4191,6 +4191,7 @@
     "export_pdf_title": "{locationName} – الأداء",
     "export_pdf_subtitle": "الفترة: {period}",
     "export_no_content": "لا يوجد محتوى متاح للتصدير.",
+    "export_tooltip": "تصدير بيانات الأداء للفترة المحددة.",
     "export_as_csv": "تصدير بصيغة CSV",
     "export_as_pdf": "تصدير بصيغة PDF (لقطة شاشة)",
     "add_competitor": "إضافة منافس",
@@ -4264,6 +4265,9 @@
     "avg_rating": "متوسط التقييم",
     "total_reviews": "إجمالي المراجعات",
     "competitors_empty_state": "لا توجد منافسين متتبعين بعد. أضف منافساً لعرض المقارنات.",
+    "competitor_limit_reached": "الحد الأقصى 10 منافسين. احذف واحداً لإضافة آخر.",
+    "not_available": "غير متوفر",
+    "try_again": "حاول مرة أخرى",
     "keyword": "الكلمة المفتاحية",
     "current_rank": "الترتيب الحالي",
     "change": "التغيير",
@@ -5913,7 +5917,10 @@
     "ai_generated_reply": "رد مُنشأ بالذكاء الاصطناعي",
     "edit_reply_placeholder": "عدّل الرد...",
     "post_preview_alt": "معاينة المنشور",
+    "anonymous": "مجهول",
     "anonymous_reviewer": "مجهول",
+    "failed_to_approve_post": "فشل الموافقة على المنشور",
+    "failed_to_reject_post": "فشل رفض المنشور",
     "suggested_image": "صورة مقترحة",
     "image_failed": "فشل تحميل الصورة",
     "draft_approved": "تم اعتماد المسودة!",
@@ -5946,7 +5953,8 @@
     "expert_level": "مستوى خبير",
     "confidence": "الثقة",
     "more": "المزيد",
-    "learning_info": "اعرف المزيد عن تقدم تعلم الذكاء الاصطناعي"
+    "learning_info": "اعرف المزيد عن تقدم تعلم الذكاء الاصطناعي",
+    "empty_state_hint": "ابدأ المحادثة وتحرير الاقتراحات لبناء ملفك."
   },
   "tonights_brief": {
     "brief_morning": "ملخص اليوم",
@@ -6030,6 +6038,7 @@
     "title": "إعدادات الإشعارات",
     "urgent_alerts": "تنبيهات المراجعات العاجلة (1-2 نجوم)",
     "urgent_alerts_desc": "احصل على إشعارات فورية للمراجعات السلبية",
+    "urgent_alerts_tooltip": "سيتم إشعارك عندما يترك أحدهم مراجعة بنجمة أو نجمتين حتى تتمكن من الرد بسرعة.",
     "daily_digest": "ملخص البريد اليومي",
     "daily_digest_desc": "استلم ملخص صباحي للمسودات والمنشورات المعلقة",
     "send_digest_at": "إرسال الملخص في",
@@ -6042,6 +6051,7 @@
     "failed_to_load": "فشل تحميل الإعدادات"
   },
   "overview_page": {
+    "all_caught_up": "كل شيء تحت السيطرة — لا إجراءات معلقة.",
     "ai_assistant": "المساعد الذكي",
     "chat_placeholder": "اسألني أي شيء عن عملك...",
     "press_enter": "اضغط Enter للإرسال، Shift+Enter لسطر جديد",
@@ -6094,6 +6104,7 @@
     "send_message": "إرسال الرسالة",
     "reply_posted": "تم نشر الرد بنجاح!",
     "failed_post_reply": "فشل نشر الرد. يرجى المحاولة مرة أخرى.",
+    "failed_publish_post": "فشل نشر المنشور.",
     "loading_chat_history": "جاري تحميل سجل المحادثات...",
     "failed_load_chat_history": "تعذر تحميل سجل المحادثات.",
     "retry": "إعادة المحاولة",

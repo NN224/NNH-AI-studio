@@ -40,7 +40,6 @@ import type {
   PostStatus,
 } from "@/app/data/overview";
 import type { LocationStats } from "@/components/agent/empty-chat-state";
-import type { PendingAction } from "@/components/agent/pending-approvals-banner";
 import { useUserPlan } from "@/hooks/use-user-plan";
 import { useChatManagement } from "../_hooks/use-chat-management";
 import { AIUpgradePrompt } from "@/components/billing";
@@ -78,6 +77,8 @@ function isValidPostStatus(s: string): s is PostStatus {
 }
 
 interface LocationOverviewClientProps {
+  /** Server-rendered header (OverviewHeader); shown above main content */
+  headerSlot: React.ReactNode;
   location: LocationDetail;
   briefData: DailyBriefData | null;
   learningStats: AiLearningStats | null;
@@ -88,6 +89,7 @@ interface LocationOverviewClientProps {
 // ============================================================================
 
 export function LocationOverviewClient({
+  headerSlot,
   location,
   briefData,
   learningStats,
@@ -319,38 +321,6 @@ export function LocationOverviewClient({
     ],
   );
 
-  const pendingReviewActions = useMemo<PendingAction[]>(
-    () =>
-      optimisticBriefData?.reviewDrafts
-        .filter((draft) => draft.status === "pending")
-        .map((draft) => {
-          const review = draft.review;
-          const reviewerName = review?.reviewerName?.trim();
-          const draftReplyText = draft.draftReply ?? "";
-          const description =
-            draftReplyText.length > 100
-              ? `${draftReplyText.slice(0, 100)}…`
-              : draftReplyText;
-
-          let priority: PendingAction["priority"] = "medium";
-          if (review?.starRating && review.starRating <= 2) {
-            priority = "high";
-          } else if (review?.starRating && review.starRating >= 4) {
-            priority = "low";
-          }
-
-          return {
-            id: draft.id,
-            type: "review_reply",
-            title: reviewerName || tDailyBrief("anonymous_reviewer"),
-            description,
-            createdAt: draft.createdAt,
-            priority,
-          };
-        }) ?? [],
-    [optimisticBriefData?.reviewDrafts, tDailyBrief],
-  );
-
   const getErrorMessage = useCallback(
     (error?: string | null) => {
       if (!error) return "";
@@ -564,12 +534,12 @@ export function LocationOverviewClient({
       <div className="flex-1 flex overflow-hidden">
         {/* Left Column: Main Content */}
         <OverviewContent
+          headerSlot={headerSlot}
           location={location}
           briefData={optimisticBriefData}
           memoizedDrafts={memoizedDrafts}
           memoizedPosts={memoizedPosts}
           agentStats={agentStats}
-          pendingReviewActions={pendingReviewActions}
           handleRefresh={handleRefresh}
           handleBatchApproveDrafts={handleBatchApproveDrafts}
           currentChatId={currentChatId}
