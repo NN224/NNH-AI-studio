@@ -57,7 +57,7 @@ export function InsightsClient({
       className="flex flex-col h-full overflow-auto bg-background"
       id="insights-dashboard-content"
     >
-      {/* Page Header */}
+      {/* Insights toolbar: title + section tabs + actions (single row, 3 nav bars total) */}
       <div className="shrink-0 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/5">
         <InsightsHeader
           period={period}
@@ -70,15 +70,13 @@ export function InsightsClient({
             activeSection === "rankings" ? handleAddKeyword : undefined
           }
           isRefreshing={isAnyRefreshing}
-        />
-      </div>
-
-      {/* Section Tabs */}
-      <div className="shrink-0 px-4 sm:px-6 py-3 sm:py-4 border-b border-white/5">
-        <SectionTabs
-          activeSection={activeSection}
-          onSectionChange={handleSectionChange}
-          keywordsCount={keywords.length}
+          middleContent={
+            <SectionTabs
+              activeSection={activeSection}
+              onSectionChange={handleSectionChange}
+              keywordsCount={keywords.length}
+            />
+          }
         />
       </div>
 

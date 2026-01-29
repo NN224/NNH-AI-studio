@@ -34,6 +34,8 @@ export interface InsightsHeaderProps {
   locationId: string;
   locationName?: string;
   performanceData?: CachedPerformanceMetrics | null;
+  /** Optional content between title and actions (e.g. section tabs) to consolidate into one toolbar row */
+  middleContent?: React.ReactNode;
 }
 
 // ============================================================================
@@ -55,22 +57,30 @@ export function InsightsHeader({
   locationId,
   locationName = "Location",
   performanceData = null,
+  middleContent,
 }: InsightsHeaderProps) {
   const t = useTranslations("insights");
 
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-center gap-3 min-w-0">
-        <h1 className="text-lg sm:text-2xl font-bold truncate">
-          {t("insights_and_rankings")}
-        </h1>
-        <Badge variant="secondary" className="gap-1.5 hidden sm:inline-flex">
-          <BarChart3 className="h-3 w-3" />
-          {t("beta")}
-        </Badge>
+      <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
+        <div className="flex items-center gap-3 shrink-0">
+          <h1 className="text-lg sm:text-2xl font-bold truncate">
+            {t("insights_and_rankings")}
+          </h1>
+          <Badge variant="secondary" className="gap-1.5 hidden sm:inline-flex">
+            <BarChart3 className="h-3 w-3" />
+            {t("beta")}
+          </Badge>
+        </div>
+        {middleContent != null && (
+          <div className="w-full sm:w-auto sm:flex-1 sm:min-w-0 sm:flex sm:justify-center">
+            {middleContent}
+          </div>
+        )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto justify-start sm:justify-end">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto justify-start sm:justify-end shrink-0">
         {/* Period Selector */}
         <Select value={period} onValueChange={onPeriodChange}>
           <SelectTrigger className="w-[120px] sm:w-[140px]">
