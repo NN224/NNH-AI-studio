@@ -49,12 +49,17 @@ export function LocationSelectorWrapper({
         className="flex items-center gap-4"
         style={{ "--trigger-width": triggerWidth } as React.CSSProperties}
       >
-        <label className="text-sm font-medium">{displayLabel}</label>
+        <label htmlFor="location-select" className="text-sm font-medium">
+          {displayLabel}
+        </label>
         <Select
           value={selectedLocationId}
           onValueChange={setSelectedLocationId}
         >
-          <SelectTrigger className="w-[var(--trigger-width)]">
+          <SelectTrigger
+            id="location-select"
+            className="w-[var(--trigger-width)]"
+          >
             <SelectValue placeholder={t("select_a_location")} />
           </SelectTrigger>
           <CustomSelectContent>

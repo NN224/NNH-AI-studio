@@ -177,7 +177,9 @@ export function SubscriptionActions({
                     <SelectValue placeholder="Keep current tier" />
                   </SelectTrigger>
                   <CustomSelectContent>
-                    <SelectItem value="">Keep current</SelectItem>
+                    <SelectItem value="__KEEP_CURRENT__">
+                      Keep current
+                    </SelectItem>
                     <SelectItem value="starter">Starter</SelectItem>
                     <SelectItem value="pro">Pro</SelectItem>
                     <SelectItem value="agency">Agency</SelectItem>
@@ -204,7 +206,9 @@ export function SubscriptionActions({
                     <SelectValue placeholder="Keep current status" />
                   </SelectTrigger>
                   <CustomSelectContent>
-                    <SelectItem value="">Keep current</SelectItem>
+                    <SelectItem value="__KEEP_CURRENT__">
+                      Keep current
+                    </SelectItem>
                     <SelectItem value="active">Active</SelectItem>
                     <SelectItem value="past_due">Past Due</SelectItem>
                     <SelectItem value="trialing">Trialing</SelectItem>

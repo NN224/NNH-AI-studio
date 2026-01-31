@@ -78,14 +78,11 @@ const CustomSelectTrigger = React.forwardRef<
   );
 });
 
-// Radix primitive: use when you need the raw Content (e.g. custom Portal/Viewport)
-const SelectContent = SelectPrimitive.Content;
-
 // Styled dropdown wrapper (Portal + Content + Viewport + scroll buttons); preserves Radix Content API
-const CustomSelectContent = React.forwardRef<
+const SelectContent = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<typeof SelectPrimitive.Content>
->(function CustomSelectContent(
+>(function SelectContent(
   { className, children, position = "popper", ...props },
   ref,
 ) {
@@ -118,6 +115,10 @@ const CustomSelectContent = React.forwardRef<
     </SelectPrimitive.Portal>
   );
 });
+
+// Alias for backward compatibility (exported for consumers using CustomSelectContent)
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const CustomSelectContent = SelectContent;
 
 function SelectLabel({
   className,
@@ -209,7 +210,7 @@ function SelectScrollDownButton({
 export {
   Select,
   SelectContent,
-  CustomSelectContent,
+  SelectContent as CustomSelectContent,
   SelectGroup,
   SelectItem,
   SelectLabel,

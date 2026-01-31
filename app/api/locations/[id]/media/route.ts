@@ -3,6 +3,7 @@ import { eq, and, desc, count } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { googleAccounts, locations, media } from "@/lib/db/schema";
 import { createClient } from "@/lib/supabase/server";
+import { isValidUUID } from "@/lib/utils/validation";
 
 export async function GET(
   request: NextRequest,
@@ -11,11 +12,9 @@ export async function GET(
   try {
     const { id: locationId } = await params;
     // Validate locationId is a valid UUID
-    const uuidRegex =
-      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-    if (!uuidRegex.test(locationId)) {
+    if (!isValidUUID(locationId)) {
       return NextResponse.json(
-        { error: "Invalid location ID format" },
+        { error: "Invalid location ID format", code: "INVALID_UUID" },
         { status: 400 },
       );
     }

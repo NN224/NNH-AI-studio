@@ -175,9 +175,21 @@ export async function getCompetitorComparison(locationId: string) {
 function calculateTrend(
   snapshots: Array<{ rating: string | null }>,
 ): "up" | "down" | "stable" {
+  // Handle edge cases
   if (!snapshots || snapshots.length < 2) return "stable";
-  const latest = parseFloat(snapshots[0]?.rating ?? "0");
-  const oldest = parseFloat(snapshots[snapshots.length - 1]?.rating ?? "0");
+
+  const latestRating = snapshots[0]?.rating;
+  const oldestRating = snapshots[snapshots.length - 1]?.rating;
+
+  // Return stable if either rating is null or undefined
+  if (!latestRating || !oldestRating) return "stable";
+
+  const latest = parseFloat(latestRating);
+  const oldest = parseFloat(oldestRating);
+
+  // Handle NaN cases
+  if (isNaN(latest) || isNaN(oldest)) return "stable";
+
   if (latest > oldest) return "up";
   if (latest < oldest) return "down";
   return "stable";

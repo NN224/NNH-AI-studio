@@ -63,7 +63,9 @@ export function InsightsClient({
     (section: "performance" | "rankings" | "competitors") => {
       if (section === "competitors" && !hasPrefetchedCompetitors.current) {
         hasPrefetchedCompetitors.current = true;
-        void getCompetitors({ locationId });
+        getCompetitors({ locationId }).catch((error) => {
+          console.error("Failed to prefetch competitors:", error);
+        });
       }
     },
     [locationId],

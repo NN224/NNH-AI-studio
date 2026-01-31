@@ -346,7 +346,7 @@ export const runAIDiagnosticsAction = createSafeAction(
       const embeddingsStart = performance.now();
       try {
         const result = await embed({
-          model: google.embeddingModel("text-embedding-004"),
+          model: google.embedding("text-embedding-004"),
           value: "Test embedding generation",
           providerOptions: { google: { outputDimensionality: 768 } },
         });

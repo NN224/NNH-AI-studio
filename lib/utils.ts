@@ -175,9 +175,18 @@ export function formatLocaleNumber(
   locale: string,
   options?: Intl.NumberFormatOptions,
 ): string {
-  return new Intl.NumberFormat(locale, {
-    maximumFractionDigits: 2,
-    minimumFractionDigits: 0,
-    ...options,
-  }).format(value);
+  try {
+    return new Intl.NumberFormat(locale, {
+      maximumFractionDigits: 2,
+      minimumFractionDigits: 0,
+      ...options,
+    }).format(value);
+  } catch {
+    // Fall back to 'en' if the provided locale is invalid (e.g., invalid BCP 47 format)
+    return new Intl.NumberFormat("en", {
+      maximumFractionDigits: 2,
+      minimumFractionDigits: 0,
+      ...options,
+    }).format(value);
+  }
 }

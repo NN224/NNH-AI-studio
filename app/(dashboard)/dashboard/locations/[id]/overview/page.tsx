@@ -14,6 +14,11 @@ import { Suspense } from "react";
 import { OverviewLoading } from "./_components/skeletons";
 import type { PendingAction } from "@/components/agent/pending-approvals-banner";
 
+// Constants for review actions
+const TRUNCATION_LENGTH = 100;
+const STAR_LOW_THRESHOLD = 2;
+const STAR_HIGH_THRESHOLD = 4;
+
 function buildPendingReviewActions(
   briefData: DailyBriefData | null,
   anonymousLabel: string,
@@ -26,13 +31,19 @@ function buildPendingReviewActions(
         const reviewerName = review?.reviewerName?.trim();
         const draftReplyText = draft.draftReply ?? "";
         const description =
-          draftReplyText.length > 100
-            ? `${draftReplyText.slice(0, 100)}…`
+          draftReplyText.length > TRUNCATION_LENGTH
+            ? `${draftReplyText.slice(0, TRUNCATION_LENGTH)}…`
             : draftReplyText;
         let priority: PendingAction["priority"] = "medium";
-        if (review?.starRating != null && review.starRating <= 2) {
+        if (
+          review?.starRating != null &&
+          review.starRating <= STAR_LOW_THRESHOLD
+        ) {
           priority = "high";
-        } else if (review?.starRating != null && review.starRating >= 4) {
+        } else if (
+          review?.starRating != null &&
+          review.starRating >= STAR_HIGH_THRESHOLD
+        ) {
           priority = "low";
         }
         return {

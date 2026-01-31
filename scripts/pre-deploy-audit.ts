@@ -10,7 +10,7 @@
  *   tsx scripts/pre-deploy-audit.ts --level-high      # only high/critical (quick run)
  */
 
-import { execSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 
 const args = process.argv.slice(2);
 const fix = args.includes("--fix");
@@ -26,8 +26,18 @@ if (levelHigh) {
 }
 
 try {
-  execSync(cmd.join(" "), { stdio: "inherit", cwd: process.cwd() });
-  process.exit(0);
+  const result = spawnSync(cmd[0], cmd.slice(1), {
+    stdio: "inherit",
+    cwd: process.cwd(),
+  });
+  if (result.error) {
+    console.error("[pre-deploy-audit] pnpm audit failed:", {
+      message: result.error.message,
+      code: result.error.code,
+    });
+    process.exit(1);
+  }
+  process.exit(result.status ?? 0);
 } catch (err) {
   const error = err as { status?: number; message?: string; signal?: string };
   console.error("[pre-deploy-audit] pnpm audit failed:", {

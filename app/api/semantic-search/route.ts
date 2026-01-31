@@ -14,7 +14,7 @@ import { z } from "zod";
 
 function isActionFailure(
   result: ActionState<unknown>,
-): result is ActionState<never> & { success: false; error?: string } {
+): result is ActionState<never> & { success: false } {
   return result.success === false;
 }
 

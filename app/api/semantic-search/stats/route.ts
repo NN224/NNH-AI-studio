@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
     } = await supabase.auth.getUser();
     if (!user) {
       return NextResponse.json(
-        { error: "Unauthorized", code: "AUTH_UNAUTHORIZED" },
+        { success: false, error: "Unauthorized", code: "AUTH_UNAUTHORIZED" },
         { status: 401 },
       );
     }
@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
           ? result.error
           : "Failed to get stats";
       return NextResponse.json(
-        { error: message, code: "STATS_FETCH_FAILED" },
+        { success: false, error: message, code: "STATS_FETCH_FAILED" },
         { status: 500 },
       );
     }
@@ -68,6 +68,7 @@ export async function GET(request: NextRequest) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
         {
+          success: false,
           error: "Invalid query parameters",
           details: error.issues,
           code: "VALIDATION_ERROR",
@@ -77,7 +78,11 @@ export async function GET(request: NextRequest) {
     }
 
     return NextResponse.json(
-      { error: "Internal server error", code: "INTERNAL_SERVER_ERROR" },
+      {
+        success: false,
+        error: "Internal server error",
+        code: "INTERNAL_SERVER_ERROR",
+      },
       { status: 500 },
     );
   }

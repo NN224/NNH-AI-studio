@@ -24,7 +24,7 @@ export const AI_CONFIG = {
 
   // Memory Core: Google Text Embedding 004
   // 768 dimensions for semantic search; use providerOptions in embed() for outputDimensionality
-  embeddingModel: google.embedding("text-embedding-004"),
+  embeddingModel: google.textEmbedding("text-embedding-004"),
 
   // Settings
   maxRetries: 3,

@@ -80,9 +80,24 @@ function calculateSimilarity(text1: string, text2: string): number {
 }
 
 /**
- * Levenshtein distance algorithm
+ * Levenshtein distance algorithm with bounds checking
+ * Prevents performance issues and stack overflow with very long strings
  */
 function levenshteinDistance(str1: string, str2: string): number {
+  // Maximum string length to prevent performance issues
+  const MAX_LENGTH = 10000;
+
+  // Validate string lengths
+  if (str1.length > MAX_LENGTH || str2.length > MAX_LENGTH) {
+    throw new Error(
+      `String length exceeds maximum of ${MAX_LENGTH} characters`,
+    );
+  }
+
+  // Handle empty strings
+  if (str1.length === 0) return str2.length;
+  if (str2.length === 0) return str1.length;
+
   const matrix: number[][] = [];
 
   for (let i = 0; i <= str2.length; i++) {

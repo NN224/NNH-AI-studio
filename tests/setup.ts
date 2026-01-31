@@ -92,6 +92,10 @@ if (typeof global.Headers === "undefined") {
       return this._map.has(name.toLowerCase());
     }
 
+    delete(name: string): void {
+      this._map.delete(name.toLowerCase());
+    }
+
     entries(): IterableIterator<[string, string]> {
       return this._map.entries();
     }
@@ -166,7 +170,7 @@ if (typeof global.Request === "undefined") {
     clone(): Request {
       return new (global.Request as typeof Request)(this.url, {
         ...this._init,
-        body: this.body as any,
+        body: this.body as BodyInit | null,
       });
     }
   };
@@ -208,7 +212,7 @@ if (typeof global.Response === "undefined") {
     }
 
     clone(): Response {
-      return new Response(this.body as any, {
+      return new Response(this.body as BodyInit | null, {
         status: this.status,
         statusText: this.statusText,
         headers: this.headers,
@@ -241,15 +245,13 @@ if (typeof global.FormData === "undefined") {
       this._entries.push([name, value]);
     }
 
-    get(name: string): string | File | null {
+    get(name: string): string | Blob | null {
       const v = this._entries.find(([k]) => k === name);
-      return v ? (v[1] as string | File) : null;
+      return v ? v[1] : null;
     }
 
-    getAll(name: string): (string | File)[] {
-      return this._entries
-        .filter(([k]) => k === name)
-        .map(([, v]) => v as string | File);
+    getAll(name: string): (string | Blob)[] {
+      return this._entries.filter(([k]) => k === name).map(([, v]) => v);
     }
 
     has(name: string): boolean {

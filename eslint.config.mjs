@@ -1,8 +1,10 @@
 // For more info, see https://github.com/storybookjs/eslint-plugin-storybook#configuration-flat-config-format
 //
-// TODO: Rules currently disabled or pending reinstatement:
-// - import/no-default-export: Requires eslint-plugin-import; re-enable when plugin is
-//   re-enabled in plugins and add "off" in Next.js/Edge/YouTube/Test overrides where needed.
+// Note on import/no-default-export:
+// This rule is currently disabled globally because eslint-plugin-import is temporarily disabled.
+// When re-enabling the import plugin, apply "import/no-default-export": "error" in the top-level
+// rules and add "off" overrides in the Next.js/Edge/YouTube/Test-specific configs where
+// default exports are legitimately required.
 //
 import storybook from "eslint-plugin-storybook";
 import js from "@eslint/js";

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { Clock, Plus, Trash2, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -187,7 +188,22 @@ function TimeSelect({
   );
 }
 
+/**
+ * HoursEditor Component
+ *
+ * Manages and edits business hours for a location.
+ *
+ * @param {RegularHours | null} value - The initial hours data containing periods
+ * @param {(value: RegularHours | null) => void} onChange - Callback fired when hours change
+ * @param {boolean} [disabled=false] - Whether the editor is disabled
+ *
+ * @description
+ * Initializes schedule state via `periodsToSchedule` which converts the incoming
+ * `value.periods` array into a day-based schedule. Updates are propagated via the
+ * `onChange` callback after converting the schedule back to periods format.
+ */
 export function HoursEditor({ value, onChange, disabled }: HoursEditorProps) {
+  const t = useTranslations("hoursEditor");
   const [schedule, setSchedule] = useState<Record<string, DaySchedule>>(() =>
     periodsToSchedule(value?.periods),
   );
@@ -314,7 +330,7 @@ export function HoursEditor({ value, onChange, disabled }: HoursEditorProps) {
                     className="text-xs text-zinc-400 hover:text-white"
                   >
                     <Copy className="w-3 h-3 mr-1" />
-                    Copy to all
+                    {t("copy_to_all")}
                   </Button>
                   <Button
                     type="button"
@@ -325,7 +341,7 @@ export function HoursEditor({ value, onChange, disabled }: HoursEditorProps) {
                     className="text-xs text-zinc-400 hover:text-white"
                   >
                     <Plus className="w-3 h-3 mr-1" />
-                    Add
+                    {t("add")}
                   </Button>
                 </div>
               )}
@@ -382,7 +398,7 @@ export function HoursEditor({ value, onChange, disabled }: HoursEditorProps) {
 
             {/* Closed indicator */}
             {!daySchedule.isOpen && (
-              <span className="ml-12 text-sm text-zinc-500">Closed</span>
+              <span className="ml-12 text-sm text-zinc-500">{t("closed")}</span>
             )}
           </div>
         );
@@ -393,11 +409,12 @@ export function HoursEditor({ value, onChange, disabled }: HoursEditorProps) {
 
 // Display-only hours component
 export function HoursDisplay({ hours }: { hours: RegularHours | null }) {
+  const t = useTranslations("hoursEditor");
   if (!hours?.periods || hours.periods.length === 0) {
     return (
       <div className="flex items-center gap-2 text-zinc-500">
         <Clock className="w-4 h-4" />
-        <span>No hours set</span>
+        <span>{t("no_hours_set")}</span>
       </div>
     );
   }
@@ -429,7 +446,7 @@ export function HoursDisplay({ hours }: { hours: RegularHours | null }) {
                   .join(", ")}
               </span>
             ) : (
-              <span className="text-zinc-500">Closed</span>
+              <span className="text-zinc-500">{t("closed")}</span>
             )}
           </div>
         );

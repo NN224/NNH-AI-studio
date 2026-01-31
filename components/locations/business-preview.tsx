@@ -130,14 +130,39 @@ function isOpenNow(regularHours: PreviewData["regularHours"]): boolean {
   });
 }
 
+/**
+ * BusinessPreview Component
+ *
+ * Displays a preview card of a business location with its hours, rating, and status.
+ *
+ * @param {Object} props - Component props
+ * @param {Object} props.data - The business location data containing name, hours, rating, etc.
+ *
+ * @description
+ * Renders a Google Maps-like preview card showing business information including:
+ * - Location name and rating
+ * - Current open/closed status with today's hours
+ * - Business metadata (cover image, logo, etc.)
+ * - Review and action links
+ */
 export function BusinessPreview({ data }: BusinessPreviewProps) {
   const t = useTranslations("businessPreview");
+
+  // Safely parse rating with validation
   const rating = data.averageRating
-    ? parseFloat(data.averageRating).toFixed(1)
+    ? (() => {
+        const parsed = parseFloat(data.averageRating);
+        return isNaN(parsed) ? null : parsed.toFixed(1);
+      })()
     : null;
+
   const isOpen = isOpenNow(data.regularHours);
   const todayHours = getTodayHours(data.regularHours);
-  const firstLetter = data.locationName.charAt(0).toUpperCase();
+  // Defensively check locationName before calling charAt
+  const firstLetter =
+    data.locationName && data.locationName.length > 0
+      ? data.locationName.charAt(0).toUpperCase()
+      : "?";
 
   return (
     <motion.div
@@ -204,17 +229,20 @@ export function BusinessPreview({ data }: BusinessPreviewProps) {
             <>
               <span className="text-sm font-medium text-white">{rating}</span>
               <div className="flex">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <Star
-                    key={star}
-                    className={cn(
-                      "h-4 w-4",
-                      star <= Math.round(parseFloat(rating))
-                        ? "fill-amber-400 text-amber-400"
-                        : "text-zinc-600",
-                    )}
-                  />
-                ))}
+                {[1, 2, 3, 4, 5].map((star) => {
+                  const ratingNum = rating ? parseFloat(rating) : 0;
+                  return (
+                    <Star
+                      key={star}
+                      className={cn(
+                        "h-4 w-4",
+                        star <= Math.round(ratingNum)
+                          ? "fill-amber-400 text-amber-400"
+                          : "text-zinc-600",
+                      )}
+                    />
+                  );
+                })}
               </div>
               <span className="text-sm text-zinc-500">
                 ({data.totalReviewCount || 0})
