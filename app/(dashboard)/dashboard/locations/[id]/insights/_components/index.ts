@@ -7,14 +7,10 @@ export { SectionTabs, type InsightsSection } from "./section-tabs";
 export { StatsCards } from "./stats-cards";
 
 // Performance Tab Components
-export { PerformanceSection, PerformanceChart } from "./performance";
+export { PerformanceSection } from "./performance";
 
 // Rank Tracking Tab Components
-export {
-  RankTrackingSection,
-  GeoGridCard,
-  KeywordsTable,
-} from "./rank-tracking";
+export { RankTrackingSection } from "./rank-tracking";
 
 // Competitors Tab Components
 export { CompetitorsSection } from "./competitors";

@@ -104,16 +104,6 @@ export default tseslint.config(
       "@typescript-eslint/no-explicit-any": "off",
     },
   },
-  // YouTube Dashboard: disabled feature, relax linting temporarily
-  {
-    files: ["app/**/youtube-dashboard/**/*.tsx"],
-    rules: {
-      "@typescript-eslint/no-explicit-any": "off",
-      "@typescript-eslint/no-unused-vars": "off",
-      "no-empty": "off",
-      "react-hooks/exhaustive-deps": "off",
-    },
-  },
   // Test files: relax rules for mocks and test utilities
   {
     files: ["tests/**/*.ts", "tests/**/*.tsx", "tests/**/*.js"],

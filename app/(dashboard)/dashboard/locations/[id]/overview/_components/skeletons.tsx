@@ -135,89 +135,6 @@ export function ChatSkeleton() {
   );
 }
 
-export function ActionItemsSkeleton() {
-  return (
-    <div className="space-y-4 p-4">
-      <div className="flex items-center gap-2 mb-2">
-        <Skeleton className="size-5 rounded" />
-        <Skeleton className="h-5 w-32" />
-      </div>
-      {Array.from({ length: 2 }).map((_, i) => (
-        <div
-          key={`action-skeleton-${i}`}
-          className="border border-white/5 bg-zinc-900/40 rounded-xl p-4 space-y-3 shadow-lg"
-        >
-          <div className="flex items-center gap-3">
-            <Skeleton className="size-10 rounded-full" />
-            <div className="space-y-2 flex-1">
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-3 w-24" />
-            </div>
-          </div>
-          <Skeleton className="h-16 w-full rounded-lg" />
-          <div className="flex gap-2">
-            <Skeleton className="h-8 w-20 rounded-md" />
-            <Skeleton className="h-8 w-20 rounded-md" />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-export function AILearningSkeleton() {
-  return (
-    <div className="p-4">
-      <div className={cn(GLASS_CLASSES, "p-6 space-y-4")}>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Skeleton className="size-8 rounded-lg" />
-            <Skeleton className="h-5 w-32" />
-          </div>
-        </div>
-        <div className="p-4 rounded-lg bg-zinc-900/50 border border-white/5 text-center space-y-2">
-          <Skeleton className="h-8 w-16 mx-auto" />
-          <Skeleton className="h-3 w-32 mx-auto" />
-        </div>
-        <div className="space-y-2">
-          <Skeleton className="h-2 w-full rounded" />
-          <div className="flex justify-between">
-            <Skeleton className="h-3 w-24" />
-            <Skeleton className="h-3 w-8" />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export function NotificationSettingsSkeleton() {
-  return (
-    <div className="p-4">
-      <div className={cn(GLASS_CLASSES, "p-6 space-y-4")}>
-        <div className="flex items-center gap-2">
-          <Skeleton className="size-8 rounded-lg" />
-          <Skeleton className="h-5 w-32" />
-        </div>
-        <div className="space-y-3">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div
-              key={`notification-setting-${i}`}
-              className="flex items-center justify-between p-3 rounded-lg bg-white/5 border border-white/5"
-            >
-              <div className="space-y-2">
-                <Skeleton className="h-4 w-24" />
-                <Skeleton className="h-3 w-48" />
-              </div>
-              <Skeleton className="h-6 w-10 rounded-full" />
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function OverviewLoading() {
   return (
     <div className="flex flex-col h-full overflow-hidden bg-mesh">
@@ -238,9 +155,11 @@ export function OverviewLoading() {
           <div className="p-4 border-b border-white/5">
             <Skeleton className="h-10 w-full rounded-xl" />
           </div>
-          <ActionItemsSkeleton />
-          <AILearningSkeleton />
-          <NotificationSettingsSkeleton />
+          <div className="p-4 space-y-4">
+            <Skeleton className="h-32 w-full rounded-xl" />
+            <Skeleton className="h-24 w-full rounded-xl" />
+            <Skeleton className="h-24 w-full rounded-xl" />
+          </div>
         </aside>
       </div>
     </div>
