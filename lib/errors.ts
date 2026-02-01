@@ -30,6 +30,7 @@ export const ERROR_CODES = {
 
   // Permission errors
   PERMISSION_DENIED: "permission_denied",
+  ACCOUNT_DISCONNECTED: "connection_expired",
 
   // Generic errors
   UPDATE_FAILED: "update_failed",
