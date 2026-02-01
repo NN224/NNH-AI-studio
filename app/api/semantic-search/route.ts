@@ -10,18 +10,13 @@ import {
 import type { ActionState } from "@/lib/safe-action";
 import { createClient } from "@/lib/supabase/server";
 import { applyRateLimit } from "@/lib/rate-limit";
+import { getStatusCodeFromError } from "@/lib/api/error-utils";
 import { z } from "zod";
 
 function isActionFailure(
   result: ActionState<unknown>,
 ): result is ActionState<never> & { success: false } {
   return result.success === false;
-}
-
-function getStatusCodeFromError(error: string): number {
-  if (error.toLowerCase().includes("unauthorized")) return 403;
-  if (error.toLowerCase().includes("not found")) return 404;
-  return 500;
 }
 
 const searchSchema = z.object({

@@ -2,13 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getEmbeddingStatsAction } from "@/app/actions/embeddings";
 import { createClient } from "@/lib/supabase/server";
 import { applyRateLimit } from "@/lib/rate-limit";
+import { getStatusCodeFromError } from "@/lib/api/error-utils";
 import { z } from "zod";
-
-function getStatusCodeFromError(error: string): number {
-  if (error.toLowerCase().includes("unauthorized")) return 403;
-  if (error.toLowerCase().includes("not found")) return 404;
-  return 500;
-}
 
 const statsSchema = z.object({
   locationId: z.string().uuid(),
