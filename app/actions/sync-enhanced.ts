@@ -285,6 +285,14 @@ export const batchSyncLocations = createEnhancedAction(
             });
           }
 
+          const shouldSyncMedia = input.options?.syncMedia ?? false;
+          if (shouldSyncMedia) {
+            await ctx.helpers.triggerEvent("app/sync.location_media", {
+              locationId,
+              accountId: location[0].accountId,
+            });
+          }
+
           return { locationId, success: true };
         }),
       );

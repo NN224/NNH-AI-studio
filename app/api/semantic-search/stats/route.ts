@@ -5,6 +5,14 @@ import { applyRateLimit } from "@/lib/rate-limit";
 import { getStatusCodeFromError } from "@/lib/api/error-utils";
 import { z } from "zod";
 
+/**
+ * API Endpoint Justification:
+ * This endpoint remains as an API route (rather than Server Action only) to support:
+ * - Future external integrations that may need RESTful access to embedding stats
+ * - Client-side polling/real-time updates without full page refresh
+ * - Independent rate-limiting layer for read-heavy operations
+ */
+
 const statsSchema = z.object({
   locationId: z.string().uuid(),
 });
