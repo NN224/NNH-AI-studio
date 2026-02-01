@@ -1339,9 +1339,6 @@ export interface SimpleSystemHealthResult {
   checkedAt: string;
 }
 
-// Legacy alias for backwards compatibility
-export type { SimpleSystemHealthResult as SystemHealthResult_Legacy };
-
 export const checkSystemHealthAction = createSafeAction(
   z.object({}),
   async (_input, ctx): Promise<SimpleSystemHealthResult> => {
