@@ -1,0 +1,124 @@
+#!/usr/bin/env tsx
+/**
+ * Setup Supabase Storage Bucket for Media
+ *
+ * This script checks if the location-media bucket exists and creates it if needed.
+ * Run with: pnpm tsx scripts/setup-storage-bucket.ts
+ */
+
+import { createClient } from "@supabase/supabase-js";
+import { config } from "dotenv";
+
+// Load environment variables
+config({ path: ".env.local" });
+
+const BUCKET_NAME = "location-media";
+
+async function setupStorageBucket() {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (!supabaseUrl || !serviceRoleKey) {
+    console.error("❌ Missing environment variables:");
+    if (!supabaseUrl) console.error("   - NEXT_PUBLIC_SUPABASE_URL");
+    if (!serviceRoleKey) console.error("   - SUPABASE_SERVICE_ROLE_KEY");
+    process.exit(1);
+  }
+
+  console.log("🔧 Setting up Supabase Storage Bucket...\n");
+  console.log(`📦 Bucket name: ${BUCKET_NAME}`);
+  console.log(`🌐 Supabase URL: ${supabaseUrl}\n`);
+
+  const supabase = createClient(supabaseUrl, serviceRoleKey, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+  });
+
+  // Check if bucket exists
+  console.log("🔍 Checking if bucket exists...");
+  const { data: buckets, error: listError } =
+    await supabase.storage.listBuckets();
+
+  if (listError) {
+    console.error("❌ Error listing buckets:", listError.message);
+    process.exit(1);
+  }
+
+  const bucketExists = buckets?.some((b) => b.name === BUCKET_NAME);
+
+  if (bucketExists) {
+    console.log(`✅ Bucket '${BUCKET_NAME}' already exists`);
+
+    // Check bucket details
+    const existingBucket = buckets?.find((b) => b.name === BUCKET_NAME);
+    console.log(`   - Public: ${existingBucket?.public ? "Yes" : "No"}`);
+    console.log(
+      `   - Created: ${new Date(existingBucket?.created_at || "").toLocaleDateString()}`,
+    );
+  } else {
+    console.log(`📦 Creating bucket '${BUCKET_NAME}'...`);
+
+    const { data, error } = await supabase.storage.createBucket(BUCKET_NAME, {
+      public: true, // Make bucket public for easy access
+      fileSizeLimit: 10485760, // 10MB
+      allowedMimeTypes: [
+        "image/jpeg",
+        "image/jpg",
+        "image/png",
+        "image/gif",
+        "image/webp",
+        "image/svg+xml",
+      ],
+    });
+
+    if (error) {
+      console.error("❌ Error creating bucket:", error.message);
+      process.exit(1);
+    }
+
+    console.log(`✅ Bucket '${BUCKET_NAME}' created successfully`);
+  }
+
+  // Test upload
+  console.log("\n🧪 Testing upload...");
+  const testContent = Buffer.from("test");
+  const testPath = "test/test.txt";
+
+  const { error: uploadError } = await supabase.storage
+    .from(BUCKET_NAME)
+    .upload(testPath, testContent, {
+      contentType: "text/plain",
+      upsert: true,
+    });
+
+  if (uploadError) {
+    console.error("❌ Upload test failed:", uploadError.message);
+    console.log("\n💡 Possible solutions:");
+    console.log("   1. Check your SUPABASE_SERVICE_ROLE_KEY is correct");
+    console.log(
+      "   2. Verify the bucket has proper permissions in Supabase dashboard",
+    );
+    console.log("   3. Check RLS policies on the storage.buckets table");
+    process.exit(1);
+  }
+
+  console.log("✅ Upload test successful");
+
+  // Clean up test file
+  await supabase.storage.from(BUCKET_NAME).remove([testPath]);
+  console.log("🧹 Test file removed");
+
+  console.log("\n✨ Storage bucket setup complete!");
+  console.log(`\n📝 Bucket configuration:`);
+  console.log(`   - Name: ${BUCKET_NAME}`);
+  console.log(`   - Public: Yes`);
+  console.log(`   - Max file size: 10MB`);
+  console.log(`   - Allowed types: JPEG, PNG, GIF, WebP, SVG`);
+}
+
+setupStorageBucket().catch((error) => {
+  console.error("❌ Unexpected error:", error);
+  process.exit(1);
+});

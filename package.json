@@ -71,6 +71,8 @@
     "db:advanced": "npx tsx scripts/run-advanced-sql.ts",
     "postinstall": "npx msw init public/ --save",
     "prepare": "husky",
+    "verify:supabase": "npx tsx scripts/verify-supabase-keys.ts",
+    "setup:storage": "npx tsx scripts/setup-storage-bucket.ts",
     "sentry:sourcemaps": "sentry-cli sourcemaps inject --org nnh-ai-studio --project nnh-ai-studio .next && sentry-cli sourcemaps upload --org nnh-ai-studio --project nnh-ai-studio .next",
     "knip": "knip"
   },
