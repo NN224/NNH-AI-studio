@@ -43,8 +43,16 @@ interface DBMessage {
  * Type-safe mapper from DB message format to UI message format
  * Ensures role is narrowed to 'user' | 'assistant' and content is converted to parts
  * Generates a unique ID if one is not present to satisfy UIMessage requirements
+ * Performs runtime validation on role to ensure type safety
  */
 function toUIMessage(dbMessage: DBMessage): UIMessage {
+  // Runtime validation: ensure role is "user" or "assistant"
+  if (dbMessage.role !== "user" && dbMessage.role !== "assistant") {
+    throw new Error(
+      `Invalid message role: "${dbMessage.role}". Expected "user" or "assistant".`
+    );
+  }
+
   // Ensure id is always a string
   const id: string =
     dbMessage.id ||
@@ -52,7 +60,7 @@ function toUIMessage(dbMessage: DBMessage): UIMessage {
 
   const message: UIMessage = {
     id,
-    role: dbMessage.role as "user" | "assistant",
+    role: dbMessage.role,
     parts: [{ type: "text" as const, text: dbMessage.content || "" }],
   };
   return message;

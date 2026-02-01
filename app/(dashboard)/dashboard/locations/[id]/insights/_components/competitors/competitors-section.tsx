@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useEffect, useState, useCallback, useMemo, useTransition } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import { getCompetitors } from "@/app/actions/competitors";
 import { AddCompetitorDialog } from "./add-competitor-dialog";
@@ -8,6 +8,7 @@ import { CompetitorCard } from "./competitor-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
+import { CompetitorsSectionErrorBoundary } from "./competitors-error-boundary";
 
 interface CompetitorsSectionProps {
   locationId: string;
@@ -48,27 +49,32 @@ export function CompetitorsSection({ locationId }: CompetitorsSectionProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isPending, startTransition] = useTransition();
 
   const loadData = useCallback(async () => {
     setError(null);
     setLoading(true);
     setIsRefreshing(true);
-    try {
-      const result = await getCompetitors({ locationId });
-      if (result.success && result.data?.data) {
-        setData(result.data.data);
-      } else {
-        setData(null);
-        setError(result.error || t("competitors_load_failed"));
-      }
-    } catch (error) {
-      console.error("[CompetitorsSection] Failed to load competitors", error);
-      setData(null);
-      setError(t("competitors_load_failed"));
-    } finally {
-      setLoading(false);
-      setIsRefreshing(false);
-    }
+    startTransition(() => {
+      getCompetitors({ locationId })
+        .then((result) => {
+          if (result.success && result.data?.data) {
+            setData(result.data.data);
+          } else {
+            setData(null);
+            setError(result.error || t("competitors_load_failed"));
+          }
+        })
+        .catch((error) => {
+          console.error("[CompetitorsSection] Failed to load competitors", error);
+          setData(null);
+          setError(t("competitors_load_failed"));
+        })
+        .finally(() => {
+          setLoading(false);
+          setIsRefreshing(false);
+        });
+    });
   }, [locationId, t]);
 
   useEffect(() => {
