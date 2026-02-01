@@ -4,7 +4,7 @@ Sentry.init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
 
   // Performance Monitoring
-  tracesSampleRate: 1.0,
+  tracesSampleRate: 0.1, // 10% sampling to reduce costs and improve performance
 
   // Debug mode
   debug: false,
@@ -14,7 +14,10 @@ Sentry.init({
 
   // Send ALL errors (including development for testing)
   beforeSend(event) {
-    console.warn("📤 Sending server error to Sentry:", event.exception?.values?.[0]?.value);
+    console.warn(
+      "📤 Sending server error to Sentry:",
+      event.exception?.values?.[0]?.value,
+    );
     return event;
   },
 });

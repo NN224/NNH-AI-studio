@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/table";
 import {
   Select,
-  SelectContent,
+  CustomSelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -39,7 +39,7 @@ interface PageProps {
 }
 
 export default async function SubscriptionsPage({ searchParams }: PageProps) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
     error,
@@ -233,7 +233,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
                 <SelectTrigger>
                   <SelectValue placeholder="Status" />
                 </SelectTrigger>
-                <SelectContent>
+                <CustomSelectContent>
                   <Link href={buildUrl({ page: "1", status: "all" })}>
                     <SelectItem value="all">All Status</SelectItem>
                   </Link>
@@ -249,7 +249,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
                   <Link href={buildUrl({ page: "1", status: "canceled" })}>
                     <SelectItem value="canceled">Canceled</SelectItem>
                   </Link>
-                </SelectContent>
+                </CustomSelectContent>
               </Select>
             </div>
 
@@ -259,7 +259,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
                 <SelectTrigger>
                   <SelectValue placeholder="Plan" />
                 </SelectTrigger>
-                <SelectContent>
+                <CustomSelectContent>
                   <Link href={buildUrl({ page: "1", tier: "all" })}>
                     <SelectItem value="all">All Plans</SelectItem>
                   </Link>
@@ -272,7 +272,7 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
                   <Link href={buildUrl({ page: "1", tier: "agency" })}>
                     <SelectItem value="agency">Agency</SelectItem>
                   </Link>
-                </SelectContent>
+                </CustomSelectContent>
               </Select>
             </div>
           </div>

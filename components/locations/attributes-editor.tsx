@@ -34,7 +34,7 @@ import {
 } from "@/components/ui/collapsible";
 import {
   Select,
-  SelectContent,
+  CustomSelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -509,7 +509,7 @@ function AttributeItem({
               <SelectTrigger className="w-[180px] bg-zinc-800 border-white/10">
                 <SelectValue placeholder={t("select")} />
               </SelectTrigger>
-              <SelectContent>
+              <CustomSelectContent>
                 <SelectItem value="__not_set__">{t("not_set")}</SelectItem>
                 {metadata.valueMetadata
                   .filter(
@@ -526,7 +526,7 @@ function AttributeItem({
                       {option.displayName}
                     </SelectItem>
                   ))}
-              </SelectContent>
+              </CustomSelectContent>
             </Select>
           )}
 

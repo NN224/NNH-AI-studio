@@ -22,7 +22,7 @@ export async function GET(
     const search = searchParams.get("search");
 
     // Verify user is authenticated
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
       error: authError,

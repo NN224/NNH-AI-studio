@@ -1,13 +1,15 @@
 # ╔══════════════════════════════════════════════════════════════════════════╗
 # ║   Railway Configuration - NNH AI Studio                                 ║
 # ║   Using nixpacks for automatic env var injection at build time          ║
+# ║   Railway provides PORT at runtime - Next.js standalone server uses it  ║
 # ╚══════════════════════════════════════════════════════════════════════════╝
 
 [build]
 builder = "nixpacks"
 
 [deploy]
-startCommand = "HOSTNAME=0.0.0.0 PORT=${PORT:-8080} node .next/standalone/server.js"
+# Railway injects PORT at runtime, HOSTNAME must be 0.0.0.0 for external access
+startCommand = "HOSTNAME=0.0.0.0 node .next/standalone/server.js"
 healthcheckPath = "/api/health"
 healthcheckTimeout = 300
 restartPolicyType = "on_failure"

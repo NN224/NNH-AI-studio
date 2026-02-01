@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   Select,
-  SelectContent,
+  CustomSelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -163,7 +163,7 @@ export function ChatHeader({
         <div className="flex items-center gap-2">
           <Select
             value={currentChatId ?? undefined}
-            onValueChange={onChatSelect}
+            onValueChange={(v) => v && onChatSelect?.(v)}
             disabled={isLoadingChats || chatList.length === 0}
           >
             <SelectTrigger className="h-8 w-[180px] text-xs bg-zinc-900/50 border-white/10 hover:border-brand/30 transition-colors">
@@ -173,13 +173,13 @@ export function ChatHeader({
                 }
               />
             </SelectTrigger>
-            <SelectContent>
+            <CustomSelectContent>
               {chatList.map((chat) => (
                 <SelectItem key={chat.id} value={chat.id}>
                   {getChatTitle(chat)}
                 </SelectItem>
               ))}
-            </SelectContent>
+            </CustomSelectContent>
           </Select>
 
           <Button

@@ -22,8 +22,8 @@ import {
 } from "lucide-react";
 import { CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
-import { useTranslations } from "next-intl";
+import { cn, formatLocaleNumber } from "@/lib/utils";
+import { useTranslations, useLocale } from "next-intl";
 
 // ============================================================================
 // Types
@@ -101,6 +101,7 @@ export function TonightsBrief({
   locationName,
 }: TonightsBriefProps) {
   const t = useTranslations("tonights_brief");
+  const locale = useLocale();
 
   // Generate insights
   const insights = useMemo(() => {
@@ -117,7 +118,7 @@ export function TonightsBrief({
       items.push({
         icon: MessageSquare,
         label: t("new_reviews"),
-        value: stats.newReviews24h,
+        value: formatLocaleNumber(stats.newReviews24h, locale),
         color: "text-blue-400",
         highlight: stats.newReviews24h >= 3,
       });
@@ -125,7 +126,10 @@ export function TonightsBrief({
 
     // Average rating insight
     if (stats.averageRating24h !== null) {
-      const rating = stats.averageRating24h.toFixed(1);
+      const rating = formatLocaleNumber(stats.averageRating24h, locale, {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      });
       items.push({
         icon: Star,
         label: t("avg_rating_today"),
@@ -145,7 +149,7 @@ export function TonightsBrief({
       items.push({
         icon: TrendingDown,
         label: t("needs_attention"),
-        value: stats.urgentReviews,
+        value: formatLocaleNumber(stats.urgentReviews, locale),
         color: "text-red-400",
         highlight: true,
       });
@@ -157,13 +161,13 @@ export function TonightsBrief({
       items.push({
         icon: Eye,
         label: t("ready_to_review"),
-        value: totalPending,
+        value: formatLocaleNumber(totalPending, locale),
         color: "text-orange-400",
       });
     }
 
     return items;
-  }, [stats, pendingDrafts, pendingPosts, t]);
+  }, [stats, pendingDrafts, pendingPosts, t, locale]);
 
   // Generate contextual tip
   const tip = useMemo(

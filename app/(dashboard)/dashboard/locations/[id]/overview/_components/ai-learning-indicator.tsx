@@ -261,6 +261,11 @@ export function AILearningIndicator({ data }: AILearningIndicatorProps) {
                 {totalPreferences} {t("preferences")}
               </span>
             </div>
+            {learningProgress === 0 && (
+              <p className="text-xs text-muted-foreground mt-2 text-center">
+                {t("empty_state_hint")}
+              </p>
+            )}
           </div>
 
           {/* Learned Preferences */}

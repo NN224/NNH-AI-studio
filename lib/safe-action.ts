@@ -30,7 +30,7 @@ export type ActionState<T = void> = {
 export type ActionContext = {
   user: User;
   db: typeof db;
-  supabase: ReturnType<typeof createClient>;
+  supabase: Awaited<ReturnType<typeof createClient>>;
   requestId: string;
   helpers: {
     verifyAccountOwnership: (accountId: string) => Promise<boolean>;
@@ -157,7 +157,7 @@ export function createSafeAction<TInput extends z.ZodTypeAny, TOutput>(
     const timestamp = new Date();
 
     try {
-      const supabase = createClient();
+      const supabase = await createClient();
       const {
         data: { user },
         error: authError,
@@ -203,7 +203,7 @@ export function createSafeAction<TInput extends z.ZodTypeAny, TOutput>(
  * Context for Public Actions (no user required)
  */
 export type PublicActionContext = {
-  supabase: ReturnType<typeof createClient>;
+  supabase: Awaited<ReturnType<typeof createClient>>;
   requestId: string;
 };
 
@@ -240,7 +240,7 @@ export function createPublicAction<TInput extends z.ZodTypeAny, TOutput>(
       }
 
       // Create Supabase client for public action context
-      const supabase = createClient();
+      const supabase = await createClient();
       const ctx: PublicActionContext = { supabase, requestId };
 
       const data = await handler(validation.data, ctx);

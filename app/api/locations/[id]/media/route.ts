@@ -3,13 +3,21 @@ import { eq, and, desc, count } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { googleAccounts, locations, media } from "@/lib/db/schema";
 import { createClient } from "@/lib/supabase/server";
+import { isValidUUID } from "@/lib/utils/validation";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const { id: locationId } = await params;
+    // Validate locationId is a valid UUID
+    if (!isValidUUID(locationId)) {
+      return NextResponse.json(
+        { error: "Invalid location ID format", code: "INVALID_UUID" },
+        { status: 400 },
+      );
+    }
     const { searchParams } = new URL(request.url);
 
     // Pagination params
@@ -21,7 +29,7 @@ export async function GET(
     const category = searchParams.get("category"); // "COVER" | "LOGO" | "EXTERIOR" | "INTERIOR" | "PRODUCT" | "ADDITIONAL" etc.
 
     // Verify user is authenticated
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
       error: authError,
@@ -39,7 +47,10 @@ export async function GET(
       .limit(1);
 
     if (googleAccount.length === 0) {
-      return NextResponse.json({ error: "No Google account connected" }, { status: 403 });
+      return NextResponse.json(
+        { error: "No Google account connected" },
+        { status: 403 },
+      );
     }
 
     // Verify location ownership
@@ -53,13 +64,16 @@ export async function GET(
       .where(
         and(
           eq(locations.id, locationId),
-          eq(locations.accountId, googleAccount[0].id)
-        )
+          eq(locations.accountId, googleAccount[0].id),
+        ),
       )
       .limit(1);
 
     if (location.length === 0) {
-      return NextResponse.json({ error: "Location not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: "Location not found" },
+        { status: 404 },
+      );
     }
 
     // Build query conditions
@@ -123,6 +137,9 @@ export async function GET(
     });
   } catch (error) {
     console.error("Error fetching media:", error);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 },
+    );
   }
 }

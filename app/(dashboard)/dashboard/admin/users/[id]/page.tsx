@@ -22,19 +22,26 @@ import {
 import Link from "next/link";
 import { getUserDetails } from "@/app/actions/admin/users";
 import { UserActivityTimeline } from "@/components/admin/user-activity-timeline";
+import { isValidUUID } from "@/lib/utils/validation";
 import { formatDistanceToNow } from "date-fns";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 interface UserDetailPageProps {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 }
 
 export default async function UserDetailPage({ params }: UserDetailPageProps) {
-  const result = await getUserDetails({ userId: params.id });
+  const { id } = await params;
+
+  if (!isValidUUID(id)) {
+    notFound();
+  }
+
+  const result = await getUserDetails({ userId: id });
 
   if (!result.success) {
     notFound();
@@ -262,7 +269,7 @@ export default async function UserDetailPage({ params }: UserDetailPageProps) {
 
       {/* Activity Timeline */}
       <Suspense fallback={<Skeleton className="h-96" />}>
-        <UserActivityTimeline userId={params.id} />
+        <UserActivityTimeline userId={id} />
       </Suspense>
     </div>
   );

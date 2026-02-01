@@ -13,9 +13,10 @@ import {
   CompetitorsSection,
 } from "./_components";
 import type { LocationInsightsResult } from "@/app/data/insights";
+import { getCompetitors } from "@/app/actions/competitors";
 import { useInsightsState } from "./_hooks/use-insights-state";
 import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
-import { useState } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 
 // ============================================================================
 // Types
@@ -52,12 +53,30 @@ export function InsightsClient({
     refresh,
   } = useInsightsState({ locationId });
 
+  const hasPrefetchedCompetitors = useRef(false);
+
+  useEffect(() => {
+    hasPrefetchedCompetitors.current = false;
+  }, [locationId]);
+
+  const handleSectionHover = useCallback(
+    (section: "performance" | "rankings" | "competitors") => {
+      if (section === "competitors" && !hasPrefetchedCompetitors.current) {
+        hasPrefetchedCompetitors.current = true;
+        getCompetitors({ locationId }).catch((error) => {
+          console.error("Failed to prefetch competitors:", error);
+        });
+      }
+    },
+    [locationId],
+  );
+
   return (
     <div
       className="flex flex-col h-full overflow-auto bg-background"
       id="insights-dashboard-content"
     >
-      {/* Page Header */}
+      {/* Insights toolbar: title + section tabs + actions (single row, 3 nav bars total) */}
       <div className="shrink-0 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/5">
         <InsightsHeader
           period={period}
@@ -70,15 +89,14 @@ export function InsightsClient({
             activeSection === "rankings" ? handleAddKeyword : undefined
           }
           isRefreshing={isAnyRefreshing}
-        />
-      </div>
-
-      {/* Section Tabs */}
-      <div className="shrink-0 px-4 sm:px-6 py-3 sm:py-4 border-b border-white/5">
-        <SectionTabs
-          activeSection={activeSection}
-          onSectionChange={handleSectionChange}
-          keywordsCount={keywords.length}
+          middleContent={
+            <SectionTabs
+              activeSection={activeSection}
+              onSectionChange={handleSectionChange}
+              keywordsCount={keywords.length}
+              onSectionHover={handleSectionHover}
+            />
+          }
         />
       </div>
 

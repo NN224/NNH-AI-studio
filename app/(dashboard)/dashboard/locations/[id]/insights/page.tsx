@@ -35,7 +35,7 @@ export async function generateMetadata({
 
   // SECURITY: Check authentication first before querying database
   // to prevent leaking location info to unauthorized users
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -92,7 +92,7 @@ export default async function InsightsPage({ params }: InsightsPageProps) {
   // Handle different error cases when DAL returns null
   if (!insightsData) {
     // 1. Check if user is authenticated
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();

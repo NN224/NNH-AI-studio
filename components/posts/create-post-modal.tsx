@@ -23,7 +23,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select,
-  SelectContent,
+  CustomSelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -708,13 +708,13 @@ export function CreatePostModal({
                       <SelectTrigger className="w-[130px] h-8 text-xs bg-zinc-800/50">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
+                      <CustomSelectContent>
                         {aiTones.map((tone) => (
                           <SelectItem key={tone} value={tone}>
                             {getAIToneLabel(tone)}
                           </SelectItem>
                         ))}
-                      </SelectContent>
+                      </CustomSelectContent>
                     </Select>
 
                     {/* AI Actions Dropdown or Upgrade Button */}
@@ -899,13 +899,13 @@ export function CreatePostModal({
                     <SelectTrigger className="flex-1 bg-zinc-800/50 border-white/10">
                       <SelectValue placeholder="No button" />
                     </SelectTrigger>
-                    <SelectContent>
+                    <CustomSelectContent>
                       {ctaTypes.map((type) => (
                         <SelectItem key={type} value={type}>
                           {getCTALabel(type)}
                         </SelectItem>
                       ))}
-                    </SelectContent>
+                    </CustomSelectContent>
                   </Select>
                   {ctaType && ctaType !== "NONE" && ctaType !== "CALL" && (
                     <Input

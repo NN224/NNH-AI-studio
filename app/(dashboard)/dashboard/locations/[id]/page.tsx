@@ -18,7 +18,7 @@ export async function generateMetadata({
   const { id } = await params;
 
   // SECURITY: Avoid leaking location data to unauthenticated users
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();

@@ -46,7 +46,9 @@ interface DBMessage {
  */
 function toUIMessage(dbMessage: DBMessage): UIMessage {
   // Ensure id is always a string
-  const id: string = dbMessage.id || `msg-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+  const id: string =
+    dbMessage.id ||
+    `msg-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
 
   const message: UIMessage = {
     id,
@@ -102,8 +104,8 @@ interface UseChatManagementReturn {
   handleSuggestedPrompt: (prompt: string) => Promise<void>;
 
   // Refs
-  scrollRef: React.RefObject<HTMLDivElement>;
-  textareaRef: React.RefObject<HTMLTextAreaElement>;
+  scrollRef: React.RefObject<HTMLDivElement | null>;
+  textareaRef: React.RefObject<HTMLTextAreaElement | null>;
 
   // AI Access
   showUpgradeDialog: boolean;
@@ -179,10 +181,14 @@ export function useChatManagement({
           locationId,
           activeTab: tabName,
         },
-        prepareSendMessagesRequest: ({ body }) => ({
+        prepareSendMessagesRequest: ({
+          body,
+          messages: transportMessages,
+        }) => ({
           body: {
             ...(body ?? {}),
             chatId: currentChatIdRef.current || undefined,
+            messages: transportMessages ?? [],
           },
         }),
       }),
@@ -243,21 +249,13 @@ export function useChatManagement({
 
           if (thisRequestId !== loadRequestIdRef.current) return;
 
-          if (
-            messagesResult.success &&
-            messagesResult.data &&
-            messagesResult.data.length > 0
-          ) {
-            // Map DB messages to UI message format
-            // Type assertion needed: toUIMessage creates compatible message structure
-            setMessages(
-              messagesResult.data
-                .filter((m) => m.role === "user" || m.role === "assistant")
-                .map(toUIMessage) as Parameters<typeof setMessages>[0]
-            );
-          } else {
-            setMessages([]);
-          }
+          const rawMessages = Array.isArray(messagesResult?.data)
+            ? messagesResult.data
+            : [];
+          const uiMessages = rawMessages
+            .filter((m) => m.role === "user" || m.role === "assistant")
+            .map(toUIMessage) as Parameters<typeof setMessages>[0];
+          setMessages(uiMessages);
         } else {
           if (thisRequestId === loadRequestIdRef.current) {
             setHistoryError(t("failed_load_chat_history"));
@@ -354,8 +352,10 @@ export function useChatManagement({
   const selectChat = useCallback(
     async (chatId: string) => {
       if (!chatId || chatId === currentChatIdRef.current) return;
+      currentChatIdRef.current = chatId;
       setCurrentChatId(chatId);
       setMessages([]);
+      setHistoryLoaded(false);
       await loadChatHistory(chatId);
     },
     [loadChatHistory, setMessages],

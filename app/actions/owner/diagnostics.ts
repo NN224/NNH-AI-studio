@@ -346,8 +346,9 @@ export const runAIDiagnosticsAction = createSafeAction(
       const embeddingsStart = performance.now();
       try {
         const result = await embed({
-          model: google.textEmbeddingModel("text-embedding-004"),
+          model: google.embedding("text-embedding-004"),
           value: "Test embedding generation",
+          providerOptions: { google: { outputDimensionality: 768 } },
         });
 
         const hasEmbedding = result.embedding && result.embedding.length > 0;
@@ -1212,6 +1213,7 @@ export const runSecurityDiagnosticsAction = createSafeAction(
     const envStart = performance.now();
     const nodeEnv = process.env.NODE_ENV;
     const isProduction = nodeEnv === "production";
+    const railwayEnv = process.env.RAILWAY_ENVIRONMENT;
     const vercelEnv = process.env.VERCEL_ENV;
 
     tests.push({
@@ -1219,12 +1221,14 @@ export const runSecurityDiagnosticsAction = createSafeAction(
       name: "Environment Configuration",
       status: isProduction ? "pass" : "warning",
       message: isProduction
-        ? `Production mode (Vercel: ${vercelEnv || "N/A"})`
+        ? `Production mode (${railwayEnv ? `Railway: ${railwayEnv}` : vercelEnv ? `Vercel: ${vercelEnv}` : "Direct"})`
         : `Development mode - some security features may be relaxed`,
       latency: Math.round(performance.now() - envStart),
       details: {
         nodeEnv,
-        vercelEnv: vercelEnv || "local",
+        railwayEnv: railwayEnv || "N/A",
+        vercelEnv: vercelEnv || "N/A",
+        platform: railwayEnv ? "railway" : vercelEnv ? "vercel" : "local",
       },
     });
 
@@ -1252,7 +1256,10 @@ export const runSecurityDiagnosticsAction = createSafeAction(
     const corsStart = performance.now();
     try {
       // Check if we can reach our own API with proper headers
-      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.VERCEL_URL;
+      const baseUrl =
+        process.env.NEXT_PUBLIC_APP_URL ||
+        process.env.RAILWAY_PUBLIC_DOMAIN ||
+        process.env.VERCEL_URL;
       if (baseUrl) {
         const response = await fetch(
           `https://${baseUrl.replace(/^https?:\/\//, "")}/api/health`,

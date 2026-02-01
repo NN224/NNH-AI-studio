@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Select,
-  SelectContent,
+  CustomSelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -295,7 +295,7 @@ function TimeSelect({
       <SelectTrigger className="w-[70px] h-7 bg-zinc-800/50 border-zinc-700 text-white text-[10px] px-2">
         <SelectValue />
       </SelectTrigger>
-      <SelectContent className="max-h-[200px] bg-zinc-900 border-zinc-700">
+      <CustomSelectContent className="max-h-[200px] bg-zinc-900 border-zinc-700">
         {options.map((opt) => (
           <SelectItem
             key={opt.value}
@@ -305,7 +305,7 @@ function TimeSelect({
             {opt.label}
           </SelectItem>
         ))}
-      </SelectContent>
+      </CustomSelectContent>
     </Select>
   );
 }

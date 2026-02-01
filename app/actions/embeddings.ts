@@ -22,6 +22,32 @@ import {
 // Helper type for raw SQL query results
 type RawSQLResult = { rows: Record<string, unknown>[] };
 
+// Exported result types for API route consumers
+export type SemanticSearchActionResult = {
+  results: unknown[];
+  fromCache: boolean;
+};
+
+export type GenerateEmbeddingsActionResult = {
+  message?: string;
+  processed?: number;
+  failed?: number;
+};
+
+export type EmbeddingStatsResult = {
+  reviews: {
+    total: number;
+    withEmbeddings: number;
+    withoutEmbeddings: number;
+  };
+  knowledgeBase: {
+    total: number;
+    withEmbeddings: number;
+    withoutEmbeddings: number;
+  };
+  cache: { total: number; expired: number; active: number };
+};
+
 /**
  * Generate embeddings for reviews that don't have them yet
  */

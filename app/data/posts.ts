@@ -141,7 +141,7 @@ export const getLocationPosts = cache(
     }
 
     // 1. Verify authentication
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
       error: authError,

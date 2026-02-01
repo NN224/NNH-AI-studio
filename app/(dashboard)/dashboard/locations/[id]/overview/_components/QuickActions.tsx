@@ -100,6 +100,7 @@ export function QuickActions({
                     "w-full h-auto py-3 px-4 flex flex-col items-center gap-2 rounded-xl transition-all duration-300",
                     action.bgColor,
                     "border border-white/5 hover:border-brand/30 hover:shadow-[0_0_15px_rgba(249,115,22,0.1)]",
+                    "focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                   )}
                 >
                   <Link href={action.href}>

@@ -425,7 +425,7 @@ export function EmptyChatState({
         ) : (
           <>
             <div className="relative flex items-center gap-2 bg-zinc-950/60 backdrop-blur-2xl border border-brand/20 rounded-3xl p-2 shadow-2xl group focus-within:border-brand/50 transition-all duration-300">
-              <div className="absolute -inset-1 bg-gradient-to-r from-brand/10 to-orange-600/10 rounded-[2rem] blur opacity-0 group-focus-within:opacity-100 transition duration-500" />
+              <div className="absolute -inset-1 bg-gradient-to-r from-brand/10 to-orange-600/10 rounded-[2rem] blur opacity-0 group-focus-within:opacity-100 transition duration-500 pointer-events-none" />
               <input
                 ref={inputRef}
                 type="text"

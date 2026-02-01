@@ -59,8 +59,8 @@ export interface ChatInterfaceProps {
   /**
    * Refs
    */
-  scrollRef: React.RefObject<HTMLDivElement>;
-  textareaRef: React.RefObject<HTMLTextAreaElement>;
+  scrollRef: React.RefObject<HTMLDivElement | null>;
+  textareaRef: React.RefObject<HTMLTextAreaElement | null>;
 
   /**
    * Additional props
@@ -258,7 +258,7 @@ export function ChatInterface({
               </AnimatePresence>
 
               <div className="flex gap-2 relative group">
-                <div className="absolute -inset-1 bg-gradient-to-r from-brand/20 to-orange-600/20 rounded-xl blur opacity-0 group-focus-within:opacity-100 transition duration-500" />
+                <div className="absolute -inset-1 bg-gradient-to-r from-brand/20 to-orange-600/20 rounded-xl blur opacity-0 group-focus-within:opacity-100 transition duration-500 pointer-events-none" />
                 <Textarea
                   ref={textareaRef}
                   value={input}

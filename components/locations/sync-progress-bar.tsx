@@ -9,8 +9,8 @@ import { Progress } from "@/components/ui/progress";
 import {
   getSyncProgress,
   clearSyncProgress,
-  type SyncProgress,
 } from "@/app/actions/sync-enhanced";
+import type { SyncProgress } from "@/lib/cache";
 
 interface SyncProgressBarProps {
   isSyncing: boolean;

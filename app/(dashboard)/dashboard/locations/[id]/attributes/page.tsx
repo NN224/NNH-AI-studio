@@ -37,7 +37,7 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import {
   Select,
-  SelectContent,
+  CustomSelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -166,7 +166,7 @@ function AttributeItem({
             <SelectTrigger className="w-[160px] h-9 bg-zinc-800/50 border-zinc-700 text-sm">
               <SelectValue placeholder={t("select")} />
             </SelectTrigger>
-            <SelectContent className="bg-zinc-900 border-zinc-700">
+            <CustomSelectContent className="bg-zinc-900 border-zinc-700">
               <SelectItem value="__not_set__">{t("not_set")}</SelectItem>
               {metadata.valueMetadata
                 .filter((opt) => opt.value && String(opt.value) !== "")
@@ -175,7 +175,7 @@ function AttributeItem({
                     {opt.displayName}
                   </SelectItem>
                 ))}
-            </SelectContent>
+            </CustomSelectContent>
           </Select>
         )}
 

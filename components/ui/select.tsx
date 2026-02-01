@@ -24,16 +24,44 @@ function SelectValue({
   return <SelectPrimitive.Value data-slot="select-value" {...props} />;
 }
 
-function SelectTrigger({
-  className,
-  size = "default",
-  children,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
-  size?: "sm" | "default";
-}) {
+// Original shadcn-style trigger: no custom props, passes through Radix API
+const SelectTrigger = React.forwardRef<
+  HTMLButtonElement,
+  React.ComponentProps<typeof SelectPrimitive.Trigger>
+>(function SelectTrigger({ className, children, ...props }, ref) {
   return (
     <SelectPrimitive.Trigger
+      ref={ref}
+      data-slot="select-trigger"
+      className={cn(
+        "border-input data-placeholder:text-muted-foreground [&_svg:not([class*='text-'])]:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 dark:hover:bg-input/50 flex h-9 w-full items-center justify-between gap-2 rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        className,
+      )}
+      {...props}
+    >
+      {children}
+      <SelectPrimitive.Icon asChild>
+        <ChevronDownIcon className="size-4 opacity-50" />
+      </SelectPrimitive.Icon>
+    </SelectPrimitive.Trigger>
+  );
+});
+
+// Wrapper with size variant and custom styling; use when you need size="sm" or w-fit
+type CustomSelectTriggerProps = React.ComponentProps<
+  typeof SelectPrimitive.Trigger
+> & { size?: "sm" | "default" };
+
+const CustomSelectTrigger = React.forwardRef<
+  HTMLButtonElement,
+  CustomSelectTriggerProps
+>(function CustomSelectTrigger(
+  { className, size = "default", children, ...props },
+  ref,
+) {
+  return (
+    <SelectPrimitive.Trigger
+      ref={ref}
       data-slot="select-trigger"
       data-size={size}
       className={cn(
@@ -48,17 +76,20 @@ function SelectTrigger({
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   );
-}
+});
 
-function SelectContent({
-  className,
-  children,
-  position = "popper",
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.Content>) {
+// Styled dropdown wrapper (Portal + Content + Viewport + scroll buttons); preserves Radix Content API
+const SelectContent = React.forwardRef<
+  HTMLDivElement,
+  React.ComponentProps<typeof SelectPrimitive.Content>
+>(function SelectContent(
+  { className, children, position = "popper", ...props },
+  ref,
+) {
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content
+        ref={ref}
         data-slot="select-content"
         className={cn(
           "bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative z-50 max-h-(--radix-select-content-available-height) min-w-32 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border shadow-md",
@@ -83,7 +114,11 @@ function SelectContent({
       </SelectPrimitive.Content>
     </SelectPrimitive.Portal>
   );
-}
+});
+
+// Alias for backward compatibility (exported for consumers using CustomSelectContent)
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const CustomSelectContent = SelectContent;
 
 function SelectLabel({
   className,
@@ -98,11 +133,12 @@ function SelectLabel({
   );
 }
 
-function SelectItem({
-  className,
-  children,
-  ...props
-}: React.ComponentProps<typeof SelectPrimitive.Item>) {
+type SelectItemProps = Omit<
+  React.ComponentProps<typeof SelectPrimitive.Item>,
+  "children"
+> & { children?: React.ReactNode };
+
+function SelectItem({ className, children, ...props }: SelectItemProps) {
   return (
     <SelectPrimitive.Item
       data-slot="select-item"
@@ -174,6 +210,7 @@ function SelectScrollDownButton({
 export {
   Select,
   SelectContent,
+  SelectContent as CustomSelectContent,
   SelectGroup,
   SelectItem,
   SelectLabel,
@@ -181,5 +218,6 @@ export {
   SelectScrollUpButton,
   SelectSeparator,
   SelectTrigger,
+  CustomSelectTrigger,
   SelectValue,
 };

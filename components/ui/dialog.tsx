@@ -103,7 +103,9 @@ function DialogContent({
     if (isComponentType(child, DialogHeader)) {
       // Check if DialogHeader contains DialogTitle
       return React.Children.toArray(
-        React.isValidElement(child) ? child.props.children : [],
+        React.isValidElement(child)
+          ? (child.props as { children?: React.ReactNode }).children
+          : [],
       ).some((headerChild) => isComponentType(headerChild, DialogTitle));
     }
     return false;
@@ -115,7 +117,9 @@ function DialogContent({
     if (isComponentType(child, DialogHeader)) {
       // Check if DialogHeader contains DialogDescription
       return React.Children.toArray(
-        React.isValidElement(child) ? child.props.children : [],
+        React.isValidElement(child)
+          ? (child.props as { children?: React.ReactNode }).children
+          : [],
       ).some((headerChild) => isComponentType(headerChild, DialogDescription));
     }
     return false;

@@ -1,10 +1,17 @@
 // For more info, see https://github.com/storybookjs/eslint-plugin-storybook#configuration-flat-config-format
+//
+// Note on import/no-default-export:
+// This rule is currently disabled globally because eslint-plugin-import is temporarily disabled.
+// When re-enabling the import plugin, apply "import/no-default-export": "error" in the top-level
+// rules and add "off" overrides in the Next.js/Edge/YouTube/Test-specific configs where
+// default exports are legitimately required.
+//
 import storybook from "eslint-plugin-storybook";
 import js from "@eslint/js";
 import reactPlugin from "eslint-plugin-react";
 import reactHooksPlugin from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
-import importPlugin from "eslint-plugin-import";
+// import importPlugin from "eslint-plugin-import"; // Temporarily disabled
 
 export default tseslint.config(
   // Base configs
@@ -15,7 +22,7 @@ export default tseslint.config(
     plugins: {
       react: reactPlugin,
       "react-hooks": reactHooksPlugin,
-      import: importPlugin,
+      // import: importPlugin, // Temporarily disabled
     },
     languageOptions: {
       parserOptions: {
@@ -40,7 +47,7 @@ export default tseslint.config(
       "@typescript-eslint/no-explicit-any": "error",
 
       // 🛡️ Standard: No default exports (except Next.js special files)
-      "import/no-default-export": "error",
+      // "import/no-default-export": "error", // Temporarily disabled - requires eslint-plugin-import
 
       // General rules
       "no-console": ["warn", { allow: ["warn", "error"] }],
@@ -52,7 +59,8 @@ export default tseslint.config(
       },
     },
   },
-  // Overrides for Next.js special files where default exports are REQUIRED
+  // Overrides for Next.js special files (default exports required).
+  // See TODO at top for import/no-default-export when re-enabling.
   {
     files: [
       "app/**/page.tsx",
@@ -67,11 +75,9 @@ export default tseslint.config(
       "middleware.ts",
       "next.config.mjs",
       "eslint.config.mjs",
-      "app/api/**/route.ts"
+      "app/api/**/route.ts",
     ],
-    rules: {
-      "import/no-default-export": "off",
-    },
+    rules: {},
   },
   // Ignore patterns
   {
@@ -87,6 +93,7 @@ export default tseslint.config(
       "storybook-static/**",
       "*.config.js",
       "*.config.mjs",
+      "next-env.d.ts",
     ],
   },
   // Edge Functions (Deno) override: relax noisy rules in functions code
@@ -95,18 +102,6 @@ export default tseslint.config(
     rules: {
       "no-console": "off",
       "@typescript-eslint/no-explicit-any": "off",
-      "import/no-default-export": "off",
-    },
-  },
-  // YouTube Dashboard: disabled feature, relax linting temporarily
-  {
-    files: ["app/**/youtube-dashboard/**/*.tsx"],
-    rules: {
-      "@typescript-eslint/no-explicit-any": "off",
-      "@typescript-eslint/no-unused-vars": "off",
-      "no-empty": "off",
-      "react-hooks/exhaustive-deps": "off",
-      "import/no-default-export": "off",
     },
   },
   // Test files: relax rules for mocks and test utilities
@@ -129,7 +124,6 @@ export default tseslint.config(
       "@typescript-eslint/no-explicit-any": "off",
       "@typescript-eslint/no-unused-vars": "off",
       "no-undef": "off",
-      "import/no-default-export": "off",
     },
   },
   storybook.configs["flat/recommended"],

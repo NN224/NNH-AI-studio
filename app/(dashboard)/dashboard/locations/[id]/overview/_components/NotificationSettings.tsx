@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Bell, Clock, Mail, AlertCircle } from "lucide-react";
+import { Bell, Clock, Mail, AlertCircle, Info } from "lucide-react";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -15,12 +15,18 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
   Select,
-  SelectContent,
+  CustomSelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 import { updateNotificationSettings } from "@/app/actions/notification-settings";
 
@@ -150,13 +156,33 @@ export function NotificationSettings({
             <div className="flex items-start justify-between p-4 rounded-xl bg-red-950/20 border border-red-500/20 backdrop-blur-md">
               <div className="flex items-start gap-3 flex-1">
                 <AlertCircle className="size-5 text-red-400 mt-0.5 flex-shrink-0" />
-                <div>
-                  <Label
-                    htmlFor="urgentReviews"
-                    className="text-sm font-medium text-white cursor-pointer"
-                  >
-                    {t("urgent_alerts")}
-                  </Label>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <Label
+                      htmlFor="urgentReviews"
+                      className="text-sm font-medium text-white cursor-pointer"
+                    >
+                      {t("urgent_alerts")}
+                    </Label>
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button
+                            type="button"
+                            className="text-zinc-400 hover:text-zinc-300 transition-colors shrink-0"
+                            aria-label={t("urgent_alerts_tooltip")}
+                          >
+                            <Info className="size-3.5" />
+                          </button>
+                        </TooltipTrigger>
+                        <TooltipContent side="top" className="max-w-xs">
+                          <p className="text-xs">
+                            {t("urgent_alerts_tooltip")}
+                          </p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </div>
                   <p className="text-xs text-zinc-400 mt-1">
                     {t("urgent_alerts_desc")}
                   </p>
@@ -218,13 +244,13 @@ export function NotificationSettings({
                     >
                       <SelectValue />
                     </SelectTrigger>
-                    <SelectContent>
+                    <CustomSelectContent>
                       {timeOptions.map((option) => (
                         <SelectItem key={option.value} value={option.value}>
                           {option.label}
                         </SelectItem>
                       ))}
-                    </SelectContent>
+                    </CustomSelectContent>
                   </Select>
                 </div>
               </div>
@@ -265,7 +291,7 @@ export function NotificationSettings({
                 isLoading={isPending}
                 loadingText={t("saving")}
                 className={cn(
-                  "w-full",
+                  "w-full focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                   isDirty &&
                     !isPending &&
                     "shadow-[0_0_15px_rgba(139,92,246,0.3)]",

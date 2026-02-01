@@ -33,7 +33,7 @@ interface PageProps {
 export default async function RevenueDashboardPage({
   searchParams,
 }: PageProps) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
     error,

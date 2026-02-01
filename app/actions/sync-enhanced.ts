@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { eq, sql } from "drizzle-orm";
 import { locations, googleAccounts } from "@/lib/db/schema";
 import { createSafeAction, createEnhancedAction } from "@/lib/safe-action";
-import { syncProgressCache, type SyncProgress } from "@/lib/cache";
+import { syncProgressCache } from "@/lib/cache";
 
 /**
  * Example: Migrating sync actions to Safe Action Factory
@@ -257,53 +257,54 @@ export const batchSyncLocations = createEnhancedAction(
     for (let i = 0; i < input.locationIds.length; i += batchSize) {
       const batch = input.locationIds.slice(i, i + batchSize);
 
-      await Promise.all(
+      // Use Promise.allSettled to handle individual failures gracefully
+      const batchResults = await Promise.allSettled(
         batch.map(async (locationId) => {
-          try {
-            // Verify ownership for each location
-            if (!(await ctx.helpers.verifyLocationOwnership(locationId))) {
-              results.failed++;
-              results.errors.push({
-                locationId,
-                error: "No permission",
-              });
-              return;
-            }
+          // Verify ownership for each location
+          if (!(await ctx.helpers.verifyLocationOwnership(locationId))) {
+            throw new Error("No permission");
+          }
 
-            // Get location's account ID
-            const location = await ctx.db
-              .select({ accountId: locations.accountId })
-              .from(locations)
-              .where(eq(locations.id, locationId))
-              .limit(1);
+          // Get location's account ID
+          const location = await ctx.db
+            .select({ accountId: locations.accountId })
+            .from(locations)
+            .where(eq(locations.id, locationId))
+            .limit(1);
 
-            if (location.length === 0) {
-              results.failed++;
-              results.errors.push({
-                locationId,
-                error: "Not found",
-              });
-              return;
-            }
+          if (location.length === 0) {
+            throw new Error("Not found");
+          }
 
-            // Trigger sync events
-            if (input.options?.syncReviews) {
-              await ctx.helpers.triggerEvent("app/sync.location_reviews", {
-                locationId,
-                accountId: location[0].accountId,
-              });
-            }
-
-            results.synced++;
-          } catch (error) {
-            results.failed++;
-            results.errors.push({
+          // Trigger sync events
+          const shouldSync = input.options?.syncReviews ?? true;
+          if (shouldSync) {
+            await ctx.helpers.triggerEvent("app/sync.location_reviews", {
               locationId,
-              error: error instanceof Error ? error.message : "Unknown error",
+              accountId: location[0].accountId,
             });
           }
+
+          return { locationId, success: true };
         }),
       );
+
+      // Process results
+      batchResults.forEach((result, index) => {
+        const locationId = batch[index];
+        if (result.status === "fulfilled") {
+          results.synced++;
+        } else {
+          results.failed++;
+          results.errors.push({
+            locationId,
+            error:
+              result.reason instanceof Error
+                ? result.reason.message
+                : "Unknown error",
+          });
+        }
+      });
     }
 
     // Revalidate pages
@@ -627,4 +628,4 @@ export type BatchSyncResult = Awaited<ReturnType<typeof batchSyncLocations>>;
 export type CheckSyncStatusResult = Awaited<ReturnType<typeof checkSyncStatus>>;
 export type SyncStatusResult = Awaited<ReturnType<typeof getSyncStatus>>;
 export type SyncProgressResult = Awaited<ReturnType<typeof getSyncProgress>>;
-export type { SyncProgress };
+// Note: Import SyncProgress directly from "@/lib/cache" when needed

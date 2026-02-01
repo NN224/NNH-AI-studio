@@ -19,7 +19,7 @@ import {
 import {
   Select,
   SelectTrigger,
-  SelectContent,
+  CustomSelectContent,
   SelectItem,
   SelectValue,
 } from "@/components/ui/select";
@@ -41,7 +41,7 @@ describe("Accessibility Tests (WCAG 2.1 AA)", () => {
       const { container } = render(
         <Button aria-label="Close dialog">
           <span aria-hidden="true">×</span>
-        </Button>
+        </Button>,
       );
       const results = await axe(container);
       expect(results).toHaveNoViolations();
@@ -62,7 +62,7 @@ describe("Accessibility Tests (WCAG 2.1 AA)", () => {
           <Button variant="secondary">Secondary</Button>
           <Button variant="ghost">Ghost</Button>
           <Button variant="link">Link</Button>
-        </div>
+        </div>,
       );
       const results = await axe(container);
       expect(results).toHaveNoViolations();
@@ -75,7 +75,7 @@ describe("Accessibility Tests (WCAG 2.1 AA)", () => {
         <div>
           <Label htmlFor="email">Email Address</Label>
           <Input id="email" type="email" />
-        </div>
+        </div>,
       );
       const results = await axe(container);
       expect(results).toHaveNoViolations();
@@ -94,7 +94,7 @@ describe("Accessibility Tests (WCAG 2.1 AA)", () => {
           <span id="password-error" role="alert">
             Password must be at least 8 characters
           </span>
-        </div>
+        </div>,
       );
       const results = await axe(container);
       expect(results).toHaveNoViolations();
@@ -108,12 +108,12 @@ describe("Accessibility Tests (WCAG 2.1 AA)", () => {
             <SelectTrigger id="country">
               <SelectValue placeholder="Select country" />
             </SelectTrigger>
-            <SelectContent>
+            <CustomSelectContent>
               <SelectItem value="ae">UAE</SelectItem>
               <SelectItem value="sa">Saudi Arabia</SelectItem>
-            </SelectContent>
+            </CustomSelectContent>
           </Select>
-        </div>
+        </div>,
       );
       const results = await axe(container);
       expect(results).toHaveNoViolations();
@@ -126,7 +126,7 @@ describe("Accessibility Tests (WCAG 2.1 AA)", () => {
             <Checkbox id="terms" />
             <Label htmlFor="terms">Accept terms and conditions</Label>
           </div>
-        </div>
+        </div>,
       );
       const results = await axe(container);
       expect(results).toHaveNoViolations();
@@ -146,7 +146,7 @@ describe("Accessibility Tests (WCAG 2.1 AA)", () => {
               <Label htmlFor="r2">SMS</Label>
             </div>
           </RadioGroup>
-        </div>
+        </div>,
       );
       const results = await axe(container);
       expect(results).toHaveNoViolations();
@@ -168,7 +168,7 @@ describe("Accessibility Tests (WCAG 2.1 AA)", () => {
             <Button>Confirm</Button>
             <Button variant="outline">Cancel</Button>
           </DialogContent>
-        </Dialog>
+        </Dialog>,
       );
       const results = await axe(container);
       expect(results).toHaveNoViolations();
@@ -186,7 +186,7 @@ describe("Accessibility Tests (WCAG 2.1 AA)", () => {
             <p>Card content goes here</p>
             <Button>Action</Button>
           </CardContent>
-        </Card>
+        </Card>,
       );
       const results = await axe(container);
       expect(results).toHaveNoViolations();
@@ -207,7 +207,7 @@ describe("Accessibility Tests (WCAG 2.1 AA)", () => {
           <main id="main-content">
             <h1>Page Title</h1>
           </main>
-        </div>
+        </div>,
       );
       const results = await axe(container);
       expect(results).toHaveNoViolations();
@@ -221,7 +221,7 @@ describe("Accessibility Tests (WCAG 2.1 AA)", () => {
             <h2>Section Title</h2>
             <h3>Subsection</h3>
           </section>
-        </div>
+        </div>,
       );
       const results = await axe(container);
       expect(results).toHaveNoViolations();
@@ -238,7 +238,7 @@ describe("Accessibility Tests (WCAG 2.1 AA)", () => {
               <a href="/reviews">Reviews</a>
             </li>
           </ul>
-        </nav>
+        </nav>,
       );
       const results = await axe(container);
       expect(results).toHaveNoViolations();
@@ -254,7 +254,7 @@ describe("Accessibility Tests (WCAG 2.1 AA)", () => {
           </p>
           <Button variant="default">Primary Button</Button>
           <Button variant="secondary">Secondary Button</Button>
-        </div>
+        </div>,
       );
       const results = await axe(container);
       expect(results).toHaveNoViolations();
@@ -268,7 +268,7 @@ describe("Accessibility Tests (WCAG 2.1 AA)", () => {
           <Button>Button 1</Button>
           <Button>Button 2</Button>
           <Input placeholder="Text input" />
-        </div>
+        </div>,
       );
       const results = await axe(container);
       expect(results).toHaveNoViolations();
@@ -281,7 +281,7 @@ describe("Accessibility Tests (WCAG 2.1 AA)", () => {
         <div>
           <img src="/logo.png" alt="NNH AI Studio Logo" />
           <img src="/decorative.png" alt="" role="presentation" />
-        </div>
+        </div>,
       );
       const results = await axe(container);
       expect(results).toHaveNoViolations();
@@ -305,7 +305,7 @@ describe("Accessibility Tests (WCAG 2.1 AA)", () => {
               <td>1,234</td>
             </tr>
           </tbody>
-        </table>
+        </table>,
       );
       const results = await axe(container);
       expect(results).toHaveNoViolations();
