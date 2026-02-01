@@ -20,7 +20,7 @@ export interface TopIssue {
   issueCategory: string;
   occurrenceCount: number;
   avgStarRating: number;
-  sampleReviewId: string;
+  sampleReviewId: string | null;
 }
 
 export interface WeeklyComparisonMetric {

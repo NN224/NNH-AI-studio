@@ -21,6 +21,18 @@ import type {
   TopIssue,
 } from "../shared/types";
 import { verifyLocationOwnership } from "../shared/helpers";
+import { isValidUUID } from "@/lib/utils/validation";
+
+/**
+ * Constants for anomaly detection queries
+ */
+const SENTIMENT_DAYS = 30;
+const TOP_ISSUES_DAYS = 30;
+const TOP_ISSUES_LIMIT = 5;
+const RATING_ANOMALY_WINDOW = 2;
+const VOLUME_ANOMALY_WINDOW = 2;
+const NEGATIVE_CLUSTER_HOURS = 48;
+const NEGATIVE_CLUSTER_THRESHOLD = 3;
 
 /**
  * Type for raw SQL query results
@@ -28,6 +40,25 @@ import { verifyLocationOwnership } from "../shared/helpers";
 interface RawSQLResult {
   rows?: unknown[];
   rowCount?: number;
+}
+
+/**
+ * Shared helper to parse rating anomalies from raw SQL rows
+ * Used by both detectRatingAnomaliesAction and getLocationInsightsAction
+ */
+function parseRatingAnomalies(rows: unknown[]): RatingAnomaly[] {
+  return rows.map((row) => {
+    const r = row as Record<string, unknown>;
+    return {
+      anomalyDate: new Date(r.anomaly_date as string),
+      dailyRating: Number(r.daily_rating) || 0,
+      expectedRating: Number(r.expected_rating) || 0,
+      deviation: Number(r.deviation) || 0,
+      anomalyType:
+        (r.anomaly_type as "rating_drop" | "rating_spike") || "rating_drop",
+      severity: (r.severity as "critical" | "warning" | "info") || "info",
+    };
+  });
 }
 
 /**
@@ -41,6 +72,15 @@ export const detectRatingAnomaliesAction = createSafeAction(
     const startTime = Date.now();
 
     try {
+      // Validate UUID format
+      if (!isValidUUID(input.locationId)) {
+        return {
+          success: false,
+          error: "Invalid location ID format",
+          code: "INVALID_INPUT",
+        };
+      }
+
       // Verify ownership
       const { isOwner } = await verifyLocationOwnership(
         db,
@@ -49,7 +89,11 @@ export const detectRatingAnomaliesAction = createSafeAction(
       );
 
       if (!isOwner) {
-        throw new Error("Location not found or access denied");
+        return {
+          success: false,
+          error: "Location not found or access denied",
+          code: "UNAUTHORIZED",
+        };
       }
 
       const result = (await db.execute(sql`
@@ -59,18 +103,7 @@ export const detectRatingAnomaliesAction = createSafeAction(
         )
       `)) as unknown as RawSQLResult;
 
-      return (result.rows || []).map((row) => {
-        const r = row as Record<string, unknown>;
-        return {
-          anomalyDate: new Date(r.anomaly_date as string),
-          dailyRating: Number(r.daily_rating) || 0,
-          expectedRating: Number(r.expected_rating) || 0,
-          deviation: Number(r.deviation) || 0,
-          anomalyType:
-            (r.anomaly_type as "rating_drop" | "rating_spike") || "rating_drop",
-          severity: (r.severity as "critical" | "warning" | "info") || "info",
-        };
-      }) as RatingAnomaly[];
+      return parseRatingAnomalies(result.rows || []);
     } catch (error) {
       console.error("❌ [Detect Rating Anomalies] Failed", {
         requestId,
@@ -80,7 +113,12 @@ export const detectRatingAnomaliesAction = createSafeAction(
         duration: `${Date.now() - startTime}ms`,
         error: error instanceof Error ? error.message : String(error),
       });
-      throw error;
+      return {
+        success: false,
+        error: "Failed to detect rating anomalies",
+        code: "INTERNAL_ERROR",
+        requestId,
+      };
     }
   },
 );
@@ -96,6 +134,15 @@ export const getLocationInsightsAction = createSafeAction(
     const startTime = Date.now();
 
     try {
+      // Validate UUID format
+      if (!isValidUUID(input.locationId)) {
+        return {
+          success: false,
+          error: "Invalid location ID format",
+          code: "INVALID_INPUT",
+        };
+      }
+
       // Verify ownership
       const { isOwner } = await verifyLocationOwnership(
         db,
@@ -104,7 +151,11 @@ export const getLocationInsightsAction = createSafeAction(
       );
 
       if (!isOwner) {
-        throw new Error("Location not found or access denied");
+        return {
+          success: false,
+          error: "Location not found or access denied",
+          code: "UNAUTHORIZED",
+        };
       }
 
       // Run all queries in parallel for maximum performance
@@ -117,22 +168,22 @@ export const getLocationInsightsAction = createSafeAction(
         clustersResult,
       ] = (await Promise.all([
         db.execute(
-          sql`SELECT * FROM get_sentiment_summary(${input.locationId}::uuid, 30)`,
+          sql`SELECT * FROM get_sentiment_summary(${input.locationId}::uuid, ${SENTIMENT_DAYS})`,
         ),
         db.execute(
           sql`SELECT * FROM get_weekly_comparison(${input.locationId}::uuid)`,
         ),
         db.execute(
-          sql`SELECT * FROM get_top_issues(${input.locationId}::uuid, 30, 5)`,
+          sql`SELECT * FROM get_top_issues(${input.locationId}::uuid, ${TOP_ISSUES_DAYS}, ${TOP_ISSUES_LIMIT})`,
         ),
         db.execute(
-          sql`SELECT * FROM detect_rating_anomalies(${input.locationId}::uuid, 2)`,
+          sql`SELECT * FROM detect_rating_anomalies(${input.locationId}::uuid, ${RATING_ANOMALY_WINDOW})`,
         ),
         db.execute(
-          sql`SELECT * FROM detect_volume_anomalies(${input.locationId}::uuid, 2)`,
+          sql`SELECT * FROM detect_volume_anomalies(${input.locationId}::uuid, ${VOLUME_ANOMALY_WINDOW})`,
         ),
         db.execute(
-          sql`SELECT * FROM detect_negative_clusters(${input.locationId}::uuid, 48, 3)`,
+          sql`SELECT * FROM detect_negative_clusters(${input.locationId}::uuid, ${NEGATIVE_CLUSTER_HOURS}, ${NEGATIVE_CLUSTER_THRESHOLD})`,
         ),
       ])) as unknown as RawSQLResult[];
 
@@ -190,19 +241,9 @@ export const getLocationInsightsAction = createSafeAction(
       }) as TopIssue[];
 
       // Parse rating anomalies
-      const ratingAnomalies = (ratingAnomaliesResult.rows || []).map((r) => {
-        const row = r as Record<string, unknown>;
-        return {
-          anomalyDate: new Date(row.anomaly_date as string),
-          dailyRating: Number(row.daily_rating) || 0,
-          expectedRating: Number(row.expected_rating) || 0,
-          deviation: Number(row.deviation) || 0,
-          anomalyType:
-            (row.anomaly_type as "rating_drop" | "rating_spike") ||
-            "rating_drop",
-          severity: (row.severity as "critical" | "warning" | "info") || "info",
-        };
-      }) as RatingAnomaly[];
+      const ratingAnomalies = parseRatingAnomalies(
+        ratingAnomaliesResult.rows || [],
+      );
 
       // Parse volume anomalies
       const volumeAnomalies = (volumeAnomaliesResult.rows || []).map((r) => {
@@ -247,7 +288,12 @@ export const getLocationInsightsAction = createSafeAction(
         duration: `${Date.now() - startTime}ms`,
         error: error instanceof Error ? error.message : String(error),
       });
-      throw error;
+      return {
+        success: false,
+        error: "Failed to retrieve location insights",
+        code: "INTERNAL_ERROR",
+        requestId,
+      };
     }
   },
 );

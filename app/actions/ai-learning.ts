@@ -80,18 +80,23 @@ function calculateSimilarity(text1: string, text2: string): number {
 }
 
 /**
+ * Maximum string length to prevent performance issues in string comparison
+ */
+const MAX_LENGTH = 10000;
+
+/**
  * Levenshtein distance algorithm with bounds checking
  * Prevents performance issues and stack overflow with very long strings
  */
 function levenshteinDistance(str1: string, str2: string): number {
-  // Maximum string length to prevent performance issues
-  const MAX_LENGTH = 10000;
 
   // Validate string lengths
   if (str1.length > MAX_LENGTH || str2.length > MAX_LENGTH) {
-    throw new Error(
+    const err = new Error(
       `String length exceeds maximum of ${MAX_LENGTH} characters`,
     );
+    (err as { code?: string }).code = "ERR_INPUT_TOO_LONG";
+    throw err;
   }
 
   // Handle empty strings

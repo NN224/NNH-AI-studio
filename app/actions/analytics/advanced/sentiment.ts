@@ -12,10 +12,40 @@ import type { SentimentSummary, TopIssue } from "../shared/types";
 import { verifyLocationOwnership } from "../shared/helpers";
 
 /**
- * Type for raw SQL query results
+ * Sentiment summary row shape from SQL
  */
-interface RawSQLResult {
-  rows?: unknown[];
+interface SentimentSummaryRow {
+  total_reviews: number | string;
+  positive_count: number | string;
+  neutral_count: number | string;
+  negative_count: number | string;
+  avg_sentiment: number | string | null;
+  sentiment_trend: number | string | null;
+}
+
+/**
+ * Top issue row shape from SQL
+ */
+interface TopIssueRow {
+  issue_category: string;
+  occurrence_count: number | string;
+  avg_star_rating: number | string;
+  sample_review_id: string | null;
+}
+
+/**
+ * Type for sentiment summary SQL results
+ */
+interface SentimentSummaryResult {
+  rows?: SentimentSummaryRow[];
+  rowCount?: number;
+}
+
+/**
+ * Type for top issues SQL results
+ */
+interface TopIssuesResult {
+  rows?: TopIssueRow[];
   rowCount?: number;
 }
 
@@ -38,14 +68,18 @@ export const getSentimentSummaryAction = createSafeAction(
       );
 
       if (!isOwner) {
-        throw new Error("Location not found or access denied");
+        return {
+          success: false,
+          error: "Location not found or access denied",
+          code: "UNAUTHORIZED",
+        };
       }
 
       const result = (await db.execute(sql`
         SELECT * FROM get_sentiment_summary(${input.locationId}::uuid, ${input.daysBack})
-      `)) as unknown as RawSQLResult;
+      `)) as unknown as SentimentSummaryResult;
 
-      const row = result.rows?.[0] as Record<string, unknown> | undefined;
+      const row = result.rows?.[0];
 
       if (!row) {
         return {
@@ -77,7 +111,12 @@ export const getSentimentSummaryAction = createSafeAction(
         duration: `${Date.now() - startTime}ms`,
         error: error instanceof Error ? error.message : String(error),
       });
-      throw error;
+      return {
+        success: false,
+        error: "Failed to retrieve sentiment summary",
+        code: "INTERNAL_ERROR",
+        requestId,
+      };
     }
   },
 );
@@ -101,7 +140,11 @@ export const getTopIssuesAction = createSafeAction(
       );
 
       if (!isOwner) {
-        throw new Error("Location not found or access denied");
+        return {
+          success: false,
+          error: "Location not found or access denied",
+          code: "UNAUTHORIZED",
+        };
       }
 
       const result = (await db.execute(sql`
@@ -110,17 +153,16 @@ export const getTopIssuesAction = createSafeAction(
           ${input.daysBack},
           ${input.maxIssues}
         )
-      `)) as unknown as RawSQLResult;
+      `)) as unknown as TopIssuesResult;
 
-      return (result.rows || []).map((row) => {
-        const r = row as Record<string, unknown>;
+      return (result.rows || []).map((r): TopIssue => {
         return {
           issueCategory: String(r.issue_category),
           occurrenceCount: Number(r.occurrence_count) || 0,
           avgStarRating: Number(r.avg_star_rating) || 0,
-          sampleReviewId: String(r.sample_review_id),
+          sampleReviewId: r.sample_review_id == null ? null : String(r.sample_review_id),
         };
-      }) as TopIssue[];
+      });
     } catch (error) {
       console.error("❌ [Get Top Issues] Failed", {
         requestId,
@@ -131,7 +173,12 @@ export const getTopIssuesAction = createSafeAction(
         duration: `${Date.now() - startTime}ms`,
         error: error instanceof Error ? error.message : String(error),
       });
-      throw error;
+      return {
+        success: false,
+        error: "Failed to retrieve top issues",
+        code: "INTERNAL_ERROR",
+        requestId,
+      };
     }
   },
 );
