@@ -375,6 +375,7 @@ export const analyticsTools = {
           await import("@/app/actions/analytics");
         const result = await getLocationInsightsAction({
           locationId: input.locationId,
+          daysBack: 30,
         });
         if (!result.success)
           return {
