@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { ConfigurationError } from "@/lib/errors";
 
 export async function createClient() {
   const cookieStore = await cookies();
@@ -34,13 +35,20 @@ export async function createClient() {
  *
  * Note: Service Role client uses @supabase/supabase-js directly (no cookies needed)
  *
- * @throws {Error} If SUPABASE_SERVICE_ROLE_KEY is not defined in environment variables
+ * @returns {ReturnType<typeof createSupabaseClient>} Supabase client with service role privileges
+ * @throws {ConfigurationError} If required environment variables are not defined
+ * @example
+ * ```ts
+ * const supabase = createServiceRoleClient();
+ * // Bypass RLS to perform admin operations
+ * const { data } = await supabase.from('users').select('*');
+ * ```
  */
 export function createServiceRoleClient() {
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!serviceRoleKey) {
-    throw new Error(
+    throw new ConfigurationError(
       "SUPABASE_SERVICE_ROLE_KEY is not defined in environment variables. " +
         "Please add it to your .env.local file.",
     );
@@ -48,7 +56,7 @@ export function createServiceRoleClient() {
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!supabaseUrl) {
-    throw new Error(
+    throw new ConfigurationError(
       "NEXT_PUBLIC_SUPABASE_URL is not defined in environment variables.",
     );
   }
