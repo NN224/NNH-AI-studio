@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { Download, FileSpreadsheet, FileText, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -15,8 +17,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Download, FileSpreadsheet, FileText, Loader2 } from "lucide-react";
-import { toast } from "sonner";
 import { performanceToCSV, downloadCSV } from "@/lib/export/csv-exporter";
 import { exportElementToPDF } from "@/lib/export/pdf-exporter";
 import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
@@ -35,6 +35,7 @@ export function ExportMenu({
   elementIdToCapture = "insights-dashboard-content",
 }: ExportMenuProps) {
   const [isExporting, setIsExporting] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const t = useTranslations("insights");
 
   const handleExportCSV = async () => {
@@ -91,7 +92,22 @@ export function ExportMenu({
     }
   };
 
-  const [menuOpen, setMenuOpen] = useState(false);
+  // Reusable export button to avoid duplication
+  const ExportButton = (
+    <Button
+      variant="outline"
+      size="sm"
+      disabled={isExporting}
+      className="gap-2"
+    >
+      {isExporting ? (
+        <Loader2 className="h-4 w-4 animate-spin" />
+      ) : (
+        <Download className="h-4 w-4" />
+      )}
+      <span className="hidden sm:inline">{t("export")}</span>
+    </Button>
+  );
 
   return (
     <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
@@ -100,19 +116,7 @@ export function ExportMenu({
           <Tooltip>
             <TooltipTrigger asChild>
               <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={isExporting}
-                  className="gap-2"
-                >
-                  {isExporting ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Download className="h-4 w-4" />
-                  )}
-                  <span className="hidden sm:inline">{t("export")}</span>
-                </Button>
+                {ExportButton}
               </DropdownMenuTrigger>
             </TooltipTrigger>
             <TooltipContent side="bottom">
@@ -122,19 +126,7 @@ export function ExportMenu({
         )}
         {menuOpen && (
           <DropdownMenuTrigger asChild>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={isExporting}
-              className="gap-2"
-            >
-              {isExporting ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Download className="h-4 w-4" />
-              )}
-              <span className="hidden sm:inline">{t("export")}</span>
-            </Button>
+            {ExportButton}
           </DropdownMenuTrigger>
         )}
       </TooltipProvider>

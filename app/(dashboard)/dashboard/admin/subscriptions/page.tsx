@@ -38,7 +38,7 @@ interface PageProps {
   }>;
 }
 
-export default async function SubscriptionsPage({ searchParams }: PageProps) {
+export async function SubscriptionsPage({ searchParams }: PageProps) {
   const supabase = await createClient();
   const {
     data: { user },
@@ -392,3 +392,5 @@ export default async function SubscriptionsPage({ searchParams }: PageProps) {
     </div>
   );
 }
+
+export { SubscriptionsPage as default };

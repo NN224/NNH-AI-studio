@@ -4814,6 +4814,8 @@
     "draft_already_processed": "This draft has already been processed",
     "post_not_found": "Post not found or you don't have permission to access it",
     "post_already_processed": "This post has already been processed",
+    "review_not_found": "Review not found or you don't have permission to access it",
+    "location_not_found": "Location not found or you don't have permission to access it",
     "permission_denied": "You don't have permission to perform this action",
     "update_failed": "Failed to update. Please try again."
   },

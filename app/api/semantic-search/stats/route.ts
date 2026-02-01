@@ -2,7 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 import { getEmbeddingStatsAction } from "@/app/actions/embeddings";
 import { createClient } from "@/lib/supabase/server";
 import { applyRateLimit } from "@/lib/rate-limit";
+import { getStatusCodeFromError } from "@/lib/api/error-utils";
 import { z } from "zod";
+
+/**
+ * API Endpoint Justification:
+ * This endpoint remains as an API route (rather than Server Action only) to support:
+ * - Future external integrations that may need RESTful access to embedding stats
+ * - Client-side polling/real-time updates without full page refresh
+ * - Independent rate-limiting layer for read-heavy operations
+ */
 
 const statsSchema = z.object({
   locationId: z.string().uuid(),
@@ -52,9 +61,10 @@ export async function GET(request: NextRequest) {
         "error" in result && typeof result.error === "string"
           ? result.error
           : "Failed to get stats";
+      const statusCode = getStatusCodeFromError(message);
       return NextResponse.json(
         { success: false, error: message, code: "STATS_FETCH_FAILED" },
-        { status: 500 },
+        { status: statusCode },
       );
     }
 

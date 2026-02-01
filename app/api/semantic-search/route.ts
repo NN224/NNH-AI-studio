@@ -10,6 +10,7 @@ import {
 import type { ActionState } from "@/lib/safe-action";
 import { createClient } from "@/lib/supabase/server";
 import { applyRateLimit } from "@/lib/rate-limit";
+import { getStatusCodeFromError } from "@/lib/api/error-utils";
 import { z } from "zod";
 
 function isActionFailure(
@@ -95,9 +96,10 @@ export async function GET(request: NextRequest) {
 
     if (isActionFailure(result)) {
       const message = result.error ?? "Search failed";
+      const statusCode = getStatusCodeFromError(message);
       return NextResponse.json(
         { error: message, code: "SEARCH_FAILED" },
-        { status: 500 },
+        { status: statusCode },
       );
     }
 
@@ -178,9 +180,10 @@ export async function POST(request: NextRequest) {
 
     if (isActionFailure(result)) {
       const message = result.error ?? "Embedding generation failed";
+      const statusCode = getStatusCodeFromError(message);
       return NextResponse.json(
         { error: message, code: "EMBEDDING_GENERATION_FAILED" },
-        { status: 500 },
+        { status: statusCode },
       );
     }
 

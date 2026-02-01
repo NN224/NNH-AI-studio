@@ -1,4 +1,4 @@
-#!/usr/bin/env npx tsx
+#!/usr/bin/env tsx
 /**
  * Pre-deploy audit: runs pnpm audit for dependency vulnerabilities.
  * Used by check-all and audit:* scripts.
@@ -13,6 +13,18 @@
 import { spawnSync } from "node:child_process";
 
 const args = process.argv.slice(2);
+const ALLOWED_FLAGS = ["--fix", "--level-moderate", "--level-high"];
+const unknownFlags = args.filter(
+  (arg) => arg.startsWith("--") && !ALLOWED_FLAGS.includes(arg),
+);
+if (unknownFlags.length > 0) {
+  console.error(
+    `[pre-deploy-audit] Unknown flag(s): ${unknownFlags.join(", ")}`,
+  );
+  console.error(`Allowed flags: ${ALLOWED_FLAGS.join(", ")}`);
+  process.exit(1);
+}
+
 const fix = args.includes("--fix");
 const levelModerate = args.includes("--level-moderate");
 const levelHigh = args.includes("--level-high");
@@ -39,11 +51,22 @@ try {
   }
   process.exit(result.status ?? 0);
 } catch (err) {
-  const error = err as { status?: number; message?: string; signal?: string };
   console.error("[pre-deploy-audit] pnpm audit failed:", {
-    message: error.message,
-    status: error.status,
-    signal: error.signal,
+    message: err instanceof Error ? err.message : String(err),
+    status:
+      err && typeof err === "object" && "status" in err
+        ? (err as { status?: number }).status
+        : undefined,
+    signal:
+      err && typeof err === "object" && "signal" in err
+        ? (err as { signal?: string }).signal
+        : undefined,
   });
-  process.exit(typeof error.status === "number" ? error.status : 1);
+  const exitCode =
+    err && typeof err === "object" && "status" in err
+      ? typeof (err as { status?: number }).status === "number"
+        ? (err as { status?: number }).status
+        : 1
+      : 1;
+  process.exit(exitCode);
 }

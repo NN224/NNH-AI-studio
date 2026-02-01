@@ -96,17 +96,17 @@ export async function generateMetadata({
 }
 
 async function OverviewDataFetcher({ locationId }: { locationId: string }) {
-  const [location, briefData, learningStats] = await Promise.all([
+  const [location, briefData, learningStats, tDailyBrief] = await Promise.all([
     getLocation(locationId),
     getDailyBriefData(locationId),
     getAiLearningStats(),
+    getTranslations("daily_brief"),
   ]);
 
   if (!location) {
     notFound();
   }
 
-  const tDailyBrief = await getTranslations("daily_brief");
   const pendingReviewActions = buildPendingReviewActions(
     briefData,
     tDailyBrief("anonymous_reviewer"),

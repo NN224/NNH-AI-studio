@@ -30,6 +30,7 @@ export const ERROR_CODES = {
 
   // Permission errors
   PERMISSION_DENIED: "permission_denied",
+  ACCOUNT_DISCONNECTED: "connection_expired",
 
   // Generic errors
   UPDATE_FAILED: "update_failed",
@@ -42,4 +43,34 @@ export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
  */
 export function isErrorCode(code: string): code is ErrorCode {
   return Object.values(ERROR_CODES).includes(code as ErrorCode);
+}
+
+/**
+ * Configuration error thrown when required environment variables are missing
+ */
+export class ConfigurationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ConfigurationError";
+  }
+}
+
+/**
+ * Error thrown when a review is not found
+ */
+export class ReviewNotFoundError extends Error {
+  constructor(message = "Review not found") {
+    super(message);
+    this.name = "ReviewNotFoundError";
+  }
+}
+
+/**
+ * Error thrown when a location is not found
+ */
+export class LocationNotFoundError extends Error {
+  constructor(message = "Location not found") {
+    super(message);
+    this.name = "LocationNotFoundError";
+  }
 }

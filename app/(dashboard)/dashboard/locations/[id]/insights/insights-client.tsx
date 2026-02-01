@@ -16,7 +16,9 @@ import type { LocationInsightsResult } from "@/app/data/insights";
 import { getCompetitors } from "@/app/actions/competitors";
 import { useInsightsState } from "./_hooks/use-insights-state";
 import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback, useRef, useEffect, useTransition } from "react";
+import { useTranslations } from "next-intl";
+import { CompetitorsSectionErrorBoundary } from "./_components/competitors/competitors-error-boundary";
 
 // ============================================================================
 // Types
@@ -39,6 +41,7 @@ export function InsightsClient({
   const { keywords, location } = initialData;
   const [currentPerformanceData, setCurrentPerformanceData] =
     useState<CachedPerformanceMetrics | null>(null);
+  const tCommon = useTranslations("common");
 
   const {
     period,
@@ -54,6 +57,7 @@ export function InsightsClient({
   } = useInsightsState({ locationId });
 
   const hasPrefetchedCompetitors = useRef(false);
+  const [, startTransition] = useTransition();
 
   useEffect(() => {
     hasPrefetchedCompetitors.current = false;
@@ -63,8 +67,11 @@ export function InsightsClient({
     (section: "performance" | "rankings" | "competitors") => {
       if (section === "competitors" && !hasPrefetchedCompetitors.current) {
         hasPrefetchedCompetitors.current = true;
-        getCompetitors({ locationId }).catch((error) => {
-          console.error("Failed to prefetch competitors:", error);
+        startTransition(() => {
+          getCompetitors({ locationId }).catch((error) => {
+            console.error("Failed to prefetch competitors:", error);
+            hasPrefetchedCompetitors.current = false;
+          });
         });
       }
     },
@@ -134,7 +141,15 @@ export function InsightsClient({
           />
         )}
         {activeSection === "competitors" && (
-          <CompetitorsSection locationId={locationId} />
+          <CompetitorsSectionErrorBoundary
+            translations={{
+              somethingWentWrong: tCommon("something_went_wrong"),
+              unexpectedError: tCommon("unexpected_error"),
+              tryAgain: tCommon("try_again"),
+            }}
+          >
+            <CompetitorsSection locationId={locationId} />
+          </CompetitorsSectionErrorBoundary>
         )}
       </div>
     </div>

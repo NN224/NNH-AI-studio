@@ -133,6 +133,12 @@ function SelectLabel({
   );
 }
 
+/**
+ * SelectItemProps type definition
+ *
+ * Children may be optional to support cases where SelectItem content
+ * is conditionally rendered or dynamically generated from other props.
+ */
 type SelectItemProps = Omit<
   React.ComponentProps<typeof SelectPrimitive.Item>,
   "children"

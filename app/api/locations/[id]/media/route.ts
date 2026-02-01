@@ -48,7 +48,7 @@ export async function GET(
 
     if (googleAccount.length === 0) {
       return NextResponse.json(
-        { error: "No Google account connected" },
+        { error: "No Google account connected", code: "NO_GOOGLE_ACCOUNT" },
         { status: 403 },
       );
     }
@@ -71,7 +71,7 @@ export async function GET(
 
     if (location.length === 0) {
       return NextResponse.json(
-        { error: "Location not found" },
+        { error: "Location not found", code: "LOCATION_NOT_FOUND" },
         { status: 404 },
       );
     }
@@ -138,7 +138,7 @@ export async function GET(
   } catch (error) {
     console.error("Error fetching media:", error);
     return NextResponse.json(
-      { error: "Internal server error" },
+      { error: "Internal server error", code: "INTERNAL_SERVER_ERROR" },
       { status: 500 },
     );
   }

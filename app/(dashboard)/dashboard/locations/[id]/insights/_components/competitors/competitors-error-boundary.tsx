@@ -1,0 +1,137 @@
+"use client";
+
+import { Component, ReactNode } from "react";
+import { AlertCircle, RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+
+interface ErrorBoundaryProps {
+  children: ReactNode;
+  fallback?: ReactNode;
+  onReset?: () => void;
+  translations: {
+    somethingWentWrong: string;
+    unexpectedError: string;
+    tryAgain: string;
+  };
+}
+
+interface State {
+  hasError: boolean;
+  error: Error | null;
+}
+
+/**
+ * Error Boundary Class Component for Competitors Section
+ *
+ * Catches errors in CompetitorsSection child components and displays a fallback UI
+ * for API failures, AI timeouts, and missing data instead of crashing the page.
+ */
+class CompetitorsSectionErrorBoundaryClass extends Component<ErrorBoundaryProps, State> {
+  constructor(props: ErrorBoundaryProps) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+
+  static getDerivedStateFromError(error: Error): State {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+    console.error("[CompetitorsSectionErrorBoundary] Caught error:", error, errorInfo);
+
+    try {
+      if (typeof window !== "undefined") {
+        fetch("/api/log-error", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            error: error.message,
+            stack: error.stack,
+            componentStack: errorInfo.componentStack,
+            timestamp: new Date().toISOString(),
+            context: "CompetitorsSectionErrorBoundary",
+          }),
+        }).catch((reportError) => {
+          console.error(
+            "[CompetitorsSectionErrorBoundary] Failed to report error:",
+            reportError,
+          );
+        });
+      }
+    } catch (reportError) {
+      console.error(
+        "[CompetitorsSectionErrorBoundary] Failed to report error:",
+        reportError,
+      );
+    }
+  }
+
+  handleReset = () => {
+    this.setState({ hasError: false, error: null });
+    this.props.onReset?.();
+  };
+
+  render() {
+    const translations = this.props.translations;
+
+    if (this.state.hasError) {
+      if (this.props.fallback) {
+        return this.props.fallback;
+      }
+
+      return (
+        <Card
+          className="border-red-500/20 bg-red-950/10"
+          data-testid="competitors-error-boundary"
+        >
+          <CardContent className="flex flex-col items-center justify-center py-8 text-center">
+            <div className="size-12 rounded-full bg-red-500/10 flex items-center justify-center mb-4">
+              <AlertCircle className="size-6 text-red-500" />
+            </div>
+            <h3 className="text-lg font-semibold mb-2">
+              {translations.somethingWentWrong}
+            </h3>
+            <p className="text-sm text-muted-foreground mb-4 max-w-md">
+              {this.state.error?.message || translations.unexpectedError}
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={this.handleReset}
+              className="gap-2"
+              data-testid="competitors-error-retry"
+            >
+              <RefreshCw className="size-4" />
+              {translations.tryAgain}
+            </Button>
+          </CardContent>
+        </Card>
+      );
+    }
+
+    return this.props.children;
+  }
+}
+
+/**
+ * Competitors Section Error Boundary with translations
+ *
+ * Wrapper component that provides translations to the class-based error boundary.
+ */
+export function CompetitorsSectionErrorBoundary({
+  children,
+  fallback,
+  onReset,
+  translations,
+}: ErrorBoundaryProps) {
+  return (
+    <CompetitorsSectionErrorBoundaryClass
+      fallback={fallback}
+      onReset={onReset}
+      translations={translations}
+    >
+      {children}
+    </CompetitorsSectionErrorBoundaryClass>
+  );
+}

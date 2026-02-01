@@ -45,10 +45,7 @@ export function LocationSelectorWrapper({
   return (
     <div className="space-y-6">
       {/* Location Selector */}
-      <div
-        className="flex items-center gap-4"
-        style={{ "--trigger-width": triggerWidth } as React.CSSProperties}
-      >
+      <div className="flex items-center gap-4">
         <label htmlFor="location-select" className="text-sm font-medium">
           {displayLabel}
         </label>
@@ -58,13 +55,21 @@ export function LocationSelectorWrapper({
         >
           <SelectTrigger
             id="location-select"
-            className="w-[var(--trigger-width)]"
+            className={triggerWidth === "400px" ? "w-[400px]" : "w-[350px]"}
+            data-testid="location-select-trigger"
           >
-            <SelectValue placeholder={t("select_a_location")} />
+            <SelectValue
+              placeholder={t("select_a_location")}
+              data-testid="location-select-value"
+            />
           </SelectTrigger>
-          <CustomSelectContent>
+          <CustomSelectContent data-testid="location-select-content">
             {locations.map((location) => (
-              <SelectItem key={location.id} value={location.id}>
+              <SelectItem
+                key={location.id}
+                value={location.id}
+                data-testid={`location-select-item-${location.id}`}
+              >
                 {location.name}
               </SelectItem>
             ))}

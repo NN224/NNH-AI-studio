@@ -25,6 +25,13 @@ import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
 
 export type Period = "7d" | "30d" | "90d";
 
+/**
+ * Type guard to check if a string is a valid Period
+ */
+function isPeriod(value: string): value is Period {
+  return ["7d", "30d", "90d"].includes(value);
+}
+
 export interface InsightsHeaderProps {
   period: Period;
   onPeriodChange: (period: Period) => void;
@@ -82,7 +89,12 @@ export function InsightsHeader({
 
       <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto justify-start sm:justify-end shrink-0">
         {/* Period Selector */}
-        <Select value={period} onValueChange={onPeriodChange}>
+        <Select
+          value={period}
+          onValueChange={(v) => {
+            if (isPeriod(v)) onPeriodChange(v);
+          }}
+        >
           <SelectTrigger className="w-[120px] sm:w-[140px]">
             <Calendar className="h-4 w-4 mr-2" />
             <SelectValue />

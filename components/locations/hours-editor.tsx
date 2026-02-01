@@ -407,7 +407,14 @@ export function HoursEditor({ value, onChange, disabled }: HoursEditorProps) {
   );
 }
 
-// Display-only hours component
+/**
+ * Display-only hours component
+ *
+ * @description Shows business hours in a read-only format with current open/closed status
+ * @param {Object} props - Component props
+ * @param {RegularHours | null} props.hours - The business hours to display
+ * @returns {JSX.Element} A formatted display of business hours
+ */
 export function HoursDisplay({ hours }: { hours: RegularHours | null }) {
   const t = useTranslations("hoursEditor");
   if (!hours?.periods || hours.periods.length === 0) {

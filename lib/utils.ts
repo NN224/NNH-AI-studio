@@ -180,13 +180,27 @@ export function formatLocaleNumber(
   locale: string,
   options?: Intl.NumberFormatOptions,
 ): string {
+  // Guard against non-finite inputs
+  if (!Number.isFinite(value)) {
+    return "-";
+  }
+
   try {
     return new Intl.NumberFormat(locale, {
       maximumFractionDigits: 2,
       minimumFractionDigits: 0,
       ...options,
     }).format(value);
-  } catch {
+  } catch (error) {
+    // Log locale formatting errors in development
+    if (process.env.NODE_ENV !== "production") {
+      console.warn(
+        `[formatLocaleNumber] Failed to format with locale "${locale}":`,
+        error,
+        `value: ${value}, options:`,
+        options,
+      );
+    }
     // Fall back to 'en' if the provided locale is invalid (e.g., invalid BCP 47 format)
     return new Intl.NumberFormat("en", {
       maximumFractionDigits: 2,

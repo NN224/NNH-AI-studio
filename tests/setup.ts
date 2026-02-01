@@ -146,7 +146,7 @@ if (typeof global.Request === "undefined") {
       if (this.body instanceof ArrayBuffer) {
         return JSON.parse(new TextDecoder().decode(this.body));
       }
-      return this.body as unknown;
+      throw new TypeError("Unsupported body type for json()");
     }
 
     async text(): Promise<string> {
@@ -266,7 +266,7 @@ if (typeof global.FormData === "undefined") {
       callback: (value: string | File, key: string, parent: FormData) => void,
     ): void {
       this._entries.forEach(([k, v]) => {
-        callback(v as string | File, k, this);
+        callback(v as string | Blob, k, this);
       });
     }
 
@@ -276,13 +276,13 @@ if (typeof global.FormData === "undefined") {
     }
 
     values(): IterableIterator<string | File> {
-      const arr = this._entries.map(([, v]) => v as string | File);
+      const arr = this._entries.map(([, v]) => v as string | Blob);
       return arr[Symbol.iterator]();
     }
 
     entries(): IterableIterator<[string, string | File]> {
       const arr = this._entries.map(
-        ([k, v]) => [k, v as string | File] as [string, string | File],
+        ([k, v]) => [k, v as string | Blob] as [string, string | Blob],
       );
       return arr[Symbol.iterator]();
     }

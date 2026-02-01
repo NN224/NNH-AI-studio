@@ -1,10 +1,17 @@
 // For more info, see https://github.com/storybookjs/eslint-plugin-storybook#configuration-flat-config-format
 //
-// Note on import/no-default-export:
-// This rule is currently disabled globally because eslint-plugin-import is temporarily disabled.
-// When re-enabling the import plugin, apply "import/no-default-export": "error" in the top-level
+// POLICY: Never use default exports — always use named exports.
+// 
+// Note on import/no-default-export enforcement:
+// This rule is currently disabled because eslint-plugin-import is temporarily disabled due to
+// ESLint v9 flat config compatibility issues. Tracked in: TODO: Add GitHub issue/ticket link
+// Target re-enablement: TODO: Add milestone or date
+// 
+// When re-enabling eslint-plugin-import, apply "import/no-default-export": "error" in the top-level
 // rules and add "off" overrides in the Next.js/Edge/YouTube/Test-specific configs where
 // default exports are legitimately required.
+//
+// Temporary mitigation: Manual code reviews to enforce named exports policy.
 //
 import storybook from "eslint-plugin-storybook";
 import js from "@eslint/js";
@@ -60,7 +67,7 @@ export default tseslint.config(
     },
   },
   // Overrides for Next.js special files (default exports required).
-  // See TODO at top for import/no-default-export when re-enabling.
+  // See Note at top for import/no-default-export when re-enabling.
   {
     files: [
       "app/**/page.tsx",

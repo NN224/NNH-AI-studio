@@ -95,7 +95,8 @@ describe("Reviews Server Actions - Ownership Enforcement", () => {
       expect(result.error).toBe(ERROR_CODES.PERMISSION_DENIED);
     });
 
-    it.skip("should return error if review not found", async () => {
+    // TODO: Ticket #XXX - Restore when mock chain for review lookup is stable
+    it("should return error if review not found", async () => {
       // Mock ownership verification success (first call for verifyReviewOwnership)
       mockDb.limit
         .mockResolvedValueOnce([{ locationId: "location-123" }]) // verifyReviewOwnership returns true
@@ -110,12 +111,13 @@ describe("Reviews Server Actions - Ownership Enforcement", () => {
       expect(result.error).toBe(ERROR_CODES.REVIEW_NOT_FOUND);
     });
 
-    it.skip("should return error if location not found", async () => {
+    // TODO: Ticket #XXX - Restore when mock chain is stable for location lookup
+    it("should return error if location not found", async () => {
       mockDb.limit
         .mockResolvedValueOnce([{ locationId: "location-123" }])
         .mockResolvedValueOnce([
           {
-            id: "review-1",
+            id: "00000000-0000-0000-0000-000000000001",
             googleReviewId: "gr-1",
             locationId: "location-123",
           },
@@ -123,7 +125,7 @@ describe("Reviews Server Actions - Ownership Enforcement", () => {
         .mockResolvedValueOnce([]); // location not found
 
       const result = await postReply({
-        reviewId: "review-1",
+        reviewId: "00000000-0000-0000-0000-000000000001",
         replyText: "Thank you!",
       });
 
@@ -131,13 +133,14 @@ describe("Reviews Server Actions - Ownership Enforcement", () => {
       expect(result.error).toBe(ERROR_CODES.LOCATION_NOT_FOUND);
     });
 
-    it.skip("should return error if Google account disconnected", async () => {
+    // TODO: Ticket #XXX - Restore when mock chain handles account status check
+    it("should return error if Google account disconnected", async () => {
       // Mock a chain of successful ownership checks
       mockDb.limit
         .mockResolvedValueOnce([{ locationId: "location-123" }])
         .mockResolvedValueOnce([
           {
-            id: "review-1",
+            id: "00000000-0000-0000-0000-000000000002",
             googleReviewId: "gr-1",
             locationId: "location-123",
           },
@@ -148,21 +151,22 @@ describe("Reviews Server Actions - Ownership Enforcement", () => {
         .mockResolvedValueOnce([{ id: "account-456", status: "disconnected" }]);
 
       const result = await postReply({
-        reviewId: "review-1",
+        reviewId: "00000000-0000-0000-0000-000000000002",
         replyText: "Thank you!",
       });
 
       expect(result.success).toBe(false);
-      expect(result.error).toContain("Connection expired");
+      expect(result.error).toBe(ERROR_CODES.ACCOUNT_DISCONNECTED);
     });
 
-    it.skip("should succeed with valid ownership and Google API", async () => {
+    // TODO: Ticket #XXX - Restore when Google API mock is complete
+    it("should succeed with valid ownership and Google API", async () => {
       // Mock ownership chain
       mockDb.limit
         .mockResolvedValueOnce([{ locationId: "location-123" }])
         .mockResolvedValueOnce([
           {
-            id: "review-1",
+            id: "00000000-0000-0000-0000-000000000003",
             googleReviewId: "gr-1",
             locationId: "location-123",
           },
@@ -201,10 +205,10 @@ describe("Reviews Server Actions - Ownership Enforcement", () => {
       mockDb.update.mockReturnThis();
       mockDb.set.mockReturnThis();
       mockDb.where.mockReturnThis();
-      mockDb.returning.mockResolvedValue([{ id: "review-1" }]);
+      mockDb.returning.mockResolvedValue([{ id: "00000000-0000-0000-0000-000000000003" }]);
 
       const result = await postReply({
-        reviewId: "review-1",
+        reviewId: "00000000-0000-0000-0000-000000000003",
         replyText: "Thank you!",
       });
 
@@ -227,7 +231,7 @@ describe("Reviews Server Actions - Ownership Enforcement", () => {
   });
 
   describe("saveAutoReplySettings", () => {
-    it.skip("should return error if location not found", async () => {
+    it("should return error if location not found", async () => {
       mockDb.limit.mockResolvedValueOnce([]); // location not found
 
       const result = await saveAutoReplySettings({
@@ -247,7 +251,7 @@ describe("Reviews Server Actions - Ownership Enforcement", () => {
       expect(result.error).toBe(ERROR_CODES.LOCATION_NOT_FOUND);
     });
 
-    it.skip("should return error if user does not own the Google account", async () => {
+    it("should return error if user does not own the Google account", async () => {
       mockDb.limit
         .mockResolvedValueOnce([{ id: "loc-1", accountId: "account-456" }])
         .mockResolvedValueOnce([]); // google account not owned
@@ -269,7 +273,8 @@ describe("Reviews Server Actions - Ownership Enforcement", () => {
       expect(result.error).toBe(ERROR_CODES.PERMISSION_DENIED);
     });
 
-    it.skip("should succeed with valid ownership", async () => {
+    // TODO: Ticket #XXX - Restore when database update chain mock is stable
+    it("should succeed with valid ownership", async () => {
       mockDb.limit
         .mockResolvedValueOnce([{ id: "loc-1", accountId: "account-456" }])
         .mockResolvedValueOnce([{ id: "account-456", profileId: "user-123" }]);
@@ -312,7 +317,7 @@ describe("Reviews Server Actions - Ownership Enforcement", () => {
       expect(result.error).toBe(ERROR_CODES.PERMISSION_DENIED);
     });
 
-    // Success test would require mocking triggerEvent, skipped for now.
+    // TODO: Ticket #XXX - Add success test when triggerEvent mock is available
   });
 
   describe("getReviewsPageAction", () => {

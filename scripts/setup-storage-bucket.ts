@@ -13,7 +13,14 @@ import { config } from "dotenv";
 config({ path: ".env.local" });
 
 const BUCKET_NAME = "location-media";
+const MAX_FILE_SIZE_BYTES = 10485760; // 10MB
 
+/**
+ * Sets up the Supabase storage bucket for location media.
+ * Creates the bucket if it doesn't exist, configures it with public access,
+ * and validates setup with a test upload.
+ * @throws {Error} If required environment variables are missing or bucket operations fail
+ */
 async function setupStorageBucket() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -54,15 +61,17 @@ async function setupStorageBucket() {
     // Check bucket details
     const existingBucket = buckets?.find((b) => b.name === BUCKET_NAME);
     console.log(`   - Public: ${existingBucket?.public ? "Yes" : "No"}`);
-    console.log(
-      `   - Created: ${new Date(existingBucket?.created_at || "").toLocaleDateString()}`,
-    );
+    if (existingBucket?.created_at) {
+      console.log(
+        `   - Created: ${new Date(existingBucket.created_at).toLocaleDateString()}`,
+      );
+    }
   } else {
     console.log(`📦 Creating bucket '${BUCKET_NAME}'...`);
 
     const { data, error } = await supabase.storage.createBucket(BUCKET_NAME, {
       public: true, // Make bucket public for easy access
-      fileSizeLimit: 10485760, // 10MB
+      fileSizeLimit: MAX_FILE_SIZE_BYTES,
       allowedMimeTypes: [
         "image/jpeg",
         "image/jpg",
@@ -83,13 +92,17 @@ async function setupStorageBucket() {
 
   // Test upload
   console.log("\n🧪 Testing upload...");
-  const testContent = Buffer.from("test");
-  const testPath = "test/test.txt";
+  // Create a simple 1x1 PNG image (valid image data)
+  const testContent = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  const testPath = "test/test.png";
 
   const { error: uploadError } = await supabase.storage
     .from(BUCKET_NAME)
     .upload(testPath, testContent, {
-      contentType: "text/plain",
+      contentType: "image/png",
       upsert: true,
     });
 
@@ -107,8 +120,14 @@ async function setupStorageBucket() {
   console.log("✅ Upload test successful");
 
   // Clean up test file
-  await supabase.storage.from(BUCKET_NAME).remove([testPath]);
-  console.log("🧹 Test file removed");
+  const { error: removeError } = await supabase.storage
+    .from(BUCKET_NAME)
+    .remove([testPath]);
+  if (removeError) {
+    console.warn("⚠️  Failed to remove test file:", removeError.message);
+  } else {
+    console.log("🧹 Test file removed");
+  }
 
   console.log("\n✨ Storage bucket setup complete!");
   console.log(`\n📝 Bucket configuration:`);

@@ -134,11 +134,12 @@ export function NotificationSettings({
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="border border-white/5 bg-zinc-950/40 backdrop-blur-xl rounded-2xl shadow-xl p-6 relative overflow-hidden"
-    >
+    <TooltipProvider>
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="border border-white/5 bg-zinc-950/40 backdrop-blur-xl rounded-2xl shadow-xl p-6 relative overflow-hidden"
+      >
       <div className="absolute inset-0 bg-gradient-to-br from-brand/5 to-orange-500/5 pointer-events-none" />
       <div className="relative z-10 space-y-4">
         <div className="pb-2">
@@ -164,24 +165,22 @@ export function NotificationSettings({
                     >
                       {t("urgent_alerts")}
                     </Label>
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <button
-                            type="button"
-                            className="text-zinc-400 hover:text-zinc-300 transition-colors shrink-0"
-                            aria-label={t("urgent_alerts_tooltip")}
-                          >
-                            <Info className="size-3.5" />
-                          </button>
-                        </TooltipTrigger>
-                        <TooltipContent side="top" className="max-w-xs">
-                          <p className="text-xs">
-                            {t("urgent_alerts_tooltip")}
-                          </p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          className="text-zinc-400 hover:text-zinc-300 transition-colors shrink-0"
+                          aria-label={t("urgent_alerts_tooltip")}
+                        >
+                          <Info className="size-3.5" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent side="top" className="max-w-xs">
+                        <p className="text-xs">
+                          {t("urgent_alerts_tooltip")}
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
                   </div>
                   <p className="text-xs text-zinc-400 mt-1">
                     {t("urgent_alerts_desc")}
@@ -304,5 +303,6 @@ export function NotificationSettings({
         </div>
       </div>
     </motion.div>
+    </TooltipProvider>
   );
 }

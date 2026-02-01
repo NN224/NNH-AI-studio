@@ -23,8 +23,6 @@ const strict = argv.includes("--strict");
 const NAMESPACE = argv.find((a) => !a.startsWith("--")) ?? "insights";
 const SCAN_DIR = argv.filter((a) => !a.startsWith("--"))[1] ?? null;
 
-const MESSAGES_PATH = join(process.cwd(), "messages", "en.json");
-
 type MessagesTree = Record<string, unknown>;
 
 function loadMessages(path: string): MessagesTree {
@@ -67,6 +65,12 @@ function hasKeyInAnyNamespace(messages: MessagesTree, key: string): boolean {
   return false;
 }
 
+/**
+ * Pattern to match t("key") calls.
+ * Limitations: Does not detect aliased functions (e.g. const translate = t; translate("key")),
+ * destructured usage (e.g. const {t} = useTranslations(); t("key") in different scope),
+ * or dynamic keys (e.g. t(variable), t(`prefix.${id}`)).
+ */
 const T_PATTERN = /\bt\s*\(\s*["'`]([^"'`]+)["'`]/g;
 
 function extractKeysFromContent(content: string): Set<string> {
@@ -168,8 +172,6 @@ function main(): number {
         }
       }
     } catch (err) {
-      // loadMessages already logs error and rethrows, but we catch to continue with other locales
-      console.error(`[audit-i18n] Skipping ${localeFile} due to load error`);
       anyFailed = true;
     }
   }

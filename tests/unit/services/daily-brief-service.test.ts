@@ -32,7 +32,6 @@ describe("Daily Brief Service", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     // Reset AI mock
-    mockGenerateText.mockReset();
     mockGenerateText.mockImplementation(async () => ({ text: "" }));
     // Reset mockDb chain
     mockDb.select.mockReturnThis();
@@ -90,7 +89,7 @@ describe("Daily Brief Service", () => {
       });
     });
 
-    // TODO: Re-enable when generateDailyBrief AI/DB mock chain is stable; track in issue or ticket.
+    // TODO: Ticket #XXX - Re-enable when generateDailyBrief AI/DB mock chain is stable
     // Condition: mock generateText and insert/returning chain must match service’s multi-step flow.
     it.skip("should generate drafts and post suggestion when reviews exist", async () => {
       const locationData = {
@@ -144,7 +143,7 @@ describe("Daily Brief Service", () => {
     });
 
     // TODO: Re-enable when generateDailyBrief error-path mocking is confirmed; track in issue.
-    // Condition: mockGenerateText.rejectedValueOnce must align with service catch behavior.
+    // TODO: Ticket #XXX - Re-enable when generateDailyBrief error-path mocking is confirmed
     it.skip("should skip draft when AI generation fails", async () => {
       const locationData = {
         id: "loc-123",
@@ -175,11 +174,11 @@ describe("Daily Brief Service", () => {
 
       const result = await generateDailyBrief({ locationId: "loc-123" });
 
-      // result.success should be true after skipping existing draft
+      // result.success should be true after skipping failed AI generation
       expect(result.success).toBe(true);
-      // draftsCreated should be 0 when draft already exists
+      // draftsCreated should be 0 when AI generation fails
       expect(result.data?.draftsCreated).toBe(0);
-      // draftsSkipped should be 1 when draft already exists
+      // draftsSkipped should be 1 when AI generation fails
       expect(result.data?.draftsSkipped).toBe(1);
       // postsCreated should be 0 when no new posts
       expect(result.data?.postsCreated).toBe(0);
@@ -218,6 +217,7 @@ describe("Daily Brief Service", () => {
       expect(result.data?.draftsCreated).toBe(0);
       expect(result.data?.draftsSkipped).toBe(1);
       expect(result.data?.postsCreated).toBe(0);
+      expect(result.data?.totalReviews).toBe(1);
     });
   });
 });
