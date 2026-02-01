@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { eq, sql } from "drizzle-orm";
 import { locations, googleAccounts } from "@/lib/db/schema";
 import { createSafeAction, createEnhancedAction } from "@/lib/safe-action";
-import { syncProgressCache, type SyncProgress } from "@/lib/cache";
+import { syncProgressCache } from "@/lib/cache";
 
 /**
  * Example: Migrating sync actions to Safe Action Factory
@@ -628,4 +628,4 @@ export type BatchSyncResult = Awaited<ReturnType<typeof batchSyncLocations>>;
 export type CheckSyncStatusResult = Awaited<ReturnType<typeof checkSyncStatus>>;
 export type SyncStatusResult = Awaited<ReturnType<typeof getSyncStatus>>;
 export type SyncProgressResult = Awaited<ReturnType<typeof getSyncProgress>>;
-export type { SyncProgress };
+// Note: Import SyncProgress directly from "@/lib/cache" when needed
