@@ -4,6 +4,12 @@ import { createClient } from "@/lib/supabase/server";
 import { applyRateLimit } from "@/lib/rate-limit";
 import { z } from "zod";
 
+function getStatusCodeFromError(error: string): number {
+  if (error.toLowerCase().includes("unauthorized")) return 403;
+  if (error.toLowerCase().includes("not found")) return 404;
+  return 500;
+}
+
 const statsSchema = z.object({
   locationId: z.string().uuid(),
 });
@@ -52,9 +58,10 @@ export async function GET(request: NextRequest) {
         "error" in result && typeof result.error === "string"
           ? result.error
           : "Failed to get stats";
+      const statusCode = getStatusCodeFromError(message);
       return NextResponse.json(
         { success: false, error: message, code: "STATS_FETCH_FAILED" },
-        { status: 500 },
+        { status: statusCode },
       );
     }
 

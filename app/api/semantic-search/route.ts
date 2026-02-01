@@ -18,6 +18,12 @@ function isActionFailure(
   return result.success === false;
 }
 
+function getStatusCodeFromError(error: string): number {
+  if (error.toLowerCase().includes("unauthorized")) return 403;
+  if (error.toLowerCase().includes("not found")) return 404;
+  return 500;
+}
+
 const searchSchema = z.object({
   query: z.string().min(1).max(1000),
   locationId: z.string().uuid(),
@@ -95,9 +101,10 @@ export async function GET(request: NextRequest) {
 
     if (isActionFailure(result)) {
       const message = result.error ?? "Search failed";
+      const statusCode = getStatusCodeFromError(message);
       return NextResponse.json(
         { error: message, code: "SEARCH_FAILED" },
-        { status: 500 },
+        { status: statusCode },
       );
     }
 
@@ -178,9 +185,10 @@ export async function POST(request: NextRequest) {
 
     if (isActionFailure(result)) {
       const message = result.error ?? "Embedding generation failed";
+      const statusCode = getStatusCodeFromError(message);
       return NextResponse.json(
         { error: message, code: "EMBEDDING_GENERATION_FAILED" },
-        { status: 500 },
+        { status: statusCode },
       );
     }
 

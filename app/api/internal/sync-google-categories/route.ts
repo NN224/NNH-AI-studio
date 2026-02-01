@@ -5,6 +5,7 @@ import { getValidAccessToken } from "@/lib/google/api-client";
 import { googleAccounts } from "@/lib/db/schema";
 import { eq, sql } from "drizzle-orm";
 import { createClient } from "@/lib/supabase/server";
+import { timingSafeEqual } from "crypto";
 
 interface Category {
   name: string;
@@ -22,7 +23,14 @@ export async function POST(request: NextRequest) {
     // Allow if valid API key OR authenticated admin
     let accessToken: string | null = null;
 
-    if (authHeader === `Bearer ${apiKey}` && apiKey) {
+    const expectedAuth = `Bearer ${apiKey}`;
+    const isValidApiKey =
+      apiKey &&
+      authHeader &&
+      authHeader.length === expectedAuth.length &&
+      timingSafeEqual(Buffer.from(authHeader), Buffer.from(expectedAuth));
+
+    if (isValidApiKey) {
       // Use service account or first available Google account
       const anyAccount = await db.select().from(googleAccounts).limit(1);
       if (anyAccount.length > 0) {
