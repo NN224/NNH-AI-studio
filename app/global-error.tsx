@@ -8,7 +8,10 @@ import { useEffect } from "react";
  *
  * @security CRITICAL - NEVER show raw error.message to users in production!
  * This prevents information disclosure attacks.
+ *
+ * Note: Next.js requires default export for global-error.tsx
  */
+// eslint-disable-next-line import/no-default-export
 export default function GlobalError({
   error,
   reset,
