@@ -34,7 +34,7 @@ async function downloadImage(url: string): Promise<Buffer | null> {
       headers: {
         // Use a standard user agent to avoid blocks
         "User-Agent":
-          "Mozilla/5.0 (compatible; NNH-AI-Studio/1.0; +https://nnh-ai.studio)",
+          "Mozilla/5.0 (compatible; NNH-AI-Studio/1.0; +https://nnh.ae)",
       },
     });
 
