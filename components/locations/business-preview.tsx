@@ -144,6 +144,20 @@ function isOpenNow(regularHours: PreviewData["regularHours"]): boolean {
  * - Current open/closed status with today's hours
  * - Business metadata (cover image, logo, etc.)
  * - Review and action links
+ *
+ * @returns {JSX.Element} A preview card component displaying business information
+ *
+ * @example
+ * ```tsx
+ * <BusinessPreview
+ *   data={{
+ *     locationName: "My Business",
+ *     averageRating: "4.5",
+ *     totalReviewCount: 123,
+ *     regularHours: { periods: [...] }
+ *   }}
+ * />
+ * ```
  */
 export function BusinessPreview({ data }: BusinessPreviewProps) {
   const t = useTranslations("businessPreview");
@@ -229,9 +243,10 @@ export function BusinessPreview({ data }: BusinessPreviewProps) {
             <>
               <span className="text-sm font-medium text-white">{rating}</span>
               <div className="flex">
-                {[1, 2, 3, 4, 5].map((star) => {
-                  const ratingNum = rating ? parseFloat(rating) : 0;
-                  return (
+                {(() => {
+                  const ratingNum = parseFloat(rating);
+                  if (isNaN(ratingNum)) return null;
+                  return [1, 2, 3, 4, 5].map((star) => (
                     <Star
                       key={star}
                       className={cn(
@@ -241,8 +256,8 @@ export function BusinessPreview({ data }: BusinessPreviewProps) {
                           : "text-zinc-600",
                       )}
                     />
-                  );
-                })}
+                  ));
+                })()}
               </div>
               <span className="text-sm text-zinc-500">
                 ({data.totalReviewCount || 0})
