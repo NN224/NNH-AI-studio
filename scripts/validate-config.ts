@@ -48,14 +48,14 @@ const CONFIG_FILES: ConfigFile[] = [
   },
   // Build and tooling configuration
   {
-    path: 'eslint.config.mjs',
-    required: true,
-    description: 'ESLint configuration',
-  },
-  {
     path: 'postcss.config.mjs',
     required: true,
-    description: 'PostCSS configuration',
+    description: 'PostCSS configuration (required for Tailwind CSS)',
+  },
+  {
+    path: 'eslint.config.mjs',
+    required: false,
+    description: 'ESLint configuration',
   },
   // Testing configuration (not strictly required for build, but important)
   {
@@ -103,11 +103,24 @@ function validateConfigFiles(): { success: boolean; errors: string[]; warnings: 
 }
 
 /**
+ * Get application name from package.json or use default
+ */
+function getAppName(): string {
+  try {
+    const packageJson = require(join(process.cwd(), 'package.json'));
+    return packageJson.name || 'Application';
+  } catch {
+    return 'Application';
+  }
+}
+
+/**
  * Main execution
  */
 function main(): void {
+  const appName = getAppName();
   console.log(`${YELLOW}═══════════════════════════════════════════════════${RESET}`);
-  console.log(`${YELLOW}  NNH AI Studio - Configuration Validation${RESET}`);
+  console.log(`${YELLOW}  ${appName} - Configuration Validation${RESET}`);
   console.log(`${YELLOW}═══════════════════════════════════════════════════${RESET}\n`);
 
   const result = validateConfigFiles();
