@@ -16,6 +16,11 @@ import {
   type UrgentAlert,
 } from "./types";
 
+/**
+ * Default number of days to look back for insights
+ */
+const DEFAULT_INSIGHTS_DAYS_BACK = 30;
+
 export const analyticsTools = {
   get_activity_summary: tool({
     description: `Get a comprehensive summary of recent business activity for greeting context.`,
@@ -375,7 +380,7 @@ export const analyticsTools = {
           await import("@/app/actions/analytics");
         const result = await getLocationInsightsAction({
           locationId: input.locationId,
-          daysBack: 30,
+          daysBack: DEFAULT_INSIGHTS_DAYS_BACK,
         });
         if (!result.success)
           return {
@@ -405,7 +410,7 @@ export const analyticsTools = {
           await import("@/app/actions/analytics");
         const result = await getSentimentSummaryAction({
           locationId: input.locationId,
-          daysBack: 30,
+          daysBack: DEFAULT_INSIGHTS_DAYS_BACK,
         });
         if (!result.success)
           return {
@@ -437,7 +442,7 @@ export const analyticsTools = {
         const { getTopIssuesAction } = await import("@/app/actions/analytics");
         const result = await getTopIssuesAction({
           locationId: input.locationId,
-          daysBack: 30,
+          daysBack: DEFAULT_INSIGHTS_DAYS_BACK,
           maxIssues: input.limit || 5,
         });
         if (!result.success)

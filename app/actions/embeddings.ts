@@ -24,7 +24,7 @@ type RawSQLResult = { rows: Record<string, unknown>[] };
 
 // Exported result types for API route consumers
 export type SemanticSearchActionResult = {
-  results: unknown[];
+  results: ReviewSearchResult[] | KnowledgeBaseSearchResult[];
   fromCache: boolean;
 };
 

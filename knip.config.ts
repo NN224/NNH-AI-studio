@@ -75,8 +75,8 @@ const config: KnipConfig = {
 
   // Exclude certain issue types from the report
   exclude: [
-    // Duplicate exports (named + default) are intentional patterns
-    "duplicates",
+    // Note: "duplicates" removed to enforce no-default-export policy
+    // Project policy requires named exports only; duplicates indicate a violation
     // Enum members are often defined for completeness
     "enumMembers",
   ],
@@ -111,4 +111,4 @@ const config: KnipConfig = {
   },
 };
 
-export default config;
+// No default export needed - Knip auto-detects named exports
