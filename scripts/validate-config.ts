@@ -71,9 +71,14 @@ const CONFIG_FILES: ConfigFile[] = [
 ];
 
 /**
- * Validates the presence of configuration files
+ * Validates the presence of essential configuration files required for the application.
+ * @returns Object containing success status, array of errors, and array of warnings
  */
-function validateConfigFiles(): { success: boolean; errors: string[]; warnings: string[] } {
+function validateConfigFiles(): {
+  success: boolean;
+  errors: string[];
+  warnings: string[];
+} {
   const errors: string[] = [];
   const warnings: string[] = [];
   const rootDir = process.cwd();
@@ -107,10 +112,21 @@ function validateConfigFiles(): { success: boolean; errors: string[]; warnings: 
  */
 function getAppName(): string {
   try {
-    const packageJson = require(join(process.cwd(), 'package.json'));
-    return packageJson.name || 'Application';
+    const packageJson = require(join(
+      process.cwd(),
+      "package.json",
+    )) as unknown;
+    if (
+      packageJson &&
+      typeof packageJson === "object" &&
+      "name" in packageJson &&
+      typeof packageJson.name === "string"
+    ) {
+      return packageJson.name || "Application";
+    }
+    return "Application";
   } catch {
-    return 'Application';
+    return "Application";
   }
 }
 

@@ -33,14 +33,23 @@ if (!supabaseUrl || !anonKey || !serviceRoleKey) {
   process.exit(1);
 }
 
+interface JWTPayload {
+  role?: string;
+  iss?: string;
+  iat?: number;
+  exp?: number;
+}
+
 // Decode JWT to check role
-function decodeJWT(token: string) {
+function decodeJWT(token: string): JWTPayload | null {
   try {
     const parts = token.split(".");
     if (parts.length !== 3) {
       return null;
     }
-    const payload = JSON.parse(Buffer.from(parts[1], "base64").toString());
+    const payload = JSON.parse(
+      Buffer.from(parts[1], "base64").toString(),
+    ) as JWTPayload;
     return payload;
   } catch (error) {
     return null;
@@ -119,7 +128,7 @@ if (servicePayload) {
 }
 
 // Try to connect with service role
-async function testConnection() {
+async function testConnection(): Promise<void> {
   console.log("\n🧪 Testing Service Role Connection...");
   try {
     const { createClient } = await import("@supabase/supabase-js");
