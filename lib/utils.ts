@@ -121,7 +121,7 @@ export function formatTimeAgo(dateString: string) {
 
 /**
  * Get the application base URL consistently across all routes
- * Priority: NEXT_PUBLIC_APP_URL > request origin > VERCEL_URL > localhost
+ * Priority: NEXT_PUBLIC_APP_URL > request origin > RAILWAY_PUBLIC_DOMAIN > VERCEL_URL > localhost
  *
  * @param requestUrl - Optional request URL to extract origin from (for API routes)
  * @returns The application base URL without trailing slash
@@ -142,12 +142,17 @@ export function getAppUrl(requestUrl?: string): string {
     }
   }
 
-  // 3. Third priority: Vercel URL (for preview deployments)
+  // 3. Third priority: Railway public domain (for Railway deployments)
+  if (process.env.RAILWAY_PUBLIC_DOMAIN) {
+    return `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`;
+  }
+
+  // 4. Fourth priority: Vercel URL (for legacy/preview deployments)
   if (process.env.VERCEL_URL) {
     return `https://${process.env.VERCEL_URL}`;
   }
 
-  // 4. Last resort: localhost for development
+  // 5. Last resort: localhost for development
   // In production, this should never be reached if env vars are set correctly
   if (process.env.NODE_ENV === "production") {
     console.warn(

@@ -1,5 +1,6 @@
 # ╔══════════════════════════════════════════════════════════════════════════╗
 # ║   Nixpacks Configuration - NNH AI Studio                                ║
+# ║   Railway uses PORT env variable - Next.js standalone server uses it    ║
 # ╚══════════════════════════════════════════════════════════════════════════╝
 
 [phases.setup]
@@ -23,3 +24,5 @@ cmd = "node .next/standalone/server.js"
 [variables]
 NODE_ENV = "production"
 HOSTNAME = "0.0.0.0"
+# PORT is provided by Railway at runtime, default to 3000 if not set
+PORT = "${PORT:-3000}"

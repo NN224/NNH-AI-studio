@@ -135,7 +135,7 @@ export function OwnerDashboardClient({
       href: "https://supabase.com/dashboard",
       icon: Database,
     },
-    { title: "Vercel", href: "https://vercel.com/dashboard", icon: Server },
+    { title: "Railway", href: "https://railway.app/dashboard", icon: Server },
     { title: "Inngest", href: "https://app.inngest.com", icon: Zap },
     { title: "Upstash", href: "https://console.upstash.com", icon: Globe },
   ];
