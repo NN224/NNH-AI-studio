@@ -16,7 +16,7 @@ const config: KnipConfig = {
 
   // Files to ignore completely
   ignore: [
-    // API routes (Vercel serverless functions - loaded at runtime)
+    // API routes (serverless functions - loaded at runtime)
     "api/**",
     // Service worker (loaded by browser)
     "public/**",
@@ -32,7 +32,7 @@ const config: KnipConfig = {
     // Generated files
     "dist/**",
     "build/**",
-    ".vercel/**",
+    ".railway/**",
   ],
 
   // Dependencies that are used but knip can't detect
