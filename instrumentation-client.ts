@@ -9,3 +9,6 @@ Sentry.init({
     Sentry.consoleLoggingIntegration({ levels: ["error", "warn"] }),
   ],
 });
+
+// Required for Sentry to instrument Next.js client-side navigations
+export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;
