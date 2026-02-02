@@ -14,7 +14,6 @@ const createJestConfig = nextJest({
 });
 
 // Jest requires default export for config
-// eslint-disable-next-line import/no-default-export
 export default createJestConfig({
   displayName: "Integration Tests",
   rootDir: path.join(__dirname, "../.."),

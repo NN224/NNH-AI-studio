@@ -116,31 +116,11 @@ const configWithIntl = withNextIntl(nextConfig);
 
 // 4. Wrap with Sentry
 export default withSentryConfig(configWithIntl, {
-  // Sentry organization and project
-  org: process.env.SENTRY_ORG,
-  project: process.env.SENTRY_PROJECT,
-
-  // Only upload source maps in production builds
+  org: "nnh-ai-studio",
+  project: "nnh-ai-studio",
+  // Upload source maps for readable stack traces
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  // Route Sentry requests through your server (avoids ad-blockers)
+  tunnelRoute: "/monitoring",
   silent: !process.env.CI,
-
-  // Upload source maps for better stack traces
-  widenClientFileUpload: true,
-
-  // Hide source maps from users
-  hideSourceMaps: true,
-
-  // Tunnel Sentry events through your server (optional - bypasses ad blockers)
-  // tunnelRoute: "/monitoring",
-
-  // Webpack-specific settings
-  webpack: {
-    // Automatically tree-shake Sentry logger statements (replaces deprecated disableLogger)
-    treeshake: {
-      removeDebugLogging: true,
-    },
-    // Automatically annotate React components (replaces deprecated reactComponentAnnotation)
-    reactComponentAnnotation: {
-      enabled: true,
-    },
-  },
 });

@@ -97,5 +97,4 @@ const config: Config = {
 };
 
 // Jest requires default export for config
-// eslint-disable-next-line import/no-default-export
 export default createJestConfig(config);

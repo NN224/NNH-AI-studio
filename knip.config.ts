@@ -1,6 +1,6 @@
 import type { KnipConfig } from "knip";
 
-const config: KnipConfig = {
+export const config: KnipConfig = {
   // Entry points for the application
   entry: [
     "src/main.tsx",

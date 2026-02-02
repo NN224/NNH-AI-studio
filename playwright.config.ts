@@ -7,7 +7,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
 // Playwright requires default export
-// eslint-disable-next-line import/no-default-export
 export default defineConfig({
   // Test directory
   testDir: "./tests/e2e",

@@ -266,7 +266,7 @@ if (typeof global.FormData === "undefined") {
       callback: (value: string | File, key: string, parent: FormData) => void,
     ): void {
       this._entries.forEach(([k, v]) => {
-        callback(v as string | Blob, k, this);
+        callback(v as string | File, k, this);
       });
     }
 
@@ -276,13 +276,13 @@ if (typeof global.FormData === "undefined") {
     }
 
     values(): IterableIterator<string | File> {
-      const arr = this._entries.map(([, v]) => v as string | Blob);
+      const arr = this._entries.map(([, v]) => v as string | File);
       return arr[Symbol.iterator]();
     }
 
     entries(): IterableIterator<[string, string | File]> {
       const arr = this._entries.map(
-        ([k, v]) => [k, v as string | Blob] as [string, string | Blob],
+        ([k, v]) => [k, v as string | File] as [string, string | File],
       );
       return arr[Symbol.iterator]();
     }
