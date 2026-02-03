@@ -1,5 +1,6 @@
 // For more info, see https://github.com/storybookjs/eslint-plugin-storybook#configuration-flat-config-format
 //
+// PRODUCTION MODE: Strict rules enforced - NO suppressions allowed
 // POLICY: Never use default exports — always use named exports.
 // 
 // Note on import/no-default-export enforcement:
@@ -43,22 +44,25 @@ export default tseslint.config(
       "react/react-in-jsx-scope": "off",
       "react/prop-types": "off",
       "react-hooks/rules-of-hooks": "error",
-      "react-hooks/exhaustive-deps": "warn",
+      "react-hooks/exhaustive-deps": "error",
 
-      // TypeScript rules
+      // TypeScript rules - STRICT: no suppressions
       "@typescript-eslint/no-unused-vars": [
-        "warn",
+        "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
-      // 🛡️ Strict Mode: No 'any' allowed
       "@typescript-eslint/no-explicit-any": "error",
+      "@typescript-eslint/explicit-function-return-type": "error",
+      "@typescript-eslint/strict-boolean-expressions": "error",
+      "@typescript-eslint/no-floating-promises": "error",
+      "@typescript-eslint/no-misused-promises": "error",
 
-      // 🛡️ Standard: No default exports (except Next.js special files)
-      // "import/no-default-export": "error", // Temporarily disabled - requires eslint-plugin-import
-
-      // General rules
-      "no-console": ["warn", { allow: ["warn", "error"] }],
-      "prefer-const": "warn",
+      // General rules - STRICT: errors only
+      "no-console": "error",
+      "prefer-const": "error",
+      "eqeqeq": ["error", "always"],
+      "no-var": "error",
+      "no-implicit-coercion": "error",
     },
     settings: {
       react: {
@@ -103,15 +107,12 @@ export default tseslint.config(
       "next-env.d.ts",
     ],
   },
-  // Edge Functions (Deno) override: relax noisy rules in functions code
+  // Edge Functions (Deno): production strict - no suppressions
   {
     files: ["supabase/functions/**/*.ts"],
-    rules: {
-      "no-console": "off",
-      "@typescript-eslint/no-explicit-any": "off",
-    },
+    rules: {},
   },
-  // Test files: relax rules for mocks and test utilities
+  // Test files: production strict - no suppressions
   {
     files: ["tests/**/*.ts", "tests/**/*.tsx", "tests/**/*.js"],
     languageOptions: {
@@ -127,11 +128,7 @@ export default tseslint.config(
         module: "readonly",
       },
     },
-    rules: {
-      "@typescript-eslint/no-explicit-any": "off",
-      "@typescript-eslint/no-unused-vars": "off",
-      "no-undef": "off",
-    },
+    rules: {},
   },
   storybook.configs["flat/recommended"],
 );
