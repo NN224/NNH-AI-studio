@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { googleAccounts } from "@/lib/db/schema";
 import { getOAuth2Client } from "./auth";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Google API Error Handling
@@ -367,7 +368,7 @@ export async function refreshAccessToken(
 
     return { success: true, accessToken: credentials.access_token };
   } catch (error) {
-    console.error("Token refresh error:", error);
+    logError("Token refresh error:", error);
     return {
       success: false,
       error: error instanceof Error ? error.message : "Token refresh failed",
@@ -773,7 +774,7 @@ export async function fetchCoordinatesFromPlaceId(
     console.warn(`[API Client] Places API returned status: ${data.status}`);
     return null;
   } catch (error) {
-    console.error("[API Client] Failed to fetch coordinates:", error);
+    logError("[API Client] Failed to fetch coordinates:", error);
     return null;
   }
 }
@@ -858,8 +859,8 @@ export async function fetchLocationMedia(
 ): Promise<{ logoUrl: string | null; coverUrl: string | null; mediaItems: MediaItem[] }> {
   // Ensure we have the full resource name
   if (!locationResourceName.startsWith("accounts/")) {
-    console.error(`❌ [API Client] Invalid resource name format: ${locationResourceName}`);
-    console.error(`   Expected: "accounts/{accountId}/locations/{locationId}"`);
+    logError(`❌ [API Client] Invalid resource name format: ${locationResourceName}`);
+    logError(`   Expected: "accounts/{accountId}/locations/{locationId}"`);
     return { logoUrl: null, coverUrl: null, mediaItems: [] };
   }
 
@@ -943,7 +944,7 @@ export async function fetchLocationMedia(
         console.warn(`   → Token may be expired`);
       }
     } else {
-      console.error(`❌ [API Client] Media fetch error:`, {
+      logError(`❌ [API Client] Media fetch error:`, {
         error: error instanceof Error ? error.message : String(error),
       });
     }
@@ -974,7 +975,7 @@ export async function uploadLocationMedia(
   // Ensure we have the full resource name
   if (!locationResourceName.startsWith("accounts/")) {
     const error = `Invalid resource name format: ${locationResourceName}. Expected: "accounts/{accountId}/locations/{locationId}"`;
-    console.error(`❌ [API Client] ${error}`);
+    logError(`❌ [API Client] ${error}`);
     return { success: false, error, isRetryable: false };
   }
 
@@ -1013,7 +1014,7 @@ export async function uploadLocationMedia(
     return { success: true, url: finalUrl ?? undefined };
   } catch (error) {
     if (isGoogleApiError(error)) {
-      console.error(`❌ [API Client] Upload failed (${error.status} ${error.code}):`, {
+      logError(`❌ [API Client] Upload failed (${error.status} ${error.code}):`, {
         message: error.message,
         isRetryable: error.isRetryable,
       });
@@ -1024,7 +1025,7 @@ export async function uploadLocationMedia(
       };
     }
 
-    console.error(`❌ [API Client] Upload error:`, {
+    logError(`❌ [API Client] Upload error:`, {
       error: error instanceof Error ? error.message : String(error),
     });
     return {
@@ -1097,7 +1098,7 @@ export async function uploadImageToGoogle(
     return { success: true, googleUrl: googleUrl ?? undefined };
   } catch (error) {
     if (isGoogleApiError(error)) {
-      console.error(`[uploadImageToGoogle] Failed (${error.status} ${error.code}):`, {
+      logError(`[uploadImageToGoogle] Failed (${error.status} ${error.code}):`, {
         message: error.message,
         isRetryable: error.isRetryable,
       });
@@ -1108,7 +1109,7 @@ export async function uploadImageToGoogle(
       };
     }
 
-    console.error("[uploadImageToGoogle] Error:", error);
+    logError("[uploadImageToGoogle] Error:", error);
     return {
       success: false,
       error: error instanceof Error ? error.message : "Upload failed",

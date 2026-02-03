@@ -6,6 +6,7 @@
 
 import { db } from "@/lib/db";
 import { adminActivityLogs } from "@/lib/db/schema";
+import { logError } from '@/lib/logger/newrelic';
 
 export type AdminAction =
   | "user_viewed"
@@ -57,7 +58,7 @@ export async function logAdminActivity(params: LogAdminActivityParams) {
     });
   } catch (error) {
     // Log error but don't throw - activity logging should not break the main flow
-    console.error("Failed to log admin activity:", error);
+    logError("Failed to log admin activity:", error);
   }
 }
 

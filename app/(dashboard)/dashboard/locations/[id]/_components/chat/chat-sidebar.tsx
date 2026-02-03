@@ -19,6 +19,7 @@ import {
 import { cn } from "@/lib/utils";
 
 import type { Chat } from "../../_hooks/use-chat-management";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Types
@@ -221,7 +222,7 @@ export function ChatSidebar({
       try {
         await onRefreshRef.current();
       } catch (error) {
-        console.error("[ChatSidebar] Failed to load chat list:", error);
+        logError("[ChatSidebar] Failed to load chat list:", error);
         // Error is logged, loading states handled by parent component
       }
     };
@@ -235,7 +236,7 @@ export function ChatSidebar({
       await onDeleteAll();
       setDeleteDialogOpen(false);
     } catch (error) {
-      console.error("Failed to delete chats:", error);
+      logError("Failed to delete chats:", error);
       // Keep dialog open on error so user can retry
     } finally {
       setIsLocalDeleting(false);

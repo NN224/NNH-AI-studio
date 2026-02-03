@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Validation Schemas
@@ -328,7 +329,7 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
       const insightsResult = InsightsSchema.safeParse(data.insights);
 
       if (!summaryResult.success) {
-        console.error(
+        logError(
           "[ToolMessageRenderer] Invalid summary data:",
           summaryResult.error,
         );

@@ -19,6 +19,7 @@ import {
   getUserModePrompt,
 } from "@/lib/ai/prompts/widget-mode";
 import { createHash } from "crypto";
+import { logError, logWarn } from '@/lib/logger/newrelic';
 
 // Allow streaming responses up to 30 seconds
 export const maxDuration = 30;
@@ -263,7 +264,7 @@ export async function POST(request: NextRequest) {
       }
     } catch {
       // Auth check failed - continue without user context (visitor mode)
-      console.warn("Widget: No auth session, continuing as visitor");
+      logWarn("Widget: No auth session, continuing as visitor");
     }
 
     // 5. Get or create session
@@ -355,7 +356,7 @@ export async function POST(request: NextRequest) {
       { status: 503 },
     );
   } catch (error) {
-    console.error("Widget chat error:", error);
+    logError("Widget chat error:", error);
     return NextResponse.json(
       {
         error: "Internal server error",
@@ -399,7 +400,7 @@ export async function GET(request: NextRequest) {
       locale: session.locale,
     });
   } catch (error) {
-    console.error("Widget chat history error:", error);
+    logError("Widget chat history error:", error);
     return NextResponse.json(
       { error: "Failed to load chat history" },
       { status: 500 },

@@ -4,6 +4,8 @@
  * Fetches competitor data from Google Places API
  */
 
+import { logError } from '@/lib/logger/newrelic';
+
 const GOOGLE_PLACES_API_KEY = process.env.GOOGLE_PLACES_API_KEY;
 
 interface PlaceSearchResult {
@@ -59,7 +61,7 @@ export async function searchNearbyPlaces(
     const data = await response.json();
 
     if (data.status !== "OK" && data.status !== "ZERO_RESULTS") {
-      console.error("[GooglePlaces] Search error:", data.status, data.error_message);
+      logError("[GooglePlaces] Search error:", data.status, data.error_message);
       return [];
     }
 
@@ -74,7 +76,7 @@ export async function searchNearbyPlaces(
       types: place.types as string[] | undefined,
     }));
   } catch (error) {
-    console.error("[GooglePlaces] Search failed:", error);
+    logError("[GooglePlaces] Search failed:", error);
     return [];
   }
 }
@@ -107,7 +109,7 @@ export async function searchPlacesByText(
     const data = await response.json();
 
     if (data.status !== "OK" && data.status !== "ZERO_RESULTS") {
-      console.error("[GooglePlaces] Text search error:", data.status);
+      logError("[GooglePlaces] Text search error:", data.status);
       return [];
     }
 
@@ -122,7 +124,7 @@ export async function searchPlacesByText(
       types: place.types as string[] | undefined,
     }));
   } catch (error) {
-    console.error("[GooglePlaces] Text search failed:", error);
+    logError("[GooglePlaces] Text search failed:", error);
     return [];
   }
 }
@@ -151,7 +153,7 @@ export async function getPlaceDetails(placeId: string): Promise<PlaceDetails | n
     const data = await response.json();
 
     if (data.status !== "OK") {
-      console.error("[GooglePlaces] Details error:", data.status);
+      logError("[GooglePlaces] Details error:", data.status);
       return null;
     }
 
@@ -181,7 +183,7 @@ export async function getPlaceDetails(placeId: string): Promise<PlaceDetails | n
       types: result.types,
     };
   } catch (error) {
-    console.error("[GooglePlaces] Get details failed:", error);
+    logError("[GooglePlaces] Get details failed:", error);
     return null;
   }
 }

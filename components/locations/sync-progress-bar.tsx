@@ -11,6 +11,7 @@ import {
   clearSyncProgress,
 } from "@/app/actions/sync-enhanced";
 import type { SyncProgress } from "@/lib/cache";
+import { logError } from '@/lib/logger/newrelic';
 
 interface SyncProgressBarProps {
   isSyncing: boolean;
@@ -49,7 +50,7 @@ export function SyncProgressBar({
           setPercentage(0);
         }
       } catch (err) {
-        console.error("Failed to get sync progress:", err);
+        logError("Failed to get sync progress:", err);
       }
     };
 
@@ -66,7 +67,7 @@ export function SyncProgressBar({
     try {
       await clearSyncProgress();
     } catch (err) {
-      console.error("Failed to clear sync progress:", err);
+      logError("Failed to clear sync progress:", err);
     }
   }, []);
 

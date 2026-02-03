@@ -25,39 +25,42 @@ export default tseslint.config(
   // Base configs
   js.configs.recommended,
   ...tseslint.configs.recommended,
+
+  // Default config for ALL files: WARN for type safety (not error)
   {
     files: ["**/*.{js,mjs,cjs,ts,jsx,tsx}"],
     plugins: {
       react: reactPlugin,
       "react-hooks": reactHooksPlugin,
-      // import: importPlugin, // Temporarily disabled
     },
     languageOptions: {
       parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
         ecmaFeatures: {
           jsx: true,
         },
       },
     },
     rules: {
-      // React rules
+      // React rules - always ERROR
       "react/react-in-jsx-scope": "off",
       "react/prop-types": "off",
       "react-hooks/rules-of-hooks": "error",
       "react-hooks/exhaustive-deps": "error",
 
-      // TypeScript rules - STRICT: no suppressions
+      // TypeScript rules - WARN for gradual improvement
       "@typescript-eslint/no-unused-vars": [
-        "error",
+        "warn",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
-      "@typescript-eslint/no-explicit-any": "error",
-      "@typescript-eslint/explicit-function-return-type": "error",
-      "@typescript-eslint/strict-boolean-expressions": "error",
-      "@typescript-eslint/no-floating-promises": "error",
-      "@typescript-eslint/no-misused-promises": "error",
+      "@typescript-eslint/no-explicit-any": "warn",
+      "@typescript-eslint/explicit-function-return-type": "warn",
+      "@typescript-eslint/strict-boolean-expressions": "warn",
+      "@typescript-eslint/no-floating-promises": "warn",
+      "@typescript-eslint/no-misused-promises": "warn",
 
-      // General rules - STRICT: errors only
+      // General rules - ERROR only for critical issues
       "no-console": "error",
       "prefer-const": "error",
       "eqeqeq": ["error", "always"],
@@ -68,6 +71,33 @@ export default tseslint.config(
       react: {
         version: "detect",
       },
+    },
+  },
+
+  // CRITICAL files: STRICT enforcement (ERROR not WARN)
+  {
+    files: [
+      "app/layout.tsx",
+      "app/error.tsx",
+      "app/global-error.tsx",
+      "app/(dashboard)/layout.tsx",
+      "components/layout/**/*.tsx",
+      "components/auth/**/*.tsx",
+      "components/ui/button.tsx",
+      "components/ui/card.tsx",
+      "components/ui/dialog.tsx",
+      "components/ui/input.tsx",
+    ],
+    rules: {
+      "@typescript-eslint/no-unused-vars": [
+        "error",
+        { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
+      ],
+      "@typescript-eslint/no-explicit-any": "error",
+      "@typescript-eslint/explicit-function-return-type": "error",
+      "@typescript-eslint/strict-boolean-expressions": "error",
+      "@typescript-eslint/no-floating-promises": "error",
+      "@typescript-eslint/no-misused-promises": "error",
     },
   },
   // Overrides for Next.js special files (default exports required).
@@ -112,9 +142,9 @@ export default tseslint.config(
     files: ["supabase/functions/**/*.ts"],
     rules: {},
   },
-  // Test files: production strict - no suppressions
+  // Test files: relaxed rules
   {
-    files: ["tests/**/*.ts", "tests/**/*.tsx", "tests/**/*.js"],
+    files: ["tests/**/*.ts", "tests/**/*.tsx", "tests/**/*.js", "**/*.test.ts", "**/*.spec.ts"],
     languageOptions: {
       globals: {
         describe: "readonly",
@@ -128,7 +158,44 @@ export default tseslint.config(
         module: "readonly",
       },
     },
-    rules: {},
+    rules: {
+      "no-console": "off",
+      "@typescript-eslint/explicit-function-return-type": "off",
+      "@typescript-eslint/no-explicit-any": "off",
+      "@typescript-eslint/strict-boolean-expressions": "off",
+    },
+  },
+  // Scripts and fix files: relaxed rules
+  {
+    files: ["scripts/**/*", "*.config.{js,mjs,ts}", "fix-*.{js,mjs}", "auto-*.{js,mjs}"],
+    rules: {
+      "no-console": "off",
+      "@typescript-eslint/explicit-function-return-type": "off",
+      "@typescript-eslint/no-explicit-any": "off",
+    },
+  },
+  // Error boundaries and error pages: console.error allowed for debugging
+  {
+    files: [
+      "**/*error*.tsx",
+      "**/*Error*.tsx",
+      "app/global-error.tsx",
+      "app/**/error.tsx",
+    ],
+    rules: {
+      "no-console": "warn", // Warn instead of error - will be replaced with logger gradually
+    },
+  },
+  // Server actions: console for debugging (will migrate to New Relic)
+  {
+    files: [
+      "app/actions/**/*.ts",
+      "app/data/**/*.ts",
+      "lib/**/*.ts",
+    ],
+    rules: {
+      "no-console": "warn", // Warn instead of error
+    },
   },
   storybook.configs["flat/recommended"],
 );

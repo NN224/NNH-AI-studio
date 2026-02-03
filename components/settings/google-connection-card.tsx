@@ -25,6 +25,7 @@ import {
 } from "@/app/actions/auth";
 import { useServerAction } from "@/hooks/use-server-action";
 import { toast } from "sonner";
+import { logError } from '@/lib/logger/newrelic';
 
 interface ConnectionStatus {
   isConnected: boolean;
@@ -113,7 +114,7 @@ export function GoogleConnectionCard() {
   }, []);
 
   const handleStatusError = useCallback((error: string) => {
-    console.error("Failed to fetch connection status:", error);
+    logError("Failed to fetch connection status:", error);
     setIsLoading(false);
   }, []);
 
@@ -162,11 +163,11 @@ export function GoogleConnectionCard() {
         // Force navigation to Google OAuth page
         window.location.href = result.data.authUrl;
       } else {
-        console.error("❌ Failed to get auth URL:", result.error);
+        logError("❌ Failed to get auth URL:", result.error);
         setIsConnecting(false);
       }
     } catch (error) {
-      console.error("Failed to initiate Google connection:", error);
+      logError("Failed to initiate Google connection:", error);
       setIsConnecting(false);
     }
   };
@@ -185,11 +186,11 @@ export function GoogleConnectionCard() {
         // Force navigation to Google OAuth page
         window.location.href = result.data.authUrl;
       } else {
-        console.error("❌ Failed to get auth URL:", result.error);
+        logError("❌ Failed to get auth URL:", result.error);
         setIsConnecting(false);
       }
     } catch (error) {
-      console.error("Failed to reconnect Google account:", error);
+      logError("Failed to reconnect Google account:", error);
       setIsConnecting(false);
     }
   };

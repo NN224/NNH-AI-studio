@@ -21,6 +21,7 @@ import { eq } from "drizzle-orm";
 import { markActionExecuted, type ActionType } from "./index";
 import { getValidAccessToken, createMyBusinessClient } from "@/lib/google/api-client";
 import { inngest } from "@/lib/inngest/client";
+import { logError } from '@/lib/logger/newrelic';
 
 interface ExecutionResult {
   success: boolean;
@@ -111,7 +112,7 @@ async function executeReplyToReview(action: AgentAction): Promise<ExecutionResul
       data: { reviewId: data.reviewId },
     };
   } catch (error) {
-    console.error("[ActionExecutor] Error replying to review:", error);
+    logError("[ActionExecutor] Error replying to review:", error);
     return { success: false, message: `Error: ${error instanceof Error ? error.message : "Unknown error"}` };
   }
 }
@@ -148,7 +149,7 @@ async function executeCreateTicket(action: AgentAction): Promise<ExecutionResult
       data: { ticketId: created.id },
     };
   } catch (error) {
-    console.error("[ActionExecutor] Error creating ticket:", error);
+    logError("[ActionExecutor] Error creating ticket:", error);
     return { success: false, message: `Error: ${error instanceof Error ? error.message : "Unknown error"}` };
   }
 }
@@ -185,7 +186,7 @@ async function executeSendAlert(action: AgentAction): Promise<ExecutionResult> {
       data: { alertType: data.alertType },
     };
   } catch (error) {
-    console.error("[ActionExecutor] Error sending alert:", error);
+    logError("[ActionExecutor] Error sending alert:", error);
     // Don't fail if notification fails - log and continue
     return {
       success: true,
@@ -227,7 +228,7 @@ async function executeCreatePost(action: AgentAction): Promise<ExecutionResult> 
       data: { topicType: data.topicType },
     };
   } catch (error) {
-    console.error("[ActionExecutor] Error creating post:", error);
+    logError("[ActionExecutor] Error creating post:", error);
     return { success: false, message: `Error: ${error instanceof Error ? error.message : "Unknown error"}` };
   }
 }

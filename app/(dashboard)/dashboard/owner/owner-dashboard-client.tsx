@@ -37,6 +37,7 @@ import {
 import Link from "next/link";
 import { useState, useCallback, useTransition } from "react";
 import { useTranslations } from "next-intl";
+import { logError } from '@/lib/logger/newrelic';
 
 export interface DashboardStats {
   systemHealth: SimpleSystemHealthResult | null;
@@ -72,7 +73,7 @@ export function OwnerDashboardClient({
           dataIntegrity: dataRes.success ? (dataRes.data ?? null) : null,
         });
       } catch (error) {
-        console.error("[OwnerDashboard] Error fetching stats:", error);
+        logError("[OwnerDashboard] Error fetching stats:", error);
       }
     });
   }, []);

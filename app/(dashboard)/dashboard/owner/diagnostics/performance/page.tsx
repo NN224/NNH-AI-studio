@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { logError } from '@/lib/logger/newrelic';
 
 const copyError = async (test: DiagnosticTestResult) => {
   const errorText = test.error || test.message;
@@ -69,7 +70,7 @@ export default function SyncPerformancePage() {
         }
       }
     } catch (error) {
-      console.error("[SyncPerformance] Error:", error);
+      logError("[SyncPerformance] Error:", error);
       toast.error("Failed to run diagnostics");
     } finally {
       setLoading(false);

@@ -12,6 +12,7 @@ import {
   KnowledgeBaseSearchResult,
 } from "@/lib/ai/embeddings";
 import { AI_CONFIG } from "./config";
+import { logError } from '@/lib/logger/newrelic';
 
 interface ReviewInput {
   reviewerName: string;
@@ -101,7 +102,7 @@ async function getSemanticContext(
 
     return { similarReviews, relevantKnowledge };
   } catch (error) {
-    console.error("Failed to retrieve semantic context:", error);
+    logError("Failed to retrieve semantic context:", error);
     return { similarReviews: [], relevantKnowledge: [] };
   }
 }
@@ -280,7 +281,7 @@ Provide:
       semanticContext,
     };
   } catch (error) {
-    console.error("[generateReviewReply] AI generation failed:", error);
+    logError("[generateReviewReply] AI generation failed:", error);
 
     // Return graceful fallback template so user isn't blocked
     const fallbackReply = getGracefulReviewReply(

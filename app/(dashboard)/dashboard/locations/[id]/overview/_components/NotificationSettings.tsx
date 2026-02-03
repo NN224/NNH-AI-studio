@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/tooltip";
 
 import { updateNotificationSettings } from "@/app/actions/notification-settings";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Schema & Types
@@ -127,7 +128,7 @@ export function NotificationSettings({
           throw new Error(result.error || t("failed_to_save"));
         }
       } catch (error) {
-        console.error("Failed to save notification settings:", error);
+        logError("Failed to save notification settings:", error);
         toast.error(t("failed_to_save"));
       }
     });

@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { logError } from '@/lib/logger/newrelic';
 
 const resend = new Resend(process.env.RESEND_API_KEY || "re_dev_placeholder");
 
@@ -36,14 +37,14 @@ export async function sendEmail({
     });
 
     if (error) {
-      console.error("[sendEmail] Error:", error);
+      logError("[sendEmail] Error:", error);
       return { success: false, error };
     }
 
     console.warn("[sendEmail] Success:", data?.id);
     return { success: true, id: data?.id };
   } catch (error) {
-    console.error("[sendEmail] Exception:", error);
+    logError("[sendEmail] Exception:", error);
     return { success: false, error };
   }
 }

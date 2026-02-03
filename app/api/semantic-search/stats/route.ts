@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { applyRateLimit } from "@/lib/rate-limit";
 import { getStatusCodeFromError } from "@/lib/api/error-utils";
 import { z } from "zod";
+import { logError } from '@/lib/logger/newrelic';
 
 /**
  * API Endpoint Justification:
@@ -73,7 +74,7 @@ export async function GET(request: NextRequest) {
       data: result.data,
     });
   } catch (error) {
-    console.error("Stats error:", error);
+    logError("Stats error:", error);
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(

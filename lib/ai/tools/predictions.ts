@@ -3,6 +3,7 @@
 
 import { z } from "zod";
 import { tool } from "ai";
+import { logError } from '@/lib/logger/newrelic';
 
 export const predictionTools = {
   get_predictions: tool({
@@ -23,7 +24,7 @@ export const predictionTools = {
           count: Math.min(predictions.length, limit),
         };
       } catch (error) {
-        console.error("[get_predictions] Error:", error);
+        logError("[get_predictions] Error:", error);
         return {
           success: false,
           message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
@@ -53,7 +54,7 @@ export const predictionTools = {
           recommendations: assessment.recommendations,
         };
       } catch (error) {
-        console.error("[get_risk_assessment] Error:", error);
+        logError("[get_risk_assessment] Error:", error);
         return {
           success: false,
           message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
@@ -78,7 +79,7 @@ export const predictionTools = {
         await dismissPrediction(predictionId, userId);
         return { success: true, predictionId, message: "Prediction dismissed" };
       } catch (error) {
-        console.error("[dismiss_prediction] Error:", error);
+        logError("[dismiss_prediction] Error:", error);
         return {
           success: false,
           message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,

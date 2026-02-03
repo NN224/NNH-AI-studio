@@ -28,6 +28,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
+import { logError } from '@/lib/logger/newrelic';
 
 interface GetReviewLinkDialogProps {
   open: boolean;
@@ -162,7 +163,7 @@ export function GetReviewLinkDialog({
 
       toast.success(t("poster_downloaded"));
     } catch (error) {
-      console.error("Failed to generate poster:", error);
+      logError("Failed to generate poster:", error);
       toast.error(t("poster_failed"));
     } finally {
       setIsDownloading(false);

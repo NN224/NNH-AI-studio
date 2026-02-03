@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { logError } from '@/lib/logger/newrelic';
 
 export default function SystemHealthPage() {
   const [result, setResult] = useState<SystemHealthResult | null>(null);
@@ -43,7 +44,7 @@ export default function SystemHealthPage() {
         }
       }
     } catch (error) {
-      console.error("[HealthCheck] Error:", error);
+      logError("[HealthCheck] Error:", error);
       toast.error("Failed to run health check");
     } finally {
       setLoading(false);
@@ -67,7 +68,7 @@ export default function SystemHealthPage() {
         }
       }
     } catch (error) {
-      console.error("[HealthCheck] Error:", error);
+      logError("[HealthCheck] Error:", error);
       toast.error("Failed to run health check");
     } finally {
       setLoading(false);

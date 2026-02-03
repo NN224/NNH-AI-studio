@@ -29,6 +29,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
 import { setupGeoGridAction, previewGridAction } from "@/app/actions/geo-grid";
 import { toast } from "sonner";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Types
@@ -208,12 +209,12 @@ export function GeoGridSetup({
         );
       } else {
         setPreviewPoints([]);
-        console.error("[GeoGridSetup] Preview failed:", result.error);
+        logError("[GeoGridSetup] Preview failed:", result.error);
         toast.error(t("failed_preview_grid"));
       }
     } catch (error) {
       if (controller.signal.aborted) return;
-      console.error("[GeoGridSetup] Preview error:", error);
+      logError("[GeoGridSetup] Preview error:", error);
       setPreviewPoints([]);
       toast.error(t("failed_preview_grid"));
     } finally {
@@ -256,7 +257,7 @@ export function GeoGridSetup({
         toast.error(result.error || t("failed_configure_geo_grid"));
       }
     } catch (error) {
-      console.error("[GeoGridSetup] Submit error:", error);
+      logError("[GeoGridSetup] Submit error:", error);
       toast.error(t("failed_configure_geo_grid"));
     } finally {
       setIsSubmitting(false);

@@ -21,6 +21,7 @@ import {
   detectPatternType,
   extractTopic,
 } from "@/lib/ai/review-analysis/pattern-detector";
+import { logError } from '@/lib/logger/newrelic';
 
 /**
  * Analyze a single review
@@ -220,7 +221,7 @@ export const batchAnalyzeReviews = inngest.createFunction(
 
             results.push({ reviewId, status: "success" });
           } catch (error) {
-            console.error(`[BatchAnalyze] Error processing review ${reviewId}:`, error);
+            logError(`[BatchAnalyze] Error processing review ${reviewId}:`, error);
             results.push({ reviewId, status: "error" });
           }
         }

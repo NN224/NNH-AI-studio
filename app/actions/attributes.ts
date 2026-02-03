@@ -7,6 +7,7 @@ import { getOAuth2Client } from "@/lib/google/auth";
 import { createSafeAction } from "@/lib/safe-action";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import type * as schema from "@/lib/db/schema";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================
 // TYPES
@@ -159,7 +160,7 @@ export const getAvailableAttributesAction = createSafeAction(
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error("❌ [Get Available Attributes] API error", {
+        logError("❌ [Get Available Attributes] API error", {
           userId: ctx.user.id,
           status: response.status,
           error: errorText,
@@ -192,7 +193,7 @@ export const getAvailableAttributesAction = createSafeAction(
       return { attributes };
     } catch (error) {
       const _duration = Date.now() - startTime;
-      console.error("❌ [Get Available Attributes] Failed", {
+      logError("❌ [Get Available Attributes] Failed", {
         userId: ctx.user.id,
         categoryId,
         error: error instanceof Error ? error.message : String(error),
@@ -281,7 +282,7 @@ export const getLocationAttributesAction = createSafeAction(
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error("❌ [Get Location Attributes] API error", {
+        logError("❌ [Get Location Attributes] API error", {
           userId: ctx.user.id,
           locationId: input.locationId,
           status: response.status,
@@ -300,7 +301,7 @@ export const getLocationAttributesAction = createSafeAction(
       return { attributes };
     } catch (error) {
       const _duration = Date.now() - startTime;
-      console.error("❌ [Get Location Attributes] Failed", {
+      logError("❌ [Get Location Attributes] Failed", {
         userId: ctx.user.id,
         locationId: input.locationId,
         error: error instanceof Error ? error.message : String(error),
@@ -554,7 +555,7 @@ export const updateLocationAttributes = createSafeAction(
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error("Failed to update location attributes:", errorText);
+      logError("Failed to update location attributes:", errorText);
 
       // Handle specific Google API errors
       if (response.status === 404) {

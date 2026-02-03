@@ -93,6 +93,7 @@ import {
   Film,
   Check,
 } from "lucide-react";
+import { logError } from '@/lib/logger/newrelic';
 
 interface CreatePostModalProps {
   locationId: string;
@@ -229,7 +230,7 @@ export function CreatePostModal({
           setSelectedFrame(frames[0]);
         }
       } catch (error) {
-        console.error("Failed to extract video frames:", error);
+        logError("Failed to extract video frames:", error);
         toast.error("Could not extract frames from video");
       } finally {
         setIsExtractingFrames(false);
@@ -394,7 +395,7 @@ export function CreatePostModal({
             .upload(uploadPath, file, { cacheControl: "3600", upsert: true });
 
           if (error) {
-            console.error("[Post] Frame upload failed:", error);
+            logError("[Post] Frame upload failed:", error);
             throw error;
           }
 
@@ -471,11 +472,12 @@ export function CreatePostModal({
       console.warn("[Post] Create action result:", result);
 
       if (!result.success) {
-        console.error(
-          "[Post] Create failed:",
-          result.error,
-          "fieldErrors:",
-          JSON.stringify(result.fieldErrors, null, 2),
+        logError(
+          "[Post] Create failed",
+          new Error(result.error),
+          {
+            fieldErrors: result.fieldErrors,
+          }
         );
         throw new Error(result.error || "Failed to create post");
       }
@@ -489,7 +491,7 @@ export function CreatePostModal({
       setOpen(false);
       onSuccess?.();
     } catch (error) {
-      console.error("[Post] Error during submission:", error);
+      logError("[Post] Error during submission:", error);
       toast.error(
         error instanceof Error ? error.message : t("failed_create_post"),
       );

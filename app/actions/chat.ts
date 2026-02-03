@@ -8,6 +8,7 @@ import { createSafeAction } from "@/lib/safe-action";
 import { ERROR_CODES } from "@/lib/errors";
 import { chats, messages, locations, googleAccounts } from "@/lib/db/schema";
 import { eq, and, desc, asc, inArray, sql } from "drizzle-orm";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Helper Functions
@@ -124,7 +125,7 @@ export const getChatsAction = createSafeAction(
 
       return chatList;
     } catch (error) {
-      console.error("[getChatsAction] Failed", {
+      logError("[getChatsAction] Failed", {
         requestId,
         locationId: input.locationId,
         error,
@@ -168,7 +169,7 @@ export const getChatMessagesAction = createSafeAction(
 
       return messageList;
     } catch (error) {
-      console.error("[getChatMessagesAction] Failed", {
+      logError("[getChatMessagesAction] Failed", {
         requestId,
         chatId: input.chatId,
         error,
@@ -215,7 +216,7 @@ export const createChatAction = createSafeAction(
 
       return newChat;
     } catch (error) {
-      console.error("[createChatAction] Failed", {
+      logError("[createChatAction] Failed", {
         requestId,
         locationId: input.locationId,
         error,
@@ -275,7 +276,7 @@ export const saveChatMessagesAction = createSafeAction(
 
       return { success: true };
     } catch (error) {
-      console.error("[saveChatMessagesAction] Failed", {
+      logError("[saveChatMessagesAction] Failed", {
         requestId,
         chatId: input.chatId,
         error,
@@ -314,7 +315,7 @@ export const deleteChatAction = createSafeAction(
 
       return { deleted: result.length > 0 };
     } catch (error) {
-      console.error("[deleteChatAction] Failed", {
+      logError("[deleteChatAction] Failed", {
         requestId,
         chatId: input.chatId,
         error,
@@ -393,7 +394,7 @@ export const getOrCreateTabChatAction = createSafeAction(
 
       return newChat;
     } catch (error) {
-      console.error("[getOrCreateTabChatAction] Failed", {
+      logError("[getOrCreateTabChatAction] Failed", {
         requestId,
         locationId: input.locationId,
         tabName: input.tabName,
@@ -421,7 +422,7 @@ export const updateChatTitleAction = createSafeAction(
 
       return result[0] || null;
     } catch (error) {
-      console.error("[updateChatTitleAction] Failed", {
+      logError("[updateChatTitleAction] Failed", {
         requestId,
         chatId: input.chatId,
         error,
@@ -484,7 +485,7 @@ export const deleteAllChatsAction = createSafeAction(
 
       return { deleted: deleted.length };
     } catch (error) {
-      console.error("[deleteAllChatsAction] Failed", {
+      logError("[deleteAllChatsAction] Failed", {
         requestId,
         locationId: input.locationId,
         error,

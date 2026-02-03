@@ -4,6 +4,7 @@ import { Component, ReactNode } from "react";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { logError } from '@/lib/logger/newrelic';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -38,7 +39,9 @@ class CompetitorsSectionErrorBoundaryClass extends Component<ErrorBoundaryProps,
   }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
-    console.error("[CompetitorsSectionErrorBoundary] Caught error:", error, errorInfo);
+    logError("[CompetitorsSectionErrorBoundary] Caught error:", error, {
+      componentStack: errorInfo.componentStack,
+    });
 
     try {
       if (typeof window !== "undefined") {
@@ -53,14 +56,14 @@ class CompetitorsSectionErrorBoundaryClass extends Component<ErrorBoundaryProps,
             context: "CompetitorsSectionErrorBoundary",
           }),
         }).catch((reportError) => {
-          console.error(
+          logError(
             "[CompetitorsSectionErrorBoundary] Failed to report error:",
             reportError,
           );
         });
       }
     } catch (reportError) {
-      console.error(
+      logError(
         "[CompetitorsSectionErrorBoundary] Failed to report error:",
         reportError,
       );

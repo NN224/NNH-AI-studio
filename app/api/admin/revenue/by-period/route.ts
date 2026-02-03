@@ -2,6 +2,7 @@ import { isOwnerEmail } from "@/lib/config/owner";
 import { createClient } from "@/lib/supabase/server";
 import { getRevenueByPeriod } from "@/app/actions/admin/revenue";
 import { NextResponse } from "next/server";
+import { logError } from '@/lib/logger/newrelic';
 
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -30,7 +31,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ data: result.data });
   } catch (error) {
-    console.error("Revenue API error:", error);
+    logError("Revenue API error:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },

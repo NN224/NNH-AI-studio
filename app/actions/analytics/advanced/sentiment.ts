@@ -10,6 +10,7 @@ import { sql } from "drizzle-orm";
 import { sentimentSummarySchema, topIssuesSchema } from "../shared/schemas";
 import type { SentimentSummary, TopIssue } from "../shared/types";
 import { verifyLocationOwnership } from "../shared/helpers";
+import { logError } from '@/lib/logger/newrelic';
 
 /**
  * Sentiment summary row shape from SQL
@@ -103,7 +104,7 @@ export const getSentimentSummaryAction = createSafeAction(
           row.sentiment_trend !== null ? Number(row.sentiment_trend) : null,
       } as SentimentSummary;
     } catch (error) {
-      console.error("❌ [Get Sentiment Summary] Failed", {
+      logError("❌ [Get Sentiment Summary] Failed", {
         requestId,
         userId: user.id,
         locationId: input.locationId,
@@ -164,7 +165,7 @@ export const getTopIssuesAction = createSafeAction(
         };
       });
     } catch (error) {
-      console.error("❌ [Get Top Issues] Failed", {
+      logError("❌ [Get Top Issues] Failed", {
         requestId,
         userId: user.id,
         locationId: input.locationId,

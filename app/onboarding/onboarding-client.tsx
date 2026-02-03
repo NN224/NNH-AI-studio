@@ -35,6 +35,7 @@ import { EmptyLocationsState } from "@/components/locations/empty-state";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
+import { logError } from '@/lib/logger/newrelic';
 
 interface TerminalLog {
   text: string;
@@ -282,7 +283,7 @@ export function OnboardingClient() {
         // Handle checkSyncStatus errors
         if (status?.error) {
           pollingState.consecutiveErrors++;
-          console.error("Sync status check failed:", status.error);
+          logError("Sync status check failed:", status.error);
 
           if (
             pollingState.consecutiveErrors >=
@@ -729,7 +730,7 @@ export function OnboardingClient() {
       // This ensures the dashboard layout re-evaluates the connection status
       window.location.href = "/onboarding";
     } catch (error) {
-      console.error("Disconnect failed:", error);
+      logError("Disconnect failed:", error);
       addLog(
         `  ✗ ${t("terminal_disconnect_error") || "Failed to disconnect. Please try again."}`,
         "error",
@@ -774,7 +775,7 @@ export function OnboardingClient() {
         window.location.href = "/dashboard";
       }, 500);
     } catch (error) {
-      console.error("Complete onboarding failed:", error);
+      logError("Complete onboarding failed:", error);
       addLog(
         `  ✗ ${t("terminal_complete_error") || "Failed to complete onboarding. Please try again."}`,
         "error",
@@ -816,7 +817,7 @@ export function OnboardingClient() {
         );
       }
     } catch (error) {
-      console.error("Failed to save business type:", error);
+      logError("Failed to save business type:", error);
       addLog(`  ✗ Failed to save business type`, "error");
     } finally {
       setIsSavingType(false);

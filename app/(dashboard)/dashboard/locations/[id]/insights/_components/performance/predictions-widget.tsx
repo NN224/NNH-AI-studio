@@ -30,6 +30,7 @@ import {
   Area,
 } from "recharts";
 import type { InsightPrediction } from "@/lib/db/schema";
+import { logError } from '@/lib/logger/newrelic';
 
 interface PredictionsWidgetProps {
   locationId: string;
@@ -91,7 +92,7 @@ export function PredictionsWidget({ locationId }: PredictionsWidgetProps) {
         }
       } catch (error) {
         if (!mounted || controller.signal.aborted) return;
-        console.error("[PredictionsWidget] load error", error);
+        logError("[PredictionsWidget] load error", error);
         toast.error(t("predictions_load_failed"));
         setData([]);
       } finally {

@@ -38,6 +38,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { logError } from '@/lib/logger/newrelic';
 
 const severityConfig = {
   critical: {
@@ -108,7 +109,7 @@ export default function DataIntegrityPage() {
         setResult(response.data);
       }
     } catch (error) {
-      console.error("[DataIntegrity] Error:", error);
+      logError("[DataIntegrity] Error:", error);
       toast.error("Failed to check data integrity");
     } finally {
       setLoading(false);
@@ -135,7 +136,7 @@ export default function DataIntegrityPage() {
         toast.error("Failed to fix issue");
       }
     } catch (error) {
-      console.error("[DataIntegrity] Fix error:", error);
+      logError("[DataIntegrity] Fix error:", error);
       toast.error("Failed to apply fix");
     } finally {
       setFixing(null);

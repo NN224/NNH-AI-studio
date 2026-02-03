@@ -18,6 +18,7 @@ import { Switch } from "@/components/ui/switch";
 import { Mail, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { saveReportSettings } from "@/app/actions/reports";
+import { logError } from '@/lib/logger/newrelic';
 
 interface ReportSettingsDialogProps {
   locationId: string;
@@ -109,7 +110,7 @@ export function ReportSettingsDialog({
         toast.error(t("report_settings_save_failed"));
       }
     } catch (error) {
-      console.error("[ReportSettingsDialog] Failed to save settings", error);
+      logError("[ReportSettingsDialog] Failed to save settings", error);
       toast.error(t("report_settings_save_failed"));
     } finally {
       setIsLoading(false);

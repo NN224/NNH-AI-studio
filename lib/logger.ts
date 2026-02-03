@@ -15,6 +15,8 @@
  * ```
  */
 
+import { logError } from '@/lib/logger/newrelic';
+
 type LogLevel = "debug" | "info" | "warn" | "error";
 
 interface LogContext {
@@ -100,7 +102,7 @@ function log(level: LogLevel, context: LogContext): void {
       console.warn(formatted);
       break;
     case "error":
-      console.error(formatted);
+      logError(formatted);
       break;
   }
 }

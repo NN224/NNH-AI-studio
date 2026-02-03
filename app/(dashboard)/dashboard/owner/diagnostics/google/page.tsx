@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { logError } from '@/lib/logger/newrelic';
 
 // Copy error to clipboard for AI
 const copyError = async (test: DiagnosticTestResult) => {
@@ -71,7 +72,7 @@ export default function GoogleDiagnosticsPage() {
         }
       }
     } catch (error) {
-      console.error("[GoogleDiagnostics] Error:", error);
+      logError("[GoogleDiagnostics] Error:", error);
       toast.error("Failed to run diagnostics");
     } finally {
       setLoading(false);

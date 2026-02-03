@@ -24,6 +24,7 @@ import {
 import { eq, and, desc, gte } from "drizzle-orm";
 import { generateText } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Types
@@ -206,7 +207,7 @@ Reply:`;
       confidence: Math.min(confidence, 0.99), // Cap at 99%
     };
   } catch (error) {
-    console.error("[Daily Brief] Error generating reply:", error);
+    logError("[Daily Brief] Error generating reply:", error);
     return {
       reply: "",
       confidence: 0,
@@ -323,7 +324,7 @@ IMAGE_PROMPT: [Brief description for image generation, e.g., "Professional photo
       imagePrompt,
     };
   } catch (error) {
-    console.error("[Daily Brief] Error generating post:", error);
+    logError("[Daily Brief] Error generating post:", error);
     return null;
   }
 }
@@ -416,7 +417,7 @@ export const generateDailyBrief = inngest.createFunction(
 
           // Note: Rate limiting handled by inngest concurrency
         } catch (error) {
-          console.error(
+          logError(
             `❌ [Daily Brief] Error processing location ${location.id}:`,
             error,
           );

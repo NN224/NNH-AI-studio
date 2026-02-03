@@ -52,6 +52,7 @@ import { checkForAnomalies, type AnomalyResult } from "./anomaly-detector";
 import { runReviewMonitor } from "./monitors/review-monitor";
 import { runRatingMonitor } from "./monitors/rating-monitor";
 import { inngest } from "@/lib/inngest/client";
+import { logError } from '@/lib/logger/newrelic';
 
 // Types for autonomous settings
 export interface AutonomousSettings {
@@ -258,7 +259,7 @@ export async function createPendingAction(
     .limit(1);
 
   if (accountProfile.length === 0) {
-    console.error(`[AUTONOMOUS] No account found for location ${locationId}`);
+    logError(`[AUTONOMOUS] No account found for location ${locationId}`);
     return null;
   }
 
@@ -432,7 +433,7 @@ export async function runAutonomousCheck(location: Location): Promise<{
             );
           }
         } catch (error) {
-          console.error(
+          logError(
             `[AutonomousAgent] Error triggering auto-execution for action ${created.id}:`,
             error,
           );

@@ -15,6 +15,7 @@ import {
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { uploadMediaToGoogleAction } from "@/app/actions/media";
+import { logError } from '@/lib/logger/newrelic';
 
 type MediaCategory =
   | "COVER"
@@ -129,7 +130,7 @@ export function MediaUploader({
 
       onUploadComplete?.();
     } catch (err) {
-      console.error("Upload error:", err);
+      logError("Upload error:", err);
       setError(err instanceof Error ? err.message : "Upload failed");
       toast.error("Upload failed", {
         description: err instanceof Error ? err.message : "Please try again",

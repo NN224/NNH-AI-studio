@@ -10,6 +10,7 @@ import {
   GRACEFUL_FALLBACK_RESPONSES,
 } from "@/lib/ai/adapter";
 import { checkAIAccess } from "@/lib/billing-gate";
+import { logError } from '@/lib/logger/newrelic';
 
 interface LocationContext {
   locationName: string;
@@ -237,7 +238,7 @@ Return ONLY the description text, nothing else.`;
         };
       }
     } catch (error) {
-      console.error("[AI Description] Error:", error);
+      logError("[AI Description] Error:", error);
 
       // Re-throw for authorization errors
       if (
@@ -303,7 +304,7 @@ export const generateDescriptionVariationsAction = createSafeAction(
 
       return { variations };
     } catch (error) {
-      console.error("[Generate Description Variations] Failed:", error);
+      logError("[Generate Description Variations] Failed:", error);
       throw error;
     }
   },

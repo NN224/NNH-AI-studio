@@ -4,6 +4,7 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import type { ActionState } from "@/lib/safe-action";
+import { logError } from '@/lib/logger/newrelic';
 
 /**
  * Configuration for useServerAction hook
@@ -236,7 +237,7 @@ export function useServerAction<TInput, TOutput>(
         setError(errorMsg);
         setData(undefined);
 
-        console.error("[useServerAction] Unexpected error:", unexpectedError);
+        logError("[useServerAction] Unexpected error:", unexpectedError);
 
         if (showErrorToastRef.current) {
           toast.error(errorMsg);

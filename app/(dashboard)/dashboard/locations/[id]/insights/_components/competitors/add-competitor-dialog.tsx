@@ -17,6 +17,7 @@ import { Plus, Search, Loader2, Check } from "lucide-react";
 import { toast } from "sonner";
 import { searchForCompetitors, addCompetitor } from "@/app/actions/competitors";
 import { cn } from "@/lib/utils";
+import { logError } from '@/lib/logger/newrelic';
 
 interface PlaceResult {
   id: string;
@@ -65,7 +66,7 @@ export function AddCompetitorDialog({
         toast.error(result.error || t("competitors_search_failed"));
       }
     } catch (error) {
-      console.error("[AddCompetitorDialog] search error", error);
+      logError("[AddCompetitorDialog] search error", error);
       toast.error(t("competitors_search_error"));
     } finally {
       setIsSearching(false);
@@ -101,7 +102,7 @@ export function AddCompetitorDialog({
         }
       }
     } catch (error) {
-      console.error("[AddCompetitorDialog] add error", error);
+      logError("[AddCompetitorDialog] add error", error);
       toast.error(t("competitor_add_failed"));
     } finally {
       setIsAdding(false);

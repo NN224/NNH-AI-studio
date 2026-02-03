@@ -28,6 +28,7 @@ import type { Period } from "../insights-header";
 import { PerformanceChart } from "./performance-chart";
 import { PredictionsWidget } from "./predictions-widget";
 import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Types
@@ -327,7 +328,7 @@ export function PerformanceSection({
         if (!mounted || controller?.signal.aborted) return;
 
         // Log full error for debugging, but only show generic message to user
-        console.error("[PerformanceSection] Error:", err);
+        logError("[PerformanceSection] Error:", err);
         setError(err instanceof Error ? err.message : "Unknown error occurred");
       } finally {
         // Only update loading state if still valid and not aborted
@@ -351,7 +352,7 @@ export function PerformanceSection({
         }
       } catch (err) {
         if (!mounted || eventsController?.signal.aborted) return;
-        console.error("[PerformanceSection] events error:", err);
+        logError("[PerformanceSection] events error:", err);
       } finally {
         if (mounted && !eventsController?.signal.aborted) {
           setEventsLoading(false);

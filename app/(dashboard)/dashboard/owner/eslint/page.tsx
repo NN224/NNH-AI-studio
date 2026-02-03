@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { logError } from '@/lib/logger/newrelic';
 
 const categoryConfig: Record<string, { icon: React.ReactNode; label: string; color: string }> = {
   typescript: { icon: <Code2 className="h-4 w-4" />, label: "TypeScript", color: "text-blue-500" },
@@ -59,7 +60,7 @@ export default function ESLintPage() {
         setResult(response.data);
       }
     } catch (error) {
-      console.error("[ESLint] Error:", error);
+      logError("[ESLint] Error:", error);
       toast.error("Failed to run ESLint check");
     } finally {
       setLoading(false);

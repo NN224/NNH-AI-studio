@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { googleAccounts, locations } from "@/lib/db/schema";
 import { createClient } from "@/lib/supabase/server";
 import { isValidUUID } from "@/lib/utils/validation";
+import { logError } from '@/lib/logger/newrelic';
 
 export async function GET(
   request: NextRequest,
@@ -87,7 +88,7 @@ export async function GET(
 
     return NextResponse.json(location[0]);
   } catch (error) {
-    console.error("Error fetching location:", error);
+    logError("Error fetching location:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },

@@ -5,6 +5,7 @@ import type { User } from "@supabase/supabase-js";
 import { db } from "@/lib/db";
 import { eq } from "drizzle-orm";
 import { googleAccounts, locations, reviews } from "@/lib/db/schema";
+import { logError } from '@/lib/logger/newrelic';
 
 /**
  * Enhanced Action State
@@ -193,7 +194,7 @@ export function createSafeAction<TInput extends z.ZodTypeAny, TOutput>(
 
       return { success: true, data, requestId, timestamp };
     } catch (error) {
-      console.error(`[Action Error ${requestId}]:`, error);
+      logError(`[Action Error ${requestId}]:`, error);
       return handleServerError<TOutput>(error, requestId);
     }
   };
@@ -246,7 +247,7 @@ export function createPublicAction<TInput extends z.ZodTypeAny, TOutput>(
       const data = await handler(validation.data, ctx);
       return { success: true, data, requestId, timestamp };
     } catch (error) {
-      console.error(`[Public Action Error ${requestId}]:`, error);
+      logError(`[Public Action Error ${requestId}]:`, error);
       return handleServerError<TOutput>(error, requestId);
     }
   };

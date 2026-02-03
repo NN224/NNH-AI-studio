@@ -7,6 +7,7 @@ import { eq, sql } from "drizzle-orm";
 import { locations, googleAccounts } from "@/lib/db/schema";
 import { createSafeAction, createEnhancedAction } from "@/lib/safe-action";
 import { syncProgressCache } from "@/lib/cache";
+import { logError } from '@/lib/logger/newrelic';
 
 /**
  * Example: Migrating sync actions to Safe Action Factory
@@ -104,7 +105,7 @@ export const triggerInitialSync = createSafeAction(
         triggeredAt: new Date(),
       };
     } catch (error) {
-      console.error("❌ [Trigger Initial Sync] Failed", {
+      logError("❌ [Trigger Initial Sync] Failed", {
         userId: user.id,
         error: error instanceof Error ? error.message : String(error),
         duration: `${Date.now() - startTime}ms`,
@@ -561,7 +562,7 @@ export const syncLocationAction = createSafeAction(
         syncedAt: new Date().toISOString(),
       };
     } catch (error) {
-      console.error("❌ [Sync Location Action] Failed", {
+      logError("❌ [Sync Location Action] Failed", {
         requestId,
         userId: user.id,
         locationId,

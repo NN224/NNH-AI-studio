@@ -16,6 +16,7 @@ import {
   type NotificationPreference,
 } from "@/lib/db/schema";
 import { eq, and, desc, sql, isNull } from "drizzle-orm";
+import { logError } from '@/lib/logger/newrelic';
 
 // Types
 export type NotificationPriority = "urgent" | "important" | "opportunity" | "info";
@@ -283,7 +284,7 @@ export async function sendNotification(
           .where(eq(notifications.id, notification.id));
       }
     } catch (error) {
-      console.error("[Notifications] Email send failed:", error);
+      logError("[Notifications] Email send failed:", error);
       // Don't fail the whole notification, just log the error
     }
   }

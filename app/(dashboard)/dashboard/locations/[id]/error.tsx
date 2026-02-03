@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { logError } from '@/lib/logger/newrelic';
 
 interface ErrorProps {
   error: Error & { digest?: string };
@@ -17,7 +18,7 @@ export default function LocationOverviewError({ error, reset }: ErrorProps) {
 
   useEffect(() => {
     // Log error for debugging (will be captured by error tracking in production)
-    console.error("[LocationOverview] Error:", error);
+    logError("[LocationOverview] Error:", error);
   }, [error]);
 
   return (

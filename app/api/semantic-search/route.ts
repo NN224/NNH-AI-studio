@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 import { applyRateLimit } from "@/lib/rate-limit";
 import { getStatusCodeFromError } from "@/lib/api/error-utils";
 import { z } from "zod";
+import { logError } from '@/lib/logger/newrelic';
 
 function isActionFailure(
   result: ActionState<unknown>,
@@ -111,7 +112,7 @@ export async function GET(request: NextRequest) {
       type: validatedParams.type,
     });
   } catch (error) {
-    console.error("Semantic search error:", error);
+    logError("Semantic search error:", error);
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(
@@ -195,7 +196,7 @@ export async function POST(request: NextRequest) {
       type: validatedBody.type,
     });
   } catch (error) {
-    console.error("Embedding generation error:", error);
+    logError("Embedding generation error:", error);
 
     if (error instanceof z.ZodError) {
       return NextResponse.json(

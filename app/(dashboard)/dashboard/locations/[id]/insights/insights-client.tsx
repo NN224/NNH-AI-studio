@@ -19,6 +19,7 @@ import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
 import { useState, useCallback, useRef, useEffect, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { CompetitorsSectionErrorBoundary } from "./_components/competitors/competitors-error-boundary";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Types
@@ -69,7 +70,7 @@ export function InsightsClient({
         hasPrefetchedCompetitors.current = true;
         startTransition(() => {
           getCompetitors({ locationId }).catch((error) => {
-            console.error("Failed to prefetch competitors:", error);
+            logError("Failed to prefetch competitors:", error);
             hasPrefetchedCompetitors.current = false;
           });
         });

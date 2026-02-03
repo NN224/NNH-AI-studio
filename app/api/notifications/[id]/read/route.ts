@@ -9,6 +9,7 @@ import { markAsRead } from "@/lib/notifications";
 import { db } from "@/lib/db";
 import { notifications } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
+import { logError } from '@/lib/logger/newrelic';
 
 export async function PATCH(
   request: NextRequest,
@@ -49,7 +50,7 @@ export async function PATCH(
       message: "Notification marked as read",
     });
   } catch (error) {
-    console.error("[API] PATCH /api/notifications/[id]/read error:", error);
+    logError("[API] PATCH /api/notifications/[id]/read error:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }

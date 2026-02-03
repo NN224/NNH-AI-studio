@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { getQuickStats, type QuickStats } from "@/app/actions/insights";
 import { useThrottledAction } from "@/hooks/use-throttled-action";
 import type { Period, InsightsSection } from "../_components";
+import { logError } from '@/lib/logger/newrelic';
 
 const REFRESH_THROTTLE_MS = 2000;
 const VALID_SECTIONS: InsightsSection[] = [
@@ -114,7 +115,7 @@ export function useInsightsState({ locationId }: UseInsightsStateParams) {
         if (isMountedRef.current) toast.error(t("request_timeout"));
       } else if (isMountedRef.current) {
         setQuickStats(previousStats);
-        console.error("[Insights Refresh Error]", error);
+        logError("[Insights Refresh Error]", error);
         toast.error(t("failed_refresh"));
       }
     } finally {
@@ -145,7 +146,7 @@ export function useInsightsState({ locationId }: UseInsightsStateParams) {
         }
       } catch (error) {
         if (!cancelled && isMountedRef.current) {
-          console.error("[Insights Initial Stats Error]", error);
+          logError("[Insights Initial Stats Error]", error);
         }
       } finally {
         if (!cancelled && isMountedRef.current) {

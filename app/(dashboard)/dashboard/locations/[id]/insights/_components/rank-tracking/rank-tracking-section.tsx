@@ -15,6 +15,7 @@ import type { KeywordData } from "@/app/data/insights";
 import { GeoGridCard } from "./geo-grid-card";
 import { KeywordsTable } from "./keywords-table";
 import { SearchKeywordsCard } from "./search-keywords-card";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Types
@@ -146,7 +147,7 @@ export function RankTrackingSection({
       await onRefreshAll();
       toast.success(t("keywords_refreshed"));
     } catch (error) {
-      console.error("[RankTracking] Refresh error:", error);
+      logError("[RankTracking] Refresh error:", error);
       toast.error(t("refresh_failed"));
     } finally {
       setIsRefreshing(false);

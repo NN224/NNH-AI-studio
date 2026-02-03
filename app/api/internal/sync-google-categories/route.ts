@@ -6,6 +6,7 @@ import { googleAccounts } from "@/lib/db/schema";
 import { eq, sql } from "drizzle-orm";
 import { createClient } from "@/lib/supabase/server";
 import { timingSafeEqual } from "crypto";
+import { logError } from '@/lib/logger/newrelic';
 
 interface Category {
   name: string;
@@ -95,7 +96,7 @@ export async function POST(request: NextRequest) {
 
       if (!res.ok) {
         const errorText = await res.text();
-        console.error("Google categories fetch failed:", res.status, errorText);
+        logError("Google categories fetch failed", new Error(errorText), { status: res.status });
         throw new Error(`Google categories fetch failed: ${res.status}`);
       }
 
@@ -148,7 +149,7 @@ export async function POST(request: NextRequest) {
       languageCode,
     });
   } catch (err) {
-    console.error("[SYNC CATEGORIES] full error:", err);
+    logError("[SYNC CATEGORIES] full error:", err);
     return NextResponse.json(
       { code: "SYNC_FAILED", error: "Sync failed" },
       { status: 500 },

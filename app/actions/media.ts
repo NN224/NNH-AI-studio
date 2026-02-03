@@ -9,6 +9,7 @@ import {
   uploadLocationMedia,
 } from "@/lib/google/api-client";
 import { revalidatePath } from "next/cache";
+import { logError } from '@/lib/logger/newrelic';
 
 const uploadMediaSchema = z.object({
   file: z.instanceof(File),
@@ -134,7 +135,7 @@ export const uploadMediaAction = createSafeAction(
 
       return { success: true, publicUrl };
     } catch (error) {
-      console.error("❌ [Upload Media] Failed", {
+      logError("❌ [Upload Media] Failed", {
         timestamp: new Date().toISOString(),
         userId: user.id,
         locationId,

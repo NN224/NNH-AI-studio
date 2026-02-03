@@ -45,6 +45,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { applyRateLimit } from "@/lib/rate-limit";
 import { checkAIAccess, FeatureNotAvailableError } from "@/lib/billing-gate";
 import { trackAIUsage } from "@/lib/ai/track-usage";
+import { logError } from '@/lib/logger/newrelic';
 
 // Allow streaming responses up to 30 seconds
 export const maxDuration = 30;
@@ -1139,7 +1140,7 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
       },
     });
   } catch (error) {
-    console.error("[Chat API] Unhandled error", error);
+    logError("[Chat API] Unhandled error", error);
     return new Response(GRACEFUL_FALLBACK_RESPONSES.chat, {
       headers: { "Content-Type": "text/plain" },
     });

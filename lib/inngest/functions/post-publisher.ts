@@ -19,6 +19,7 @@ import {
   convertToGooglePostRequest,
   buildParentResourceName,
 } from "@/lib/google/posts";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Post Publish Function
@@ -158,7 +159,7 @@ export const publishPost = inngest.createFunction(
           const apiError = error as GoogleApiError;
 
           // Log full error details
-          console.error("[PostPublisher] Google API error:", {
+          logError("[PostPublisher] Google API error:", {
             code: apiError.code,
             status: apiError.status,
             message: apiError.message,
@@ -206,7 +207,7 @@ export const publishPost = inngest.createFunction(
               return result;
             } catch (retryError) {
               // If retry also fails, fall through to normal error handling
-              console.error(
+              logError(
                 "[PostPublisher] Retry without video also failed:",
                 retryError,
               );

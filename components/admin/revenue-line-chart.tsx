@@ -14,6 +14,7 @@ import {
   Filler,
   type ChartOptions,
 } from "chart.js";
+import { logError } from '@/lib/logger/newrelic';
 
 ChartJS.register(
   CategoryScale,
@@ -81,7 +82,7 @@ export function RevenueLineChart({ period }: RevenueLineChartProps) {
           setData(result.data || []);
         }
       } catch (error) {
-        console.error("Failed to fetch revenue data:", error);
+        logError("Failed to fetch revenue data:", error);
       } finally {
         setLoading(false);
       }

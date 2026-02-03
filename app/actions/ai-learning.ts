@@ -7,6 +7,7 @@ import { and, eq } from "drizzle-orm";
 import { generateObject } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
 import { recordMemory, recordInsight, type MemoryType } from "@/lib/ai/memory";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Schemas
@@ -205,7 +206,7 @@ Identify specific patterns in the user's edits. Focus on:
 
     return result.object as LearningAnalysis;
   } catch (error) {
-    console.error("[AI Learning] Analysis failed:", error);
+    logError("[AI Learning] Analysis failed:", error);
 
     // Fallback: simple similarity-based analysis
     const similarity = calculateSimilarity(originalText, editedText);
@@ -382,7 +383,7 @@ export const learnFromEdit = createSafeAction(
         finalConfidence: parseFloat((finalConfidence * 100).toFixed(1)),
       };
     } catch (error) {
-      console.error("❌ [AI Learning] Error:", {
+      logError("❌ [AI Learning] Error:", {
         requestId,
         error: error instanceof Error ? error.message : String(error),
       });

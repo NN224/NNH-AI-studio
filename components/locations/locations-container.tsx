@@ -31,6 +31,7 @@ import {
 import { useServerAction } from "@/hooks/use-server-action";
 import type { LocationData } from "./location-card";
 import Link from "next/link";
+import { logError } from '@/lib/logger/newrelic';
 
 interface LocationsContainerProps {
   initialLocations: LocationData[];
@@ -127,7 +128,7 @@ export function LocationsContainer({
           }
         }
       } catch (err) {
-        console.error("Failed to check sync status:", err);
+        logError("Failed to check sync status:", err);
       }
     };
 
@@ -200,7 +201,7 @@ export function LocationsContainer({
       await disconnectGoogleAction();
       window.location.href = "/onboarding";
     } catch (err) {
-      console.error("Failed to disconnect:", err);
+      logError("Failed to disconnect:", err);
       toast.error(t("failed_to_disconnect"));
     }
   }, [t]);
@@ -226,7 +227,7 @@ export function LocationsContainer({
         setIsSyncing(false); // Only stop on error
       }
     } catch (err) {
-      console.error("Sync failed:", err);
+      logError("Sync failed:", err);
       toast.error(t("failed_to_start_sync"));
       setIsSyncing(false); // Only stop on error
     }

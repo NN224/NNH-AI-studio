@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import { reviews, locations } from "@/lib/db/schema";
 import { eq, and, sql, gte, lt, count, avg } from "drizzle-orm";
+import { logError } from '@/lib/logger/newrelic';
 
 export const dynamic = "force-dynamic";
 
@@ -133,7 +134,7 @@ export async function GET(req: NextRequest) {
       },
     });
   } catch (error) {
-    console.error("[Agent Stats API] Error:", error);
+    logError("[Agent Stats API] Error:", error);
     return NextResponse.json(
       { error: "Failed to fetch stats" },
       { status: 500 },

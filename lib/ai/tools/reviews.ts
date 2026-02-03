@@ -20,6 +20,7 @@ import {
   type PendingActionsResult,
   type PendingAction,
 } from "./types";
+import { logError } from '@/lib/logger/newrelic';
 
 function formatEmbeddingForPgvector(embedding: number[]): string {
   if (!Array.isArray(embedding) || embedding.length === 0) {
@@ -77,7 +78,7 @@ export const reviewTools = {
         if (!review) return { success: false, message: "Review not found" };
         return { success: true, review };
       } catch (error) {
-        console.error("[get_review_by_id] Error:", error);
+        logError("[get_review_by_id] Error:", error);
         return {
           success: false,
           message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
@@ -159,7 +160,7 @@ export const reviewTools = {
           hasMore: (countResult?.count || 0) > offset + filteredReviews.length,
         };
       } catch (error) {
-        console.error("[get_reviews_filtered] Error:", error);
+        logError("[get_reviews_filtered] Error:", error);
         return {
           success: false,
           message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
@@ -261,7 +262,7 @@ export const reviewTools = {
               : `No reviews found matching "${query}".`,
         };
       } catch (error) {
-        console.error("[search_reviews_semantically] Error:", error);
+        logError("[search_reviews_semantically] Error:", error);
         return {
           success: false,
           query,

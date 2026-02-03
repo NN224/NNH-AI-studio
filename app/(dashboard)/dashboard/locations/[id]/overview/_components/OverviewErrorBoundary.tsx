@@ -5,6 +5,7 @@ import { AlertCircle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useTranslations } from "next-intl";
+import { logError } from '@/lib/logger/newrelic';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -41,7 +42,9 @@ class ErrorBoundaryClass extends Component<ErrorBoundaryProps, State> {
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     // Log to console for local debugging
-    console.error("[OverviewErrorBoundary] Caught error:", error, errorInfo);
+    logError("[OverviewErrorBoundary] Caught error:", error, {
+      componentStack: errorInfo.componentStack,
+    });
 
     // Report to error monitoring service
     // In a real app, this would be Sentry.captureException or similar
@@ -64,7 +67,7 @@ class ErrorBoundaryClass extends Component<ErrorBoundaryProps, State> {
           }),
         }).catch((reportError) => {
           // Fail silently if error reporting fails
-          console.error(
+          logError(
             "[OverviewErrorBoundary] Failed to report error:",
             reportError,
           );
@@ -72,7 +75,7 @@ class ErrorBoundaryClass extends Component<ErrorBoundaryProps, State> {
       }
     } catch (reportError) {
       // Ensure error reporting never crashes the app
-      console.error(
+      logError(
         "[OverviewErrorBoundary] Failed to report error:",
         reportError,
       );

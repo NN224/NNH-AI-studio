@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { type FileRejection, useDropzone } from "react-dropzone";
 import { type FileWithPreview } from "@/components/ui/dropzone";
+import { logError, logWarn } from '@/lib/logger/newrelic';
 
 const supabase = createClient();
 
@@ -135,7 +136,7 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
         const sanitizedName = `${baseName}_${timestamp}.${ext}`;
 
         const uploadPath = path ? `${path}/${sanitizedName}` : sanitizedName;
-        console.warn("[Upload] Starting upload:", {
+        logWarn("[Upload] Starting upload", {
           bucket: bucketName,
           path: uploadPath,
           fileSize: file.size,
@@ -151,7 +152,7 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
           });
 
         if (error) {
-          console.error("[Upload] Failed:", {
+          logError("[Upload] Failed:", {
             path: uploadPath,
             error: error.message,
             statusCode: (error as { statusCode?: number }).statusCode,
@@ -163,7 +164,7 @@ const useSupabaseUpload = (options: UseSupabaseUploadOptions) => {
             uploadedName: null,
           };
         } else {
-          console.warn("[Upload] Success:", uploadPath);
+          logWarn("[Upload] Success", { uploadPath });
           return {
             name: file.name,
             message: undefined,

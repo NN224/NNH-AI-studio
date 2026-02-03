@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { inngestDb as db } from "@/lib/db/inngest-db";
 import { googleAccounts } from "@/lib/db/schema";
 import { getOAuth2Client } from "@/lib/google/auth";
+import { logError } from '@/lib/logger/newrelic';
 
 /**
  * Refresh access token if expired
@@ -20,7 +21,7 @@ export async function refreshAccessToken(
     const { credentials } = await oauth2Client.refreshAccessToken();
 
     if (!credentials.access_token) {
-      console.error(
+      logError(
         `[Auth] Token refresh returned no access token for account ${accountId}`,
       );
       await markAccountAsExpired(
@@ -52,7 +53,7 @@ export async function refreshAccessToken(
       error instanceof Error ? error.message : "Unknown error";
     const errorDetails = JSON.stringify(error, null, 2);
 
-    console.error(
+    logError(
       `[Auth] Failed to refresh Google OAuth token for account ${accountId}:`,
       {
         error: errorMessage,
@@ -87,7 +88,7 @@ async function markAccountAsExpired(
       `[Auth] Marked account ${accountId} as expired. Reason: ${reason}`,
     );
   } catch (dbError) {
-    console.error(`[Auth] Failed to mark account as expired:`, dbError);
+    logError(`[Auth] Failed to mark account as expired:`, dbError);
   }
 }
 

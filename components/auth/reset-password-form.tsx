@@ -20,6 +20,7 @@ import {
 } from "./auth-components";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
+import { logError } from '@/lib/logger/newrelic';
 
 function createResetPasswordSchema(t: TranslateFn) {
   return z
@@ -69,7 +70,7 @@ export function ResetPasswordForm() {
         } = await supabase.auth.getSession();
 
         if (error || !session) {
-          console.error(
+          logError(
             "Failed to establish session from recovery token:",
             error,
           );

@@ -56,6 +56,7 @@ import {
 } from "@/app/actions/attributes";
 import { getLocationAction } from "@/app/actions/locations";
 import { useServerAction } from "@/hooks/use-server-action";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Icons for attribute groups
@@ -418,7 +419,7 @@ export default function AttributesPage() {
           address: loc.address as { regionCode?: string | null } | null,
         });
       } catch (error) {
-        console.error("Error:", error);
+        logError("Error:", error);
         toast.error("Failed to load location");
       } finally {
         setIsLocationLoading(false);

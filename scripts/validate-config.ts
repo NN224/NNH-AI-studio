@@ -9,6 +9,7 @@
 
 import { existsSync } from 'fs';
 import { join } from 'path';
+import { logError } from '@/lib/logger/newrelic';
 
 // Color codes for terminal output
 const RED = '\x1b[31m';
@@ -157,8 +158,8 @@ function main(): void {
     console.log(`${RED}Found ${result.errors.length} error(s)${RESET}`);
     console.log(`${YELLOW}═══════════════════════════════════════════════════${RESET}\n`);
     
-    console.error(`${RED}Error: Missing required configuration files.${RESET}`);
-    console.error(`${RED}Please ensure all required configuration files are present before building.${RESET}\n`);
+    logError(`${RED}Error: Missing required configuration files.${RESET}`);
+    logError(`${RED}Please ensure all required configuration files are present before building.${RESET}\n`);
     
     process.exit(1);
   }

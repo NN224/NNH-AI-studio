@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logError } from '@/lib/logger/newrelic';
 
 export const dynamic = "force-dynamic";
 
@@ -59,7 +60,7 @@ export async function GET(request: NextRequest) {
       predictions: getFallbackSuggestions(query, region),
     });
   } catch (error) {
-    console.error("Places autocomplete error:", error);
+    logError("Places autocomplete error:", error);
     return NextResponse.json({
       predictions: [],
       error: "Failed to fetch places",

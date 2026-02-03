@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { logError } from '@/lib/logger/newrelic';
 
 const categoryConfig = {
   google: {
@@ -98,7 +99,7 @@ export default function IntegrationsPage() {
         setLastChecked(new Date());
       }
     } catch (error) {
-      console.error("[Integrations] Error:", error);
+      logError("[Integrations] Error:", error);
       toast.error("Failed to check integrations");
     } finally {
       setLoading(false);

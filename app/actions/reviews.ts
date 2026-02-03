@@ -18,6 +18,7 @@ import {
   buildResourceName,
 } from "@/lib/google/api-client";
 import { ERROR_CODES } from "@/lib/errors";
+import { logError } from '@/lib/logger/newrelic';
 
 // ==================== ZOD SCHEMAS ====================
 
@@ -107,7 +108,7 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
       .limit(1);
 
     if (review.length === 0) {
-      console.error("❌ [Post Reply] Review not found", {
+      logError("❌ [Post Reply] Review not found", {
         reviewId: input.reviewId,
       });
       throw new Error("Review not found");
@@ -124,7 +125,7 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
       .limit(1);
 
     if (location.length === 0) {
-      console.error("❌ [Post Reply] Location not found", {
+      logError("❌ [Post Reply] Location not found", {
         locationId: review[0].locationId,
       });
       throw new Error("Location not found");
@@ -145,7 +146,7 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
       .limit(1);
 
     if (googleAccount.length === 0) {
-      console.error("❌ [Post Reply] Google account not found", {
+      logError("❌ [Post Reply] Google account not found", {
         accountId: location[0].accountId,
       });
       throw new Error("Google account not found");
@@ -155,7 +156,7 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
 
     // Step 5: Check account status
     if (account.status === "disconnected" || account.status === "expired") {
-      console.error("❌ [Post Reply] Account disconnected/expired", {
+      logError("❌ [Post Reply] Account disconnected/expired", {
         accountId: account.id,
         status: account.status,
       });
@@ -172,7 +173,7 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
         .update(googleAccounts)
         .set({ status: "expired", updatedAt: new Date() })
         .where(eq(googleAccounts.id, account.id));
-      console.error("❌ [Post Reply] Token refresh failed", {
+      logError("❌ [Post Reply] Token refresh failed", {
         accountId: account.id,
       });
       throw new Error("Token expired. Please reconnect your Google account");
@@ -196,7 +197,7 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
       });
     } catch (apiError) {
       if (isRateLimitError(apiError)) {
-        console.error("❌ [Post Reply] Rate limit exceeded", {
+        logError("❌ [Post Reply] Rate limit exceeded", {
           userId: user.id,
         });
         throw new Error(
@@ -207,7 +208,7 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
         apiError instanceof Error
           ? apiError.message
           : "Unknown Google API error";
-      console.error("❌ [Post Reply] Google API error", {
+      logError("❌ [Post Reply] Google API error", {
         error: errorMessage,
         stack: apiError instanceof Error ? apiError.stack : undefined,
       });
@@ -234,7 +235,7 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
 
     return { success: true };
   } catch (error) {
-    console.error("❌ [Post Reply] Failed", {
+    logError("❌ [Post Reply] Failed", {
       timestamp: new Date().toISOString(),
       userId: user.id,
       reviewId: input.reviewId,
@@ -268,7 +269,7 @@ export const fetchAndSyncReviews = createSafeAction(
         input.locationId,
       );
       if (!isOwner) {
-        console.error("❌ [Sync Reviews] Unauthorized", {
+        logError("❌ [Sync Reviews] Unauthorized", {
           userId: user.id,
           locationId: input.locationId,
         });
@@ -286,7 +287,7 @@ export const fetchAndSyncReviews = createSafeAction(
         .limit(1);
 
       if (location.length === 0) {
-        console.error("❌ [Sync Reviews] Location not found", {
+        logError("❌ [Sync Reviews] Location not found", {
           locationId: input.locationId,
         });
         throw new Error("Location not found");
@@ -312,7 +313,7 @@ export const fetchAndSyncReviews = createSafeAction(
         message: "Review sync started. Updates may take a few minutes.",
       };
     } catch (error) {
-      console.error("❌ [Sync Reviews] Failed", {
+      logError("❌ [Sync Reviews] Failed", {
         timestamp: new Date().toISOString(),
         userId: user.id,
         locationId: input.locationId,
@@ -350,7 +351,7 @@ export const saveAutoReplySettings = createSafeAction(
         .limit(1);
 
       if (location.length === 0) {
-        console.error("❌ [Auto Reply Settings] Location not found", {
+        logError("❌ [Auto Reply Settings] Location not found", {
           locationId: input.locationId,
         });
         throw new Error("Location not found");
@@ -369,7 +370,7 @@ export const saveAutoReplySettings = createSafeAction(
         .limit(1);
 
       if (googleAccount.length === 0) {
-        console.error("❌ [Auto Reply Settings] Unauthorized", {
+        logError("❌ [Auto Reply Settings] Unauthorized", {
           userId: user.id,
           accountId: location[0].accountId,
         });
@@ -397,7 +398,7 @@ export const saveAutoReplySettings = createSafeAction(
 
       return { success: true };
     } catch (error) {
-      console.error("❌ [Auto Reply Settings] Failed", {
+      logError("❌ [Auto Reply Settings] Failed", {
         timestamp: new Date().toISOString(),
         userId: user.id,
         locationId: input.locationId,

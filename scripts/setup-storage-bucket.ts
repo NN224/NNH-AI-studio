@@ -8,6 +8,7 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { config } from "dotenv";
+import { logError } from '@/lib/logger/newrelic';
 
 // Load environment variables
 config({ path: ".env.local" });
@@ -26,9 +27,9 @@ async function setupStorageBucket() {
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!supabaseUrl || !serviceRoleKey) {
-    console.error("❌ Missing environment variables:");
-    if (!supabaseUrl) console.error("   - NEXT_PUBLIC_SUPABASE_URL");
-    if (!serviceRoleKey) console.error("   - SUPABASE_SERVICE_ROLE_KEY");
+    logError("❌ Missing environment variables:");
+    if (!supabaseUrl) logError("   - NEXT_PUBLIC_SUPABASE_URL");
+    if (!serviceRoleKey) logError("   - SUPABASE_SERVICE_ROLE_KEY");
     process.exit(1);
   }
 
@@ -49,7 +50,7 @@ async function setupStorageBucket() {
     await supabase.storage.listBuckets();
 
   if (listError) {
-    console.error("❌ Error listing buckets:", listError.message);
+    logError("❌ Error listing buckets:", listError.message);
     process.exit(1);
   }
 
@@ -83,7 +84,7 @@ async function setupStorageBucket() {
     });
 
     if (error) {
-      console.error("❌ Error creating bucket:", error.message);
+      logError("❌ Error creating bucket:", error.message);
       process.exit(1);
     }
 
@@ -107,7 +108,7 @@ async function setupStorageBucket() {
     });
 
   if (uploadError) {
-    console.error("❌ Upload test failed:", uploadError.message);
+    logError("❌ Upload test failed:", uploadError.message);
     console.log("\n💡 Possible solutions:");
     console.log("   1. Check your SUPABASE_SERVICE_ROLE_KEY is correct");
     console.log(
@@ -138,6 +139,6 @@ async function setupStorageBucket() {
 }
 
 setupStorageBucket().catch((error) => {
-  console.error("❌ Unexpected error:", error);
+  logError("❌ Unexpected error:", error);
   process.exit(1);
 });

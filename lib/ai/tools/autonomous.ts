@@ -6,6 +6,7 @@ import { tool } from "ai";
 import { db } from "@/lib/db";
 import { locations, agentActions } from "@/lib/db/schema";
 import { eq, desc, and } from "drizzle-orm";
+import { logError } from '@/lib/logger/newrelic';
 
 export const autonomousTools = {
   get_pending_agent_actions: tool({
@@ -38,7 +39,7 @@ export const autonomousTools = {
               : "No pending actions",
         };
       } catch (error) {
-        console.error("[get_pending_agent_actions] Error:", error);
+        logError("[get_pending_agent_actions] Error:", error);
         return {
           success: false,
           message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
@@ -62,7 +63,7 @@ export const autonomousTools = {
           message: "Action approved and will be executed",
         };
       } catch (error) {
-        console.error("[approve_agent_action] Error:", error);
+        logError("[approve_agent_action] Error:", error);
         return {
           success: false,
           message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
@@ -86,7 +87,7 @@ export const autonomousTools = {
           .where(eq(agentActions.id, actionId));
         return { success: true, message: "Action rejected" };
       } catch (error) {
-        console.error("[reject_agent_action] Error:", error);
+        logError("[reject_agent_action] Error:", error);
         return {
           success: false,
           message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
@@ -123,7 +124,7 @@ export const autonomousTools = {
           message: "Guardrails configured successfully",
         };
       } catch (error) {
-        console.error("[configure_guardrails] Error:", error);
+        logError("[configure_guardrails] Error:", error);
         return {
           success: false,
           message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
@@ -154,7 +155,7 @@ export const autonomousTools = {
           .limit(limit);
         return { success: true, anomalies, count: anomalies.length };
       } catch (error) {
-        console.error("[get_detected_anomalies] Error:", error);
+        logError("[get_detected_anomalies] Error:", error);
         return {
           success: false,
           message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
@@ -184,7 +185,7 @@ export const autonomousTools = {
             : "Autonomous mode disabled",
         };
       } catch (error) {
-        console.error("[toggle_autonomous_mode] Error:", error);
+        logError("[toggle_autonomous_mode] Error:", error);
         return {
           success: false,
           message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,

@@ -4,6 +4,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { logError } from '@/lib/logger/newrelic';
 
 interface Location {
   id: string;
@@ -152,7 +153,7 @@ export function LocationsMap({
         });
         setIsLoading(false);
       } catch (err) {
-        console.error("Map init error:", err);
+        logError("Map init error:", err);
         setError(t("map_init_failed"));
         setIsLoading(false);
       }

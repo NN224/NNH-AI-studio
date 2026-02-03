@@ -35,6 +35,7 @@ import { useRouter } from "next/navigation";
 import { BetaBadge } from "./beta-banner";
 import { useTranslations } from "next-intl";
 import { LanguageSwitcherMenuItem } from "@/components/ui/language-switcher";
+import { logError } from '@/lib/logger/newrelic';
 
 // Search Command Dialog
 function SearchCommand({
@@ -96,7 +97,7 @@ function SearchCommand({
           });
         }
       } catch (error) {
-        console.error("Search error:", error);
+        logError("Search error:", error);
       } finally {
         setIsSearching(false);
       }
@@ -250,7 +251,7 @@ function NotificationsDropdown() {
           setUnreadCount(count || 0);
         }
       } catch (error) {
-        console.error("Failed to fetch notifications:", error);
+        logError("Failed to fetch notifications:", error);
       }
     }
 

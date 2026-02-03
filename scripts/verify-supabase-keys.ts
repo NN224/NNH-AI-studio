@@ -6,6 +6,7 @@
  */
 
 import { config } from "dotenv";
+import { logError } from '@/lib/logger/newrelic';
 
 // Load environment variables
 config({ path: ".env.local" });
@@ -29,7 +30,7 @@ console.log(
 );
 
 if (!supabaseUrl || !anonKey || !serviceRoleKey) {
-  console.error("\n❌ Missing required environment variables");
+  logError("\n❌ Missing required environment variables");
   process.exit(1);
 }
 
@@ -75,7 +76,7 @@ if (anonPayload) {
     console.warn(`   ⚠️  Expected role 'anon' but got '${anonPayload.role}'`);
   }
 } else {
-  console.error("   ❌ Invalid JWT format for Anon Key");
+  logError("   ❌ Invalid JWT format for Anon Key");
 }
 
 // Check Service Role Key
@@ -92,16 +93,16 @@ if (servicePayload) {
   );
 
   if (servicePayload.role !== "service_role") {
-    console.error(
+    logError(
       `   ❌ Expected role 'service_role' but got '${servicePayload.role}'`,
     );
-    console.error(
+    logError(
       `\n💡 PROBLEM FOUND: SUPABASE_SERVICE_ROLE_KEY is NOT a service_role key!`,
     );
-    console.error(
+    logError(
       `   Please update your .env.local with the correct service_role key from:`,
     );
-    console.error(
+    logError(
       `   ${supabaseUrl.replace("https://", "https://supabase.com/dashboard/project/").replace(".supabase.co", "")}/settings/api`,
     );
     process.exit(1);
@@ -112,18 +113,18 @@ if (servicePayload) {
     const expiresAt = new Date(servicePayload.exp * 1000);
     const now = new Date();
     if (expiresAt < now) {
-      console.error(
+      logError(
         `   ❌ Key is EXPIRED! Expired on ${expiresAt.toLocaleString()}`,
       );
-      console.error(`\n💡 PROBLEM FOUND: Service Role Key is expired!`);
-      console.error(
+      logError(`\n💡 PROBLEM FOUND: Service Role Key is expired!`);
+      logError(
         `   Please generate a new service_role key from Supabase dashboard.`,
       );
       process.exit(1);
     }
   }
 } else {
-  console.error("   ❌ Invalid JWT format for Service Role Key");
+  logError("   ❌ Invalid JWT format for Service Role Key");
   process.exit(1);
 }
 
@@ -145,14 +146,14 @@ async function testConnection(): Promise<void> {
     });
 
     if (error) {
-      console.error(`   ❌ Failed: ${error.message}`);
+      logError(`   ❌ Failed: ${error.message}`);
       if (error.message.includes("signature")) {
-        console.error(`\n💡 PROBLEM FOUND: Signature verification failed!`);
-        console.error(
+        logError(`\n💡 PROBLEM FOUND: Signature verification failed!`);
+        logError(
           `   This usually means the service_role key doesn't match your Supabase project.`,
         );
-        console.error(`   Please verify your key at:`);
-        console.error(
+        logError(`   Please verify your key at:`);
+        logError(
           `   ${supabaseUrl!.replace("https://", "https://supabase.com/dashboard/project/").replace(".supabase.co", "")}/settings/api`,
         );
       }
@@ -164,7 +165,7 @@ async function testConnection(): Promise<void> {
       `   ✅ Can access admin functions (found ${data.users?.length || 0} user(s) in first page)`,
     );
   } catch (error) {
-    console.error(
+    logError(
       `   ❌ Connection test failed:`,
       error instanceof Error ? error.message : error,
     );
@@ -183,6 +184,6 @@ async function testConnection(): Promise<void> {
 }
 
 testConnection().catch((error) => {
-  console.error("❌ Unexpected error:", error);
+  logError("❌ Unexpected error:", error);
   process.exit(1);
 });

@@ -9,6 +9,7 @@ import { createSafeAction, createPublicAction } from "@/lib/safe-action";
 import { exchangeCodeForTokens, getGoogleUserInfo } from "@/lib/google/auth";
 import { getAppUrl } from "@/lib/utils";
 import { checkRateLimitOrThrow } from "@/lib/rate-limit";
+import { logError } from '@/lib/logger/newrelic';
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Ownership Verification
@@ -95,7 +96,7 @@ export const forgotPasswordAction = createPublicAction(
 
     if (error) {
       // Don't reveal if email exists or not for security
-      console.error("[Auth] Reset password error:", error.message);
+      logError("[Auth] Reset password error:", error.message);
     }
 
     // Always return success to prevent email enumeration

@@ -32,6 +32,7 @@ import {
   type TranslateFn,
 } from "./auth-components";
 import { useTranslations } from "next-intl";
+import { logError } from '@/lib/logger/newrelic';
 
 function createLoginSchema(t: TranslateFn) {
   return z.object({
@@ -198,7 +199,7 @@ function SignInForm({
         },
       });
     } catch (error) {
-      console.error("Google login error:", error);
+      logError("Google login error:", error);
       setIsGoogleLoading(false);
     }
   };
@@ -419,7 +420,7 @@ function SignUpForm({
         },
       });
     } catch (error) {
-      console.error("Google signup error:", error);
+      logError("Google signup error:", error);
       setIsGoogleLoading(false);
     }
   };

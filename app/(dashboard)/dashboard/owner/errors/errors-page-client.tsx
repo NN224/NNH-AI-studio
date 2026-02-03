@@ -38,6 +38,7 @@ import {
 } from "lucide-react";
 import { useState, useCallback } from "react";
 import { toast } from "sonner";
+import { logError } from '@/lib/logger/newrelic';
 
 function formatTimeAgo(dateString: string): string {
   const date = new Date(dateString);
@@ -76,7 +77,7 @@ export function ErrorsPageClient({ initialResult }: ErrorsPageClientProps) {
         setResult(response.data);
       }
     } catch (error) {
-      console.error("[ErrorLogs] Error:", error);
+      logError("[ErrorLogs] Error:", error);
       toast.error("Failed to fetch errors from Sentry");
     } finally {
       setLoading(false);

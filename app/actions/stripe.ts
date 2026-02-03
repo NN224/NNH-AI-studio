@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createSafeAction, type ActionState } from "@/lib/safe-action";
 import { stripe } from "@/lib/stripe";
 import { headers } from "next/headers";
+import { logError } from '@/lib/logger/newrelic';
 
 /**
  * Stripe Checkout Actions
@@ -110,7 +111,7 @@ export const createCheckoutSession = createSafeAction(
 
       return { url: session.url };
     } catch (error) {
-      console.error("❌ [Stripe Checkout] Failed", {
+      logError("❌ [Stripe Checkout] Failed", {
         requestId,
         userId: user.id,
         priceId,
@@ -205,7 +206,7 @@ export const createPortalSession = createSafeAction(
 
       return { url: session.url };
     } catch (error) {
-      console.error("❌ [Stripe Portal] Failed", {
+      logError("❌ [Stripe Portal] Failed", {
         requestId,
         userId: user.id,
         duration: `${Date.now() - startTime}ms`,

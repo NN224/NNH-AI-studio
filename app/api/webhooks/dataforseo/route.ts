@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { keywords, rankHistory, locations } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
+import { logError, logWarn } from '@/lib/logger/newrelic';
 
 // Types for DataForSEO webhook payload
 interface DataForSEOWebhookTask {
@@ -71,7 +72,7 @@ interface DataForSEOWebhookPayload {
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const startTime = Date.now();
 
-  console.warn("\n📥 [DataForSEO Webhook] Received", {
+  logWarn("\n📥 [DataForSEO Webhook] Received", {
     timestamp: new Date().toISOString(),
   });
 
@@ -79,7 +80,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     // Parse the request body
     const payload = (await request.json()) as DataForSEOWebhookPayload;
 
-    console.warn("📋 [DataForSEO Webhook] Payload", {
+    logWarn("📋 [DataForSEO Webhook] Payload", {
       status_code: payload.status_code,
       tasks_count: payload.tasks_count,
       tasks_error: payload.tasks_error,
@@ -87,7 +88,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     // Validate payload structure
     if (!payload.tasks || payload.tasks.length === 0) {
-      console.error("❌ [DataForSEO Webhook] No tasks in payload", { payload });
+      logError("❌ [DataForSEO Webhook] No tasks in payload", { payload });
       return NextResponse.json(
         { error: "No tasks in payload" },
         { status: 400 }
@@ -99,11 +100,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       const taskId = task.id;
 
       if (!taskId) {
-        console.error("❌ [DataForSEO Webhook] Task missing ID", { task });
+        logError("❌ [DataForSEO Webhook] Task missing ID", { task });
         continue;
       }
 
-      console.warn("🔄 [DataForSEO Webhook] Processing task", {
+      logWarn("🔄 [DataForSEO Webhook] Processing task", {
         taskId,
         status_code: task.status_code,
         status_message: task.status_message,
@@ -115,7 +116,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       });
 
       if (!keyword) {
-        console.error("❌ [DataForSEO Webhook] Keyword not found for task", {
+        logError("❌ [DataForSEO Webhook] Keyword not found for task", {
           taskId,
         });
         continue;
@@ -123,7 +124,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
       // Check if task failed
       if (task.status_code !== 20000) {
-        console.error("❌ [DataForSEO Webhook] Task failed", {
+        logError("❌ [DataForSEO Webhook] Task failed", {
           taskId,
           keywordId: keyword.id,
           status_code: task.status_code,
@@ -147,7 +148,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
       if (!result || !result.items || result.items.length === 0) {
         // No results - keyword not in top 100
-        console.warn("⚠️ [DataForSEO Webhook] No results in top 100", {
+        logWarn("⚠️ [DataForSEO Webhook] No results in top 100", {
           taskId,
           keywordId: keyword.id,
           keyword: keyword.term,
@@ -180,7 +181,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         .limit(1);
 
       if (!locationData[0]?.websiteUrl) {
-        console.error("❌ [DataForSEO Webhook] Location has no website URL", {
+        logError("❌ [DataForSEO Webhook] Location has no website URL", {
           keywordId: keyword.id,
           locationId: keyword.locationId,
         });
@@ -197,7 +198,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       // Extract domain from website URL using helper function
       const targetDomain = extractDomain(locationData[0].websiteUrl);
       if (!targetDomain) {
-        console.error("❌ [DataForSEO Webhook] Failed to extract domain from website URL", {
+        logError("❌ [DataForSEO Webhook] Failed to extract domain from website URL", {
           keywordId: keyword.id,
           websiteUrl: locationData[0].websiteUrl,
         });
@@ -254,7 +255,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       });
 
       const duration = Date.now() - startTime;
-      console.warn("✅ [DataForSEO Webhook] Processed successfully", {
+      logWarn("✅ [DataForSEO Webhook] Processed successfully", {
         taskId,
         keywordId: keyword.id,
         keyword: keyword.term,
@@ -266,7 +267,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (error) {
     const duration = Date.now() - startTime;
-    console.error("❌ [DataForSEO Webhook] Failed", {
+    logError("❌ [DataForSEO Webhook] Failed", {
       duration: `${duration}ms`,
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,

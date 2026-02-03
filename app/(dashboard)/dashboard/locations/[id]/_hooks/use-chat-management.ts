@@ -23,6 +23,7 @@ import {
 import { isErrorCode } from "@/lib/errors";
 import { useAIAccess } from "@/hooks/use-ai-access";
 import { ToolMessageRenderer } from "@/components/agent/tool-message-renderer";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Types
@@ -271,7 +272,7 @@ export function useChatManagement({
         }
       } catch (error) {
         if (thisRequestId === loadRequestIdRef.current) {
-          console.error("[Chat] Failed to load history:", error);
+          logError("[Chat] Failed to load history:", error);
           setHistoryError(t("failed_load_chat_history"));
         }
       } finally {
@@ -300,7 +301,7 @@ export function useChatManagement({
         return createdChat.id;
       }
     } catch (error) {
-      console.error("[Chat] Failed to ensure chat:", error);
+      logError("[Chat] Failed to ensure chat:", error);
     }
     return null;
   }, [locationId, tabName]);
@@ -350,7 +351,7 @@ export function useChatManagement({
         setChatList([]);
       }
     } catch (error) {
-      console.error("[Chat] Failed to load chat list:", error);
+      logError("[Chat] Failed to load chat list:", error);
       setChatList([]);
     } finally {
       setIsLoadingChats(false);
@@ -400,7 +401,7 @@ export function useChatManagement({
         toast.error(getErrorMessage(result.error) || t("failed_create_chat"));
       }
     } catch (error) {
-      console.error("[Chat] Failed to create chat:", error);
+      logError("[Chat] Failed to create chat:", error);
       toast.error(t("failed_create_chat"));
     } finally {
       setIsCreatingChat(false);
@@ -425,7 +426,7 @@ export function useChatManagement({
         toast.error(getErrorMessage(result.error) || t("failed_delete_chats"));
       }
     } catch (error) {
-      console.error("[Chat] Failed to delete chats:", error);
+      logError("[Chat] Failed to delete chats:", error);
       toast.error(t("failed_delete_chats"));
     } finally {
       setIsDeleting(false);
@@ -461,7 +462,7 @@ export function useChatManagement({
           parts: [{ type: "text", text: userMessage }],
         });
       } catch (error) {
-        console.error("[Chat] Unexpected error:", error);
+        logError("[Chat] Unexpected error:", error);
         toast.error(t("failed_send_message"));
       }
     },
@@ -507,7 +508,7 @@ export function useChatManagement({
           parts: [{ type: "text", text: prompt }],
         });
       } catch (error) {
-        console.error("[Chat] Error sending suggested prompt:", error);
+        logError("[Chat] Error sending suggested prompt:", error);
         toast.error(t("failed_send_message"));
       }
     },

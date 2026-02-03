@@ -24,6 +24,7 @@ import {
 import { toast } from "sonner";
 import { exportUsers } from "@/app/actions/admin/users";
 import Papa from "papaparse";
+import { logError } from '@/lib/logger/newrelic';
 
 interface ExportDialogProps {
   selectedUserIds?: string[];
@@ -130,7 +131,7 @@ export function ExportDialog({ selectedUserIds, trigger }: ExportDialogProps) {
       }
     } catch (error) {
       toast.error("An error occurred while exporting");
-      console.error("Export error:", error);
+      logError("Export error:", error);
     } finally {
       setIsExporting(false);
     }

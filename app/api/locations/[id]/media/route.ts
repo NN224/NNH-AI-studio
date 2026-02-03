@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { googleAccounts, locations, media } from "@/lib/db/schema";
 import { createClient } from "@/lib/supabase/server";
 import { isValidUUID } from "@/lib/utils/validation";
+import { logError } from '@/lib/logger/newrelic';
 
 export async function GET(
   request: NextRequest,
@@ -136,7 +137,7 @@ export async function GET(
       hasMore: offset + mediaItems.length < Number(filteredCount),
     });
   } catch (error) {
-    console.error("Error fetching media:", error);
+    logError("Error fetching media:", error);
     return NextResponse.json(
       { error: "Internal server error", code: "INTERNAL_SERVER_ERROR" },
       { status: 500 },

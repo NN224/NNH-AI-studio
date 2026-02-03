@@ -26,6 +26,7 @@ import {
   updateImprovementPlanAction,
 } from "@/app/actions/improvement-plans";
 import { useTranslations } from "next-intl";
+import { logError } from '@/lib/logger/newrelic';
 
 interface ImprovementStep {
   id: string;
@@ -118,7 +119,7 @@ export function ViewPlanDialog({
         setCompletedSteps(new Set(result.data.completedSteps));
       }
     } catch (error) {
-      console.error("Failed to load improvement plan:", error);
+      logError("Failed to load improvement plan:", error);
     } finally {
       setIsLoading(false);
     }
@@ -145,7 +146,7 @@ export function ViewPlanDialog({
         // Reset to idle after 2 seconds
         setTimeout(() => setSaveStatus("idle"), 2000);
       } catch (error) {
-        console.error("Failed to save improvement plan:", error);
+        logError("Failed to save improvement plan:", error);
         setSaveStatus("idle");
       } finally {
         setIsSaving(false);

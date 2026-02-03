@@ -1,6 +1,7 @@
 // lib/ai/adapter.ts
 import { embed, generateText } from "ai";
 import { AI_CONFIG } from "./config";
+import { logError } from '@/lib/logger/newrelic';
 
 // ==================== GRACEFUL FALLBACK RESPONSES ====================
 
@@ -69,7 +70,7 @@ export async function generateEmbedding(text: string): Promise<number[]> {
 
     return embedding;
   } catch (error) {
-    console.error("[Embedding Error]:", error);
+    logError("[Embedding Error]:", error);
     throw error;
   }
 }
@@ -131,7 +132,7 @@ export async function generateAIResponse(
 
     return text;
   } catch (error) {
-    console.error("[AI Generation Error]:", error);
+    logError("[AI Generation Error]:", error);
     throw new Error("Failed to generate AI response. Please try again.");
   }
 }

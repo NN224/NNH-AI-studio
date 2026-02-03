@@ -10,6 +10,7 @@ import {
   deleteTemplateAction,
   incrementTemplateUsageAction,
 } from "@/app/actions/post-templates";
+import { logError } from '@/lib/logger/newrelic';
 
 export interface PostTemplate {
   id: string;
@@ -114,7 +115,7 @@ export function usePostTemplates(locationId?: string): UsePostTemplatesReturn {
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to load templates";
       setError(message);
-      console.error("Error fetching templates:", err);
+      logError("Error fetching templates:", err);
     } finally {
       setIsLoading(false);
     }
@@ -190,7 +191,7 @@ export function usePostTemplates(locationId?: string): UsePostTemplatesReturn {
         );
       }
     } catch (err) {
-      console.error("Error incrementing usage:", err);
+      logError("Error incrementing usage:", err);
     }
   }, []);
 

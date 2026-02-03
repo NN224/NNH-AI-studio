@@ -2,6 +2,7 @@
 
 import * as Sentry from "@sentry/nextjs";
 import { useEffect } from "react";
+import { logError } from '@/lib/logger/newrelic';
 
 /**
  * Global Error Boundary
@@ -29,7 +30,7 @@ export default function GlobalError({
       },
     });
 
-    console.error("Global error:", error);
+    logError("Global error:", error);
   }, [error]);
 
   // Get safe message (sanitized in production)

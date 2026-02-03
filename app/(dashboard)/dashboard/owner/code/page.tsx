@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { logError } from '@/lib/logger/newrelic';
 
 const categoryConfig: Record<string, { icon: React.ReactNode; label: string; color: string }> = {
   security: { icon: <Shield className="h-4 w-4" />, label: "Security", color: "text-red-500" },
@@ -58,7 +59,7 @@ export default function CodeQualityPage() {
         setResult(response.data);
       }
     } catch (error) {
-      console.error("[CodeAudit] Error:", error);
+      logError("[CodeAudit] Error:", error);
       toast.error("Failed to run code audit");
     } finally {
       setLoading(false);

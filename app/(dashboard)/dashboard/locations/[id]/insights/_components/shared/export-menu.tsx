@@ -20,6 +20,7 @@ import {
 import { performanceToCSV, downloadCSV } from "@/lib/export/csv-exporter";
 import { exportElementToPDF } from "@/lib/export/pdf-exporter";
 import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
+import { logError } from '@/lib/logger/newrelic';
 
 interface ExportMenuProps {
   locationName: string;
@@ -54,7 +55,7 @@ export function ExportMenu({
       toast.success(t("export_csv_success"));
     } catch (error) {
       toast.error(t("export_csv_fail"));
-      console.error(error);
+      logError("Failed to export CSV", error);
     } finally {
       setIsExporting(false);
     }
@@ -85,7 +86,7 @@ export function ExportMenu({
       toast.success(t("export_pdf_success"));
     } catch (error) {
       toast.error(t("export_pdf_fail"));
-      console.error(error);
+      logError("Failed to export PDF", error);
     } finally {
       toast.dismiss(toastId);
       setIsExporting(false);

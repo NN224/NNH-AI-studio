@@ -31,6 +31,7 @@ import {
   parseMetricValue,
   googleDateToDate,
 } from "./types/performance";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // CONSTANTS
@@ -157,7 +158,7 @@ export async function getLocationPerformance(
       cacheExpiry: new Date(Date.now() + CACHE_DURATION_HOURS * 60 * 60 * 1000),
     };
   } catch (error) {
-    console.error("[Performance Service] Error fetching performance:", error);
+    logError("[Performance Service] Error fetching performance:", error);
 
     if (error instanceof GoogleApiError) {
       return {
@@ -216,7 +217,7 @@ export async function getPerformanceComparison(
 
     return { success: true, data: comparison };
   } catch (error) {
-    console.error("[Performance Service] Error comparing periods:", error);
+    logError("[Performance Service] Error comparing periods:", error);
     return {
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",
@@ -478,7 +479,7 @@ async function getCachedPerformance(
       expiresAt: cached.expiresAt,
     };
   } catch (error) {
-    console.error("[Performance Service] Error reading cache:", error);
+    logError("[Performance Service] Error reading cache:", error);
     return null;
   }
 }
@@ -535,7 +536,7 @@ async function cachePerformanceData(
     });
   } catch (error) {
     // Log but don't throw - caching failure shouldn't break the flow
-    console.error("[Performance Service] Error caching data:", error);
+    logError("[Performance Service] Error caching data:", error);
   }
 }
 
@@ -682,7 +683,7 @@ export async function getSearchKeywords(
       cached: false,
     };
   } catch (error) {
-    console.error("[Search Keywords] Error fetching keywords:", error);
+    logError("[Search Keywords] Error fetching keywords:", error);
 
     if (error instanceof GoogleApiError) {
       // Use the error object's own isRetryable property

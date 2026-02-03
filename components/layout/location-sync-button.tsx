@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { logError } from '@/lib/logger/newrelic';
 
 interface LocationSyncButtonProps {
   locationId: string;
@@ -42,7 +43,7 @@ export function LocationSyncButton({ locationId, locationName }: LocationSyncBut
         toast.error(result.error || "Sync failed");
       }
     } catch (err) {
-      console.error("Sync failed:", err);
+      logError("Sync failed:", err);
       toast.error("Failed to start sync");
     } finally {
       setIsSyncing(false);

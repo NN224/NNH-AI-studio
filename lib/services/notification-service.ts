@@ -8,6 +8,7 @@
 import { db } from "@/lib/db";
 import { notificationSettings } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Types
@@ -107,7 +108,7 @@ export async function getNotificationSettings(
       },
     };
   } catch (error) {
-    console.error("[Notification Service] Error getting settings:", error);
+    logError("[Notification Service] Error getting settings:", error);
     return {
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",
@@ -188,7 +189,7 @@ export async function updateNotificationSettings(
       },
     };
   } catch (error) {
-    console.error("[Notification Service] Error updating settings:", error);
+    logError("[Notification Service] Error updating settings:", error);
     return {
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",
@@ -231,7 +232,7 @@ export async function shouldNotifyForReview(
       channels: settings.newReviews,
     };
   } catch (error) {
-    console.error("[Notification Service] Error checking notification:", error);
+    logError("[Notification Service] Error checking notification:", error);
     return { shouldNotify: false, channels: [] };
   }
 }
@@ -257,7 +258,7 @@ export async function getUsersForDailyDigest(
 
     return users.map((u) => u.userId);
   } catch (error) {
-    console.error("[Notification Service] Error getting digest users:", error);
+    logError("[Notification Service] Error getting digest users:", error);
     return [];
   }
 }

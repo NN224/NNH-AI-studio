@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { getLocationAttributesAction } from "@/app/actions/attributes";
+import { logError } from '@/lib/logger/newrelic';
 
 // Social platform configuration
 const SOCIAL_PLATFORMS = [
@@ -190,7 +191,7 @@ export function SocialProfilesEditor({
           }
         }
       } catch (err) {
-        console.error("Failed to load social profiles from attributes:", err);
+        logError("Failed to load social profiles from attributes:", err);
       } finally {
         setIsLoading(false);
       }

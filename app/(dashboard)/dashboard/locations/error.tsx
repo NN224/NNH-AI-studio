@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { AlertTriangle, RefreshCw, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { logError } from '@/lib/logger/newrelic';
 
 interface ErrorProps {
   error: Error & { digest?: string };
@@ -13,7 +14,7 @@ interface ErrorProps {
 
 export default function LocationsError({ error, reset }: ErrorProps) {
   useEffect(() => {
-    console.error("Locations error:", error);
+    logError("Locations error:", error);
   }, [error]);
 
   return (

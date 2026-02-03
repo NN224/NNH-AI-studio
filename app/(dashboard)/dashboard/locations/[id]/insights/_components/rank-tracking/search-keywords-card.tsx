@@ -17,6 +17,7 @@ import {
   getSearchKeywordsAction,
   type SearchKeywordsActionResult,
 } from "@/app/actions/insights";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Types
@@ -271,7 +272,7 @@ export function SearchKeywordsCard({
         }
       } catch (err) {
         if (!mounted || fetchId !== currentFetchId) return;
-        console.error("[SearchKeywords] Error:", err);
+        logError("[SearchKeywords] Error:", err);
         setError(err instanceof Error ? err.message : failedLoadMsg);
       } finally {
         if (mounted && fetchId === currentFetchId) {

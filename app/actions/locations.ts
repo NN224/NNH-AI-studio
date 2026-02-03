@@ -6,6 +6,7 @@ import { z } from "zod";
 import { googleAccounts, locations } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
 import { getValidAccessToken } from "@/lib/google/api-client";
+import { logError } from '@/lib/logger/newrelic';
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // NOTE: getLocationsAction and getOrSyncLocationsAction have been removed
@@ -281,7 +282,7 @@ export const updateLocation = createSafeAction(
         message: "Location updated successfully!",
       };
     } catch (error) {
-      console.error("❌ [Update Location] Failed", {
+      logError("❌ [Update Location] Failed", {
         userId: user.id,
         locationId: input.locationId,
         error: error instanceof Error ? error.message : String(error),
@@ -633,7 +634,7 @@ export const syncLocationToGoogle = createSafeAction(
           fieldViolation: errorData.error?.details?.[0]?.fieldViolations?.[0]?.description,
         };
         
-        console.error("Google API error:", JSON.stringify(safeErrorData, null, 2));
+        logError("Google API error:", JSON.stringify(safeErrorData, null, 2));
         
         // Extract detailed error info if available
         const errorDetails = errorData.error?.details?.[0];
@@ -669,7 +670,7 @@ export const syncLocationToGoogle = createSafeAction(
         syncedFields: updateMaskFields,
       };
     } catch (error) {
-      console.error("❌ [Sync Location to Google] Failed", {
+      logError("❌ [Sync Location to Google] Failed", {
         userId: user.id,
         locationId: input.locationId,
         error: error instanceof Error ? error.message : String(error),
@@ -900,7 +901,7 @@ export const deleteLocationAction = createSafeAction(
 
       return { success: true, message: "Location deleted successfully" };
     } catch (error) {
-      console.error("❌ [Delete Location] Failed", {
+      logError("❌ [Delete Location] Failed", {
         requestId,
         userId: user.id,
         locationId: input.locationId,

@@ -17,6 +17,7 @@
 
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { logError } from '@/lib/logger/newrelic';
 
 const argv = process.argv.slice(2);
 const strict = argv.includes("--strict");
@@ -30,7 +31,7 @@ function loadMessages(path: string): MessagesTree {
     const raw = readFileSync(path, "utf-8");
     return JSON.parse(raw) as MessagesTree;
   } catch (err) {
-    console.error(
+    logError(
       `[audit-i18n] Failed to load messages file at ${path}:`,
       err instanceof Error ? err.message : String(err),
     );
@@ -146,11 +147,11 @@ function main(): number {
           }
         }
         if (missing.length > 0) {
-          console.error(
+          logError(
             `[audit-i18n] ${strict ? `Namespace "${NAMESPACE}"` : "messages"} missing ${missing.length} key(s) in ${localeFile}:`,
           );
           for (const k of missing.sort()) {
-            console.error(`  - ${k}`);
+            logError(`  - ${k}`);
           }
           anyFailed = true;
         } else {
@@ -161,7 +162,7 @@ function main(): number {
       } else {
         const ns = messages[NAMESPACE];
         if (ns == null || typeof ns !== "object") {
-          console.error(
+          logError(
             `[audit-i18n] Namespace "${NAMESPACE}" not found in ${localeFile}`,
           );
           anyFailed = true;

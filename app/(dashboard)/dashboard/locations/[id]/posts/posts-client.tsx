@@ -37,6 +37,7 @@ import { toast } from "sonner";
 import { getPostsAction, deletePostAction } from "@/app/actions/posts";
 import { getSubscriptionStatus } from "@/app/actions/subscription";
 import type { LocationPostsResult } from "@/app/data/posts"; // Import from DAL
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Types
@@ -310,7 +311,7 @@ function PostCard({
               isExpired && "grayscale",
             )}
             onError={() => {
-              console.error(
+              logError(
                 "Failed to load image:",
                 post.mediaItems![0].googleUrl,
               );
@@ -521,7 +522,7 @@ export function PostsClient({ location, initialData }: PostsClientProps) {
           setCanUseAI(result.data.canUseAI);
         }
       } catch (error) {
-        console.error("Failed to load subscription status:", error);
+        logError("Failed to load subscription status:", error);
         setCanUseAI(false);
       }
     }

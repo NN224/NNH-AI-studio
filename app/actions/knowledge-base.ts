@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { createSafeAction } from "@/lib/safe-action";
 import { knowledgeBase, businessDna, locations, googleAccounts } from "@/lib/db/schema";
 import { inngest } from "@/lib/inngest/client";
+import { logError } from '@/lib/logger/newrelic';
 
 // ==================== SCHEMAS ====================
 
@@ -146,7 +147,7 @@ export const getKnowledgeBase = createSafeAction(
         total: entries.length,
       };
     } catch (error) {
-      console.error("❌ [Get Knowledge Base] Failed", {
+      logError("❌ [Get Knowledge Base] Failed", {
         timestamp: new Date().toISOString(),
         userId: user.id,
         dnaId,
@@ -210,7 +211,7 @@ export const addKnowledgeEntry = createSafeAction(
         message: "Knowledge entry added successfully",
       };
     } catch (error) {
-      console.error("❌ [Add Knowledge Entry] Failed", {
+      logError("❌ [Add Knowledge Entry] Failed", {
         timestamp: new Date().toISOString(),
         userId: user.id,
         dnaId,
@@ -278,7 +279,7 @@ export const updateKnowledgeEntry = createSafeAction(
         message: "Knowledge entry updated successfully",
       };
     } catch (error) {
-      console.error("❌ [Update Knowledge Entry] Failed", {
+      logError("❌ [Update Knowledge Entry] Failed", {
         timestamp: new Date().toISOString(),
         userId: user.id,
         entryId,
@@ -333,7 +334,7 @@ export const deleteKnowledgeEntry = createSafeAction(
         message: "Knowledge entry deleted successfully",
       };
     } catch (error) {
-      console.error("❌ [Delete Knowledge Entry] Failed", {
+      logError("❌ [Delete Knowledge Entry] Failed", {
         timestamp: new Date().toISOString(),
         userId: user.id,
         entryId,
@@ -843,7 +844,7 @@ export const regenerateKnowledgeBase = createSafeAction(
         message: "Knowledge Base regeneration started",
       };
     } catch (error) {
-      console.error("❌ [Regenerate Knowledge Base] Failed", {
+      logError("❌ [Regenerate Knowledge Base] Failed", {
         userId: user.id,
         locationId,
         dnaId,

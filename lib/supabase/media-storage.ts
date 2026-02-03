@@ -15,6 +15,7 @@
  */
 
 import { createServiceRoleClient } from "./server";
+import { logError } from '@/lib/logger/newrelic';
 
 const BUCKET_NAME = "location-media";
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -39,14 +40,14 @@ async function downloadImage(url: string): Promise<Buffer | null> {
     });
 
     if (!response.ok) {
-      console.error(`Failed to download image: ${response.status} ${url}`);
+      logError(`Failed to download image: ${response.status} ${url}`);
       return null;
     }
 
     const arrayBuffer = await response.arrayBuffer();
     return Buffer.from(arrayBuffer);
   } catch (error) {
-    console.error(`Error downloading image from ${url}:`, error);
+    logError(`Error downloading image from ${url}:`, error);
     return null;
   }
 }
@@ -110,7 +111,7 @@ export async function uploadLogoToStorage(
       });
 
     if (error) {
-      console.error("Error uploading logo to storage:", error);
+      logError("Error uploading logo to storage:", error);
       return { success: false, error: error.message };
     }
 
@@ -121,7 +122,7 @@ export async function uploadLogoToStorage(
 
     return { success: true, url: publicUrl };
   } catch (error) {
-    console.error("Error in uploadLogoToStorage:", error);
+    logError("Error in uploadLogoToStorage:", error);
     return {
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",
@@ -157,7 +158,7 @@ export async function uploadCoverToStorage(
       });
 
     if (error) {
-      console.error("Error uploading cover to storage:", error);
+      logError("Error uploading cover to storage:", error);
       return { success: false, error: error.message };
     }
 
@@ -167,7 +168,7 @@ export async function uploadCoverToStorage(
 
     return { success: true, url: publicUrl };
   } catch (error) {
-    console.error("Error in uploadCoverToStorage:", error);
+    logError("Error in uploadCoverToStorage:", error);
     return {
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",
@@ -206,7 +207,7 @@ export async function uploadMediaToStorage(
       });
 
     if (error) {
-      console.error("Error uploading media to storage:", error);
+      logError("Error uploading media to storage:", error);
       return { success: false, error: error.message };
     }
 
@@ -216,7 +217,7 @@ export async function uploadMediaToStorage(
 
     return { success: true, url: publicUrl };
   } catch (error) {
-    console.error("Error in uploadMediaToStorage:", error);
+    logError("Error in uploadMediaToStorage:", error);
     return {
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",
@@ -288,7 +289,7 @@ export async function deleteMediaFromStorage(
 
     return true;
   } catch (error) {
-    console.error("Error deleting media from storage:", error);
+    logError("Error deleting media from storage:", error);
     return false;
   }
 }

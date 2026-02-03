@@ -2,6 +2,7 @@
 // Custom hook for throttling async actions to prevent rapid repeated calls
 
 import { useCallback, useRef, useEffect } from "react";
+import { logWarn } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Types
@@ -70,9 +71,9 @@ export function useThrottledAction<Args extends unknown[], R>(
 
   // Guard against invalid configuration
   if (!leading && !trailing) {
-    console.warn(
+    logWarn(
       "[useThrottledAction] Invalid configuration: both leading and trailing are false. " +
-        "This disables throttling entirely. Setting trailing=true as fallback.",
+        "This disables throttling entirely. Setting trailing=true as fallback."
     );
   }
 

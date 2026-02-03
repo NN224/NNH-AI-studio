@@ -10,6 +10,7 @@ import { db } from "@/lib/db";
 import { reviews, locations, businessDna, type BusinessDNA } from "@/lib/db/schema";
 import { eq, inArray } from "drizzle-orm";
 import { generateReviewReply } from "@/lib/ai/generate-reply";
+import { logError } from '@/lib/logger/newrelic';
 
 interface BatchReplyResult {
   reviewId: string;
@@ -140,7 +141,7 @@ export const batchGenerateReplies = inngest.createFunction(
             usedFallback: aiResult.usedFallbackTemplate,
           };
         } catch (error) {
-          console.error(`[BatchReply] Failed to generate reply for review ${review.id}:`, error);
+          logError(`[BatchReply] Failed to generate reply for review ${review.id}:`, error);
           return {
             reviewId: review.id,
             success: false,

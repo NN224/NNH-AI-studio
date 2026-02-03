@@ -22,6 +22,7 @@ import {
   generateKnowledgeBaseEmbeddingsAction,
   cleanupSearchCacheAction
 } from "@/app/actions/embeddings";
+import { logError } from '@/lib/logger/newrelic';
 
 interface EmbeddingStats {
   reviews: {
@@ -91,7 +92,7 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
         setStats(defaultStats);
       }
     } catch (error) {
-      console.error("Error fetching stats:", error);
+      logError("Error fetching stats:", error);
       toast.error("Failed to fetch embedding statistics");
       setStats(defaultStats);
     } finally {
@@ -119,7 +120,7 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
         toast.error(result.error || "Failed to generate embeddings");
       }
     } catch (error) {
-      console.error("Error generating embeddings:", error);
+      logError("Error generating embeddings:", error);
       toast.error("Failed to generate embeddings");
     } finally {
       setIsGenerating(null);
@@ -138,7 +139,7 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
         toast.error(result.error || "Failed to cleanup cache");
       }
     } catch (error) {
-      console.error("Error cleaning cache:", error);
+      logError("Error cleaning cache:", error);
       toast.error("Failed to cleanup cache");
     } finally {
       setIsCleaning(false);

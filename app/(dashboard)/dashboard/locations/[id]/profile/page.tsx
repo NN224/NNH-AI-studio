@@ -20,6 +20,7 @@ import {
 import type { ProfileImprovement } from "@/lib/profile/score-calculator";
 import { useState, useCallback, useEffect } from "react";
 import { getSubscriptionStatus } from "@/app/actions/subscription";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Loading Skeleton
@@ -64,7 +65,7 @@ export default function ProfilePage() {
           setCanUseAI(result.data.canUseAI);
         }
       } catch (error) {
-        console.error("Failed to load subscription status:", error);
+        logError("Failed to load subscription status:", error);
         setCanUseAI(false);
       }
     }

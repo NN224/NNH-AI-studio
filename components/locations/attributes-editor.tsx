@@ -48,6 +48,7 @@ import {
 } from "@/app/actions/attributes";
 import { useServerAction } from "@/hooks/use-server-action";
 import { useTranslations } from "next-intl";
+import { logError } from '@/lib/logger/newrelic';
 
 interface AttributesEditorProps {
   locationId: string;
@@ -96,7 +97,7 @@ export function AttributesEditor({
     showSuccessToast: false,
     showErrorToast: false, // We'll handle error display manually
     onError: (error) => {
-      console.error("Failed to load attributes:", error);
+      logError("Failed to load attributes:", error);
     },
   });
 

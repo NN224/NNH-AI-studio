@@ -5,6 +5,7 @@ import {
   adminActivityLogs,
 } from "@/lib/db/schema";
 import { desc, isNull } from "drizzle-orm";
+import { logError } from '@/lib/logger/newrelic';
 
 /**
  * Log system health check
@@ -26,7 +27,7 @@ export async function logHealthCheck(data: {
       checkedAt: new Date(),
     });
   } catch (error) {
-    console.error("[logHealthCheck] Error:", error);
+    logError("[logHealthCheck] Error:", error);
   }
 }
 
@@ -53,7 +54,7 @@ export async function createAlert(data: {
 
     return alert;
   } catch (error) {
-    console.error("[createAlert] Error:", error);
+    logError("[createAlert] Error:", error);
     return null;
   }
 }
@@ -99,6 +100,6 @@ export async function logAdminActivity(data: {
       createdAt: new Date(),
     });
   } catch (error) {
-    console.error("[logAdminActivity] Error:", error);
+    logError("[logAdminActivity] Error:", error);
   }
 }

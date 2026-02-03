@@ -22,6 +22,7 @@ import {
   approveAllDraftsAction,
   approvePostAction,
 } from "@/app/actions/dashboard-bridge";
+import { logWarn } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Constants
@@ -52,7 +53,7 @@ function parseConfidence(value: string | null | undefined): number {
   if (!value) return 0;
   const parsed = Number.parseFloat(value);
   if (Number.isNaN(parsed)) {
-    console.warn("[DailyBriefCard] Invalid confidence value:", value);
+    logWarn("[DailyBriefCard] Invalid confidence value:", { value });
     return 0;
   }
   return parsed;

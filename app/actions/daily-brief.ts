@@ -16,6 +16,7 @@ import { revalidatePath } from "next/cache";
 import { checkAIAccess } from "@/lib/billing-gate";
 import { ERROR_CODES } from "@/lib/errors";
 import { calculateReplyConfidence } from "@/lib/ai/reply-confidence";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Schemas
@@ -80,7 +81,7 @@ Reply:`;
 
     return { reply, confidence };
   } catch (error) {
-    console.error("Error generating reply draft:", error);
+    logError("Error generating reply draft:", error);
     return null;
   }
 }
@@ -123,7 +124,7 @@ Post:`;
 
     return result.text.trim();
   } catch (error) {
-    console.error("Error generating post suggestion:", error);
+    logError("Error generating post suggestion:", error);
     return null;
   }
 }

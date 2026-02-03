@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { googleCategories } from "@/lib/db/schema";
 import { ilike, and, eq } from "drizzle-orm";
 import { applyRateLimit, getClientIp } from "@/lib/rate-limit";
+import { logError } from '@/lib/logger/newrelic';
 
 export const dynamic = "force-dynamic";
 
@@ -40,7 +41,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ categories: results });
   } catch (error) {
-    console.error("Categories search error:", error);
+    logError("Categories search error:", error);
     return NextResponse.json(
       { error: "Failed to search categories" },
       { status: 500 }

@@ -11,6 +11,7 @@
  */
 
 import { spawnSync } from "node:child_process";
+import { logError } from '@/lib/logger/newrelic';
 
 const args = process.argv.slice(2);
 const ALLOWED_FLAGS = ["--fix", "--level-moderate", "--level-high"];
@@ -18,10 +19,10 @@ const unknownFlags = args.filter(
   (arg) => arg.startsWith("--") && !ALLOWED_FLAGS.includes(arg),
 );
 if (unknownFlags.length > 0) {
-  console.error(
+  logError(
     `[pre-deploy-audit] Unknown flag(s): ${unknownFlags.join(", ")}`,
   );
-  console.error(`Allowed flags: ${ALLOWED_FLAGS.join(", ")}`);
+  logError(`Allowed flags: ${ALLOWED_FLAGS.join(", ")}`);
   process.exit(1);
 }
 
@@ -43,7 +44,7 @@ try {
     cwd: process.cwd(),
   });
   if (result.error) {
-    console.error("[pre-deploy-audit] pnpm audit failed:", {
+    logError("[pre-deploy-audit] pnpm audit failed:", {
       message: result.error.message,
       code: result.error.code,
     });
@@ -51,7 +52,7 @@ try {
   }
   process.exit(result.status ?? 0);
 } catch (err) {
-  console.error("[pre-deploy-audit] pnpm audit failed:", {
+  logError("[pre-deploy-audit] pnpm audit failed:", {
     message: err instanceof Error ? err.message : String(err),
     status:
       err && typeof err === "object" && "status" in err

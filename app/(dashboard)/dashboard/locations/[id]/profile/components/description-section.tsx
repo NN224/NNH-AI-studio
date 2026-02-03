@@ -24,6 +24,7 @@ import { generateDescription } from "@/app/actions/ai-description";
 import type { ProfileData } from "../hooks/use-profile-data";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Constants
@@ -105,7 +106,7 @@ export function DescriptionSection({
         toast.error(result.error || t("failed_to_generate_description"));
       }
     } catch (error) {
-      console.error("Generate description error:", error);
+      logError("Generate description error:", error);
       toast.error(t("failed_to_generate_description"));
     } finally {
       setIsGenerating(false);

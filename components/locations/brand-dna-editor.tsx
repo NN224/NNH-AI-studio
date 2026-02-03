@@ -63,6 +63,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { logError } from '@/lib/logger/newrelic';
 
 // --- Schema matching business_dna table ---
 const formSchema = z.object({
@@ -241,7 +242,7 @@ export function BrandDNAEditor({
         if (regenerateResult.success) {
           toast.success(t("toast_dna_updated_kb_started"));
         } else {
-          console.error(
+          logError(
             "Failed to trigger KB regeneration:",
             regenerateResult.error,
           );

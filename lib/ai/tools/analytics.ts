@@ -15,6 +15,7 @@ import {
   type UrgentAlertsResult,
   type UrgentAlert,
 } from "./types";
+import { logError } from '@/lib/logger/newrelic';
 
 /**
  * Default number of days to look back for insights
@@ -271,7 +272,7 @@ export const analyticsTools = {
           },
         };
       } catch (error) {
-        console.error("[get_business_insights] Error:", error);
+        logError("[get_business_insights] Error:", error);
         return {
           success: false,
           message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
@@ -332,7 +333,7 @@ export const analyticsTools = {
               : "No matching entries",
         };
       } catch (error) {
-        console.error("[search_knowledge_base] Error:", error);
+        logError("[search_knowledge_base] Error:", error);
         return {
           success: false,
           message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,

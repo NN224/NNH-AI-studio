@@ -64,7 +64,7 @@ if (typeof global.Headers === "undefined") {
         !("forEach" in init)
       ) {
         for (const [k, v] of Object.entries(init))
-          if (v != null) this._map.set(k.toLowerCase(), String(v));
+          if (v !== null) this._map.set(k.toLowerCase(), String(v));
       } else if (Array.isArray(init)) {
         for (const [k, v] of init) this._map.set(k.toLowerCase(), String(v));
       } else if (init && typeof init === "object" && "forEach" in init) {
@@ -85,7 +85,7 @@ if (typeof global.Headers === "undefined") {
     append(name: string, value: string): void {
       const key = name.toLowerCase();
       const prev = this._map.get(key);
-      this._map.set(key, prev != null ? `${prev}, ${value}` : value);
+      this._map.set(key, prev !== null ? `${prev}, ${value}` : value);
     }
 
     has(name: string): boolean {
@@ -141,7 +141,7 @@ if (typeof global.Request === "undefined") {
     }
 
     async json(): Promise<unknown> {
-      if (this.body == null) throw new TypeError("Body is null");
+      if (this.body === null) throw new TypeError("Body is null");
       if (typeof this.body === "string") return JSON.parse(this.body);
       if (this.body instanceof ArrayBuffer) {
         return JSON.parse(new TextDecoder().decode(this.body));
@@ -150,7 +150,7 @@ if (typeof global.Request === "undefined") {
     }
 
     async text(): Promise<string> {
-      if (this.body == null) return "";
+      if (this.body === null) return "";
       if (typeof this.body === "string") return this.body;
       if (this.body instanceof ArrayBuffer) {
         return new TextDecoder().decode(this.body);
@@ -159,7 +159,7 @@ if (typeof global.Request === "undefined") {
     }
 
     async arrayBuffer(): Promise<ArrayBuffer> {
-      if (this.body == null) return new ArrayBuffer(0);
+      if (this.body === null) return new ArrayBuffer(0);
       if (this.body instanceof ArrayBuffer) return this.body;
       if (typeof this.body === "string") {
         return new TextEncoder().encode(this.body).buffer;
@@ -194,7 +194,7 @@ if (typeof global.Response === "undefined") {
     }
 
     async json(): Promise<unknown> {
-      if (this.body == null) throw new TypeError("Body is null");
+      if (this.body === null) throw new TypeError("Body is null");
       if (typeof this.body === "string") return JSON.parse(this.body);
       if (this.body instanceof ArrayBuffer) {
         return JSON.parse(new TextDecoder().decode(this.body));
@@ -203,7 +203,7 @@ if (typeof global.Response === "undefined") {
     }
 
     async text(): Promise<string> {
-      if (this.body == null) return "";
+      if (this.body === null) return "";
       if (typeof this.body === "string") return this.body;
       if (this.body instanceof ArrayBuffer) {
         return new TextDecoder().decode(this.body);

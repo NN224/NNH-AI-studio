@@ -1,5 +1,6 @@
 // lib/google/auth.ts
 import { google } from "googleapis";
+import { logError } from '@/lib/logger/newrelic';
 
 // ✅ Scopes فقط لـ Google My Business (بدون YouTube)
 const SCOPES = [
@@ -39,7 +40,7 @@ export function getAuthUrl(): string {
       prompt: "consent", // Force consent to always get refresh_token
     });
   } catch (error) {
-    console.error("Failed to generate Auth URL:", error);
+    logError("Failed to generate Auth URL:", error);
     throw new Error("Could not generate Google Auth URL");
   }
 }
@@ -53,7 +54,7 @@ export async function exchangeCodeForTokens(code: string) {
     const { tokens } = await oauth2Client.getToken(code);
     return tokens;
   } catch (error) {
-    console.error("Failed to exchange code for tokens:", error);
+    logError("Failed to exchange code for tokens:", error);
     throw new Error(
       "Failed to authenticate with Google. The code might be invalid or expired.",
     );
@@ -79,7 +80,7 @@ export async function getGoogleUserInfo(accessToken: string) {
       picture: data.picture,
     };
   } catch (error) {
-    console.error("Failed to fetch Google user info:", error);
+    logError("Failed to fetch Google user info:", error);
     throw new Error("Failed to retrieve user profile from Google.");
   }
 }

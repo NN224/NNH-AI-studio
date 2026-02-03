@@ -28,6 +28,7 @@ import { triggerLocationSync } from "@/app/actions/sync-enhanced";
 import { getPerformanceMetrics } from "@/app/actions/performance";
 import { toast } from "sonner";
 import type { LocationData } from "./location-card";
+import { logError } from '@/lib/logger/newrelic';
 
 interface CommandCenterCardProps {
   readonly location: LocationData;
@@ -249,7 +250,7 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
           });
         }
       } catch (err) {
-        console.error("Failed to fetch performance:", err);
+        logError("Failed to fetch performance:", err);
       } finally {
         setIsLoadingPerformance(false);
       }
@@ -273,7 +274,7 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
         toast.error(result.error || "Sync failed");
       }
     } catch (err) {
-      console.error("Sync failed:", err);
+      logError("Sync failed:", err);
       toast.error("Failed to start sync");
     } finally {
       setIsSyncing(false);

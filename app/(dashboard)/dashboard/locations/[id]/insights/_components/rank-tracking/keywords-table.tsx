@@ -35,6 +35,7 @@ import type { KeywordData } from "@/app/data/insights";
 import { formatTimeAgo, type TranslateFn } from "@/lib/format-time-ago";
 import { useLocale } from "next-intl";
 import { deleteKeyword } from "@/app/actions/keywords";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Types
@@ -235,7 +236,7 @@ export function KeywordsTable({
       await onRefreshKeyword(keywordId);
       toast.success(t("keyword_refreshed"));
     } catch (error) {
-      console.error("[KeywordsTable] Refresh error:", error);
+      logError("[KeywordsTable] Refresh error:", error);
       toast.error(t("keyword_refresh_failed"));
     } finally {
       // Remove from refreshing set
@@ -277,7 +278,7 @@ export function KeywordsTable({
         toast.error(result.error || t("keyword_delete_failed"));
       }
     } catch (error) {
-      console.error("[KeywordsTable] Delete error:", error);
+      logError("[KeywordsTable] Delete error:", error);
       toast.error(t("keyword_delete_failed"));
     } finally {
       setDeletingId(null);

@@ -22,6 +22,7 @@ import type {
 } from "../shared/types";
 import { verifyLocationOwnership } from "../shared/helpers";
 import { isValidUUID } from "@/lib/utils/validation";
+import { logError } from '@/lib/logger/newrelic';
 
 /**
  * Constants for anomaly detection queries
@@ -105,7 +106,7 @@ export const detectRatingAnomaliesAction = createSafeAction(
 
       return parseRatingAnomalies(result.rows || []);
     } catch (error) {
-      console.error("❌ [Detect Rating Anomalies] Failed", {
+      logError("❌ [Detect Rating Anomalies] Failed", {
         requestId,
         userId: user.id,
         locationId: input.locationId,
@@ -281,7 +282,7 @@ export const getLocationInsightsAction = createSafeAction(
         negativeClusters,
       } as LocationInsights;
     } catch (error) {
-      console.error("❌ [Get Location Insights] Failed", {
+      logError("❌ [Get Location Insights] Failed", {
         requestId,
         userId: user.id,
         locationId: input.locationId,

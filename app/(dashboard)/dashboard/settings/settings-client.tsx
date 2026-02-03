@@ -42,6 +42,7 @@ import {
   type PlanId,
 } from "@/lib/config/subscription-plans";
 import { NotificationSettings as OverviewNotificationSettings } from "@/app/(dashboard)/dashboard/locations/[id]/overview/_components/NotificationSettings";
+import { logError } from '@/lib/logger/newrelic';
 
 // Types
 interface UserProfile {
@@ -211,7 +212,7 @@ export function SettingsClient() {
         } = await supabase.auth.getUser();
 
         if (authError || !user) {
-          console.error("[Settings] Auth error:", authError);
+          logError("[Settings] Auth error:", authError);
           setIsLoading(false);
           return;
         }
@@ -226,7 +227,7 @@ export function SettingsClient() {
           .single();
 
         if (profileError) {
-          console.error("[Settings] Profile error:", profileError);
+          logError("[Settings] Profile error:", profileError);
         }
 
         if (profileData) {
@@ -289,11 +290,11 @@ export function SettingsClient() {
             });
           }
         } catch (error) {
-          console.error("[Settings] Notification preferences error:", error);
+          logError("[Settings] Notification preferences error:", error);
           // Notification preferences may not exist yet - continue with defaults
         }
       } catch (error) {
-        console.error("[Settings] Unexpected error loading user data:", error);
+        logError("[Settings] Unexpected error loading user data:", error);
       } finally {
         setIsLoading(false);
       }
@@ -368,7 +369,7 @@ export function SettingsClient() {
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
     } catch (error) {
-      console.error("Failed to save profile:", error);
+      logError("Failed to save profile:", error);
     } finally {
       setIsSaving(false);
     }
@@ -460,7 +461,7 @@ export function SettingsClient() {
 
       setAvatarUrl(null);
     } catch (error) {
-      console.error("Failed to remove avatar:", error);
+      logError("Failed to remove avatar:", error);
     }
   };
 
@@ -511,7 +512,7 @@ export function SettingsClient() {
         data: { notifications: newSettings },
       });
     } catch (error) {
-      console.error("Failed to save notification settings:", error);
+      logError("Failed to save notification settings:", error);
     }
   };
 
@@ -538,7 +539,7 @@ export function SettingsClient() {
         throw new Error(result.error || t("failed_to_save"));
       }
     } catch (error) {
-      console.error("Failed to save notification preferences:", error);
+      logError("Failed to save notification preferences:", error);
       toast.error(t("notification_prefs_failed"));
     } finally {
       setIsSavingNotifications(false);

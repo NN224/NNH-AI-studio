@@ -27,6 +27,7 @@ import type {
 } from "@/app/actions/geo-grid";
 import { toast } from "sonner";
 import { GeoGridSetup } from "./geo-grid-setup";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Types
@@ -324,7 +325,7 @@ export function GeoGridCard({
         // Skip error handling if aborted
         if (controller.signal.aborted) return;
 
-        console.error("[GeoGrid] Fetch error:", error);
+        logError("[GeoGrid] Fetch error:", error);
         toast.error(t("failed_load_geo_grid"));
       } finally {
         // Only update loading state if not aborted
@@ -370,7 +371,7 @@ export function GeoGridCard({
         throw new Error(response.error || "Geo-grid check failed");
       }
     } catch (error) {
-      console.error("[GeoGrid] Run check error:", error);
+      logError("[GeoGrid] Run check error:", error);
       toast.error(
         error instanceof Error ? error.message : t("geo_grid_check_failed"),
       );
@@ -389,7 +390,7 @@ export function GeoGridCard({
         setResult(response.data.result);
       }
     } catch (error) {
-      console.error("[GeoGrid] Refetch error:", error);
+      logError("[GeoGrid] Refetch error:", error);
     } finally {
       setIsLoading(false);
     }

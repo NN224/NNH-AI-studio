@@ -2,6 +2,7 @@ import { inngest } from "@/lib/inngest/client";
 import { db } from "@/lib/db";
 import { systemHealthLogs, systemAlerts } from "@/lib/db/schema";
 import { lt, and, isNotNull } from "drizzle-orm";
+import { logError } from '@/lib/logger/newrelic';
 
 /**
  * Cleanup old health logs (keep last 7 days)
@@ -30,7 +31,7 @@ export const cleanupOldLogs = inngest.createFunction(
         // Return approximate count
         return 0; // Drizzle doesn't return rowCount reliably
       } catch (error) {
-        console.error("[Cleanup] Error deleting logs:", error);
+        logError("[Cleanup] Error deleting logs:", error);
         return 0;
       }
     });
@@ -52,7 +53,7 @@ export const cleanupOldLogs = inngest.createFunction(
 
         return 0; // Drizzle doesn't return rowCount reliably
       } catch (error) {
-        console.error("[Cleanup] Error deleting alerts:", error);
+        logError("[Cleanup] Error deleting alerts:", error);
         return 0;
       }
     });

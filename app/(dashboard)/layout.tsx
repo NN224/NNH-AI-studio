@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { profiles, googleAccounts } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { DashboardLayoutClient } from "./layout-client";
+import { logError, logWarn } from '@/lib/logger/newrelic';
 
 export default async function DashboardLayout({
   children,
@@ -32,13 +33,13 @@ export default async function DashboardLayout({
       },
     });
   } catch (dbError) {
-    console.error("[Dashboard Layout] Database query failed:", dbError);
+    logError("[Dashboard Layout] Database query failed:", dbError);
     // If database is unavailable, redirect to login with error
     redirect("/login?error=database_unavailable");
   }
 
   if (!profile) {
-    console.warn("[Dashboard Layout] Profile not found for user:", user.id);
+    logWarn("[Dashboard Layout] Profile not found for user", { userId: user.id });
     redirect("/login?error=profile_not_found");
   }
 
@@ -59,7 +60,7 @@ export default async function DashboardLayout({
       },
     });
   } catch (dbError) {
-    console.error("[Dashboard Layout] Google account query failed:", dbError);
+    logError("[Dashboard Layout] Google account query failed:", dbError);
     // Continue without Google account info - will redirect to onboarding
     googleAccount = null;
   }

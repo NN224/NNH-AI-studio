@@ -20,6 +20,7 @@ import { ReviewCardNew } from "@/components/reviews/review-card-new";
 import { AIReplyDialog } from "@/components/reviews/ai-reply-dialog";
 import { InfiniteList } from "@/components/ui/infinite-list";
 import type { SelectedReview } from "@/lib/types/reviews";
+import { logWarn } from '@/lib/logger/newrelic';
 
 // New components for Rating Recovery design
 import { RatingRecoveryHero } from "@/components/reviews/rating-recovery-hero";
@@ -41,6 +42,7 @@ import {
   getReviewsPageAction,
 } from "@/app/actions/reviews";
 import { getSubscriptionStatus } from "@/app/actions/subscription";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Types
@@ -122,8 +124,8 @@ function useInfiniteReviews(
 
           if (isFeatureError) {
             // Handle gracefully - reviews page should still work without AI features
-            console.warn(
-              "AI features require upgrade - reviews page available in basic mode",
+            logWarn(
+              "AI features require upgrade - reviews page available in basic mode"
             );
             // Show empty state with upgrade prompt instead of throwing error
             setError(null);
@@ -322,7 +324,7 @@ export default function LocationReviewsPage() {
           setCanUseAI(result.data.canUseAI);
         }
       } catch (error) {
-        console.error("Failed to load subscription status:", error);
+        logError("Failed to load subscription status:", error);
         setCanUseAI(false);
       }
     }
@@ -349,7 +351,7 @@ export default function LocationReviewsPage() {
           });
         }
       } catch (error) {
-        console.error("Failed to load location data:", error);
+        logError("Failed to load location data:", error);
       }
     }
     loadLocationData();
@@ -374,15 +376,15 @@ export default function LocationReviewsPage() {
           if (isFeatureError) {
             // Silently handle - topics are optional, page should still work
             // User can still view reviews without AI insights
-            console.warn(
-              "AI features require upgrade - review topics unavailable",
+            logWarn(
+              "AI features require upgrade - review topics unavailable"
             );
           } else {
-            console.error("Failed to load review topics:", result.error);
+            logError("Failed to load review topics:", result.error);
           }
         }
       } catch (error) {
-        console.error("Failed to load review topics:", error);
+        logError("Failed to load review topics:", error);
       } finally {
         setIsLoadingTopics(false);
       }
@@ -518,7 +520,7 @@ export default function LocationReviewsPage() {
         toast.error(result.error || t("failed_batch_reply"));
       }
     } catch (error) {
-      console.error("Batch reply error:", error);
+      logError("Batch reply error:", error);
       toast.error(t("failed_generate_replies"));
     } finally {
       setIsBatchGenerating(false);
