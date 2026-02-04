@@ -47,7 +47,7 @@ export function AIReplyDialog({
 }: AIReplyDialogProps) {
   const [replyText, setReplyText] = useState(existingReply || "");
   const [hasGenerated, setHasGenerated] = useState(false);
-  const isEditing = !!existingReply;
+  const isEditing = Boolean(existingReply);
 
   // Sync replyText when existingReply changes (e.g., editing a different review)
   useEffect(() => {

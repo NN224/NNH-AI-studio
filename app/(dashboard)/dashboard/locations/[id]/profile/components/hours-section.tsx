@@ -348,7 +348,7 @@ export function HoursSection({
   const hasSpecialHours = data.specialHours && data.specialHours.length > 0;
   const currentStatus = getCurrentStatus(data.regularHours);
 
-  const isComplete = !!hasHours;
+  const isComplete = Boolean(hasHours);
   const percentage = isComplete ? 100 : 0;
 
   // Schedule operations

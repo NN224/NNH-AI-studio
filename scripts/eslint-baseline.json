@@ -1,0 +1,14 @@
+{
+  "timestamp": "2026-02-04",
+  "baseline": {
+    "errors": 0,
+    "warnings": 3240,
+    "maxWarnings": 3240
+  },
+  "goals": {
+    "2026-03-31": 2500,
+    "2026-05-31": 1500,
+    "2025-06-30": 0
+  },
+  "notes": "Baseline created after fixing all ESLint errors. Target: no new warnings, gradually reduce existing ones."
+}

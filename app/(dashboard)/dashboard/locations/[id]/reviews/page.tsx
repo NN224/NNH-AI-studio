@@ -20,7 +20,7 @@ import { ReviewCardNew } from "@/components/reviews/review-card-new";
 import { AIReplyDialog } from "@/components/reviews/ai-reply-dialog";
 import { InfiniteList } from "@/components/ui/infinite-list";
 import type { SelectedReview } from "@/lib/types/reviews";
-import { logWarn } from '@/lib/logger/newrelic';
+import { logWarn } from "@/lib/logger/newrelic";
 
 // New components for Rating Recovery design
 import { RatingRecoveryHero } from "@/components/reviews/rating-recovery-hero";
@@ -42,7 +42,7 @@ import {
   getReviewsPageAction,
 } from "@/app/actions/reviews";
 import { getSubscriptionStatus } from "@/app/actions/subscription";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 // ============================================================================
 // Types
@@ -125,7 +125,7 @@ function useInfiniteReviews(
           if (isFeatureError) {
             // Handle gracefully - reviews page should still work without AI features
             logWarn(
-              "AI features require upgrade - reviews page available in basic mode"
+              "AI features require upgrade - reviews page available in basic mode",
             );
             // Show empty state with upgrade prompt instead of throwing error
             setError(null);
@@ -376,9 +376,7 @@ export default function LocationReviewsPage() {
           if (isFeatureError) {
             // Silently handle - topics are optional, page should still work
             // User can still view reviews without AI insights
-            logWarn(
-              "AI features require upgrade - review topics unavailable"
-            );
+            logWarn("AI features require upgrade - review topics unavailable");
           } else {
             logError("Failed to load review topics:", result.error);
           }
@@ -472,7 +470,7 @@ export default function LocationReviewsPage() {
           reviewerName: review.reviewerName,
           starRating: review.starRating,
           comment: review.comment,
-          isReplied: !!review.reply,
+          isReplied: Boolean(review.reply),
         };
         toggleReviewSelection(selectedReview);
       };
@@ -849,7 +847,7 @@ export default function LocationReviewsPage() {
                             starRating: review.starRating,
                             comment: review.comment,
                             reply: review.reply ?? null,
-                            isReplied: !!review.reply,
+                            isReplied: Boolean(review.reply),
                             reviewDate: new Date(review.createTime),
                           }}
                           compact={true}

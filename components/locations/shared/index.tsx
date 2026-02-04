@@ -18,7 +18,12 @@ interface SectionHeaderProps {
   };
 }
 
-export function SectionHeader({ icon: Icon, title, description, action }: SectionHeaderProps) {
+export function SectionHeader({
+  icon: Icon,
+  title,
+  description,
+  action,
+}: SectionHeaderProps) {
   return (
     <div className="flex items-start justify-between gap-4 mb-4">
       <div className="flex items-start gap-3">
@@ -58,17 +63,23 @@ interface CardProps {
   hoverable?: boolean;
 }
 
-export function Card({ children, className, onClick, hoverable = false }: CardProps) {
+export function Card({
+  children,
+  className,
+  onClick,
+  hoverable = false,
+}: CardProps) {
   const Component = onClick ? "button" : "div";
-  
+
   return (
     <Component
       onClick={onClick}
       className={cn(
         "rounded-xl border border-white/10 bg-zinc-900/50 p-4",
-        hoverable && "hover:border-primary/30 hover:bg-zinc-900/80 transition-all cursor-pointer",
+        hoverable &&
+          "hover:border-primary/30 hover:bg-zinc-900/80 transition-all cursor-pointer",
         onClick && "w-full text-left",
-        className
+        className,
       )}
     >
       {children}
@@ -128,7 +139,7 @@ export function StatCard({
   const colors = colorMap[color];
 
   return (
-    <Card hoverable={!!onClick} onClick={onClick}>
+    <Card hoverable={Boolean(onClick)} onClick={onClick}>
       <div className="flex items-start justify-between">
         <div className={cn("p-2 rounded-lg", colors.icon)}>
           <Icon className="h-5 w-5" />
@@ -139,7 +150,7 @@ export function StatCard({
               "text-xs font-medium px-1.5 py-0.5 rounded",
               trend.isPositive
                 ? "text-emerald-400 bg-emerald-500/10"
-                : "text-red-400 bg-red-500/10"
+                : "text-red-400 bg-red-500/10",
             )}
           >
             {trend.isPositive ? "+" : ""}
@@ -171,7 +182,13 @@ interface InfoRowProps {
   };
 }
 
-export function InfoRow({ icon: Icon, label, value, status = "complete", action }: InfoRowProps) {
+export function InfoRow({
+  icon: Icon,
+  label,
+  value,
+  status = "complete",
+  action,
+}: InfoRowProps) {
   const statusColors = {
     complete: "bg-zinc-900/50",
     missing: "bg-amber-500/5 border-amber-500/20",
@@ -188,12 +205,14 @@ export function InfoRow({ icon: Icon, label, value, status = "complete", action 
     <div
       className={cn(
         "flex items-center gap-4 p-4 border-b border-white/5 last:border-0",
-        statusColors[status]
+        statusColors[status],
       )}
     >
       {Icon && <Icon className={cn("h-4 w-4 shrink-0", statusIcons[status])} />}
       <div className="flex-1 min-w-0">
-        <span className="text-xs font-medium text-zinc-500 block mb-0.5">{label}</span>
+        <span className="text-xs font-medium text-zinc-500 block mb-0.5">
+          {label}
+        </span>
         <span className="text-sm text-white truncate block">{value}</span>
       </div>
       {action && (
@@ -254,7 +273,12 @@ export function ActionCard({
           </span>
         )}
         {badge && (
-          <span className={cn("text-xs px-1.5 py-0.5 rounded border", badgeColors[badge.color])}>
+          <span
+            className={cn(
+              "text-xs px-1.5 py-0.5 rounded border",
+              badgeColors[badge.color],
+            )}
+          >
             {badge.text}
           </span>
         )}
@@ -282,7 +306,12 @@ interface EmptyStateProps {
   };
 }
 
-export function EmptyState({ icon: Icon, title, description, action }: EmptyStateProps) {
+export function EmptyState({
+  icon: Icon,
+  title,
+  description,
+  action,
+}: EmptyStateProps) {
   return (
     <div className="flex flex-col items-center justify-center py-12 text-center">
       <div className="p-4 rounded-full bg-zinc-900 mb-4">
@@ -341,12 +370,17 @@ export function ProgressBar({
 
   return (
     <div className="flex items-center gap-3">
-      <div className={cn("flex-1 bg-zinc-800 rounded-full overflow-hidden", sizeClasses[size])}>
+      <div
+        className={cn(
+          "flex-1 bg-zinc-800 rounded-full overflow-hidden",
+          sizeClasses[size],
+        )}
+      >
         <div
           className={cn(
             "h-full rounded-full transition-all duration-700",
             colorClasses[color],
-            animated && "animate-in slide-in-from-left"
+            animated && "animate-in slide-in-from-left",
           )}
           style={{ width: `${percentage}%` }}
         />
@@ -369,9 +403,7 @@ interface SkeletonProps {
 }
 
 export function Skeleton({ className }: SkeletonProps) {
-  return (
-    <div className={cn("animate-pulse bg-zinc-800 rounded", className)} />
-  );
+  return <div className={cn("animate-pulse bg-zinc-800 rounded", className)} />;
 }
 
 export function PageSkeleton() {

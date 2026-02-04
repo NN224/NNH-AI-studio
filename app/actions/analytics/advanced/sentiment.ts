@@ -10,7 +10,7 @@ import { sql } from "drizzle-orm";
 import { sentimentSummarySchema, topIssuesSchema } from "../shared/schemas";
 import type { SentimentSummary, TopIssue } from "../shared/types";
 import { verifyLocationOwnership } from "../shared/helpers";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 /**
  * Sentiment summary row shape from SQL
@@ -161,7 +161,10 @@ export const getTopIssuesAction = createSafeAction(
           issueCategory: String(r.issue_category),
           occurrenceCount: Number(r.occurrence_count) || 0,
           avgStarRating: Number(r.avg_star_rating) || 0,
-          sampleReviewId: r.sample_review_id == null ? null : String(r.sample_review_id),
+          sampleReviewId:
+            r.sample_review_id === null || r.sample_review_id === undefined
+              ? null
+              : String(r.sample_review_id),
         };
       });
     } catch (error) {

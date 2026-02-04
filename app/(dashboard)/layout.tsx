@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { profiles, googleAccounts } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { DashboardLayoutClient } from "./layout-client";
-import { logError, logWarn } from '@/lib/logger/newrelic';
+import { logError, logWarn } from "@/lib/logger/newrelic";
 
 export default async function DashboardLayout({
   children,
@@ -39,7 +39,9 @@ export default async function DashboardLayout({
   }
 
   if (!profile) {
-    logWarn("[Dashboard Layout] Profile not found for user", { userId: user.id });
+    logWarn("[Dashboard Layout] Profile not found for user", {
+      userId: user.id,
+    });
     redirect("/login?error=profile_not_found");
   }
 
@@ -66,9 +68,15 @@ export default async function DashboardLayout({
   }
 
   const hasConnectedAccount =
-    !!googleAccount && googleAccount.status === "connected";
+    Boolean(googleAccount) &&
+    googleAccount !== null &&
+    googleAccount !== undefined &&
+    googleAccount.status === "connected";
   const hasExpiredAccount =
-    !!googleAccount && googleAccount.status === "expired";
+    Boolean(googleAccount) &&
+    googleAccount !== null &&
+    googleAccount !== undefined &&
+    googleAccount.status === "expired";
 
   // STRICT MODE: Require both connected account AND completed onboarding
   // This ensures users go through the sync flow before accessing dashboard

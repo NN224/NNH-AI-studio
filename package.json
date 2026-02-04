@@ -22,6 +22,8 @@
     "dev:full": "concurrently --clear --kill-others-on-fail --restart-tries 3 --prefix \"[{time}] {name}\" --timestamp-format \"HH:mm:ss\" -n \"INNGEST,APP\" -c \"magenta.bold,cyan.bold\" \"pnpm run dev:inngest:full\" \"pnpm run dev:app:full\"",
     "inngest": "npx inngest-cli@latest dev",
     "lint": "eslint .",
+    "lint:baseline": "./scripts/check-eslint-baseline.sh",
+    "lint:update-baseline": "./scripts/update-eslint-baseline.sh",
     "type-check": "tsc --noEmit --skipLibCheck",
     "start": "next start",
     "start:local": "next start -p 5050 -H localhost",

@@ -80,7 +80,7 @@ export function InsightsHeader({
             {t("beta")}
           </Badge>
         </div>
-        {middleContent != null && (
+        {middleContent !== null && middleContent !== undefined && (
           <div className="w-full sm:w-auto sm:flex-1 sm:min-w-0 sm:flex sm:justify-center">
             {middleContent}
           </div>

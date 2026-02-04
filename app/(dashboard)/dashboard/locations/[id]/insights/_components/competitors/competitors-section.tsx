@@ -15,7 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { CompetitorsSectionErrorBoundary as _CompetitorsSectionErrorBoundary } from "./competitors-error-boundary";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 interface CompetitorsSectionProps {
   locationId: string;
@@ -73,10 +73,7 @@ export function CompetitorsSection({ locationId }: CompetitorsSectionProps) {
           }
         })
         .catch((error) => {
-          logError(
-            "[CompetitorsSection] Failed to load competitors",
-            error,
-          );
+          logError("[CompetitorsSection] Failed to load competitors", error);
           setData(null);
           setError(t("competitors_load_failed"));
         })
@@ -149,7 +146,8 @@ export function CompetitorsSection({ locationId }: CompetitorsSectionProps) {
             <div className="flex gap-6">
               <div>
                 <div className="text-2xl font-bold">
-                  {data.yourBusiness.rating != null &&
+                  {data.yourBusiness.rating !== null &&
+                  data.yourBusiness.rating !== undefined &&
                   data.yourBusiness.rating !== ""
                     ? ratingFormat.format(Number(data.yourBusiness.rating))
                     : t("not_available")}

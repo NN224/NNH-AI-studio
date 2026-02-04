@@ -241,7 +241,7 @@ export function BasicInfoSection({
         <InfoRow
           label={t("business_name")}
           value={data.locationName}
-          isComplete={!!data.locationName}
+          isComplete={Boolean(data.locationName)}
         />
         <InfoRow
           label={t("category")}
@@ -251,7 +251,7 @@ export function BasicInfoSection({
               {data.primaryCategory || t("not_set")}
             </div>
           }
-          isComplete={!!data.primaryCategory}
+          isComplete={Boolean(data.primaryCategory)}
         />
         {data.additionalCategories && data.additionalCategories.length > 0 && (
           <InfoRow
@@ -274,7 +274,7 @@ export function BasicInfoSection({
               </a>
             ) : null
           }
-          isComplete={!!data.phone}
+          isComplete={Boolean(data.phone)}
         />
         <InfoRow
           label={t("website")}
@@ -290,7 +290,7 @@ export function BasicInfoSection({
               </a>
             ) : null
           }
-          isComplete={!!safeWebsiteUrl}
+          isComplete={Boolean(safeWebsiteUrl)}
         />
       </div>
     </SectionWrapper>

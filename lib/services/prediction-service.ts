@@ -152,7 +152,7 @@ export async function savePredictions(
       confidenceScore: confidence.toString(),
       modelType: "linear_regression",
       trainingDataPoints: trainingDataPoints ?? predictions.length,
-      isWarning: !!warning,
+      isWarning: Boolean(warning),
       warningMessage: warning,
       createdAt: new Date(),
     });

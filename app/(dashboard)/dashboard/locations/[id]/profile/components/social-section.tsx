@@ -125,9 +125,11 @@ export function SocialSection({
       preview={
         <div className="flex -space-x-1">
           {socialPlatforms.slice(0, 4).map(({ key, Icon, color }) => {
-            const hasProfile = !!(
-              socialProfiles as Record<string, string | null | undefined>
-            )?.[key];
+            const hasProfile = Boolean(
+              (socialProfiles as Record<string, string | null | undefined>)?.[
+                key
+              ],
+            );
             if (!hasProfile) return null;
             return (
               <div
@@ -178,7 +180,7 @@ export function SocialSection({
             socialProfiles as Record<string, string | null | undefined>
           )?.[key];
           const safeUrl = sanitizeUrl(url);
-          const hasProfile = !!safeUrl;
+          const hasProfile = Boolean(safeUrl);
 
           return (
             <div

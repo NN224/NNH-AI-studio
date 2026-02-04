@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 // ============================================================================
 // Validation Schemas
@@ -235,7 +235,7 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
   onActionClick,
 }: ToolResultRendererProps) {
   const t = useTranslations("agent");
-  if (result == null) {
+  if (result === null || result === undefined) {
     return (
       <Card className="p-3 border-red-500/20 bg-red-950/10">
         <div className="flex items-center gap-2">

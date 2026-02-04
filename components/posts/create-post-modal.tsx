@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { createPostAction } from "@/app/actions/posts";
 import { useTranslations } from "next-intl";
+import { logWarn } from "@/lib/logger/newrelic";
 import {
   Dialog,
   DialogContent,
@@ -93,7 +94,7 @@ import {
   Film,
   Check,
 } from "lucide-react";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 interface CreatePostModalProps {
   locationId: string;
@@ -357,7 +358,7 @@ export function CreatePostModal({
 
       if (hasVideo && selectedFrame) {
         // Upload the selected frame as an image instead of video
-        console.warn("[Post] Video detected, uploading selected frame instead");
+        logWarn("[Post] Video detected, uploading selected frame instead");
 
         // Find the video file to get its name
         const videoFile = uploadProps.files.find((f) =>
@@ -403,28 +404,26 @@ export function CreatePostModal({
         });
 
         const uploadedFiles = await Promise.all(uploadPromises);
-        console.warn("[Post] Frame upload returned:", uploadedFiles);
+        logWarn("[Post] Frame upload returned", { uploadedFiles });
 
         mediaUrls = uploadedFiles.map(
           (name) =>
             `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/post-media/locations/${locationId}/posts/${name}`,
         );
-        console.warn("[Post] Media URLs (from frame):", mediaUrls);
+        logWarn("[Post] Media URLs (from frame)", { mediaUrls });
       } else if (uploadProps.files.length > 0) {
         // No video or no selected frame - use regular upload
-        console.warn(
-          "[Post] Starting upload for",
-          uploadProps.files.length,
-          "files",
-        );
+        logWarn("[Post] Starting upload for files", {
+          fileCount: uploadProps.files.length,
+        });
         const uploadedFiles = await uploadProps.onUpload();
-        console.warn("[Post] Upload returned:", uploadedFiles);
+        logWarn("[Post] Upload returned", { uploadedFiles });
 
         mediaUrls = uploadedFiles.map(
           (name) =>
             `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/post-media/locations/${locationId}/posts/${name}`,
         );
-        console.warn("[Post] Media URLs:", mediaUrls);
+        logWarn("[Post] Media URLs", { mediaUrls });
       }
 
       // Build scheduled datetime with location timezone
@@ -461,24 +460,19 @@ export function CreatePostModal({
         mediaUrls: mediaUrls.length > 0 ? mediaUrls : undefined,
       };
 
-      console.warn(
-        "[Post] Sending to createPostAction:",
-        JSON.stringify(postData, null, 2),
-      );
+      logWarn("[Post] Sending to createPostAction", {
+        postData: JSON.stringify(postData, null, 2),
+      });
 
       // Use server action to create post
       const result = await createPostAction(postData);
 
-      console.warn("[Post] Create action result:", result);
+      logWarn("[Post] Create action result", { result });
 
       if (!result.success) {
-        logError(
-          "[Post] Create failed",
-          new Error(result.error),
-          {
-            fieldErrors: result.fieldErrors,
-          }
-        );
+        logError("[Post] Create failed", new Error(result.error), {
+          fieldErrors: result.fieldErrors,
+        });
         throw new Error(result.error || "Failed to create post");
       }
 

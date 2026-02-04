@@ -74,7 +74,7 @@ export const runGoogleDiagnosticsAction = createSafeAction(
     const oauthStart = performance.now();
     const clientId = process.env.GOOGLE_CLIENT_ID;
     const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-    const oauthConfigured = !!(clientId && clientSecret);
+    const oauthConfigured = Boolean(clientId && clientSecret);
 
     const missingOAuthVars: string[] = [];
     if (!clientId) missingOAuthVars.push("GOOGLE_CLIENT_ID");
@@ -1192,7 +1192,7 @@ export const runSecurityDiagnosticsAction = createSafeAction(
     const rateLimitStart = performance.now();
     const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
     const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
-    const rateLimitConfigured = !!(redisUrl && redisToken);
+    const rateLimitConfigured = Boolean(redisUrl && redisToken);
 
     tests.push({
       id: "rate-limiting",

@@ -29,7 +29,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
 import { setupGeoGridAction, previewGridAction } from "@/app/actions/geo-grid";
 import { toast } from "sonner";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 // ============================================================================
 // Types
@@ -179,7 +179,14 @@ export function GeoGridSetup({
 
   // Load preview
   const loadPreview = useCallback(async () => {
-    if (!hasValidCenter || centerLat == null || centerLng == null) return;
+    if (
+      !hasValidCenter ||
+      centerLat === null ||
+      centerLat === undefined ||
+      centerLng === null ||
+      centerLng === undefined
+    )
+      return;
     // Cancel any in-flight request
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
@@ -233,7 +240,13 @@ export function GeoGridSetup({
 
   // Handle submit
   const handleSubmit = async () => {
-    if (!hasValidCenter || centerLat == null || centerLng == null) {
+    if (
+      !hasValidCenter ||
+      centerLat === null ||
+      centerLat === undefined ||
+      centerLng === null ||
+      centerLng === undefined
+    ) {
       toast.error(t("failed_configure_geo_grid"));
       return;
     }

@@ -593,7 +593,7 @@ export const generatePostContentAction = createSafeAction(
         mode,
         topicType,
         tone,
-        hasDna: !!enhancedDna,
+        hasDna: Boolean(enhancedDna),
         model: "gemini-2.0-flash",
       },
     };

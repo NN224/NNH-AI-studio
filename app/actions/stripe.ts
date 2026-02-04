@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { createSafeAction, type ActionState } from "@/lib/safe-action";
 import { stripe } from "@/lib/stripe";
 import { headers } from "next/headers";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 /**
  * Stripe Checkout Actions
@@ -21,7 +21,7 @@ import { logError } from '@/lib/logger/newrelic';
  * Stripe sessions are user-scoped, so ownership is implicit via auth
  */
 function verifyOwnership(userId: string): boolean {
-  return !!userId; // Auth is handled by createSafeAction
+  return Boolean(userId); // Auth is handled by createSafeAction
 }
 
 // Schema for checkout session creation

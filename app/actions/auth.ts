@@ -9,7 +9,7 @@ import { createSafeAction, createPublicAction } from "@/lib/safe-action";
 import { exchangeCodeForTokens, getGoogleUserInfo } from "@/lib/google/auth";
 import { getAppUrl } from "@/lib/utils";
 import { checkRateLimitOrThrow } from "@/lib/rate-limit";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Ownership Verification
@@ -20,7 +20,7 @@ import { logError } from '@/lib/logger/newrelic';
  * Auth actions are user-scoped, so ownership is implicit via auth
  */
 function verifyOwnership(userId: string): boolean {
-  return !!userId; // Auth is handled by createSafeAction
+  return Boolean(userId); // Auth is handled by createSafeAction
 }
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

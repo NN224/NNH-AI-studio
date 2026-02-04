@@ -170,8 +170,8 @@ export function LocationSection({
   const serviceAreaDesc = getServiceAreaDescription(data.serviceArea);
 
   // Calculate completion
-  const hasAddress = !!formattedAddress;
-  const hasCoordinates = !!(data.latitude && data.longitude);
+  const hasAddress = Boolean(formattedAddress);
+  const hasCoordinates = Boolean(data.latitude && data.longitude);
   const fields = [hasAddress, hasCoordinates];
   const completedFields = fields.filter(Boolean).length;
   const isComplete = hasAddress;
@@ -401,7 +401,7 @@ export function LocationSection({
           <InfoRow
             label={t("address")}
             value={formattedAddress}
-            isComplete={!!formattedAddress}
+            isComplete={Boolean(formattedAddress)}
           />
 
           {data.address?.regionCode && (
@@ -430,7 +430,7 @@ export function LocationSection({
           <InfoRow
             label={t("service_area")}
             value={serviceAreaDesc || t("not_configured")}
-            isComplete={!!data.serviceArea}
+            isComplete={Boolean(data.serviceArea)}
           />
         </div>
       ) : (

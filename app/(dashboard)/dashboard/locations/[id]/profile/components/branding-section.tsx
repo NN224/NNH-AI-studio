@@ -19,8 +19,8 @@ interface BrandingSectionProps {
 
 export function BrandingSection({ data, locationId }: BrandingSectionProps) {
   const t = useTranslations("profile");
-  const hasLogo = !!data.metadata?.logoUrl;
-  const hasCover = !!data.metadata?.coverUrl;
+  const hasLogo = Boolean(data.metadata?.logoUrl);
+  const hasCover = Boolean(data.metadata?.coverUrl);
 
   // Calculate completion
   const completedFields = [hasLogo, hasCover].filter(Boolean).length;

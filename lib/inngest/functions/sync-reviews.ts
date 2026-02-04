@@ -282,7 +282,7 @@ export const syncReviews = inngest.createFunction(
 
               // Step 2: Prepare batch data for upsert
               const reviewsToUpsert = fetchedReviews
-                .filter((review) => !!review.reviewId)
+                .filter((review) => Boolean(review.reviewId))
                 .map((review) => {
                   const googleReviewId = review.reviewId!;
                   const starRating = parseStarRating(review.starRating);
@@ -295,7 +295,7 @@ export const syncReviews = inngest.createFunction(
 
                   // For existing reviews: preserve local reply/isReplied if Google hasn't propagated
                   let finalReply = googleReply;
-                  let finalIsReplied = !!googleReply;
+                  let finalIsReplied = Boolean(googleReply);
 
                   if (existingReview) {
                     const localReply = existingReview.reply;
@@ -304,7 +304,9 @@ export const syncReviews = inngest.createFunction(
                     finalReply = googleReply || localReply;
                     // Preserve isReplied if: Google has reply, OR local has reply, OR user manually marked as replied
                     finalIsReplied =
-                      !!googleReply || !!localReply || !!localIsReplied;
+                      Boolean(googleReply) ||
+                      Boolean(localReply) ||
+                      Boolean(localIsReplied);
                   }
 
                   return {

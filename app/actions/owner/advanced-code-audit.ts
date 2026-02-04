@@ -1580,7 +1580,7 @@ export const advancedCodeAuditAction = createSafeAction(
     score -= summary.critical * 15;
     score -= summary.high * 8;
     score -= summary.medium * 3;
-    score -= summary.low * 1;
+    score -= Number(summary.low);
     score = Math.max(0, Math.min(100, score));
 
     const status: AdvancedCodeAuditResult["status"] =

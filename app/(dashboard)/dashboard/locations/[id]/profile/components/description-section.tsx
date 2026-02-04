@@ -24,7 +24,7 @@ import { generateDescription } from "@/app/actions/ai-description";
 import type { ProfileData } from "../hooks/use-profile-data";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 // ============================================================================
 // Constants
@@ -86,7 +86,7 @@ export function DescriptionSection({
   }, [data.description]);
 
   // Calculate completion
-  const hasDescription = !!data.description;
+  const hasDescription = Boolean(data.description);
   const isLongEnough =
     (data.description?.length || 0) >= RECOMMENDED_MIN_LENGTH;
   const isComplete = hasDescription && isLongEnough;

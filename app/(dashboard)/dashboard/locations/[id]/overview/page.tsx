@@ -36,12 +36,14 @@ function buildPendingReviewActions(
             : draftReplyText;
         let priority: PendingAction["priority"] = "medium";
         if (
-          review?.starRating != null &&
+          review?.starRating !== null &&
+          review?.starRating !== undefined &&
           review.starRating <= STAR_LOW_THRESHOLD
         ) {
           priority = "high";
         } else if (
-          review?.starRating != null &&
+          review?.starRating !== null &&
+          review?.starRating !== undefined &&
           review.starRating >= STAR_HIGH_THRESHOLD
         ) {
           priority = "low";
