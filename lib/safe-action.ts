@@ -5,7 +5,7 @@ import type { User } from "@supabase/supabase-js";
 import { db } from "@/lib/db";
 import { eq } from "drizzle-orm";
 import { googleAccounts, locations, reviews } from "@/lib/db/schema";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 /**
  * Enhanced Action State
@@ -260,39 +260,8 @@ function handleServerError<TOutput>(
 ): ActionState<TOutput> {
   const timestamp = new Date();
 
-  // Handle Database Errors (Postgres/Supabase)
-  if (error && typeof error === "object" && "code" in error) {
-    const dbError = error as { code: string; message: string };
-
-    // PostgreSQL error codes
-    const pgErrorMessages: Record<string, string> = {
-      "23505": "This record already exists.",
-      "23503": "Cannot delete - this record is referenced by other data.",
-      "23502": "Required field is missing.",
-      "23514": "Check constraint violation.",
-      "42P01": "Database table not found.",
-      "42501": "Insufficient privileges.",
-      "42601": "Syntax error in query.",
-      "42703": "Column does not exist.",
-      "42883": "Function does not exist.",
-    };
-
-    // Supabase-specific error codes
-    const supabaseErrorMessages: Record<string, string> = {
-      PGRST116: "The requested resource was not found.",
-      PGRST301: "JWT expired. Please log in again.",
-      PGRST202: "Schema cache expired.",
-      PGRST204: "Relationship not found.",
-    };
-
-    const errorMessage =
-      pgErrorMessages[dbError.code] ||
-      supabaseErrorMessages[dbError.code] ||
-      `Database error: ${dbError.message}`;
-
-    return { success: false, error: errorMessage, requestId, timestamp };
-  }
-
+  // PRIORITY 1: Check for FeatureNotAvailableError FIRST (before database errors)
+  // This prevents billing errors from being misidentified as database errors
   if (error instanceof Error) {
     // Preserve FeatureNotAvailableError metadata for better client-side handling
     if (
@@ -330,7 +299,76 @@ function handleServerError<TOutput>(
       return result;
     }
 
+    // Check for BillingLimitError
+    if (
+      error.name === "BillingLimitError" &&
+      "code" in error &&
+      typeof (error as { code: unknown }).code === "string"
+    ) {
+      const billingError = error as {
+        code: string;
+        requiredPlan?: string;
+        currentPlan?: string;
+        limit?: number;
+        current?: number;
+      };
+      const result: ActionState<TOutput> = {
+        success: false,
+        error: error.message,
+        requestId,
+        timestamp,
+      };
+
+      // Add metadata if present
+      if (billingError.code) {
+        result.code = billingError.code;
+      }
+      if (billingError.requiredPlan) {
+        result.requiredPlan = billingError.requiredPlan;
+      }
+      if (billingError.currentPlan) {
+        result.currentPlan = billingError.currentPlan;
+      }
+
+      return result;
+    }
+
+    // Generic Error - return message as-is
     return { success: false, error: error.message, requestId, timestamp };
+  }
+
+  // PRIORITY 2: Handle Database Errors (Postgres/Supabase)
+  // Only check this AFTER billing errors to avoid false positives
+  if (error && typeof error === "object" && "code" in error) {
+    const dbError = error as { code: string; message: string };
+
+    // PostgreSQL error codes
+    const pgErrorMessages: Record<string, string> = {
+      "23505": "This record already exists.",
+      "23503": "Cannot delete - this record is referenced by other data.",
+      "23502": "Required field is missing.",
+      "23514": "Check constraint violation.",
+      "42P01": "Database table not found.",
+      "42501": "Insufficient privileges.",
+      "42601": "Syntax error in query.",
+      "42703": "Column does not exist.",
+      "42883": "Function does not exist.",
+    };
+
+    // Supabase-specific error codes
+    const supabaseErrorMessages: Record<string, string> = {
+      PGRST116: "The requested resource was not found.",
+      PGRST301: "JWT expired. Please log in again.",
+      PGRST202: "Schema cache expired.",
+      PGRST204: "Relationship not found.",
+    };
+
+    const errorMessage =
+      pgErrorMessages[dbError.code] ||
+      supabaseErrorMessages[dbError.code] ||
+      `Database error: ${dbError.message}`;
+
+    return { success: false, error: errorMessage, requestId, timestamp };
   }
 
   return { success: false, error: "Unexpected error", requestId, timestamp };
