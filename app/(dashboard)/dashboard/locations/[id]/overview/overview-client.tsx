@@ -416,11 +416,13 @@ export function LocationOverviewClient({
           setIsAnalyzing(false);
         }, 1500);
       } else {
+        // Check for AI not available error (free tier users)
         if (result.code === "AI_NOT_AVAILABLE") {
           setShowUpgradeDialog(true);
           setIsAnalyzing(false);
           return;
         }
+
         const errorMessage =
           getErrorMessage(result.error) || t("failed_generate");
         toast.error(errorMessage);
@@ -519,11 +521,21 @@ export function LocationOverviewClient({
   // ONBOARDING: Show empty state with "Start Analysis" button
   if (isNewUserNeedingOnboarding || isAnalyzing) {
     return (
-      <EmptyStateOnboarding
-        locationName={location.locationName}
-        onStartAnalysis={handleStartAnalysis}
-        isAnalyzing={isAnalyzing}
-      />
+      <>
+        <EmptyStateOnboarding
+          locationName={location.locationName}
+          onStartAnalysis={handleStartAnalysis}
+          isAnalyzing={isAnalyzing}
+        />
+        {/* AI Upgrade Dialog - also needed during onboarding */}
+        <AIUpgradePrompt
+          variant="dialog"
+          open={showUpgradeDialog}
+          onOpenChange={setShowUpgradeDialog}
+          onDismiss={dismissUpgrade}
+          feature="AI Chat"
+        />
+      </>
     );
   }
 
