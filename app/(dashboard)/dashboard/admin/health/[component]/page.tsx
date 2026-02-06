@@ -316,13 +316,14 @@ export async function ComponentDetailPage({
                       {new Date(log.checkedAt).toLocaleString()}
                     </td>
                     <td className="px-6 py-4">
-                      {log.responseTime == null
+                      {log.responseTime === null || log.responseTime === undefined
                         ? "N/A"
                         : `${log.responseTime}ms`}
                     </td>
                     <td className="px-6 py-4">
                       <span className="text-muted-foreground">
-                        {log.errorMessage == null ||
+                        {log.errorMessage === null ||
+                        log.errorMessage === undefined ||
                         log.errorMessage.trim() === ""
                           ? "No message"
                           : log.errorMessage}
