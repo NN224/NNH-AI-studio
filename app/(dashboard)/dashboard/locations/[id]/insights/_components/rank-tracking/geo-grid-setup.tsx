@@ -65,7 +65,7 @@ function GridSizeVisual({
 }: {
   size: GridSize;
   selected: boolean;
-}) {
+}): JSX.Element {
   return (
     <div
       className={cn(
@@ -103,7 +103,7 @@ function PreviewGrid({
 }: {
   points: PreviewPoint[];
   gridSize: GridSize;
-}) {
+}): JSX.Element | null {
   const t = useTranslations("insights");
 
   if (points.length === 0) return null;
@@ -142,7 +142,7 @@ export function GeoGridSetup({
   defaultCenter,
   onSetupComplete,
   trigger,
-}: GeoGridSetupProps) {
+}: GeoGridSetupProps): JSX.Element {
   const t = useTranslations("insights");
   const [open, setOpen] = useState(false);
 
@@ -178,7 +178,7 @@ export function GeoGridSetup({
   const abortControllerRef = useRef<AbortController | null>(null);
 
   // Load preview
-  const loadPreview = useCallback(async () => {
+  const loadPreview = useCallback(async (): Promise<void> => {
     if (
       !hasValidCenter ||
       centerLat === null ||
@@ -205,7 +205,7 @@ export function GeoGridSetup({
 
       if (controller.signal.aborted) return;
 
-      if (result.success && result.data) {
+      if (result.success && result.data !== null && result.data !== undefined) {
         setPreviewPoints(
           result.data.points.map(
             (p: { lat: number; lng: number }, i: number) => ({
@@ -231,15 +231,14 @@ export function GeoGridSetup({
     }
   }, [centerLat, centerLng, gridSize, radiusKm, t, hasValidCenter]);
 
-  useEffect(
-    () => () => {
+  useEffect((): (() => void) => {
+    return () => {
       abortControllerRef.current?.abort();
-    },
-    [],
-  );
+    };
+  }, []);
 
   // Handle submit
-  const handleSubmit = async () => {
+  const handleSubmit = async (): Promise<void> => {
     if (
       !hasValidCenter ||
       centerLat === null ||
@@ -265,9 +264,11 @@ export function GeoGridSetup({
       if (result.success) {
         toast.success(t("geo_grid_configured"));
         setOpen(false);
-        onSetupComplete?.();
+        if (onSetupComplete !== undefined) {
+          onSetupComplete();
+        }
       } else {
-        toast.error(result.error || t("failed_configure_geo_grid"));
+        toast.error(result.error ?? t("failed_configure_geo_grid"));
       }
     } catch (error) {
       logError("[GeoGridSetup] Submit error:", error);
@@ -280,7 +281,7 @@ export function GeoGridSetup({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        {trigger || (
+        {trigger ?? (
           <Button>
             <MapIcon className="h-4 w-4 mr-2" />
             {t("configure_geo_grid")}
@@ -416,7 +417,9 @@ export function GeoGridSetup({
             type="button"
             variant="outline"
             size="sm"
-            onClick={loadPreview}
+            onClick={() => {
+              void loadPreview();
+            }}
             disabled={isLoadingPreview || !hasValidCenter}
             className="w-full"
           >
@@ -437,7 +440,9 @@ export function GeoGridSetup({
             {t("cancel")}
           </Button>
           <Button
-            onClick={handleSubmit}
+            onClick={() => {
+              void handleSubmit();
+            }}
             disabled={isSubmitting || !hasValidCenter}
             className="bg-indigo-500 hover:bg-indigo-600"
           >

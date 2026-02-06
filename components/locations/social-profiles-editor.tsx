@@ -484,42 +484,4 @@ export function SocialProfilesEditor({
   );
 }
 
-// Display-only component for overview
-export function SocialProfilesDisplay({
-  profiles,
-}: {
-  profiles: SocialProfiles | null;
-}) {
-  if (!profiles) return null;
 
-  const activeProfiles = SOCIAL_PLATFORMS.filter(
-    (p) => profiles[p.id as keyof SocialProfiles],
-  );
-
-  if (activeProfiles.length === 0) return null;
-
-  return (
-    <div className="flex flex-wrap gap-2">
-      {activeProfiles.map((platform) => {
-        const Icon = platform.icon;
-        const url = profiles[platform.id as keyof SocialProfiles];
-
-        return (
-          <a
-            key={platform.id}
-            href={url || "#"}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn(
-              "flex h-8 w-8 items-center justify-center rounded-lg text-white transition-transform hover:scale-110",
-              platform.color,
-            )}
-            title={platform.name}
-          >
-            <Icon className="h-4 w-4" />
-          </a>
-        );
-      })}
-    </div>
-  );
-}

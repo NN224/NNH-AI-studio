@@ -82,7 +82,7 @@ function generateTip(
   }
 
   // Default: General positive tip
-  if (stats.averageRating24h && stats.averageRating24h >= 4.5) {
+  if (stats.averageRating24h !== null && stats.averageRating24h >= 4.5) {
     return { key: "tip_great_rating", emoji: "⭐" };
   }
 
@@ -99,7 +99,7 @@ export function TonightsBrief({
   pendingPosts,
   businessType,
   locationName,
-}: TonightsBriefProps) {
+}: TonightsBriefProps): JSX.Element {
   const t = useTranslations("tonights_brief");
   const locale = useLocale();
 
@@ -231,35 +231,39 @@ export function TonightsBrief({
 
           {/* Insights Grid */}
           <div className="grid grid-cols-2 gap-3">
-            {insights.map((insight, idx) => (
-              <motion.div
-                key={insight.label}
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: idx * 0.1 }}
-                className={cn(
-                  "p-3 rounded-xl bg-zinc-900/50 border backdrop-blur-md transition-all duration-300",
-                  insight.highlight
-                    ? "border-indigo-500/30 shadow-lg shadow-indigo-500/10 bg-indigo-500/5"
-                    : "border-white/5",
-                )}
-              >
-                <div className="flex items-center gap-2 mb-1">
-                  <insight.icon className={cn("size-4", insight.color)} />
-                  <span className="text-[10px] uppercase font-bold tracking-wider text-zinc-500">
-                    {insight.label}
-                  </span>
-                </div>
-                <p
+            {insights.map((insight, idx) => {
+              const isHighlighted = insight.highlight === true;
+
+              return (
+                <motion.div
+                  key={insight.label}
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: idx * 0.1 }}
                   className={cn(
-                    "text-lg font-bold",
-                    insight.highlight ? "text-white" : "text-zinc-300",
+                    "p-3 rounded-xl bg-zinc-900/50 border backdrop-blur-md transition-all duration-300",
+                    isHighlighted
+                      ? "border-indigo-500/30 shadow-lg shadow-indigo-500/10 bg-indigo-500/5"
+                      : "border-white/5",
                   )}
                 >
-                  {insight.value}
-                </p>
-              </motion.div>
-            ))}
+                  <div className="flex items-center gap-2 mb-1">
+                    <insight.icon className={cn("size-4", insight.color)} />
+                    <span className="text-[10px] uppercase font-bold tracking-wider text-zinc-500">
+                      {insight.label}
+                    </span>
+                  </div>
+                  <p
+                    className={cn(
+                      "text-lg font-bold",
+                      isHighlighted ? "text-white" : "text-zinc-300",
+                    )}
+                  >
+                    {insight.value}
+                  </p>
+                </motion.div>
+              );
+            })}
           </div>
 
           {/* Contextual Tip */}

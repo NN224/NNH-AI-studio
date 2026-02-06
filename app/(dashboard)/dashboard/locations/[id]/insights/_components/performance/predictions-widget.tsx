@@ -43,26 +43,28 @@ interface PredictionRow {
   high?: number;
 }
 
-export function PredictionsWidget({ locationId }: PredictionsWidgetProps) {
+export function PredictionsWidget({
+  locationId,
+}: PredictionsWidgetProps): JSX.Element {
   const t = useTranslations("insights");
   const [data, setData] = useState<PredictionRow[]>([]);
   const [metric, setMetric] = useState<"views" | "actions">("views");
   const [loading, setLoading] = useState(true);
 
-  const trend = useMemo(() => {
-    if (data.length < 2) return "stable" as const;
+  const trend = useMemo<"up" | "down" | "stable">(() => {
+    if (data.length < 2) return "stable";
     const first = data[0].value;
     const last = data[data.length - 1].value;
-    if (last > first) return "up" as const;
-    if (last < first) return "down" as const;
-    return "stable" as const;
+    if (last > first) return "up";
+    if (last < first) return "down";
+    return "stable";
   }, [data]);
 
-  useEffect(() => {
+  useEffect((): (() => void) => {
     let mounted = true;
     const controller = new AbortController();
 
-    const fetchData = async () => {
+    const fetchData = async (): Promise<void> => {
       setLoading(true);
       try {
         const result = await getPredictions({ locationId, metric });
@@ -70,7 +72,7 @@ export function PredictionsWidget({ locationId }: PredictionsWidgetProps) {
         // Guard against stale/aborted requests
         if (!mounted || controller.signal.aborted) return;
 
-        if (result.success && result.data) {
+        if (result.success && result.data !== null && result.data !== undefined) {
           const predictions = (result.data ?? []) as InsightPrediction[];
           const rows = predictions.map((p) => ({
             date: new Date(p.predictionDate).toLocaleDateString(undefined, {
@@ -78,12 +80,16 @@ export function PredictionsWidget({ locationId }: PredictionsWidgetProps) {
               day: "numeric",
             }),
             value: Number(p.predictedValue),
-            low: p.confidenceIntervalLow
-              ? Number(p.confidenceIntervalLow)
-              : undefined,
-            high: p.confidenceIntervalHigh
-              ? Number(p.confidenceIntervalHigh)
-              : undefined,
+            low:
+              p.confidenceIntervalLow !== null &&
+              p.confidenceIntervalLow !== undefined
+                ? Number(p.confidenceIntervalLow)
+                : undefined,
+            high:
+              p.confidenceIntervalHigh !== null &&
+              p.confidenceIntervalHigh !== undefined
+                ? Number(p.confidenceIntervalHigh)
+                : undefined,
           }));
           setData(rows);
         } else {
@@ -102,7 +108,7 @@ export function PredictionsWidget({ locationId }: PredictionsWidgetProps) {
       }
     };
 
-    fetchData();
+    void fetchData();
 
     return () => {
       mounted = false;
@@ -206,7 +212,9 @@ export function PredictionsWidget({ locationId }: PredictionsWidgetProps) {
                   itemStyle={{ color: "#fff", fontSize: "12px" }}
                   labelStyle={{ color: "#9ca3af", marginBottom: "4px" }}
                 />
-                {data.some((d) => d.high || d.low) && (
+                {data.some(
+                  (d) => d.high !== undefined || d.low !== undefined,
+                ) && (
                   <>
                     <Area
                       type="monotone"

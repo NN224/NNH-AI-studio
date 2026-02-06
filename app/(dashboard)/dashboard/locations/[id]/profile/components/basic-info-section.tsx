@@ -33,38 +33,45 @@ export function BasicInfoSection({
   data,
   onUpdate,
   isUpdating,
-}: BasicInfoSectionProps) {
+}: BasicInfoSectionProps): JSX.Element {
   const t = useTranslations("profile");
   const [isEditing, setIsEditing] = useState(false);
 
+  const isNonEmptyString = (value: string | null | undefined): boolean =>
+    value !== null && value !== undefined && value.trim() !== "";
+
+  const getPrimaryCategory = (
+    profile: ProfileData,
+  ): CategoryOption | null => {
+    const categoryName = profile.primaryCategory ?? "";
+    const categoryId = profile.primaryCategoryId ?? "";
+
+    if (categoryName !== "" && categoryId !== "") {
+      return {
+        displayName: categoryName,
+        categoryId,
+      };
+    }
+
+    return null;
+  };
+
   // Form state
-  const [phone, setPhone] = useState(data.phone || "");
-  const [website, setWebsite] = useState(data.websiteUrl || "");
+  const [phone, setPhone] = useState(data.phone ?? "");
+  const [website, setWebsite] = useState(data.websiteUrl ?? "");
   const [primaryCategory, setPrimaryCategory] = useState<CategoryOption | null>(
-    data.primaryCategory && data.primaryCategoryId
-      ? {
-          displayName: data.primaryCategory,
-          categoryId: data.primaryCategoryId,
-        }
-      : null,
+    getPrimaryCategory(data),
   );
   const [additionalCategories, setAdditionalCategories] = useState<
     CategoryOption[]
-  >(data.additionalCategories || []);
+  >(data.additionalCategories ?? []);
 
   // Reset form when data changes
-  useEffect(() => {
-    setPhone(data.phone || "");
-    setWebsite(data.websiteUrl || "");
-    setPrimaryCategory(
-      data.primaryCategory && data.primaryCategoryId
-        ? {
-            displayName: data.primaryCategory,
-            categoryId: data.primaryCategoryId,
-          }
-        : null,
-    );
-    setAdditionalCategories(data.additionalCategories || []);
+  useEffect((): void => {
+    setPhone(data.phone ?? "");
+    setWebsite(data.websiteUrl ?? "");
+    setPrimaryCategory(getPrimaryCategory(data));
+    setAdditionalCategories(data.additionalCategories ?? []);
   }, [data]);
 
   // Calculate completion
@@ -74,17 +81,24 @@ export function BasicInfoSection({
     data.phone,
     data.websiteUrl,
   ];
-  const completedFields = fields.filter(Boolean).length;
+  const completedFields = fields.filter(isNonEmptyString).length;
   const isComplete = completedFields === fields.length;
   const percentage = Math.round((completedFields / fields.length) * 100);
 
   // Handle save
-  const handleSave = async () => {
+  const handleSave = async (): Promise<void> => {
+    const phoneValue = phone.trim();
+    const websiteValue = website.trim();
+    const primaryCategoryName = primaryCategory?.displayName ?? "";
+    const primaryCategoryId = primaryCategory?.categoryId ?? "";
+    const hasPrimaryCategory =
+      primaryCategoryName !== "" && primaryCategoryId !== "";
+
     const success = await onUpdate({
-      phone: phone || null,
-      websiteUrl: website || null,
-      primaryCategory: primaryCategory?.displayName || null,
-      primaryCategoryId: primaryCategory?.categoryId || null,
+      phone: phoneValue !== "" ? phoneValue : null,
+      websiteUrl: websiteValue !== "" ? websiteValue : null,
+      primaryCategory: hasPrimaryCategory ? primaryCategoryName : null,
+      primaryCategoryId: hasPrimaryCategory ? primaryCategoryId : null,
       additionalCategories:
         additionalCategories.length > 0 ? additionalCategories : null,
     });
@@ -94,22 +108,24 @@ export function BasicInfoSection({
   };
 
   // Handle cancel
-  const handleCancel = () => {
-    setPhone(data.phone || "");
-    setWebsite(data.websiteUrl || "");
-    setPrimaryCategory(
-      data.primaryCategory && data.primaryCategoryId
-        ? {
-            displayName: data.primaryCategory,
-            categoryId: data.primaryCategoryId,
-          }
-        : null,
-    );
-    setAdditionalCategories(data.additionalCategories || []);
+  const handleCancel = (): void => {
+    setPhone(data.phone ?? "");
+    setWebsite(data.websiteUrl ?? "");
+    setPrimaryCategory(getPrimaryCategory(data));
+    setAdditionalCategories(data.additionalCategories ?? []);
     setIsEditing(false);
   };
 
   const safeWebsiteUrl = sanitizeUrl(data.websiteUrl);
+  const primaryCategoryName = data.primaryCategory ?? "";
+  const displayPrimaryCategory =
+    primaryCategoryName !== "" ? primaryCategoryName : t("not_set");
+  const additionalCategoryLabels =
+    data.additionalCategories?.map((c) => c.displayName).join(", ") ?? "";
+  const hasAdditionalCategories = additionalCategoryLabels !== "";
+  const phoneValue = data.phone ?? "";
+  const hasPhoneValue = phoneValue !== "";
+  const hasSafeWebsiteUrl = safeWebsiteUrl !== "";
 
   return (
     <SectionWrapper
@@ -151,7 +167,7 @@ export function BasicInfoSection({
             <CategorySearch
               value={primaryCategory}
               onChange={setPrimaryCategory}
-              regionCode={data.address?.regionCode || "AE"}
+              regionCode={data.address?.regionCode ?? "AE"}
             />
           </div>
 
@@ -164,7 +180,7 @@ export function BasicInfoSection({
               value={null}
               onChange={(cat) => {
                 if (
-                  cat &&
+                  cat !== null &&
                   !additionalCategories.find(
                     (c) => c.categoryId === cat.categoryId,
                   )
@@ -172,7 +188,7 @@ export function BasicInfoSection({
                   setAdditionalCategories([...additionalCategories, cat]);
                 }
               }}
-              regionCode={data.address?.regionCode || "AE"}
+              regionCode={data.address?.regionCode ?? "AE"}
             />
             {additionalCategories.length > 0 && (
               <div className="flex flex-wrap gap-1 mt-2">
@@ -241,45 +257,43 @@ export function BasicInfoSection({
         <InfoRow
           label={t("business_name")}
           value={data.locationName}
-          isComplete={Boolean(data.locationName)}
+          isComplete={isNonEmptyString(data.locationName)}
         />
         <InfoRow
           label={t("category")}
           value={
             <div className="flex items-center gap-1">
               <Tag className="w-3 h-3 text-muted-foreground" />
-              {data.primaryCategory || t("not_set")}
+              {displayPrimaryCategory}
             </div>
           }
-          isComplete={Boolean(data.primaryCategory)}
+          isComplete={isNonEmptyString(data.primaryCategory)}
         />
-        {data.additionalCategories && data.additionalCategories.length > 0 && (
+        {hasAdditionalCategories && (
           <InfoRow
             label={t("additional_categories")}
-            value={data.additionalCategories
-              .map((c) => c.displayName)
-              .join(", ")}
+            value={additionalCategoryLabels}
             isComplete
           />
         )}
         <InfoRow
           label={t("phone")}
           value={
-            data.phone ? (
+            hasPhoneValue ? (
               <a
-                href={`tel:${data.phone}`}
+                href={`tel:${phoneValue}`}
                 className="text-primary hover:underline"
               >
-                {data.phone}
+                {phoneValue}
               </a>
             ) : null
           }
-          isComplete={Boolean(data.phone)}
+          isComplete={hasPhoneValue}
         />
         <InfoRow
           label={t("website")}
           value={
-            safeWebsiteUrl ? (
+            hasSafeWebsiteUrl ? (
               <a
                 href={safeWebsiteUrl}
                 target="_blank"
@@ -290,7 +304,7 @@ export function BasicInfoSection({
               </a>
             ) : null
           }
-          isComplete={Boolean(safeWebsiteUrl)}
+          isComplete={hasSafeWebsiteUrl}
         />
       </div>
     </SectionWrapper>

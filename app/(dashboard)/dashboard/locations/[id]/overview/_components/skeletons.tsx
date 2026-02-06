@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 const GLASS_CLASSES =
   "border border-white/5 bg-zinc-950/40 backdrop-blur-xl rounded-2xl shadow-xl";
 
-export function DailyBriefSkeleton() {
+function DailyBriefSkeleton(): JSX.Element {
   return (
     <div className={cn(GLASS_CLASSES, "p-6 space-y-6")}>
       <div className="flex items-center gap-3">
@@ -28,7 +28,7 @@ export function DailyBriefSkeleton() {
   );
 }
 
-export function ProfileHealthScoreSkeleton() {
+function ProfileHealthScoreSkeleton(): JSX.Element {
   return (
     <div className={cn(GLASS_CLASSES, "p-6 space-y-4")}>
       <div className="flex items-center justify-between pb-2">
@@ -53,7 +53,7 @@ export function ProfileHealthScoreSkeleton() {
   );
 }
 
-export function TonightsBriefSkeleton() {
+function TonightsBriefSkeleton(): JSX.Element {
   return (
     <div className={cn(GLASS_CLASSES, "p-6 space-y-4")}>
       <div className="flex items-center justify-between pb-2">
@@ -79,7 +79,7 @@ export function TonightsBriefSkeleton() {
   );
 }
 
-export function QuickActionsSkeleton() {
+function QuickActionsSkeleton(): JSX.Element {
   return (
     <div className={cn(GLASS_CLASSES, "p-3")}>
       <div className="flex items-center gap-2">
@@ -97,7 +97,7 @@ export function QuickActionsSkeleton() {
   );
 }
 
-export function ChatSkeleton() {
+function ChatSkeleton(): JSX.Element {
   return (
     <div className={cn(GLASS_CLASSES, "flex-1 flex flex-col min-h-[500px]")}>
       <div className="p-4 border-b border-white/5">
@@ -135,7 +135,7 @@ export function ChatSkeleton() {
   );
 }
 
-export function OverviewLoading() {
+export function OverviewLoading(): JSX.Element {
   return (
     <div className="flex flex-col h-full overflow-hidden bg-mesh">
       <div className="flex-1 flex overflow-hidden">

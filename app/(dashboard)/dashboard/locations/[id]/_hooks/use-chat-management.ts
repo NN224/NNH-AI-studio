@@ -25,6 +25,12 @@ import { useAIAccess } from "@/hooks/use-ai-access";
 import { ToolMessageRenderer } from "@/components/agent/tool-message-renderer";
 import { logError } from '@/lib/logger/newrelic';
 
+const isDefined = <T,>(value: T | null | undefined): value is T =>
+  value !== null && value !== undefined;
+
+const hasValue = (value: string | null | undefined): value is string =>
+  value !== null && value !== undefined && value.trim() !== "";
+
 // ============================================================================
 // Types
 // ============================================================================
@@ -55,14 +61,14 @@ function toUIMessage(dbMessage: DBMessage): UIMessage {
   }
 
   // Ensure id is always a string
-  const id: string =
-    dbMessage.id ||
-    `msg-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+  const id: string = hasValue(dbMessage.id)
+    ? dbMessage.id
+    : `msg-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
 
   const message: UIMessage = {
     id,
     role: dbMessage.role,
-    parts: [{ type: "text" as const, text: dbMessage.content || "" }],
+    parts: [{ type: "text" as const, text: dbMessage.content ?? "" }],
   };
   return message;
 }
@@ -174,8 +180,8 @@ export function useChatManagement({
   } = useAIAccess();
 
   const getErrorMessage = useCallback(
-    (error?: string | null) => {
-      if (!error) return "";
+    (error?: string | null): string => {
+      if (!hasValue(error)) return "";
       return isErrorCode(error) ? tErrors(error) : error;
     },
     [tErrors],
@@ -183,7 +189,7 @@ export function useChatManagement({
 
   // --- Chat Transport ---
   const transport = useMemo(
-    () =>
+    (): DefaultChatTransport =>
       new DefaultChatTransport({
         api: "/api/chat",
         body: {
@@ -196,7 +202,7 @@ export function useChatManagement({
         }) => ({
           body: {
             ...(body ?? {}),
-            chatId: currentChatIdRef.current || undefined,
+            chatId: currentChatIdRef.current ?? undefined,
             messages: transportMessages ?? [],
           },
         }),
@@ -219,7 +225,7 @@ export function useChatManagement({
 
   // --- History Loading ---
   const loadChatHistory = useCallback(
-    async (targetChatId?: string | null) => {
+    async (targetChatId?: string | null): Promise<void> => {
       const thisRequestId = ++loadRequestIdRef.current;
       setIsLoadingHistory(true);
       setHistoryError(null);
@@ -227,7 +233,7 @@ export function useChatManagement({
       try {
         let activeChatId = targetChatId ?? currentChatIdRef.current;
 
-        if (!activeChatId) {
+        if (!hasValue(activeChatId)) {
           if (isCreatingInternalChatRef.current) return;
           isCreatingInternalChatRef.current = true;
 
@@ -238,8 +244,10 @@ export function useChatManagement({
             });
 
             const createdChat =
-              chatResult.success && chatResult.data ? chatResult.data : null;
-            if (createdChat) {
+              chatResult.success && isDefined(chatResult.data)
+                ? chatResult.data
+                : null;
+            if (createdChat !== null) {
               activeChatId = createdChat.id;
               currentChatIdRef.current = createdChat.id;
               setCurrentChatId(createdChat.id);
@@ -251,7 +259,7 @@ export function useChatManagement({
 
         if (thisRequestId !== loadRequestIdRef.current) return;
 
-        if (activeChatId) {
+        if (hasValue(activeChatId)) {
           const messagesResult = await getChatMessagesAction({
             chatId: activeChatId,
           });
@@ -285,8 +293,8 @@ export function useChatManagement({
     [locationId, tabName, setMessages, t],
   );
 
-  const ensureChatId = useCallback(async () => {
-    if (currentChatIdRef.current) return currentChatIdRef.current;
+  const ensureChatId = useCallback(async (): Promise<string | null> => {
+    if (hasValue(currentChatIdRef.current)) return currentChatIdRef.current;
 
     try {
       const chatResult = await getOrCreateTabChatAction({
@@ -294,8 +302,10 @@ export function useChatManagement({
         tabName,
       });
       const createdChat =
-        chatResult.success && chatResult.data ? chatResult.data : null;
-      if (createdChat) {
+        chatResult.success && isDefined(chatResult.data)
+          ? chatResult.data
+          : null;
+      if (createdChat !== null) {
         currentChatIdRef.current = createdChat.id;
         setCurrentChatId(createdChat.id);
         return createdChat.id;
@@ -308,24 +318,25 @@ export function useChatManagement({
 
   // --- Actions ---
 
-  const loadChatList = useCallback(async () => {
+  const loadChatList = useCallback(async (): Promise<void> => {
     setIsLoadingChats(true);
     try {
       const chatsResult = await getChatsAction({ locationId, limit: 30 });
       if (chatsResult.success && Array.isArray(chatsResult.data)) {
         const tabChats = chatsResult.data.filter((chat) => {
           const metadata = chat.metadata as { tabName?: string } | null;
-          return !metadata?.tabName || metadata.tabName === tabName;
+          const metadataTab = metadata?.tabName ?? "";
+          return !hasValue(metadataTab) || metadataTab === tabName;
         });
 
         const getUpdatedAt = (
           updatedAt: Date | null,
           createdAt: Date | null,
         ): Date => {
-          if (updatedAt) {
+          if (updatedAt !== null) {
             return updatedAt;
           }
-          if (createdAt) {
+          if (createdAt !== null) {
             return createdAt;
           }
           return new Date();
@@ -337,14 +348,16 @@ export function useChatManagement({
           createdAt: chat.createdAt ?? new Date(),
           updatedAt: getUpdatedAt(chat.updatedAt, chat.createdAt),
           metadata:
-            chat.metadata && typeof chat.metadata === "object"
+            chat.metadata !== null &&
+            chat.metadata !== undefined &&
+            typeof chat.metadata === "object"
               ? (chat.metadata as Record<string, unknown>)
               : null,
         }));
 
         setChatList(mappedChats);
 
-        if (!currentChatIdRef.current && mappedChats.length > 0) {
+        if (!hasValue(currentChatIdRef.current) && mappedChats.length > 0) {
           setCurrentChatId(mappedChats[0].id);
         }
       } else {
@@ -359,8 +372,8 @@ export function useChatManagement({
   }, [locationId, tabName]);
 
   const selectChat = useCallback(
-    async (chatId: string) => {
-      if (!chatId || chatId === currentChatIdRef.current) return;
+    async (chatId: string): Promise<void> => {
+      if (!hasValue(chatId) || chatId === currentChatIdRef.current) return;
       currentChatIdRef.current = chatId;
       setCurrentChatId(chatId);
       setMessages([]);
@@ -370,7 +383,7 @@ export function useChatManagement({
     [loadChatHistory, setMessages],
   );
 
-  const createNewChat = useCallback(async () => {
+  const createNewChat = useCallback(async (): Promise<void> => {
     setIsCreatingChat(true);
     try {
       const result = await createChatAction({
@@ -379,16 +392,18 @@ export function useChatManagement({
         metadata: { tabName },
       });
 
-      if (result.success && result.data) {
+      if (result.success && isDefined(result.data)) {
         const newChat: Chat = {
           id: result.data.id,
           title: result.data.title,
-          createdAt: result.data.createdAt
-            ? new Date(result.data.createdAt)
-            : new Date(),
-          updatedAt: result.data.createdAt
-            ? new Date(result.data.createdAt)
-            : new Date(),
+          createdAt:
+            result.data.createdAt !== null && result.data.createdAt !== undefined
+              ? new Date(result.data.createdAt)
+              : new Date(),
+          updatedAt:
+            result.data.createdAt !== null && result.data.createdAt !== undefined
+              ? new Date(result.data.createdAt)
+              : new Date(),
           metadata: { tabName },
         };
 
@@ -398,7 +413,10 @@ export function useChatManagement({
         setHistoryLoaded(true); // New chat has no history
         toast.success(t("chat_created"));
       } else {
-        toast.error(getErrorMessage(result.error) || t("failed_create_chat"));
+        const errorMessage = getErrorMessage(result.error);
+        toast.error(
+          hasValue(errorMessage) ? errorMessage : t("failed_create_chat"),
+        );
       }
     } catch (error) {
       logError("[Chat] Failed to create chat:", error);
@@ -408,7 +426,7 @@ export function useChatManagement({
     }
   }, [locationId, tabName, t, getErrorMessage, setMessages]);
 
-  const deleteAllChats = useCallback(async () => {
+  const deleteAllChats = useCallback(async (): Promise<void> => {
     setIsDeleting(true);
     try {
       const result = await deleteAllChatsAction({
@@ -423,7 +441,10 @@ export function useChatManagement({
         toast.success(t("chats_deleted"));
         router.refresh();
       } else {
-        toast.error(getErrorMessage(result.error) || t("failed_delete_chats"));
+        const errorMessage = getErrorMessage(result.error);
+        toast.error(
+          hasValue(errorMessage) ? errorMessage : t("failed_delete_chats"),
+        );
       }
     } catch (error) {
       logError("[Chat] Failed to delete chats:", error);
@@ -433,17 +454,21 @@ export function useChatManagement({
     }
   }, [locationId, tabName, router, t, getErrorMessage, setMessages]);
 
-  const refreshChatList = useCallback(async () => {
+  const refreshChatList = useCallback(async (): Promise<void> => {
     await loadChatList();
   }, [loadChatList]);
 
   const handleSend = useCallback(
-    async (customInput?: string) => {
-      const messageToSend = customInput || input.trim();
-      if (!messageToSend || isLoading) return;
+    async (customInput?: string): Promise<void> => {
+      const customInputValue = customInput ?? "";
+      const trimmedCustomInput = customInputValue.trim();
+      const messageToSend = hasValue(trimmedCustomInput)
+        ? trimmedCustomInput
+        : input.trim();
+      if (!hasValue(messageToSend) || isLoading) return;
 
       const ensuredChatId = await ensureChatId();
-      if (!ensuredChatId) {
+      if (!hasValue(ensuredChatId)) {
         toast.error(t("failed_load_chat_history"));
         return;
       }
@@ -453,7 +478,7 @@ export function useChatManagement({
       }
 
       const userMessage = messageToSend;
-      if (!customInput) setInput("");
+      if (customInput === undefined) setInput("");
       textareaRef.current?.focus();
 
       try {
@@ -479,21 +504,22 @@ export function useChatManagement({
   );
 
   const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    (e: React.KeyboardEvent<HTMLTextAreaElement>): void => {
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
-        handleSend();
+        void handleSend();
       }
     },
     [handleSend],
   );
 
   const handleSuggestedPrompt = useCallback(
-    async (prompt: string) => {
-      if (!prompt.trim() || isLoading) return;
+    async (prompt: string): Promise<void> => {
+      const trimmedPrompt = prompt.trim();
+      if (trimmedPrompt === "" || isLoading) return;
 
       const ensuredChatId = await ensureChatId();
-      if (!ensuredChatId) {
+      if (!hasValue(ensuredChatId)) {
         toast.error(t("failed_load_chat_history"));
         return;
       }
@@ -505,7 +531,7 @@ export function useChatManagement({
       try {
         await sendMessage({
           role: "user",
-          parts: [{ type: "text", text: prompt }],
+          parts: [{ type: "text", text: trimmedPrompt }],
         });
       } catch (error) {
         logError("[Chat] Error sending suggested prompt:", error);
@@ -526,9 +552,9 @@ export function useChatManagement({
   // Track if user is near bottom of scroll area
   useEffect(() => {
     const scrollElement = scrollRef.current;
-    if (!scrollElement) return;
+    if (scrollElement === null) return;
 
-    const handleScroll = () => {
+    const handleScroll = (): void => {
       const { scrollHeight, scrollTop, clientHeight } = scrollElement;
       const distanceFromBottom = scrollHeight - scrollTop - clientHeight;
       const threshold = 100; // pixels from bottom to be considered "near bottom"
@@ -537,13 +563,16 @@ export function useChatManagement({
     };
 
     scrollElement.addEventListener("scroll", handleScroll);
-    return () => scrollElement.removeEventListener("scroll", handleScroll);
+    return (): void => {
+      scrollElement.removeEventListener("scroll", handleScroll);
+    };
   }, []);
 
   // Auto-scroll to bottom only when user is near the bottom
   useEffect(() => {
-    if (scrollRef.current && isUserNearBottomRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    const scrollElement = scrollRef.current;
+    if (scrollElement !== null && isUserNearBottomRef.current) {
+      scrollElement.scrollTop = scrollElement.scrollHeight;
     }
   }, [messages]);
 

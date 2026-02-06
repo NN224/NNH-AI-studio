@@ -28,7 +28,7 @@ export function CompetitorCard({
   competitor,
   locationId,
   onRefresh,
-}: CompetitorCardProps) {
+}: CompetitorCardProps): JSX.Element {
   const t = useTranslations("insights");
   const locale = useLocale();
   const numberFormat = useMemo(() => new Intl.NumberFormat(locale), [locale]);
@@ -42,7 +42,7 @@ export function CompetitorCard({
   );
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const handleDelete = async () => {
+  const handleDelete = async (): Promise<void> => {
     if (!window.confirm(t("competitor_remove_confirm"))) return;
 
     setIsDeleting(true);
@@ -55,7 +55,7 @@ export function CompetitorCard({
         toast.success(t("competitor_removed_success"));
         onRefresh?.();
       } else {
-        toast.error(result.error || t("competitor_remove_failed"));
+        toast.error(result.error ?? t("competitor_remove_failed"));
       }
     } catch (error) {
       logError("[CompetitorCard] remove error", error);
@@ -65,11 +65,14 @@ export function CompetitorCard({
     }
   };
 
+  const trend = competitor.trend ?? "stable";
   const trendIcon = {
     up: <TrendingUp className="h-4 w-4 text-emerald-500" />,
     down: <TrendingDown className="h-4 w-4 text-red-500" />,
     stable: <Minus className="h-4 w-4 text-muted-foreground" />,
-  }[competitor.trend ?? "stable"] ?? <Minus className="h-4 w-4" />;
+  }[trend] ?? <Minus className="h-4 w-4" />;
+  const trendLabel =
+    trend === "stable" ? t("trend_stable") : t(`trend_${trend}`);
 
   const ratingValue =
     competitor.currentRating !== null && competitor.currentRating !== undefined
@@ -96,7 +99,9 @@ export function CompetitorCard({
             variant="ghost"
             size="icon"
             className="h-6 w-6 -mr-2 text-muted-foreground hover:text-destructive"
-            onClick={handleDelete}
+            onClick={() => {
+              void handleDelete();
+            }}
             disabled={isDeleting}
             aria-label={`Delete ${competitor.competitorName}`}
           >
@@ -134,11 +139,7 @@ export function CompetitorCard({
           <span>{t("trend_30d")}</span>
           <div className="flex items-center gap-1">
             {trendIcon}
-            <span className="capitalize">
-              {competitor.trend
-                ? t(`trend_${competitor.trend}`)
-                : t("trend_stable")}
-            </span>
+            <span className="capitalize">{trendLabel}</span>
           </div>
         </div>
       </CardContent>

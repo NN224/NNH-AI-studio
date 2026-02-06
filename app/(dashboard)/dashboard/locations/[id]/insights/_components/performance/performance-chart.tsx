@@ -46,37 +46,40 @@ interface PerformanceChartProps {
 export const PerformanceChart = memo(function PerformanceChart({
   data,
   period,
-}: PerformanceChartProps) {
+}: PerformanceChartProps): JSX.Element {
   const t = useTranslations("insights");
   const locale = useLocale(); // "en" or "ar"
 
   // Cached date formatter to avoid repeated formatting of same values
-  const dateFormatter = useMemo(() => {
-    const cache = new Map<string, string>();
-    const MAX_CACHE_SIZE = 200;
+  const dateFormatter = useMemo(
+    (): ((dateString: string, periodValue: Period) => string) => {
+      const cache = new Map<string, string>();
+      const MAX_CACHE_SIZE = 200;
 
-    return (dateString: string, periodValue: Period) => {
-      const cacheKey = `${dateString}-${periodValue}-${locale}`;
+      return (dateString: string, periodValue: Period) => {
+        const cacheKey = `${dateString}-${periodValue}-${locale}`;
 
-      if (cache.has(cacheKey)) {
-        return cache.get(cacheKey)!;
-      }
-
-      const formatted = formatDate(dateString, periodValue, locale);
-      cache.set(cacheKey, formatted);
-      if (cache.size > MAX_CACHE_SIZE) {
-        const oldestKey = cache.keys().next().value;
-        if (oldestKey !== undefined) {
-          cache.delete(oldestKey);
+        if (cache.has(cacheKey)) {
+          return cache.get(cacheKey)!;
         }
-      }
-      return formatted;
-    };
-  }, [locale]);
+
+        const formatted = formatDate(dateString, periodValue, locale);
+        cache.set(cacheKey, formatted);
+        if (cache.size > MAX_CACHE_SIZE) {
+          const oldestKey = cache.keys().next().value;
+          if (oldestKey !== undefined) {
+            cache.delete(oldestKey);
+          }
+        }
+        return formatted;
+      };
+    },
+    [locale],
+  );
 
   // Transform data for chart with early return for empty data
   const chartData = useMemo(() => {
-    if (!data || data.length === 0) return [];
+    if (data.length === 0) return [];
 
     return data.map((item, index) => {
       const mapsViews =
@@ -223,15 +226,16 @@ const CustomTooltip = memo(function CustomTooltip({
 }: {
   active?: boolean;
   payload?: TooltipPayload[];
-}) {
+}): JSX.Element {
   const t = useTranslations("insights");
 
-  const isVisible = active && payload && payload.length > 0;
+  const hasPayload = Array.isArray(payload) && payload.length > 0;
+  const isVisible = active === true && hasPayload;
   const data = isVisible ? payload[0].payload : null;
 
   return (
     <AnimatePresence>
-      {isVisible && data && (
+      {isVisible && data !== null && (
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}

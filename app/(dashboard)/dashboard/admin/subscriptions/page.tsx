@@ -29,6 +29,9 @@ export const metadata = {
   description: "Manage customer subscriptions",
 };
 
+const hasValue = (value: string | null | undefined): value is string =>
+  value !== null && value.trim() !== "";
+
 interface PageProps {
   searchParams: Promise<{
     page?: string;
@@ -38,29 +41,35 @@ interface PageProps {
   }>;
 }
 
-export async function SubscriptionsPage({ searchParams }: PageProps) {
+export async function SubscriptionsPage({
+  searchParams,
+}: PageProps): Promise<JSX.Element> {
   const supabase = await createClient();
   const {
     data: { user },
     error,
   } = await supabase.auth.getUser();
 
-  if (error || !user?.email || !isOwnerEmail(user.email)) {
+  const userEmail = user?.email ?? null;
+  if (error || !hasValue(userEmail) || !isOwnerEmail(userEmail)) {
     redirect("/dashboard");
   }
 
   const params = await searchParams;
-  const page = parseInt(params.page || "1");
-  const status =
-    (params.status as
-      | "active"
-      | "canceled"
-      | "past_due"
-      | "trialing"
-      | "all") || "all";
-  const tier =
-    (params.tier as "free" | "starter" | "pro" | "agency" | "all") || "all";
-  const search = params.search || "";
+  const pageParam = hasValue(params.page) ? params.page : "1";
+  const parsedPage = Number.parseInt(pageParam, 10);
+  const page = Number.isNaN(parsedPage) ? 1 : parsedPage;
+  const statusParam = hasValue(params.status) ? params.status : "all";
+  const status = statusParam as
+    | "active"
+    | "canceled"
+    | "past_due"
+    | "trialing"
+    | "all";
+  const tierParam = hasValue(params.tier) ? params.tier : "all";
+  const tier = tierParam as "free" | "starter" | "pro" | "agency" | "all";
+  const searchParam = params.search ?? "";
+  const search = hasValue(searchParam) ? searchParam : "";
 
   // Fetch subscriptions
   const result = await listSubscriptions({
@@ -83,7 +92,7 @@ export async function SubscriptionsPage({ searchParams }: PageProps) {
   const { subscriptions: subs, pagination } = result.data;
 
   // Build URL for filters
-  const buildUrl = (updates: Record<string, string>) => {
+  const buildUrl = (updates: Record<string, string>): string => {
     const newParams = new URLSearchParams();
     const currentPage = updates.page || page.toString();
     const currentStatus =
@@ -101,7 +110,7 @@ export async function SubscriptionsPage({ searchParams }: PageProps) {
     return `/dashboard/admin/subscriptions${queryString ? `?${queryString}` : ""}`;
   };
 
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status: string): string => {
     switch (status) {
       case "active":
         return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300";
@@ -116,7 +125,7 @@ export async function SubscriptionsPage({ searchParams }: PageProps) {
     }
   };
 
-  const getTierColor = (tier: string) => {
+  const getTierColor = (tier: string): string => {
     switch (tier.toLowerCase()) {
       case "agency":
         return "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300";
@@ -129,7 +138,7 @@ export async function SubscriptionsPage({ searchParams }: PageProps) {
     }
   };
 
-  const formatCurrency = (amount: number) => {
+  const formatCurrency = (amount: number): string => {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
       currency: "USD",
@@ -137,7 +146,7 @@ export async function SubscriptionsPage({ searchParams }: PageProps) {
     }).format(amount);
   };
 
-  const formatDate = (date: Date) => {
+  const formatDate = (date: Date): string => {
     return new Date(date).toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
@@ -308,7 +317,7 @@ export async function SubscriptionsPage({ searchParams }: PageProps) {
                       <TableCell>
                         <div>
                           <div className="font-medium">
-                            {sub.fullName || "No name"}
+                            {hasValue(sub.fullName) ? sub.fullName : "No name"}
                           </div>
                           <div className="text-sm text-muted-foreground">
                             {sub.email}
@@ -337,7 +346,7 @@ export async function SubscriptionsPage({ searchParams }: PageProps) {
                         )}
                       </TableCell>
                       <TableCell className="text-right font-medium">
-                        {formatCurrency(sub.amount || 0)}
+                        {formatCurrency(sub.amount ?? 0)}
                       </TableCell>
                       <TableCell className="text-sm">
                         <div>{formatDate(sub.currentPeriodStart)}</div>

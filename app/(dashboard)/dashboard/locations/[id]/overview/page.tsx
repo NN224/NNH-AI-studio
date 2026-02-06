@@ -29,6 +29,11 @@ function buildPendingReviewActions(
       .map((draft) => {
         const review = draft.review;
         const reviewerName = review?.reviewerName?.trim();
+        const hasReviewerName =
+          reviewerName !== undefined && reviewerName !== "";
+        const displayReviewerName = hasReviewerName
+          ? reviewerName
+          : anonymousLabel;
         const draftReplyText = draft.draftReply ?? "";
         const description =
           draftReplyText.length > TRUNCATION_LENGTH
@@ -51,7 +56,7 @@ function buildPendingReviewActions(
         return {
           id: draft.id,
           type: "review_reply",
-          title: reviewerName || anonymousLabel,
+          title: displayReviewerName,
           description,
           createdAt: draft.createdAt,
           priority,
@@ -97,7 +102,11 @@ export async function generateMetadata({
   };
 }
 
-async function OverviewDataFetcher({ locationId }: { locationId: string }) {
+async function OverviewDataFetcher({
+  locationId,
+}: {
+  locationId: string;
+}): Promise<JSX.Element> {
   const [location, briefData, learningStats, tDailyBrief] = await Promise.all([
     getLocation(locationId),
     getDailyBriefData(locationId),
@@ -130,7 +139,9 @@ async function OverviewDataFetcher({ locationId }: { locationId: string }) {
   );
 }
 
-export default async function LocationDashboardPage({ params }: PageProps) {
+export default async function LocationDashboardPage({
+  params,
+}: PageProps): Promise<JSX.Element> {
   const { id: locationId } = await params;
 
   return (

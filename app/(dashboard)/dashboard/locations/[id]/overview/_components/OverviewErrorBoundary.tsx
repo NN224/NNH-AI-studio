@@ -40,7 +40,7 @@ class ErrorBoundaryClass extends Component<ErrorBoundaryProps, State> {
     return { hasError: true, error };
   }
 
-  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo): void {
     // Log to console for local debugging
     logError("[OverviewErrorBoundary] Caught error:", error, {
       componentStack: errorInfo.componentStack,
@@ -82,16 +82,21 @@ class ErrorBoundaryClass extends Component<ErrorBoundaryProps, State> {
     }
   }
 
-  handleReset = () => {
+  handleReset = (): void => {
     this.setState({ hasError: false, error: null });
     this.props.onReset?.();
   };
 
-  render() {
+  render(): ReactNode {
     const translations = this.props.translations;
+    const errorMessage = this.state.error?.message;
+    const displayMessage =
+      errorMessage !== undefined && errorMessage !== ""
+        ? errorMessage
+        : translations.unexpectedError;
 
     if (this.state.hasError) {
-      if (this.props.fallback) {
+      if (this.props.fallback !== undefined) {
         return this.props.fallback;
       }
 
@@ -108,7 +113,7 @@ class ErrorBoundaryClass extends Component<ErrorBoundaryProps, State> {
               {translations.somethingWentWrong}
             </h3>
             <p className="text-sm text-muted-foreground mb-4 max-w-md">
-              {this.state.error?.message || translations.unexpectedError}
+              {displayMessage}
             </p>
             <Button
               variant="outline"
@@ -138,7 +143,7 @@ export function OverviewErrorBoundary({
   children,
   fallback,
   onReset,
-}: Omit<ErrorBoundaryProps, "translations">) {
+}: Omit<ErrorBoundaryProps, "translations">): JSX.Element {
   const t = useTranslations("common");
 
   const translations = {

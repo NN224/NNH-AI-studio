@@ -115,9 +115,11 @@ interface SpecialDay {
 // ============================================================================
 
 function formatTime(time: TimePeriod | null | undefined): string {
-  if (!time || typeof time.hours !== "number") return "";
+  if (time === null || time === undefined || typeof time.hours !== "number") {
+    return "";
+  }
   const h = time.hours;
-  const m = time.minutes || 0;
+  const m = time.minutes ?? 0;
   const ampm = h >= 12 ? "PM" : "AM";
   const hour = h === 0 ? 12 : h > 12 ? h - 12 : h;
   return `${hour}:${m.toString().padStart(2, "0")} ${ampm}`;
@@ -153,7 +155,8 @@ function isToday(day: string): boolean {
 function getCurrentStatus(
   regularHours: RegularHours | null,
 ): { isOpen: boolean; text: string } | null {
-  if (!regularHours?.periods?.length) return null;
+  const periods = regularHours?.periods ?? [];
+  if (periods.length === 0) return null;
 
   const now = new Date();
   const days = [
@@ -168,7 +171,7 @@ function getCurrentStatus(
   const today = days[now.getDay()];
   const currentMinutes = now.getHours() * 60 + now.getMinutes();
 
-  const todayPeriods = regularHours.periods.filter((p) => p.openDay === today);
+  const todayPeriods = periods.filter((p) => p.openDay === today);
   if (todayPeriods.length === 0) return { isOpen: false, text: "Closed today" };
 
   for (const period of todayPeriods) {
@@ -201,22 +204,25 @@ function periodsToSchedule(
     schedule[day.value] = { isOpen: false, periods: [] };
   });
 
-  if (!periods) return schedule;
+  if (periods === null || periods === undefined) return schedule;
 
   periods.forEach((period) => {
-    if (!period?.openDay) return;
-    const day = period.openDay;
-    if (schedule[day]) {
-      schedule[day].isOpen = true;
-      const openH = period.openTime?.hours ?? 0;
-      const openM = period.openTime?.minutes ?? 0;
-      const closeH = period.closeTime?.hours ?? 24;
-      const closeM = period.closeTime?.minutes ?? 0;
-      schedule[day].periods.push({
-        open: `${openH.toString().padStart(2, "0")}:${openM.toString().padStart(2, "0")}`,
-        close: `${closeH.toString().padStart(2, "0")}:${closeM.toString().padStart(2, "0")}`,
-      });
+    if (period === null || period === undefined || period.openDay === undefined) {
+      return;
     }
+    const day = period.openDay;
+    const daySchedule = schedule[day];
+    if (daySchedule === undefined) return;
+
+    daySchedule.isOpen = true;
+    const openH = period.openTime?.hours ?? 0;
+    const openM = period.openTime?.minutes ?? 0;
+    const closeH = period.closeTime?.hours ?? 24;
+    const closeM = period.closeTime?.minutes ?? 0;
+    daySchedule.periods.push({
+      open: `${openH.toString().padStart(2, "0")}:${openM.toString().padStart(2, "0")}`,
+      close: `${closeH.toString().padStart(2, "0")}:${closeM.toString().padStart(2, "0")}`,
+    });
   });
 
   return schedule;
@@ -251,7 +257,7 @@ function scheduleToPeriods(
 function specialHoursToInternal(
   specialHours?: SpecialHour[] | null,
 ): SpecialDay[] {
-  if (!specialHours) return [];
+  if (specialHours === null || specialHours === undefined) return [];
   return specialHours.map((sh, index) => ({
     id: `special-${index}`,
     date: `${sh.startDate.year}-${sh.startDate.month.toString().padStart(2, "0")}-${sh.startDate.day.toString().padStart(2, "0")}`,
@@ -289,7 +295,7 @@ function TimeSelect({
   value: string;
   onChange: (value: string) => void;
   options: typeof TIME_OPTIONS;
-}) {
+}): JSX.Element {
   return (
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger className="w-[70px] h-7 bg-zinc-800/50 border-zinc-700 text-white text-[10px] px-2">
@@ -324,7 +330,7 @@ export function HoursSection({
   data,
   onUpdate,
   isUpdating,
-}: HoursSectionProps) {
+}: HoursSectionProps): JSX.Element {
   const t = useTranslations("profile");
   const [isEditing, setIsEditing] = useState(false);
   const [schedule, setSchedule] = useState<Record<string, DaySchedule>>(() =>
@@ -336,23 +342,30 @@ export function HoursSection({
   const [specialHoursOpen, setSpecialHoursOpen] = useState(false);
 
   // Reset when data changes or editing starts
-  useEffect(() => {
+  useEffect((): void => {
     if (isEditing) {
       setSchedule(periodsToSchedule(data.regularHours?.periods));
       setSpecialDays(specialHoursToInternal(data.specialHours));
     }
   }, [isEditing, data.regularHours, data.specialHours]);
 
-  const hasHours =
-    data.regularHours?.periods && data.regularHours.periods.length > 0;
-  const hasSpecialHours = data.specialHours && data.specialHours.length > 0;
+  const regularPeriods = data.regularHours?.periods ?? [];
+  const specialHours = data.specialHours ?? [];
+  const hasHours = regularPeriods.length > 0;
+  const hasSpecialHours = specialHours.length > 0;
   const currentStatus = getCurrentStatus(data.regularHours);
+  const statusText =
+    currentStatus !== null
+      ? currentStatus.isOpen
+        ? t("open_now")
+        : t("closed")
+      : t("not_set");
 
-  const isComplete = Boolean(hasHours);
+  const isComplete = hasHours;
   const percentage = isComplete ? 100 : 0;
 
   // Schedule operations
-  const toggleDay = (dayValue: string) => {
+  const toggleDay = (dayValue: string): void => {
     setSchedule((prev) => ({
       ...prev,
       [dayValue]: {
@@ -369,7 +382,7 @@ export function HoursSection({
     periodIndex: number,
     field: "open" | "close",
     value: string,
-  ) => {
+  ): void => {
     setSchedule((prev) => ({
       ...prev,
       [dayValue]: {
@@ -381,7 +394,7 @@ export function HoursSection({
     }));
   };
 
-  const addPeriod = (dayValue: string) => {
+  const addPeriod = (dayValue: string): void => {
     setSchedule((prev) => ({
       ...prev,
       [dayValue]: {
@@ -391,7 +404,7 @@ export function HoursSection({
     }));
   };
 
-  const removePeriod = (dayValue: string, periodIndex: number) => {
+  const removePeriod = (dayValue: string, periodIndex: number): void => {
     setSchedule((prev) => {
       const newPeriods = prev[dayValue].periods.filter(
         (_, i) => i !== periodIndex,
@@ -403,7 +416,7 @@ export function HoursSection({
     });
   };
 
-  const copyToAllDays = (sourceDayValue: string) => {
+  const copyToAllDays = (sourceDayValue: string): void => {
     const source = schedule[sourceDayValue];
     if (!source.isOpen) return;
     setSchedule((prev) => {
@@ -421,13 +434,13 @@ export function HoursSection({
     toast.success(t("hours_copied_to_all"));
   };
 
-  const applyTemplate = (template: (typeof TEMPLATES)[0]) => {
+  const applyTemplate = (template: (typeof TEMPLATES)[0]): void => {
     setSchedule(template.schedule);
     toast.success(t("template_applied", { name: template.name }));
   };
 
   // Special hours operations
-  const addSpecialDay = () => {
+  const addSpecialDay = (): void => {
     const today = new Date().toISOString().split("T")[0];
     setSpecialDays((prev) => [
       ...prev,
@@ -441,23 +454,26 @@ export function HoursSection({
     ]);
   };
 
-  const removeSpecialDay = (id: string) => {
+  const removeSpecialDay = (id: string): void => {
     setSpecialDays((prev) => prev.filter((d) => d.id !== id));
   };
 
-  const updateSpecialDay = (id: string, updates: Partial<SpecialDay>) => {
+  const updateSpecialDay = (
+    id: string,
+    updates: Partial<SpecialDay>,
+  ): void => {
     setSpecialDays((prev) =>
       prev.map((d) => (d.id === id ? { ...d, ...updates } : d)),
     );
   };
 
   // Save
-  const handleSave = async () => {
+  const handleSave = async (): Promise<void> => {
     const periods = scheduleToPeriods(schedule);
     const special = internalToSpecialHours(specialDays);
     const success = await onUpdate({
-      regularHours: periods && periods.length > 0 ? { periods } : null,
-      specialHours: special && special.length > 0 ? special : null,
+      regularHours: periods.length > 0 ? { periods } : null,
+      specialHours: special.length > 0 ? special : null,
     });
     if (success) {
       setIsEditing(false);
@@ -465,7 +481,7 @@ export function HoursSection({
   };
 
   // Cancel
-  const handleCancel = () => {
+  const handleCancel = (): void => {
     setSchedule(periodsToSchedule(data.regularHours?.periods));
     setSpecialDays(specialHoursToInternal(data.specialHours));
     setIsEditing(false);
@@ -474,13 +490,7 @@ export function HoursSection({
   return (
     <SectionWrapper
       title={t("business_hours")}
-      subtitle={
-        currentStatus
-          ? currentStatus.isOpen
-            ? t("open_now")
-            : t("closed")
-          : t("not_set")
-      }
+      subtitle={statusText}
       icon={Clock}
       isComplete={isComplete}
       percentage={percentage}
@@ -490,7 +500,7 @@ export function HoursSection({
       onSave={handleSave}
       isSaving={isUpdating}
       preview={
-        currentStatus && (
+        currentStatus !== null ? (
           <div className="flex items-center gap-1.5">
             <span
               className={cn(
@@ -509,7 +519,7 @@ export function HoursSection({
               {currentStatus.isOpen ? t("open") : t("closed")}
             </span>
           </div>
-        )
+        ) : null
       }
       editContent={
         <div className="space-y-4">
@@ -711,7 +721,7 @@ export function HoursSection({
       {hasHours ? (
         <div className="space-y-4">
           {/* Current Status Card */}
-          {currentStatus && (
+          {currentStatus !== null && (
             <div
               className={cn(
                 "flex items-center gap-3 p-3 rounded-lg",
@@ -744,14 +754,15 @@ export function HoursSection({
           {/* Weekly Schedule */}
           <div className="grid grid-cols-7 gap-1">
             {DAYS.map((day) => {
-              const periods =
-                data.regularHours?.periods?.filter(
-                  (p) => p.openDay === day.value,
-                ) || [];
-              const isClosed = periods.length === 0;
-              const is24Hours = periods.some(
-                (p) => !p.openTime?.hours && p.closeTime?.hours === 24,
+              const dayPeriods = regularPeriods.filter(
+                (period) => period.openDay === day.value,
               );
+              const isClosed = dayPeriods.length === 0;
+              const is24Hours = dayPeriods.some((period) => {
+                const openHours = period.openTime?.hours ?? null;
+                const closeHours = period.closeTime?.hours ?? null;
+                return openHours === 0 && closeHours === 24;
+              });
               const today = isToday(day.value);
 
               return (
@@ -780,7 +791,7 @@ export function HoursSection({
                     </p>
                   ) : (
                     <div className="space-y-0.5">
-                      {periods.slice(0, 1).map((period, i) => (
+                      {dayPeriods.slice(0, 1).map((period, i) => (
                         <p key={i} className="text-[10px] text-foreground">
                           {formatTime(period.openTime)}
                           <br />
@@ -804,25 +815,29 @@ export function HoursSection({
                 </span>
               </div>
               <div className="flex flex-wrap gap-2">
-                {data.specialHours!.slice(0, 3).map((special, i) => (
-                  <div
-                    key={i}
-                    className={cn(
-                      "px-2 py-1 rounded text-[10px]",
-                      special.isClosed
-                        ? "bg-red-500/10 text-red-400"
-                        : "bg-muted text-foreground",
-                    )}
-                  >
-                    {formatDate(special.startDate)}
-                    {special.isClosed
-                      ? " - Closed"
-                      : ` - ${formatTime(special.openTime)}-${formatTime(special.closeTime)}`}
-                  </div>
-                ))}
-                {data.specialHours!.length > 3 && (
+                {specialHours.slice(0, 3).map((special, i) => {
+                  const isClosed = special.isClosed === true;
+
+                  return (
+                    <div
+                      key={i}
+                      className={cn(
+                        "px-2 py-1 rounded text-[10px]",
+                        isClosed
+                          ? "bg-red-500/10 text-red-400"
+                          : "bg-muted text-foreground",
+                      )}
+                    >
+                      {formatDate(special.startDate)}
+                      {isClosed
+                        ? " - Closed"
+                        : ` - ${formatTime(special.openTime)}-${formatTime(special.closeTime)}`}
+                    </div>
+                  );
+                })}
+                {specialHours.length > 3 && (
                   <span className="text-[10px] text-muted-foreground">
-                    +{data.specialHours!.length - 3} more
+                    +{specialHours.length - 3} more
                   </span>
                 )}
               </div>

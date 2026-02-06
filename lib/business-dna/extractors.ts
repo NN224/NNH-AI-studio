@@ -12,11 +12,17 @@ type PostalAddress = {
   regionCode?: string | null;
 };
 
+const hasValue = (value: string | null | undefined): value is string =>
+  typeof value === "string" && value.trim().length > 0;
+
+const isDefined = <T>(value: T | null | undefined): value is T =>
+  value !== null && value !== undefined;
+
 /**
  * Extract business type from Google primary category
  */
 export function extractBusinessType(primaryCategory?: string | null): string {
-  if (!primaryCategory) return "business";
+  if (!hasValue(primaryCategory)) return "business";
 
   const categoryLower = primaryCategory.toLowerCase();
 
@@ -141,9 +147,9 @@ export function extractKeyServices(
 ): string[] {
   const services: string[] = [];
 
-  if (!description && !category) return [];
+  if (!hasValue(description) && !hasValue(category)) return [];
 
-  const text = `${description || ""} ${category || ""}`.toLowerCase();
+  const text = `${description ?? ""} ${category ?? ""}`.toLowerCase();
 
   // Default services based on business category keywords
   // Each entry maps keywords to default services
@@ -302,8 +308,10 @@ export function extractKeywords(
     }
   }
 
+  const categoryLabel = hasValue(category) ? category : "business";
+
   // Add category
-  if (category) {
+  if (hasValue(category)) {
     keywords.push(category.toLowerCase());
 
     // Add variations
@@ -312,19 +320,19 @@ export function extractKeywords(
   }
 
   // Add location
-  if (address?.locality) {
-    keywords.push(address.locality.toLowerCase());
-    keywords.push(
-      `${category || "business"} ${address.locality}`.toLowerCase(),
-    );
+  const locality = address?.locality;
+  if (hasValue(locality)) {
+    keywords.push(locality.toLowerCase());
+    keywords.push(`${categoryLabel} ${locality}`.toLowerCase());
   }
 
-  if (address?.administrativeArea) {
-    keywords.push(address.administrativeArea.toLowerCase());
+  const administrativeArea = address?.administrativeArea;
+  if (hasValue(administrativeArea)) {
+    keywords.push(administrativeArea.toLowerCase());
   }
 
   // Extract important words from description
-  if (description) {
+  if (hasValue(description)) {
     const importantWords = description
       .toLowerCase()
       .split(/\s+/)
@@ -359,7 +367,7 @@ export function inferVoiceTone(
   businessType: string,
   description?: string | null,
 ): "formal" | "casual" | "friendly" | "witty" | "empathetic" {
-  const descLower = (description || "").toLowerCase();
+  const descLower = (description ?? "").toLowerCase();
 
   // Professional/Formal businesses
   if (
@@ -1092,24 +1100,26 @@ export function createInitialKnowledgeBase(
     ? formatAddress(googleData.storefrontAddress)
     : "Please contact us for our address.";
 
-  const phoneAnswer =
-    googleData.phoneNumbers?.primaryPhone ||
-    "Please visit our website for contact information.";
+  const phoneAnswer = hasValue(googleData.phoneNumbers?.primaryPhone)
+    ? googleData.phoneNumbers?.primaryPhone
+    : "Please visit our website for contact information.";
 
-  const websiteAnswer = googleData.websiteUri
+  const websiteAnswer = hasValue(googleData.websiteUri)
     ? `Yes, visit us at ${googleData.websiteUri}`
     : "Please contact us for our website information.";
 
   // Normalize category name: replace underscores with spaces and capitalize words
-  const rawCategoryName =
-    googleData.categories?.primaryCategory?.displayName || "business";
+  const primaryCategoryName = googleData.categories?.primaryCategory?.displayName;
+  const rawCategoryName = hasValue(primaryCategoryName)
+    ? primaryCategoryName
+    : "business";
   const categoryName = rawCategoryName
     .replace(/_/g, " ")
     .replace(/\b\w/g, (c) => c.toUpperCase());
   const categoryAnswer = `We are a ${categoryName}.`;
 
   // Basic Info - Always included
-  if (hoursAnswer) {
+  if (hasValue(hoursAnswer)) {
     entries.push({
       question: "What are your opening hours?",
       answer: hoursAnswer,
@@ -1127,7 +1137,7 @@ export function createInitialKnowledgeBase(
     });
   }
 
-  if (addressAnswer) {
+  if (hasValue(addressAnswer)) {
     entries.push({
       question: "Where are you located?",
       answer: addressAnswer,
@@ -1142,7 +1152,7 @@ export function createInitialKnowledgeBase(
     });
   }
 
-  if (googleData.phoneNumbers?.primaryPhone) {
+  if (hasValue(googleData.phoneNumbers?.primaryPhone)) {
     entries.push({
       question: "What is your phone number?",
       answer: phoneAnswer,
@@ -1185,7 +1195,7 @@ export function createInitialKnowledgeBase(
   // First check direct mapping, then fallback to partial matching, then default
   let templateKey = BUSINESS_TYPE_TO_TEMPLATE[businessType];
 
-  if (!templateKey) {
+  if (!hasValue(templateKey)) {
     // Fallback: try partial matching
     for (const key of Object.keys(FAQ_TEMPLATES)) {
       if (businessType.includes(key) || key.includes(businessType)) {
@@ -1196,12 +1206,14 @@ export function createInitialKnowledgeBase(
   }
 
   // Final fallback to default
-  if (!templateKey || !FAQ_TEMPLATES[templateKey]) {
+  if (!hasValue(templateKey) || !isDefined(FAQ_TEMPLATES[templateKey])) {
     templateKey = "default";
   }
 
   // Add business-specific FAQ entries
-  const templates = FAQ_TEMPLATES[templateKey] || FAQ_TEMPLATES.default;
+  const templates = isDefined(FAQ_TEMPLATES[templateKey])
+    ? FAQ_TEMPLATES[templateKey]
+    : FAQ_TEMPLATES.default;
   const existingQuestions = new Set(
     entries.map((e) => e.question.toLowerCase()),
   );
@@ -1226,7 +1238,7 @@ export function createInitialKnowledgeBase(
  * Format business hours for display
  */
 function formatBusinessHours(periods: TimePeriod[]): string | null {
-  if (!periods || periods.length === 0) return null;
+  if (periods.length === 0) return null;
 
   try {
     // Check if 24/7
@@ -1249,7 +1261,7 @@ function formatBusinessHours(periods: TimePeriod[]): string | null {
       "Saturday",
     ];
     const schedule = periods.map((period) => {
-      const day = period.openDay
+      const day = hasValue(period.openDay)
         ? dayNames[getDayIndex(period.openDay)]
         : "Unknown";
       const open = formatTime(period.openTime);
@@ -1297,20 +1309,24 @@ function formatAddress(
 
   const parts: string[] = [];
 
-  if (address.addressLines?.length) {
-    parts.push(...address.addressLines);
+  const addressLines = address.addressLines ?? [];
+  if (addressLines.length > 0) {
+    parts.push(...addressLines);
   }
 
-  if (address.locality) {
-    parts.push(address.locality);
+  const locality = address.locality;
+  if (hasValue(locality)) {
+    parts.push(locality);
   }
 
-  if (address.administrativeArea) {
-    parts.push(address.administrativeArea);
+  const administrativeArea = address.administrativeArea;
+  if (hasValue(administrativeArea)) {
+    parts.push(administrativeArea);
   }
 
-  if (address.postalCode) {
-    parts.push(address.postalCode);
+  const postalCode = address.postalCode;
+  if (hasValue(postalCode)) {
+    parts.push(postalCode);
   }
 
   return parts.join(", ") || null;
@@ -1327,6 +1343,15 @@ interface RecommendedSettings {
   allowDiscountOffers: boolean;
   refundPolicy: string;
   bookingPolicy: string;
+}
+
+interface SmartDefaultDNA extends RecommendedSettings {
+  signature: string;
+  businessType: string;
+  keyServices: string[];
+  keywords: string[];
+  contactPhone: string | null;
+  knowledgeBase: string | null;
 }
 
 const RECOMMENDED_SETTINGS: Record<string, RecommendedSettings> = {
@@ -1502,7 +1527,7 @@ const RECOMMENDED_SETTINGS: Record<string, RecommendedSettings> = {
 export function getRecommendedSettings(
   businessType: string,
 ): RecommendedSettings {
-  return RECOMMENDED_SETTINGS[businessType] || RECOMMENDED_SETTINGS.default;
+  return RECOMMENDED_SETTINGS[businessType] ?? RECOMMENDED_SETTINGS.default;
 }
 
 /**
@@ -1551,8 +1576,8 @@ export function generateDefaultSignature(
     ],
   };
 
-  const templates =
-    signatureTemplates[businessType || "default"] || signatureTemplates.default;
+  const signatureKey = hasValue(businessType) ? businessType : "default";
+  const templates = signatureTemplates[signatureKey] ?? signatureTemplates.default;
   return templates[0]; // Use first template as default
 }
 
@@ -1615,18 +1640,20 @@ function refineBusinessType(userType: string, googleCategory: string): string {
 export function createSmartDefaultDNA(
   googleData: GoogleLocation,
   preferredBusinessType?: string | null,
-) {
-  const primaryCategory =
-    googleData.categories?.primaryCategory?.displayName ||
-    googleData.title ||
-    "business";
+): SmartDefaultDNA {
+  const primaryCategoryName = googleData.categories?.primaryCategory?.displayName;
+  const businessTitle = hasValue(googleData.title) ? googleData.title : "Business";
+  const titleForExtraction = hasValue(googleData.title) ? googleData.title : null;
+  const primaryCategory = hasValue(primaryCategoryName)
+    ? primaryCategoryName
+    : businessTitle;
 
   // Determine business type:
   // 1. If user selected a type in onboarding, use that (refined by Google category for medical)
   // 2. Otherwise, extract from Google category
   let businessType: string;
 
-  if (preferredBusinessType) {
+  if (hasValue(preferredBusinessType)) {
     // User selected a type - refine it with Google's category for better accuracy
     businessType = refineBusinessType(preferredBusinessType, primaryCategory);
   } else {
@@ -1637,20 +1664,17 @@ export function createSmartDefaultDNA(
   // Get recommended settings for this business type
   const recommended = getRecommendedSettings(businessType);
 
-  const keyServices = extractKeyServices(googleData.title, primaryCategory);
+  const keyServices = extractKeyServices(titleForExtraction, primaryCategory);
 
   const keywords = extractKeywords(
-    googleData.title || "Business",
-    googleData.title,
+    businessTitle,
+    titleForExtraction,
     primaryCategory,
     googleData.storefrontAddress,
   );
 
   // Generate default signature
-  const signature = generateDefaultSignature(
-    googleData.title || "Business",
-    businessType,
-  );
+  const signature = generateDefaultSignature(businessTitle, businessType);
 
   // Return ALL settings auto-filled from recommended presets
   return {
@@ -1664,8 +1688,10 @@ export function createSmartDefaultDNA(
     businessType,
     keyServices,
     keywords,
-    contactPhone: googleData.phoneNumbers?.primaryPhone || null,
-    knowledgeBase: googleData.title || null,
+    contactPhone: hasValue(googleData.phoneNumbers?.primaryPhone)
+      ? googleData.phoneNumbers?.primaryPhone
+      : null,
+    knowledgeBase: hasValue(googleData.title) ? googleData.title : null,
 
     // Policies from recommended
     refundPolicy: recommended.refundPolicy,

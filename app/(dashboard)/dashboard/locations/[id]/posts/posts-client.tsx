@@ -198,7 +198,7 @@ function StatsCards({
   scheduledPosts: number;
   totalViews: number;
   isLoading: boolean;
-}) {
+}): JSX.Element {
   const t = useTranslations("posts");
   const stats = [
     {
@@ -228,7 +228,7 @@ function StatsCards({
       icon: Eye,
       color: "text-blue-400",
       bgColor: "bg-blue-500/20",
-      format: (v: number) =>
+      format: (v: number): string =>
         v >= 1000 ? `${(v / 1000).toFixed(1)}K` : v.toString(),
     },
   ];
@@ -278,15 +278,23 @@ function PostCard({
   post: LocalPost;
   onDelete?: (id: string) => void;
   priority?: boolean;
-}) {
+}): JSX.Element {
   const t = useTranslations("posts");
   const typeConfig =
-    POST_TYPE_CONFIG[post.topicType] || POST_TYPE_CONFIG.STANDARD;
-  const stateConfig = POST_STATE_CONFIG[post.state] || POST_STATE_CONFIG.LIVE;
+    POST_TYPE_CONFIG[post.topicType] ?? POST_TYPE_CONFIG.STANDARD;
+  const stateConfig = POST_STATE_CONFIG[post.state] ?? POST_STATE_CONFIG.LIVE;
   const TypeIcon = typeConfig.icon;
 
   const isExpired = post.state === "EXPIRED";
-  const hasMedia = post.mediaItems && post.mediaItems.length > 0;
+  const hasMedia = Array.isArray(post.mediaItems) && post.mediaItems.length > 0;
+  const eventTitle = post.event?.title ?? "";
+  const hasEventTitle = eventTitle !== "";
+  const couponCode = post.offer?.couponCode ?? "";
+  const hasCouponCode = couponCode !== "";
+  const scheduledAt = post.scheduledAt ?? "";
+  const hasScheduledAt = scheduledAt !== "";
+  const searchUrl = post.searchUrl ?? "";
+  const hasSearchUrl = searchUrl !== "";
   const [imageError, setImageError] = useState(false);
 
   return (
@@ -364,17 +372,17 @@ function PostCard({
       {/* Content */}
       <div className="p-4">
         {/* Event Title */}
-        {post.event?.title && (
+        {hasEventTitle && (
           <p className="text-sm font-medium text-white mb-1">
-            {post.event.title}
+            {eventTitle}
           </p>
         )}
 
         {/* Offer Badge */}
-        {post.offer?.couponCode && (
+        {hasCouponCode && (
           <div className="flex items-center gap-2 mb-2">
             <span className="px-2 py-0.5 bg-amber-500/20 text-amber-400 text-xs font-medium rounded">
-              {post.offer.couponCode}
+              {couponCode}
             </span>
           </div>
         )}
@@ -387,9 +395,9 @@ function PostCard({
         {/* Footer */}
         <div className="flex items-center justify-between text-xs text-zinc-500">
           <span>
-            {post.state === "SCHEDULED" && post.scheduledAt
+            {post.state === "SCHEDULED" && hasScheduledAt
               ? t("publishes_in", {
-                  time: formatDistanceToNow(new Date(post.scheduledAt), {
+                  time: formatDistanceToNow(new Date(scheduledAt), {
                     addSuffix: true,
                   }),
                 })
@@ -429,10 +437,10 @@ function PostCard({
                 align="end"
                 className="bg-zinc-900 border-white/10"
               >
-                {post.searchUrl && (
+                {hasSearchUrl && (
                   <DropdownMenuItem asChild>
                     <a
-                      href={post.searchUrl}
+                      href={searchUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
@@ -467,7 +475,7 @@ function PostCard({
 // Empty State Component
 // ============================================================================
 
-function EmptyState() {
+function EmptyState(): JSX.Element {
   const t = useTranslations("posts");
   return (
     <div className="flex flex-col items-center justify-center py-16 text-center">
@@ -488,11 +496,16 @@ function EmptyState() {
 // Main Component
 // ============================================================================
 
-export function PostsClient({ location, initialData }: PostsClientProps) {
+export function PostsClient({
+  location,
+  initialData,
+}: PostsClientProps): JSX.Element {
   const t = useTranslations("posts");
   const router = useRouter();
-  const [posts, setPosts] = useState<LocalPost[]>(initialData?.posts || []);
-  const [isLoading, setIsLoading] = useState(!initialData); // If initialData exists, we're not loading
+  const hasInitialData = initialData !== null && initialData !== undefined;
+  const initialPosts = initialData?.posts ?? [];
+  const [posts, setPosts] = useState<LocalPost[]>(initialPosts);
+  const [isLoading, setIsLoading] = useState(!hasInitialData); // If initialData exists, we're not loading
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<FilterType>("all");
@@ -501,21 +514,21 @@ export function PostsClient({ location, initialData }: PostsClientProps) {
   const [canUseAI, setCanUseAI] = useState(false);
 
   // Pagination state - initialize from initialData if available
-  const [page, setPage] = useState(initialData?.page || 1);
+  const [page, setPage] = useState(initialData?.page ?? 1);
   const [hasMore, setHasMore] = useState(initialData?.hasMore ?? true);
-  const [totalCount, setTotalCount] = useState(initialData?.totalCount || 0);
+  const [totalCount, setTotalCount] = useState(initialData?.totalCount ?? 0);
   const [filteredCount, setFilteredCount] = useState(
-    initialData?.filteredCount || 0,
+    initialData?.filteredCount ?? 0,
   );
 
   // Stats from API - initialize from initialData if available
   const [stats, setStats] = useState(
-    initialData?.stats || { live: 0, scheduled: 0, totalViews: 0 },
+    initialData?.stats ?? { live: 0, scheduled: 0, totalViews: 0 },
   );
 
   // Load subscription status to check AI access
   useEffect(() => {
-    async function loadSubscriptionStatus() {
+    async function loadSubscriptionStatus(): Promise<void> {
       try {
         const result = await getSubscriptionStatus({});
         if (result.success && result.data) {
@@ -526,11 +539,15 @@ export function PostsClient({ location, initialData }: PostsClientProps) {
         setCanUseAI(false);
       }
     }
-    loadSubscriptionStatus();
+    void loadSubscriptionStatus();
   }, []);
 
   const fetchPosts = useCallback(
-    async (pageNum = 1, reset = false, currentFilter: FilterType = filter) => {
+    async (
+      pageNum = 1,
+      reset = false,
+      currentFilter: FilterType = filter,
+    ): Promise<void> => {
       try {
         if (pageNum === 1) {
           setIsLoading(true);
@@ -570,9 +587,11 @@ export function PostsClient({ location, initialData }: PostsClientProps) {
         }
 
         const result = await getPostsAction(params);
+        const hasResultData = result.data !== null && result.data !== undefined;
 
-        if (!result.success || !result.data) {
-          throw new Error(result.error || "Failed to fetch posts");
+        if (!result.success || !hasResultData) {
+          const errorMessage = result.error ?? "Failed to fetch posts";
+          throw new Error(errorMessage);
         }
 
         const data = result.data;
@@ -601,61 +620,69 @@ export function PostsClient({ location, initialData }: PostsClientProps) {
   // Initial load - only fetch if initialData is not provided
   useEffect(() => {
     // If initialData was provided from Server Component, skip initial fetch
-    if (initialData) {
+    if (hasInitialData) {
       return;
     }
     // Otherwise, fetch initial data via Server Action (for client-side navigation, etc.)
-    fetchPosts(1, true, filter);
+    void fetchPosts(1, true, filter);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.id]); // Only run on mount or location change, not on filter change
 
   // Handle filter change - reset and fetch with new filter
-  const handleFilterChange = (newFilter: FilterType) => {
+  const handleFilterChange = (newFilter: FilterType): void => {
     if (newFilter === filter) return;
     setFilter(newFilter);
     setPosts([]); // Clear current posts
-    fetchPosts(1, true, newFilter);
+    void fetchPosts(1, true, newFilter);
   };
 
   // Load more function
-  const loadMore = () => {
+  const loadMore = (): void => {
     if (!isLoadingMore && hasMore) {
-      fetchPosts(page + 1, false, filter);
+      void fetchPosts(page + 1, false, filter);
     }
   };
 
   // Refresh posts (used after creating a new post)
-  const refreshPosts = useCallback(() => {
-    fetchPosts(1, true, filter);
+  const refreshPosts = useCallback((): void => {
+    void fetchPosts(1, true, filter);
   }, [fetchPosts, filter]);
 
-  const handleDelete = async (postId: string) => {
-    try {
-      const result = await deletePostAction({
-        locationId: location.id,
-        postId,
-      });
+  const handleDelete = (postId: string): void => {
+    void (async (): Promise<void> => {
+      try {
+        const result = await deletePostAction({
+          locationId: location.id,
+          postId,
+        });
 
-      if (!result.success) {
-        throw new Error(result.error || "Failed to delete post");
+        if (!result.success) {
+          const errorMessage = result.error ?? "Failed to delete post";
+          throw new Error(errorMessage);
+        }
+
+        toast.success(t("post_deleted"));
+        setPosts((prev) => prev.filter((p) => p.id !== postId));
+      } catch (err) {
+        toast.error(
+          err instanceof Error ? err.message : "Failed to delete post",
+        );
       }
-
-      toast.success(t("post_deleted"));
-      setPosts((prev) => prev.filter((p) => p.id !== postId));
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to delete post");
-    }
+    })();
   };
 
   // No more client-side filtering needed - server handles it
   // Posts are already filtered by the API
 
-  if (error) {
+  const errorMessage = error ?? "";
+  const hasError = errorMessage !== "";
+
+  if (hasError) {
     return (
       <Alert variant="destructive">
         <AlertCircle className="h-4 w-4" />
         <AlertTitle>{t("error")}</AlertTitle>
-        <AlertDescription>{error}</AlertDescription>
+        <AlertDescription>{errorMessage}</AlertDescription>
       </Alert>
     );
   }

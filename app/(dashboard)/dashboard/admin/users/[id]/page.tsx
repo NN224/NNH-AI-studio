@@ -28,13 +28,18 @@ import { formatDistanceToNow } from "date-fns";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+const hasValue = (value: string | null | undefined): value is string =>
+  value !== null && value.trim() !== "";
+
 interface UserDetailPageProps {
   params: Promise<{
     id: string;
   }>;
 }
 
-export default async function UserDetailPage({ params }: UserDetailPageProps) {
+export default async function UserDetailPage({
+  params,
+}: UserDetailPageProps): Promise<JSX.Element> {
   const { id } = await params;
 
   if (!isValidUUID(id)) {
@@ -63,7 +68,7 @@ export default async function UserDetailPage({ params }: UserDetailPageProps) {
     notFound();
   }
 
-  const getStatusBadge = () => {
+  const getStatusBadge = (): JSX.Element => {
     if (user.isDeleted) {
       return (
         <Badge variant="destructive" className="text-base px-3 py-1">
@@ -130,7 +135,7 @@ export default async function UserDetailPage({ params }: UserDetailPageProps) {
               </div>
             </div>
           </div>
-          {user.fullName && (
+          {hasValue(user.fullName) && (
             <div>
               <p className="text-sm font-medium">Full Name</p>
               <p className="text-sm text-muted-foreground">{user.fullName}</p>
@@ -252,7 +257,7 @@ export default async function UserDetailPage({ params }: UserDetailPageProps) {
                       {location.locationName}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {String(location.address || "")}
+                      {String(location.address ?? "")}
                     </p>
                   </div>
                 </div>

@@ -11,11 +11,14 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
+const hasValue = (value: string | null | undefined): value is string =>
+  value !== null && value.trim() !== "";
+
 export default async function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
-}) {
+}): Promise<JSX.Element> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -27,10 +30,10 @@ export default async function AdminLayout({
   }
 
   // Get user email
-  const userEmail = user.email;
+  const userEmail = user.email ?? null;
 
   // Check if owner
-  if (!userEmail || !isOwnerEmail(userEmail)) {
+  if (!hasValue(userEmail) || !isOwnerEmail(userEmail)) {
     redirect("/dashboard");
   }
 
@@ -78,7 +81,7 @@ function NavLink({
   href: string;
   icon: typeof LayoutDashboard;
   children: React.ReactNode;
-}) {
+}): JSX.Element {
   return (
     <Link
       href={href}

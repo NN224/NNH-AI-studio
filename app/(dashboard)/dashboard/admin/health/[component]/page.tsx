@@ -38,13 +38,31 @@ const HEALTH_STATUS_HEALTHY = "healthy";
 const HEALTH_STATUS_WARNING = "warning";
 const HEALTH_STATUS_CRITICAL = "critical";
 
+type HealthLog = typeof systemHealthLogs.$inferSelect;
+
+interface ComponentStats {
+  totalChecks: number;
+  healthyChecks: number;
+  warningChecks: number;
+  criticalChecks: number;
+  uptimePercent: string;
+  avgResponseTime: string | null;
+  recentLogs: HealthLog[];
+  latestStatus: HealthLog["status"];
+}
+
+const hasValue = (value: string | null | undefined): value is string =>
+  value !== null && value.trim() !== "";
+
 interface ComponentDetailPageProps {
   params: Promise<{
     component: string;
   }>;
 }
 
-async function getComponentStats(component: string) {
+async function getComponentStats(
+  component: string,
+): Promise<ComponentStats | null> {
   const lookbackStart = new Date();
   lookbackStart.setDate(lookbackStart.getDate() - HEALTH_DAYS_LOOKBACK);
 
@@ -108,7 +126,7 @@ function getComponentName(component: string): string {
   return names[component] || component;
 }
 
-function getStatusIcon(status: string) {
+function getStatusIcon(status: string): JSX.Element {
   switch (status) {
     case HEALTH_STATUS_HEALTHY:
       return <CheckCircle2 className="h-5 w-5 text-green-500" />;
@@ -123,7 +141,7 @@ function getStatusIcon(status: string) {
 
 export async function ComponentDetailPage({
   params,
-}: ComponentDetailPageProps) {
+}: ComponentDetailPageProps): Promise<JSX.Element> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -134,13 +152,14 @@ export async function ComponentDetailPage({
     redirect("/sign-in");
   }
 
-  if (!user.email || !isOwnerEmail(user.email)) {
+  const userEmail = user.email ?? null;
+  if (!hasValue(userEmail) || !isOwnerEmail(userEmail)) {
     redirect("/dashboard");
   }
 
   const { component } = await params;
   const t = await getTranslations("admin.health");
-  const getStatusBadge = (status: string) => {
+  const getStatusBadge = (status: string): JSX.Element => {
     switch (status) {
       case HEALTH_STATUS_HEALTHY:
         return <Badge className="bg-green-500">{t("status.healthy")}</Badge>;
@@ -221,7 +240,9 @@ export async function ComponentDetailPage({
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {stats.avgResponseTime ? `${stats.avgResponseTime}ms` : "N/A"}
+              {stats.avgResponseTime === null
+                ? "N/A"
+                : `${stats.avgResponseTime}ms`}
             </div>
             <p className="text-xs text-muted-foreground">
               Average across all checks
@@ -295,11 +316,16 @@ export async function ComponentDetailPage({
                       {new Date(log.checkedAt).toLocaleString()}
                     </td>
                     <td className="px-6 py-4">
-                      {log.responseTime ? `${log.responseTime}ms` : "N/A"}
+                      {log.responseTime == null
+                        ? "N/A"
+                        : `${log.responseTime}ms`}
                     </td>
                     <td className="px-6 py-4">
                       <span className="text-muted-foreground">
-                        {log.errorMessage || "No message"}
+                        {log.errorMessage == null ||
+                        log.errorMessage.trim() === ""
+                          ? "No message"
+                          : log.errorMessage}
                       </span>
                     </td>
                   </tr>

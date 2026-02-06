@@ -40,7 +40,9 @@ interface CompetitorComparisonData {
   competitors?: CompetitorEntry[];
 }
 
-export function CompetitorsSection({ locationId }: CompetitorsSectionProps) {
+export function CompetitorsSection({
+  locationId,
+}: CompetitorsSectionProps): JSX.Element {
   const t = useTranslations("insights");
   const locale = useLocale();
   const ratingFormat = useMemo(
@@ -58,18 +60,29 @@ export function CompetitorsSection({ locationId }: CompetitorsSectionProps) {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [_isPending, startTransition] = useTransition();
 
-  const loadData = useCallback(async () => {
+  const hasError = error !== null && error !== undefined && error !== "";
+  const hasBusiness =
+    data?.yourBusiness !== null && data?.yourBusiness !== undefined;
+  const businessName = data?.yourBusiness?.name ?? "";
+  const displayBusinessName =
+    businessName.trim() !== "" ? businessName : t("not_available");
+  const competitors = data?.competitors ?? [];
+  const hasCompetitors =
+    Array.isArray(competitors) && competitors.length > 0;
+
+  const loadData = useCallback(async (): Promise<void> => {
     setError(null);
     setLoading(true);
     setIsRefreshing(true);
     startTransition(() => {
       getCompetitors({ locationId })
         .then((result) => {
-          if (result.success && result.data?.data) {
-            setData(result.data.data);
+          const payload = result.data?.data;
+          if (result.success && payload !== null && payload !== undefined) {
+            setData(payload);
           } else {
             setData(null);
-            setError(result.error || t("competitors_load_failed"));
+            setError(result.error ?? t("competitors_load_failed"));
           }
         })
         .catch((error) => {
@@ -85,7 +98,7 @@ export function CompetitorsSection({ locationId }: CompetitorsSectionProps) {
   }, [locationId, t]);
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, [loadData]);
 
   if (loading) {
@@ -115,17 +128,25 @@ export function CompetitorsSection({ locationId }: CompetitorsSectionProps) {
           )}
           <AddCompetitorDialog
             locationId={locationId}
-            onSuccess={loadData}
+            onSuccess={() => {
+              void loadData();
+            }}
             disabled={(data?.competitors?.length ?? 0) >= 10}
           />
         </div>
       </div>
 
-      {error && (
+      {hasError && (
         <Card className="border-destructive/40 bg-destructive/5">
           <CardContent className="py-4 flex items-center justify-between">
             <span className="text-sm text-destructive">{error}</span>
-            <Button size="sm" variant="outline" onClick={loadData}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                void loadData();
+              }}
+            >
               {t("retry")}
             </Button>
           </CardContent>
@@ -133,12 +154,12 @@ export function CompetitorsSection({ locationId }: CompetitorsSectionProps) {
       )}
 
       {/* Your Business Stats Highlight */}
-      {data?.yourBusiness && (
+      {hasBusiness && (
         <Card className="bg-primary/5 border-primary/20">
           <CardHeader className="pb-2">
             <CardTitle className="text-base">
               {t("your_business_label", {
-                name: data.yourBusiness.name || t("not_available"),
+                name: displayBusinessName,
               })}
             </CardTitle>
           </CardHeader>
@@ -171,16 +192,18 @@ export function CompetitorsSection({ locationId }: CompetitorsSectionProps) {
 
       {/* Competitors Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {data?.competitors?.map((comp) => (
+        {competitors.map((comp) => (
           <CompetitorCard
             key={comp.id}
             competitor={comp}
             locationId={locationId}
-            onRefresh={loadData}
+            onRefresh={() => {
+              void loadData();
+            }}
           />
         ))}
 
-        {(!data?.competitors || data?.competitors?.length === 0) && (
+        {!hasCompetitors && (
           <div className="col-span-full border-2 border-dashed rounded-lg p-12 text-center text-muted-foreground">
             {t("competitors_empty_state")}
           </div>

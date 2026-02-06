@@ -399,7 +399,7 @@ interface ProfileAccordionProps {
   ) => React.ReactNode;
 }
 
-export function ProfileAccordion({
+function ProfileAccordion({
   sections,
   children,
 }: ProfileAccordionProps) {
@@ -483,7 +483,7 @@ interface AccordionSectionHeaderProps {
   preview?: React.ReactNode;
 }
 
-export function AccordionSectionHeader({
+function AccordionSectionHeader({
   section,
   isOpen,
   onToggle,
@@ -585,7 +585,7 @@ interface AccordionSectionContentProps {
   children: React.ReactNode;
 }
 
-export function AccordionSectionContent({
+function AccordionSectionContent({
   isOpen,
   children,
 }: AccordionSectionContentProps) {

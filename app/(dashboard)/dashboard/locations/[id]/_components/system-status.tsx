@@ -61,20 +61,27 @@ const STATUS_CONFIG: Record<
   },
 };
 
-export function SystemStatus() {
+export function SystemStatus(): JSX.Element {
   const t = useTranslations("location_layout");
   const [status, setStatus] = useState<SystemStatus>({ level: "unknown" });
 
   useEffect(() => {
+    const updateStatus = async (): Promise<void> => {
+      const nextStatus = await checkSystemStatus();
+      setStatus(nextStatus);
+    };
+
     // Initial check
-    checkSystemStatus().then(setStatus);
+    void updateStatus();
 
     // Check every 60 seconds
-    const interval = setInterval(() => {
-      checkSystemStatus().then(setStatus);
+    const interval = setInterval((): void => {
+      void updateStatus();
     }, 60000);
 
-    return () => clearInterval(interval);
+    return (): void => {
+      clearInterval(interval);
+    };
   }, []);
 
   const config = STATUS_CONFIG[status.level];

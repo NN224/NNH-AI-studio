@@ -9,7 +9,6 @@
  * - In production: logs are automatically captured by New Relic's instrumentation
  */
 
-type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 type LogContext = Record<string, unknown>;
 
 class NewRelicLogger {
@@ -131,14 +130,9 @@ class NewRelicLogger {
 }
 
 // Export singleton instance
-export const logger = new NewRelicLogger();
-
-// Export class for testing
-export { NewRelicLogger };
+const logger = new NewRelicLogger();
 
 // Convenience exports for common operations
-export const logInfo = (message: string, context?: LogContext): void => logger.info(message, context);
 export const logWarn = (message: string, context?: LogContext): void => logger.warn(message, context);
 export const logError = (message: string, error?: Error | unknown, context?: LogContext): void =>
   logger.error(message, error, context);
-export const logDebug = (message: string, context?: LogContext): void => logger.debug(message, context);

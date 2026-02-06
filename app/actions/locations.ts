@@ -6,7 +6,13 @@ import { z } from "zod";
 import { googleAccounts, locations } from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
 import { getValidAccessToken } from "@/lib/google/api-client";
-import { logError } from '@/lib/logger/newrelic';
+import { logger } from "@/lib/logger";
+
+const isDefined = <T,>(value: T | null | undefined): value is T =>
+  value !== null && value !== undefined;
+
+const hasValue = (value: string | null | undefined): value is string =>
+  value !== null && value.trim() !== "";
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // NOTE: getLocationsAction and getOrSyncLocationsAction have been removed
@@ -28,13 +34,19 @@ function sanitizePayload(
   const sanitized = { ...payload };
 
   // Redact phone numbers (keep structure, mask value)
-  if (sanitized.phoneNumbers) {
-    const phoneData = sanitized.phoneNumbers as {
-      primaryPhone?: string;
-    };
-    if (phoneData.primaryPhone) {
-      const phone = phoneData.primaryPhone;
-      const masked = phone.length > 4 ? `***${phone.slice(-4)}` : "***";
+  const phoneNumbers = sanitized.phoneNumbers;
+  if (
+    phoneNumbers !== null &&
+    phoneNumbers !== undefined &&
+    typeof phoneNumbers === "object"
+  ) {
+    const phoneData = phoneNumbers as { primaryPhone?: string | null };
+    const primaryPhone = phoneData.primaryPhone ?? null;
+    if (hasValue(primaryPhone)) {
+      const masked =
+        primaryPhone.length > 4
+          ? `***${primaryPhone.slice(-4)}`
+          : "***";
       sanitized.phoneNumbers = {
         primaryPhone: masked,
       };
@@ -42,16 +54,33 @@ function sanitizePayload(
   }
 
   // Redact address details (keep structure, mask values)
-  if (sanitized.storefrontAddress) {
-    const address = sanitized.storefrontAddress as Record<string, unknown>;
+  const storefrontAddress = sanitized.storefrontAddress;
+  if (
+    storefrontAddress !== null &&
+    storefrontAddress !== undefined &&
+    typeof storefrontAddress === "object"
+  ) {
+    const address = storefrontAddress as Record<string, unknown>;
+    const addressLines = Array.isArray(address.addressLines)
+      ? (address.addressLines as string[])
+      : [];
+    const hasAddressLines = addressLines.length > 0;
+    const locality = typeof address.locality === "string" ? address.locality : null;
+    const postalCode =
+      typeof address.postalCode === "string" ? address.postalCode : null;
+    const administrativeArea =
+      typeof address.administrativeArea === "string"
+        ? address.administrativeArea
+        : null;
+
     sanitized.storefrontAddress = {
       ...address,
-      addressLines: address.addressLines
-        ? (address.addressLines as string[]).map(() => "[REDACTED]")
+      addressLines: hasAddressLines
+        ? addressLines.map(() => "[REDACTED]")
         : undefined,
-      locality: address.locality ? "[REDACTED]" : undefined,
-      postalCode: address.postalCode ? "[REDACTED]" : undefined,
-      administrativeArea: address.administrativeArea
+      locality: hasValue(locality) ? "[REDACTED]" : undefined,
+      postalCode: hasValue(postalCode) ? "[REDACTED]" : undefined,
+      administrativeArea: hasValue(administrativeArea)
         ? "[REDACTED]"
         : undefined,
       // Keep regionCode and languageCode as they're not sensitive
@@ -59,11 +88,17 @@ function sanitizePayload(
   }
 
   // Truncate description if too long (keep first 50 chars)
-  if (sanitized.profile) {
-    const profile = sanitized.profile as { description?: string };
-    if (profile.description && profile.description.length > 50) {
+  const profileData = sanitized.profile;
+  if (
+    profileData !== null &&
+    profileData !== undefined &&
+    typeof profileData === "object"
+  ) {
+    const profile = profileData as { description?: string | null };
+    const description = profile.description ?? null;
+    if (hasValue(description) && description.length > 50) {
       sanitized.profile = {
-        description: `${profile.description.slice(0, 50)}... [TRUNCATED]`,
+        description: `${description.slice(0, 50)}... [TRUNCATED]`,
       };
     }
   }
@@ -214,10 +249,12 @@ export const updateLocation = createSafeAction(
     const { db, user, requestId, helpers } = ctx;
     const startTime = Date.now();
 
-    console.warn("✏️ [Update Location] Starting", {
+    logger.info({
+      action: "updateLocation",
       requestId,
       userId: user.id,
       locationId: input.locationId,
+      status: "starting",
     });
 
     try {
@@ -245,13 +282,13 @@ export const updateLocation = createSafeAction(
       }
       if (input.data.primaryCategory !== undefined) {
         updateData.primaryCategory =
-          input.data.primaryCategory?.displayName || null;
+          input.data.primaryCategory?.displayName ?? null;
         updateData.primaryCategoryId =
-          input.data.primaryCategory?.categoryId || null;
+          input.data.primaryCategory?.categoryId ?? null;
       }
       if (input.data.additionalCategories !== undefined) {
         updateData.additionalCategories =
-          input.data.additionalCategories || null;
+          input.data.additionalCategories ?? null;
       }
       if (input.data.storefrontAddress !== undefined) {
         updateData.address = input.data.storefrontAddress;
@@ -269,11 +306,13 @@ export const updateLocation = createSafeAction(
       revalidatePath(`/dashboard/locations/${input.locationId}/profile`);
       revalidatePath("/dashboard");
 
-      console.warn("✅ [Update Location] Success", {
+      logger.info({
+        action: "updateLocation",
+        requestId,
         userId: user.id,
         locationId: input.locationId,
-        duration: `${Date.now() - startTime}ms`,
-        requestId,
+        status: "success",
+        duration: Date.now() - startTime,
       });
 
       return {
@@ -282,12 +321,14 @@ export const updateLocation = createSafeAction(
         message: "Location updated successfully!",
       };
     } catch (error) {
-      logError("❌ [Update Location] Failed", {
+      logger.error({
+        action: "updateLocation",
+        requestId,
         userId: user.id,
         locationId: input.locationId,
         error: error instanceof Error ? error.message : String(error),
-        duration: `${Date.now() - startTime}ms`,
-        requestId,
+        stack: error instanceof Error ? error.stack : undefined,
+        duration: Date.now() - startTime,
       });
       throw error;
     }
@@ -313,10 +354,12 @@ export const syncLocationToGoogle = createSafeAction(
     const { db, user, requestId, helpers } = ctx;
     const startTime = Date.now();
 
-    console.warn("✏️ [Sync Location to Google] Starting", {
+    logger.info({
+      action: "syncLocationToGoogle",
       requestId,
       userId: user.id,
       locationId: input.locationId,
+      status: "starting",
     });
 
     try {
@@ -378,40 +421,51 @@ export const syncLocationToGoogle = createSafeAction(
       // === SAFE FIELDS (no re-verification needed) ===
 
       // Phone numbers - use libphonenumber-js for reliable parsing
-      if (loc.phone && loc.phone.trim()) {
-        const rawPhone = loc.phone.trim();
-        
+      const phone = loc.phone ?? null;
+      if (hasValue(phone)) {
+        const rawPhone = phone.trim();
+
         try {
           // Import parsePhoneNumberFromString dynamically
           const { parsePhoneNumberFromString } = await import("libphonenumber-js");
-          
+
           // Try parsing - you can provide a default country code if known
           // For international numbers, null works fine
           const phoneNumber = parsePhoneNumberFromString(rawPhone);
-          
-          if (phoneNumber && phoneNumber.isValid()) {
+
+          if (phoneNumber !== null && phoneNumber !== undefined && phoneNumber.isValid()) {
             const normalizedPhone = phoneNumber.format("E.164");
             updatePayload.phoneNumbers = {
               primaryPhone: normalizedPhone,
             };
             updateMaskFields.push("phoneNumbers");
           } else {
-            console.warn(
-              "⚠️ [Sync] Invalid phone number format, skipping.",
-              { rawPhone },
-            );
+            logger.warn({
+              action: "syncLocationToGoogle",
+              requestId,
+              userId: user.id,
+              locationId: input.locationId,
+              warning: "invalidPhoneNumber",
+              rawPhone,
+            });
           }
         } catch (error) {
-          console.warn(
-            "⚠️ [Sync] Failed to parse phone number, skipping.",
-            { rawPhone, error: error instanceof Error ? error.message : "Unknown" },
-          );
+          logger.warn({
+            action: "syncLocationToGoogle",
+            requestId,
+            userId: user.id,
+            locationId: input.locationId,
+            warning: "phoneParseFailed",
+            rawPhone,
+            error: error instanceof Error ? error.message : "Unknown",
+          });
         }
       }
 
       // Website - only if we have a valid URL with proper protocol
-      if (loc.websiteUrl && loc.websiteUrl.trim()) {
-        let website = loc.websiteUrl.trim();
+      const websiteUrl = loc.websiteUrl ?? null;
+      if (hasValue(websiteUrl)) {
+        let website = websiteUrl.trim();
         // Ensure URL has protocol
         if (!website.startsWith("http://") && !website.startsWith("https://")) {
           website = "https://" + website;
@@ -423,7 +477,14 @@ export const syncLocationToGoogle = createSafeAction(
           updateMaskFields.push("websiteUri");
         } catch {
           // Invalid URL, skip this field
-          console.warn("⚠️ [Sync] Invalid website URL, skipping:", website);
+          logger.warn({
+            action: "syncLocationToGoogle",
+            requestId,
+            userId: user.id,
+            locationId: input.locationId,
+            warning: "invalidWebsiteUrl",
+            website,
+          });
         }
       }
 
@@ -437,26 +498,35 @@ export const syncLocationToGoogle = createSafeAction(
         }> | null;
       } | null;
 
-      if (regularHours?.periods && regularHours.periods.length > 0) {
+      const regularPeriods = regularHours?.periods ?? [];
+      if (regularPeriods.length > 0) {
         // Filter out invalid periods and format correctly
-        const validPeriods = regularHours.periods
-          .filter((p) => p.openDay && p.closeDay)
-          .map((p) => ({
-            openDay: p.openDay,
-            closeDay: p.closeDay,
-            openTime: p.openTime
-              ? {
-                  hours: p.openTime.hours ?? 0,
-                  minutes: p.openTime.minutes ?? 0,
-                }
-              : undefined,
-            closeTime: p.closeTime
-              ? {
-                  hours: p.closeTime.hours ?? 0,
-                  minutes: p.closeTime.minutes ?? 0,
-                }
-              : undefined,
-          }));
+        const validPeriods = regularPeriods
+          .map((period) => {
+            const openDay = period.openDay ?? null;
+            const closeDay = period.closeDay ?? null;
+            if (!hasValue(openDay) || !hasValue(closeDay)) {
+              return null;
+            }
+
+            return {
+              openDay,
+              closeDay,
+              openTime: period.openTime
+                ? {
+                    hours: period.openTime.hours ?? 0,
+                    minutes: period.openTime.minutes ?? 0,
+                  }
+                : undefined,
+              closeTime: period.closeTime
+                ? {
+                    hours: period.closeTime.hours ?? 0,
+                    minutes: period.closeTime.minutes ?? 0,
+                  }
+                : undefined,
+            };
+          })
+          .filter(isDefined);
 
         if (validPeriods.length > 0) {
           updatePayload.regularHours = { periods: validPeriods };
@@ -473,8 +543,11 @@ export const syncLocationToGoogle = createSafeAction(
         closeTime?: { hours?: number; minutes?: number };
       }> | null;
 
-      if (specialHours && specialHours.length > 0) {
-        const validSpecialHours = specialHours.filter((sh) => sh.startDate);
+      const specialHoursList = specialHours ?? [];
+      if (specialHoursList.length > 0) {
+        const validSpecialHours = specialHoursList.filter((sh) =>
+          isDefined(sh.startDate),
+        );
         if (validSpecialHours.length > 0) {
           updatePayload.specialHours = {
             specialHourPeriods: validSpecialHours,
@@ -484,9 +557,10 @@ export const syncLocationToGoogle = createSafeAction(
       }
 
       // Description (profile) - only if we have content
-      if (loc.description && loc.description.trim()) {
+      const description = loc.description ?? null;
+      if (hasValue(description)) {
         updatePayload.profile = {
-          description: loc.description.trim(),
+          description: description.trim(),
         };
         updateMaskFields.push("profile.description");
       }
@@ -500,8 +574,9 @@ export const syncLocationToGoogle = createSafeAction(
       // If Google rejects, we show the error message
 
       // Business Name (title)
-      if (loc.locationName && loc.locationName.trim()) {
-        updatePayload.title = loc.locationName.trim();
+      const locationName = loc.locationName ?? null;
+      if (hasValue(locationName)) {
+        updatePayload.title = locationName.trim();
         updateMaskFields.push("title");
       }
 
@@ -515,41 +590,52 @@ export const syncLocationToGoogle = createSafeAction(
         languageCode?: string | null;
       } | null;
 
-      if (address && (address.addressLines?.length || address.locality)) {
-        // Build address object, excluding empty/null fields
-        const storefrontAddress: Record<string, unknown> = {
-          regionCode: address.regionCode || "AE",
-          languageCode: address.languageCode || "en",
-        };
+      if (address !== null && address !== undefined) {
+        const addressLines = address.addressLines ?? [];
+        const hasAddressLines = addressLines.length > 0;
+        const locality = address.locality ?? null;
 
-        // Only include non-empty optional fields
-        if (address.postalCode?.trim()) {
-          storefrontAddress.postalCode = address.postalCode.trim();
-        }
-        if (address.administrativeArea?.trim()) {
-          storefrontAddress.administrativeArea =
-            address.administrativeArea.trim();
-        }
-        if (address.locality?.trim()) {
-          storefrontAddress.locality = address.locality.trim();
-        }
-        if (address.addressLines && address.addressLines.length > 0) {
-          // Filter out empty address lines
-          const validLines = address.addressLines.filter(
-            (line) => line && line.trim(),
-          );
-          if (validLines.length > 0) {
-            storefrontAddress.addressLines = validLines.map((l) => l.trim());
+        if (hasAddressLines || hasValue(locality)) {
+          // Build address object, excluding empty/null fields
+          const storefrontAddress: Record<string, unknown> = {
+            regionCode: hasValue(address.regionCode ?? null)
+              ? address.regionCode
+              : "AE",
+            languageCode: hasValue(address.languageCode ?? null)
+              ? address.languageCode
+              : "en",
+          };
+
+          // Only include non-empty optional fields
+          const postalCode = address.postalCode ?? null;
+          if (hasValue(postalCode)) {
+            storefrontAddress.postalCode = postalCode.trim();
           }
-        }
+          const administrativeArea = address.administrativeArea ?? null;
+          if (hasValue(administrativeArea)) {
+            storefrontAddress.administrativeArea = administrativeArea.trim();
+          }
+          if (hasValue(locality)) {
+            storefrontAddress.locality = locality.trim();
+          }
+          if (hasAddressLines) {
+            // Filter out empty address lines
+            const validLines = addressLines.filter((line) => hasValue(line));
+            if (validLines.length > 0) {
+              storefrontAddress.addressLines = validLines.map((line) =>
+                line.trim(),
+              );
+            }
+          }
 
-        updatePayload.storefrontAddress = storefrontAddress;
-        updateMaskFields.push("storefrontAddress");
+          updatePayload.storefrontAddress = storefrontAddress;
+          updateMaskFields.push("storefrontAddress");
+        }
       }
 
       // Primary Category
       const primaryCategoryId = loc.primaryCategoryId as string | null;
-      if (primaryCategoryId && primaryCategoryId.trim()) {
+      if (hasValue(primaryCategoryId)) {
         updatePayload.categories = {
           primaryCategory: {
             name: primaryCategoryId.trim(),
@@ -570,20 +656,26 @@ export const syncLocationToGoogle = createSafeAction(
         regionCode?: string | null;
       } | null;
 
-      if (serviceArea && serviceArea.businessType) {
-        updatePayload.serviceArea = {
-          businessType: serviceArea.businessType,
-          places: serviceArea.places?.placeInfos
-            ? {
-                placeInfos: serviceArea.places.placeInfos.map((p) => ({
-                  placeName: p.placeName,
-                  placeId: p.placeId,
-                })),
-              }
-            : undefined,
-          regionCode: serviceArea.regionCode,
-        };
-        updateMaskFields.push("serviceArea");
+      if (serviceArea !== null && serviceArea !== undefined) {
+        const businessType = serviceArea.businessType ?? null;
+        const placeInfos = serviceArea.places?.placeInfos ?? [];
+        const hasPlaceInfos = placeInfos.length > 0;
+
+        if (hasValue(businessType)) {
+          updatePayload.serviceArea = {
+            businessType,
+            places: hasPlaceInfos
+              ? {
+                  placeInfos: placeInfos.map((p) => ({
+                    placeName: p.placeName,
+                    placeId: p.placeId,
+                  })),
+                }
+              : undefined,
+            regionCode: serviceArea.regionCode ?? undefined,
+          };
+          updateMaskFields.push("serviceArea");
+        }
       }
 
       if (updateMaskFields.length === 0) {
@@ -599,17 +691,22 @@ export const syncLocationToGoogle = createSafeAction(
 
       // DEBUG: Log the payload being sent to Google
       const isDevelopment = process.env.NODE_ENV !== "production";
-      console.warn("📤 [Sync to Google] Request details:", {
+      const payloadForLog = isDevelopment
+        ? JSON.stringify(updatePayload, null, 2)
+        : JSON.stringify(sanitizePayload(updatePayload), null, 2);
+
+      logger.info({
+        action: "syncLocationToGoogle",
+        requestId,
+        userId: user.id,
+        locationId: input.locationId,
+        status: "request",
         apiUrl,
         updateMaskFields,
-        ...(isDevelopment
-          ? {
-              payload: JSON.stringify(updatePayload, null, 2),
-            }
-          : {
-              payload: JSON.stringify(sanitizePayload(updatePayload), null, 2),
-              note: "Payload sanitized for production (sensitive fields redacted)",
-            }),
+        payload: payloadForLog,
+        note: isDevelopment
+          ? "Payload logged in development"
+          : "Payload sanitized for production (sensitive fields redacted)",
       });
 
       const response = await fetch(apiUrl, {
@@ -623,7 +720,7 @@ export const syncLocationToGoogle = createSafeAction(
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        
+
         // Sanitize error data before logging - remove sensitive fields
         const safeErrorData = {
           status: response.status,
@@ -631,17 +728,29 @@ export const syncLocationToGoogle = createSafeAction(
           errorCode: errorData.error?.code,
           errorMessage: errorData.error?.message,
           // Only log first field violation if present (without full details)
-          fieldViolation: errorData.error?.details?.[0]?.fieldViolations?.[0]?.description,
+          fieldViolation:
+            errorData.error?.details?.[0]?.fieldViolations?.[0]?.description,
         };
-        
-        logError("Google API error:", JSON.stringify(safeErrorData, null, 2));
-        
+
+        logger.error({
+          action: "syncLocationToGoogle",
+          requestId,
+          userId: user.id,
+          locationId: input.locationId,
+          error: "Google API error",
+          details: safeErrorData,
+        });
+
         // Extract detailed error info if available
         const errorDetails = errorData.error?.details?.[0];
-        const errorMessage =
-          errorDetails?.fieldViolations?.[0]?.description ||
-          errorData.error?.message ||
-          `Google API error: ${response.status}`;
+        const fieldViolation =
+          errorDetails?.fieldViolations?.[0]?.description ?? null;
+        const apiMessage = errorData.error?.message ?? null;
+        const errorMessage = hasValue(fieldViolation)
+          ? fieldViolation
+          : hasValue(apiMessage)
+            ? apiMessage
+            : `Google API error: ${response.status}`;
         throw new Error(errorMessage);
       }
 
@@ -655,12 +764,14 @@ export const syncLocationToGoogle = createSafeAction(
       revalidatePath("/dashboard/locations");
       revalidatePath(`/dashboard/locations/${input.locationId}`);
 
-      console.warn("✅ [Sync Location to Google] Success", {
+      logger.info({
+        action: "syncLocationToGoogle",
+        requestId,
         userId: user.id,
         locationId: input.locationId,
+        status: "success",
         syncedFields: updateMaskFields,
-        duration: `${Date.now() - startTime}ms`,
-        requestId,
+        duration: Date.now() - startTime,
       });
 
       return {
@@ -670,12 +781,14 @@ export const syncLocationToGoogle = createSafeAction(
         syncedFields: updateMaskFields,
       };
     } catch (error) {
-      logError("❌ [Sync Location to Google] Failed", {
+      logger.error({
+        action: "syncLocationToGoogle",
+        requestId,
         userId: user.id,
         locationId: input.locationId,
         error: error instanceof Error ? error.message : String(error),
-        duration: `${Date.now() - startTime}ms`,
-        requestId,
+        stack: error instanceof Error ? error.stack : undefined,
+        duration: Date.now() - startTime,
       });
       throw error;
     }
@@ -719,7 +832,7 @@ export const getAllLocationsForAdminAction = createSafeAction(
     return {
       locations: allLocations.map((loc) => ({
         id: loc.id,
-        name: loc.locationName || "Unknown Location",
+        name: loc.locationName ?? "Unknown Location",
         accountEmail: loc.googleEmail,
       })),
     };
@@ -785,7 +898,7 @@ export const getLocationAction = createSafeAction(
       .where(eq(locations.id, input.locationId))
       .limit(1);
 
-    if (!location) {
+    if (location === undefined || location === null) {
       throw new Error("Location not found");
     }
 
@@ -871,10 +984,12 @@ export const deleteLocationAction = createSafeAction(
     const { db, helpers, requestId, user } = ctx;
     const startTime = Date.now();
 
-    console.warn("🗑️ [Delete Location] Starting", {
+    logger.info({
+      action: "deleteLocation",
       requestId,
       userId: user.id,
       locationId: input.locationId,
+      status: "starting",
     });
 
     try {
@@ -892,21 +1007,25 @@ export const deleteLocationAction = createSafeAction(
       // Revalidate locations page
       revalidatePath("/dashboard/locations");
 
-      console.warn("✅ [Delete Location] Success", {
+      logger.info({
+        action: "deleteLocation",
         requestId,
         userId: user.id,
         locationId: input.locationId,
-        duration: `${Date.now() - startTime}ms`,
+        status: "success",
+        duration: Date.now() - startTime,
       });
 
       return { success: true, message: "Location deleted successfully" };
     } catch (error) {
-      logError("❌ [Delete Location] Failed", {
+      logger.error({
+        action: "deleteLocation",
         requestId,
         userId: user.id,
         locationId: input.locationId,
         error: error instanceof Error ? error.message : String(error),
-        duration: `${Date.now() - startTime}ms`,
+        stack: error instanceof Error ? error.stack : undefined,
+        duration: Date.now() - startTime,
       });
       throw error;
     }

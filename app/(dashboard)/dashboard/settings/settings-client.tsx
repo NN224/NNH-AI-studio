@@ -88,6 +88,32 @@ const navItems: NavItem[] = [
   { id: "connected", labelKey: "connected_accounts", icon: Link2 },
 ];
 
+const isDefined = <T,>(value: T | null | undefined): value is T =>
+  value !== null && value !== undefined;
+
+const hasValue = (value: string | null | undefined): value is string =>
+  value !== null && value.trim() !== "";
+
+const toStringValue = (value: unknown): string =>
+  typeof value === "string" ? value : "";
+
+const toNullableString = (value: unknown): string | null =>
+  typeof value === "string" && value.trim() !== "" ? value : null;
+
+const toDateValue = (value: unknown): Date | null => {
+  if (value instanceof Date) {
+    return value;
+  }
+  if (typeof value === "string" || typeof value === "number") {
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+  }
+  return null;
+};
+
+const isPlanId = (value: string): value is PlanId =>
+  Object.prototype.hasOwnProperty.call(SUBSCRIPTION_PLANS, value);
+
 // Helper component to reduce cognitive complexity
 function AvatarDisplay({
   avatarUrl,
@@ -99,10 +125,10 @@ function AvatarDisplay({
   firstName: string;
   lastName: string;
   size?: "sm" | "md";
-}) {
+}): JSX.Element {
   const iconSize = size === "sm" ? "w-5 h-5" : "w-7 h-7";
 
-  if (avatarUrl) {
+  if (hasValue(avatarUrl)) {
     return (
       <img
         src={avatarUrl}
@@ -112,7 +138,7 @@ function AvatarDisplay({
     );
   }
 
-  if (firstName) {
+  if (hasValue(firstName)) {
     return (
       <span className={size === "sm" ? "text-sm" : "text-xl"}>
         {firstName.charAt(0)}
@@ -124,7 +150,7 @@ function AvatarDisplay({
   return <User className={cn(iconSize, "text-zinc-400")} />;
 }
 
-export function SettingsClient() {
+export function SettingsClient(): JSX.Element {
   const t = useTranslations("settings");
   const locale = useLocale();
   const isRTL = locale === "ar";
@@ -203,7 +229,7 @@ export function SettingsClient() {
 
   // Load user data from profiles table
   useEffect(() => {
-    async function loadUserData() {
+    async function loadUserData(): Promise<void> {
       try {
         const supabase = createClient();
         const {
@@ -211,11 +237,13 @@ export function SettingsClient() {
           error: authError,
         } = await supabase.auth.getUser();
 
-        if (authError || !user) {
+        if (isDefined(authError) || user === null) {
           logError("[Settings] Auth error:", authError);
           setIsLoading(false);
           return;
         }
+
+        const metadata = (user.user_metadata ?? {}) as Record<string, unknown>;
 
         // Fetch profile from database
         const { data: profileData, error: profileError } = await supabase
@@ -226,49 +254,65 @@ export function SettingsClient() {
           .eq("id", user.id)
           .single();
 
-        if (profileError) {
+        if (isDefined(profileError)) {
           logError("[Settings] Profile error:", profileError);
         }
 
-        if (profileData) {
-          const nameParts = (profileData.full_name || "").split(" ");
-          setProfile({
-            firstName: nameParts[0] || "",
-            lastName: nameParts.slice(1).join(" ") || "",
-            email: user.email || "",
-            phone: user.user_metadata?.phone || "",
-            company: user.user_metadata?.company || "",
-          });
-          setSubscriptionTier(
-            (profileData.subscription_tier || "free") as PlanId,
+        if (isDefined(profileData)) {
+          const profileRecord = profileData as Record<string, unknown>;
+          const fullName = toStringValue(profileRecord.full_name);
+          const nameParts = fullName.split(" ");
+          const subscriptionTierValue = toStringValue(
+            profileRecord.subscription_tier,
           );
-          setAvatarUrl(profileData.avatar_url);
-          setStripeCustomerId(profileData.stripe_customer_id);
-          setStripeSubscriptionId(profileData.stripe_subscription_id);
+          const normalizedTier = isPlanId(subscriptionTierValue)
+            ? subscriptionTierValue
+            : "free";
+
+          setProfile({
+            firstName: nameParts[0] ?? "",
+            lastName: nameParts.slice(1).join(" "),
+            email: user.email ?? "",
+            phone: toStringValue(metadata.phone),
+            company: toStringValue(metadata.company),
+          });
+          setSubscriptionTier(normalizedTier);
+          setAvatarUrl(toNullableString(profileRecord.avatar_url));
+          setStripeCustomerId(
+            toNullableString(profileRecord.stripe_customer_id),
+          );
+          setStripeSubscriptionId(
+            toNullableString(profileRecord.stripe_subscription_id),
+          );
           setStripeCurrentPeriodEnd(
-            profileData.stripe_current_period_end
-              ? new Date(profileData.stripe_current_period_end)
-              : null,
+            toDateValue(profileRecord.stripe_current_period_end),
           );
         } else {
           // Fallback to user metadata
-          const metadata = user.user_metadata || {};
+          const metadataFullName = toStringValue(metadata.full_name);
+          const metadataFirstName = toStringValue(metadata.first_name);
+          const metadataLastName = toStringValue(metadata.last_name);
+          const fallbackParts = metadataFullName.split(" ");
+          const fallbackFirstName = fallbackParts[0] ?? "";
+          const fallbackLastName = fallbackParts.slice(1).join(" ");
+
           setProfile({
-            firstName:
-              metadata.first_name || metadata.full_name?.split(" ")[0] || "",
-            lastName:
-              metadata.last_name ||
-              metadata.full_name?.split(" ").slice(1).join(" ") ||
-              "",
-            email: user.email || "",
-            phone: metadata.phone || "",
-            company: metadata.company || "",
+            firstName: hasValue(metadataFirstName)
+              ? metadataFirstName
+              : fallbackFirstName,
+            lastName: hasValue(metadataLastName)
+              ? metadataLastName
+              : fallbackLastName,
+            email: user.email ?? "",
+            phone: toStringValue(metadata.phone),
+            company: toStringValue(metadata.company),
           });
         }
 
         // Load notification preferences from user metadata (legacy)
-        if (user.user_metadata?.notifications) {
-          setNotifications(user.user_metadata.notifications);
+        const legacyNotifications = metadata.notifications;
+        if (isDefined(legacyNotifications)) {
+          setNotifications(legacyNotifications as NotificationSettings);
         }
 
         // Load Phase 6 notification preferences using Server Action
@@ -300,7 +344,7 @@ export function SettingsClient() {
       }
     }
 
-    loadUserData();
+    void loadUserData();
   }, []);
 
   // Auto-scroll to connected accounts section if there's an error
@@ -316,7 +360,7 @@ export function SettingsClient() {
   }, [isLoading, hasError]);
 
   // Handle tab click with smooth scroll
-  const handleTabClick = (tabId: TabId) => {
+  const handleTabClick = (tabId: TabId): void => {
     setActiveTab(tabId);
     // Use setTimeout to ensure DOM is ready
     setTimeout(() => {
@@ -328,7 +372,7 @@ export function SettingsClient() {
   };
 
   // Save profile to both auth metadata and profiles table
-  const handleSaveProfile = async () => {
+  const handleSaveProfile = async (): Promise<void> => {
     setIsSaving(true);
     setSaveSuccess(false);
 
@@ -376,7 +420,9 @@ export function SettingsClient() {
   };
 
   // Upload avatar
-  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAvatarUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ): Promise<void> => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -445,7 +491,7 @@ export function SettingsClient() {
   };
 
   // Remove avatar
-  const handleRemoveAvatar = async () => {
+  const handleRemoveAvatar = async (): Promise<void> => {
     try {
       const supabase = createClient();
       const {
@@ -466,7 +512,7 @@ export function SettingsClient() {
   };
 
   // Update password
-  const handleUpdatePassword = async () => {
+  const handleUpdatePassword = async (): Promise<void> => {
     setPasswordError("");
 
     if (passwords.new !== passwords.confirm) {
@@ -502,7 +548,7 @@ export function SettingsClient() {
   const _handleNotificationChange = async (
     key: keyof NotificationSettings,
     value: boolean,
-  ) => {
+  ): Promise<void> => {
     const newSettings = { ...notifications, [key]: value };
     setNotifications(newSettings);
 
@@ -517,7 +563,7 @@ export function SettingsClient() {
   };
 
   // Save Phase 6 notification preferences using Server Action
-  const handleSaveNotificationPrefs = async () => {
+  const handleSaveNotificationPrefs = async (): Promise<void> => {
     setIsSavingNotifications(true);
     try {
       const result = await updateNotificationPreferencesAction({
@@ -536,7 +582,7 @@ export function SettingsClient() {
       if (result.success) {
         toast.success(t("notification_prefs_saved"));
       } else {
-        throw new Error(result.error || t("failed_to_save"));
+        throw new Error(result.error ?? t("failed_to_save"));
       }
     } catch (error) {
       logError("Failed to save notification preferences:", error);
@@ -689,7 +735,7 @@ export function SettingsClient() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <h3 className="text-white font-medium text-sm truncate">
-                    {profile.firstName || profile.lastName
+                    {hasValue(profile.firstName) || hasValue(profile.lastName)
                       ? `${profile.firstName} ${profile.lastName}`.trim()
                       : t("user_fallback")}
                   </h3>
@@ -785,7 +831,9 @@ export function SettingsClient() {
                         ref={fileInputRef}
                         type="file"
                         accept="image/*"
-                        onChange={handleAvatarUpload}
+                        onChange={(event) => {
+                          void handleAvatarUpload(event);
+                        }}
                         className="hidden"
                       />
                       <Button
@@ -795,13 +843,15 @@ export function SettingsClient() {
                         disabled={isUploadingAvatar}
                       >
                         <Camera className="w-3.5 h-3.5" />
-                        {avatarUrl ? t("change") : t("upload")}
+                        {hasValue(avatarUrl) ? t("change") : t("upload")}
                       </Button>
-                      {avatarUrl && (
+                      {hasValue(avatarUrl) && (
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={handleRemoveAvatar}
+                          onClick={() => {
+                            void handleRemoveAvatar();
+                          }}
                           className="text-zinc-400 hover:text-red-400 hover:bg-red-500/10"
                         >
                           <X className="w-3.5 h-3.5" />
@@ -893,7 +943,9 @@ export function SettingsClient() {
 
                 <div className="pt-3 flex justify-end border-t border-white/5">
                   <Button
-                    onClick={handleSaveProfile}
+                    onClick={() => {
+                      void handleSaveProfile();
+                    }}
                     isLoading={isSaving}
                     loadingText={t("saving")}
                     className="shadow-[0_0_15px_rgba(255,107,0,0.3)]"
@@ -969,8 +1021,12 @@ export function SettingsClient() {
 
                 <div className="pt-3 flex justify-end border-t border-white/5">
                   <Button
-                    onClick={handleUpdatePassword}
-                    disabled={!passwords.new || !passwords.confirm}
+                    onClick={() => {
+                      void handleUpdatePassword();
+                    }}
+                    disabled={
+                      !hasValue(passwords.new) || !hasValue(passwords.confirm)
+                    }
                     isLoading={isUpdatingPassword}
                     loadingText={t("updating")}
                     className="shadow-[0_0_15px_rgba(255,107,0,0.3)]"
@@ -1256,7 +1312,9 @@ export function SettingsClient() {
                 {/* Save Button */}
                 <div className="pt-3 flex justify-end border-t border-white/5">
                   <Button
-                    onClick={handleSaveNotificationPrefs}
+                    onClick={() => {
+                      void handleSaveNotificationPrefs();
+                    }}
                     isLoading={isSavingNotifications}
                     loadingText={t("saving")}
                     className="shadow-[0_0_15px_rgba(255,107,0,0.3)]"
@@ -1306,15 +1364,34 @@ export function SettingsClient() {
                 </div>
 
                 {/* Current Plan Card */}
-                {(() => {
+                {((): JSX.Element => {
                   const currentPlan = SUBSCRIPTION_PLANS[subscriptionTier];
                   const isPaid = subscriptionTier !== "free";
+                  const hasStripeSubscription = hasValue(stripeSubscriptionId);
+                  const stripePeriodEndLabel =
+                    stripeCurrentPeriodEnd?.toLocaleDateString() ?? "";
                   const isActive =
-                    stripeSubscriptionId &&
-                    stripeCurrentPeriodEnd &&
+                    hasStripeSubscription &&
+                    stripeCurrentPeriodEnd !== null &&
                     stripeCurrentPeriodEnd > new Date();
 
-                  const getPlanIcon = () => {
+                  const handleOpenBillingPortal = async (): Promise<void> => {
+                    setIsOpeningPortal(true);
+                    try {
+                      const result = await createPortalSession({});
+                      if (result.success && hasValue(result.data?.url)) {
+                        window.location.href = result.data.url;
+                      } else {
+                        toast.error(t("billing_portal_error"));
+                      }
+                    } catch {
+                      toast.error(t("billing_portal_error"));
+                    } finally {
+                      setIsOpeningPortal(false);
+                    }
+                  };
+
+                  const getPlanIcon = (): JSX.Element => {
                     switch (subscriptionTier) {
                       case "starter":
                         return <Zap className="w-6 h-6" />;
@@ -1327,7 +1404,7 @@ export function SettingsClient() {
                     }
                   };
 
-                  const getPlanColor = () => {
+                  const getPlanColor = (): string => {
                     switch (subscriptionTier) {
                       case "starter":
                         return "from-blue-500/20 to-blue-600/10 border-blue-500/30";
@@ -1340,7 +1417,7 @@ export function SettingsClient() {
                     }
                   };
 
-                  const getIconBg = () => {
+                  const getIconBg = (): string => {
                     switch (subscriptionTier) {
                       case "starter":
                         return "bg-blue-500/20 text-blue-400";
@@ -1406,11 +1483,11 @@ export function SettingsClient() {
                             )}
 
                             {/* Renewal Date */}
-                            {isActive && stripeCurrentPeriodEnd && (
+                            {isActive && (
                               <p className="text-xs text-zinc-500 mt-2 flex items-center gap-1">
                                 <Clock className="w-3 h-3" />
                                 {t("billing_renews")}{" "}
-                                {stripeCurrentPeriodEnd.toLocaleDateString()}
+                                {stripePeriodEndLabel}
                               </p>
                             )}
                           </div>
@@ -1418,22 +1495,10 @@ export function SettingsClient() {
 
                         {/* Action Buttons */}
                         <div className="flex flex-col gap-2 min-w-[160px]">
-                          {isPaid && stripeCustomerId ? (
+                          {isPaid && hasValue(stripeCustomerId) ? (
                             <Button
-                              onClick={async () => {
-                                setIsOpeningPortal(true);
-                                try {
-                                  const result = await createPortalSession({});
-                                  if (result.success && result.data?.url) {
-                                    window.location.href = result.data.url;
-                                  } else {
-                                    toast.error(t("billing_portal_error"));
-                                  }
-                                } catch {
-                                  toast.error(t("billing_portal_error"));
-                                } finally {
-                                  setIsOpeningPortal(false);
-                                }
+                              onClick={() => {
+                                void handleOpenBillingPortal();
                               }}
                               isLoading={isOpeningPortal}
                               loadingText={t("loading")}

@@ -55,22 +55,4 @@ export class ConfigurationError extends Error {
   }
 }
 
-/**
- * Error thrown when a review is not found
- */
-export class ReviewNotFoundError extends Error {
-  constructor(message = "Review not found") {
-    super(message);
-    this.name = "ReviewNotFoundError";
-  }
-}
 
-/**
- * Error thrown when a location is not found
- */
-export class LocationNotFoundError extends Error {
-  constructor(message = "Location not found") {
-    super(message);
-    this.name = "LocationNotFoundError";
-  }
-}

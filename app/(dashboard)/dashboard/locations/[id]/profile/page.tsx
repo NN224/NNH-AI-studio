@@ -26,7 +26,7 @@ import { logError } from '@/lib/logger/newrelic';
 // Loading Skeleton
 // ============================================================================
 
-function ProfileSkeleton() {
+function ProfileSkeleton(): JSX.Element {
   return (
     <div className="p-6 max-w-5xl mx-auto space-y-6">
       <div className="h-32 bg-card/50 rounded-2xl animate-pulse" />
@@ -43,7 +43,7 @@ function ProfileSkeleton() {
 // Main Component
 // ============================================================================
 
-export default function ProfilePage() {
+export default function ProfilePage(): JSX.Element {
   const t = useTranslations("profile");
   const params = useParams();
   const router = useRouter();
@@ -57,11 +57,12 @@ export default function ProfilePage() {
   const [canUseAI, setCanUseAI] = useState(false);
 
   // Load subscription status to check AI access
-  useEffect(() => {
-    async function loadSubscriptionStatus() {
+  useEffect((): void => {
+    async function loadSubscriptionStatus(): Promise<void> {
       try {
         const result = await getSubscriptionStatus({});
-        if (result.success && result.data) {
+        const hasData = result.data !== null && result.data !== undefined;
+        if (result.success && hasData) {
           setCanUseAI(result.data.canUseAI);
         }
       } catch (error) {
@@ -69,12 +70,12 @@ export default function ProfilePage() {
         setCanUseAI(false);
       }
     }
-    loadSubscriptionStatus();
+    void loadSubscriptionStatus();
   }, []);
 
   // Wrap updateSection to show sync prompt on success
   const handleUpdate = useCallback(
-    async (updates: Parameters<typeof updateSection>[0]) => {
+    async (updates: Parameters<typeof updateSection>[0]): Promise<boolean> => {
       const success = await updateSection(updates);
       if (success) {
         setSyncPromptOpen(true);
@@ -86,7 +87,7 @@ export default function ProfilePage() {
 
   // Handle improvement action - scroll to and highlight section
   const handleImprovementAction = useCallback(
-    (improvement: ProfileImprovement) => {
+    (improvement: ProfileImprovement): void => {
       // Map improvement fields to section IDs
       const fieldToSection: Record<string, string> = {
         description: "description",
@@ -102,7 +103,8 @@ export default function ProfilePage() {
       };
 
       const sectionId = fieldToSection[improvement.field];
-      if (sectionId) {
+      const hasSectionId = sectionId !== undefined && sectionId !== "";
+      if (hasSectionId) {
         // TODO: Implement scroll-to functionality
       }
     },
@@ -115,7 +117,7 @@ export default function ProfilePage() {
   }
 
   // No data state
-  if (!data || !profileScore) {
+  if (data === null || profileScore === null) {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="text-center">

@@ -1,5 +1,4 @@
 {
-    "snyk.advanced.organization": "90ad7582-476f-47b2-85cc-c94c3aa8b9b9",
     "snyk.advanced.autoSelectOrganization": true,
     "sonarlint.connectedMode.project": {
         "connectionId": "nn224",

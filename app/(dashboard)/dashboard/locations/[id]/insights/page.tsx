@@ -62,7 +62,7 @@ export async function generateMetadata({
     .limit(1)
     .then((rows) => rows[0] ?? null);
 
-  if (!location) {
+  if (location === null) {
     return {
       title: "Insights Not Found | NNH AI Studio",
       description: "Location insights not available",
@@ -72,14 +72,17 @@ export async function generateMetadata({
   // Extract city from address JSON if available
   const addressData = location.address as { locality?: string } | null;
   const city = addressData?.locality;
+  const hasCity = city !== null && city !== undefined && city !== "";
 
   return {
     title: `${location.locationName} - Insights & Rankings | NNH AI Studio`,
-    description: `Track rankings and performance analytics for ${location.locationName}${city ? ` in ${city}` : ""}`,
+    description: `Track rankings and performance analytics for ${location.locationName}${hasCity ? ` in ${city}` : ""}`,
   };
 }
 
-export default async function InsightsPage({ params }: InsightsPageProps) {
+export default async function InsightsPage({
+  params,
+}: InsightsPageProps): Promise<JSX.Element> {
   const { id: locationId } = await params;
 
   // ✅ جلب البيانات مرة واحدة من الـ DAL (Server Component)
@@ -90,7 +93,7 @@ export default async function InsightsPage({ params }: InsightsPageProps) {
   });
 
   // Handle different error cases when DAL returns null
-  if (!insightsData) {
+  if (insightsData === null || insightsData === undefined) {
     // 1. Check if user is authenticated
     const supabase = await createClient();
     const {
@@ -114,7 +117,7 @@ export default async function InsightsPage({ params }: InsightsPageProps) {
       .limit(1)
       .then((rows) => rows[0] ?? null);
 
-    if (!ownedLocation) {
+    if (ownedLocation === null) {
       // Either location doesn't exist OR user doesn't have access
       // Treat both cases the same to avoid leaking existence info
       notFound();
@@ -122,7 +125,7 @@ export default async function InsightsPage({ params }: InsightsPageProps) {
   }
 
   // Ensure insightsData exists before rendering
-  if (!insightsData) {
+  if (insightsData === null || insightsData === undefined) {
     notFound();
   }
 

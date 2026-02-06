@@ -151,18 +151,3 @@ export function AIUpgradePrompt({
   return null;
 }
 
-export function useAIUpgradeToast() {
-  const t = useTranslations("billing");
-  const router = useRouter();
-
-  return {
-    title: t("upgrade_required") || "Upgrade Required",
-    description:
-      t("ai_requires_upgrade") ||
-      "AI features require a Starter plan or higher.",
-    action: {
-      label: t("upgrade") || "Upgrade",
-      onClick: () => router.push("/pricing"),
-    },
-  };
-}

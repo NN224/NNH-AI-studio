@@ -20,7 +20,7 @@ import { AlertCircle, CheckCircle2 } from "lucide-react";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export default async function AdminMissionControl() {
+export default async function AdminMissionControl(): Promise<JSX.Element> {
   // Fetch all data in parallel
   const [healthResult, alertsResult, statsResult] = await Promise.all([
     checkSystemHealth({}),
@@ -71,7 +71,7 @@ export default async function AdminMissionControl() {
                       "🔴 مشكلة حرجة تحتاج تدخل فوري"}
                   </CardTitle>
                   <CardDescription>
-                    درجة الصحة: {health?.score || 0}%
+                    درجة الصحة: {health?.score ?? 0}%
                   </CardDescription>
                 </div>
               </div>
@@ -113,10 +113,18 @@ export default async function AdminMissionControl() {
   );
 }
 
+interface QuickStats {
+  totalUsers: number;
+  totalLocations: number;
+  totalReviews: number;
+  totalAccounts: number;
+  reviewsToday: number;
+}
+
 /**
  * Get quick stats for dashboard
  */
-async function getQuickStats() {
+async function getQuickStats(): Promise<QuickStats> {
   const { db } = await import("@/lib/db");
   const { profiles, locations, reviews, googleAccounts } =
     await import("@/lib/db/schema");

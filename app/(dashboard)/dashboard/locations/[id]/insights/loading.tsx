@@ -4,7 +4,7 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
 
-export default function InsightsLoading() {
+export default function InsightsLoading(): JSX.Element {
   return (
     <div className="flex flex-col h-full overflow-auto">
       {/* Header Skeleton */}

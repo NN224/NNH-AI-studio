@@ -28,7 +28,7 @@ interface OverviewHeaderProps {
 export async function OverviewHeader({
   locationId,
   pendingReviewActions,
-}: OverviewHeaderProps) {
+}: OverviewHeaderProps): Promise<JSX.Element> {
   const t = await getTranslations("overview_page");
 
   if (pendingReviewActions.length > 0) {

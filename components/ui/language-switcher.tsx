@@ -30,7 +30,7 @@ interface LanguageSwitcherProps {
   className?: string;
 }
 
-export function LanguageSwitcher({
+function LanguageSwitcher({
   variant = "default",
   size = "default",
   showLabel = false,

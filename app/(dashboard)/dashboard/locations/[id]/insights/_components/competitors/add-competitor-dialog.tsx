@@ -37,7 +37,7 @@ export function AddCompetitorDialog({
   locationId,
   onSuccess,
   disabled = false,
-}: AddCompetitorDialogProps) {
+}: AddCompetitorDialogProps): JSX.Element {
   const t = useTranslations("insights");
   const [open, setOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -46,9 +46,14 @@ export function AddCompetitorDialog({
   const [results, setResults] = useState<PlaceResult[]>([]);
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
 
-  const handleSearch = async () => {
-    const query = searchQuery.trim();
-    if (!query) return;
+  const trimmedSearchQuery = searchQuery.trim();
+  const hasSearchQuery = trimmedSearchQuery !== "";
+  const hasSelectedPlaceId =
+    selectedPlaceId !== null && selectedPlaceId !== "";
+
+  const handleSearch = async (): Promise<void> => {
+    const query = trimmedSearchQuery;
+    if (query === "") return;
 
     setIsSearching(true);
     setResults([]);
@@ -56,14 +61,14 @@ export function AddCompetitorDialog({
 
     try {
       const result = await searchForCompetitors({ locationId, query });
-      if (result.success && result.data) {
+      if (result.success && result.data !== null && result.data !== undefined) {
         const found = result.data.competitors ?? [];
         setResults(found);
         if (found.length === 0) {
           toast.info(t("competitors_search_no_results"));
         }
       } else {
-        toast.error(result.error || t("competitors_search_failed"));
+        toast.error(result.error ?? t("competitors_search_failed"));
       }
     } catch (error) {
       logError("[AddCompetitorDialog] search error", error);
@@ -73,10 +78,10 @@ export function AddCompetitorDialog({
     }
   };
 
-  const handleAdd = async () => {
-    if (!selectedPlaceId) return;
+  const handleAdd = async (): Promise<void> => {
+    if (selectedPlaceId === null) return;
     const selected = results.find((r) => r.id === selectedPlaceId);
-    if (!selected) return;
+    if (selected === undefined) return;
 
     setIsAdding(true);
     try {
@@ -86,7 +91,8 @@ export function AddCompetitorDialog({
         name: selected.displayName.text,
       });
 
-      if (result.success && result.data?.success) {
+      const isAdded = result.success && result.data?.success === true;
+      if (isAdded) {
         toast.success(t("competitor_added_success"));
         setOpen(false);
         setSearchQuery("");
@@ -94,11 +100,11 @@ export function AddCompetitorDialog({
         setSelectedPlaceId(null);
         onSuccess?.();
       } else {
-        const errorMsg = result.error || "";
+        const errorMsg = result.error ?? "";
         if (errorMsg.includes("Maximum 10")) {
           toast.error(t("competitor_limit_reached"));
         } else {
-          toast.error(errorMsg || t("competitor_add_failed"));
+          toast.error(errorMsg !== "" ? errorMsg : t("competitor_add_failed"));
         }
       }
     } catch (error) {
@@ -131,12 +137,19 @@ export function AddCompetitorDialog({
               placeholder={t("competitors_search_placeholder")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  void handleSearch();
+                }
+              }}
               disabled={isSearching || isAdding}
             />
             <Button
-              onClick={handleSearch}
-              disabled={isSearching || isAdding || !searchQuery.trim()}
+              onClick={() => {
+                void handleSearch();
+              }}
+              disabled={isSearching || isAdding || !hasSearchQuery}
             >
               {isSearching ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -204,7 +217,12 @@ export function AddCompetitorDialog({
           >
             {t("cancel")}
           </Button>
-          <Button onClick={handleAdd} disabled={!selectedPlaceId || isAdding}>
+          <Button
+            onClick={() => {
+              void handleAdd();
+            }}
+            disabled={!hasSelectedPlaceId || isAdding}
+          >
             {isAdding && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
             {t("add_selected_competitor")}
           </Button>

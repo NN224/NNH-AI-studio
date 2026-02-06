@@ -39,6 +39,6 @@ export function formatTimeAgo(
   return formatDateLocalized(date, locale);
 }
 
-export function formatDateLocalized(date: Date, locale?: string): string {
+function formatDateLocalized(date: Date, locale?: string): string {
   return new Intl.DateTimeFormat(locale).format(date);
 }

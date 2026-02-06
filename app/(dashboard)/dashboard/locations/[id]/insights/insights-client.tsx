@@ -37,7 +37,7 @@ interface InsightsClientProps {
 export function InsightsClient({
   locationId,
   initialData,
-}: InsightsClientProps) {
+}: InsightsClientProps): JSX.Element {
   // Extract data from initialData
   const { keywords, location } = initialData;
   const [currentPerformanceData, setCurrentPerformanceData] =
@@ -89,7 +89,9 @@ export function InsightsClient({
         <InsightsHeader
           period={period}
           onPeriodChange={handlePeriodChange}
-          onRefresh={refresh}
+          onRefresh={() => {
+            void refresh();
+          }}
           locationId={locationId}
           locationName={location?.name ?? "Location"}
           performanceData={currentPerformanceData}
@@ -138,7 +140,9 @@ export function InsightsClient({
             keywords={keywords}
             mapsUri={location?.mapsUri ?? null}
             onAddKeyword={handleAddKeyword}
-            onRefreshAll={refresh}
+            onRefreshAll={() => {
+              void refresh();
+            }}
           />
         )}
         {activeSection === "competitors" && (

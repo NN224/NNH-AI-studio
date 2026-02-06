@@ -43,7 +43,7 @@ export function QuickActions({
   locationId,
   pendingReviewsCount = 0,
   className,
-}: QuickActionsProps) {
+}: QuickActionsProps): JSX.Element {
   const t = useTranslations("quick_actions");
 
   const actions: ActionItem[] = [
@@ -85,42 +85,45 @@ export function QuickActions({
         <div className="absolute inset-0 bg-gradient-to-br from-brand/5 to-orange-500/5 pointer-events-none group-hover:from-brand/10 transition-colors duration-500" />
         <div className="p-3 relative z-10">
           <div className="flex items-center gap-2">
-            {actions.map((action, idx) => (
-              <motion.div
-                key={action.key}
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: idx * 0.1 }}
-                className="flex-1"
-              >
-                <Button
-                  variant="ghost"
-                  asChild
-                  className={cn(
-                    "w-full h-auto py-3 px-4 flex flex-col items-center gap-2 rounded-xl transition-all duration-300",
-                    action.bgColor,
-                    "border border-white/5 hover:border-brand/30 hover:shadow-[0_0_15px_rgba(249,115,22,0.1)]",
-                    "focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-                  )}
+            {actions.map((action, idx) => {
+              const badgeValue = action.badge;
+              const hasBadge = badgeValue !== undefined && badgeValue !== null;
+
+              return (
+                <motion.div
+                  key={action.key}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: idx * 0.1 }}
+                  className="flex-1"
                 >
-                  <Link href={action.href}>
-                    <div className="relative">
-                      <action.icon className={cn("size-5", action.color)} />
-                      {action.badge && (
-                        <span className="absolute -top-1.5 -right-1.5 size-4 bg-red-500 rounded-full text-[10px] font-bold text-white flex items-center justify-center">
-                          {action.badge > 9
-                            ? t("badge_overflow")
-                            : action.badge}
-                        </span>
-                      )}
-                    </div>
-                    <span className="text-xs font-medium text-zinc-300">
-                      {t(action.key)}
-                    </span>
-                  </Link>
-                </Button>
-              </motion.div>
-            ))}
+                  <Button
+                    variant="ghost"
+                    asChild
+                    className={cn(
+                      "w-full h-auto py-3 px-4 flex flex-col items-center gap-2 rounded-xl transition-all duration-300",
+                      action.bgColor,
+                      "border border-white/5 hover:border-brand/30 hover:shadow-[0_0_15px_rgba(249,115,22,0.1)]",
+                      "focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                    )}
+                  >
+                    <Link href={action.href}>
+                      <div className="relative">
+                        <action.icon className={cn("size-5", action.color)} />
+                        {hasBadge && (
+                          <span className="absolute -top-1.5 -right-1.5 size-4 bg-red-500 rounded-full text-[10px] font-bold text-white flex items-center justify-center">
+                            {badgeValue > 9 ? t("badge_overflow") : badgeValue}
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-xs font-medium text-zinc-300">
+                        {t(action.key)}
+                      </span>
+                    </Link>
+                  </Button>
+                </motion.div>
+              );
+            })}
           </div>
         </div>
       </motion.div>

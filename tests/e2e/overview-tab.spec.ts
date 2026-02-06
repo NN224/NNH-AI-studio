@@ -26,19 +26,11 @@ test.describe("Overview Tab E2E", () => {
     await page.goto(overviewUrl);
 
     // 1. Verify Daily Brief / Greeting
-    const greeting = page.getByText(/Good Morning|صباح الخير/i);
-    const onboarding = page.getByText(
-      /Welcome to Your AI Assistant|مدير فرعك الذكي/i,
-    );
-
     // Either the greeting or onboarding should be visible
     await expect(page.locator("body")).toBeVisible();
 
     // 2. Verify Health Scores / Quick Stats
     // These usually have "New Reviews" or "Rating" text
-    const quickStats = page.getByText(
-      /New Reviews|Reviews 24h|التقييمات الجديدة/i,
-    );
     // Since stats might be 0, we check if the container or label exists
     await expect(
       page.locator("text=Reviews 24h").or(page.locator("text=التقييمات")),

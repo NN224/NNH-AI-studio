@@ -96,7 +96,7 @@ function ActionRow({
   value: number;
   percentage: number;
   color: "cyan" | "blue" | "purple" | "amber";
-}) {
+}): JSX.Element {
   const colorClasses = {
     cyan: "bg-cyan-500",
     blue: "bg-blue-500",
@@ -164,7 +164,7 @@ function AIInsightCard({
   type: "success" | "warning" | "info";
   title: string;
   description: string;
-}) {
+}): JSX.Element {
   const colors = {
     success: {
       bg: "from-emerald-500/5 to-emerald-500/10",
@@ -208,7 +208,7 @@ function AIInsightCard({
 // Loading Skeleton
 // ============================================================================
 
-function PerformanceSkeleton() {
+function PerformanceSkeleton(): JSX.Element {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -274,7 +274,7 @@ export function PerformanceSection({
   locationId,
   period,
   onDataLoaded,
-}: PerformanceSectionProps) {
+}: PerformanceSectionProps): JSX.Element {
   const t = useTranslations("insights");
   const [data, setData] = useState<InsightsPerformanceResult | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -290,12 +290,15 @@ export function PerformanceSection({
   >([]);
   const [eventsLoading, setEventsLoading] = useState(false);
 
-  useEffect(() => {
+  const hasError = error !== null && error !== undefined && error !== "";
+  const hasData = data !== null && data !== undefined;
+
+  useEffect((): (() => void) => {
     let mounted = true;
     let controller: AbortController | null = null;
     let eventsController: AbortController | null = null;
 
-    async function fetchData() {
+    async function fetchData(): Promise<void> {
       // Create AbortController for this fetch
       controller = new AbortController();
       setIsLoading(true);
@@ -311,9 +314,9 @@ export function PerformanceSection({
         // Check if component is still mounted AND request wasn't aborted
         if (!mounted || controller.signal.aborted) return;
 
-        if (result.success && result.data) {
+        if (result.success && result.data !== null && result.data !== undefined) {
           setData(result.data);
-          if (onDataLoaded) {
+          if (onDataLoaded !== undefined) {
             onDataLoaded({
               views: result.data.views,
               actions: result.data.actions,
@@ -321,7 +324,7 @@ export function PerformanceSection({
             });
           }
         } else {
-          setError(result.error || "Failed to load performance data");
+          setError(result.error ?? "Failed to load performance data");
         }
       } catch (err) {
         // Don't update state if unmounted or aborted
@@ -338,7 +341,7 @@ export function PerformanceSection({
       }
     }
 
-    async function fetchEvents() {
+    async function fetchEvents(): Promise<void> {
       eventsController = new AbortController();
       setEventsLoading(true);
       try {
@@ -347,8 +350,9 @@ export function PerformanceSection({
           days: 30,
         });
         if (!mounted || eventsController.signal.aborted) return;
-        if (result.success && result.data?.events) {
-          setEvents(result.data.events);
+        const eventsPayload = result.data?.events;
+        if (result.success && Array.isArray(eventsPayload)) {
+          setEvents(eventsPayload);
         }
       } catch (err) {
         if (!mounted || eventsController?.signal.aborted) return;
@@ -360,8 +364,8 @@ export function PerformanceSection({
       }
     }
 
-    fetchData();
-    fetchEvents();
+    void fetchData();
+    void fetchEvents();
 
     return () => {
       mounted = false;
@@ -371,94 +375,112 @@ export function PerformanceSection({
   }, [locationId, period, onDataLoaded]);
 
   // Memoize insights - MUST be before any conditional returns (Rules of Hooks)
-  const insights = useMemo(() => {
-    // Return empty array if no data yet
-    if (!data) return [];
-
-    const result: Array<{
+  const insights = useMemo(
+    (): Array<{
       id: string;
       type: "success" | "warning" | "info";
       title: string;
       description: string;
-    }> = [];
+    }> => {
+      // Return empty array if no data yet
+      if (data === null) return [];
 
-    // Calculate maps and search views
-    const mapsViews =
-      (data.views.maps_desktop || 0) + (data.views.maps_mobile || 0);
-    const searchViews =
-      (data.views.search_desktop || 0) + (data.views.search_mobile || 0);
+      const result: Array<{
+        id: string;
+        type: "success" | "warning" | "info";
+        title: string;
+        description: string;
+      }> = [];
 
-    // Insight: Views trend
-    if (data.views.total > HIGH_VISIBILITY_THRESHOLD) {
-      result.push({
-        id: "high-visibility",
-        type: "success",
-        title: t("insight_high_visibility"),
-        description: t("insight_high_visibility_desc", {
-          views: data.views.total.toLocaleString(),
-        }),
-      });
-    }
+      // Calculate maps and search views
+      const mapsViews =
+        (data.views.maps_desktop ?? 0) + (data.views.maps_mobile ?? 0);
+      const searchViews =
+        (data.views.search_desktop ?? 0) + (data.views.search_mobile ?? 0);
 
-    // Insight: Action conversion (safe from division by zero)
-    const conversionRate = calculateConversionRate(
-      data.actions.total,
-      data.views.total,
-    );
+      // Insight: Views trend
+      if (data.views.total > HIGH_VISIBILITY_THRESHOLD) {
+        result.push({
+          id: "high-visibility",
+          type: "success",
+          title: t("insight_high_visibility"),
+          description: t("insight_high_visibility_desc", {
+            views: data.views.total.toLocaleString(),
+          }),
+        });
+      }
 
-    if (conversionRate > GOOD_CONVERSION_THRESHOLD) {
-      result.push({
-        id: "good-conversion",
-        type: "success",
-        title: t("insight_good_conversion"),
-        description: t("insight_good_conversion_desc", {
-          rate: conversionRate.toFixed(1),
-        }),
-      });
-    } else if (conversionRate < LOW_CONVERSION_THRESHOLD) {
-      result.push({
-        id: "low-conversion",
-        type: "warning",
-        title: t("insight_low_conversion"),
-        description: t("insight_low_conversion_desc"),
-      });
-    }
+      // Insight: Action conversion (safe from division by zero)
+      const conversionRate = calculateConversionRate(
+        data.actions.total,
+        data.views.total,
+      );
 
-    // Insight: Channel breakdown
-    if (mapsViews > searchViews && data.views.total > 0) {
-      result.push({
-        id: "maps-dominant",
-        type: "info",
-        title: t("insight_maps_dominant"),
-        description: t("insight_maps_dominant_desc", {
-          percent: calculatePercentage(mapsViews, data.views.total),
-        }),
-      });
-    }
+      if (conversionRate > GOOD_CONVERSION_THRESHOLD) {
+        result.push({
+          id: "good-conversion",
+          type: "success",
+          title: t("insight_good_conversion"),
+          description: t("insight_good_conversion_desc", {
+            rate: conversionRate.toFixed(1),
+          }),
+        });
+      } else if (conversionRate < LOW_CONVERSION_THRESHOLD) {
+        result.push({
+          id: "low-conversion",
+          type: "warning",
+          title: t("insight_low_conversion"),
+          description: t("insight_low_conversion_desc"),
+        });
+      }
 
-    return result;
-  }, [data, t]);
+      // Insight: Channel breakdown
+      if (mapsViews > searchViews && data.views.total > 0) {
+        result.push({
+          id: "maps-dominant",
+          type: "info",
+          title: t("insight_maps_dominant"),
+          description: t("insight_maps_dominant_desc", {
+            percent: calculatePercentage(mapsViews, data.views.total),
+          }),
+        });
+      }
+
+      return result;
+    },
+    [data, t],
+  );
 
   // Calculate action percentages - also memoized to prevent recalculation
-  const actionPercentages = useMemo(() => {
-    if (!data) return { directions: 0, calls: 0, website: 0, bookings: 0 };
-    return {
-      directions: calculatePercentage(
-        data.actions.directions,
-        data.actions.total,
-      ),
-      calls: calculatePercentage(data.actions.calls, data.actions.total),
-      website: calculatePercentage(data.actions.website, data.actions.total),
-      bookings: calculatePercentage(data.actions.bookings, data.actions.total),
-    };
-  }, [data]);
+  const actionPercentages = useMemo(
+    (): {
+      directions: number;
+      calls: number;
+      website: number;
+      bookings: number;
+    } => {
+      if (data === null) {
+        return { directions: 0, calls: 0, website: 0, bookings: 0 };
+      }
+      return {
+        directions: calculatePercentage(
+          data.actions.directions,
+          data.actions.total,
+        ),
+        calls: calculatePercentage(data.actions.calls, data.actions.total),
+        website: calculatePercentage(data.actions.website, data.actions.total),
+        bookings: calculatePercentage(data.actions.bookings, data.actions.total),
+      };
+    },
+    [data],
+  );
 
   // Early returns AFTER all hooks
   if (isLoading) {
     return <PerformanceSkeleton />;
   }
 
-  if (error || !data) {
+  if (hasError || !hasData) {
     // CRITICAL: Don't expose raw error object to user
     // Send detailed error to logging/monitoring in fetchData; render generic message only
     return (
@@ -589,7 +611,7 @@ export function PerformanceSection({
                   })}
                 </p>
               </div>
-              {data.cached && (
+              {data.cached === true && (
                 <Badge variant="outline" className="text-xs">
                   {t("cached")}
                 </Badge>
@@ -658,6 +680,10 @@ export function PerformanceSection({
                   event.eventDate instanceof Date
                     ? event.eventDate
                     : new Date(event.eventDate);
+                const hasDescription =
+                  event.description !== null &&
+                  event.description !== undefined &&
+                  event.description.trim() !== "";
                 return (
                   <div
                     key={event.id}
@@ -665,7 +691,7 @@ export function PerformanceSection({
                   >
                     <div className="flex-1">
                       <div className="text-sm font-medium">{event.title}</div>
-                      {event.description && (
+                      {hasDescription && (
                         <div className="text-xs text-muted-foreground line-clamp-2">
                           {event.description}
                         </div>

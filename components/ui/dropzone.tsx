@@ -277,5 +277,4 @@ export function DropzoneContent() {
   );
 }
 
-// Re-export the hook for external use if needed
-export { useDropzoneContext };
+

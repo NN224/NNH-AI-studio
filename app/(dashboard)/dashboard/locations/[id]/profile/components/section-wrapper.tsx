@@ -39,13 +39,33 @@ export function SectionWrapper({
   onSave,
   isSaving = false,
   preview,
-}: SectionWrapperProps) {
+}: SectionWrapperProps): JSX.Element {
   const [isExpanded, setIsExpanded] = useState(!isComplete);
+  const subtitleText = subtitle ?? "";
+  const hasSubtitle = subtitleText !== "";
+  const hasEditHandler = onEdit !== undefined;
+  const hasPercentage = percentage !== null && percentage !== undefined;
 
-  const getStatusBg = () => (isComplete ? "bg-success/20" : "bg-warning/20");
-  const getBorderColor = () => (isComplete ? "border-white/10" : "border-warning/20");
-  const getPercentageColor = () => {
-    if (!percentage) return "text-muted-foreground";
+  const handleSaveClick = (): void => {
+    if (onSave === undefined) return;
+    void onSave();
+  };
+
+  const handleEditClick = (event: React.MouseEvent<HTMLButtonElement>): void => {
+    event.stopPropagation();
+    if (onEdit !== undefined) {
+      onEdit();
+    }
+  };
+
+  const getStatusBg = (): string =>
+    isComplete ? "bg-success/20" : "bg-warning/20";
+  const getBorderColor = (): string =>
+    isComplete ? "border-white/10" : "border-warning/20";
+  const getPercentageColor = (): string => {
+    if (percentage === null || percentage === undefined) {
+      return "text-muted-foreground";
+    }
     if (percentage >= 90) return "text-success";
     if (percentage >= 70) return "text-primary";
     if (percentage >= 50) return "text-warning";
@@ -75,9 +95,9 @@ export function SectionWrapper({
               <Icon className="w-4 h-4 text-muted-foreground" />
               <p className="text-foreground text-sm font-medium">{title}</p>
             </div>
-            {subtitle && (
+            {hasSubtitle && (
               <p className={cn("text-xs", isComplete ? "text-muted-foreground" : "text-warning")}>
-                {subtitle}
+                {subtitleText}
               </p>
             )}
           </div>
@@ -85,7 +105,7 @@ export function SectionWrapper({
 
         <div className="flex items-center gap-3">
           {preview}
-          {percentage !== undefined && (
+          {hasPercentage && (
             <span className={cn("text-xs font-medium", getPercentageColor())}>{percentage}%</span>
           )}
           {!isEditing && (
@@ -118,7 +138,7 @@ export function SectionWrapper({
                 </Button>
                 <Button
                   size="sm"
-                  onClick={onSave}
+                  onClick={handleSaveClick}
                   disabled={isSaving}
                   className="bg-primary hover:bg-primary/90"
                 >
@@ -136,12 +156,9 @@ export function SectionWrapper({
             <div className="p-4">
               <div className="flex items-center justify-between mb-3">
                 <span className="text-xs text-muted-foreground">{title} details</span>
-                {onEdit && (
+                {hasEditHandler && (
                   <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onEdit();
-                    }}
+                    onClick={handleEditClick}
                     className="flex items-center gap-1 text-xs text-primary hover:text-primary/80 font-medium"
                   >
                     <Pencil className="w-3 h-3" />
@@ -168,13 +185,19 @@ interface InfoRowProps {
   isComplete?: boolean;
 }
 
-export function InfoRow({ label, value, isComplete = true }: InfoRowProps) {
+export function InfoRow({
+  label,
+  value,
+  isComplete = true,
+}: InfoRowProps): JSX.Element {
+  const hasValue = value !== null && value !== undefined && value !== "";
+
   return (
     <div className="flex items-center justify-between py-2 border-b border-white/5 last:border-0">
       <span className="text-xs text-muted-foreground">{label}</span>
       <div className="flex items-center gap-2">
         <span className={cn("text-sm", isComplete ? "text-foreground" : "text-muted-foreground")}>
-          {value || "Not set"}
+          {hasValue ? value : "Not set"}
         </span>
         {isComplete ? (
           <CheckCircle2 className="w-4 h-4 text-success" />

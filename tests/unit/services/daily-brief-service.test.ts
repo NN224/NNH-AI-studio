@@ -5,10 +5,7 @@
  */
 
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
-import {
-  generateDailyBrief,
-  type GenerateBriefOptions,
-} from "@/lib/services/daily-brief-service";
+import { generateDailyBrief } from "@/lib/services/daily-brief-service";
 import { mockDb } from "../../setup";
 import { reviewDrafts, suggestedPosts } from "@/lib/db/schema";
 
@@ -26,7 +23,7 @@ jest.mock("drizzle-orm", () => ({
   gte: jest.fn(),
 }));
 
-import { eq, and, desc, gte } from "drizzle-orm";
+
 
 describe("Daily Brief Service", () => {
   beforeEach(() => {

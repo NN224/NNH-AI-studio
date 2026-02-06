@@ -22,6 +22,12 @@ import {
 // Helper type for raw SQL query results
 type RawSQLResult = { rows: Record<string, unknown>[] };
 
+const isDefined = <T>(value: T | null | undefined): value is T =>
+  value !== null && value !== undefined;
+
+const toIsoString = (value: unknown): string =>
+  isDefined(value) ? new Date(String(value)).toISOString() : "";
+
 // Exported result types for API route consumers
 export type SemanticSearchActionResult = {
   results: ReviewSearchResult[] | KnowledgeBaseSearchResult[];
@@ -95,7 +101,7 @@ export const generateReviewEmbeddingsAction = createSafeAction(
 
     // Prepare texts for embedding
     const texts = reviewsWithoutEmbeddings.map((review) =>
-      prepareTextForEmbedding(review.comment || ""),
+      prepareTextForEmbedding(review.comment ?? ""),
     );
 
     // Generate embeddings in batch (with retry mechanism)
@@ -301,11 +307,11 @@ export const semanticSearchReviewsAction = createSafeAction(
 
     const results: ReviewSearchResult[] = searchResults.map((row) => ({
       id: row.id,
-      text: row.text || "",
+      text: row.text ?? "",
       similarityScore: Number(row.similarityScore),
       rating: row.rating,
-      reviewerName: row.reviewerName || "",
-      reviewDate: row.reviewDate?.toISOString() || "",
+      reviewerName: row.reviewerName ?? "",
+      reviewDate: row.reviewDate?.toISOString() ?? "",
     }));
 
     // Cache the results (if enabled) - wrapped in try-catch to not break search
@@ -433,7 +439,7 @@ export const semanticSearchKnowledgeBaseAction = createSafeAction(
       similarityScore: Number(row.similarityScore),
       question: row.question,
       answer: row.answer,
-      category: row.category || "",
+      category: row.category ?? "",
       usageCount: row.usageCount,
     }));
 
@@ -568,17 +574,17 @@ export const getEmbeddingStatsAction = createSafeAction(
 
     // Return data directly - createSafeAction wraps it in { success, data }
     return {
-      reviews: reviewStats[0] || {
+      reviews: reviewStats[0] ?? {
         total: 0,
         withEmbeddings: 0,
         withoutEmbeddings: 0,
       },
-      knowledgeBase: kbStats[0] || {
+      knowledgeBase: kbStats[0] ?? {
         total: 0,
         withEmbeddings: 0,
         withoutEmbeddings: 0,
       },
-      cache: cacheStats[0] || { total: 0, expired: 0, active: 0 },
+      cache: cacheStats[0] ?? { total: 0, expired: 0, active: 0 },
     };
   },
 );
@@ -676,15 +682,13 @@ export const hybridSearchReviewsAction = createSafeAction(
       )`,
     )) as unknown as RawSQLResult;
 
-    const results: HybridReviewResult[] = (searchResults.rows || []).map(
+    const results: HybridReviewResult[] = (searchResults.rows ?? []).map(
       (row) => ({
         id: String(row.id),
-        reviewerName: String(row.reviewer_name || ""),
-        comment: String(row.comment || ""),
+        reviewerName: String(row.reviewer_name ?? ""),
+        comment: String(row.comment ?? ""),
         starRating: Number(row.star_rating),
-        reviewDate: row.review_date
-          ? new Date(String(row.review_date)).toISOString()
-          : "",
+        reviewDate: toIsoString(row.review_date),
         isReplied: Boolean(row.is_replied),
         score: Number(row.score),
       }),
@@ -797,12 +801,12 @@ export const hybridSearchKnowledgeBaseAction = createSafeAction(
       )`,
     )) as unknown as RawSQLResult;
 
-    const results: HybridKBResult[] = (searchResults.rows || []).map(
+    const results: HybridKBResult[] = (searchResults.rows ?? []).map(
       (row: Record<string, unknown>) => ({
         id: String(row.id),
-        question: String(row.question || ""),
-        answer: String(row.answer || ""),
-        category: String(row.category || ""),
+        question: String(row.question ?? ""),
+        answer: String(row.answer ?? ""),
+        category: String(row.category ?? ""),
         confidenceScore: Number(row.confidence_score),
         score: Number(row.score),
       }),
@@ -845,15 +849,13 @@ export const keywordSearchReviewsAction = createSafeAction(
       )`,
     )) as unknown as RawSQLResult;
 
-    const results = (searchResults.rows || []).map(
+    const results = (searchResults.rows ?? []).map(
       (row: Record<string, unknown>) => ({
         id: String(row.id),
-        reviewerName: String(row.reviewer_name || ""),
-        comment: String(row.comment || ""),
+        reviewerName: String(row.reviewer_name ?? ""),
+        comment: String(row.comment ?? ""),
         starRating: Number(row.star_rating),
-        reviewDate: row.review_date
-          ? new Date(String(row.review_date)).toISOString()
-          : "",
+        reviewDate: toIsoString(row.review_date),
         isReplied: Boolean(row.is_replied),
         rank: Number(row.rank),
       }),
@@ -894,15 +896,13 @@ export const findSimilarReviewsAction = createSafeAction(
     )) as unknown as RawSQLResult;
 
     return {
-      similarReviews: (results.rows || []).map(
+      similarReviews: (results.rows ?? []).map(
         (row: Record<string, unknown>) => ({
           id: String(row.id),
-          reviewerName: String(row.reviewer_name || ""),
-          comment: String(row.comment || ""),
+          reviewerName: String(row.reviewer_name ?? ""),
+          comment: String(row.comment ?? ""),
           starRating: Number(row.star_rating),
-          reviewDate: row.review_date
-            ? new Date(String(row.review_date)).toISOString()
-            : "",
+          reviewDate: toIsoString(row.review_date),
           similarity: Number(row.similarity),
         }),
       ),
@@ -940,21 +940,17 @@ export const findDuplicateReviewsAction = createSafeAction(
     )) as unknown as RawSQLResult;
 
     return {
-      duplicatePairs: (results.rows || []).map(
+      duplicatePairs: (results.rows ?? []).map(
         (row: Record<string, unknown>) => ({
           review1: {
             id: String(row.review1_id),
-            text: String(row.review1_text || ""),
-            date: row.review1_date
-              ? new Date(String(row.review1_date)).toISOString()
-              : "",
+            text: String(row.review1_text ?? ""),
+            date: toIsoString(row.review1_date),
           },
           review2: {
             id: String(row.review2_id),
-            text: String(row.review2_text || ""),
-            date: row.review2_date
-              ? new Date(String(row.review2_date)).toISOString()
-              : "",
+            text: String(row.review2_text ?? ""),
+            date: toIsoString(row.review2_date),
           },
           similarity: Number(row.similarity),
         }),
@@ -1006,15 +1002,15 @@ export const findSimilarKBEntriesAction = createSafeAction(
     )) as unknown as RawSQLResult;
 
     return {
-      similarPairs: (results.rows || []).map(
+      similarPairs: (results.rows ?? []).map(
         (row: Record<string, unknown>) => ({
           kb1: {
             id: String(row.kb1_id),
-            question: String(row.kb1_question || ""),
+            question: String(row.kb1_question ?? ""),
           },
           kb2: {
             id: String(row.kb2_id),
-            question: String(row.kb2_question || ""),
+            question: String(row.kb2_question ?? ""),
           },
           similarity: Number(row.similarity),
         }),
@@ -1066,20 +1062,20 @@ export const clusterReviewsAction = createSafeAction(
     // Group results by cluster
     const clusterMap = new Map<number, ReviewCluster>();
 
-    for (const row of (results.rows || []) as Record<string, unknown>[]) {
+    for (const row of (results.rows ?? []) as Record<string, unknown>[]) {
       const clusterId = Number(row.cluster_id);
 
       if (!clusterMap.has(clusterId)) {
         clusterMap.set(clusterId, {
           clusterId,
-          topic: String(row.cluster_topic || "").substring(0, 100),
+          topic: String(row.cluster_topic ?? "").substring(0, 100),
           reviews: [],
         });
       }
 
       clusterMap.get(clusterId)!.reviews.push({
         id: String(row.review_id),
-        text: String(row.review_text || ""),
+        text: String(row.review_text ?? ""),
         starRating: Number(row.star_rating),
         similarity: Number(row.similarity_to_center),
       });

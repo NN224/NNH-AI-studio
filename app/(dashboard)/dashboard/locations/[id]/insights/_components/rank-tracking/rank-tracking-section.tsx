@@ -34,7 +34,7 @@ interface RankTrackingSectionProps {
 // Loading Skeleton Component
 // ============================================================================
 
-function LoadingSkeleton() {
+function LoadingSkeleton(): JSX.Element {
   return (
     <section
       className="space-y-6"
@@ -81,8 +81,11 @@ function LoadingSkeleton() {
 // Empty State Component
 // ============================================================================
 
-function EmptyState({ onAddKeyword }: { onAddKeyword?: () => void }) {
+function EmptyState({
+  onAddKeyword,
+}: { onAddKeyword?: () => void }): JSX.Element {
   const t = useTranslations("insights");
+  const hasAddKeyword = onAddKeyword !== undefined;
 
   return (
     <Card className="flex flex-col items-center justify-center p-12 text-center">
@@ -93,7 +96,7 @@ function EmptyState({ onAddKeyword }: { onAddKeyword?: () => void }) {
       <p className="text-muted-foreground mb-4 max-w-md">
         {t("no_keywords_hint")}
       </p>
-      {onAddKeyword && (
+      {hasAddKeyword && (
         <Button onClick={onAddKeyword}>
           <Plus className="h-4 w-4 mr-2" />
           {t("add_first_keyword")}
@@ -114,12 +117,15 @@ export function RankTrackingSection({
   onAddKeyword,
   onRefreshAll,
   isLoading = false,
-}: RankTrackingSectionProps) {
+}: RankTrackingSectionProps): JSX.Element {
   const t = useTranslations("insights");
   const [selectedKeywordId, setSelectedKeywordId] = useState<string | null>(
     null,
   );
   const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const canRefreshAll = onRefreshAll !== undefined;
+  const canAddKeyword = onAddKeyword !== undefined;
 
   // Track if we've done initial selection to avoid re-selecting
   const hasInitialSelectionRef = useRef(false);
@@ -138,8 +144,8 @@ export function RankTrackingSection({
   }
 
   // Handle refresh all with error handling
-  const handleRefreshAll = async () => {
-    if (!onRefreshAll) return;
+  const handleRefreshAll = async (): Promise<void> => {
+    if (onRefreshAll === undefined) return;
 
     setIsRefreshing(true);
 
@@ -154,12 +160,13 @@ export function RankTrackingSection({
     }
   };
 
+  const selectedKeyword = keywords.find((k) => k.id === selectedKeywordId);
+  const hasSelectedKeyword = selectedKeyword !== undefined;
+
   // Show empty state if no keywords
   if (keywords.length === 0) {
     return <EmptyState onAddKeyword={onAddKeyword} />;
   }
-
-  const selectedKeyword = keywords.find((k) => k.id === selectedKeywordId);
 
   return (
     <motion.div
@@ -169,7 +176,7 @@ export function RankTrackingSection({
       className="space-y-6"
     >
       {/* Geo-Grid Section */}
-      {selectedKeyword && (
+      {hasSelectedKeyword && selectedKeyword !== undefined && (
         <GeoGridCard
           keywordId={selectedKeyword.id}
           keywordTerm={selectedKeyword.term}
@@ -189,11 +196,13 @@ export function RankTrackingSection({
                 </p>
               </div>
               <div className="flex gap-2">
-                {onRefreshAll && (
+                {canRefreshAll && (
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={handleRefreshAll}
+                    onClick={() => {
+                      void handleRefreshAll();
+                    }}
                     disabled={isRefreshing}
                   >
                     <RefreshCw
@@ -202,7 +211,7 @@ export function RankTrackingSection({
                     {t("refresh_all")}
                   </Button>
                 )}
-                {onAddKeyword && (
+                {canAddKeyword && (
                   <Button size="sm" onClick={onAddKeyword}>
                     <Plus className="h-4 w-4 mr-2" />
                     {t("add_keyword")}
@@ -219,7 +228,9 @@ export function RankTrackingSection({
               onSelectKeyword={setSelectedKeywordId}
               onKeywordDeleted={(id) => {
                 if (selectedKeywordId === id) setSelectedKeywordId(null);
-                onRefreshAll?.();
+                if (onRefreshAll !== undefined) {
+                  void onRefreshAll();
+                }
               }}
             />
           </CardContent>

@@ -112,12 +112,16 @@ export function useProfileData(locationId: string): UseProfileDataReturn {
 
       const result = await getLocationAction({ locationId });
 
-      if (!result.success || !result.data?.location) {
-        throw new Error(result.error || "Location not found");
+      const locationData = result.data?.location;
+      const hasLocation = locationData !== null && locationData !== undefined;
+
+      if (!result.success || !hasLocation) {
+        const errorMessage = result.error ?? "Location not found";
+        throw new Error(errorMessage);
       }
 
       // Map the location data to ProfileData format
-      const loc = result.data.location;
+      const loc = locationData;
       setData({
         id: loc.id,
         locationName: loc.locationName,
@@ -147,8 +151,8 @@ export function useProfileData(locationId: string): UseProfileDataReturn {
     }
   }, [locationId]);
 
-  useEffect(() => {
-    fetchData();
+  useEffect((): void => {
+    void fetchData();
   }, [fetchData]);
 
   // Calculate profile score
@@ -181,10 +185,16 @@ export function useProfileData(locationId: string): UseProfileDataReturn {
         updates.primaryCategory !== undefined ||
         updates.primaryCategoryId !== undefined
       ) {
-        const displayName = updates.primaryCategory ?? data?.primaryCategory;
-        const categoryId = updates.primaryCategoryId ?? data?.primaryCategoryId;
+        const displayName =
+          updates.primaryCategory ?? data?.primaryCategory ?? null;
+        const categoryId =
+          updates.primaryCategoryId ?? data?.primaryCategoryId ?? null;
+        const hasDisplayName =
+          displayName !== null && displayName !== undefined && displayName !== "";
+        const hasCategoryId =
+          categoryId !== null && categoryId !== undefined && categoryId !== "";
         transformedData.primaryCategory =
-          displayName && categoryId ? { displayName, categoryId } : null;
+          hasDisplayName && hasCategoryId ? { displayName, categoryId } : null;
       }
 
       // Transform address to storefrontAddress
@@ -207,7 +217,8 @@ export function useProfileData(locationId: string): UseProfileDataReturn {
               data: transformedData,
             });
 
-            if (result?.success) {
+            const isSuccess = result?.success === true;
+            if (isSuccess) {
               // Success - keep the optimistic update
               toast.success("Changes saved!");
               previousDataRef.current = null;
@@ -216,7 +227,8 @@ export function useProfileData(locationId: string): UseProfileDataReturn {
               // Error - rollback optimistic update
               setData(previousDataRef.current);
               previousDataRef.current = null;
-              toast.error(result?.error || "Failed to save changes");
+              const errorMessage = result?.error ?? "Failed to save changes";
+              toast.error(errorMessage);
               resolve(false);
             }
           } catch (err) {

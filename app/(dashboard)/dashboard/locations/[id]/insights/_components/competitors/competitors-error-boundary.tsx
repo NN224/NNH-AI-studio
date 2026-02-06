@@ -38,7 +38,7 @@ class CompetitorsSectionErrorBoundaryClass extends Component<ErrorBoundaryProps,
     return { hasError: true, error };
   }
 
-  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo): void {
     logError("[CompetitorsSectionErrorBoundary] Caught error:", error, {
       componentStack: errorInfo.componentStack,
     });
@@ -70,17 +70,20 @@ class CompetitorsSectionErrorBoundaryClass extends Component<ErrorBoundaryProps,
     }
   }
 
-  handleReset = () => {
+  handleReset = (): void => {
     this.setState({ hasError: false, error: null });
     this.props.onReset?.();
   };
 
-  render() {
-    const translations = this.props.translations;
+  render(): ReactNode {
+    const { translations, fallback } = this.props;
+    const errorMessage = this.state.error?.message ?? "";
+    const displayError =
+      errorMessage.trim() !== "" ? errorMessage : translations.unexpectedError;
 
     if (this.state.hasError) {
-      if (this.props.fallback) {
-        return this.props.fallback;
+      if (fallback !== null && fallback !== undefined) {
+        return fallback;
       }
 
       return (
@@ -96,7 +99,7 @@ class CompetitorsSectionErrorBoundaryClass extends Component<ErrorBoundaryProps,
               {translations.somethingWentWrong}
             </h3>
             <p className="text-sm text-muted-foreground mb-4 max-w-md">
-              {this.state.error?.message || translations.unexpectedError}
+              {displayError}
             </p>
             <Button
               variant="outline"
@@ -127,7 +130,7 @@ export function CompetitorsSectionErrorBoundary({
   fallback,
   onReset,
   translations,
-}: ErrorBoundaryProps) {
+}: ErrorBoundaryProps): JSX.Element {
   return (
     <CompetitorsSectionErrorBoundaryClass
       fallback={fallback}

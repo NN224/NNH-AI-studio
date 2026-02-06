@@ -101,7 +101,7 @@ function KeywordRow({
   rank: number;
   index: number;
   maxImpressions: number;
-}) {
+}): JSX.Element {
   const barWidth =
     maxImpressions > 0 ? (impressions / maxImpressions) * 100 : 0;
   const delay = Math.min(index * 0.03, 0.3);
@@ -164,7 +164,7 @@ function KeywordRow({
 // Loading Skeleton
 // ============================================================================
 
-function SearchKeywordsSkeleton() {
+function SearchKeywordsSkeleton(): JSX.Element {
   return (
     <Card aria-busy="true" aria-label="Loading search keywords">
       <CardHeader>
@@ -201,7 +201,7 @@ function SearchKeywordsSkeleton() {
 // Empty State
 // ============================================================================
 
-function EmptyState() {
+function EmptyState(): JSX.Element {
   const t = useTranslations("insights");
 
   return (
@@ -225,7 +225,7 @@ export function SearchKeywordsCard({
   locationId,
   variant = "card",
   className,
-}: SearchKeywordsCardProps) {
+}: SearchKeywordsCardProps): JSX.Element {
   const t = useTranslations("insights");
   const locale = useLocale(); // "en" or "ar"
   const isEmbedded = variant === "embedded";
@@ -241,16 +241,23 @@ export function SearchKeywordsCard({
     month: number;
   } | null>(null);
 
-  const monthOptions = useMemo(() => getMonthOptions(locale), [locale]);
-  const failedLoadMsg = useMemo(() => t("failed_load_keywords"), [t]);
+  const hasData = data !== null && data !== undefined;
+  const hasError = error !== null && error !== undefined && error !== "";
+
+  const monthOptions = useMemo(
+    (): Array<{ year: number; month: number; label: string }> =>
+      getMonthOptions(locale),
+    [locale],
+  );
+  const failedLoadMsg = useMemo((): string => t("failed_load_keywords"), [t]);
 
   // Fetch keywords data
-  useEffect(() => {
+  useEffect((): (() => void) => {
     let mounted = true;
     let fetchId = Date.now(); // Sequence token to invalidate stale requests
     const currentFetchId = fetchId;
 
-    async function fetchKeywords() {
+    async function fetchKeywords(): Promise<void> {
       setIsLoading(true);
       setError(null);
 
@@ -264,11 +271,11 @@ export function SearchKeywordsCard({
         // Check if component is mounted AND this is still the latest request
         if (!mounted || fetchId !== currentFetchId) return;
 
-        if (result.success && result.data) {
+        if (result.success && result.data !== null && result.data !== undefined) {
           setData(result.data);
           setCurrentPage(0); // Reset to first page
         } else {
-          setError(result.error || failedLoadMsg);
+          setError(result.error ?? failedLoadMsg);
         }
       } catch (err) {
         if (!mounted || fetchId !== currentFetchId) return;
@@ -281,7 +288,7 @@ export function SearchKeywordsCard({
       }
     }
 
-    fetchKeywords();
+    void fetchKeywords();
 
     return () => {
       mounted = false;
@@ -290,14 +297,17 @@ export function SearchKeywordsCard({
   }, [locationId, selectedMonth, failedLoadMsg]);
 
   // Pagination
-  const totalPages = data
+  const totalPages = hasData
     ? Math.ceil(data.keywords.length / ITEMS_PER_PAGE)
     : 0;
-  const paginatedKeywords = useMemo(() => {
-    if (!data) return [];
-    const start = currentPage * ITEMS_PER_PAGE;
-    return data.keywords.slice(start, start + ITEMS_PER_PAGE);
-  }, [data, currentPage]);
+  const paginatedKeywords = useMemo(
+    (): SearchKeywordsActionResult["keywords"] => {
+      if (!hasData) return [];
+      const start = currentPage * ITEMS_PER_PAGE;
+      return data.keywords.slice(start, start + ITEMS_PER_PAGE);
+    },
+    [hasData, data, currentPage],
+  );
 
   // Max impressions for bar scaling
   const maxImpressions =
@@ -310,7 +320,7 @@ export function SearchKeywordsCard({
     return <SearchKeywordsSkeleton />;
   }
 
-  if (error) {
+  if (hasError) {
     return (
       <Wrapper className={cn(isEmbedded ? "" : "", className)}>
         <Content className={cn("py-8 text-center", isEmbedded ? "px-0" : "")}>
@@ -351,7 +361,7 @@ export function SearchKeywordsCard({
                 {t("search_keywords")}
               </CardTitle>
               <p className="text-xs text-zinc-500 mt-0.5">
-                {data ? formatMonth(data.month, locale) : ""}
+                {hasData ? formatMonth(data.month, locale) : ""}
               </p>
             </div>
           </div>
@@ -361,12 +371,12 @@ export function SearchKeywordsCard({
             className="text-sm bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-1.5 text-zinc-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
             aria-label={t("select_month")}
             value={
-              selectedMonth
+              selectedMonth !== null
                 ? `${selectedMonth.year}-${selectedMonth.month}`
                 : ""
             }
             onChange={(e) => {
-              if (e.target.value) {
+              if (e.target.value !== "") {
                 const [year, month] = e.target.value.split("-").map(Number);
                 setSelectedMonth({ year, month });
               } else {
@@ -388,7 +398,7 @@ export function SearchKeywordsCard({
       </Header>
 
       {/* Stats Summary */}
-      {data && data.keywordCount > 0 && (
+      {hasData && data.keywordCount > 0 && (
         <div
           className={cn(
             "py-4 bg-zinc-900/50 border-b border-zinc-800 grid grid-cols-2 gap-4",
@@ -414,7 +424,7 @@ export function SearchKeywordsCard({
 
       {/* Keywords List */}
       <Content className={cn("p-6 flex-1 min-h-0", isEmbedded ? "px-0" : "")}>
-        {!data || data.keywords.length === 0 ? (
+        {!hasData || data.keywords.length === 0 ? (
           <EmptyState />
         ) : (
           <>

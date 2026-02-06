@@ -194,19 +194,19 @@ function CircularProgress({
   label: string;
   size?: number;
   strokeWidth?: number;
-}) {
+}): JSX.Element {
   const radius = (size - strokeWidth) / 2;
   const circumference = radius * 2 * Math.PI;
   const offset = circumference - (score / 100) * circumference;
 
   // Color based on score
-  const getColor = (score: number) => {
+  const getColor = (score: number): string => {
     if (score >= SCORE_GREAT) return "text-emerald-500";
     if (score >= SCORE_GOOD) return "text-amber-500";
     return "text-red-500";
   };
 
-  const getGradientId = (score: number) => {
+  const getGradientId = (score: number): string => {
     if (score >= SCORE_GREAT) return "gradient-green";
     if (score >= SCORE_GOOD) return "gradient-amber";
     return "gradient-red";
@@ -291,7 +291,7 @@ function CircularProgress({
 export function ProfileHealthScore({
   location,
   className,
-}: ProfileHealthScoreProps) {
+}: ProfileHealthScoreProps): JSX.Element {
   const t = useTranslations("profile_health");
 
   const { score, items, completedCount, totalCount } = useMemo(
@@ -309,7 +309,7 @@ export function ProfileHealthScore({
   );
 
   // Get status message based on score
-  const getStatusMessage = (score: number) => {
+  const getStatusMessage = (score: number): string => {
     if (score >= SCORE_EXCELLENT) return t("status_excellent");
     if (score >= SCORE_GREAT) return t("status_great");
     if (score >= SCORE_GOOD) return t("status_good");

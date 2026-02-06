@@ -65,20 +65,23 @@ const suggestedAreas: PlaceSuggestion[] = [
 // ============================================================================
 
 function formatAddress(address: ProfileData["address"]): string {
-  if (!address) return "";
+  if (address === null || address === undefined) return "";
 
   const parts: string[] = [];
+  const addressLines = address.addressLines ?? [];
+  const locality = address.locality ?? "";
+  const administrativeArea = address.administrativeArea ?? "";
 
-  if (address.addressLines?.length) {
-    parts.push(...address.addressLines);
+  if (addressLines.length > 0) {
+    parts.push(...addressLines);
   }
 
-  if (address.locality) {
-    parts.push(address.locality);
+  if (locality !== "") {
+    parts.push(locality);
   }
 
-  if (address.administrativeArea) {
-    parts.push(address.administrativeArea);
+  if (administrativeArea !== "") {
+    parts.push(administrativeArea);
   }
 
   return parts.join(", ");
@@ -87,7 +90,7 @@ function formatAddress(address: ProfileData["address"]): string {
 function getServiceAreaDescription(
   serviceArea: ProfileData["serviceArea"],
 ): string {
-  if (!serviceArea) return "";
+  if (serviceArea === null || serviceArea === undefined) return "";
 
   if (serviceArea.businessType === "CUSTOMER_LOCATION_ONLY") {
     return "Service area business (visits customers)";
@@ -97,19 +100,22 @@ function getServiceAreaDescription(
     return "Serves at business & customer locations";
   }
 
-  const places = serviceArea.places?.places;
-  if (places?.length) {
-    return places
-      .map((p) => p.placeName)
-      .filter(Boolean)
-      .join(", ");
+  const places = serviceArea.places?.places ?? [];
+  const placeNames = places
+    .map((place) => place.placeName ?? "")
+    .filter((name) => name !== "");
+
+  if (placeNames.length > 0) {
+    return placeNames.join(", ");
   }
 
   return "";
 }
 
 function getRegionFlag(regionCode: string | undefined | null): string {
-  if (!regionCode) return "🌍";
+  if (regionCode === null || regionCode === undefined || regionCode === "") {
+    return "🌍";
+  }
   const flags: Record<string, string> = {
     AE: "🇦🇪",
     SA: "🇸🇦",
@@ -123,7 +129,7 @@ function getRegionFlag(regionCode: string | undefined | null): string {
     US: "🇺🇸",
     GB: "🇬🇧",
   };
-  return flags[regionCode] || "🌍";
+  return flags[regionCode] ?? "🌍";
 }
 
 // ============================================================================
@@ -140,7 +146,7 @@ export function LocationSection({
   data,
   onUpdate,
   isUpdating,
-}: LocationSectionProps) {
+}: LocationSectionProps): JSX.Element {
   const t = useTranslations("profile");
   const [isEditing, setIsEditing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -148,83 +154,97 @@ export function LocationSection({
   const [searchResults, setSearchResults] = useState<PlaceSuggestion[]>([]);
   const [selectedPlaces, setSelectedPlaces] = useState<ServiceAreaPlace[]>([]);
 
-  const regionCode = data.address?.regionCode || "AE";
+  const regionCode = data.address?.regionCode ?? "AE";
+  const formattedAddress = formatAddress(data.address);
+  const hasAddress = formattedAddress !== "";
+  const latitude = data.latitude ?? "";
+  const longitude = data.longitude ?? "";
+  const hasCoordinates = latitude !== "" && longitude !== "";
+  const serviceAreaDesc = getServiceAreaDescription(data.serviceArea);
+  const hasServiceArea = data.serviceArea !== null && data.serviceArea !== undefined;
+  const hasSearchQuery = searchQuery.trim() !== "";
+  const addressRegionCode = data.address?.regionCode ?? "";
+  const hasRegionCode = addressRegionCode !== "";
+  const subtitleText = hasAddress ? formattedAddress : t("not_configured");
 
   // Initialize from data
-  useEffect(() => {
-    const existingPlaces = data.serviceArea?.places?.places || [];
+  useEffect((): void => {
+    const existingPlaces = data.serviceArea?.places?.places ?? [];
     setSelectedPlaces(existingPlaces);
   }, [data.serviceArea]);
 
   // Reset when editing mode changes
-  useEffect(() => {
+  useEffect((): void => {
     if (isEditing) {
       setSearchQuery("");
       setSearchResults([]);
-      const existingPlaces = data.serviceArea?.places?.places || [];
+      const existingPlaces = data.serviceArea?.places?.places ?? [];
       setSelectedPlaces(existingPlaces);
     }
   }, [isEditing, data.serviceArea]);
 
-  const formattedAddress = formatAddress(data.address);
-  const serviceAreaDesc = getServiceAreaDescription(data.serviceArea);
-
   // Calculate completion
-  const hasAddress = Boolean(formattedAddress);
-  const hasCoordinates = Boolean(data.latitude && data.longitude);
-  const fields = [hasAddress, hasCoordinates];
-  const completedFields = fields.filter(Boolean).length;
+  const completedFields = Number(hasAddress) + Number(hasCoordinates);
+  const totalFields = 2;
   const isComplete = hasAddress;
-  const percentage = Math.round((completedFields / fields.length) * 100);
+  const percentage = Math.round((completedFields / totalFields) * 100);
 
   // Search for places using server action
-  const searchPlaces = useDebouncedCallback(async (query: string) => {
-    if (!query.trim()) {
-      setSearchResults([]);
-      setIsSearching(false);
-      return;
-    }
+  const searchPlaces = useDebouncedCallback(
+    async (query: string): Promise<void> => {
+      const trimmedQuery = query.trim();
+      if (trimmedQuery === "") {
+        setSearchResults([]);
+        setIsSearching(false);
+        return;
+      }
 
-    setIsSearching(true);
-    try {
-      const result = await searchPlacesAction({
-        query,
-        region: regionCode,
-      });
+      setIsSearching(true);
+      try {
+        const result = await searchPlacesAction({
+          query: trimmedQuery,
+          region: regionCode,
+        });
 
-      if (result.success && result.data) {
-        setSearchResults(result.data.predictions || []);
-      } else {
+        if (result.success && result.data !== null && result.data !== undefined) {
+          const predictions = result.data.predictions ?? [];
+          setSearchResults(predictions);
+        } else {
+          // Fallback to filtering suggested areas
+          const filtered = suggestedAreas.filter(
+            (area) =>
+              area.placeName.toLowerCase().includes(trimmedQuery.toLowerCase()) ||
+              area.description.toLowerCase().includes(trimmedQuery.toLowerCase()),
+          );
+          setSearchResults(filtered);
+        }
+      } catch {
         // Fallback to filtering suggested areas
         const filtered = suggestedAreas.filter(
           (area) =>
-            area.placeName.toLowerCase().includes(query.toLowerCase()) ||
-            area.description.toLowerCase().includes(query.toLowerCase()),
+            area.placeName.toLowerCase().includes(trimmedQuery.toLowerCase()) ||
+            area.description.toLowerCase().includes(trimmedQuery.toLowerCase()),
         );
         setSearchResults(filtered);
+      } finally {
+        setIsSearching(false);
       }
-    } catch {
-      // Fallback to filtering suggested areas
-      const filtered = suggestedAreas.filter(
-        (area) =>
-          area.placeName.toLowerCase().includes(query.toLowerCase()) ||
-          area.description.toLowerCase().includes(query.toLowerCase()),
-      );
-      setSearchResults(filtered);
-    } finally {
-      setIsSearching(false);
-    }
-  }, 300);
+    },
+    300,
+  );
 
   // Handle search input change
-  const handleSearchChange = (value: string) => {
+  const handleSearchChange = (value: string): void => {
     setSearchQuery(value);
-    searchPlaces(value);
+    void searchPlaces(value);
   };
 
   // Add place
-  const handleAddPlace = (place: PlaceSuggestion) => {
-    if (!selectedPlaces.some((p) => p.placeId === place.placeId)) {
+  const handleAddPlace = (place: PlaceSuggestion): void => {
+    const alreadySelected = selectedPlaces.some(
+      (selected) => selected.placeId === place.placeId,
+    );
+    if (!alreadySelected) {
       setSelectedPlaces([
         ...selectedPlaces,
         { placeName: place.placeName, placeId: place.placeId },
@@ -235,12 +255,12 @@ export function LocationSection({
   };
 
   // Remove place
-  const handleRemovePlace = (placeId: string) => {
-    setSelectedPlaces(selectedPlaces.filter((p) => p.placeId !== placeId));
+  const handleRemovePlace = (placeId: string): void => {
+    setSelectedPlaces(selectedPlaces.filter((place) => place.placeId !== placeId));
   };
 
   // Handle save
-  const handleSave = async () => {
+  const handleSave = async (): Promise<void> => {
     const serviceArea: ServiceAreaBusiness | null =
       selectedPlaces.length > 0
         ? {
@@ -257,8 +277,8 @@ export function LocationSection({
   };
 
   // Handle cancel
-  const handleCancel = () => {
-    const existingPlaces = data.serviceArea?.places?.places || [];
+  const handleCancel = (): void => {
+    const existingPlaces = data.serviceArea?.places?.places ?? [];
     setSelectedPlaces(existingPlaces);
     setSearchQuery("");
     setSearchResults([]);
@@ -273,7 +293,7 @@ export function LocationSection({
   return (
     <SectionWrapper
       title={t("location_service_area")}
-      subtitle={formattedAddress || t("not_configured")}
+      subtitle={subtitleText}
       icon={MapPin}
       isComplete={isComplete}
       percentage={percentage}
@@ -291,10 +311,10 @@ export function LocationSection({
                 {t("address_synced_from_google")}
               </p>
               <p className="text-sm text-foreground">{formattedAddress}</p>
-              {data.latitude && data.longitude && (
+              {hasCoordinates && (
                 <p className="text-[10px] text-muted-foreground mt-1">
-                  {parseFloat(data.latitude).toFixed(6)},{" "}
-                  {parseFloat(data.longitude).toFixed(6)}
+                  {parseFloat(latitude).toFixed(6)},{" "}
+                  {parseFloat(longitude).toFixed(6)}
                 </p>
               )}
             </div>
@@ -344,7 +364,7 @@ export function LocationSection({
             )}
 
             {/* Suggested Areas */}
-            {!searchQuery && availableSuggestions.length > 0 && (
+            {!hasSearchQuery && availableSuggestions.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {availableSuggestions.slice(0, 4).map((area) => (
                   <button
@@ -362,25 +382,35 @@ export function LocationSection({
             {/* Selected Areas */}
             {selectedPlaces.length > 0 ? (
               <div className="space-y-1.5">
-                {selectedPlaces.map((place) => (
-                  <div
-                    key={place.placeId}
-                    className="flex items-center justify-between p-2 rounded-lg bg-primary/10 border border-primary/30"
-                  >
-                    <div className="flex items-center gap-2">
-                      <MapPin className="h-3.5 w-3.5 text-primary" />
-                      <span className="text-xs text-white">
-                        {place.placeName}
-                      </span>
-                    </div>
-                    <button
-                      onClick={() => handleRemovePlace(place.placeId!)}
-                      className="p-1 rounded text-zinc-400 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                {selectedPlaces.map((place) => {
+                  const placeId = place.placeId ?? "";
+                  const placeKey = placeId !== "" ? placeId : place.placeName;
+                  const canRemove = placeId !== "";
+
+                  return (
+                    <div
+                      key={placeKey}
+                      className="flex items-center justify-between p-2 rounded-lg bg-primary/10 border border-primary/30"
                     >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                ))}
+                      <div className="flex items-center gap-2">
+                        <MapPin className="h-3.5 w-3.5 text-primary" />
+                        <span className="text-xs text-white">
+                          {place.placeName}
+                        </span>
+                      </div>
+                      <button
+                        onClick={() => {
+                          if (canRemove) {
+                            handleRemovePlace(placeId);
+                          }
+                        }}
+                        className="p-1 rounded text-zinc-400 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             ) : (
               <div className="text-center py-4 border border-dashed border-zinc-700 rounded-lg">
@@ -401,36 +431,34 @@ export function LocationSection({
           <InfoRow
             label={t("address")}
             value={formattedAddress}
-            isComplete={Boolean(formattedAddress)}
+            isComplete={hasAddress}
           />
 
-          {data.address?.regionCode && (
+          {hasRegionCode && (
             <InfoRow
               label={t("region")}
               value={
                 <span className="flex items-center gap-2">
-                  <span className="text-base">
-                    {getRegionFlag(data.address.regionCode)}
-                  </span>
-                  {data.address.regionCode}
+                  <span className="text-base">{getRegionFlag(addressRegionCode)}</span>
+                  {addressRegionCode}
                 </span>
               }
               isComplete
             />
           )}
 
-          {data.latitude && data.longitude && (
+          {hasCoordinates && (
             <InfoRow
               label={t("coordinates")}
-              value={`${parseFloat(data.latitude).toFixed(6)}, ${parseFloat(data.longitude).toFixed(6)}`}
+              value={`${parseFloat(latitude).toFixed(6)}, ${parseFloat(longitude).toFixed(6)}`}
               isComplete
             />
           )}
 
           <InfoRow
             label={t("service_area")}
-            value={serviceAreaDesc || t("not_configured")}
-            isComplete={Boolean(data.serviceArea)}
+            value={serviceAreaDesc !== "" ? serviceAreaDesc : t("not_configured")}
+            isComplete={hasServiceArea}
           />
         </div>
       ) : (

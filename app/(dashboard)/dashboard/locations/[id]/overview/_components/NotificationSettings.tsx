@@ -58,7 +58,7 @@ const DIGEST_TIME_VALUES = [
   "12:00",
 ] as const;
 
-const formatTimeLabel = (value: string, locale: string) => {
+const formatTimeLabel = (value: string, locale: string): string => {
   const [hours, minutes] = value.split(":").map(Number);
   const date = new Date();
   date.setHours(hours ?? 0, minutes ?? 0, 0, 0);
@@ -81,17 +81,19 @@ interface NotificationSettingsProps {
 
 export function NotificationSettings({
   initialSettings,
-}: NotificationSettingsProps) {
+}: NotificationSettingsProps): JSX.Element {
   const t = useTranslations("notification_settings");
   const locale = useLocale();
   const [isPending, startTransition] = useTransition();
 
   const timeOptions = useMemo(
-    () =>
-      DIGEST_TIME_VALUES.map((value) => ({
-        value,
-        label: formatTimeLabel(value, locale),
-      })),
+    (): Array<{ value: string; label: string }> =>
+      DIGEST_TIME_VALUES.map(
+        (value): { value: string; label: string } => ({
+          value,
+          label: formatTimeLabel(value, locale),
+        }),
+      ),
     [locale],
   );
 
@@ -109,28 +111,35 @@ export function NotificationSettings({
 
   const formValues = watch();
 
+  const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>): void => {
+    void handleSubmit(onSubmit)(event);
+  };
+
   // Reset form with initial settings without marking as dirty
-  useEffect(() => {
+  useEffect((): void => {
     reset(initialSettings);
   }, [reset, initialSettings]);
 
   // Save settings
-  const onSubmit = (data: NotificationFormData) => {
-    startTransition(async () => {
-      try {
-        const result = await updateNotificationSettings(data);
+  const onSubmit = (data: NotificationFormData): void => {
+    startTransition(() => {
+      void (async (): Promise<void> => {
+        try {
+          const result = await updateNotificationSettings(data);
 
-        if (result.success) {
-          toast.success(t("settings_saved"));
-          // Reset form to mark as clean after successful save
-          reset(data);
-        } else {
-          throw new Error(result.error || t("failed_to_save"));
+          if (result.success) {
+            toast.success(t("settings_saved"));
+            // Reset form to mark as clean after successful save
+            reset(data);
+          } else {
+            const errorMessage = result.error ?? t("failed_to_save");
+            throw new Error(errorMessage);
+          }
+        } catch (error) {
+          logError("Failed to save notification settings:", error);
+          toast.error(t("failed_to_save"));
         }
-      } catch (error) {
-        logError("Failed to save notification settings:", error);
-        toast.error(t("failed_to_save"));
-      }
+      })();
     });
   };
 
@@ -153,7 +162,7 @@ export function NotificationSettings({
         </div>
 
         <div className="space-y-4">
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={handleFormSubmit} className="space-y-4">
             {/* Urgent Reviews Toggle */}
             <div className="flex items-start justify-between p-4 rounded-xl bg-red-950/20 border border-red-500/20 backdrop-blur-md">
               <div className="flex items-start gap-3 flex-1">

@@ -73,20 +73,22 @@ export function SocialSection({
   locationId,
   onUpdate,
   isUpdating,
-}: SocialSectionProps) {
+}: SocialSectionProps): JSX.Element {
   const t = useTranslations("profile");
   const [isEditing, setIsEditing] = useState(false);
   const [localProfiles, setLocalProfiles] = useState<SocialProfiles>(
-    data.socialProfiles || {},
+    data.socialProfiles ?? {},
   );
 
   // Reset local state when data changes
-  useEffect(() => {
-    setLocalProfiles(data.socialProfiles || {});
+  useEffect((): void => {
+    setLocalProfiles(data.socialProfiles ?? {});
   }, [data.socialProfiles]);
 
-  const socialProfiles = data.socialProfiles || {};
-  const connectedCount = Object.values(socialProfiles).filter(Boolean).length;
+  const socialProfiles = data.socialProfiles ?? {};
+  const connectedCount = Object.values(socialProfiles).filter(
+    (value) => value !== null && value !== undefined && value !== "",
+  ).length;
   const totalPlatforms = socialPlatforms.length;
 
   // Calculate completion
@@ -94,7 +96,7 @@ export function SocialSection({
   const percentage = Math.round((connectedCount / totalPlatforms) * 100);
 
   // Handle save
-  const handleSave = async () => {
+  const handleSave = async (): Promise<void> => {
     const success = await onUpdate({ socialProfiles: localProfiles });
     if (success) {
       setIsEditing(false);
@@ -102,8 +104,8 @@ export function SocialSection({
   };
 
   // Handle cancel
-  const handleCancel = () => {
-    setLocalProfiles(data.socialProfiles || {});
+  const handleCancel = (): void => {
+    setLocalProfiles(data.socialProfiles ?? {});
     setIsEditing(false);
   };
 
@@ -125,11 +127,11 @@ export function SocialSection({
       preview={
         <div className="flex -space-x-1">
           {socialPlatforms.slice(0, 4).map(({ key, Icon, color }) => {
-            const hasProfile = Boolean(
-              (socialProfiles as Record<string, string | null | undefined>)?.[
+            const profileUrl =
+              (socialProfiles as Record<string, string | null | undefined>)[
                 key
-              ],
-            );
+              ] ?? "";
+            const hasProfile = profileUrl !== "";
             if (!hasProfile) return null;
             return (
               <div
@@ -180,7 +182,7 @@ export function SocialSection({
             socialProfiles as Record<string, string | null | undefined>
           )?.[key];
           const safeUrl = sanitizeUrl(url);
-          const hasProfile = Boolean(safeUrl);
+          const hasProfile = safeUrl !== "";
 
           return (
             <div

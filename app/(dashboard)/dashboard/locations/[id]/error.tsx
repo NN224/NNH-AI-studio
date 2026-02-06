@@ -13,8 +13,14 @@ interface ErrorProps {
   reset: () => void;
 }
 
-export default function LocationOverviewError({ error, reset }: ErrorProps) {
+export default function LocationOverviewError({
+  error,
+  reset,
+}: ErrorProps): JSX.Element {
   const t = useTranslations("common");
+  const hasDigest = typeof error.digest === "string" && error.digest !== "";
+  const errorMessage =
+    error.message.trim() !== "" ? error.message : t("unexpected_error");
 
   useEffect(() => {
     // Log error for debugging (will be captured by error tracking in production)
@@ -37,7 +43,7 @@ export default function LocationOverviewError({ error, reset }: ErrorProps) {
 
           {/* Message */}
           <p className="text-sm text-muted-foreground mb-6 max-w-sm">
-            {error.message || t("unexpected_error")}
+            {errorMessage}
           </p>
 
           {/* Actions */}
@@ -55,7 +61,7 @@ export default function LocationOverviewError({ error, reset }: ErrorProps) {
           </div>
 
           {/* Error ID for support */}
-          {error.digest && (
+          {hasDigest && (
             <p className="mt-4 text-xs text-muted-foreground">
               {t("error_id", { id: error.digest })}
             </p>

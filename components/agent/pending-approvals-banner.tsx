@@ -215,37 +215,4 @@ export function PendingApprovalsBanner({
   );
 }
 
-/**
- * Compact Pending Approvals Badge
- *
- * Shows a small badge with count that can be clicked to expand
- */
-export function PendingApprovalsCompact({
-  locationId,
-  type,
-  count,
-  className,
-}: {
-  readonly locationId: string;
-  readonly type: "reviews" | "posts";
-  readonly count: number;
-  readonly className?: string;
-}) {
-  const t = useTranslations("agent");
-  if (count === 0) return null;
 
-  return (
-    <Link
-      href={`/dashboard/locations/${locationId}/${type}?showPending=true`}
-      className={cn(
-        "inline-flex items-center gap-2 px-3 py-1.5 bg-primary/20 hover:bg-primary/30 border border-primary/30 rounded-full transition-colors",
-        className,
-      )}
-    >
-      <Clock className="w-3.5 h-3.5 text-primary" />
-      <span className="text-xs font-medium text-white">
-        {t("pending_approval_label", { count })}
-      </span>
-    </Link>
-  );
-}

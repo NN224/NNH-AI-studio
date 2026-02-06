@@ -104,7 +104,9 @@ interface TabsNavigationProps {
   locationId: string;
 }
 
-export function TabsNavigation({ locationId }: TabsNavigationProps) {
+export function TabsNavigation({
+  locationId,
+}: TabsNavigationProps): JSX.Element {
   const t = useTranslations("location_layout");
   const pathname = usePathname();
   const tabs = getTabsForLocation(locationId);

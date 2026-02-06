@@ -209,8 +209,7 @@ test.describe("🕵️ Agent OS UI/UX Journey", () => {
       await expect(greeting).toBeVisible({ timeout: 15000 });
 
       // التحقق من وجود مسودات الردود
-      const drafts = page.locator(".review-draft-card"); // تأكد من وجود هذا الـ class في الكومبوننت
-      // أو نستخدم نص مميز
+      // نستخدم نص مميز
       await expect(
         page.getByText(/Reply Draft|مسودة رد/i).first(),
       ).toBeVisible();

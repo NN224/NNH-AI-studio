@@ -114,38 +114,79 @@ export function OverviewContent({
   features,
   scrollRef,
   textareaRef,
-}: OverviewContentProps) {
+}: OverviewContentProps): JSX.Element {
   const tDailyBrief = useTranslations("daily_brief");
   const locationId = location.id;
+  const locationName = location.locationName ?? "";
+  const primaryName = locationName.trim().split(" ")[0] ?? "";
+  const displayName =
+    primaryName !== "" ? primaryName : tDailyBrief("default_name");
+
+  const handleBatchApproveDraftsSafe = (ids: string[]): void => {
+    if (handleBatchApproveDrafts === undefined) return;
+    void handleBatchApproveDrafts(ids);
+  };
+
+  const handleSendSafe = (): void => {
+    void handleSend();
+  };
+
+  const handleSuggestedPromptSafe = (prompt: string): void => {
+    void handleSuggestedPrompt(prompt);
+  };
+
+  const handleSelectChatSafe = (id: string): void => {
+    void handleSelectChat(id);
+  };
+
+  const createNewChatSafe = (): void => {
+    void createNewChat();
+  };
+
+  const loadChatHistorySafe = (id?: string | null): void => {
+    void loadChatHistory(id);
+  };
+
+  const handleAgentApproveReplySafe = (
+    reviewId: string,
+    replyText: string,
+  ): void => {
+    void handleAgentApproveReply(reviewId, replyText);
+  };
+
+  const onPublishPostSafe = (
+    targetLocationId: string,
+    content: string,
+    callToAction?: string,
+  ): void => {
+    void onPublishPost(targetLocationId, content, callToAction);
+  };
 
   return (
     <div className="flex-1 flex flex-col gap-6 p-4 lg:p-6 overflow-auto bg-mesh scrollbar-thin">
       {headerSlot}
 
       {/* Daily Brief - Only show if there are pending drafts */}
-      {briefData && memoizedDrafts.length > 0 && (
+      {briefData !== null && memoizedDrafts.length > 0 && (
         <DailyBriefCard
-          userName={
-            location.locationName?.trim().split(" ")[0] ||
-            tDailyBrief("default_name")
-          }
+          userName={displayName}
           locationId={locationId}
           drafts={memoizedDrafts}
           posts={[]}
           onRefresh={handleRefresh}
-          onBatchApprove={handleBatchApproveDrafts}
+          onBatchApprove={handleBatchApproveDraftsSafe}
         />
       )}
 
       {/* Profile Health + Tonight's Brief */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
         <ProfileHealthScore location={location} />
-        {briefData && (
+        {briefData !== null && (
           <TonightsBrief
             stats={briefData.quickStats}
             pendingDrafts={memoizedDrafts.length}
             pendingPosts={memoizedPosts.length}
-            locationName={location.locationName}
+            locationName={locationName}
           />
         )}
       </div>
@@ -172,18 +213,18 @@ export function OverviewContent({
           isLoading={isLoading}
           input={input}
           setInput={setInput}
-          handleSend={handleSend}
+          handleSend={handleSendSafe}
           handleKeyDown={handleKeyDown}
-          handleSuggestedPrompt={handleSuggestedPrompt}
-          handleSelectChat={handleSelectChat}
-          createNewChat={createNewChat}
-          loadChatHistory={loadChatHistory}
+          handleSuggestedPrompt={handleSuggestedPromptSafe}
+          handleSelectChat={handleSelectChatSafe}
+          createNewChat={createNewChatSafe}
+          loadChatHistory={loadChatHistorySafe}
           scrollRef={scrollRef}
           textareaRef={textareaRef}
           agentStats={agentStats}
           features={features}
-          onApproveReply={handleAgentApproveReply}
-          onPublishPost={onPublishPost}
+          onApproveReply={handleAgentApproveReplySafe}
+          onPublishPost={onPublishPostSafe}
         />
       </OverviewErrorBoundary>
     </div>

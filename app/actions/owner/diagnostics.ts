@@ -25,6 +25,13 @@ import { generateText, embed } from "ai";
 import { google, anthropic } from "@/lib/ai/config";
 import { isOwnerEmail } from "@/lib/config/owner";
 
+const hasValue = (value: string | null | undefined): value is string =>
+  typeof value === "string" && value.trim().length > 0;
+
+const firstNonEmpty = (
+  ...values: Array<string | null | undefined>
+): string | undefined => values.find(hasValue);
+
 // ============================================================================
 // Types
 // ============================================================================
@@ -74,11 +81,11 @@ export const runGoogleDiagnosticsAction = createSafeAction(
     const oauthStart = performance.now();
     const clientId = process.env.GOOGLE_CLIENT_ID;
     const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-    const oauthConfigured = Boolean(clientId && clientSecret);
+    const oauthConfigured = hasValue(clientId) && hasValue(clientSecret);
 
     const missingOAuthVars: string[] = [];
-    if (!clientId) missingOAuthVars.push("GOOGLE_CLIENT_ID");
-    if (!clientSecret) missingOAuthVars.push("GOOGLE_CLIENT_SECRET");
+    if (!hasValue(clientId)) missingOAuthVars.push("GOOGLE_CLIENT_ID");
+    if (!hasValue(clientSecret)) missingOAuthVars.push("GOOGLE_CLIENT_SECRET");
 
     tests.push({
       id: "oauth-env-vars",
@@ -237,7 +244,7 @@ export const runGoogleDiagnosticsAction = createSafeAction(
     };
 
     const score = Math.round(
-      (summary.passed / (summary.total - summary.skipped || 1)) * 100,
+      (summary.passed / Math.max(summary.total - summary.skipped, 1)) * 100,
     );
 
     return {
@@ -270,16 +277,17 @@ export const runAIDiagnosticsAction = createSafeAction(
     // Test 1: Gemini API Key
     const geminiKeyStart = performance.now();
     const geminiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+    const hasGeminiKey = hasValue(geminiKey);
 
     tests.push({
       id: "gemini-api-key",
       name: "Gemini API Key",
-      status: geminiKey ? "pass" : "fail",
-      message: geminiKey
+      status: hasGeminiKey ? "pass" : "fail",
+      message: hasGeminiKey
         ? "GOOGLE_GENERATIVE_AI_API_KEY is configured"
         : "Missing GOOGLE_GENERATIVE_AI_API_KEY",
       latency: Math.round(performance.now() - geminiKeyStart),
-      error: !geminiKey
+      error: !hasGeminiKey
         ? `[Missing Gemini API Key]\n` +
           `  Variable: GOOGLE_GENERATIVE_AI_API_KEY\n` +
           `  Fix: Add GOOGLE_GENERATIVE_AI_API_KEY=your_api_key to .env.local\n` +
@@ -288,7 +296,7 @@ export const runAIDiagnosticsAction = createSafeAction(
     });
 
     // Test 2: Gemini Text Generation
-    if (geminiKey) {
+    if (hasValue(geminiKey)) {
       const geminiGenStart = performance.now();
       try {
         const result = await generateText({
@@ -296,7 +304,8 @@ export const runAIDiagnosticsAction = createSafeAction(
           prompt: "Reply with exactly: OK",
         });
 
-        const responseOk = result.text?.toLowerCase().includes("ok");
+        const responseOk =
+          result.text?.toLowerCase().includes("ok") === true;
 
         tests.push({
           id: "gemini-text-generation",
@@ -342,7 +351,7 @@ export const runAIDiagnosticsAction = createSafeAction(
     }
 
     // Test 3: Gemini Embeddings
-    if (geminiKey) {
+    if (hasValue(geminiKey)) {
       const embeddingsStart = performance.now();
       try {
         const result = await embed({
@@ -351,7 +360,7 @@ export const runAIDiagnosticsAction = createSafeAction(
           providerOptions: { google: { outputDimensionality: 768 } },
         });
 
-        const hasEmbedding = result.embedding && result.embedding.length > 0;
+        const hasEmbedding = result.embedding.length > 0;
 
         tests.push({
           id: "gemini-embeddings",
@@ -404,16 +413,17 @@ export const runAIDiagnosticsAction = createSafeAction(
     // Test 4: Anthropic API Key
     const anthropicKeyStart = performance.now();
     const anthropicKey = process.env.ANTHROPIC_API_KEY;
+    const hasAnthropicKey = hasValue(anthropicKey);
 
     tests.push({
       id: "anthropic-api-key",
       name: "Anthropic API Key",
-      status: anthropicKey ? "pass" : "fail",
-      message: anthropicKey
+      status: hasAnthropicKey ? "pass" : "fail",
+      message: hasAnthropicKey
         ? "ANTHROPIC_API_KEY is configured"
         : "Missing ANTHROPIC_API_KEY",
       latency: Math.round(performance.now() - anthropicKeyStart),
-      error: !anthropicKey
+      error: !hasAnthropicKey
         ? `[Missing Anthropic API Key]\n` +
           `  Variable: ANTHROPIC_API_KEY\n` +
           `  Fix: Add ANTHROPIC_API_KEY=your_api_key to .env.local\n` +
@@ -422,7 +432,7 @@ export const runAIDiagnosticsAction = createSafeAction(
     });
 
     // Test 5: Claude Text Generation
-    if (anthropicKey) {
+    if (hasValue(anthropicKey)) {
       const claudeGenStart = performance.now();
       try {
         const result = await generateText({
@@ -430,7 +440,8 @@ export const runAIDiagnosticsAction = createSafeAction(
           prompt: "Reply with exactly: OK",
         });
 
-        const responseOk = result.text?.toLowerCase().includes("ok");
+        const responseOk =
+          result.text?.toLowerCase().includes("ok") === true;
 
         tests.push({
           id: "claude-text-generation",
@@ -485,7 +496,7 @@ export const runAIDiagnosticsAction = createSafeAction(
     };
 
     const score = Math.round(
-      (summary.passed / (summary.total - summary.skipped || 1)) * 100,
+      (summary.passed / Math.max(summary.total - summary.skipped, 1)) * 100,
     );
 
     return {
@@ -615,17 +626,18 @@ export const runDatabaseDiagnosticsAction = createSafeAction(
     const redisConfigStart = performance.now();
     const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
     const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+    const hasRedisConfig = hasValue(redisUrl) && hasValue(redisToken);
 
     const missingRedisVars: string[] = [];
-    if (!redisUrl) missingRedisVars.push("UPSTASH_REDIS_REST_URL");
-    if (!redisToken) missingRedisVars.push("UPSTASH_REDIS_REST_TOKEN");
+    if (!hasValue(redisUrl)) missingRedisVars.push("UPSTASH_REDIS_REST_URL");
+    if (!hasValue(redisToken)) missingRedisVars.push("UPSTASH_REDIS_REST_TOKEN");
 
     tests.push({
       id: "redis-config",
       name: "Redis Configuration",
-      status: redisUrl && redisToken ? "pass" : "fail",
+      status: hasRedisConfig ? "pass" : "fail",
       message:
-        redisUrl && redisToken
+        hasRedisConfig
           ? "Upstash Redis credentials configured"
           : `Missing: ${missingRedisVars.join(", ")}`,
       latency: Math.round(performance.now() - redisConfigStart),
@@ -643,7 +655,7 @@ export const runDatabaseDiagnosticsAction = createSafeAction(
     });
 
     // Test 4: Redis Connection (PING)
-    if (redisUrl && redisToken) {
+    if (hasValue(redisUrl) && hasValue(redisToken)) {
       const redisPingStart = performance.now();
       try {
         const response = await fetch(`${redisUrl}/ping`, {
@@ -710,7 +722,7 @@ export const runDatabaseDiagnosticsAction = createSafeAction(
     }
 
     // Test 5: Redis SET/GET
-    if (redisUrl && redisToken) {
+    if (hasRedisConfig) {
       const redisSetGetStart = performance.now();
       const testKey = `diagnostic:test:${Date.now()}`;
       const testValue = "diagnostic-test-value";
@@ -797,7 +809,7 @@ export const runDatabaseDiagnosticsAction = createSafeAction(
     };
 
     const score = Math.round(
-      (summary.passed / (summary.total - summary.skipped || 1)) * 100,
+      (summary.passed / Math.max(summary.total - summary.skipped, 1)) * 100,
     );
 
     return {
@@ -831,17 +843,18 @@ export const runSyncDiagnosticsAction = createSafeAction(
     const inngestConfigStart = performance.now();
     const signingKey = process.env.INNGEST_SIGNING_KEY;
     const eventKey = process.env.INNGEST_EVENT_KEY;
+    const hasInngestConfig = hasValue(signingKey) && hasValue(eventKey);
 
     const missingInngestVars: string[] = [];
-    if (!signingKey) missingInngestVars.push("INNGEST_SIGNING_KEY");
-    if (!eventKey) missingInngestVars.push("INNGEST_EVENT_KEY");
+    if (!hasValue(signingKey)) missingInngestVars.push("INNGEST_SIGNING_KEY");
+    if (!hasValue(eventKey)) missingInngestVars.push("INNGEST_EVENT_KEY");
 
     tests.push({
       id: "inngest-config",
       name: "Inngest Configuration",
-      status: signingKey && eventKey ? "pass" : "fail",
+      status: hasInngestConfig ? "pass" : "fail",
       message:
-        signingKey && eventKey
+        hasInngestConfig
           ? "Inngest keys are configured"
           : `Missing: ${missingInngestVars.join(", ")}`,
       latency: Math.round(performance.now() - inngestConfigStart),
@@ -906,9 +919,9 @@ export const runSyncDiagnosticsAction = createSafeAction(
     tests.push({
       id: "inngest-client",
       name: "Inngest Client Ready",
-      status: signingKey && eventKey ? "pass" : "warning",
+      status: hasInngestConfig ? "pass" : "warning",
       message:
-        signingKey && eventKey
+        hasInngestConfig
           ? "Inngest client is configured and ready to send events"
           : "Inngest client available but missing keys",
       latency: Math.round(performance.now() - inngestClientStart),
@@ -922,7 +935,7 @@ export const runSyncDiagnosticsAction = createSafeAction(
           "app/sync.location_media",
         ],
       },
-      error: !(signingKey && eventKey)
+      error: !hasInngestConfig
         ? `[Inngest Client Not Ready]\n` +
           `  Missing keys - events cannot be sent\n` +
           `  Fix: Configure INNGEST_SIGNING_KEY and INNGEST_EVENT_KEY in .env.local`
@@ -933,8 +946,10 @@ export const runSyncDiagnosticsAction = createSafeAction(
     const storageStart = performance.now();
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const hasSupabaseStorageConfig =
+      hasValue(supabaseUrl) && hasValue(supabaseKey);
 
-    if (supabaseUrl && supabaseKey) {
+    if (hasSupabaseStorageConfig) {
       const storageUrl = `${supabaseUrl}/storage/v1/bucket`;
       try {
         const response = await fetch(storageUrl, {
@@ -986,8 +1001,10 @@ export const runSyncDiagnosticsAction = createSafeAction(
       }
     } else {
       const missingSupabaseVars: string[] = [];
-      if (!supabaseUrl) missingSupabaseVars.push("NEXT_PUBLIC_SUPABASE_URL");
-      if (!supabaseKey) missingSupabaseVars.push("SUPABASE_SERVICE_ROLE_KEY");
+      if (!hasValue(supabaseUrl))
+        missingSupabaseVars.push("NEXT_PUBLIC_SUPABASE_URL");
+      if (!hasValue(supabaseKey))
+        missingSupabaseVars.push("SUPABASE_SERVICE_ROLE_KEY");
 
       tests.push({
         id: "supabase-storage",
@@ -1013,7 +1030,7 @@ export const runSyncDiagnosticsAction = createSafeAction(
     };
 
     const score = Math.round(
-      (summary.passed / (summary.total - summary.skipped || 1)) * 100,
+      (summary.passed / Math.max(summary.total - summary.skipped, 1)) * 100,
     );
 
     return {
@@ -1059,7 +1076,7 @@ export const runSecurityDiagnosticsAction = createSafeAction(
           rlsResult as unknown as {
             rows: { tablename: string; rowsecurity: boolean }[];
           }
-        ).rows || [];
+        ).rows ?? [];
       const tablesWithRls = rows
         .filter((r) => r.rowsecurity)
         .map((r) => r.tablename);
@@ -1167,9 +1184,12 @@ export const runSecurityDiagnosticsAction = createSafeAction(
     const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
     const missingAuthVars: string[] = [];
-    if (!supabaseUrl) missingAuthVars.push("NEXT_PUBLIC_SUPABASE_URL");
-    if (!supabaseAnonKey) missingAuthVars.push("NEXT_PUBLIC_SUPABASE_ANON_KEY");
-    if (!supabaseServiceKey) missingAuthVars.push("SUPABASE_SERVICE_ROLE_KEY");
+    if (!hasValue(supabaseUrl))
+      missingAuthVars.push("NEXT_PUBLIC_SUPABASE_URL");
+    if (!hasValue(supabaseAnonKey))
+      missingAuthVars.push("NEXT_PUBLIC_SUPABASE_ANON_KEY");
+    if (!hasValue(supabaseServiceKey))
+      missingAuthVars.push("SUPABASE_SERVICE_ROLE_KEY");
 
     tests.push({
       id: "supabase-auth-config",
@@ -1192,7 +1212,8 @@ export const runSecurityDiagnosticsAction = createSafeAction(
     const rateLimitStart = performance.now();
     const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
     const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
-    const rateLimitConfigured = Boolean(redisUrl && redisToken);
+    const rateLimitConfigured =
+      hasValue(redisUrl) && hasValue(redisToken);
 
     tests.push({
       id: "rate-limiting",
@@ -1215,37 +1236,42 @@ export const runSecurityDiagnosticsAction = createSafeAction(
     const isProduction = nodeEnv === "production";
     const railwayEnv = process.env.RAILWAY_ENVIRONMENT;
     const vercelEnv = process.env.VERCEL_ENV;
+    const hasRailwayEnv = hasValue(railwayEnv);
+    const hasVercelEnv = hasValue(vercelEnv);
 
     tests.push({
       id: "env-security",
       name: "Environment Configuration",
       status: isProduction ? "pass" : "warning",
       message: isProduction
-        ? `Production mode (${railwayEnv ? `Railway: ${railwayEnv}` : vercelEnv ? `Vercel: ${vercelEnv}` : "Direct"})`
+        ? `Production mode (${hasRailwayEnv ? `Railway: ${railwayEnv}` : hasVercelEnv ? `Vercel: ${vercelEnv}` : "Direct"})`
         : `Development mode - some security features may be relaxed`,
       latency: Math.round(performance.now() - envStart),
       details: {
         nodeEnv,
-        railwayEnv: railwayEnv || "N/A",
-        vercelEnv: vercelEnv || "N/A",
-        platform: railwayEnv ? "railway" : vercelEnv ? "vercel" : "local",
+        railwayEnv: hasRailwayEnv ? railwayEnv : "N/A",
+        vercelEnv: hasVercelEnv ? vercelEnv : "N/A",
+        platform: hasRailwayEnv ? "railway" : hasVercelEnv ? "vercel" : "local",
       },
     });
 
     // Test 6: Sentry Configuration
     const sentryStart = performance.now();
-    const sentryDsn =
-      process.env.NEXT_PUBLIC_SENTRY_DSN || process.env.SENTRY_DSN;
+    const sentryDsn = firstNonEmpty(
+      process.env.NEXT_PUBLIC_SENTRY_DSN,
+      process.env.SENTRY_DSN,
+    );
+    const hasSentryDsn = hasValue(sentryDsn);
 
     tests.push({
       id: "sentry-config",
       name: "Error Monitoring (Sentry)",
-      status: sentryDsn ? "pass" : "warning",
-      message: sentryDsn
+      status: hasSentryDsn ? "pass" : "warning",
+      message: hasSentryDsn
         ? "Sentry is configured for error monitoring"
         : "Sentry not configured - errors may go unnoticed",
       latency: Math.round(performance.now() - sentryStart),
-      error: !sentryDsn
+      error: !hasSentryDsn
         ? `[Sentry Not Configured]\n` +
           `  Risk: Production errors may go unnoticed\n` +
           `  Fix: Add SENTRY_DSN to environment variables`
@@ -1256,11 +1282,12 @@ export const runSecurityDiagnosticsAction = createSafeAction(
     const corsStart = performance.now();
     try {
       // Check if we can reach our own API with proper headers
-      const baseUrl =
-        process.env.NEXT_PUBLIC_APP_URL ||
-        process.env.RAILWAY_PUBLIC_DOMAIN ||
-        process.env.VERCEL_URL;
-      if (baseUrl) {
+      const baseUrl = firstNonEmpty(
+        process.env.NEXT_PUBLIC_APP_URL,
+        process.env.RAILWAY_PUBLIC_DOMAIN,
+        process.env.VERCEL_URL,
+      );
+      if (hasValue(baseUrl)) {
         const response = await fetch(
           `https://${baseUrl.replace(/^https?:\/\//, "")}/api/health`,
           {
@@ -1270,12 +1297,13 @@ export const runSecurityDiagnosticsAction = createSafeAction(
         ).catch(() => null);
 
         const latency = Math.round(performance.now() - corsStart);
+        const hasResponse = response !== null;
 
         tests.push({
           id: "security-headers",
           name: "Security Headers",
-          status: response ? "pass" : "warning",
-          message: response
+          status: hasResponse ? "pass" : "warning",
+          message: hasResponse
             ? `API endpoint reachable (${latency}ms)`
             : "Could not verify security headers",
           latency,
@@ -1309,7 +1337,7 @@ export const runSecurityDiagnosticsAction = createSafeAction(
     };
 
     const score = Math.round(
-      (summary.passed / (summary.total - summary.skipped || 1)) * 100,
+      (summary.passed / Math.max(summary.total - summary.skipped, 1)) * 100,
     );
 
     return {
@@ -1588,7 +1616,7 @@ export const runSyncPerformanceDiagnosticsAction = createSafeAction(
     const inngestEventStart = performance.now();
     try {
       const eventKey = process.env.INNGEST_EVENT_KEY;
-      if (eventKey) {
+      if (hasValue(eventKey)) {
         // We don't actually send an event, just verify the client is ready
         tests.push({
           id: "inngest-event-ready",
@@ -1637,7 +1665,7 @@ export const runSyncPerformanceDiagnosticsAction = createSafeAction(
     };
 
     const score = Math.round(
-      (summary.passed / (summary.total - summary.skipped || 1)) * 100,
+      (summary.passed / Math.max(summary.total - summary.skipped, 1)) * 100,
     );
 
     return {
@@ -1671,8 +1699,9 @@ export const runEnhancedDiagnosticsAction = createSafeAction(
     const redisMemStart = performance.now();
     const redisUrl = process.env.UPSTASH_REDIS_REST_URL;
     const redisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+    const hasRedisConfig = hasValue(redisUrl) && hasValue(redisToken);
 
-    if (redisUrl && redisToken) {
+    if (hasRedisConfig) {
       try {
         const response = await fetch(`${redisUrl}/info/memory`, {
           headers: { Authorization: `Bearer ${redisToken}` },
@@ -1713,7 +1742,7 @@ export const runEnhancedDiagnosticsAction = createSafeAction(
 
     // Test 2: Redis Key Count
     const redisKeysStart = performance.now();
-    if (redisUrl && redisToken) {
+    if (hasRedisConfig) {
       try {
         const response = await fetch(`${redisUrl}/dbsize`, {
           headers: { Authorization: `Bearer ${redisToken}` },
@@ -1721,7 +1750,7 @@ export const runEnhancedDiagnosticsAction = createSafeAction(
         });
 
         const data = await response.json();
-        const keyCount = data.result || 0;
+        const keyCount = data.result ?? 0;
         const latency = Math.round(performance.now() - redisKeysStart);
 
         tests.push({
@@ -1775,7 +1804,7 @@ export const runEnhancedDiagnosticsAction = createSafeAction(
           duplicates as unknown as {
             rows: { google_review_id: string; cnt: number }[];
           }
-        ).rows || [];
+        ).rows ?? [];
       const duplicateCount = rows.length;
       const latency = Math.round(performance.now() - duplicateReviewsStart);
 
@@ -1827,7 +1856,7 @@ export const runEnhancedDiagnosticsAction = createSafeAction(
           duplicates as unknown as {
             rows: { google_location_id: string; cnt: number }[];
           }
-        ).rows || [];
+        ).rows ?? [];
       const duplicateCount = rows.length;
       const latency = Math.round(performance.now() - duplicateLocationsStart);
 
@@ -1974,9 +2003,9 @@ export const runEnhancedDiagnosticsAction = createSafeAction(
           sizeResult as unknown as {
             rows: { db_size: string; db_size_bytes: number }[];
           }
-        ).rows || [];
-      const dbSize = rows[0]?.db_size || "Unknown";
-      const dbSizeBytes = rows[0]?.db_size_bytes || 0;
+        ).rows ?? [];
+      const dbSize = rows[0]?.db_size ?? "Unknown";
+      const dbSizeBytes = rows[0]?.db_size_bytes ?? 0;
       const dbSizeMB = Math.round(dbSizeBytes / (1024 * 1024));
       const latency = Math.round(performance.now() - dbSizeStart);
 
@@ -2023,7 +2052,7 @@ export const runEnhancedDiagnosticsAction = createSafeAction(
     };
 
     const score = Math.round(
-      (summary.passed / (summary.total - summary.skipped || 1)) * 100,
+      (summary.passed / Math.max(summary.total - summary.skipped, 1)) * 100,
     );
 
     return {

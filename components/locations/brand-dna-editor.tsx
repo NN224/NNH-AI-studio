@@ -65,6 +65,12 @@ import {
 } from "@/components/ui/alert-dialog";
 import { logError } from '@/lib/logger/newrelic';
 
+const isDefined = <T,>(value: T | null | undefined): value is T =>
+  value !== null && value !== undefined;
+
+const hasValue = (value: string | null | undefined): value is string =>
+  value !== null && value.trim() !== "";
+
 // --- Schema matching business_dna table ---
 const formSchema = z.object({
   // Voice Configuration
@@ -108,10 +114,12 @@ interface BrandDNAEditorProps {
 export function BrandDNAEditor({
   locationId,
   initialDna,
-}: BrandDNAEditorProps) {
+}: BrandDNAEditorProps): JSX.Element {
   const t = useTranslations("brandDna");
   const [activeTab, setActiveTab] = useState("voice");
-  const isNew = !initialDna;
+  const dnaId = initialDna?.id ?? null;
+  const hasDnaId = hasValue(dnaId);
+  const isNew = !hasDnaId;
 
   // Server Action for saving Brand DNA
   const { execute: executeSaveDna, isPending } = useServerAction(
@@ -139,22 +147,22 @@ export function BrandDNAEditor({
   const [pendingFormData, setPendingFormData] = useState<FormValues | null>(
     null,
   );
-  const initialBusinessType = initialDna?.businessType || "";
+  const initialBusinessType = initialDna?.businessType ?? "";
 
   // Default Values matching business_dna table
   const defaultValues: FormValues = {
-    voiceTone: initialDna?.voiceTone || "friendly",
-    languageStyle: initialDna?.languageStyle || "modern",
+    voiceTone: initialDna?.voiceTone ?? "friendly",
+    languageStyle: initialDna?.languageStyle ?? "modern",
     useEmojis: initialDna?.useEmojis ?? true,
-    signature: initialDna?.signature || "",
-    businessType: initialDna?.businessType || "",
-    keyServices: initialDna?.keyServices || [],
-    contactPhone: initialDna?.contactPhone || "",
-    contactEmail: initialDna?.contactEmail || "",
-    refundPolicy: initialDna?.refundPolicy || "",
-    bookingPolicy: initialDna?.bookingPolicy || "",
-    knowledgeBase: initialDna?.knowledgeBase || "",
-    neverMention: initialDna?.neverMention || [],
+    signature: initialDna?.signature ?? "",
+    businessType: initialDna?.businessType ?? "",
+    keyServices: initialDna?.keyServices ?? [],
+    contactPhone: initialDna?.contactPhone ?? "",
+    contactEmail: initialDna?.contactEmail ?? "",
+    refundPolicy: initialDna?.refundPolicy ?? "",
+    bookingPolicy: initialDna?.bookingPolicy ?? "",
+    knowledgeBase: initialDna?.knowledgeBase ?? "",
+    neverMention: initialDna?.neverMention ?? [],
     allowDiscountOffers: initialDna?.allowDiscountOffers ?? false,
   };
 
@@ -164,29 +172,28 @@ export function BrandDNAEditor({
   });
 
   // Load FAQ entries
-  const loadFaqEntries = useCallback(async () => {
-    if (!initialDna?.id) return;
+  const loadFaqEntries = useCallback(async (): Promise<void> => {
+    if (!hasValue(dnaId)) return;
 
     setIsLoadingFaq(true);
     try {
-      const result = await getKnowledgeBase({ dnaId: initialDna.id });
-      if (result.success && result.data) {
-        setFaqEntries(
-          (result.data as { entries: KnowledgeEntry[] }).entries || [],
-        );
+      const result = await getKnowledgeBase({ dnaId });
+      if (result.success && isDefined(result.data)) {
+        const entries = (result.data as { entries?: KnowledgeEntry[] }).entries;
+        setFaqEntries(entries ?? []);
       }
     } catch {
       // Silent fail
     } finally {
       setIsLoadingFaq(false);
     }
-  }, [initialDna?.id]);
+  }, [dnaId]);
 
   useEffect(() => {
-    if (initialDna?.id) {
-      loadFaqEntries();
+    if (hasValue(dnaId)) {
+      void loadFaqEntries();
     }
-  }, [initialDna?.id, loadFaqEntries]);
+  }, [dnaId, loadFaqEntries]);
 
   // Check if businessType has changed
   const hasBusinessTypeChanged = (currentValue: string): boolean => {
@@ -198,7 +205,7 @@ export function BrandDNAEditor({
   const performSave = async (
     data: FormValues,
     shouldRegenerate: boolean = false,
-  ) => {
+  ): Promise<void> => {
     try {
       const result = await executeSaveDna({
         locationId,
@@ -231,12 +238,13 @@ export function BrandDNAEditor({
       }
 
       const savedDna = result.data?.dna;
+      const savedDnaId = savedDna?.id ?? null;
 
       // If user confirmed KB regeneration, trigger it
-      if (shouldRegenerate && savedDna?.id) {
+      if (shouldRegenerate && hasValue(savedDnaId)) {
         const regenerateResult = await regenerateKnowledgeBase({
           locationId,
-          dnaId: savedDna.id,
+          dnaId: savedDnaId,
         });
 
         if (regenerateResult.success) {
@@ -257,7 +265,7 @@ export function BrandDNAEditor({
     }
   };
 
-  const onSubmit = async (data: FormValues) => {
+  const onSubmit = async (data: FormValues): Promise<void> => {
     // Check if businessType changed and this is an update (not new)
     if (!isNew && hasBusinessTypeChanged(data.businessType)) {
       // Store form data and show confirmation dialog
@@ -271,15 +279,15 @@ export function BrandDNAEditor({
   };
 
   // Handle dialog confirmation
-  const handleDialogConfirm = async () => {
-    if (pendingFormData) {
+  const handleDialogConfirm = async (): Promise<void> => {
+    if (isDefined(pendingFormData)) {
       await performSave(pendingFormData, true);
     }
   };
 
   // Handle dialog cancel
-  const handleDialogCancel = async () => {
-    if (pendingFormData) {
+  const handleDialogCancel = async (): Promise<void> => {
+    if (isDefined(pendingFormData)) {
       // Save without regeneration
       await performSave(pendingFormData, false);
     }
@@ -289,18 +297,22 @@ export function BrandDNAEditor({
   const handleAddTag = (
     field: "keyServices" | "neverMention",
     value: string,
-  ) => {
-    if (!value.trim()) return;
-    const currentTags = form.getValues(field) || [];
-    if (!currentTags.includes(value.trim())) {
-      form.setValue(field, [...currentTags, value.trim()], {
+  ): void => {
+    const trimmedValue = value.trim();
+    if (trimmedValue === "") return;
+    const currentTags = form.getValues(field) ?? [];
+    if (!currentTags.includes(trimmedValue)) {
+      form.setValue(field, [...currentTags, trimmedValue], {
         shouldDirty: true,
       });
     }
   };
 
-  const removeTag = (field: "keyServices" | "neverMention", index: number) => {
-    const currentTags = form.getValues(field) || [];
+  const removeTag = (
+    field: "keyServices" | "neverMention",
+    index: number,
+  ): void => {
+    const currentTags = form.getValues(field) ?? [];
     form.setValue(
       field,
       currentTags.filter((_, i) => i !== index),
@@ -309,11 +321,11 @@ export function BrandDNAEditor({
   };
 
   // FAQ Handlers
-  const handleAutoGenerateFaq = async () => {
+  const handleAutoGenerateFaq = async (): Promise<void> => {
     setIsGeneratingFaq(true);
     try {
       const result = await autoGenerateFAQ({ locationId });
-      if (result.success && result.data) {
+      if (result.success && isDefined(result.data)) {
         const data = result.data as {
           message: string;
           added: number;
@@ -322,7 +334,7 @@ export function BrandDNAEditor({
         toast.success(data.message);
         await loadFaqEntries();
       } else {
-        toast.error(result.error || t("toast_faq_generate_failed"));
+        toast.error(result.error ?? t("toast_faq_generate_failed"));
       }
     } catch {
       toast.error(t("toast_faq_generate_failed"));
@@ -331,22 +343,23 @@ export function BrandDNAEditor({
     }
   };
 
-  const handleAddFaqEntry = async () => {
-    if (
-      !initialDna?.id ||
-      !newEntry.question.trim() ||
-      !newEntry.answer.trim()
-    ) {
+  const handleAddFaqEntry = async (): Promise<void> => {
+    const dnaIdValue = initialDna?.id ?? null;
+    const question = newEntry.question.trim();
+    const answer = newEntry.answer.trim();
+    const category = newEntry.category.trim();
+
+    if (!hasValue(dnaIdValue) || question === "" || answer === "") {
       toast.error(t("toast_qa_required"));
       return;
     }
 
     try {
       const result = await addKnowledgeEntry({
-        dnaId: initialDna.id,
-        question: newEntry.question.trim(),
-        answer: newEntry.answer.trim(),
-        category: newEntry.category.trim() || undefined,
+        dnaId: dnaIdValue,
+        question,
+        answer,
+        category: category === "" ? undefined : category,
       });
 
       if (result.success) {
@@ -355,22 +368,25 @@ export function BrandDNAEditor({
         setIsAddingEntry(false);
         await loadFaqEntries();
       } else {
-        toast.error(result.error || t("toast_add_failed"));
+        toast.error(result.error ?? t("toast_add_failed"));
       }
     } catch {
       toast.error(t("toast_add_failed"));
     }
   };
 
-  const handleUpdateFaqEntry = async () => {
-    if (!editingEntry) return;
+  const handleUpdateFaqEntry = async (): Promise<void> => {
+    if (!isDefined(editingEntry)) return;
+
+    const entry = editingEntry;
+    const category = entry.category ?? "";
 
     try {
       const result = await updateKnowledgeEntry({
-        entryId: editingEntry.id,
-        question: editingEntry.question,
-        answer: editingEntry.answer,
-        category: editingEntry.category || undefined,
+        entryId: entry.id,
+        question: entry.question,
+        answer: entry.answer,
+        category: hasValue(category) ? category : undefined,
       });
 
       if (result.success) {
@@ -378,14 +394,14 @@ export function BrandDNAEditor({
         setEditingEntry(null);
         await loadFaqEntries();
       } else {
-        toast.error(result.error || t("toast_update_failed"));
+        toast.error(result.error ?? t("toast_update_failed"));
       }
     } catch {
       toast.error(t("toast_update_failed"));
     }
   };
 
-  const handleDeleteFaqEntry = async (entryId: string) => {
+  const handleDeleteFaqEntry = async (entryId: string): Promise<void> => {
     if (!confirm(t("confirm_delete_faq"))) return;
 
     try {
@@ -394,7 +410,7 @@ export function BrandDNAEditor({
         toast.success(t("toast_faq_deleted"));
         await loadFaqEntries();
       } else {
-        toast.error(result.error || t("toast_delete_failed"));
+        toast.error(result.error ?? t("toast_delete_failed"));
       }
     } catch {
       toast.error(t("toast_delete_failed"));
@@ -402,14 +418,16 @@ export function BrandDNAEditor({
   };
 
   // Group FAQ entries by category
-  const groupedFaq = faqEntries.reduce(
+  const groupedFaq = faqEntries.reduce<Record<string, KnowledgeEntry[]>>(
     (acc, entry) => {
-      const category = entry.category || "General";
-      if (!acc[category]) acc[category] = [];
+      const category = hasValue(entry.category) ? entry.category : "General";
+      if (!Object.prototype.hasOwnProperty.call(acc, category)) {
+        acc[category] = [];
+      }
       acc[category].push(entry);
       return acc;
     },
-    {} as Record<string, KnowledgeEntry[]>,
+    {},
   );
 
   return (
@@ -568,7 +586,7 @@ export function BrandDNAEditor({
                   placeholder={t("business_type_placeholder")}
                   {...form.register("businessType")}
                 />
-                {form.formState.errors.businessType && (
+                {isDefined(form.formState.errors.businessType) && (
                   <p className="text-xs text-red-500">
                     {form.formState.errors.businessType.message}
                   </p>
@@ -597,7 +615,7 @@ export function BrandDNAEditor({
                       const input = document.querySelector(
                         'input[placeholder="Add a service and press Enter..."]',
                       ) as HTMLInputElement;
-                      if (input?.value) {
+                      if (hasValue(input?.value)) {
                         handleAddTag("keyServices", input.value);
                         input.value = "";
                       }
@@ -693,7 +711,9 @@ export function BrandDNAEditor({
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={loadFaqEntries}
+                    onClick={() => {
+                      void loadFaqEntries();
+                    }}
                     isLoading={isLoadingFaq}
                     loadingText={t("refreshing")}
                   >
@@ -703,7 +723,9 @@ export function BrandDNAEditor({
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={handleAutoGenerateFaq}
+                    onClick={() => {
+                      void handleAutoGenerateFaq();
+                    }}
                     isLoading={isGeneratingFaq}
                     loadingText={t("generating")}
                   >
@@ -713,7 +735,7 @@ export function BrandDNAEditor({
                   <Button
                     type="button"
                     onClick={() => setIsAddingEntry(true)}
-                    disabled={!initialDna?.id}
+                    disabled={!hasDnaId}
                   >
                     <Plus className="h-4 w-4 mr-2" />
                     {t("add_entry")}
@@ -780,7 +802,12 @@ export function BrandDNAEditor({
                       >
                         {t("cancel")}
                       </Button>
-                      <Button type="button" onClick={handleAddFaqEntry}>
+                      <Button
+                        type="button"
+                        onClick={() => {
+                          void handleAddFaqEntry();
+                        }}
+                      >
                         {t("add_entry")}
                       </Button>
                     </div>
@@ -789,7 +816,7 @@ export function BrandDNAEditor({
               )}
 
               {/* Empty State */}
-              {!initialDna?.id ? (
+              {!hasDnaId ? (
                 <div className="text-center py-12">
                   <MessageCircle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                   <h3 className="text-lg font-medium mb-2">
@@ -817,7 +844,9 @@ export function BrandDNAEditor({
                     <Button
                       type="button"
                       variant="outline"
-                      onClick={handleAutoGenerateFaq}
+                      onClick={() => {
+                        void handleAutoGenerateFaq();
+                      }}
                       isLoading={isGeneratingFaq}
                       loadingText={t("generating")}
                     >
@@ -889,7 +918,9 @@ export function BrandDNAEditor({
                                     <Button
                                       type="button"
                                       size="sm"
-                                      onClick={handleUpdateFaqEntry}
+                                      onClick={() => {
+                                        void handleUpdateFaqEntry();
+                                      }}
                                     >
                                       {t("save")}
                                     </Button>
@@ -923,9 +954,9 @@ export function BrandDNAEditor({
                                       type="button"
                                       size="icon"
                                       variant="ghost"
-                                      onClick={() =>
-                                        handleDeleteFaqEntry(entry.id)
-                                      }
+                                      onClick={() => {
+                                        void handleDeleteFaqEntry(entry.id);
+                                      }}
                                     >
                                       <Trash2 className="h-4 w-4 text-red-500" />
                                     </Button>
@@ -982,7 +1013,7 @@ export function BrandDNAEditor({
                       const input = document.querySelector(
                         'input[placeholder="e.g., Competitors, Politics, Religion..."]',
                       ) as HTMLInputElement;
-                      if (input?.value) {
+                      if (hasValue(input?.value)) {
                         handleAddTag("neverMention", input.value);
                         input.value = "";
                       }
@@ -1036,10 +1067,18 @@ export function BrandDNAEditor({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={handleDialogCancel}>
+            <AlertDialogCancel
+              onClick={() => {
+                void handleDialogCancel();
+              }}
+            >
               {t("dialog_no_just_save")}
             </AlertDialogCancel>
-            <AlertDialogAction onClick={handleDialogConfirm}>
+            <AlertDialogAction
+              onClick={() => {
+                void handleDialogConfirm();
+              }}
+            >
               {t("dialog_yes_regenerate")}
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -9,7 +9,7 @@ import { ArrowRight } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
-export default async function HealthHistoryPage() {
+export default async function HealthHistoryPage(): Promise<JSX.Element> {
   // Get last 100 health checks
   const logs = await db
     .select()

@@ -17,9 +17,13 @@ interface InsightsErrorProps {
   reset: () => void;
 }
 
-export default function InsightsError({ error, reset }: InsightsErrorProps) {
+export default function InsightsError({
+  error,
+  reset,
+}: InsightsErrorProps): JSX.Element {
   const t = useTranslations("insights");
   const router = useRouter();
+  const hasDigest = typeof error.digest === "string" && error.digest !== "";
 
   useEffect(() => {
     const isDev = process.env.NODE_ENV !== "production";
@@ -30,7 +34,7 @@ export default function InsightsError({ error, reset }: InsightsErrorProps) {
         digest: error.digest,
         stack: error.stack,
       });
-    } else if (error.digest) {
+    } else if (hasDigest) {
       // Log minimal info in production
       logError("[Insights Page Error]", { digest: error.digest });
     }
@@ -45,7 +49,7 @@ export default function InsightsError({ error, reset }: InsightsErrorProps) {
         digest: error.digest,
       },
     });
-  }, [error]);
+  }, [error, hasDigest]);
 
   return (
     <div className="flex flex-col h-full items-center justify-center p-8">
@@ -61,7 +65,7 @@ export default function InsightsError({ error, reset }: InsightsErrorProps) {
             {t("error.description")}
           </p>
 
-          {error.digest && (
+          {hasDigest && (
             <p className="text-xs text-muted-foreground/60 mb-6 font-mono">
               {t("error.error_id", { id: error.digest })}
             </p>

@@ -51,11 +51,13 @@ function Lightbox({
   description,
   createdAt,
   onClose,
-}: LightboxProps) {
+}: LightboxProps): JSX.Element {
   const t = useTranslations("media");
+  const hasDescription = description !== null && description !== "";
+  const hasCategory = category !== null && category !== "";
 
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
+  useEffect((): (() => void) => {
+    const handleEscape = (e: KeyboardEvent): void => {
       if (e.key === "Escape") onClose();
     };
     document.addEventListener("keydown", handleEscape);
@@ -99,16 +101,16 @@ function Lightbox({
         <div className="bg-zinc-900/95 backdrop-blur-xl border-t border-white/10 p-4 mt-4">
           <div className="flex items-center justify-between">
             <div className="flex-1 min-w-0">
-              {description && (
+              {hasDescription && (
                 <p className="text-white font-medium mb-1 truncate">
                   {description}
                 </p>
               )}
               <div className="flex items-center gap-4 text-sm text-zinc-400">
-                {category && (
+                {hasCategory && (
                   <span className="flex items-center gap-1">
                     <Tag className="w-3.5 h-3.5" />
-                    {category.replace(/_/g, " ")}
+                    {category?.replace(/_/g, " ")}
                   </span>
                 )}
                 <span className="flex items-center gap-1">
@@ -156,10 +158,20 @@ interface MediaCardProps {
   onClick: () => void;
 }
 
-function MediaCard({ item, priority = false, onClick }: MediaCardProps) {
+function MediaCard({
+  item,
+  priority = false,
+  onClick,
+}: MediaCardProps): JSX.Element {
   const [hasError, setHasError] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const imageUrl = item.supabaseUrl || item.googleUrl;
+  const imageUrl = item.supabaseUrl ?? item.googleUrl;
+  const hasImageUrl = imageUrl !== "";
+  const hasCategory = item.category !== null && item.category !== "";
+  const displayDescription =
+    item.description !== null && item.description !== ""
+      ? item.description
+      : format(new Date(item.createdAt), "MMM d, yyyy");
 
   return (
     <div
@@ -172,14 +184,14 @@ function MediaCard({ item, priority = false, onClick }: MediaCardProps) {
       onClick={onClick}
     >
       {/* Image */}
-      {!hasError && imageUrl ? (
+      {!hasError && hasImageUrl ? (
         <>
           {isLoading && (
             <div className="absolute inset-0 bg-zinc-800 animate-pulse" />
           )}
           <Image
             src={imageUrl}
-            alt={item.description || "Gallery Image"}
+            alt={item.description ?? "Gallery Image"}
             fill
             className={cn(
               "object-cover transition-all duration-500",
@@ -203,11 +215,11 @@ function MediaCard({ item, priority = false, onClick }: MediaCardProps) {
       )}
 
       {/* Category Badge */}
-      {item.category && (
+      {hasCategory && (
         <div className="absolute top-3 left-3 z-10">
           <div className="px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-md border border-white/10">
             <span className="text-[10px] font-semibold text-white uppercase tracking-wider">
-              {item.category.replace(/_/g, " ")}
+              {item.category?.replace(/_/g, " ")}
             </span>
           </div>
         </div>
@@ -227,8 +239,7 @@ function MediaCard({ item, priority = false, onClick }: MediaCardProps) {
       <div className="absolute bottom-0 left-0 right-0 p-3 translate-y-full group-hover:translate-y-0 transition-transform duration-300">
         <div className="flex items-center justify-between">
           <p className="text-xs text-white font-medium line-clamp-1 flex-1">
-            {item.description ||
-              format(new Date(item.createdAt), "MMM d, yyyy")}
+            {displayDescription}
           </p>
           <DropdownMenu>
             <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
@@ -280,6 +291,11 @@ interface MediaItem {
   createdAt: string;
 }
 
+function hasMediaUrl(item: MediaItem): boolean {
+  const hasSupabaseUrl = item.supabaseUrl !== null && item.supabaseUrl !== "";
+  return hasSupabaseUrl || item.googleUrl !== "";
+}
+
 interface MediaClientProps {
   location: {
     id: string;
@@ -289,11 +305,26 @@ interface MediaClientProps {
   };
 }
 
+interface UseInfiniteMediaResult {
+  mediaItems: MediaItem[];
+  categories: string[];
+  totalCount: number;
+  isLoading: boolean;
+  isFetching: boolean;
+  hasMore: boolean;
+  error: string | null;
+  fetchNextPage: () => void;
+  refresh: () => void;
+}
+
 // ============================================================================
 // Custom Hook for Infinite Media
 // ============================================================================
 
-function useInfiniteMedia(locationId: string, category: string) {
+function useInfiniteMedia(
+  locationId: string,
+  category: string,
+): UseInfiniteMediaResult {
   const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -306,7 +337,7 @@ function useInfiniteMedia(locationId: string, category: string) {
   const prevCategoryRef = useRef(category);
 
   const fetchMedia = useCallback(
-    async (pageNum: number, reset = false) => {
+    async (pageNum: number, reset = false): Promise<void> => {
       if (!reset && isFetching) return;
 
       setIsFetching(true);
@@ -320,8 +351,12 @@ function useInfiniteMedia(locationId: string, category: string) {
           category: category !== "all" ? category : undefined,
         });
 
-        if (!result.success || !result.data) {
-          throw new Error(result.error || "Failed to fetch media");
+        if (
+          !result.success ||
+          result.data === null ||
+          result.data === undefined
+        ) {
+          throw new Error(result.error ?? "Failed to fetch media");
         }
 
         const data = result.data;
@@ -333,7 +368,7 @@ function useInfiniteMedia(locationId: string, category: string) {
 
         const serializedItems = data.mediaItems.map((item) => ({
           ...item,
-          supabaseUrl: item.supabaseUrl || null,
+          supabaseUrl: item.supabaseUrl ?? null,
           createdAt:
             item.createdAt instanceof Date
               ? item.createdAt.toISOString()
@@ -355,38 +390,38 @@ function useInfiniteMedia(locationId: string, category: string) {
     [locationId, category, isFetching],
   );
 
-  useEffect(() => {
+  useEffect((): void => {
     setIsLoading(true);
     setMediaItems([]);
     setPage(1);
     setHasMore(true);
-    fetchMedia(1, true);
+    void fetchMedia(1, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locationId]);
 
-  useEffect(() => {
+  useEffect((): void => {
     if (prevCategoryRef.current !== category) {
       prevCategoryRef.current = category;
       setIsLoading(true);
       setMediaItems([]);
       setPage(1);
       setHasMore(true);
-      fetchMedia(1, true);
+      void fetchMedia(1, true);
     }
   }, [category, fetchMedia]);
 
-  const fetchNextPage = useCallback(() => {
+  const fetchNextPage = useCallback((): void => {
     if (!isFetching && hasMore) {
-      fetchMedia(page + 1);
+      void fetchMedia(page + 1);
     }
   }, [fetchMedia, isFetching, hasMore, page]);
 
-  const refresh = useCallback(() => {
+  const refresh = useCallback((): void => {
     setIsLoading(true);
     setMediaItems([]);
     setPage(1);
     setHasMore(true);
-    fetchMedia(1, true);
+    void fetchMedia(1, true);
   }, [fetchMedia]);
 
   return {
@@ -406,7 +441,7 @@ function useInfiniteMedia(locationId: string, category: string) {
 // Main Component
 // ============================================================================
 
-export function MediaClient({ location }: MediaClientProps) {
+export function MediaClient({ location }: MediaClientProps): JSX.Element {
   const t = useTranslations("media");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [lightboxItem, setLightboxItem] = useState<MediaItem | null>(null);
@@ -425,11 +460,11 @@ export function MediaClient({ location }: MediaClientProps) {
   } = useInfiniteMedia(location.id, selectedCategory);
 
   // Setup infinite scroll observer
-  useEffect(() => {
+  useEffect((): (() => void) => {
     if (observerRef.current) observerRef.current.disconnect();
 
     observerRef.current = new IntersectionObserver(
-      (entries) => {
+      (entries): void => {
         if (entries[0].isIntersecting && hasMore && !isFetching) {
           fetchNextPage();
         }
@@ -448,7 +483,7 @@ export function MediaClient({ location }: MediaClientProps) {
     };
   }, [hasMore, isFetching, fetchNextPage]);
 
-  if (error) {
+  if (error !== null && error !== "") {
     return (
       <Alert variant="destructive" className="border-red-500/50 bg-red-950/20">
         <AlertCircle className="h-4 w-4" />
@@ -529,7 +564,7 @@ export function MediaClient({ location }: MediaClientProps) {
             {/* Masonry Grid */}
             <div className="columns-2 md:columns-3 lg:columns-4 xl:columns-5 gap-3 space-y-3">
               {mediaItems
-                .filter((item) => item.supabaseUrl || item.googleUrl)
+                .filter(hasMediaUrl)
                 .map((item, index) => (
                   <div
                     key={`${item.id}-${index}`}
@@ -590,10 +625,10 @@ export function MediaClient({ location }: MediaClientProps) {
       </div>
 
       {/* Lightbox */}
-      {lightboxItem && (
+      {lightboxItem !== null && (
         <Lightbox
-          src={lightboxItem.supabaseUrl || lightboxItem.googleUrl}
-          alt={lightboxItem.description || "Gallery Image"}
+          src={lightboxItem.supabaseUrl ?? lightboxItem.googleUrl}
+          alt={lightboxItem.description ?? "Gallery Image"}
           category={lightboxItem.category}
           description={lightboxItem.description}
           createdAt={lightboxItem.createdAt}

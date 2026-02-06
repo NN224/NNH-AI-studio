@@ -541,4 +541,3 @@ export const ToolMessageRenderer = memo(
 );
 
 ToolMessageRenderer.displayName = "ToolMessageRenderer";
-export const MemoToolMessageRenderer = ToolMessageRenderer;

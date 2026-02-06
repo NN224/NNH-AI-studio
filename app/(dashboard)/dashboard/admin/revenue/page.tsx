@@ -24,6 +24,9 @@ export const metadata = {
   description: "Track MRR, ARR, and subscription revenue",
 };
 
+const hasValue = (value: string | null | undefined): value is string =>
+  value !== null && value.trim() !== "";
+
 interface PageProps {
   searchParams: Promise<{
     period?: string;
@@ -32,14 +35,15 @@ interface PageProps {
 
 export default async function RevenueDashboardPage({
   searchParams,
-}: PageProps) {
+}: PageProps): Promise<JSX.Element> {
   const supabase = await createClient();
   const {
     data: { user },
     error,
   } = await supabase.auth.getUser();
 
-  if (error || !user?.email || !isOwnerEmail(user.email)) {
+  const userEmail = user?.email ?? null;
+  if (error || !hasValue(userEmail) || !isOwnerEmail(userEmail)) {
     redirect("/dashboard");
   }
 
@@ -67,7 +71,7 @@ export default async function RevenueDashboardPage({
   const stats = statsResult.data;
 
   // Format currency
-  const formatCurrency = (amount: number) => {
+  const formatCurrency = (amount: number): string => {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
       currency: "USD",
@@ -77,7 +81,7 @@ export default async function RevenueDashboardPage({
   };
 
   // Format percentage
-  const formatPercent = (value: number) => {
+  const formatPercent = (value: number): string => {
     return `${value >= 0 ? "+" : ""}${value.toFixed(1)}%`;
   };
 

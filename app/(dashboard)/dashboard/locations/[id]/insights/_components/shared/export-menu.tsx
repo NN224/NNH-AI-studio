@@ -34,13 +34,14 @@ export function ExportMenu({
   data,
   period,
   elementIdToCapture = "insights-dashboard-content",
-}: ExportMenuProps) {
+}: ExportMenuProps): JSX.Element {
   const [isExporting, setIsExporting] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const t = useTranslations("insights");
+  const hasData = data !== null && data !== undefined;
 
-  const handleExportCSV = async () => {
-    if (!data) {
+  const handleExportCSV = async (): Promise<void> => {
+    if (!hasData) {
       toast.error(t("export_no_data"));
       return;
     }
@@ -61,16 +62,17 @@ export function ExportMenu({
     }
   };
 
-  const handleExportPDF = async () => {
+  const handleExportPDF = async (): Promise<void> => {
     // Guard: Check if report has content before exporting
-    if (!data) {
+    if (!hasData) {
       toast.error(t("export_no_data"));
       return;
     }
 
     // Additional guard: Verify DOM element exists and has content
     const element = document.getElementById(elementIdToCapture);
-    if (!element || !element.textContent?.trim()) {
+    const elementText = element?.textContent ?? "";
+    if (element === null || elementText.trim() === "") {
       toast.error(t("export_no_content"));
       return;
     }
@@ -132,11 +134,21 @@ export function ExportMenu({
         )}
       </TooltipProvider>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={handleExportCSV} disabled={!data}>
+        <DropdownMenuItem
+          onClick={() => {
+            void handleExportCSV();
+          }}
+          disabled={!hasData}
+        >
           <FileSpreadsheet className="h-4 w-4 mr-2" />
           {t("export_as_csv")}
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={handleExportPDF} disabled={!data}>
+        <DropdownMenuItem
+          onClick={() => {
+            void handleExportPDF();
+          }}
+          disabled={!hasData}
+        >
           <FileText className="h-4 w-4 mr-2" />
           {t("export_as_pdf")}
         </DropdownMenuItem>

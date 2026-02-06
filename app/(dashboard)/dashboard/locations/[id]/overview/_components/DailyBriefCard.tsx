@@ -50,7 +50,7 @@ function getGreetingKey(): "good_morning" | "good_afternoon" | "good_evening" {
  * Returns 0 for null, undefined, or invalid values
  */
 function parseConfidence(value: string | null | undefined): number {
-  if (!value) return 0;
+  if (value === null || value === undefined || value === "") return 0;
   const parsed = Number.parseFloat(value);
   if (Number.isNaN(parsed)) {
     logWarn("[DailyBriefCard] Invalid confidence value:", { value });
@@ -101,10 +101,11 @@ export function DailyBriefCard({
   posts,
   onRefresh,
   onBatchApprove,
-}: DailyBriefCardProps) {
+}: DailyBriefCardProps): JSX.Element {
   const t = useTranslations("daily_brief");
   const locale = useLocale();
   const prefersReducedMotion = useReducedMotion();
+  const shouldReduceMotion = prefersReducedMotion === true;
 
   // Separate transitions for different actions to avoid conflicts
   const [isApprovingAll, startApprovingAllTransition] = useTransition();
@@ -141,7 +142,7 @@ export function DailyBriefCard({
   );
 
   // Clear optimistic state when props actually reflect the change
-  const clearApprovedDraftIds = useCallback((ids: string[]) => {
+  const clearApprovedDraftIds = useCallback((ids: string[]): void => {
     setApprovedDraftIds((prev) => {
       const next = new Set(prev);
       ids.forEach((id) => next.delete(id));
@@ -149,7 +150,7 @@ export function DailyBriefCard({
     });
   }, []);
 
-  const clearApprovedPostIds = useCallback((ids: string[]) => {
+  const clearApprovedPostIds = useCallback((ids: string[]): void => {
     setApprovedPostIds((prev) => {
       const next = new Set(prev);
       ids.forEach((id) => next.delete(id));
@@ -158,7 +159,7 @@ export function DailyBriefCard({
   }, []);
 
   // Handle approve all drafts
-  const handleApproveAll = () => {
+  const handleApproveAll = (): void => {
     if (highConfidenceDrafts.length === 0) return;
 
     const draftIds = highConfidenceDrafts.map((d) => d.id);
@@ -184,7 +185,8 @@ export function DailyBriefCard({
               // Clear optimistic IDs after successful refresh
               clearApprovedDraftIds(draftIds);
             } else {
-              reject(new Error(result.error || t("failed_to_approve")));
+              const errorMessage = result.error ?? t("failed_to_approve");
+              reject(new Error(errorMessage));
               onRefresh?.(); // Rollback in parent
             }
           } catch (error) {
@@ -204,7 +206,7 @@ export function DailyBriefCard({
   };
 
   // Handle approve single post
-  const handleApprovePost = (postId: string) => {
+  const handleApprovePost = (postId: string): void => {
     // Set loading state for this specific post
     setApprovingPosts((prev) => new Set([...prev, postId]));
 
@@ -223,7 +225,8 @@ export function DailyBriefCard({
               // Clear optimistic ID after successful refresh
               clearApprovedPostIds([postId]);
             } else {
-              reject(new Error(result.error || t("failed_to_approve")));
+              const errorMessage = result.error ?? t("failed_to_approve");
+              reject(new Error(errorMessage));
             }
           } catch (error) {
             reject(error);
@@ -295,7 +298,7 @@ export function DailyBriefCard({
               <motion.div
                 className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-brand to-orange-600 shadow-lg shadow-brand/20"
                 animate={
-                  prefersReducedMotion
+                  shouldReduceMotion
                     ? {}
                     : {
                         boxShadow: [
@@ -305,7 +308,7 @@ export function DailyBriefCard({
                       }
                 }
                 transition={
-                  prefersReducedMotion
+                  shouldReduceMotion
                     ? {}
                     : {
                         duration: 2,
@@ -422,28 +425,35 @@ export function DailyBriefCard({
                     : t("suggested_posts")}
                 </h3>
 
-                {pendingPosts.slice(0, 1).map((post) => (
-                  <motion.div
+                {pendingPosts.slice(0, 1).map((post) => {
+                  const postContent = post.content;
+                  const hasPostContent = postContent !== "";
+                  const displayContent = hasPostContent
+                    ? postContent
+                    : t("no_content");
+                  const scheduledFor = post.scheduledFor ?? "";
+                  const hasScheduledFor = scheduledFor !== "";
+                  const scheduleLabel = hasScheduledFor
+                    ? `${t("scheduled")}: ${new Intl.DateTimeFormat(locale, {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      }).format(new Date(scheduledFor))}`
+                    : t("not_scheduled");
+
+                  return (
+                    <motion.div
                     key={post.id}
                     layout
                     className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-4 backdrop-blur-md shadow-inner"
                   >
                     <p className="mb-3 line-clamp-2 text-sm text-zinc-300 italic">
-                      "{post.content || t("no_content")}"
+                      "{displayContent}"
                     </p>
                     <div className="flex items-center justify-between">
                       <span className="text-xs text-zinc-500 flex items-center gap-1">
                         <Clock className="size-3" />
-                        {post.scheduledFor
-                          ? `${t("scheduled")}: ${new Intl.DateTimeFormat(
-                              locale,
-                              {
-                                month: "short",
-                                day: "numeric",
-                                year: "numeric",
-                              },
-                            ).format(new Date(post.scheduledFor))}`
-                          : t("not_scheduled")}
+                        {scheduleLabel}
                       </span>
                       <Button
                         size="sm"
@@ -464,7 +474,8 @@ export function DailyBriefCard({
                       </Button>
                     </div>
                   </motion.div>
-                ))}
+                  );
+                })}
               </motion.div>
             )}
           </AnimatePresence>

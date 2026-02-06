@@ -30,7 +30,10 @@ const CATEGORY_EMOJIS: Record<string, string> = {
 };
 
 // Format preference with emoji
-const formatPreference = (pref: { category: string; observation: string }) => {
+const formatPreference = (pref: {
+  category: string;
+  observation: string;
+}): string => {
   const emoji = CATEGORY_EMOJIS[pref.category] || "📝";
   return `${emoji} ${pref.observation}`;
 };
@@ -77,9 +80,12 @@ interface AILearningIndicatorProps {
  * <AILearningIndicator data={learningStats} />
  * ```
  */
-export function AILearningIndicator({ data }: AILearningIndicatorProps) {
+export function AILearningIndicator({
+  data,
+}: AILearningIndicatorProps): JSX.Element {
   const t = useTranslations("ai_learning");
   const prefersReducedMotion = useReducedMotion();
+  const shouldReduceMotion = prefersReducedMotion === true;
 
   // Loading state (when data is being fetched by parent)
   if (data === undefined) {
@@ -103,7 +109,7 @@ export function AILearningIndicator({ data }: AILearningIndicatorProps) {
   }
 
   // Error/null state
-  if (!data) {
+  if (data === null) {
     return (
       <Card className="border-violet-500/20 bg-gradient-to-br from-violet-950/20 to-purple-950/20">
         <CardHeader>
@@ -130,14 +136,14 @@ export function AILearningIndicator({ data }: AILearningIndicatorProps) {
   } = data;
 
   // Get color based on accuracy score
-  const getAccuracyColor = (score: number) => {
+  const getAccuracyColor = (score: number): string => {
     if (score >= 80) return "text-green-400";
     if (score >= 60) return "text-yellow-400";
     return "text-orange-400";
   };
 
   // Get progress color
-  const getProgressColor = (progress: number) => {
+  const getProgressColor = (progress: number): string => {
     if (progress >= 80) return "bg-green-500";
     if (progress >= 60) return "bg-yellow-500";
     return "bg-orange-500";
@@ -168,7 +174,7 @@ export function AILearningIndicator({ data }: AILearningIndicatorProps) {
               <motion.div
                 className="size-8 rounded-lg bg-violet-500/10 flex items-center justify-center"
                 animate={
-                  prefersReducedMotion
+                  shouldReduceMotion
                     ? {}
                     : {
                         boxShadow: [
@@ -178,7 +184,7 @@ export function AILearningIndicator({ data }: AILearningIndicatorProps) {
                       }
                 }
                 transition={
-                  prefersReducedMotion
+                  shouldReduceMotion
                     ? {}
                     : {
                         duration: 2,

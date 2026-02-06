@@ -69,27 +69,28 @@ export function EmptyStateOnboarding({
   locationName,
   onStartAnalysis,
   isAnalyzing = false,
-}: EmptyStateOnboardingProps) {
+}: EmptyStateOnboardingProps): JSX.Element {
   const t = useTranslations("empty_state");
   const [currentStep, setCurrentStep] = useState(0);
   const [isPending, startTransition] = useTransition();
 
   // Cycle through steps during analysis
-  useEffect(() => {
+  useEffect((): void | (() => void) => {
     if (isAnalyzing) {
       const interval = setInterval(() => {
         setCurrentStep((prev) => (prev + 1) % PROGRESS_STEPS.length);
       }, STEP_INTERVAL_MS);
 
       return () => clearInterval(interval);
-    } else {
-      setCurrentStep(0);
     }
+
+    setCurrentStep(0);
+    return undefined;
   }, [isAnalyzing]);
 
   // Handle start analysis with debounce to prevent rapid clicks
   const handleStartAnalysis = useDebouncedCallback(
-    () => {
+    (): void => {
       if (isPending || isAnalyzing) return;
 
       startTransition(() => {

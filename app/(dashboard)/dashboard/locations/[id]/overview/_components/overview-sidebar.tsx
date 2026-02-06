@@ -97,7 +97,23 @@ export function OverviewSidebar({
   handleEditDraft,
   handleApprovePost,
   handleRejectPost,
-}: OverviewSidebarProps) {
+}: OverviewSidebarProps): JSX.Element {
+  const handleSelectChatSafe = (id: string): void => {
+    void handleSelectChat(id);
+  };
+
+  const createNewChatSafe = (): void => {
+    void createNewChat();
+  };
+
+  const deleteAllChatsSafe = (): void => {
+    void deleteAllChats();
+  };
+
+  const refreshChatListSafe = (): void => {
+    void refreshChatList();
+  };
+
   return (
     <aside className="hidden lg:flex lg:w-96 flex-col border-l border-border bg-card backdrop-blur-xl overflow-auto scrollbar-thin relative">
       <div className="absolute inset-0 bg-mesh opacity-50 pointer-events-none" />
@@ -106,15 +122,15 @@ export function OverviewSidebar({
         currentChatId={currentChatId}
         chatList={chatList}
         isLoadingChats={isLoadingChats}
-        onChatSelect={handleSelectChat}
-        onNewChat={createNewChat}
-        onDeleteAll={deleteAllChats}
-        onRefresh={refreshChatList}
+        onChatSelect={handleSelectChatSafe}
+        onNewChat={createNewChatSafe}
+        onDeleteAll={deleteAllChatsSafe}
+        onRefresh={refreshChatListSafe}
         isDeleting={isDeleting}
       />
 
       {/* Action Items */}
-      {briefData && (
+      {briefData !== null && (
         <OverviewErrorBoundary>
           <ActionItems
             reviewDrafts={briefData.reviewDrafts.filter(

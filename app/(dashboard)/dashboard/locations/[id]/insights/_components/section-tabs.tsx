@@ -38,7 +38,7 @@ export function SectionTabs({
   onSectionChange,
   keywordsCount = 0,
   onSectionHover,
-}: SectionTabsProps) {
+}: SectionTabsProps): JSX.Element {
   const t = useTranslations("insights");
   const tabsRef = useRef<HTMLDivElement>(null);
 
@@ -67,7 +67,10 @@ export function SectionTabs({
   ];
 
   // Handle keyboard navigation for tabs (WCAG 2.1 compliance)
-  const handleKeyDown = (e: React.KeyboardEvent, currentIndex: number) => {
+  const handleKeyDown = (
+    e: React.KeyboardEvent,
+    currentIndex: number,
+  ): void => {
     let newIndex = currentIndex;
 
     switch (e.key) {

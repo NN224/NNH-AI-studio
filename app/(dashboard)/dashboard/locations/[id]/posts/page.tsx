@@ -17,7 +17,9 @@ interface PostsPageProps {
   }>;
 }
 
-export default async function PostsPage({ params }: PostsPageProps) {
+export default async function PostsPage({
+  params,
+}: PostsPageProps): Promise<JSX.Element> {
   const { id: locationId } = await params;
 
   // 1. جلب بيانات الموقع (مع التحقق من الملكية عبر DAL في getLocationPosts)

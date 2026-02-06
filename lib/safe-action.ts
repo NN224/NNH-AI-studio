@@ -374,11 +374,6 @@ function handleServerError<TOutput>(
   return { success: false, error: "Unexpected error", requestId, timestamp };
 }
 
-/**
- * Alias for backward compatibility with existing code that uses createEnhancedAction
- * This allows gradual migration without breaking existing code
- */
-export const createEnhancedAction = createSafeAction;
 
 /**
  * Create Action with Custom RLS Policy (Service Role)

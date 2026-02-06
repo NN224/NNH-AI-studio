@@ -3,11 +3,15 @@ import { EmbeddingManagementWithSelector } from "@/components/admin/embedding-ma
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminEmbeddingsPage() {
+export default async function AdminEmbeddingsPage(): Promise<JSX.Element> {
   // Get ALL locations (Admin only)
   const locationsResult = await getAllLocationsForAdminAction({});
 
   if (!locationsResult.success) {
+    const errorMessage = locationsResult.error ?? "";
+    const displayError =
+      errorMessage.trim() === "" ? "Unauthorized access" : errorMessage;
+
     return (
       <div className="space-y-6">
         <div>
@@ -19,9 +23,7 @@ export default async function AdminEmbeddingsPage() {
           </p>
         </div>
         <div className="text-center py-12">
-          <p className="text-destructive">
-            {locationsResult.error || "Unauthorized access"}
-          </p>
+          <p className="text-destructive">{displayError}</p>
         </div>
       </div>
     );
