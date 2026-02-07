@@ -92,10 +92,8 @@ export function useUserPlan(): UserPlanState {
       }
     }
 
-    fetchUserPlan();
+    void fetchUserPlan();
   }, []);
 
   return state;
 }
-
-

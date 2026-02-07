@@ -19,7 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { getLocationAttributesAction } from "@/app/actions/attributes";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 // Social platform configuration
 const SOCIAL_PLATFORMS = [
@@ -197,7 +197,7 @@ export function SocialProfilesEditor({
       }
     };
 
-    loadFromAttributes();
+    void loadFromAttributes();
     // onChange and value are intentionally included to satisfy exhaustive-deps
     // The effect should re-run if these change, but the logic prevents infinite loops
   }, [locationId, onChange, value]);
@@ -320,7 +320,7 @@ export function SocialProfilesEditor({
                           type="button"
                           size="icon"
                           variant="ghost"
-                          onClick={handleCancel}
+                          onClick={() => void handleCancel()}
                           disabled={disabled}
                           className="h-9 w-9 text-zinc-400 hover:bg-zinc-700 hover:text-white"
                         >
@@ -444,7 +444,7 @@ export function SocialProfilesEditor({
                           type="button"
                           size="icon"
                           variant="ghost"
-                          onClick={handleCancel}
+                          onClick={() => void handleCancel()}
                           className="h-8 w-8 text-zinc-400 hover:bg-zinc-700"
                         >
                           <X className="h-4 w-4" />
@@ -483,5 +483,3 @@ export function SocialProfilesEditor({
     </div>
   );
 }
-
-

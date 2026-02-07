@@ -20,7 +20,7 @@ interface BrandingSectionProps {
 export function BrandingSection({
   data,
   locationId,
-}: BrandingSectionProps): JSX.Element {
+}: BrandingSectionProps): React.JSX.Element {
   const t = useTranslations("profile");
   const logoUrl = data.metadata?.logoUrl ?? "";
   const coverUrl = data.metadata?.coverUrl ?? "";

@@ -19,7 +19,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { getEmbeddingStatsAction } from "@/app/actions/embeddings";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 interface SemanticSearchResult {
   id: string;
@@ -162,7 +162,7 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
 
   // Fetch stats on mount
   useEffect(() => {
-    fetchStats();
+    void fetchStats();
   }, [fetchStats]);
 
   const renderStars = (rating: number) => {
@@ -281,7 +281,7 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
                     size="sm"
                     variant="outline"
                     className="mt-2"
-                    onClick={() => generateEmbeddings("reviews")}
+                    onClick={() => void generateEmbeddings("reviews")}
                     disabled={isGeneratingEmbeddings}
                   >
                     {isGeneratingEmbeddings ? (
@@ -316,7 +316,7 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
                     size="sm"
                     variant="outline"
                     className="mt-2"
-                    onClick={() => generateEmbeddings("knowledge-base")}
+                    onClick={() => void generateEmbeddings("knowledge-base")}
                     disabled={isGeneratingEmbeddings}
                   >
                     {isGeneratingEmbeddings ? (
@@ -362,12 +362,14 @@ export function SemanticSearch({ locationId }: SemanticSearchProps) {
                 placeholder={t("placeholder_query")}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                onKeyPress={(e) => e.key === "Enter" && performSearch()}
+                onKeyPress={(e) => {
+                  if (e.key === "Enter") void performSearch();
+                }}
                 className="w-full"
               />
             </div>
             <Button
-              onClick={performSearch}
+              onClick={() => void performSearch()}
               disabled={!query.trim() || isLoading}
               className="flex items-center gap-2"
             >

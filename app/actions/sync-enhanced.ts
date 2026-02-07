@@ -5,9 +5,9 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { eq, sql } from "drizzle-orm";
 import { locations, googleAccounts } from "@/lib/db/schema";
-import { createSafeAction, createEnhancedAction } from "@/lib/safe-action";
+import { createSafeAction } from "@/lib/safe-action";
 import { syncProgressCache } from "@/lib/cache";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 /**
  * Example: Migrating sync actions to Safe Action Factory
@@ -124,7 +124,7 @@ export const triggerInitialSync = createSafeAction(
  * Trigger global sync for all user's accounts
  * This is the primary entry point that triggers the Inngest orchestrator
  */
-export const triggerGlobalSync = createEnhancedAction(
+export const triggerGlobalSync = createSafeAction(
   triggerGlobalSyncSchema,
   async (input, ctx) => {
     // Get user's Google account
@@ -170,7 +170,7 @@ export const triggerGlobalSync = createEnhancedAction(
  * Trigger sync for a specific location
  * Useful for immediate updates after user actions
  */
-export const triggerLocationSync = createEnhancedAction(
+export const triggerLocationSync = createSafeAction(
   triggerLocationSyncSchema,
   async (input, ctx) => {
     const { locationId, syncReviews, syncMedia } = input;
@@ -242,7 +242,7 @@ export const triggerLocationSync = createEnhancedAction(
  * Batch sync multiple locations
  * Useful for selective sync after bulk operations
  */
-export const batchSyncLocations = createEnhancedAction(
+export const batchSyncLocations = createSafeAction(
   batchSyncLocationsSchema,
   async (input, ctx) => {
     const results = {

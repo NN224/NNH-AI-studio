@@ -15,7 +15,7 @@ import {
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { uploadMediaToGoogleAction } from "@/app/actions/media";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 type MediaCategory =
   | "COVER"
@@ -224,7 +224,7 @@ export function MediaUploader({
                   className="h-full w-full object-cover"
                 />
                 <button
-                  onClick={handleCancel}
+                  onClick={() => void handleCancel()}
                   className="absolute top-2 right-2 rounded-full bg-black/50 p-1.5 text-white hover:bg-black/70"
                 >
                   <X className="h-4 w-4" />
@@ -259,7 +259,7 @@ export function MediaUploader({
             </Button>
             <Button
               className="flex-1 gap-2"
-              onClick={handleUpload}
+              onClick={() => void handleUpload()}
               disabled={!preview || isUploading}
             >
               {isUploading ? (

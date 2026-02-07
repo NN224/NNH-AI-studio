@@ -38,7 +38,7 @@ export function SectionTabs({
   onSectionChange,
   keywordsCount = 0,
   onSectionHover,
-}: SectionTabsProps): JSX.Element {
+}: SectionTabsProps): React.JSX.Element {
   const t = useTranslations("insights");
   const tabsRef = useRef<HTMLDivElement>(null);
 

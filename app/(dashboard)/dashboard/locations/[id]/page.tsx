@@ -52,7 +52,7 @@ export async function generateMetadata({
 
 export default async function LocationRootPage({
   params,
-}: PageProps): Promise<JSX.Element> {
+}: PageProps): Promise<React.JSX.Element> {
   try {
     const { id } = await params;
 

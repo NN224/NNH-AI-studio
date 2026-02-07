@@ -30,7 +30,7 @@ import {
   Area,
 } from "recharts";
 import type { InsightPrediction } from "@/lib/db/schema";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 interface PredictionsWidgetProps {
   locationId: string;
@@ -45,7 +45,7 @@ interface PredictionRow {
 
 export function PredictionsWidget({
   locationId,
-}: PredictionsWidgetProps): JSX.Element {
+}: PredictionsWidgetProps): React.JSX.Element {
   const t = useTranslations("insights");
   const [data, setData] = useState<PredictionRow[]>([]);
   const [metric, setMetric] = useState<"views" | "actions">("views");
@@ -72,7 +72,11 @@ export function PredictionsWidget({
         // Guard against stale/aborted requests
         if (!mounted || controller.signal.aborted) return;
 
-        if (result.success && result.data !== null && result.data !== undefined) {
+        if (
+          result.success &&
+          result.data !== null &&
+          result.data !== undefined
+        ) {
           const predictions = (result.data ?? []) as InsightPrediction[];
           const rows = predictions.map((p) => ({
             date: new Date(p.predictionDate).toLocaleDateString(undefined, {

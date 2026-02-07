@@ -63,7 +63,7 @@ export function SelectedReviewsBar({
 
             {/* Remove button */}
             <button
-              onClick={() => onRemove(review.id)}
+              onClick={() => void onRemove(review.id)}
               className="p-0.5 hover:bg-white/10 rounded transition-colors"
             >
               <X className="w-3 h-3 text-zinc-400 hover:text-white" />
@@ -85,5 +85,3 @@ export function SelectedReviewsBar({
     </div>
   );
 }
-
-

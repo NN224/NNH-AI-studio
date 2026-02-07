@@ -2,7 +2,13 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -27,7 +33,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 const categoryConfig = {
   google: {
@@ -37,7 +43,10 @@ const categoryConfig = {
     color: "text-blue-500",
     bgColor: "bg-blue-500/10",
     links: [
-      { label: "Google Cloud Console", url: "https://console.cloud.google.com" },
+      {
+        label: "Google Cloud Console",
+        url: "https://console.cloud.google.com",
+      },
       { label: "Business Profile Manager", url: "https://business.google.com" },
     ],
   },
@@ -69,9 +78,7 @@ const categoryConfig = {
     description: "Inngest, Cron Tasks",
     color: "text-orange-500",
     bgColor: "bg-orange-500/10",
-    links: [
-      { label: "Inngest Dashboard", url: "https://app.inngest.com" },
-    ],
+    links: [{ label: "Inngest Dashboard", url: "https://app.inngest.com" }],
   },
   storage: {
     icon: <Cloud className="h-5 w-5" />,
@@ -107,9 +114,11 @@ export default function IntegrationsPage() {
   };
 
   useEffect(() => {
-    runCheck();
+    void runCheck();
     // Auto-refresh every 60 seconds
-    const interval = setInterval(runCheck, 60000);
+    const interval = setInterval(() => {
+      void runCheck();
+    }, 60000);
     return () => clearInterval(interval);
   }, []);
 
@@ -120,11 +129,14 @@ export default function IntegrationsPage() {
   };
 
   const groupByCategory = (integrations: IntegrationStatus[]) => {
-    return integrations.reduce((acc, item) => {
-      if (!acc[item.category]) acc[item.category] = [];
-      acc[item.category].push(item);
-      return acc;
-    }, {} as Record<string, IntegrationStatus[]>);
+    return integrations.reduce(
+      (acc, item) => {
+        if (!acc[item.category]) acc[item.category] = [];
+        acc[item.category].push(item);
+        return acc;
+      },
+      {} as Record<string, IntegrationStatus[]>,
+    );
   };
 
   if (loading && !result) {
@@ -157,8 +169,14 @@ export default function IntegrationsPage() {
               Last: {lastChecked.toLocaleTimeString()}
             </span>
           )}
-          <Button onClick={runCheck} variant="outline" disabled={loading}>
-            <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />
+          <Button
+            onClick={() => void runCheck()}
+            variant="outline"
+            disabled={loading}
+          >
+            <RefreshCw
+              className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`}
+            />
             {loading ? "Checking..." : "Refresh"}
           </Button>
         </div>
@@ -179,21 +197,23 @@ export default function IntegrationsPage() {
                 (result?.score || 0) >= 90
                   ? "default"
                   : (result?.score || 0) >= 70
-                  ? "secondary"
-                  : "destructive"
+                    ? "secondary"
+                    : "destructive"
               }
             >
               {(result?.score || 0) >= 90
                 ? "All Systems Go"
                 : (result?.score || 0) >= 70
-                ? "Some Issues"
-                : "Critical Issues"}
+                  ? "Some Issues"
+                  : "Critical Issues"}
             </Badge>
           </div>
         </CardHeader>
         <CardContent>
           <div className="flex items-center gap-6">
-            <div className={`text-6xl font-bold ${getHealthColor(result?.score || 0)}`}>
+            <div
+              className={`text-6xl font-bold ${getHealthColor(result?.score || 0)}`}
+            >
               {result?.score || 0}%
             </div>
             <Progress value={result?.score || 0} className="flex-1 h-4" />
@@ -217,7 +237,11 @@ export default function IntegrationsPage() {
           </CardContent>
         </Card>
 
-        <Card className={(result?.summary.degraded || 0) > 0 ? "border-yellow-500/30" : ""}>
+        <Card
+          className={
+            (result?.summary.degraded || 0) > 0 ? "border-yellow-500/30" : ""
+          }
+        >
           <CardContent className="pt-6">
             <div className="flex items-center gap-3">
               <AlertTriangle className="h-8 w-8 text-yellow-500" />
@@ -231,7 +255,11 @@ export default function IntegrationsPage() {
           </CardContent>
         </Card>
 
-        <Card className={(result?.summary.offline || 0) > 0 ? "border-red-500/30" : ""}>
+        <Card
+          className={
+            (result?.summary.offline || 0) > 0 ? "border-red-500/30" : ""
+          }
+        >
           <CardContent className="pt-6">
             <div className="flex items-center gap-3">
               <XCircle className="h-8 w-8 text-red-500" />
@@ -253,7 +281,9 @@ export default function IntegrationsPage() {
                 <div className="text-2xl font-bold">
                   {result?.summary.total || 0}
                 </div>
-                <div className="text-xs text-muted-foreground">Total Services</div>
+                <div className="text-xs text-muted-foreground">
+                  Total Services
+                </div>
               </div>
             </div>
           </CardContent>
@@ -267,7 +297,8 @@ export default function IntegrationsPage() {
           {Object.entries(grouped).map(([category]) => (
             <TabsTrigger key={category} value={category} className="gap-1">
               {categoryConfig[category as keyof typeof categoryConfig]?.icon}
-              {categoryConfig[category as keyof typeof categoryConfig]?.label || category}
+              {categoryConfig[category as keyof typeof categoryConfig]?.label ||
+                category}
             </TabsTrigger>
           ))}
         </TabsList>
@@ -279,20 +310,34 @@ export default function IntegrationsPage() {
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className={`p-2 rounded-lg ${categoryConfig[category as keyof typeof categoryConfig]?.bgColor}`}>
-                        {categoryConfig[category as keyof typeof categoryConfig]?.icon}
+                      <div
+                        className={`p-2 rounded-lg ${categoryConfig[category as keyof typeof categoryConfig]?.bgColor}`}
+                      >
+                        {
+                          categoryConfig[
+                            category as keyof typeof categoryConfig
+                          ]?.icon
+                        }
                       </div>
                       <div>
                         <CardTitle className="text-lg">
-                          {categoryConfig[category as keyof typeof categoryConfig]?.label || category}
+                          {categoryConfig[
+                            category as keyof typeof categoryConfig
+                          ]?.label || category}
                         </CardTitle>
                         <CardDescription>
-                          {categoryConfig[category as keyof typeof categoryConfig]?.description}
+                          {
+                            categoryConfig[
+                              category as keyof typeof categoryConfig
+                            ]?.description
+                          }
                         </CardDescription>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      {categoryConfig[category as keyof typeof categoryConfig]?.links.map((link, i) => (
+                      {categoryConfig[
+                        category as keyof typeof categoryConfig
+                      ]?.links.map((link, i) => (
                         <a
                           key={i}
                           href={link.url}
@@ -310,7 +355,10 @@ export default function IntegrationsPage() {
                 <CardContent>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {integrations.map((integration) => (
-                      <IntegrationCard key={integration.id} integration={integration} />
+                      <IntegrationCard
+                        key={integration.id}
+                        integration={integration}
+                      />
                     ))}
                   </div>
                 </CardContent>
@@ -325,20 +373,32 @@ export default function IntegrationsPage() {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className={`p-2 rounded-lg ${categoryConfig[category as keyof typeof categoryConfig]?.bgColor}`}>
-                      {categoryConfig[category as keyof typeof categoryConfig]?.icon}
+                    <div
+                      className={`p-2 rounded-lg ${categoryConfig[category as keyof typeof categoryConfig]?.bgColor}`}
+                    >
+                      {
+                        categoryConfig[category as keyof typeof categoryConfig]
+                          ?.icon
+                      }
                     </div>
                     <div>
                       <CardTitle>
-                        {categoryConfig[category as keyof typeof categoryConfig]?.label || category}
+                        {categoryConfig[category as keyof typeof categoryConfig]
+                          ?.label || category}
                       </CardTitle>
                       <CardDescription>
-                        {categoryConfig[category as keyof typeof categoryConfig]?.description}
+                        {
+                          categoryConfig[
+                            category as keyof typeof categoryConfig
+                          ]?.description
+                        }
                       </CardDescription>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    {categoryConfig[category as keyof typeof categoryConfig]?.links.map((link, i) => (
+                    {categoryConfig[
+                      category as keyof typeof categoryConfig
+                    ]?.links.map((link, i) => (
                       <a
                         key={i}
                         href={link.url}
@@ -357,7 +417,10 @@ export default function IntegrationsPage() {
               <CardContent>
                 <div className="grid grid-cols-1 gap-4">
                   {integrations.map((integration) => (
-                    <IntegrationCardLarge key={integration.id} integration={integration} />
+                    <IntegrationCardLarge
+                      key={integration.id}
+                      integration={integration}
+                    />
                   ))}
                 </div>
               </CardContent>
@@ -384,7 +447,9 @@ function IntegrationCard({ integration }: { integration: IntegrationStatus }) {
   };
 
   return (
-    <div className={`p-4 rounded-lg border ${getStatusColor(integration.status)}`}>
+    <div
+      className={`p-4 rounded-lg border ${getStatusColor(integration.status)}`}
+    >
       <div className="flex items-start justify-between">
         <div className="flex-1">
           <div className="flex items-center gap-2 mb-1">
@@ -408,8 +473,8 @@ function IntegrationCard({ integration }: { integration: IntegrationStatus }) {
                 integration.status === "online"
                   ? "default"
                   : integration.status === "degraded"
-                  ? "secondary"
-                  : "destructive"
+                    ? "secondary"
+                    : "destructive"
               }
             >
               {integration.status}
@@ -421,7 +486,9 @@ function IntegrationCard({ integration }: { integration: IntegrationStatus }) {
             )}
           </div>
           {integration.errorMessage && (
-            <p className="text-xs text-red-500 mt-2">{integration.errorMessage}</p>
+            <p className="text-xs text-red-500 mt-2">
+              {integration.errorMessage}
+            </p>
           )}
         </div>
       </div>
@@ -429,7 +496,11 @@ function IntegrationCard({ integration }: { integration: IntegrationStatus }) {
   );
 }
 
-function IntegrationCardLarge({ integration }: { integration: IntegrationStatus }) {
+function IntegrationCardLarge({
+  integration,
+}: {
+  integration: IntegrationStatus;
+}) {
   const getStatusColor = (status: string) => {
     switch (status) {
       case "online":
@@ -444,7 +515,9 @@ function IntegrationCardLarge({ integration }: { integration: IntegrationStatus 
   };
 
   return (
-    <div className={`p-6 rounded-lg border ${getStatusColor(integration.status)}`}>
+    <div
+      className={`p-6 rounded-lg border ${getStatusColor(integration.status)}`}
+    >
       <div className="flex items-start justify-between mb-4">
         <div className="flex items-center gap-3">
           {integration.status === "online" && (
@@ -464,7 +537,9 @@ function IntegrationCardLarge({ integration }: { integration: IntegrationStatus 
           )}
           <div>
             <h3 className="font-semibold">{integration.name}</h3>
-            <p className="text-sm text-muted-foreground">{integration.description}</p>
+            <p className="text-sm text-muted-foreground">
+              {integration.description}
+            </p>
           </div>
         </div>
         <Badge
@@ -472,8 +547,8 @@ function IntegrationCardLarge({ integration }: { integration: IntegrationStatus 
             integration.status === "online"
               ? "default"
               : integration.status === "degraded"
-              ? "secondary"
-              : "destructive"
+                ? "secondary"
+                : "destructive"
           }
           className="text-xs"
         >
@@ -494,16 +569,21 @@ function IntegrationCardLarge({ integration }: { integration: IntegrationStatus 
             {integration.latency > 0 ? `${integration.latency}ms` : "N/A"}
           </div>
         </div>
-        {integration.details && Object.entries(integration.details).map(([key, value]) => (
-          <div key={key}>
-            <div className="text-xs text-muted-foreground mb-1 capitalize">
-              {key.replace(/([A-Z])/g, " $1").trim()}
+        {integration.details &&
+          Object.entries(integration.details).map(([key, value]) => (
+            <div key={key}>
+              <div className="text-xs text-muted-foreground mb-1 capitalize">
+                {key.replace(/([A-Z])/g, " $1").trim()}
+              </div>
+              <div className="font-mono text-sm">
+                {typeof value === "boolean"
+                  ? value
+                    ? "Yes"
+                    : "No"
+                  : String(value)}
+              </div>
             </div>
-            <div className="font-mono text-sm">
-              {typeof value === "boolean" ? (value ? "Yes" : "No") : String(value)}
-            </div>
-          </div>
-        ))}
+          ))}
       </div>
     </div>
   );

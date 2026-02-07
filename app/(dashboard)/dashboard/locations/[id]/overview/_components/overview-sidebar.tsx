@@ -97,21 +97,21 @@ export function OverviewSidebar({
   handleEditDraft,
   handleApprovePost,
   handleRejectPost,
-}: OverviewSidebarProps): JSX.Element {
-  const handleSelectChatSafe = (id: string): void => {
-    void handleSelectChat(id);
+}: OverviewSidebarProps): React.JSX.Element {
+  const handleSelectChatSafe = async (id: string): Promise<void> => {
+    await handleSelectChat(id);
   };
 
-  const createNewChatSafe = (): void => {
-    void createNewChat();
+  const createNewChatSafe = async (): Promise<void> => {
+    await createNewChat();
   };
 
-  const deleteAllChatsSafe = (): void => {
-    void deleteAllChats();
+  const deleteAllChatsSafe = async (): Promise<void> => {
+    await deleteAllChats();
   };
 
-  const refreshChatListSafe = (): void => {
-    void refreshChatList();
+  const refreshChatListSafe = async (): Promise<void> => {
+    await refreshChatList();
   };
 
   return (

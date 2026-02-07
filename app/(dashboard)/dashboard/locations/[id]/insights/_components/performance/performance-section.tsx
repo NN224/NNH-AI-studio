@@ -28,7 +28,7 @@ import type { Period } from "../insights-header";
 import { PerformanceChart } from "./performance-chart";
 import { PredictionsWidget } from "./predictions-widget";
 import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 // ============================================================================
 // Types
@@ -96,7 +96,7 @@ function ActionRow({
   value: number;
   percentage: number;
   color: "cyan" | "blue" | "purple" | "amber";
-}): JSX.Element {
+}): React.JSX.Element {
   const colorClasses = {
     cyan: "bg-cyan-500",
     blue: "bg-blue-500",
@@ -164,7 +164,7 @@ function AIInsightCard({
   type: "success" | "warning" | "info";
   title: string;
   description: string;
-}): JSX.Element {
+}): React.JSX.Element {
   const colors = {
     success: {
       bg: "from-emerald-500/5 to-emerald-500/10",
@@ -208,7 +208,7 @@ function AIInsightCard({
 // Loading Skeleton
 // ============================================================================
 
-function PerformanceSkeleton(): JSX.Element {
+function PerformanceSkeleton(): React.JSX.Element {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -274,7 +274,7 @@ export function PerformanceSection({
   locationId,
   period,
   onDataLoaded,
-}: PerformanceSectionProps): JSX.Element {
+}: PerformanceSectionProps): React.JSX.Element {
   const t = useTranslations("insights");
   const [data, setData] = useState<InsightsPerformanceResult | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -314,7 +314,11 @@ export function PerformanceSection({
         // Check if component is still mounted AND request wasn't aborted
         if (!mounted || controller.signal.aborted) return;
 
-        if (result.success && result.data !== null && result.data !== undefined) {
+        if (
+          result.success &&
+          result.data !== null &&
+          result.data !== undefined
+        ) {
           setData(result.data);
           if (onDataLoaded !== undefined) {
             onDataLoaded({
@@ -375,105 +379,99 @@ export function PerformanceSection({
   }, [locationId, period, onDataLoaded]);
 
   // Memoize insights - MUST be before any conditional returns (Rules of Hooks)
-  const insights = useMemo(
-    (): Array<{
+  const insights = useMemo((): Array<{
+    id: string;
+    type: "success" | "warning" | "info";
+    title: string;
+    description: string;
+  }> => {
+    // Return empty array if no data yet
+    if (data === null) return [];
+
+    const result: Array<{
       id: string;
       type: "success" | "warning" | "info";
       title: string;
       description: string;
-    }> => {
-      // Return empty array if no data yet
-      if (data === null) return [];
+    }> = [];
 
-      const result: Array<{
-        id: string;
-        type: "success" | "warning" | "info";
-        title: string;
-        description: string;
-      }> = [];
+    // Calculate maps and search views
+    const mapsViews =
+      (data.views.maps_desktop ?? 0) + (data.views.maps_mobile ?? 0);
+    const searchViews =
+      (data.views.search_desktop ?? 0) + (data.views.search_mobile ?? 0);
 
-      // Calculate maps and search views
-      const mapsViews =
-        (data.views.maps_desktop ?? 0) + (data.views.maps_mobile ?? 0);
-      const searchViews =
-        (data.views.search_desktop ?? 0) + (data.views.search_mobile ?? 0);
+    // Insight: Views trend
+    if (data.views.total > HIGH_VISIBILITY_THRESHOLD) {
+      result.push({
+        id: "high-visibility",
+        type: "success",
+        title: t("insight_high_visibility"),
+        description: t("insight_high_visibility_desc", {
+          views: data.views.total.toLocaleString(),
+        }),
+      });
+    }
 
-      // Insight: Views trend
-      if (data.views.total > HIGH_VISIBILITY_THRESHOLD) {
-        result.push({
-          id: "high-visibility",
-          type: "success",
-          title: t("insight_high_visibility"),
-          description: t("insight_high_visibility_desc", {
-            views: data.views.total.toLocaleString(),
-          }),
-        });
-      }
+    // Insight: Action conversion (safe from division by zero)
+    const conversionRate = calculateConversionRate(
+      data.actions.total,
+      data.views.total,
+    );
 
-      // Insight: Action conversion (safe from division by zero)
-      const conversionRate = calculateConversionRate(
-        data.actions.total,
-        data.views.total,
-      );
+    if (conversionRate > GOOD_CONVERSION_THRESHOLD) {
+      result.push({
+        id: "good-conversion",
+        type: "success",
+        title: t("insight_good_conversion"),
+        description: t("insight_good_conversion_desc", {
+          rate: conversionRate.toFixed(1),
+        }),
+      });
+    } else if (conversionRate < LOW_CONVERSION_THRESHOLD) {
+      result.push({
+        id: "low-conversion",
+        type: "warning",
+        title: t("insight_low_conversion"),
+        description: t("insight_low_conversion_desc"),
+      });
+    }
 
-      if (conversionRate > GOOD_CONVERSION_THRESHOLD) {
-        result.push({
-          id: "good-conversion",
-          type: "success",
-          title: t("insight_good_conversion"),
-          description: t("insight_good_conversion_desc", {
-            rate: conversionRate.toFixed(1),
-          }),
-        });
-      } else if (conversionRate < LOW_CONVERSION_THRESHOLD) {
-        result.push({
-          id: "low-conversion",
-          type: "warning",
-          title: t("insight_low_conversion"),
-          description: t("insight_low_conversion_desc"),
-        });
-      }
+    // Insight: Channel breakdown
+    if (mapsViews > searchViews && data.views.total > 0) {
+      result.push({
+        id: "maps-dominant",
+        type: "info",
+        title: t("insight_maps_dominant"),
+        description: t("insight_maps_dominant_desc", {
+          percent: calculatePercentage(mapsViews, data.views.total),
+        }),
+      });
+    }
 
-      // Insight: Channel breakdown
-      if (mapsViews > searchViews && data.views.total > 0) {
-        result.push({
-          id: "maps-dominant",
-          type: "info",
-          title: t("insight_maps_dominant"),
-          description: t("insight_maps_dominant_desc", {
-            percent: calculatePercentage(mapsViews, data.views.total),
-          }),
-        });
-      }
-
-      return result;
-    },
-    [data, t],
-  );
+    return result;
+  }, [data, t]);
 
   // Calculate action percentages - also memoized to prevent recalculation
-  const actionPercentages = useMemo(
-    (): {
-      directions: number;
-      calls: number;
-      website: number;
-      bookings: number;
-    } => {
-      if (data === null) {
-        return { directions: 0, calls: 0, website: 0, bookings: 0 };
-      }
-      return {
-        directions: calculatePercentage(
-          data.actions.directions,
-          data.actions.total,
-        ),
-        calls: calculatePercentage(data.actions.calls, data.actions.total),
-        website: calculatePercentage(data.actions.website, data.actions.total),
-        bookings: calculatePercentage(data.actions.bookings, data.actions.total),
-      };
-    },
-    [data],
-  );
+  const actionPercentages = useMemo((): {
+    directions: number;
+    calls: number;
+    website: number;
+    bookings: number;
+  } => {
+    if (data === null) {
+      return { directions: 0, calls: 0, website: 0, bookings: 0 };
+    }
+    return {
+      directions: calculatePercentage(
+        data.actions.directions,
+        data.actions.total,
+      ),
+      calls: calculatePercentage(data.actions.calls, data.actions.total),
+      website: calculatePercentage(data.actions.website, data.actions.total),
+      bookings: calculatePercentage(data.actions.bookings, data.actions.total),
+    };
+  }, [data]);
 
   // Early returns AFTER all hooks
   if (isLoading) {

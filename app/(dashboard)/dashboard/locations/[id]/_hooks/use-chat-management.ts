@@ -23,9 +23,9 @@ import {
 import { isErrorCode } from "@/lib/errors";
 import { useAIAccess } from "@/hooks/use-ai-access";
 import { ToolMessageRenderer } from "@/components/agent/tool-message-renderer";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
-const isDefined = <T,>(value: T | null | undefined): value is T =>
+const isDefined = <T>(value: T | null | undefined): value is T =>
   value !== null && value !== undefined;
 
 const hasValue = (value: string | null | undefined): value is string =>
@@ -56,7 +56,7 @@ function toUIMessage(dbMessage: DBMessage): UIMessage {
   // Runtime validation: ensure role is "user" or "assistant"
   if (dbMessage.role !== "user" && dbMessage.role !== "assistant") {
     throw new Error(
-      `Invalid message role: "${dbMessage.role}". Expected "user" or "assistant".`
+      `Invalid message role: "${dbMessage.role}". Expected "user" or "assistant".`,
     );
   }
 
@@ -189,7 +189,7 @@ export function useChatManagement({
 
   // --- Chat Transport ---
   const transport = useMemo(
-    (): DefaultChatTransport =>
+    () =>
       new DefaultChatTransport({
         api: "/api/chat",
         body: {
@@ -397,11 +397,13 @@ export function useChatManagement({
           id: result.data.id,
           title: result.data.title,
           createdAt:
-            result.data.createdAt !== null && result.data.createdAt !== undefined
+            result.data.createdAt !== null &&
+            result.data.createdAt !== undefined
               ? new Date(result.data.createdAt)
               : new Date(),
           updatedAt:
-            result.data.createdAt !== null && result.data.createdAt !== undefined
+            result.data.createdAt !== null &&
+            result.data.createdAt !== undefined
               ? new Date(result.data.createdAt)
               : new Date(),
           metadata: { tabName },

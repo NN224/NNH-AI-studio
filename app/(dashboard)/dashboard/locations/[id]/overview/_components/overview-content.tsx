@@ -114,7 +114,7 @@ export function OverviewContent({
   features,
   scrollRef,
   textareaRef,
-}: OverviewContentProps): JSX.Element {
+}: OverviewContentProps): React.JSX.Element {
   const tDailyBrief = useTranslations("daily_brief");
   const locationId = location.id;
   const locationName = location.locationName ?? "";
@@ -122,44 +122,44 @@ export function OverviewContent({
   const displayName =
     primaryName !== "" ? primaryName : tDailyBrief("default_name");
 
-  const handleBatchApproveDraftsSafe = (ids: string[]): void => {
+  const handleBatchApproveDraftsSafe = async (ids: string[]): Promise<void> => {
     if (handleBatchApproveDrafts === undefined) return;
-    void handleBatchApproveDrafts(ids);
+    await handleBatchApproveDrafts(ids);
   };
 
-  const handleSendSafe = (): void => {
-    void handleSend();
+  const handleSendSafe = async (): Promise<void> => {
+    await handleSend();
   };
 
-  const handleSuggestedPromptSafe = (prompt: string): void => {
-    void handleSuggestedPrompt(prompt);
+  const handleSuggestedPromptSafe = async (prompt: string): Promise<void> => {
+    await handleSuggestedPrompt(prompt);
   };
 
-  const handleSelectChatSafe = (id: string): void => {
-    void handleSelectChat(id);
+  const handleSelectChatSafe = async (id: string): Promise<void> => {
+    await handleSelectChat(id);
   };
 
-  const createNewChatSafe = (): void => {
-    void createNewChat();
+  const createNewChatSafe = async (): Promise<void> => {
+    await createNewChat();
   };
 
-  const loadChatHistorySafe = (id?: string | null): void => {
-    void loadChatHistory(id);
+  const loadChatHistorySafe = async (id?: string | null): Promise<void> => {
+    await loadChatHistory(id);
   };
 
-  const handleAgentApproveReplySafe = (
+  const handleAgentApproveReplySafe = async (
     reviewId: string,
     replyText: string,
-  ): void => {
-    void handleAgentApproveReply(reviewId, replyText);
+  ): Promise<void> => {
+    await handleAgentApproveReply(reviewId, replyText);
   };
 
-  const onPublishPostSafe = (
+  const onPublishPostSafe = async (
     targetLocationId: string,
     content: string,
     callToAction?: string,
-  ): void => {
-    void onPublishPost(targetLocationId, content, callToAction);
+  ): Promise<void> => {
+    await onPublishPost(targetLocationId, content, callToAction);
   };
 
   return (

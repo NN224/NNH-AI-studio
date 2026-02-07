@@ -14,7 +14,7 @@ import {
   Filler,
   type ChartOptions,
 } from "chart.js";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 ChartJS.register(
   CategoryScale,
@@ -88,7 +88,7 @@ export function RevenueLineChart({ period }: RevenueLineChartProps) {
       }
     }
 
-    fetchData();
+    void fetchData();
   }, [period]);
 
   if (loading) {

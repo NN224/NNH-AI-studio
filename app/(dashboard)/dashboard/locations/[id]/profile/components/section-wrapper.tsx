@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, AlertTriangle, ChevronDown, Pencil, X, Loader2 } from "lucide-react";
+import {
+  CheckCircle2,
+  AlertTriangle,
+  ChevronDown,
+  Pencil,
+  X,
+  Loader2,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -39,7 +46,7 @@ export function SectionWrapper({
   onSave,
   isSaving = false,
   preview,
-}: SectionWrapperProps): JSX.Element {
+}: SectionWrapperProps): React.JSX.Element {
   const [isExpanded, setIsExpanded] = useState(!isComplete);
   const subtitleText = subtitle ?? "";
   const hasSubtitle = subtitleText !== "";
@@ -51,7 +58,9 @@ export function SectionWrapper({
     void onSave();
   };
 
-  const handleEditClick = (event: React.MouseEvent<HTMLButtonElement>): void => {
+  const handleEditClick = (
+    event: React.MouseEvent<HTMLButtonElement>,
+  ): void => {
     event.stopPropagation();
     if (onEdit !== undefined) {
       onEdit();
@@ -73,17 +82,27 @@ export function SectionWrapper({
   };
 
   return (
-    <div className={cn("bg-card/50 border rounded-xl overflow-hidden transition-all", getBorderColor())}>
+    <div
+      className={cn(
+        "bg-card/50 border rounded-xl overflow-hidden transition-all",
+        getBorderColor(),
+      )}
+    >
       {/* Header */}
       <div
         className={cn(
           "px-4 py-3 flex items-center justify-between transition-colors",
-          !isEditing && "cursor-pointer hover:bg-card/80"
+          !isEditing && "cursor-pointer hover:bg-card/80",
         )}
         onClick={() => !isEditing && setIsExpanded(!isExpanded)}
       >
         <div className="flex items-center gap-3">
-          <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center", getStatusBg())}>
+          <div
+            className={cn(
+              "w-8 h-8 rounded-lg flex items-center justify-center",
+              getStatusBg(),
+            )}
+          >
             {isComplete ? (
               <CheckCircle2 className="w-4 h-4 text-success" />
             ) : (
@@ -96,7 +115,12 @@ export function SectionWrapper({
               <p className="text-foreground text-sm font-medium">{title}</p>
             </div>
             {hasSubtitle && (
-              <p className={cn("text-xs", isComplete ? "text-muted-foreground" : "text-warning")}>
+              <p
+                className={cn(
+                  "text-xs",
+                  isComplete ? "text-muted-foreground" : "text-warning",
+                )}
+              >
                 {subtitleText}
               </p>
             )}
@@ -106,11 +130,16 @@ export function SectionWrapper({
         <div className="flex items-center gap-3">
           {preview}
           {hasPercentage && (
-            <span className={cn("text-xs font-medium", getPercentageColor())}>{percentage}%</span>
+            <span className={cn("text-xs font-medium", getPercentageColor())}>
+              {percentage}%
+            </span>
           )}
           {!isEditing && (
             <ChevronDown
-              className={cn("w-4 h-4 text-muted-foreground transition-transform", isExpanded && "rotate-180")}
+              className={cn(
+                "w-4 h-4 text-muted-foreground transition-transform",
+                isExpanded && "rotate-180",
+              )}
             />
           )}
         </div>
@@ -155,7 +184,9 @@ export function SectionWrapper({
             /* View Mode */
             <div className="p-4">
               <div className="flex items-center justify-between mb-3">
-                <span className="text-xs text-muted-foreground">{title} details</span>
+                <span className="text-xs text-muted-foreground">
+                  {title} details
+                </span>
                 {hasEditHandler && (
                   <button
                     onClick={handleEditClick}
@@ -189,14 +220,19 @@ export function InfoRow({
   label,
   value,
   isComplete = true,
-}: InfoRowProps): JSX.Element {
+}: InfoRowProps): React.JSX.Element {
   const hasValue = value !== null && value !== undefined && value !== "";
 
   return (
     <div className="flex items-center justify-between py-2 border-b border-white/5 last:border-0">
       <span className="text-xs text-muted-foreground">{label}</span>
       <div className="flex items-center gap-2">
-        <span className={cn("text-sm", isComplete ? "text-foreground" : "text-muted-foreground")}>
+        <span
+          className={cn(
+            "text-sm",
+            isComplete ? "text-foreground" : "text-muted-foreground",
+          )}
+        >
           {hasValue ? value : "Not set"}
         </span>
         {isComplete ? (

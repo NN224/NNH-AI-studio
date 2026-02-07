@@ -109,7 +109,7 @@ export function ChatHeader({
   onChatSelect,
   onNewChat,
   className,
-}: ChatHeaderProps): JSX.Element {
+}: ChatHeaderProps): React.JSX.Element {
   const t = useTranslations("overview_page");
   const tTabs = useTranslations("location_layout");
 

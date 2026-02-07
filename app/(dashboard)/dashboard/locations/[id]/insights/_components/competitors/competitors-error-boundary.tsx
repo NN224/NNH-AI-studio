@@ -4,7 +4,7 @@ import { Component, ReactNode } from "react";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -28,7 +28,10 @@ interface State {
  * Catches errors in CompetitorsSection child components and displays a fallback UI
  * for API failures, AI timeouts, and missing data instead of crashing the page.
  */
-class CompetitorsSectionErrorBoundaryClass extends Component<ErrorBoundaryProps, State> {
+class CompetitorsSectionErrorBoundaryClass extends Component<
+  ErrorBoundaryProps,
+  State
+> {
   constructor(props: ErrorBoundaryProps) {
     super(props);
     this.state = { hasError: false, error: null };
@@ -130,7 +133,7 @@ export function CompetitorsSectionErrorBoundary({
   fallback,
   onReset,
   translations,
-}: ErrorBoundaryProps): JSX.Element {
+}: ErrorBoundaryProps): React.JSX.Element {
   return (
     <CompetitorsSectionErrorBoundaryClass
       fallback={fallback}

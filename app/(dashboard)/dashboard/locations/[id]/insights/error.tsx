@@ -10,7 +10,7 @@ import * as Sentry from "@sentry/nextjs";
 import { AlertTriangle, RefreshCw, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 interface InsightsErrorProps {
   error: Error & { digest?: string };
@@ -20,7 +20,7 @@ interface InsightsErrorProps {
 export default function InsightsError({
   error,
   reset,
-}: InsightsErrorProps): JSX.Element {
+}: InsightsErrorProps): React.JSX.Element {
   const t = useTranslations("insights");
   const router = useRouter();
   const hasDigest = typeof error.digest === "string" && error.digest !== "";
@@ -67,7 +67,7 @@ export default function InsightsError({
 
           {hasDigest && (
             <p className="text-xs text-muted-foreground/60 mb-6 font-mono">
-              {t("error.error_id", { id: error.digest })}
+              {t("error.error_id", { id: error.digest ?? "unknown" })}
             </p>
           )}
 

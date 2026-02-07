@@ -18,7 +18,7 @@ interface UsersPageProps {
 
 export default async function UsersPage({
   searchParams,
-}: UsersPageProps): Promise<JSX.Element> {
+}: UsersPageProps): Promise<React.JSX.Element> {
   const pageParam = searchParams.page ?? "1";
   const parsedPage = Number.parseInt(pageParam, 10);
   const page = Number.isNaN(parsedPage) ? 1 : parsedPage;

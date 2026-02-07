@@ -21,7 +21,7 @@ interface MediaPageProps {
 
 export default async function MediaPage({
   params,
-}: MediaPageProps): Promise<JSX.Element> {
+}: MediaPageProps): Promise<React.JSX.Element> {
   const { id } = await params;
   const t = await getTranslations("media");
 
@@ -36,7 +36,7 @@ export default async function MediaPage({
     },
   });
 
-  if (location === null) {
+  if (!location) {
     return notFound();
   }
 

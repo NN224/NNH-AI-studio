@@ -24,7 +24,7 @@ export const metadata = {
 };
 
 const hasValue = (value: string | null | undefined): value is string =>
-  value !== null && value.trim() !== "";
+  value !== null && value !== undefined && value.trim() !== "";
 
 interface PageProps {
   params: Promise<{
@@ -34,7 +34,7 @@ interface PageProps {
 
 export default async function SubscriptionDetailPage({
   params,
-}: PageProps): Promise<JSX.Element> {
+}: PageProps): Promise<React.JSX.Element> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -164,9 +164,7 @@ export default async function SubscriptionDetailPage({
             <div className="flex-1 space-y-3">
               <div>
                 <div className="flex items-center gap-3">
-                  <h3 className="text-xl font-semibold">
-                    {displayName}
-                  </h3>
+                  <h3 className="text-xl font-semibold">{displayName}</h3>
                   <Badge
                     variant="outline"
                     className={getStatusColor(sub.status)}

@@ -20,7 +20,7 @@ import { AlertCircle, CheckCircle2 } from "lucide-react";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export default async function AdminMissionControl(): Promise<JSX.Element> {
+export default async function AdminMissionControl(): Promise<React.JSX.Element> {
   // Fetch all data in parallel
   const [healthResult, alertsResult, statsResult] = await Promise.all([
     checkSystemHealth({}),

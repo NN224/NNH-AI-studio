@@ -19,7 +19,7 @@ import {
 import { cn } from "@/lib/utils";
 
 import type { Chat } from "../../_hooks/use-chat-management";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 const hasValue = (value: string | null | undefined): value is string =>
   value !== null && value !== undefined && value.trim() !== "";
@@ -98,7 +98,7 @@ function ChatList({
   onChatSelect: (id: string) => void;
   getChatTitle: (chat: Chat) => string;
   t: ReturnType<typeof useTranslations>;
-}): JSX.Element {
+}): React.JSX.Element {
   if (isLoadingChats) {
     return (
       <div className="flex items-center justify-center p-8">
@@ -177,7 +177,7 @@ export function ChatSidebar({
   onRefresh,
   isDeleting = false,
   className,
-}: ChatSidebarProps): JSX.Element {
+}: ChatSidebarProps): React.JSX.Element {
   const t = useTranslations("overview_page");
   const tTabs = useTranslations("location_layout");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);

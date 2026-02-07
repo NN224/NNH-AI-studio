@@ -20,7 +20,7 @@ import {
 import { performanceToCSV, downloadCSV } from "@/lib/export/csv-exporter";
 import { exportElementToPDF } from "@/lib/export/pdf-exporter";
 import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 interface ExportMenuProps {
   locationName: string;
@@ -34,7 +34,7 @@ export function ExportMenu({
   data,
   period,
   elementIdToCapture = "insights-dashboard-content",
-}: ExportMenuProps): JSX.Element {
+}: ExportMenuProps): React.JSX.Element {
   const [isExporting, setIsExporting] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const t = useTranslations("insights");
@@ -118,9 +118,7 @@ export function ExportMenu({
         {!menuOpen && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <DropdownMenuTrigger asChild>
-                {ExportButton}
-              </DropdownMenuTrigger>
+              <DropdownMenuTrigger asChild>{ExportButton}</DropdownMenuTrigger>
             </TooltipTrigger>
             <TooltipContent side="bottom">
               <p className="text-xs">{t("export_tooltip")}</p>
@@ -128,9 +126,7 @@ export function ExportMenu({
           </Tooltip>
         )}
         {menuOpen && (
-          <DropdownMenuTrigger asChild>
-            {ExportButton}
-          </DropdownMenuTrigger>
+          <DropdownMenuTrigger asChild>{ExportButton}</DropdownMenuTrigger>
         )}
       </TooltipProvider>
       <DropdownMenuContent align="end">

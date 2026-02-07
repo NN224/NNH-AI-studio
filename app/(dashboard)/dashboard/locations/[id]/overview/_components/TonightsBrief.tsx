@@ -99,7 +99,7 @@ export function TonightsBrief({
   pendingPosts,
   businessType,
   locationName,
-}: TonightsBriefProps): JSX.Element {
+}: TonightsBriefProps): React.JSX.Element {
   const t = useTranslations("tonights_brief");
   const locale = useLocale();
 

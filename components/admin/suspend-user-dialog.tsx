@@ -110,7 +110,7 @@ export function SuspendUserDialog({
         <AlertDialogFooter>
           <AlertDialogCancel disabled={loading}>Cancel</AlertDialogCancel>
           <AlertDialogAction
-            onClick={handleSuspend}
+            onClick={() => void handleSuspend()}
             disabled={loading || reason.length < 10}
             className="bg-yellow-600 hover:bg-yellow-700"
           >

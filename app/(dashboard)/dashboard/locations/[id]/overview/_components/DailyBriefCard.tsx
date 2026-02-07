@@ -22,7 +22,7 @@ import {
   approveAllDraftsAction,
   approvePostAction,
 } from "@/app/actions/dashboard-bridge";
-import { logWarn } from '@/lib/logger/newrelic';
+import { logWarn } from "@/lib/logger/newrelic";
 
 // ============================================================================
 // Constants
@@ -101,7 +101,7 @@ export function DailyBriefCard({
   posts,
   onRefresh,
   onBatchApprove,
-}: DailyBriefCardProps): JSX.Element {
+}: DailyBriefCardProps): React.JSX.Element {
   const t = useTranslations("daily_brief");
   const locale = useLocale();
   const prefersReducedMotion = useReducedMotion();
@@ -443,37 +443,37 @@ export function DailyBriefCard({
 
                   return (
                     <motion.div
-                    key={post.id}
-                    layout
-                    className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-4 backdrop-blur-md shadow-inner"
-                  >
-                    <p className="mb-3 line-clamp-2 text-sm text-zinc-300 italic">
-                      "{displayContent}"
-                    </p>
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs text-zinc-500 flex items-center gap-1">
-                        <Clock className="size-3" />
-                        {scheduleLabel}
-                      </span>
-                      <Button
-                        size="sm"
-                        onClick={() => handleApprovePost(post.id)}
-                        disabled={approvingPosts.has(post.id)}
-                        variant="outline"
-                        className="border-blue-500/30 text-blue-400 hover:bg-blue-500/10"
-                        aria-label={t("approve_and_publish")}
-                      >
-                        {approvingPosts.has(post.id) ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          <>
-                            <Send className="mr-2 h-4 w-4" />
-                            {t("approve_and_publish")}
-                          </>
-                        )}
-                      </Button>
-                    </div>
-                  </motion.div>
+                      key={post.id}
+                      layout
+                      className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-4 backdrop-blur-md shadow-inner"
+                    >
+                      <p className="mb-3 line-clamp-2 text-sm text-zinc-300 italic">
+                        "{displayContent}"
+                      </p>
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs text-zinc-500 flex items-center gap-1">
+                          <Clock className="size-3" />
+                          {scheduleLabel}
+                        </span>
+                        <Button
+                          size="sm"
+                          onClick={() => handleApprovePost(post.id)}
+                          disabled={approvingPosts.has(post.id)}
+                          variant="outline"
+                          className="border-blue-500/30 text-blue-400 hover:bg-blue-500/10"
+                          aria-label={t("approve_and_publish")}
+                        >
+                          {approvingPosts.has(post.id) ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <>
+                              <Send className="mr-2 h-4 w-4" />
+                              {t("approve_and_publish")}
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    </motion.div>
                   );
                 })}
               </motion.div>

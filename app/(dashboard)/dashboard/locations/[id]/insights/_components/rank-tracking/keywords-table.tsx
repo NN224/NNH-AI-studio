@@ -35,7 +35,7 @@ import type { KeywordData } from "@/app/data/insights";
 import { formatTimeAgo, type TranslateFn } from "@/lib/format-time-ago";
 import { useLocale } from "next-intl";
 import { deleteKeyword } from "@/app/actions/keywords";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 // ============================================================================
 // Types
@@ -65,7 +65,7 @@ const PAGINATION_THRESHOLD = 25;
 // Rank Badge Component
 // ============================================================================
 
-function RankBadge({ rank }: { rank: number | null }): JSX.Element {
+function RankBadge({ rank }: { rank: number | null }): React.JSX.Element {
   if (rank === null || rank > 100) {
     return (
       <span className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-zinc-700 text-zinc-400 font-bold text-sm">
@@ -105,7 +105,7 @@ function ChangeBadge({
 }: {
   currentRank: number | null;
   previousRank: number | null;
-}): JSX.Element {
+}): React.JSX.Element {
   const t = useTranslations("insights");
 
   if (currentRank === null || previousRank === null) {
@@ -160,7 +160,11 @@ function ChangeBadge({
 // Coverage Bar Component
 // ============================================================================
 
-function CoverageBar({ percentage }: { percentage: number }): JSX.Element {
+function CoverageBar({
+  percentage,
+}: {
+  percentage: number;
+}): React.JSX.Element {
   const color =
     percentage >= 80
       ? "bg-emerald-500"
@@ -197,7 +201,7 @@ export function KeywordsTable({
   onRefreshKeyword,
   onViewGeoGrid,
   onKeywordDeleted,
-}: KeywordsTableProps): JSX.Element {
+}: KeywordsTableProps): React.JSX.Element {
   const t = useTranslations("insights");
   const locale = useLocale();
   const router = useRouter();
@@ -346,8 +350,7 @@ export function KeywordsTable({
                     <div className="text-xs text-zinc-500">
                       {t("last_checked")}{" "}
                       {keyword.lastCheck !== null &&
-                      keyword.lastCheck !== undefined &&
-                      keyword.lastCheck !== ""
+                      keyword.lastCheck !== undefined
                         ? formatTimeAgo(
                             new Date(keyword.lastCheck),
                             t as TranslateFn,

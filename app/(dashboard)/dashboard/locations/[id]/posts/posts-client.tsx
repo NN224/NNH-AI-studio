@@ -37,7 +37,7 @@ import { toast } from "sonner";
 import { getPostsAction, deletePostAction } from "@/app/actions/posts";
 import { getSubscriptionStatus } from "@/app/actions/subscription";
 import type { LocationPostsResult } from "@/app/data/posts"; // Import from DAL
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 // ============================================================================
 // Types
@@ -198,7 +198,7 @@ function StatsCards({
   scheduledPosts: number;
   totalViews: number;
   isLoading: boolean;
-}): JSX.Element {
+}): React.JSX.Element {
   const t = useTranslations("posts");
   const stats = [
     {
@@ -278,7 +278,7 @@ function PostCard({
   post: LocalPost;
   onDelete?: (id: string) => void;
   priority?: boolean;
-}): JSX.Element {
+}): React.JSX.Element {
   const t = useTranslations("posts");
   const typeConfig =
     POST_TYPE_CONFIG[post.topicType] ?? POST_TYPE_CONFIG.STANDARD;
@@ -319,10 +319,7 @@ function PostCard({
               isExpired && "grayscale",
             )}
             onError={() => {
-              logError(
-                "Failed to load image:",
-                post.mediaItems![0].googleUrl,
-              );
+              logError("Failed to load image:", post.mediaItems![0].googleUrl);
               setImageError(true);
             }}
             unoptimized
@@ -373,9 +370,7 @@ function PostCard({
       <div className="p-4">
         {/* Event Title */}
         {hasEventTitle && (
-          <p className="text-sm font-medium text-white mb-1">
-            {eventTitle}
-          </p>
+          <p className="text-sm font-medium text-white mb-1">{eventTitle}</p>
         )}
 
         {/* Offer Badge */}
@@ -475,7 +470,7 @@ function PostCard({
 // Empty State Component
 // ============================================================================
 
-function EmptyState(): JSX.Element {
+function EmptyState(): React.JSX.Element {
   const t = useTranslations("posts");
   return (
     <div className="flex flex-col items-center justify-center py-16 text-center">
@@ -499,7 +494,7 @@ function EmptyState(): JSX.Element {
 export function PostsClient({
   location,
   initialData,
-}: PostsClientProps): JSX.Element {
+}: PostsClientProps): React.JSX.Element {
   const t = useTranslations("posts");
   const router = useRouter();
   const hasInitialData = initialData !== null && initialData !== undefined;
@@ -595,6 +590,9 @@ export function PostsClient({
         }
 
         const data = result.data;
+        if (!data) {
+          throw new Error("No data returned from server");
+        }
 
         if (reset || pageNum === 1) {
           setPosts(data.posts);

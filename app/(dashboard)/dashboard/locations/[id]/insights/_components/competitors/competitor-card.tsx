@@ -8,7 +8,7 @@ import { Trash2, TrendingUp, TrendingDown, Minus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { removeCompetitor } from "@/app/actions/competitors";
 import { cn } from "@/lib/utils";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 type CompetitorTrend = "up" | "down" | "stable";
 
@@ -28,7 +28,7 @@ export function CompetitorCard({
   competitor,
   locationId,
   onRefresh,
-}: CompetitorCardProps): JSX.Element {
+}: CompetitorCardProps): React.JSX.Element {
   const t = useTranslations("insights");
   const locale = useLocale();
   const numberFormat = useMemo(() => new Intl.NumberFormat(locale), [locale]);

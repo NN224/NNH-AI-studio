@@ -27,7 +27,7 @@ export function SiteHeader() {
     const supabase = createClient();
 
     // Get initial user
-    supabase.auth.getUser().then(({ data: { user } }) => {
+    void supabase.auth.getUser().then(({ data: { user } }) => {
       setUser(user);
     });
 

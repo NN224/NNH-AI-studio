@@ -27,9 +27,12 @@ export function SyncPromptBanner({
 }: SyncPromptBannerProps) {
   const [isSyncing, setIsSyncing] = useState(false);
 
-  const { execute: executeSyncToGoogle } = useServerAction(syncLocationToGoogle, {
-    showErrorToast: true,
-  });
+  const { execute: executeSyncToGoogle } = useServerAction(
+    syncLocationToGoogle,
+    {
+      showErrorToast: true,
+    },
+  );
 
   const handlePushToGoogle = async () => {
     setIsSyncing(true);
@@ -65,7 +68,7 @@ export function SyncPromptBanner({
               className={cn(
                 "flex items-center justify-between gap-4 px-4 py-3 rounded-xl",
                 "bg-zinc-900/95 backdrop-blur-sm border border-zinc-700/50",
-                "shadow-2xl shadow-black/50"
+                "shadow-2xl shadow-black/50",
               )}
             >
               {/* Message */}
@@ -86,23 +89,23 @@ export function SyncPromptBanner({
               {/* Actions */}
               <div className="flex items-center gap-2">
                 <button
-                  onClick={handleDismiss}
+                  onClick={() => void handleDismiss()}
                   disabled={isSyncing}
                   className={cn(
                     "px-3 py-1.5 rounded-lg text-sm font-medium",
                     "text-zinc-400 hover:text-white hover:bg-zinc-800",
-                    "transition-colors disabled:opacity-50"
+                    "transition-colors disabled:opacity-50",
                   )}
                 >
                   Later
                 </button>
                 <button
-                  onClick={handlePushToGoogle}
+                  onClick={() => void handlePushToGoogle()}
                   disabled={isSyncing}
                   className={cn(
                     "flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm font-medium",
                     "bg-blue-600 text-white hover:bg-blue-500",
-                    "transition-colors disabled:opacity-50"
+                    "transition-colors disabled:opacity-50",
                   )}
                 >
                   {isSyncing ? (

@@ -19,7 +19,7 @@ import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
 import { useState, useCallback, useRef, useEffect, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { CompetitorsSectionErrorBoundary } from "./_components/competitors/competitors-error-boundary";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 // ============================================================================
 // Types
@@ -37,7 +37,7 @@ interface InsightsClientProps {
 export function InsightsClient({
   locationId,
   initialData,
-}: InsightsClientProps): JSX.Element {
+}: InsightsClientProps): React.JSX.Element {
   // Extract data from initialData
   const { keywords, location } = initialData;
   const [currentPerformanceData, setCurrentPerformanceData] =
@@ -140,8 +140,8 @@ export function InsightsClient({
             keywords={keywords}
             mapsUri={location?.mapsUri ?? null}
             onAddKeyword={handleAddKeyword}
-            onRefreshAll={() => {
-              void refresh();
+            onRefreshAll={async () => {
+              await refresh();
             }}
           />
         )}

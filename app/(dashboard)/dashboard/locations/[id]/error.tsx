@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 interface ErrorProps {
   error: Error & { digest?: string };
@@ -16,7 +16,7 @@ interface ErrorProps {
 export default function LocationOverviewError({
   error,
   reset,
-}: ErrorProps): JSX.Element {
+}: ErrorProps): React.JSX.Element {
   const t = useTranslations("common");
   const hasDigest = typeof error.digest === "string" && error.digest !== "";
   const errorMessage =
@@ -63,7 +63,7 @@ export default function LocationOverviewError({
           {/* Error ID for support */}
           {hasDigest && (
             <p className="mt-4 text-xs text-muted-foreground">
-              {t("error_id", { id: error.digest })}
+              {t("error_id", { id: error.digest ?? "unknown" })}
             </p>
           )}
         </CardContent>

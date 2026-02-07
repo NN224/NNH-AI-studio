@@ -106,7 +106,7 @@ async function OverviewDataFetcher({
   locationId,
 }: {
   locationId: string;
-}): Promise<JSX.Element> {
+}): Promise<React.JSX.Element> {
   const [location, briefData, learningStats, tDailyBrief] = await Promise.all([
     getLocation(locationId),
     getDailyBriefData(locationId),
@@ -141,7 +141,7 @@ async function OverviewDataFetcher({
 
 export default async function LocationDashboardPage({
   params,
-}: PageProps): Promise<JSX.Element> {
+}: PageProps): Promise<React.JSX.Element> {
   const { id: locationId } = await params;
 
   return (

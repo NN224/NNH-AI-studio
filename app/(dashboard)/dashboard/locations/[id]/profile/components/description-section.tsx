@@ -74,7 +74,7 @@ export function DescriptionSection({
   isUpdating,
   canUseAI = true,
   onUpgradeClick,
-}: DescriptionSectionProps): JSX.Element {
+}: DescriptionSectionProps): React.JSX.Element {
   const t = useTranslations("profile");
   const [isEditing, setIsEditing] = useState(false);
   const [description, setDescription] = useState(data.description ?? "");
@@ -106,7 +106,8 @@ export function DescriptionSection({
         setDescription(generatedDescription);
         toast.success(t("description_generated", { tone: t(`tone_${tone}`) }));
       } else {
-        const errorMessage = result.error ?? t("failed_to_generate_description");
+        const errorMessage =
+          result.error ?? t("failed_to_generate_description");
         toast.error(errorMessage);
       }
     } catch (error) {
@@ -287,8 +288,7 @@ export function DescriptionSection({
           {/* Character Count */}
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>
-              📝 {descriptionLength}/{MAX_DESCRIPTION_LENGTH}{" "}
-              {t("characters")}
+              📝 {descriptionLength}/{MAX_DESCRIPTION_LENGTH} {t("characters")}
             </span>
             {!isLongEnough && (
               <span className="text-warning flex items-center gap-1">

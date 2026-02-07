@@ -17,7 +17,7 @@ import {
   getSearchKeywordsAction,
   type SearchKeywordsActionResult,
 } from "@/app/actions/insights";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 // ============================================================================
 // Types
@@ -101,7 +101,7 @@ function KeywordRow({
   rank: number;
   index: number;
   maxImpressions: number;
-}): JSX.Element {
+}): React.JSX.Element {
   const barWidth =
     maxImpressions > 0 ? (impressions / maxImpressions) * 100 : 0;
   const delay = Math.min(index * 0.03, 0.3);
@@ -164,7 +164,7 @@ function KeywordRow({
 // Loading Skeleton
 // ============================================================================
 
-function SearchKeywordsSkeleton(): JSX.Element {
+function SearchKeywordsSkeleton(): React.JSX.Element {
   return (
     <Card aria-busy="true" aria-label="Loading search keywords">
       <CardHeader>
@@ -201,7 +201,7 @@ function SearchKeywordsSkeleton(): JSX.Element {
 // Empty State
 // ============================================================================
 
-function EmptyState(): JSX.Element {
+function EmptyState(): React.JSX.Element {
   const t = useTranslations("insights");
 
   return (
@@ -225,7 +225,7 @@ export function SearchKeywordsCard({
   locationId,
   variant = "card",
   className,
-}: SearchKeywordsCardProps): JSX.Element {
+}: SearchKeywordsCardProps): React.JSX.Element {
   const t = useTranslations("insights");
   const locale = useLocale(); // "en" or "ar"
   const isEmbedded = variant === "embedded";
@@ -271,7 +271,11 @@ export function SearchKeywordsCard({
         // Check if component is mounted AND this is still the latest request
         if (!mounted || fetchId !== currentFetchId) return;
 
-        if (result.success && result.data !== null && result.data !== undefined) {
+        if (
+          result.success &&
+          result.data !== null &&
+          result.data !== undefined
+        ) {
           setData(result.data);
           setCurrentPage(0); // Reset to first page
         } else {
@@ -300,14 +304,12 @@ export function SearchKeywordsCard({
   const totalPages = hasData
     ? Math.ceil(data.keywords.length / ITEMS_PER_PAGE)
     : 0;
-  const paginatedKeywords = useMemo(
-    (): SearchKeywordsActionResult["keywords"] => {
+  const paginatedKeywords =
+    useMemo((): SearchKeywordsActionResult["keywords"] => {
       if (!hasData) return [];
       const start = currentPage * ITEMS_PER_PAGE;
       return data.keywords.slice(start, start + ITEMS_PER_PAGE);
-    },
-    [hasData, data, currentPage],
-  );
+    }, [hasData, data, currentPage]);
 
   // Max impressions for bar scaling
   const maxImpressions =

@@ -51,7 +51,7 @@ function Lightbox({
   description,
   createdAt,
   onClose,
-}: LightboxProps): JSX.Element {
+}: LightboxProps): React.JSX.Element {
   const t = useTranslations("media");
   const hasDescription = description !== null && description !== "";
   const hasCategory = category !== null && category !== "";
@@ -162,7 +162,7 @@ function MediaCard({
   item,
   priority = false,
   onClick,
-}: MediaCardProps): JSX.Element {
+}: MediaCardProps): React.JSX.Element {
   const [hasError, setHasError] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const imageUrl = item.supabaseUrl ?? item.googleUrl;
@@ -441,7 +441,7 @@ function useInfiniteMedia(
 // Main Component
 // ============================================================================
 
-export function MediaClient({ location }: MediaClientProps): JSX.Element {
+export function MediaClient({ location }: MediaClientProps): React.JSX.Element {
   const t = useTranslations("media");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [lightboxItem, setLightboxItem] = useState<MediaItem | null>(null);
@@ -563,20 +563,15 @@ export function MediaClient({ location }: MediaClientProps): JSX.Element {
           <>
             {/* Masonry Grid */}
             <div className="columns-2 md:columns-3 lg:columns-4 xl:columns-5 gap-3 space-y-3">
-              {mediaItems
-                .filter(hasMediaUrl)
-                .map((item, index) => (
-                  <div
-                    key={`${item.id}-${index}`}
-                    className="break-inside-avoid"
-                  >
-                    <MediaCard
-                      item={item}
-                      priority={index < 10}
-                      onClick={() => setLightboxItem(item)}
-                    />
-                  </div>
-                ))}
+              {mediaItems.filter(hasMediaUrl).map((item, index) => (
+                <div key={`${item.id}-${index}`} className="break-inside-avoid">
+                  <MediaCard
+                    item={item}
+                    priority={index < 10}
+                    onClick={() => setLightboxItem(item)}
+                  />
+                </div>
+              ))}
             </div>
 
             {/* Load More Trigger */}

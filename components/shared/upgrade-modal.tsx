@@ -207,7 +207,7 @@ export function UpgradeModal({
         {/* CTA Buttons */}
         <div className="flex flex-col gap-3 mt-6">
           <Button
-            onClick={handleUpgrade}
+            onClick={() => void handleUpgrade()}
             disabled={isRedirecting}
             className="w-full bg-gradient-to-r from-brand to-orange-600 hover:from-brand/90 hover:to-orange-600/90 text-white font-semibold py-6"
             size="lg"
@@ -229,7 +229,7 @@ export function UpgradeModal({
 
           <Button
             variant="ghost"
-            onClick={handleClose}
+            onClick={() => void handleClose()}
             className="text-gray-400 hover:text-white"
           >
             Maybe Later

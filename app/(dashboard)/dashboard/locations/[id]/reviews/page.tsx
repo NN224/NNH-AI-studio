@@ -182,7 +182,7 @@ function useInfiniteReviews(
     setReviews([]);
     setPage(1);
     setHasMore(true);
-    fetchReviews(1, true);
+    void fetchReviews(1, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locationId]);
 
@@ -198,13 +198,13 @@ function useInfiniteReviews(
       setReviews([]);
       setPage(1);
       setHasMore(true);
-      fetchReviews(1, true);
+      void fetchReviews(1, true);
     }
   }, [filter, searchQuery, fetchReviews]);
 
   const fetchNextPage = useCallback(() => {
     if (!isFetching && hasMore) {
-      fetchReviews(page + 1);
+      void fetchReviews(page + 1);
     }
   }, [fetchReviews, isFetching, hasMore, page]);
 
@@ -213,7 +213,7 @@ function useInfiniteReviews(
     setReviews([]);
     setPage(1);
     setHasMore(true);
-    fetchReviews(1, true);
+    void fetchReviews(1, true);
   }, [fetchReviews]);
 
   return {
@@ -328,7 +328,7 @@ export default function LocationReviewsPage() {
         setCanUseAI(false);
       }
     }
-    loadSubscriptionStatus();
+    void loadSubscriptionStatus();
   }, []);
 
   // Load location data for review link/poster
@@ -354,7 +354,7 @@ export default function LocationReviewsPage() {
         logError("Failed to load location data:", error);
       }
     }
-    loadLocationData();
+    void loadLocationData();
   }, [locationId]);
 
   // Load review topics from pattern analysis
@@ -387,7 +387,7 @@ export default function LocationReviewsPage() {
         setIsLoadingTopics(false);
       }
     }
-    loadTopics();
+    void loadTopics();
   }, [locationId]);
 
   // Clear selection when leaving selection mode
@@ -761,7 +761,7 @@ export default function LocationReviewsPage() {
                   <Button
                     size="sm"
                     className="text-xs bg-primary hover:bg-primary/80"
-                    onClick={handleBatchGenerateReplies}
+                    onClick={() => void handleBatchGenerateReplies()}
                     disabled={isBatchGenerating}
                   >
                     {isBatchGenerating ? (

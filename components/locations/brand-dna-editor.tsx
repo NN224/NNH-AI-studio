@@ -63,13 +63,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 const isDefined = <T,>(value: T | null | undefined): value is T =>
   value !== null && value !== undefined;
 
 const hasValue = (value: string | null | undefined): value is string =>
-  value !== null && value.trim() !== "";
+  value !== null && value !== undefined && value.trim() !== "";
 
 // --- Schema matching business_dna table ---
 const formSchema = z.object({
@@ -114,7 +114,7 @@ interface BrandDNAEditorProps {
 export function BrandDNAEditor({
   locationId,
   initialDna,
-}: BrandDNAEditorProps): JSX.Element {
+}: BrandDNAEditorProps): React.JSX.Element {
   const t = useTranslations("brandDna");
   const [activeTab, setActiveTab] = useState("voice");
   const dnaId = initialDna?.id ?? null;
@@ -265,7 +265,7 @@ export function BrandDNAEditor({
     }
   };
 
-  const onSubmit = async (data: FormValues): Promise<void> => {
+  const onSubmit = async (data: FormValues) => {
     // Check if businessType changed and this is an update (not new)
     if (!isNew && hasBusinessTypeChanged(data.businessType)) {
       // Store form data and show confirmation dialog
@@ -431,7 +431,13 @@ export function BrandDNAEditor({
   );
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        void form.handleSubmit(onSubmit)(e);
+      }}
+      className="space-y-6"
+    >
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="flex size-12 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-pink-500">

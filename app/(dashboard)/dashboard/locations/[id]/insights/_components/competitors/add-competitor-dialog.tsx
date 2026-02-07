@@ -17,7 +17,7 @@ import { Plus, Search, Loader2, Check } from "lucide-react";
 import { toast } from "sonner";
 import { searchForCompetitors, addCompetitor } from "@/app/actions/competitors";
 import { cn } from "@/lib/utils";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 interface PlaceResult {
   id: string;
@@ -37,7 +37,7 @@ export function AddCompetitorDialog({
   locationId,
   onSuccess,
   disabled = false,
-}: AddCompetitorDialogProps): JSX.Element {
+}: AddCompetitorDialogProps): React.JSX.Element {
   const t = useTranslations("insights");
   const [open, setOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -48,8 +48,7 @@ export function AddCompetitorDialog({
 
   const trimmedSearchQuery = searchQuery.trim();
   const hasSearchQuery = trimmedSearchQuery !== "";
-  const hasSelectedPlaceId =
-    selectedPlaceId !== null && selectedPlaceId !== "";
+  const hasSelectedPlaceId = selectedPlaceId !== null && selectedPlaceId !== "";
 
   const handleSearch = async (): Promise<void> => {
     const query = trimmedSearchQuery;

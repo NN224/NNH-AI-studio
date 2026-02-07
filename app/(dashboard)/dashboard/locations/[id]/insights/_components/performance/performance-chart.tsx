@@ -22,7 +22,7 @@ import type {
   ActionMetrics,
 } from "@/lib/google/types/performance";
 import { getBcp47Locale } from "@/lib/i18n/locale";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 // ============================================================================
 // Types
@@ -46,36 +46,36 @@ interface PerformanceChartProps {
 export const PerformanceChart = memo(function PerformanceChart({
   data,
   period,
-}: PerformanceChartProps): JSX.Element {
+}: PerformanceChartProps): React.JSX.Element {
   const t = useTranslations("insights");
   const locale = useLocale(); // "en" or "ar"
 
   // Cached date formatter to avoid repeated formatting of same values
-  const dateFormatter = useMemo(
-    (): ((dateString: string, periodValue: Period) => string) => {
-      const cache = new Map<string, string>();
-      const MAX_CACHE_SIZE = 200;
+  const dateFormatter = useMemo((): ((
+    dateString: string,
+    periodValue: Period,
+  ) => string) => {
+    const cache = new Map<string, string>();
+    const MAX_CACHE_SIZE = 200;
 
-      return (dateString: string, periodValue: Period) => {
-        const cacheKey = `${dateString}-${periodValue}-${locale}`;
+    return (dateString: string, periodValue: Period) => {
+      const cacheKey = `${dateString}-${periodValue}-${locale}`;
 
-        if (cache.has(cacheKey)) {
-          return cache.get(cacheKey)!;
+      if (cache.has(cacheKey)) {
+        return cache.get(cacheKey)!;
+      }
+
+      const formatted = formatDate(dateString, periodValue, locale);
+      cache.set(cacheKey, formatted);
+      if (cache.size > MAX_CACHE_SIZE) {
+        const oldestKey = cache.keys().next().value;
+        if (oldestKey !== undefined) {
+          cache.delete(oldestKey);
         }
-
-        const formatted = formatDate(dateString, periodValue, locale);
-        cache.set(cacheKey, formatted);
-        if (cache.size > MAX_CACHE_SIZE) {
-          const oldestKey = cache.keys().next().value;
-          if (oldestKey !== undefined) {
-            cache.delete(oldestKey);
-          }
-        }
-        return formatted;
-      };
-    },
-    [locale],
-  );
+      }
+      return formatted;
+    };
+  }, [locale]);
 
   // Transform data for chart with early return for empty data
   const chartData = useMemo(() => {
@@ -226,7 +226,7 @@ const CustomTooltip = memo(function CustomTooltip({
 }: {
   active?: boolean;
   payload?: TooltipPayload[];
-}): JSX.Element {
+}): React.JSX.Element {
   const t = useTranslations("insights");
 
   const hasPayload = Array.isArray(payload) && payload.length > 0;

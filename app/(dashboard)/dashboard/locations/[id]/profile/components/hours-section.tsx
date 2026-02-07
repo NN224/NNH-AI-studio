@@ -207,7 +207,12 @@ function periodsToSchedule(
   if (periods === null || periods === undefined) return schedule;
 
   periods.forEach((period) => {
-    if (period === null || period === undefined || period.openDay === undefined) {
+    if (
+      period === null ||
+      period === undefined ||
+      period.openDay === null ||
+      period.openDay === undefined
+    ) {
       return;
     }
     const day = period.openDay;
@@ -295,7 +300,7 @@ function TimeSelect({
   value: string;
   onChange: (value: string) => void;
   options: typeof TIME_OPTIONS;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger className="w-[70px] h-7 bg-zinc-800/50 border-zinc-700 text-white text-[10px] px-2">
@@ -330,7 +335,7 @@ export function HoursSection({
   data,
   onUpdate,
   isUpdating,
-}: HoursSectionProps): JSX.Element {
+}: HoursSectionProps): React.JSX.Element {
   const t = useTranslations("profile");
   const [isEditing, setIsEditing] = useState(false);
   const [schedule, setSchedule] = useState<Record<string, DaySchedule>>(() =>
@@ -458,10 +463,7 @@ export function HoursSection({
     setSpecialDays((prev) => prev.filter((d) => d.id !== id));
   };
 
-  const updateSpecialDay = (
-    id: string,
-    updates: Partial<SpecialDay>,
-  ): void => {
+  const updateSpecialDay = (id: string, updates: Partial<SpecialDay>): void => {
     setSpecialDays((prev) =>
       prev.map((d) => (d.id === id ? { ...d, ...updates } : d)),
     );
@@ -472,8 +474,8 @@ export function HoursSection({
     const periods = scheduleToPeriods(schedule);
     const special = internalToSpecialHours(specialDays);
     const success = await onUpdate({
-      regularHours: periods.length > 0 ? { periods } : null,
-      specialHours: special.length > 0 ? special : null,
+      regularHours: periods && periods.length > 0 ? { periods } : null,
+      specialHours: special && special.length > 0 ? special : null,
     });
     if (success) {
       setIsEditing(false);

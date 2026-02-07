@@ -442,7 +442,7 @@ export function EmptyChatState({
               />
               <Button
                 size="icon"
-                onClick={handleSubmit}
+                onClick={() => void handleSubmit()}
                 disabled={!message.trim()}
                 className="w-9 h-9 bg-primary hover:bg-primary/90 rounded-xl shrink-0"
               >

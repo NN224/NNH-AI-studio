@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 const GLASS_CLASSES =
   "border border-white/5 bg-zinc-950/40 backdrop-blur-xl rounded-2xl shadow-xl";
 
-function DailyBriefSkeleton(): JSX.Element {
+function DailyBriefSkeleton(): React.JSX.Element {
   return (
     <div className={cn(GLASS_CLASSES, "p-6 space-y-6")}>
       <div className="flex items-center gap-3">
@@ -28,7 +28,7 @@ function DailyBriefSkeleton(): JSX.Element {
   );
 }
 
-function ProfileHealthScoreSkeleton(): JSX.Element {
+function ProfileHealthScoreSkeleton(): React.JSX.Element {
   return (
     <div className={cn(GLASS_CLASSES, "p-6 space-y-4")}>
       <div className="flex items-center justify-between pb-2">
@@ -53,7 +53,7 @@ function ProfileHealthScoreSkeleton(): JSX.Element {
   );
 }
 
-function TonightsBriefSkeleton(): JSX.Element {
+function TonightsBriefSkeleton(): React.JSX.Element {
   return (
     <div className={cn(GLASS_CLASSES, "p-6 space-y-4")}>
       <div className="flex items-center justify-between pb-2">
@@ -79,7 +79,7 @@ function TonightsBriefSkeleton(): JSX.Element {
   );
 }
 
-function QuickActionsSkeleton(): JSX.Element {
+function QuickActionsSkeleton(): React.JSX.Element {
   return (
     <div className={cn(GLASS_CLASSES, "p-3")}>
       <div className="flex items-center gap-2">
@@ -97,7 +97,7 @@ function QuickActionsSkeleton(): JSX.Element {
   );
 }
 
-function ChatSkeleton(): JSX.Element {
+function ChatSkeleton(): React.JSX.Element {
   return (
     <div className={cn(GLASS_CLASSES, "flex-1 flex flex-col min-h-[500px]")}>
       <div className="p-4 border-b border-white/5">
@@ -135,7 +135,7 @@ function ChatSkeleton(): JSX.Element {
   );
 }
 
-export function OverviewLoading(): JSX.Element {
+export function OverviewLoading(): React.JSX.Element {
   return (
     <div className="flex flex-col h-full overflow-hidden bg-mesh">
       <div className="flex-1 flex overflow-hidden">

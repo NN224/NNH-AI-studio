@@ -12,13 +12,13 @@ import {
 import Link from "next/link";
 
 const hasValue = (value: string | null | undefined): value is string =>
-  value !== null && value.trim() !== "";
+  value !== null && value !== undefined && value.trim() !== "";
 
 export default async function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
-}): Promise<JSX.Element> {
+}): Promise<React.JSX.Element> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -81,7 +81,7 @@ function NavLink({
   href: string;
   icon: typeof LayoutDashboard;
   children: React.ReactNode;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <Link
       href={href}

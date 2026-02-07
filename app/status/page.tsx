@@ -193,8 +193,10 @@ export default function StatusPage() {
       }
     }
 
-    fetchStatus();
-    const interval = setInterval(fetchStatus, 60000);
+    void fetchStatus();
+    const interval = setInterval(() => {
+      void fetchStatus();
+    }, 60000);
     return () => clearInterval(interval);
   }, []);
 

@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 export default function SystemHealthPage() {
   const [result, setResult] = useState<SystemHealthResult | null>(null);
@@ -87,7 +87,9 @@ export default function SystemHealthPage() {
   const copyAllErrors = async () => {
     if (!result) return;
 
-    const failedChecks = result.checks.filter((c) => c.status === "fail" && c.errors);
+    const failedChecks = result.checks.filter(
+      (c) => c.status === "fail" && c.errors,
+    );
     if (failedChecks.length === 0) {
       toast.info("No errors to copy");
       return;
@@ -120,7 +122,7 @@ export default function SystemHealthPage() {
         </div>
         <div className="flex gap-2">
           <Button
-            onClick={runQuickCheck}
+            onClick={() => void runQuickCheck()}
             disabled={loading}
             variant="outline"
           >
@@ -131,10 +133,7 @@ export default function SystemHealthPage() {
             )}
             Quick Check
           </Button>
-          <Button
-            onClick={runFullCheck}
-            disabled={loading}
-          >
+          <Button onClick={() => void runFullCheck()} disabled={loading}>
             {loadingType === "full" ? (
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
             ) : (
@@ -149,7 +148,13 @@ export default function SystemHealthPage() {
       {result && (
         <>
           {/* Overall Status */}
-          <Card className={result.overall === "healthy" ? "border-green-500/50" : "border-red-500/50"}>
+          <Card
+            className={
+              result.overall === "healthy"
+                ? "border-green-500/50"
+                : "border-red-500/50"
+            }
+          >
             <CardContent className="pt-6">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
@@ -163,16 +168,24 @@ export default function SystemHealthPage() {
                     </div>
                   )}
                   <div>
-                    <h2 className={`text-3xl font-bold ${result.overall === "healthy" ? "text-green-500" : "text-red-500"}`}>
-                      {result.overall === "healthy" ? "All Systems Healthy" : "Issues Detected"}
+                    <h2
+                      className={`text-3xl font-bold ${result.overall === "healthy" ? "text-green-500" : "text-red-500"}`}
+                    >
+                      {result.overall === "healthy"
+                        ? "All Systems Healthy"
+                        : "Issues Detected"}
                     </h2>
                     <p className="text-muted-foreground">
-                      {result.summary.passed}/{result.summary.total} checks passed
+                      {result.summary.passed}/{result.summary.total} checks
+                      passed
                     </p>
                   </div>
                 </div>
                 {result.overall === "unhealthy" && (
-                  <Button onClick={copyAllErrors} variant="destructive">
+                  <Button
+                    onClick={() => void copyAllErrors()}
+                    variant="destructive"
+                  >
                     <Copy className="h-4 w-4 mr-2" />
                     Copy All Errors
                   </Button>
@@ -186,7 +199,11 @@ export default function SystemHealthPage() {
             {result.checks.map((check) => (
               <Card
                 key={check.id}
-                className={check.status === "fail" ? "border-red-500/30 bg-red-500/5" : ""}
+                className={
+                  check.status === "fail"
+                    ? "border-red-500/30 bg-red-500/5"
+                    : ""
+                }
               >
                 <CardContent className="pt-4 pb-4">
                   <div className="flex items-start justify-between">
@@ -199,7 +216,13 @@ export default function SystemHealthPage() {
                       <div>
                         <div className="flex items-center gap-2">
                           <h3 className="font-medium">{check.name}</h3>
-                          <Badge variant={check.status === "pass" ? "default" : "destructive"}>
+                          <Badge
+                            variant={
+                              check.status === "pass"
+                                ? "default"
+                                : "destructive"
+                            }
+                          >
                             {check.status === "pass" ? "PASS" : "FAIL"}
                           </Badge>
                           <span className="text-xs text-muted-foreground flex items-center gap-1">
@@ -207,7 +230,9 @@ export default function SystemHealthPage() {
                             {check.duration}ms
                           </span>
                         </div>
-                        <p className={`text-sm mt-1 ${check.status === "fail" ? "text-red-600" : "text-muted-foreground"}`}>
+                        <p
+                          className={`text-sm mt-1 ${check.status === "fail" ? "text-red-600" : "text-muted-foreground"}`}
+                        >
                           {check.message}
                         </p>
 
@@ -222,7 +247,7 @@ export default function SystemHealthPage() {
                                 size="sm"
                                 variant="ghost"
                                 className="h-6 text-xs"
-                                onClick={() => copyErrors(check)}
+                                onClick={() => void copyErrors(check)}
                               >
                                 <Copy className="h-3 w-3 mr-1" />
                                 Copy
@@ -253,7 +278,9 @@ export default function SystemHealthPage() {
         <Card className="border-dashed">
           <CardContent className="flex flex-col items-center justify-center py-16">
             <Shield className="h-16 w-16 text-muted-foreground/50 mb-4" />
-            <h3 className="text-lg font-medium mb-2">No Health Check Run Yet</h3>
+            <h3 className="text-lg font-medium mb-2">
+              No Health Check Run Yet
+            </h3>
             <p className="text-sm text-muted-foreground mb-6 text-center max-w-md">
               Run a health check to verify your system is working correctly.
               <br />
@@ -262,11 +289,11 @@ export default function SystemHealthPage() {
               <strong>Full Check:</strong> Includes TypeScript and ESLint checks
             </p>
             <div className="flex gap-3">
-              <Button onClick={runQuickCheck} variant="outline">
+              <Button onClick={() => void runQuickCheck()} variant="outline">
                 <Zap className="h-4 w-4 mr-2" />
                 Quick Check
               </Button>
-              <Button onClick={runFullCheck}>
+              <Button onClick={() => void runFullCheck()}>
                 <RefreshCw className="h-4 w-4 mr-2" />
                 Full Check
               </Button>

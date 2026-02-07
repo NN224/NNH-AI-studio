@@ -270,7 +270,7 @@ export function SettingsClient({
         // Notification preferences may not exist yet
       }
     }
-    fetchNotificationPreferences();
+    void fetchNotificationPreferences();
   }, [locationId]);
 
   // Save autonomous settings
@@ -555,7 +555,7 @@ export function SettingsClient({
         {/* Save Button */}
         <div className="flex justify-end pt-2">
           <Button
-            onClick={handleSaveAutonomous}
+            onClick={() => void handleSaveAutonomous()}
             isLoading={isSaving}
             loadingText={t("saving")}
             size="sm"
@@ -765,7 +765,7 @@ export function SettingsClient({
         {/* Save Button */}
         <div className="flex justify-end pt-2">
           <Button
-            onClick={handleSaveNotifications}
+            onClick={() => void handleSaveNotifications()}
             isLoading={isSaving}
             loadingText={t("saving")}
             size="sm"
@@ -802,7 +802,7 @@ export function SettingsClient({
         defaultOpen={false}
       >
         <Button
-          onClick={handleSync}
+          onClick={() => void handleSync()}
           isLoading={isSyncing}
           loadingText={t("saving")}
           variant="outline"
@@ -864,7 +864,7 @@ export function SettingsClient({
                 {t("cancel")}
               </AlertDialogCancel>
               <AlertDialogAction
-                onClick={handleRemoveLocation}
+                onClick={() => void handleRemoveLocation()}
                 disabled={isDeleting}
                 className="bg-red-500 text-white hover:bg-red-600"
               >

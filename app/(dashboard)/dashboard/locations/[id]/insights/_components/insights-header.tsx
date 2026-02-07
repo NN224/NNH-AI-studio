@@ -65,7 +65,7 @@ export function InsightsHeader({
   locationName = "Location",
   performanceData = null,
   middleContent,
-}: InsightsHeaderProps): JSX.Element {
+}: InsightsHeaderProps): React.JSX.Element {
   const t = useTranslations("insights");
 
   return (

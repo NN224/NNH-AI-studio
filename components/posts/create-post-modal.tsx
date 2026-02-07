@@ -100,7 +100,7 @@ const isDefined = <T,>(value: T | null | undefined): value is T =>
   value !== null && value !== undefined;
 
 const hasValue = (value: string | null | undefined): value is string =>
-  value !== null && value.trim() !== "";
+  value !== null && value !== undefined && value.trim() !== "";
 
 interface CreatePostModalProps {
   locationId: string;
@@ -120,7 +120,7 @@ export function CreatePostModal({
   onUpgradeClick,
   onSuccess,
   trigger,
-}: CreatePostModalProps): JSX.Element {
+}: CreatePostModalProps): React.JSX.Element {
   const t = useTranslations("create_post");
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -332,7 +332,8 @@ export function CreatePostModal({
     if (hasValue(template.summary)) setValue("summary", template.summary);
     if (isDefined(template.ctaType)) setValue("ctaType", template.ctaType);
     if (hasValue(template.ctaUrl)) setValue("ctaUrl", template.ctaUrl);
-    if (hasValue(template.eventTitle)) setValue("eventTitle", template.eventTitle);
+    if (hasValue(template.eventTitle))
+      setValue("eventTitle", template.eventTitle);
     if (hasValue(template.offerCouponCode))
       setValue("offer.couponCode", template.offerCouponCode);
     if (hasValue(template.offerTerms))
@@ -371,7 +372,9 @@ export function CreatePostModal({
         ctaType: ctaType !== "NONE" ? ctaType : undefined,
         ctaUrl: hasValue(ctaUrl) ? ctaUrl : undefined,
         eventTitle: hasValue(eventTitle) ? eventTitle : undefined,
-        offerCouponCode: hasValue(offerCouponCode) ? offerCouponCode : undefined,
+        offerCouponCode: hasValue(offerCouponCode)
+          ? offerCouponCode
+          : undefined,
         offerTerms: hasValue(offerTerms) ? offerTerms : undefined,
         offerRedeemUrl: hasValue(offerRedeemUrl) ? offerRedeemUrl : undefined,
         aiTone,
@@ -1299,7 +1302,7 @@ export function CreatePostModal({
                         {/* Post Content */}
                         <div
                           className="text-xs text-gray-700 leading-relaxed cursor-pointer group"
-                          onClick={handlePreviewToggle}
+                          onClick={() => void handlePreviewToggle()}
                         >
                           {hasSummary ? (
                             <>

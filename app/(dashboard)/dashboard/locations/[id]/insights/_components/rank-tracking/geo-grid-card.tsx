@@ -27,7 +27,7 @@ import type {
 } from "@/app/actions/geo-grid";
 import { toast } from "sonner";
 import { GeoGridSetup } from "./geo-grid-setup";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 // ============================================================================
 // Types
@@ -74,7 +74,7 @@ const GridCell = memo(function GridCell({
   rank,
 }: {
   rank: number | null;
-}): JSX.Element {
+}): React.JSX.Element {
   const t = useTranslations("insights");
 
   return (
@@ -105,7 +105,7 @@ const GridCell = memo(function GridCell({
 // Legend Component
 // ============================================================================
 
-function GridLegend(): JSX.Element {
+function GridLegend(): React.JSX.Element {
   const t = useTranslations("insights");
 
   const items = [
@@ -132,7 +132,11 @@ function GridLegend(): JSX.Element {
 // Stats Sidebar Component
 // ============================================================================
 
-function GridStats({ result }: { result: GeoGridDetailedResult }): JSX.Element {
+function GridStats({
+  result,
+}: {
+  result: GeoGridDetailedResult;
+}): React.JSX.Element {
   const t = useTranslations("insights");
   const hasComparison =
     result.comparison !== null && result.comparison !== undefined;
@@ -151,14 +155,14 @@ function GridStats({ result }: { result: GeoGridDetailedResult }): JSX.Element {
         </div>
         {hasComparison && (
           <div className="flex items-center gap-2 text-sm">
-            {result.comparison.coverageChange >= 0 ? (
+            {(result.comparison?.coverageChange ?? 0) >= 0 ? (
               <TrendingUp className="w-4 h-4" />
             ) : (
               <TrendingUp className="w-4 h-4 rotate-180" />
             )}
             <span>
-              {result.comparison.coverageChange >= 0 ? "+" : ""}
-              {result.comparison.coverageChange}% {t("from_last_check")}
+              {(result.comparison?.coverageChange ?? 0) >= 0 ? "+" : ""}
+              {result.comparison?.coverageChange ?? 0}% {t("from_last_check")}
             </span>
           </div>
         )}
@@ -179,9 +183,7 @@ function GridStats({ result }: { result: GeoGridDetailedResult }): JSX.Element {
           <div className="text-xs text-zinc-500">{t("top_10")}</div>
         </div>
         <div className="p-4 bg-blue-500/10 border border-blue-500/20 rounded-lg text-center">
-          <div className="text-2xl font-bold text-blue-400">
-            {avgRankLabel}
-          </div>
+          <div className="text-2xl font-bold text-blue-400">{avgRankLabel}</div>
           <div className="text-xs text-zinc-500">{t("avg_rank")}</div>
         </div>
         <div className="p-4 bg-purple-500/10 border border-purple-500/20 rounded-lg text-center">
@@ -215,7 +217,7 @@ function GridStats({ result }: { result: GeoGridDetailedResult }): JSX.Element {
 // Loading Skeleton
 // ============================================================================
 
-function GeoGridSkeleton(): JSX.Element {
+function GeoGridSkeleton(): React.JSX.Element {
   return (
     <Card className="border-indigo-500/20">
       <CardHeader className="border-b border-zinc-800">
@@ -262,7 +264,7 @@ function NoConfigState({
   keywordTerm: string;
   mapsUri?: string | null;
   onConfigured: () => void;
-}): JSX.Element {
+}): React.JSX.Element {
   const t = useTranslations("insights");
   const safeMapsUri = sanitizeUrl(mapsUri);
   const hasMapsUri = typeof safeMapsUri === "string" && safeMapsUri !== "";
@@ -305,7 +307,7 @@ export function GeoGridCard({
   keywordId,
   keywordTerm,
   mapsUri,
-}: GeoGridCardProps): JSX.Element {
+}: GeoGridCardProps): React.JSX.Element {
   const t = useTranslations("insights");
   const safeMapsUri = sanitizeUrl(mapsUri);
   const hasMapsUri = typeof safeMapsUri === "string" && safeMapsUri !== "";
@@ -329,7 +331,11 @@ export function GeoGridCard({
         // Skip if request was aborted (user switched keywords)
         if (controller.signal.aborted) return;
 
-        if (response.success && response.data !== null && response.data !== undefined) {
+        if (
+          response.success &&
+          response.data !== null &&
+          response.data !== undefined
+        ) {
           setConfig(response.data.config);
           setResult(response.data.result);
         }
@@ -367,7 +373,11 @@ export function GeoGridCard({
     try {
       const response = await runGeoGridCheckAction({ configId: config.id });
 
-      if (response.success && response.data !== null && response.data !== undefined) {
+      if (
+        response.success &&
+        response.data !== null &&
+        response.data !== undefined
+      ) {
         // Refetch results after check
         const newResults = await getGeoGridResultsAction({ keywordId });
 
@@ -401,7 +411,11 @@ export function GeoGridCard({
     setIsLoading(true);
     try {
       const response = await getGeoGridResultsAction({ keywordId });
-      if (response.success && response.data !== null && response.data !== undefined) {
+      if (
+        response.success &&
+        response.data !== null &&
+        response.data !== undefined
+      ) {
         setConfig(response.data.config);
         setResult(response.data.result);
       }

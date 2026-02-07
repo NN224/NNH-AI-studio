@@ -24,9 +24,9 @@ import { useTranslations } from "next-intl";
 
 interface EmptyLocationsStateProps {
   hasGoogleAccount: boolean;
-  onDisconnect?: () => void;
+  onDisconnect?: () => void | Promise<void>;
   onContactSupport?: () => void;
-  onContinue?: () => void; // Continue to dashboard anyway
+  onContinue?: () => void | Promise<void>; // Continue to dashboard anyway
   showContinueOption?: boolean; // Show "Continue to Dashboard" button (for onboarding)
   isDisconnecting?: boolean; // Show loading state for disconnect button
   isContinuing?: boolean; // Show loading state for continue button
@@ -122,7 +122,7 @@ export function EmptyLocationsState({
               variant="outline"
               className="w-full"
               size="lg"
-              onClick={onDisconnect}
+              onClick={() => void onDisconnect?.()}
               disabled={isDisconnecting}
             >
               {isDisconnecting ? (
@@ -146,7 +146,7 @@ export function EmptyLocationsState({
             <Button
               variant="ghost"
               className="w-full text-muted-foreground hover:text-foreground"
-              onClick={onContinue}
+              onClick={() => void onContinue()}
               disabled={isContinuing}
             >
               {isContinuing ? (
@@ -165,7 +165,7 @@ export function EmptyLocationsState({
 
           {/* Support Link */}
           <button
-            onClick={onContactSupport}
+            onClick={() => void onContactSupport?.()}
             className="text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground"
           >
             {t("empty_contact_support")}

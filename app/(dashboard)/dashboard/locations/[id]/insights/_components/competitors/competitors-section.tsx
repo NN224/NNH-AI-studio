@@ -42,7 +42,7 @@ interface CompetitorComparisonData {
 
 export function CompetitorsSection({
   locationId,
-}: CompetitorsSectionProps): JSX.Element {
+}: CompetitorsSectionProps): React.JSX.Element {
   const t = useTranslations("insights");
   const locale = useLocale();
   const ratingFormat = useMemo(
@@ -67,8 +67,7 @@ export function CompetitorsSection({
   const displayBusinessName =
     businessName.trim() !== "" ? businessName : t("not_available");
   const competitors = data?.competitors ?? [];
-  const hasCompetitors =
-    Array.isArray(competitors) && competitors.length > 0;
+  const hasCompetitors = Array.isArray(competitors) && competitors.length > 0;
 
   const loadData = useCallback(async (): Promise<void> => {
     setError(null);
@@ -167,10 +166,10 @@ export function CompetitorsSection({
             <div className="flex gap-6">
               <div>
                 <div className="text-2xl font-bold">
-                  {data.yourBusiness.rating !== null &&
-                  data.yourBusiness.rating !== undefined &&
+                  {data.yourBusiness?.rating !== null &&
+                  data.yourBusiness?.rating !== undefined &&
                   data.yourBusiness.rating !== ""
-                    ? ratingFormat.format(Number(data.yourBusiness.rating))
+                    ? ratingFormat.format(Number(data.yourBusiness?.rating))
                     : t("not_available")}
                 </div>
                 <div className="text-xs text-muted-foreground">
@@ -179,7 +178,7 @@ export function CompetitorsSection({
               </div>
               <div>
                 <div className="text-2xl font-bold">
-                  {reviewsFormat.format(data.yourBusiness.reviews ?? 0)}
+                  {reviewsFormat.format(data.yourBusiness?.reviews ?? 0)}
                 </div>
                 <div className="text-xs text-muted-foreground">
                   {t("total_reviews")}

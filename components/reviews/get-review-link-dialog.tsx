@@ -28,7 +28,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 interface GetReviewLinkDialogProps {
   open: boolean;
@@ -228,7 +228,7 @@ export function GetReviewLinkDialog({
             </DialogDescription>
           </DialogHeader>
           <div className="flex justify-end mt-4">
-            <Button variant="outline" onClick={() => onOpenChange(false)}>
+            <Button variant="outline" onClick={() => void onOpenChange(false)}>
               {t("close")}
             </Button>
           </div>
@@ -558,7 +558,7 @@ export function GetReviewLinkDialog({
                 {/* Download Actions */}
                 <div className="space-y-2">
                   <Button
-                    onClick={handleDownloadPoster}
+                    onClick={() => void handleDownloadPoster()}
                     disabled={isDownloading}
                     className="w-full bg-orange-500 hover:bg-orange-600 h-12 text-base font-semibold"
                   >
@@ -566,7 +566,7 @@ export function GetReviewLinkDialog({
                     {isDownloading ? t("generating") : t("download_png")}
                   </Button>
                   <Button
-                    onClick={handlePrint}
+                    onClick={() => void handlePrint()}
                     variant="outline"
                     className="w-full h-11"
                   >
@@ -619,7 +619,7 @@ export function GetReviewLinkDialog({
                 className="bg-zinc-800 border-white/10 text-zinc-300 text-sm font-mono"
               />
               <Button
-                onClick={handleCopy}
+                onClick={() => void handleCopy()}
                 variant="outline"
                 className={cn(
                   "shrink-0 transition-all",
@@ -644,7 +644,7 @@ export function GetReviewLinkDialog({
                 <Button
                   variant="outline"
                   className="flex-col h-auto py-3 bg-zinc-800/50 border-white/10 hover:bg-green-500/10 hover:border-green-500/30"
-                  onClick={() => handleShare("whatsapp")}
+                  onClick={() => void handleShare("whatsapp")}
                 >
                   <MessageCircle className="w-5 h-5 mb-1 text-green-400" />
                   <span className="text-xs text-zinc-400">WhatsApp</span>
@@ -652,7 +652,7 @@ export function GetReviewLinkDialog({
                 <Button
                   variant="outline"
                   className="flex-col h-auto py-3 bg-zinc-800/50 border-white/10 hover:bg-blue-500/10 hover:border-blue-500/30"
-                  onClick={() => handleShare("email")}
+                  onClick={() => void handleShare("email")}
                 >
                   <Mail className="w-5 h-5 mb-1 text-blue-400" />
                   <span className="text-xs text-zinc-400">Email</span>
@@ -660,7 +660,7 @@ export function GetReviewLinkDialog({
                 <Button
                   variant="outline"
                   className="flex-col h-auto py-3 bg-zinc-800/50 border-white/10 hover:bg-purple-500/10 hover:border-purple-500/30"
-                  onClick={() => handleShare("sms")}
+                  onClick={() => void handleShare("sms")}
                 >
                   <MessageCircle className="w-5 h-5 mb-1 text-purple-400" />
                   <span className="text-xs text-zinc-400">SMS</span>

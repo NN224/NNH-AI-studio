@@ -15,7 +15,7 @@ import type { KeywordData } from "@/app/data/insights";
 import { GeoGridCard } from "./geo-grid-card";
 import { KeywordsTable } from "./keywords-table";
 import { SearchKeywordsCard } from "./search-keywords-card";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 // ============================================================================
 // Types
@@ -34,7 +34,7 @@ interface RankTrackingSectionProps {
 // Loading Skeleton Component
 // ============================================================================
 
-function LoadingSkeleton(): JSX.Element {
+function LoadingSkeleton(): React.JSX.Element {
   return (
     <section
       className="space-y-6"
@@ -83,7 +83,9 @@ function LoadingSkeleton(): JSX.Element {
 
 function EmptyState({
   onAddKeyword,
-}: { onAddKeyword?: () => void }): JSX.Element {
+}: {
+  onAddKeyword?: () => void;
+}): React.JSX.Element {
   const t = useTranslations("insights");
   const hasAddKeyword = onAddKeyword !== undefined;
 
@@ -117,7 +119,7 @@ export function RankTrackingSection({
   onAddKeyword,
   onRefreshAll,
   isLoading = false,
-}: RankTrackingSectionProps): JSX.Element {
+}: RankTrackingSectionProps): React.JSX.Element {
   const t = useTranslations("insights");
   const [selectedKeywordId, setSelectedKeywordId] = useState<string | null>(
     null,

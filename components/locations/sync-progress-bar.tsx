@@ -11,7 +11,7 @@ import {
   clearSyncProgress,
 } from "@/app/actions/sync-enhanced";
 import type { SyncProgress } from "@/lib/cache";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 interface SyncProgressBarProps {
   isSyncing: boolean;
@@ -55,8 +55,10 @@ export function SyncProgressBar({
     };
 
     // Poll every 2 seconds
-    const intervalId = setInterval(pollProgress, 2000);
-    pollProgress(); // Initial check
+    const intervalId = setInterval(() => {
+      void pollProgress();
+    }, 2000);
+    void pollProgress(); // Initial check
 
     return () => clearInterval(intervalId);
   }, [isSyncing, dismissed, onComplete]);
@@ -109,7 +111,7 @@ export function SyncProgressBar({
             variant="ghost"
             size="icon"
             className="absolute top-2 right-2 h-6 w-6"
-            onClick={handleDismiss}
+            onClick={() => void handleDismiss()}
           >
             <X className="h-4 w-4" />
           </Button>

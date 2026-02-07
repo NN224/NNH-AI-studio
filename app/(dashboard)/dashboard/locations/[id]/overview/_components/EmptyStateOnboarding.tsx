@@ -69,7 +69,7 @@ export function EmptyStateOnboarding({
   locationName,
   onStartAnalysis,
   isAnalyzing = false,
-}: EmptyStateOnboardingProps): JSX.Element {
+}: EmptyStateOnboardingProps): React.JSX.Element {
   const t = useTranslations("empty_state");
   const [currentStep, setCurrentStep] = useState(0);
   const [isPending, startTransition] = useTransition();

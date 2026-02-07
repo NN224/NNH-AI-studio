@@ -29,7 +29,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 const hasValue = (value: string | null | undefined): value is string =>
-  value !== null && value.trim() !== "";
+  value !== null && value !== undefined && value.trim() !== "";
 
 interface UserDetailPageProps {
   params: Promise<{
@@ -39,7 +39,7 @@ interface UserDetailPageProps {
 
 export default async function UserDetailPage({
   params,
-}: UserDetailPageProps): Promise<JSX.Element> {
+}: UserDetailPageProps): Promise<React.JSX.Element> {
   const { id } = await params;
 
   if (!isValidUUID(id)) {
@@ -68,7 +68,7 @@ export default async function UserDetailPage({
     notFound();
   }
 
-  const getStatusBadge = (): JSX.Element => {
+  const getStatusBadge = (): React.JSX.Element => {
     if (user.isDeleted) {
       return (
         <Badge variant="destructive" className="text-base px-3 py-1">

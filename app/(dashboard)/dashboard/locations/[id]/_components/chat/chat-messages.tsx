@@ -96,7 +96,7 @@ export function ChatMessages({
   onApproveReply,
   onPublishPost,
   className,
-}: ChatMessagesProps): JSX.Element {
+}: ChatMessagesProps): React.JSX.Element {
   return (
     <div className={cn("space-y-4", className)}>
       <AnimatePresence initial={false}>

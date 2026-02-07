@@ -3,7 +3,7 @@ import { EmbeddingManagementWithSelector } from "@/components/admin/embedding-ma
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminEmbeddingsPage(): Promise<JSX.Element> {
+export default async function AdminEmbeddingsPage(): Promise<React.JSX.Element> {
   // Get ALL locations (Admin only)
   const locationsResult = await getAllLocationsForAdminAction({});
 

@@ -42,7 +42,7 @@ import {
   type PlanId,
 } from "@/lib/config/subscription-plans";
 import { NotificationSettings as OverviewNotificationSettings } from "@/app/(dashboard)/dashboard/locations/[id]/overview/_components/NotificationSettings";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 // Types
 interface UserProfile {
@@ -92,7 +92,7 @@ const isDefined = <T,>(value: T | null | undefined): value is T =>
   value !== null && value !== undefined;
 
 const hasValue = (value: string | null | undefined): value is string =>
-  value !== null && value.trim() !== "";
+  value !== null && value !== undefined && value.trim() !== "";
 
 const toStringValue = (value: unknown): string =>
   typeof value === "string" ? value : "";
@@ -125,7 +125,7 @@ function AvatarDisplay({
   firstName: string;
   lastName: string;
   size?: "sm" | "md";
-}): JSX.Element {
+}): React.JSX.Element {
   const iconSize = size === "sm" ? "w-5 h-5" : "w-7 h-7";
 
   if (hasValue(avatarUrl)) {
@@ -150,7 +150,7 @@ function AvatarDisplay({
   return <User className={cn(iconSize, "text-zinc-400")} />;
 }
 
-export function SettingsClient(): JSX.Element {
+export function SettingsClient(): React.JSX.Element {
   const t = useTranslations("settings");
   const locale = useLocale();
   const isRTL = locale === "ar";
@@ -1364,7 +1364,7 @@ export function SettingsClient(): JSX.Element {
                 </div>
 
                 {/* Current Plan Card */}
-                {((): JSX.Element => {
+                {((): React.JSX.Element => {
                   const currentPlan = SUBSCRIPTION_PLANS[subscriptionTier];
                   const isPaid = subscriptionTier !== "free";
                   const hasStripeSubscription = hasValue(stripeSubscriptionId);
@@ -1391,7 +1391,7 @@ export function SettingsClient(): JSX.Element {
                     }
                   };
 
-                  const getPlanIcon = (): JSX.Element => {
+                  const getPlanIcon = (): React.JSX.Element => {
                     switch (subscriptionTier) {
                       case "starter":
                         return <Zap className="w-6 h-6" />;
@@ -1486,8 +1486,7 @@ export function SettingsClient(): JSX.Element {
                             {isActive && (
                               <p className="text-xs text-zinc-500 mt-2 flex items-center gap-1">
                                 <Clock className="w-3 h-3" />
-                                {t("billing_renews")}{" "}
-                                {stripePeriodEndLabel}
+                                {t("billing_renews")} {stripePeriodEndLabel}
                               </p>
                             )}
                           </div>

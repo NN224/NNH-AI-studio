@@ -15,7 +15,7 @@ import { Bell, Mail, Check } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
-export default function AlertSettingsPage(): JSX.Element {
+export default function AlertSettingsPage(): React.JSX.Element {
   const [criticalAlerts, setCriticalAlerts] = useState(true);
   const [warningAlerts, setWarningAlerts] = useState(true);
   const [dailySummary, setDailySummary] = useState(true);

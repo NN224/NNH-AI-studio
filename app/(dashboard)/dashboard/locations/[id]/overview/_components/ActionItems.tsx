@@ -92,7 +92,7 @@ function ReviewDraftCard({
   onApprove?: DraftActionHandler;
   onReject?: DraftActionHandler;
   onEdit?: DraftEditHandler;
-}): JSX.Element {
+}): React.JSX.Element {
   const t = useTranslations("daily_brief");
   const [isEditing, setIsEditing] = useState(false);
   const [editedReply, setEditedReply] = useState(draft.draftReply);
@@ -306,7 +306,7 @@ function SuggestedPostCard({
   post: SuggestedPost;
   onApprove?: PostActionHandler;
   onReject?: PostActionHandler;
-}): JSX.Element {
+}): React.JSX.Element {
   const t = useTranslations("daily_brief");
   const [isLoading, setIsLoading] = useState(false);
 
@@ -442,7 +442,7 @@ export function ActionItems({
   onEditDraft,
   onApprovePost,
   onRejectPost,
-}: ActionItemsProps): JSX.Element {
+}: ActionItemsProps): React.JSX.Element {
   const t = useTranslations("daily_brief");
   const hasDrafts = reviewDrafts.length > 0;
   const hasPosts = suggestedPosts.length > 0;

@@ -39,7 +39,7 @@ type TrendDirection = "up" | "down" | "stable";
 // ============================================================================
 
 /** Animated number counter with spring physics */
-function AnimatedNumber({ value }: { value: number }): JSX.Element {
+function AnimatedNumber({ value }: { value: number }): React.JSX.Element {
   const locale = useLocale();
   const spring = useSpring(0, {
     stiffness: 100,
@@ -70,7 +70,7 @@ function TrendBadge({
 }: {
   value: number;
   direction: TrendDirection;
-}): JSX.Element {
+}): React.JSX.Element {
   const t = useTranslations("insights");
   const isPositive = direction === "up";
   const isNegative = direction === "down";
@@ -110,7 +110,7 @@ function TrendBadge({
   );
 }
 
-function StatCardSkeleton(): JSX.Element {
+function StatCardSkeleton(): React.JSX.Element {
   return (
     <Card
       className="relative overflow-hidden"
@@ -148,7 +148,7 @@ function StatCardPlaceholder({
   icon: React.ElementType;
   label: string;
   hint: string;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <Card className="relative overflow-hidden border-dashed border-white/10 bg-white/5">
       <CardContent className="pt-6">
@@ -176,7 +176,7 @@ export function StatsCards({
   isLoading = false,
   lastUpdatedAt,
   isRefreshing = false,
-}: StatsCardsProps): JSX.Element {
+}: StatsCardsProps): React.JSX.Element {
   const t = useTranslations("insights");
   const locale = useLocale();
   const formattedUpdatedAt = lastUpdatedAt

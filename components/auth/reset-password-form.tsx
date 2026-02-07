@@ -20,7 +20,7 @@ import {
 } from "./auth-components";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 function createResetPasswordSchema(t: TranslateFn) {
   return z
@@ -70,10 +70,7 @@ export function ResetPasswordForm() {
         } = await supabase.auth.getSession();
 
         if (error || !session) {
-          logError(
-            "Failed to establish session from recovery token:",
-            error,
-          );
+          logError("Failed to establish session from recovery token:", error);
           setVerificationError(
             t("reset_link_expired") ||
               "This reset link has expired or is invalid. Please request a new one.",
@@ -105,7 +102,7 @@ export function ResetPasswordForm() {
       }
     };
 
-    handlePasswordResetToken();
+    void handlePasswordResetToken();
   }, [t]);
 
   const {
@@ -239,7 +236,13 @@ function ResetPasswordFormContent({
       )}
 
       {/* Form */}
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void handleSubmit(onSubmit)(e);
+        }}
+        className="space-y-4"
+      >
         <div className="space-y-1">
           <Label
             htmlFor="password"

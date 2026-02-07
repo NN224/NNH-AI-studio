@@ -65,7 +65,7 @@ function GridSizeVisual({
 }: {
   size: GridSize;
   selected: boolean;
-}): JSX.Element {
+}): React.JSX.Element {
   return (
     <div
       className={cn(
@@ -103,7 +103,7 @@ function PreviewGrid({
 }: {
   points: PreviewPoint[];
   gridSize: GridSize;
-}): JSX.Element | null {
+}): React.JSX.Element | null {
   const t = useTranslations("insights");
 
   if (points.length === 0) return null;
@@ -142,7 +142,7 @@ export function GeoGridSetup({
   defaultCenter,
   onSetupComplete,
   trigger,
-}: GeoGridSetupProps): JSX.Element {
+}: GeoGridSetupProps): React.JSX.Element {
   const t = useTranslations("insights");
   const [open, setOpen] = useState(false);
 

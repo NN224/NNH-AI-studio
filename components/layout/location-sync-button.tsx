@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 interface LocationSyncButtonProps {
   locationId: string;
@@ -23,7 +23,10 @@ interface LocationSyncButtonProps {
  * Location-specific Sync Button
  * Syncs only the current location (reviews, media, etc.)
  */
-export function LocationSyncButton({ locationId, locationName }: LocationSyncButtonProps) {
+export function LocationSyncButton({
+  locationId,
+  locationName,
+}: LocationSyncButtonProps) {
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastSyncTime, setLastSyncTime] = useState<Date | null>(null);
 
@@ -65,7 +68,7 @@ export function LocationSyncButton({ locationId, locationName }: LocationSyncBut
           <Button
             variant="ghost"
             size="icon"
-            onClick={handleSync}
+            onClick={() => void handleSync()}
             disabled={isSyncing}
             className="relative h-9 w-9"
             aria-label="Sync this location"
@@ -73,7 +76,7 @@ export function LocationSyncButton({ locationId, locationName }: LocationSyncBut
             <RefreshCw
               className={cn(
                 "h-4 w-4 transition-all",
-                isSyncing && "animate-spin"
+                isSyncing && "animate-spin",
               )}
             />
             {lastSyncTime && !isSyncing && (

@@ -8,11 +8,11 @@ import { createSafeAction } from "@/lib/safe-action";
 import { getValidAccessToken } from "@/lib/google/api-client";
 import { logger } from "@/lib/logger";
 
-const isDefined = <T,>(value: T | null | undefined): value is T =>
+const isDefined = <T>(value: T | null | undefined): value is T =>
   value !== null && value !== undefined;
 
 const hasValue = (value: string | null | undefined): value is string =>
-  value !== null && value.trim() !== "";
+  value !== null && value !== undefined && value.trim() !== "";
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // NOTE: getLocationsAction and getOrSyncLocationsAction have been removed
@@ -44,9 +44,7 @@ function sanitizePayload(
     const primaryPhone = phoneData.primaryPhone ?? null;
     if (hasValue(primaryPhone)) {
       const masked =
-        primaryPhone.length > 4
-          ? `***${primaryPhone.slice(-4)}`
-          : "***";
+        primaryPhone.length > 4 ? `***${primaryPhone.slice(-4)}` : "***";
       sanitized.phoneNumbers = {
         primaryPhone: masked,
       };
@@ -65,7 +63,8 @@ function sanitizePayload(
       ? (address.addressLines as string[])
       : [];
     const hasAddressLines = addressLines.length > 0;
-    const locality = typeof address.locality === "string" ? address.locality : null;
+    const locality =
+      typeof address.locality === "string" ? address.locality : null;
     const postalCode =
       typeof address.postalCode === "string" ? address.postalCode : null;
     const administrativeArea =
@@ -427,13 +426,18 @@ export const syncLocationToGoogle = createSafeAction(
 
         try {
           // Import parsePhoneNumberFromString dynamically
-          const { parsePhoneNumberFromString } = await import("libphonenumber-js");
+          const { parsePhoneNumberFromString } =
+            await import("libphonenumber-js");
 
           // Try parsing - you can provide a default country code if known
           // For international numbers, null works fine
           const phoneNumber = parsePhoneNumberFromString(rawPhone);
 
-          if (phoneNumber !== null && phoneNumber !== undefined && phoneNumber.isValid()) {
+          if (
+            phoneNumber !== null &&
+            phoneNumber !== undefined &&
+            phoneNumber.isValid()
+          ) {
             const normalizedPhone = phoneNumber.format("E.164");
             updatePayload.phoneNumbers = {
               primaryPhone: normalizedPhone,

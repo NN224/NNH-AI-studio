@@ -24,7 +24,7 @@ import {
 import { toast } from "sonner";
 import { exportUsers } from "@/app/actions/admin/users";
 import Papa from "papaparse";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 interface ExportDialogProps {
   selectedUserIds?: string[];
@@ -242,7 +242,7 @@ export function ExportDialog({ selectedUserIds, trigger }: ExportDialogProps) {
             Cancel
           </Button>
           <Button
-            onClick={handleExport}
+            onClick={() => void handleExport()}
             disabled={isExporting || selectedFields.length === 0}
           >
             {isExporting ? (

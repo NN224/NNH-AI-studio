@@ -18,7 +18,7 @@ import { Switch } from "@/components/ui/switch";
 import { Mail, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { saveReportSettings } from "@/app/actions/reports";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 interface ReportSettingsDialogProps {
   locationId: string;
@@ -31,7 +31,7 @@ interface ReportSettingsDialogProps {
 export function ReportSettingsDialog({
   locationId,
   currentSettings,
-}: ReportSettingsDialogProps): JSX.Element {
+}: ReportSettingsDialogProps): React.JSX.Element {
   const t = useTranslations("insights");
   const [open, setOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);

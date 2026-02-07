@@ -52,7 +52,7 @@ interface ComponentStats {
 }
 
 const hasValue = (value: string | null | undefined): value is string =>
-  value !== null && value.trim() !== "";
+  value !== null && value !== undefined && value.trim() !== "";
 
 interface ComponentDetailPageProps {
   params: Promise<{
@@ -126,7 +126,7 @@ function getComponentName(component: string): string {
   return names[component] || component;
 }
 
-function getStatusIcon(status: string): JSX.Element {
+function getStatusIcon(status: string): React.JSX.Element {
   switch (status) {
     case HEALTH_STATUS_HEALTHY:
       return <CheckCircle2 className="h-5 w-5 text-green-500" />;
@@ -141,7 +141,7 @@ function getStatusIcon(status: string): JSX.Element {
 
 export async function ComponentDetailPage({
   params,
-}: ComponentDetailPageProps): Promise<JSX.Element> {
+}: ComponentDetailPageProps): Promise<React.JSX.Element> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -159,7 +159,7 @@ export async function ComponentDetailPage({
 
   const { component } = await params;
   const t = await getTranslations("admin.health");
-  const getStatusBadge = (status: string): JSX.Element => {
+  const getStatusBadge = (status: string): React.JSX.Element => {
     switch (status) {
       case HEALTH_STATUS_HEALTHY:
         return <Badge className="bg-green-500">{t("status.healthy")}</Badge>;
@@ -316,7 +316,8 @@ export async function ComponentDetailPage({
                       {new Date(log.checkedAt).toLocaleString()}
                     </td>
                     <td className="px-6 py-4">
-                      {log.responseTime === null || log.responseTime === undefined
+                      {log.responseTime === null ||
+                      log.responseTime === undefined
                         ? "N/A"
                         : `${log.responseTime}ms`}
                     </td>

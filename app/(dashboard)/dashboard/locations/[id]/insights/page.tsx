@@ -82,7 +82,7 @@ export async function generateMetadata({
 
 export default async function InsightsPage({
   params,
-}: InsightsPageProps): Promise<JSX.Element> {
+}: InsightsPageProps): Promise<React.JSX.Element> {
   const { id: locationId } = await params;
 
   // ✅ جلب البيانات مرة واحدة من الـ DAL (Server Component)

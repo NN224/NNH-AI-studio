@@ -116,13 +116,13 @@ export function ChatInterface({
   onApproveReply,
   onPublishPost,
   className,
-}: ChatInterfaceProps): JSX.Element {
+}: ChatInterfaceProps): React.JSX.Element {
   const t = useTranslations("overview_page");
   const locale = useLocale();
   const isRtl = locale === "ar";
   const trimmedInput = input.trim();
 
-  const renderChatContent = (): JSX.Element => {
+  const renderChatContent = (): React.JSX.Element => {
     if (isLoadingHistory) {
       return (
         <motion.div

@@ -93,7 +93,7 @@ export function LocationOverviewClient({
   location,
   briefData,
   learningStats,
-}: LocationOverviewClientProps): JSX.Element {
+}: LocationOverviewClientProps): React.JSX.Element {
   const t = useTranslations("overview_page");
   const tErrors = useTranslations("errors");
   const router = useRouter();

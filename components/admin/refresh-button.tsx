@@ -17,7 +17,7 @@ export function RefreshButton() {
 
   return (
     <Button
-      onClick={handleRefresh}
+      onClick={() => void handleRefresh()}
       disabled={isRefreshing}
       variant="outline"
       size="sm"

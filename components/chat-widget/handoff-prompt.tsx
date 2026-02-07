@@ -90,7 +90,12 @@ export function HandoffPrompt({
             </div>
 
             {/* Form */}
-            <form onSubmit={handleSubmit} className="space-y-3">
+            <form
+              onSubmit={(e) => {
+                void handleSubmit(e);
+              }}
+              className="space-y-3"
+            >
               <div>
                 <input
                   type="text"

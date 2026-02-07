@@ -33,16 +33,14 @@ export function BasicInfoSection({
   data,
   onUpdate,
   isUpdating,
-}: BasicInfoSectionProps): JSX.Element {
+}: BasicInfoSectionProps): React.JSX.Element {
   const t = useTranslations("profile");
   const [isEditing, setIsEditing] = useState(false);
 
   const isNonEmptyString = (value: string | null | undefined): boolean =>
     value !== null && value !== undefined && value.trim() !== "";
 
-  const getPrimaryCategory = (
-    profile: ProfileData,
-  ): CategoryOption | null => {
+  const getPrimaryCategory = (profile: ProfileData): CategoryOption | null => {
     const categoryName = profile.primaryCategory ?? "";
     const categoryId = profile.primaryCategoryId ?? "";
 
@@ -295,12 +293,12 @@ export function BasicInfoSection({
           value={
             hasSafeWebsiteUrl ? (
               <a
-                href={safeWebsiteUrl}
+                href={safeWebsiteUrl ?? undefined}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-primary hover:underline"
               >
-                {safeWebsiteUrl.replace(/^https?:\/\//, "").split("/")[0]}
+                {safeWebsiteUrl?.replace(/^https?:\/\//, "").split("/")[0]}
               </a>
             ) : null
           }

@@ -3823,7 +3823,9 @@
     "photo_gallery": "معرض الصور",
     "manage_photos_for": "إدارة صور {name}",
     "upload_photo": "رفع صورة",
-    "add_new_photo": "إضافة صورة جديدة لمعرضك"
+    "add_new_photo": "إضافة صورة جديدة لمعرضك",
+    "total_photos": "إجمالي الصور",
+    "categories": "الفئات"
   },
   "not-found": {
     "tsx": {

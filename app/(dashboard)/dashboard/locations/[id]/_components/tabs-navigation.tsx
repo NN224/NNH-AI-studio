@@ -106,7 +106,7 @@ interface TabsNavigationProps {
 
 export function TabsNavigation({
   locationId,
-}: TabsNavigationProps): JSX.Element {
+}: TabsNavigationProps): React.JSX.Element {
   const t = useTranslations("location_layout");
   const pathname = usePathname();
   const tabs = getTabsForLocation(locationId);

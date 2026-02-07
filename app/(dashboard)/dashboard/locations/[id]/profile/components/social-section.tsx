@@ -73,7 +73,7 @@ export function SocialSection({
   locationId,
   onUpdate,
   isUpdating,
-}: SocialSectionProps): JSX.Element {
+}: SocialSectionProps): React.JSX.Element {
   const t = useTranslations("profile");
   const [isEditing, setIsEditing] = useState(false);
   const [localProfiles, setLocalProfiles] = useState<SocialProfiles>(

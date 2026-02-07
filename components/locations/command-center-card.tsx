@@ -28,7 +28,7 @@ import { triggerLocationSync } from "@/app/actions/sync-enhanced";
 import { getPerformanceMetrics } from "@/app/actions/performance";
 import { toast } from "sonner";
 import type { LocationData } from "./location-card";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 interface CommandCenterCardProps {
   readonly location: LocationData;
@@ -255,7 +255,7 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
         setIsLoadingPerformance(false);
       }
     }
-    fetchPerformance();
+    void fetchPerformance();
   }, [location.id]);
 
   // Handle sync for this location
@@ -384,7 +384,7 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
             variant="ghost"
             size="icon"
             className="h-9 w-9 text-zinc-400 hover:text-white hover:bg-white/5"
-            onClick={handleSync}
+            onClick={() => void handleSync()}
             disabled={isSyncing}
             title="Sync this location"
           >

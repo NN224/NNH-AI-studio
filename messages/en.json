@@ -3823,7 +3823,9 @@
     "photo_gallery": "Photo Gallery",
     "manage_photos_for": "Manage photos for {name}",
     "upload_photo": "Upload Photo",
-    "add_new_photo": "Add a new photo to your gallery"
+    "add_new_photo": "Add a new photo to your gallery",
+    "total_photos": "Total Photos",
+    "categories": "Categories"
   },
   "not-found": {
     "tsx": {

@@ -146,7 +146,7 @@ export function LocationSection({
   data,
   onUpdate,
   isUpdating,
-}: LocationSectionProps): JSX.Element {
+}: LocationSectionProps): React.JSX.Element {
   const t = useTranslations("profile");
   const [isEditing, setIsEditing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -161,7 +161,8 @@ export function LocationSection({
   const longitude = data.longitude ?? "";
   const hasCoordinates = latitude !== "" && longitude !== "";
   const serviceAreaDesc = getServiceAreaDescription(data.serviceArea);
-  const hasServiceArea = data.serviceArea !== null && data.serviceArea !== undefined;
+  const hasServiceArea =
+    data.serviceArea !== null && data.serviceArea !== undefined;
   const hasSearchQuery = searchQuery.trim() !== "";
   const addressRegionCode = data.address?.regionCode ?? "";
   const hasRegionCode = addressRegionCode !== "";
@@ -206,15 +207,23 @@ export function LocationSection({
           region: regionCode,
         });
 
-        if (result.success && result.data !== null && result.data !== undefined) {
+        if (
+          result.success &&
+          result.data !== null &&
+          result.data !== undefined
+        ) {
           const predictions = result.data.predictions ?? [];
           setSearchResults(predictions);
         } else {
           // Fallback to filtering suggested areas
           const filtered = suggestedAreas.filter(
             (area) =>
-              area.placeName.toLowerCase().includes(trimmedQuery.toLowerCase()) ||
-              area.description.toLowerCase().includes(trimmedQuery.toLowerCase()),
+              area.placeName
+                .toLowerCase()
+                .includes(trimmedQuery.toLowerCase()) ||
+              area.description
+                .toLowerCase()
+                .includes(trimmedQuery.toLowerCase()),
           );
           setSearchResults(filtered);
         }
@@ -256,7 +265,9 @@ export function LocationSection({
 
   // Remove place
   const handleRemovePlace = (placeId: string): void => {
-    setSelectedPlaces(selectedPlaces.filter((place) => place.placeId !== placeId));
+    setSelectedPlaces(
+      selectedPlaces.filter((place) => place.placeId !== placeId),
+    );
   };
 
   // Handle save
@@ -439,7 +450,9 @@ export function LocationSection({
               label={t("region")}
               value={
                 <span className="flex items-center gap-2">
-                  <span className="text-base">{getRegionFlag(addressRegionCode)}</span>
+                  <span className="text-base">
+                    {getRegionFlag(addressRegionCode)}
+                  </span>
                   {addressRegionCode}
                 </span>
               }
@@ -457,7 +470,9 @@ export function LocationSection({
 
           <InfoRow
             label={t("service_area")}
-            value={serviceAreaDesc !== "" ? serviceAreaDesc : t("not_configured")}
+            value={
+              serviceAreaDesc !== "" ? serviceAreaDesc : t("not_configured")
+            }
             isComplete={hasServiceArea}
           />
         </div>

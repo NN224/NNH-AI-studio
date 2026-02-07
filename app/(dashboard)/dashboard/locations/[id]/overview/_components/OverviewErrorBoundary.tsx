@@ -5,7 +5,7 @@ import { AlertCircle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useTranslations } from "next-intl";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -75,10 +75,7 @@ class ErrorBoundaryClass extends Component<ErrorBoundaryProps, State> {
       }
     } catch (reportError) {
       // Ensure error reporting never crashes the app
-      logError(
-        "[OverviewErrorBoundary] Failed to report error:",
-        reportError,
-      );
+      logError("[OverviewErrorBoundary] Failed to report error:", reportError);
     }
   }
 
@@ -143,7 +140,7 @@ export function OverviewErrorBoundary({
   children,
   fallback,
   onReset,
-}: Omit<ErrorBoundaryProps, "translations">): JSX.Element {
+}: Omit<ErrorBoundaryProps, "translations">): React.JSX.Element {
   const t = useTranslations("common");
 
   const translations = {

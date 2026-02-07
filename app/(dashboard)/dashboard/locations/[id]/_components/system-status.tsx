@@ -61,7 +61,7 @@ const STATUS_CONFIG: Record<
   },
 };
 
-export function SystemStatus(): JSX.Element {
+export function SystemStatus(): React.JSX.Element {
   const t = useTranslations("location_layout");
   const [status, setStatus] = useState<SystemStatus>({ level: "unknown" });
 

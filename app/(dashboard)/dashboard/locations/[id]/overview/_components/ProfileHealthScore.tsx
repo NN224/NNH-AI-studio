@@ -194,7 +194,7 @@ function CircularProgress({
   label: string;
   size?: number;
   strokeWidth?: number;
-}): JSX.Element {
+}): React.JSX.Element {
   const radius = (size - strokeWidth) / 2;
   const circumference = radius * 2 * Math.PI;
   const offset = circumference - (score / 100) * circumference;
@@ -291,7 +291,7 @@ function CircularProgress({
 export function ProfileHealthScore({
   location,
   className,
-}: ProfileHealthScoreProps): JSX.Element {
+}: ProfileHealthScoreProps): React.JSX.Element {
   const t = useTranslations("profile_health");
 
   const { score, items, completedCount, totalCount } = useMemo(

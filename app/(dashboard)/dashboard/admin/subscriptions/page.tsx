@@ -30,7 +30,7 @@ export const metadata = {
 };
 
 const hasValue = (value: string | null | undefined): value is string =>
-  value !== null && value.trim() !== "";
+  value !== null && value !== undefined && value.trim() !== "";
 
 interface PageProps {
   searchParams: Promise<{
@@ -43,7 +43,7 @@ interface PageProps {
 
 export async function SubscriptionsPage({
   searchParams,
-}: PageProps): Promise<JSX.Element> {
+}: PageProps): Promise<React.JSX.Element> {
   const supabase = await createClient();
   const {
     data: { user },

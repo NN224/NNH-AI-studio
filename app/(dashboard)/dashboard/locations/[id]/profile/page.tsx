@@ -20,13 +20,13 @@ import {
 import type { ProfileImprovement } from "@/lib/profile/score-calculator";
 import { useState, useCallback, useEffect } from "react";
 import { getSubscriptionStatus } from "@/app/actions/subscription";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 // ============================================================================
 // Loading Skeleton
 // ============================================================================
 
-function ProfileSkeleton(): JSX.Element {
+function ProfileSkeleton(): React.JSX.Element {
   return (
     <div className="p-6 max-w-5xl mx-auto space-y-6">
       <div className="h-32 bg-card/50 rounded-2xl animate-pulse" />
@@ -43,7 +43,7 @@ function ProfileSkeleton(): JSX.Element {
 // Main Component
 // ============================================================================
 
-export default function ProfilePage(): JSX.Element {
+export default function ProfilePage(): React.JSX.Element {
   const t = useTranslations("profile");
   const params = useParams();
   const router = useRouter();
@@ -62,7 +62,7 @@ export default function ProfilePage(): JSX.Element {
       try {
         const result = await getSubscriptionStatus({});
         const hasData = result.data !== null && result.data !== undefined;
-        if (result.success && hasData) {
+        if (result.success && hasData && result.data) {
           setCanUseAI(result.data.canUseAI);
         }
       } catch (error) {

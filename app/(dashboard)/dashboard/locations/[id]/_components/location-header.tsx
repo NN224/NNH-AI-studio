@@ -14,7 +14,7 @@ interface LocationHeaderProps {
 
 export function LocationHeader({
   location,
-}: LocationHeaderProps): JSX.Element {
+}: LocationHeaderProps): React.JSX.Element {
   const t = useTranslations("location_layout");
   const router = useRouter();
 
@@ -26,8 +26,7 @@ export function LocationHeader({
     .toUpperCase();
 
   const logoUrl = location.logoUrl ?? location.metadata?.logoUrl ?? null;
-  const hasLogoUrl =
-    typeof logoUrl === "string" && logoUrl.trim() !== "";
+  const hasLogoUrl = typeof logoUrl === "string" && logoUrl.trim() !== "";
   const averageRating = location.averageRating;
   const hasAverageRating =
     averageRating !== null && averageRating !== undefined;
@@ -78,7 +77,7 @@ export function LocationHeader({
             {hasAverageRating && (
               <span className="flex items-center gap-1">
                 <Star className="h-3 w-3 text-amber-400 fill-amber-400" />
-                {parseFloat(location.averageRating).toFixed(1)}
+                {parseFloat(location.averageRating ?? "0").toFixed(1)}
               </span>
             )}
             {hasLocality ? (
@@ -104,7 +103,7 @@ export function LocationHeader({
 }
 
 // Loading skeleton for header
-export function LocationHeaderSkeleton(): JSX.Element {
+export function LocationHeaderSkeleton(): React.JSX.Element {
   const t = useTranslations("location_layout");
   const router = useRouter();
 

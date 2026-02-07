@@ -82,7 +82,7 @@ interface AILearningIndicatorProps {
  */
 export function AILearningIndicator({
   data,
-}: AILearningIndicatorProps): JSX.Element {
+}: AILearningIndicatorProps): React.JSX.Element {
   const t = useTranslations("ai_learning");
   const prefersReducedMotion = useReducedMotion();
   const shouldReduceMotion = prefersReducedMotion === true;

@@ -38,7 +38,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 const severityConfig = {
   critical: {
@@ -117,7 +117,7 @@ export default function DataIntegrityPage() {
   };
 
   useEffect(() => {
-    runCheck();
+    void runCheck();
   }, []);
 
   const handleFix = async (action: string) => {
@@ -196,7 +196,7 @@ export default function DataIntegrityPage() {
           </p>
         </div>
         <Button
-          onClick={runCheck}
+          onClick={() => void runCheck()}
           variant="outline"
           isLoading={loading}
           loadingText="Checking..."
@@ -533,7 +533,7 @@ function IssueCard({
   fixing,
 }: {
   issue: DataIntegrityIssue;
-  onFix: (action: string) => void;
+  onFix: (action: string) => Promise<void>;
   fixing: string | null;
 }) {
   const severity = severityConfig[issue.severity];
@@ -565,7 +565,7 @@ function IssueCard({
           <Button
             variant="outline"
             size="sm"
-            onClick={() => onFix(issue.fixAction!)}
+            onClick={() => void onFix(issue.fixAction!)}
             isLoading={fixing === issue.fixAction}
             loadingText="Fixing..."
             className="shrink-0"

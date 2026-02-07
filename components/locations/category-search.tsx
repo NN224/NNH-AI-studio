@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/popover";
 import { useDebounce } from "@/hooks/use-debounce";
 import { searchCategoriesAction } from "@/app/actions/search";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 interface Category {
   name: string; // e.g., "gcid:restaurant"
@@ -84,7 +84,7 @@ export function CategorySearch({
 
   // Fetch when search changes
   useEffect(() => {
-    fetchCategories(debouncedSearch);
+    void fetchCategories(debouncedSearch);
   }, [debouncedSearch, fetchCategories]);
 
   return (

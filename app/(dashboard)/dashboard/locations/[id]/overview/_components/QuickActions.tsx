@@ -43,7 +43,7 @@ export function QuickActions({
   locationId,
   pendingReviewsCount = 0,
   className,
-}: QuickActionsProps): JSX.Element {
+}: QuickActionsProps): React.JSX.Element {
   const t = useTranslations("quick_actions");
 
   const actions: ActionItem[] = [
