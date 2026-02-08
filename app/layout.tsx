@@ -105,6 +105,7 @@ export default async function RootLayout({
   const messages = await getMessages();
   const dir = isRTL(locale) ? "rtl" : "ltr";
   const raygunKey = process.env.NEXT_PUBLIC_RAYGUN_API_KEY;
+  const isProduction = process.env.NODE_ENV === "production";
 
   return (
     <html
@@ -114,7 +115,7 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        {raygunKey ? (
+        {raygunKey && isProduction ? (
           <Script
             id="raygun4js"
             strategy="beforeInteractive"

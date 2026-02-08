@@ -18,6 +18,7 @@ import {
   Tag,
   MoreVertical,
   Trash2,
+  Play,
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -168,6 +169,7 @@ function MediaCard({
   const imageUrl = item.supabaseUrl ?? item.googleUrl;
   const hasImageUrl = imageUrl !== "";
   const hasCategory = item.category !== null && item.category !== "";
+  const isVideo = item.mediaFormat === "VIDEO";
   const displayDescription =
     item.description !== null && item.description !== ""
       ? item.description
@@ -225,13 +227,29 @@ function MediaCard({
         </div>
       )}
 
+      {/* Video Badge */}
+      {isVideo && (
+        <div className="absolute top-3 right-3 z-10">
+          <div className="px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-md border border-white/10 flex items-center gap-1.5">
+            <Play className="w-3 h-3 text-white fill-white" />
+            <span className="text-[10px] font-semibold text-white uppercase tracking-wider">
+              VIDEO
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* Hover Overlay */}
       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/0 to-black/0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
 
       {/* Hover Actions */}
       <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
         <div className="bg-black/60 backdrop-blur-sm rounded-full p-3">
-          <ZoomIn className="w-6 h-6 text-white" />
+          {isVideo ? (
+            <Play className="w-6 h-6 text-white fill-white" />
+          ) : (
+            <ZoomIn className="w-6 h-6 text-white" />
+          )}
         </div>
       </div>
 
@@ -444,6 +462,9 @@ function useInfiniteMedia(
 export function MediaClient({ location }: MediaClientProps): React.JSX.Element {
   const t = useTranslations("media");
   const [selectedCategory, setSelectedCategory] = useState("all");
+  const [selectedMediaType, setSelectedMediaType] = useState<
+    "all" | "PHOTO" | "VIDEO"
+  >("all");
   const [lightboxItem, setLightboxItem] = useState<MediaItem | null>(null);
   const observerRef = useRef<IntersectionObserver | null>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);
@@ -458,6 +479,12 @@ export function MediaClient({ location }: MediaClientProps): React.JSX.Element {
     error,
     fetchNextPage,
   } = useInfiniteMedia(location.id, selectedCategory);
+
+  // Filter media items by type (client-side)
+  const filteredMediaItems =
+    selectedMediaType === "all"
+      ? mediaItems
+      : mediaItems.filter((item) => item.mediaFormat === selectedMediaType);
 
   // Setup infinite scroll observer
   useEffect((): (() => void) => {
@@ -497,49 +524,101 @@ export function MediaClient({ location }: MediaClientProps): React.JSX.Element {
     <>
       <div className="space-y-6">
         {/* Stats Bar */}
-        <div className="flex items-center justify-between p-4 bg-zinc-900/30 border border-white/5 rounded-xl">
-          <div className="flex items-center gap-6">
-            <div>
-              <p className="text-2xl font-bold text-white">{totalCount}</p>
-              <p className="text-xs text-zinc-500">{t("total_photos")}</p>
+        <div className="flex flex-col gap-4 p-4 bg-zinc-900/30 border border-white/5 rounded-xl">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-6">
+              <div>
+                <p className="text-2xl font-bold text-white">{totalCount}</p>
+                <p className="text-xs text-zinc-500">{t("total_photos")}</p>
+              </div>
+              <div className="h-10 w-px bg-white/10" />
+              <div>
+                <p className="text-2xl font-bold text-white">
+                  {categories.length}
+                </p>
+                <p className="text-xs text-zinc-500">{t("categories")}</p>
+              </div>
             </div>
-            <div className="h-10 w-px bg-white/10" />
-            <div>
-              <p className="text-2xl font-bold text-white">
-                {categories.length}
-              </p>
-              <p className="text-xs text-zinc-500">{t("categories")}</p>
+
+            {/* Media Type Filter */}
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 text-xs text-zinc-500 mr-2">
+                <ImageIcon className="h-4 w-4" />
+                <span className="font-medium">{t("type")}</span>
+              </div>
+              <Button
+                variant={selectedMediaType === "all" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setSelectedMediaType("all")}
+                className={cn(
+                  "h-9 px-4",
+                  selectedMediaType === "all"
+                    ? "bg-primary text-black hover:bg-primary/90 shadow-[0_0_15px_rgba(249,115,22,0.3)]"
+                    : "border-white/10 text-zinc-400 hover:text-white hover:border-primary/30",
+                )}
+              >
+                {t("all")}
+              </Button>
+              <Button
+                variant={selectedMediaType === "PHOTO" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setSelectedMediaType("PHOTO")}
+                className={cn(
+                  "h-9 px-4",
+                  selectedMediaType === "PHOTO"
+                    ? "bg-primary text-black hover:bg-primary/90 shadow-[0_0_15px_rgba(249,115,22,0.3)]"
+                    : "border-white/10 text-zinc-400 hover:text-white hover:border-primary/30",
+                )}
+              >
+                📷 {t("photos")}
+              </Button>
+              <Button
+                variant={selectedMediaType === "VIDEO" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setSelectedMediaType("VIDEO")}
+                className={cn(
+                  "h-9 px-4",
+                  selectedMediaType === "VIDEO"
+                    ? "bg-primary text-black hover:bg-primary/90 shadow-[0_0_15px_rgba(249,115,22,0.3)]"
+                    : "border-white/10 text-zinc-400 hover:text-white hover:border-primary/30",
+                )}
+              >
+                🎥 {t("videos")}
+              </Button>
             </div>
           </div>
 
           {/* Category Filters */}
           {categories.length > 0 && (
-            <div className="flex items-center gap-2">
-              <Filter className="h-4 w-4 text-zinc-500" />
+            <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-white/5">
+              <div className="flex items-center gap-2 text-xs text-zinc-500 mr-2">
+                <Filter className="h-4 w-4" />
+                <span className="font-medium">{t("filter_by_category")}</span>
+              </div>
               <Button
-                variant={selectedCategory === "all" ? "default" : "ghost"}
+                variant={selectedCategory === "all" ? "default" : "outline"}
                 size="sm"
                 onClick={() => setSelectedCategory("all")}
                 className={cn(
-                  "h-8",
+                  "h-9 px-4",
                   selectedCategory === "all"
-                    ? "bg-primary text-black hover:bg-primary/90"
-                    : "text-zinc-400 hover:text-white hover:bg-white/5",
+                    ? "bg-primary text-black hover:bg-primary/90 shadow-[0_0_15px_rgba(249,115,22,0.3)]"
+                    : "border-white/10 text-zinc-400 hover:text-white hover:border-primary/30",
                 )}
               >
                 {t("all")}
               </Button>
-              {categories.slice(0, 4).map((cat) => (
+              {categories.map((cat) => (
                 <Button
                   key={cat}
-                  variant={selectedCategory === cat ? "default" : "ghost"}
+                  variant={selectedCategory === cat ? "default" : "outline"}
                   size="sm"
                   onClick={() => setSelectedCategory(cat)}
                   className={cn(
-                    "h-8",
+                    "h-9 px-4",
                     selectedCategory === cat
-                      ? "bg-primary text-black hover:bg-primary/90"
-                      : "text-zinc-400 hover:text-white hover:bg-white/5",
+                      ? "bg-primary text-black hover:bg-primary/90 shadow-[0_0_15px_rgba(249,115,22,0.3)]"
+                      : "border-white/10 text-zinc-400 hover:text-white hover:border-primary/30",
                   )}
                 >
                   {cat.replace(/_/g, " ")}
@@ -551,26 +630,25 @@ export function MediaClient({ location }: MediaClientProps): React.JSX.Element {
 
         {/* Loading State */}
         {isLoading && mediaItems.length === 0 ? (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => (
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
+            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((i) => (
               <Skeleton
                 key={i}
                 className="aspect-square w-full rounded-xl bg-zinc-800"
               />
             ))}
           </div>
-        ) : mediaItems.length > 0 ? (
+        ) : filteredMediaItems.length > 0 ? (
           <>
-            {/* Masonry Grid */}
-            <div className="columns-2 md:columns-3 lg:columns-4 xl:columns-5 gap-3 space-y-3">
-              {mediaItems.filter(hasMediaUrl).map((item, index) => (
-                <div key={`${item.id}-${index}`} className="break-inside-avoid">
-                  <MediaCard
-                    item={item}
-                    priority={index < 10}
-                    onClick={() => setLightboxItem(item)}
-                  />
-                </div>
+            {/* Photo Grid */}
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
+              {filteredMediaItems.filter(hasMediaUrl).map((item, index) => (
+                <MediaCard
+                  key={`${item.id}-${index}`}
+                  item={item}
+                  priority={index < 10}
+                  onClick={() => setLightboxItem(item)}
+                />
               ))}
             </div>
 
@@ -582,9 +660,9 @@ export function MediaClient({ location }: MediaClientProps): React.JSX.Element {
                   <span className="text-sm">{t("loading_more_photos")}</span>
                 </div>
               )}
-              {!hasMore && mediaItems.length > 20 && (
+              {!hasMore && filteredMediaItems.length > 20 && (
                 <p className="text-center text-sm text-zinc-500">
-                  {t("seen_all_photos", { count: totalCount })}
+                  {t("seen_all_photos", { count: filteredMediaItems.length })}
                 </p>
               )}
             </div>

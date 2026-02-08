@@ -167,10 +167,11 @@ const signupSchema = z.object({
 export const signupAction = createPublicAction(
   signupSchema,
   async (input, ctx) => {
-    const { error } = await ctx.supabase.auth.signUp({
+    const { data, error } = await ctx.supabase.auth.signUp({
       email: input.email,
       password: input.password,
       options: {
+        emailRedirectTo: `${getAppUrl()}/auth/supabase`,
         data: {
           full_name: input.fullName,
         },
@@ -179,6 +180,26 @@ export const signupAction = createPublicAction(
 
     if (error) {
       throw new Error(error.message);
+    }
+
+    // DEV: Log confirmation details for development
+    if (process.env.NODE_ENV === "development" && data?.user) {
+      console.log("\n🔐 SIGNUP SUCCESS - Development Info:");
+      console.log("📧 Email:", input.email);
+      console.log("👤 User ID:", data.user.id);
+      console.log(
+        "✅ Email Confirmed:",
+        data.user.email_confirmed_at ? "Yes" : "No (check email)",
+      );
+      console.log("🔗 Redirect URL:", `${getAppUrl()}/auth/supabase`);
+      if (!data.user.email_confirmed_at) {
+        console.log("\n⚠️  EMAIL CONFIRMATION REQUIRED");
+        console.log("If email doesn't arrive, check Supabase Dashboard:");
+        console.log(
+          "   Authentication → Users → Find the user → Copy confirmation link",
+        );
+      }
+      console.log("\n");
     }
 
     return {

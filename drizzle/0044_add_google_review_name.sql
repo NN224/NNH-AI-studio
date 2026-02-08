@@ -1,0 +1,1 @@
+ALTER TABLE "reviews" ADD COLUMN "google_review_name" text;

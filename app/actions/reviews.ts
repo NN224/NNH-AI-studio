@@ -18,7 +18,7 @@ import {
   buildResourceName,
 } from "@/lib/google/api-client";
 import { ERROR_CODES } from "@/lib/errors";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 // ==================== ZOD SCHEMAS ====================
 
@@ -101,6 +101,7 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
       .select({
         id: reviews.id,
         googleReviewId: reviews.googleReviewId,
+        googleReviewName: reviews.googleReviewName,
         locationId: reviews.locationId,
       })
       .from(reviews)
@@ -183,11 +184,17 @@ export const postReply = createSafeAction(replySchema, async (input, ctx) => {
     const mybusiness = createMyBusinessClient(accessToken);
 
     try {
-      const parentName = buildResourceName(
-        account.googleAccountId,
-        location[0].googleLocationId,
-      );
-      const reviewName = `${parentName}/reviews/${review[0].googleReviewId}`;
+      // Use the full review name from Google if available, otherwise build it
+      let reviewName = review[0].googleReviewName;
+
+      if (!reviewName || reviewName === "") {
+        // Fallback: Build review name manually
+        const parentName = buildResourceName(
+          account.googleAccountId,
+          location[0].googleLocationId,
+        );
+        reviewName = `${parentName}/reviews/${review[0].googleReviewId}`;
+      }
 
       await mybusiness.accounts.locations.reviews.updateReply({
         name: reviewName,

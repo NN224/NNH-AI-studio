@@ -3825,7 +3825,14 @@
     "upload_photo": "Upload Photo",
     "add_new_photo": "Add a new photo to your gallery",
     "total_photos": "Total Photos",
-    "categories": "Categories"
+    "categories": "Categories",
+    "open_original": "Open Original",
+    "download": "Download",
+    "filter_by_category": "Filter by Category",
+    "all": "All",
+    "type": "Type",
+    "photos": "Photos",
+    "videos": "Videos"
   },
   "not-found": {
     "tsx": {

@@ -312,6 +312,7 @@ export const syncReviews = inngest.createFunction(
                   return {
                     locationId: location.id,
                     googleReviewId,
+                    googleReviewName: review.name ?? null, // Store full resource name from Google
                     reviewerName: review.reviewer?.displayName ?? "Anonymous",
                     reviewerPhotoUrl: review.reviewer?.profilePhotoUrl ?? null,
                     starRating,
@@ -334,6 +335,7 @@ export const syncReviews = inngest.createFunction(
                   .onConflictDoUpdate({
                     target: reviews.googleReviewId,
                     set: {
+                      googleReviewName: sql`EXCLUDED.google_review_name`, // Update full name on conflict
                       reviewerName: sql`EXCLUDED.reviewer_name`,
                       reviewerPhotoUrl: sql`EXCLUDED.reviewer_photo_url`,
                       starRating: sql`EXCLUDED.star_rating`,

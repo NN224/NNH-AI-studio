@@ -20,6 +20,7 @@ import {
   Edit,
   DollarSign,
   Loader2,
+  Play,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -287,6 +288,8 @@ function PostCard({
 
   const isExpired = post.state === "EXPIRED";
   const hasMedia = Array.isArray(post.mediaItems) && post.mediaItems.length > 0;
+  const mediaItem = hasMedia ? post.mediaItems![0] : null;
+  const isVideo = mediaItem?.mediaFormat === "VIDEO";
   const eventTitle = post.event?.title ?? "";
   const hasEventTitle = eventTitle !== "";
   const couponCode = post.offer?.couponCode ?? "";
@@ -307,23 +310,43 @@ function PostCard({
       {/* Media */}
       <div className="aspect-video bg-zinc-800 relative overflow-hidden">
         {hasMedia && !imageError ? (
-          <Image
-            src={post.mediaItems![0].googleUrl}
-            alt={post.summary.slice(0, 50)}
-            fill
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-            priority={priority}
-            className={cn(
-              "object-cover transition-transform duration-300",
-              !isExpired && "group-hover:scale-105",
-              isExpired && "grayscale",
-            )}
-            onError={() => {
-              logError("Failed to load image:", post.mediaItems![0].googleUrl);
-              setImageError(true);
-            }}
-            unoptimized
-          />
+          isVideo ? (
+            // Video: Show play button overlay (Google's video URLs require viewing on Google)
+            <a
+              href={hasSearchUrl ? searchUrl : mediaItem!.googleUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full h-full flex items-center justify-center bg-gradient-to-br from-zinc-800 to-zinc-900 hover:from-zinc-700 hover:to-zinc-800 transition-colors group/video"
+            >
+              <div className="flex flex-col items-center gap-3">
+                <div className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center group-hover/video:bg-primary/30 transition-colors">
+                  <Play className="w-8 h-8 text-primary fill-primary" />
+                </div>
+                <span className="text-xs text-zinc-400 group-hover/video:text-zinc-300">
+                  View on Google
+                </span>
+              </div>
+            </a>
+          ) : (
+            <Image
+              src={mediaItem!.googleUrl}
+              alt={post.summary.slice(0, 50)}
+              fill
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+              priority={priority}
+              className={cn(
+                "object-cover transition-transform duration-300",
+                !isExpired && "group-hover:scale-105",
+                isExpired && "grayscale",
+              )}
+              onError={() => {
+                // Silently handle image errors (common for Google images)
+                // Google may delete/expire images from posts
+                setImageError(true);
+              }}
+              unoptimized
+            />
+          )
         ) : (
           <div className="w-full h-full flex items-center justify-center">
             <TypeIcon className="w-12 h-12 text-zinc-700" />

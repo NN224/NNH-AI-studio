@@ -3825,7 +3825,14 @@
     "upload_photo": "رفع صورة",
     "add_new_photo": "إضافة صورة جديدة لمعرضك",
     "total_photos": "إجمالي الصور",
-    "categories": "الفئات"
+    "categories": "الفئات",
+    "open_original": "فتح الأصلية",
+    "download": "تحميل",
+    "filter_by_category": "تصفية حسب الفئة",
+    "all": "الكل",
+    "type": "النوع",
+    "photos": "صور",
+    "videos": "فيديوهات"
   },
   "not-found": {
     "tsx": {
