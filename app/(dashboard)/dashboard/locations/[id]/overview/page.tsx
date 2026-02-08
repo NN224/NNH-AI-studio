@@ -1,8 +1,9 @@
 import { getLocation } from "@/app/data/locations";
 import {
   getDailyBriefData,
-  getAiLearningStats,
+  getOverviewPerformance,
   type DailyBriefData,
+  type OverviewPerformanceData,
 } from "@/app/data/overview";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
@@ -107,10 +108,10 @@ async function OverviewDataFetcher({
 }: {
   locationId: string;
 }): Promise<React.JSX.Element> {
-  const [location, briefData, learningStats, tDailyBrief] = await Promise.all([
+  const [location, briefData, performanceData, tDailyBrief] = await Promise.all([
     getLocation(locationId),
     getDailyBriefData(locationId),
-    getAiLearningStats(),
+    getOverviewPerformance(locationId),
     getTranslations("daily_brief"),
   ]);
 
@@ -134,7 +135,7 @@ async function OverviewDataFetcher({
       headerSlot={headerSlot}
       location={location}
       briefData={briefData}
-      learningStats={learningStats}
+      performanceData={performanceData}
     />
   );
 }
