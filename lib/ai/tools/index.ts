@@ -6,9 +6,6 @@ import { profileTools } from "./profile";
 import { analyticsTools } from "./analytics";
 import { postTools } from "./posts";
 import { memoryTools } from "./memory";
-import { autonomousTools } from "./autonomous";
-import { predictionTools } from "./predictions";
-import { competitorTools } from "./competitors";
 import { notificationTools } from "./notifications";
 
 // Re-export types
@@ -30,15 +27,6 @@ export const agentTools = {
 
   // Memory tools (3 tools)
   ...memoryTools,
-
-  // Autonomous tools (6 tools)
-  ...autonomousTools,
-
-  // Prediction tools (3 tools)
-  ...predictionTools,
-
-  // Competitor tools (4 tools)
-  ...competitorTools,
 
   // Notification tools (5 tools)
   ...notificationTools,

@@ -31,7 +31,6 @@ import {
   getNotificationPreferencesAction,
   updateNotificationPreferencesAction,
 } from "@/app/actions/notification-preferences";
-import { saveAutonomousSettingsAction } from "@/app/actions/locations";
 import { syncLocationAction } from "@/app/actions/sync-enhanced";
 import {
   Select,
@@ -61,15 +60,6 @@ interface LocationData {
   locationName: string;
   lastSyncAt?: string | null;
   settings?: LocationSettingsType | null;
-  autonomousEnabled?: boolean;
-  autonomousSettings?: {
-    autoReplyPositive?: boolean;
-    autoReplyNegative?: boolean;
-    monitorRatings?: boolean;
-    createTickets?: boolean;
-    notifyOnAnomaly?: boolean;
-    maxActionsPerDay?: number;
-  } | null;
 }
 
 interface NotificationPreferences {
@@ -171,18 +161,6 @@ interface SettingsClientProps {
   initialSettings: LocationSettingsType | null;
   initialDna: BusinessDnaData;
   lastSyncAt: Date | null;
-  autonomousState: {
-    enabled: boolean;
-    settings: {
-      autoReplyPositive?: boolean;
-      autoReplyNegative?: boolean;
-      monitorRatings?: boolean;
-      createTickets?: boolean;
-      notifyOnAnomaly?: boolean;
-      maxActionsPerDay?: number;
-      requireApprovalFor?: string[];
-    } | null;
-  };
 }
 
 export function SettingsClient({
@@ -191,7 +169,6 @@ export function SettingsClient({
   initialSettings,
   initialDna,
   lastSyncAt: initialLastSyncAt,
-  autonomousState,
 }: SettingsClientProps) {
   const router = useRouter();
   const t = useTranslations("settings");
@@ -201,8 +178,6 @@ export function SettingsClient({
     locationName: initialLocationName,
     lastSyncAt: initialLastSyncAt?.toISOString() ?? null,
     settings: initialSettings,
-    autonomousEnabled: autonomousState.enabled,
-    autonomousSettings: autonomousState.settings,
   });
   const [isLoading, _setIsLoading] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -214,20 +189,6 @@ export function SettingsClient({
     initialDna as BusinessDNA | null,
   );
   const [isBrandDNALoading, _setIsBrandDNALoading] = useState(false);
-
-  // Autonomous Agent state - initialize from autonomousState
-  const [autonomousEnabled, setAutonomousEnabled] = useState(
-    autonomousState.enabled,
-  );
-  const [autonomousSettings, setAutonomousSettings] = useState({
-    autoReplyPositive: autonomousState.settings?.autoReplyPositive ?? false,
-    autoReplyNegative: autonomousState.settings?.autoReplyNegative ?? false,
-    monitorRatings: autonomousState.settings?.monitorRatings ?? true,
-    createTickets: autonomousState.settings?.createTickets ?? true,
-    notifyOnAnomaly: autonomousState.settings?.notifyOnAnomaly ?? true,
-    maxActionsPerDay: autonomousState.settings?.maxActionsPerDay ?? 10,
-    requireApprovalFor: autonomousState.settings?.requireApprovalFor ?? [],
-  });
 
   // Notification preferences state
   const [notificationPrefs, setNotificationPrefs] =
@@ -272,25 +233,6 @@ export function SettingsClient({
     }
     void fetchNotificationPreferences();
   }, [locationId]);
-
-  // Save autonomous settings
-  const handleSaveAutonomous = async () => {
-    setIsSaving(true);
-    try {
-      const result = await saveAutonomousSettingsAction({
-        locationId,
-        enabled: autonomousEnabled,
-        settings: autonomousSettings,
-      });
-
-      if (!result.success) throw new Error(result.error || t("failed_to_save"));
-      toast.success(t("ai_agent_saved"));
-    } catch {
-      toast.error(t("failed_to_save"));
-    } finally {
-      setIsSaving(false);
-    }
-  };
 
   // Save notification preferences using Server Action
   const handleSaveNotifications = async () => {
@@ -374,196 +316,6 @@ export function SettingsClient({
         ) : (
           <BrandDNAEditor locationId={locationId} initialDna={brandDNA} />
         )}
-      </SettingsSection>
-
-      {/* ═══════════════════════════════════════════════════════
-          AUTONOMOUS AGENT SECTION
-          ═══════════════════════════════════════════════════════ */}
-      <SettingsSection
-        icon={Bot}
-        title={t("ai_agent_247")}
-        description={t("ai_agent_desc")}
-        badge={autonomousEnabled ? t("active") : t("inactive")}
-        badgeVariant={autonomousEnabled ? "success" : "default"}
-        collapsible
-        defaultOpen={false}
-      >
-        {/* Main Toggle */}
-        <div className="flex items-center justify-between p-3 rounded-lg bg-zinc-800/30 border border-white/5">
-          <div>
-            <p className="text-sm text-white">{t("enable_ai_agent")}</p>
-            <p className="text-xs text-zinc-500">{t("ai_agent_hint")}</p>
-          </div>
-          <Switch
-            checked={autonomousEnabled}
-            onCheckedChange={setAutonomousEnabled}
-          />
-        </div>
-
-        {/* Settings */}
-        <div
-          className={cn(
-            "space-y-3",
-            !autonomousEnabled && "opacity-50 pointer-events-none",
-          )}
-        >
-          <div className="p-3 rounded-lg bg-zinc-800/50 border border-white/5 space-y-3">
-            {/* Auto-Reply Settings - Critical for review handling */}
-            <div className="pb-3 mb-3 border-b border-white/5">
-              <p className="text-xs text-zinc-500 uppercase tracking-wider mb-3">
-                Auto-Reply Settings
-              </p>
-
-              <label className="flex items-center justify-between cursor-pointer mb-3">
-                <div>
-                  <p className="text-sm text-white">
-                    Auto-Reply to Positive Reviews (4-5⭐)
-                  </p>
-                  <p className="text-xs text-zinc-500">
-                    Automatically generate replies for positive reviews
-                  </p>
-                </div>
-                <Switch
-                  checked={autonomousSettings.autoReplyPositive}
-                  onCheckedChange={(v) =>
-                    setAutonomousSettings({
-                      ...autonomousSettings,
-                      autoReplyPositive: v,
-                    })
-                  }
-                  disabled={!autonomousEnabled}
-                />
-              </label>
-
-              <label className="flex items-center justify-between cursor-pointer">
-                <div>
-                  <p className="text-sm text-white">
-                    Auto-Reply to Negative Reviews (1-3⭐)
-                  </p>
-                  <p className="text-xs text-zinc-500">
-                    Automatically generate replies for negative reviews
-                    (requires approval)
-                  </p>
-                </div>
-                <Switch
-                  checked={autonomousSettings.autoReplyNegative}
-                  onCheckedChange={(v) =>
-                    setAutonomousSettings({
-                      ...autonomousSettings,
-                      autoReplyNegative: v,
-                    })
-                  }
-                  disabled={!autonomousEnabled}
-                />
-              </label>
-            </div>
-
-            {/* Monitoring Settings */}
-            <label className="flex items-center justify-between cursor-pointer">
-              <div>
-                <p className="text-sm text-white">{t("rating_monitoring")}</p>
-                <p className="text-xs text-zinc-500">
-                  {t("rating_monitoring_desc")}
-                </p>
-              </div>
-              <Switch
-                checked={autonomousSettings.monitorRatings}
-                onCheckedChange={(v) =>
-                  setAutonomousSettings({
-                    ...autonomousSettings,
-                    monitorRatings: v,
-                  })
-                }
-                disabled={!autonomousEnabled}
-              />
-            </label>
-
-            <label className="flex items-center justify-between cursor-pointer">
-              <div>
-                <p className="text-sm text-white">{t("create_tickets")}</p>
-                <p className="text-xs text-zinc-500">
-                  {t("create_tickets_desc")}
-                </p>
-              </div>
-              <Switch
-                checked={autonomousSettings.createTickets}
-                onCheckedChange={(v) =>
-                  setAutonomousSettings({
-                    ...autonomousSettings,
-                    createTickets: v,
-                  })
-                }
-                disabled={!autonomousEnabled}
-              />
-            </label>
-
-            <label className="flex items-center justify-between cursor-pointer">
-              <div>
-                <p className="text-sm text-white">{t("anomaly_alerts")}</p>
-                <p className="text-xs text-zinc-500">
-                  {t("anomaly_alerts_desc")}
-                </p>
-              </div>
-              <Switch
-                checked={autonomousSettings.notifyOnAnomaly}
-                onCheckedChange={(v) =>
-                  setAutonomousSettings({
-                    ...autonomousSettings,
-                    notifyOnAnomaly: v,
-                  })
-                }
-                disabled={!autonomousEnabled}
-              />
-            </label>
-
-            <div>
-              <label className="text-xs text-zinc-500 mb-1 block">
-                {t("daily_action_limit")}
-              </label>
-              <Select
-                value={String(autonomousSettings.maxActionsPerDay)}
-                onValueChange={(v) =>
-                  setAutonomousSettings({
-                    ...autonomousSettings,
-                    maxActionsPerDay: Number(v),
-                  })
-                }
-                disabled={!autonomousEnabled}
-              >
-                <SelectTrigger className="h-8 text-xs bg-zinc-900 border-white/10">
-                  <SelectValue />
-                </SelectTrigger>
-                <CustomSelectContent>
-                  <SelectItem value="5">
-                    {t("n_actions", { count: 5 })}
-                  </SelectItem>
-                  <SelectItem value="10">
-                    {t("n_actions", { count: 10 })}
-                  </SelectItem>
-                  <SelectItem value="20">
-                    {t("n_actions", { count: 20 })}
-                  </SelectItem>
-                  <SelectItem value="50">
-                    {t("n_actions", { count: 50 })}
-                  </SelectItem>
-                </CustomSelectContent>
-              </Select>
-            </div>
-          </div>
-        </div>
-
-        {/* Save Button */}
-        <div className="flex justify-end pt-2">
-          <Button
-            onClick={() => void handleSaveAutonomous()}
-            isLoading={isSaving}
-            loadingText={t("saving")}
-            size="sm"
-            className="bg-primary hover:bg-primary/90"
-          >
-            {t("save_agent_settings")}
-          </Button>
-        </div>
       </SettingsSection>
 
       {/* ═══════════════════════════════════════════════════════
