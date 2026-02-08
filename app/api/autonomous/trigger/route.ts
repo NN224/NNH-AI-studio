@@ -9,6 +9,7 @@ import { db } from "@/lib/db";
 import { locations, googleAccounts } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
 import { inngest } from "@/lib/inngest/client";
+import { logError } from '@/lib/logger/newrelic';
 
 export async function POST(request: NextRequest) {
   try {
@@ -78,7 +79,7 @@ export async function POST(request: NextRequest) {
       locationName: location.locationName,
     });
   } catch (error) {
-    console.error("[API] POST /api/autonomous/trigger error:", error);
+    logError("[API] POST /api/autonomous/trigger error:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }

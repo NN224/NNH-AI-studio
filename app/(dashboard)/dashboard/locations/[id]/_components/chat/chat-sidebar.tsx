@@ -19,6 +19,10 @@ import {
 import { cn } from "@/lib/utils";
 
 import type { Chat } from "../../_hooks/use-chat-management";
+import { logError } from "@/lib/logger/newrelic";
+
+const hasValue = (value: string | null | undefined): value is string =>
+  value !== null && value !== undefined && value.trim() !== "";
 
 // ============================================================================
 // Types
@@ -94,7 +98,7 @@ function ChatList({
   onChatSelect: (id: string) => void;
   getChatTitle: (chat: Chat) => string;
   t: ReturnType<typeof useTranslations>;
-}) {
+}): React.JSX.Element {
   if (isLoadingChats) {
     return (
       <div className="flex items-center justify-center p-8">
@@ -131,7 +135,7 @@ function ChatList({
           )}
         >
           <div className="font-medium truncate">{getChatTitle(chat)}</div>
-          {chat.updatedAt && (
+          {chat.updatedAt !== null && chat.updatedAt !== undefined && (
             <div className="text-xs text-muted-foreground mt-1">
               {new Date(chat.updatedAt).toLocaleDateString()}
             </div>
@@ -173,7 +177,7 @@ export function ChatSidebar({
   onRefresh,
   isDeleting = false,
   className,
-}: ChatSidebarProps) {
+}: ChatSidebarProps): React.JSX.Element {
   const t = useTranslations("overview_page");
   const tTabs = useTranslations("location_layout");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -190,21 +194,23 @@ export function ChatSidebar({
     settings: "tab_settings",
   };
 
-  const getChatTitle = (chat: Chat) => {
+  const getChatTitle = (chat: Chat): string => {
     const metadata = chat.metadata as { tabName?: string } | null;
-    const tabName = metadata?.tabName;
-    const labelKey = tabName ? TAB_LABEL_KEYS[tabName] : undefined;
-    const normalizedTitle = (chat.title || "").trim().toLowerCase();
-    const normalizedTab = tabName?.toLowerCase();
+    const tabName = metadata?.tabName ?? "";
+    const hasTabName = hasValue(tabName);
+    const labelKey = hasTabName ? TAB_LABEL_KEYS[tabName] : undefined;
+    const chatTitle = chat.title ?? "";
+    const normalizedTitle = chatTitle.trim().toLowerCase();
+    const normalizedTab = hasTabName ? tabName.trim().toLowerCase() : "";
     const isTabTitle =
-      normalizedTab &&
+      hasTabName &&
       (normalizedTitle === normalizedTab ||
         normalizedTitle === `${normalizedTab} chat`);
 
-    if (labelKey && isTabTitle) {
+    if (labelKey !== undefined && isTabTitle) {
       return tTabs(labelKey);
     }
-    return chat.title || t("new_chat");
+    return hasValue(chatTitle) ? chatTitle : t("new_chat");
   };
 
   // Store onRefresh in a ref to avoid dependency issues
@@ -217,25 +223,25 @@ export function ChatSidebar({
 
   // Lazy load chat list on mount only
   useEffect(() => {
-    const loadChatList = async () => {
+    const loadChatList = async (): Promise<void> => {
       try {
         await onRefreshRef.current();
       } catch (error) {
-        console.error("[ChatSidebar] Failed to load chat list:", error);
+        logError("[ChatSidebar] Failed to load chat list:", error);
         // Error is logged, loading states handled by parent component
       }
     };
 
-    loadChatList();
+    void loadChatList();
   }, []);
 
-  const handleDeleteAll = async () => {
+  const handleDeleteAll = async (): Promise<void> => {
     setIsLocalDeleting(true);
     try {
       await onDeleteAll();
       setDeleteDialogOpen(false);
     } catch (error) {
-      console.error("Failed to delete chats:", error);
+      logError("Failed to delete chats:", error);
       // Keep dialog open on error so user can retry
     } finally {
       setIsLocalDeleting(false);
@@ -295,7 +301,9 @@ export function ChatSidebar({
                     {t("cancel")}
                   </AlertDialogCancel>
                   <AlertDialogAction
-                    onClick={handleDeleteAll}
+                    onClick={() => {
+                      void handleDeleteAll();
+                    }}
                     disabled={isLocalDeleting || isDeleting}
                   >
                     {isLocalDeleting || isDeleting ? (

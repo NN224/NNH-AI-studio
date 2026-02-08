@@ -37,6 +37,7 @@ import {
 import Link from "next/link";
 import { useState, useCallback, useTransition } from "react";
 import { useTranslations } from "next-intl";
+import { logError } from '@/lib/logger/newrelic';
 
 export interface DashboardStats {
   systemHealth: SimpleSystemHealthResult | null;
@@ -72,7 +73,7 @@ export function OwnerDashboardClient({
           dataIntegrity: dataRes.success ? (dataRes.data ?? null) : null,
         });
       } catch (error) {
-        console.error("[OwnerDashboard] Error fetching stats:", error);
+        logError("[OwnerDashboard] Error fetching stats:", error);
       }
     });
   }, []);
@@ -135,7 +136,7 @@ export function OwnerDashboardClient({
       href: "https://supabase.com/dashboard",
       icon: Database,
     },
-    { title: "Vercel", href: "https://vercel.com/dashboard", icon: Server },
+    { title: "Railway", href: "https://railway.app/dashboard", icon: Server },
     { title: "Inngest", href: "https://app.inngest.com", icon: Zap },
     { title: "Upstash", href: "https://console.upstash.com", icon: Globe },
   ];

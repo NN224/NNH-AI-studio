@@ -12,7 +12,9 @@ interface LocationHeaderProps {
   location: LocationBasicInfo;
 }
 
-export function LocationHeader({ location }: LocationHeaderProps) {
+export function LocationHeader({
+  location,
+}: LocationHeaderProps): React.JSX.Element {
   const t = useTranslations("location_layout");
   const router = useRouter();
 
@@ -23,7 +25,13 @@ export function LocationHeader({ location }: LocationHeaderProps) {
     .slice(0, 2)
     .toUpperCase();
 
-  const logoUrl = location.logoUrl || location.metadata?.logoUrl;
+  const logoUrl = location.logoUrl ?? location.metadata?.logoUrl ?? null;
+  const hasLogoUrl = typeof logoUrl === "string" && logoUrl.trim() !== "";
+  const averageRating = location.averageRating;
+  const hasAverageRating =
+    averageRating !== null && averageRating !== undefined;
+  const locality = location.address?.locality ?? "";
+  const hasLocality = locality.trim() !== "";
 
   return (
     <div className="flex items-center gap-3 flex-wrap">
@@ -45,7 +53,7 @@ export function LocationHeader({ location }: LocationHeaderProps) {
       <div className="flex items-center gap-3 bg-muted/50 px-3 py-1.5 rounded-2xl border border-border backdrop-blur-sm">
         {/* Logo */}
         <div className="w-9 h-9 rounded-lg overflow-hidden bg-muted flex items-center justify-center border border-border">
-          {logoUrl ? (
+          {hasLogoUrl ? (
             <Image
               src={logoUrl}
               alt={location.locationName}
@@ -66,18 +74,18 @@ export function LocationHeader({ location }: LocationHeaderProps) {
             {location.locationName}
           </h1>
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            {location.averageRating && (
+            {hasAverageRating && (
               <span className="flex items-center gap-1">
                 <Star className="h-3 w-3 text-amber-400 fill-amber-400" />
-                {parseFloat(location.averageRating).toFixed(1)}
+                {parseFloat(location.averageRating ?? "0").toFixed(1)}
               </span>
             )}
-            {location.address?.locality && (
+            {hasLocality ? (
               <span className="flex items-center gap-1">
                 <MapPin className="h-3 w-3" />
-                {location.address.locality}
+                {locality}
               </span>
-            )}
+            ) : null}
           </div>
         </div>
       </div>
@@ -95,7 +103,7 @@ export function LocationHeader({ location }: LocationHeaderProps) {
 }
 
 // Loading skeleton for header
-export function LocationHeaderSkeleton() {
+export function LocationHeaderSkeleton(): React.JSX.Element {
   const t = useTranslations("location_layout");
   const router = useRouter();
 

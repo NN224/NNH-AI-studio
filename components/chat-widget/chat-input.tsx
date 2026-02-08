@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 interface ChatInputProps {
   value: string;
   onChange: (value: string) => void;
-  onSend: () => void;
+  onSend: () => void | Promise<void>;
   isLoading: boolean;
   locale: "en" | "ar";
 }
@@ -37,7 +37,7 @@ export function ChatInput({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (value.trim() && !isLoading) {
-      onSend();
+      void onSend();
     }
   };
 

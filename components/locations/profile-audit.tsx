@@ -399,10 +399,7 @@ interface ProfileAccordionProps {
   ) => React.ReactNode;
 }
 
-export function ProfileAccordion({
-  sections,
-  children,
-}: ProfileAccordionProps) {
+function ProfileAccordion({ sections, children }: ProfileAccordionProps) {
   const t = useTranslations("profileAudit");
   // Open sections that need improvement by default
   const [openSections, setOpenSections] = useState<Set<string>>(() => {
@@ -483,7 +480,7 @@ interface AccordionSectionHeaderProps {
   preview?: React.ReactNode;
 }
 
-export function AccordionSectionHeader({
+function AccordionSectionHeader({
   section,
   isOpen,
   onToggle,
@@ -526,7 +523,7 @@ export function AccordionSectionHeader({
     >
       <button
         className="w-full px-4 py-3 flex items-center justify-between hover:bg-card/80 transition-colors"
-        onClick={onToggle}
+        onClick={() => void onToggle()}
       >
         <div className="flex items-center gap-3">
           <div
@@ -585,7 +582,7 @@ interface AccordionSectionContentProps {
   children: React.ReactNode;
 }
 
-export function AccordionSectionContent({
+function AccordionSectionContent({
   isOpen,
   children,
 }: AccordionSectionContentProps) {

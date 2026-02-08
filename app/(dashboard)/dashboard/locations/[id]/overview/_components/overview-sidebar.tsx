@@ -97,7 +97,23 @@ export function OverviewSidebar({
   handleEditDraft,
   handleApprovePost,
   handleRejectPost,
-}: OverviewSidebarProps) {
+}: OverviewSidebarProps): React.JSX.Element {
+  const handleSelectChatSafe = async (id: string): Promise<void> => {
+    await handleSelectChat(id);
+  };
+
+  const createNewChatSafe = async (): Promise<void> => {
+    await createNewChat();
+  };
+
+  const deleteAllChatsSafe = async (): Promise<void> => {
+    await deleteAllChats();
+  };
+
+  const refreshChatListSafe = async (): Promise<void> => {
+    await refreshChatList();
+  };
+
   return (
     <aside className="hidden lg:flex lg:w-96 flex-col border-l border-border bg-card backdrop-blur-xl overflow-auto scrollbar-thin relative">
       <div className="absolute inset-0 bg-mesh opacity-50 pointer-events-none" />
@@ -106,15 +122,15 @@ export function OverviewSidebar({
         currentChatId={currentChatId}
         chatList={chatList}
         isLoadingChats={isLoadingChats}
-        onChatSelect={handleSelectChat}
-        onNewChat={createNewChat}
-        onDeleteAll={deleteAllChats}
-        onRefresh={refreshChatList}
+        onChatSelect={handleSelectChatSafe}
+        onNewChat={createNewChatSafe}
+        onDeleteAll={deleteAllChatsSafe}
+        onRefresh={refreshChatListSafe}
         isDeleting={isDeleting}
       />
 
       {/* Action Items */}
-      {briefData && (
+      {briefData !== null && (
         <OverviewErrorBoundary>
           <ActionItems
             reviewDrafts={briefData.reviewDrafts.filter(

@@ -1,13 +1,21 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
-import { useTranslations } from "next-intl";
+import {
+  useEffect,
+  useState,
+  useCallback,
+  useMemo,
+  useTransition,
+} from "react";
+import { useTranslations, useLocale } from "next-intl";
 import { getCompetitors } from "@/app/actions/competitors";
 import { AddCompetitorDialog } from "./add-competitor-dialog";
 import { CompetitorCard } from "./competitor-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
+import { CompetitorsSectionErrorBoundary as _CompetitorsSectionErrorBoundary } from "./competitors-error-boundary";
+import { logError } from "@/lib/logger/newrelic";
 
 interface CompetitorsSectionProps {
   locationId: string;
@@ -32,37 +40,64 @@ interface CompetitorComparisonData {
   competitors?: CompetitorEntry[];
 }
 
-export function CompetitorsSection({ locationId }: CompetitorsSectionProps) {
+export function CompetitorsSection({
+  locationId,
+}: CompetitorsSectionProps): React.JSX.Element {
   const t = useTranslations("insights");
+  const locale = useLocale();
+  const ratingFormat = useMemo(
+    () =>
+      new Intl.NumberFormat(locale, {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      }),
+    [locale],
+  );
+  const reviewsFormat = useMemo(() => new Intl.NumberFormat(locale), [locale]);
   const [data, setData] = useState<CompetitorComparisonData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [_isPending, startTransition] = useTransition();
 
-  const loadData = useCallback(async () => {
+  const hasError = error !== null && error !== undefined && error !== "";
+  const hasBusiness =
+    data?.yourBusiness !== null && data?.yourBusiness !== undefined;
+  const businessName = data?.yourBusiness?.name ?? "";
+  const displayBusinessName =
+    businessName.trim() !== "" ? businessName : t("not_available");
+  const competitors = data?.competitors ?? [];
+  const hasCompetitors = Array.isArray(competitors) && competitors.length > 0;
+
+  const loadData = useCallback(async (): Promise<void> => {
     setError(null);
     setLoading(true);
     setIsRefreshing(true);
-    try {
-      const result = await getCompetitors({ locationId });
-      if (result.success && result.data?.data) {
-        setData(result.data.data);
-      } else {
-        setData(null);
-        setError(result.error || t("competitors_load_failed"));
-      }
-    } catch (error) {
-      console.error("[CompetitorsSection] Failed to load competitors", error);
-      setData(null);
-      setError(t("competitors_load_failed"));
-    } finally {
-      setLoading(false);
-      setIsRefreshing(false);
-    }
+    startTransition(() => {
+      getCompetitors({ locationId })
+        .then((result) => {
+          const payload = result.data?.data;
+          if (result.success && payload !== null && payload !== undefined) {
+            setData(payload);
+          } else {
+            setData(null);
+            setError(result.error ?? t("competitors_load_failed"));
+          }
+        })
+        .catch((error) => {
+          logError("[CompetitorsSection] Failed to load competitors", error);
+          setData(null);
+          setError(t("competitors_load_failed"));
+        })
+        .finally(() => {
+          setLoading(false);
+          setIsRefreshing(false);
+        });
+    });
   }, [locationId, t]);
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, [loadData]);
 
   if (loading) {
@@ -92,17 +127,25 @@ export function CompetitorsSection({ locationId }: CompetitorsSectionProps) {
           )}
           <AddCompetitorDialog
             locationId={locationId}
-            onSuccess={loadData}
+            onSuccess={() => {
+              void loadData();
+            }}
             disabled={(data?.competitors?.length ?? 0) >= 10}
           />
         </div>
       </div>
 
-      {error && (
+      {hasError && (
         <Card className="border-destructive/40 bg-destructive/5">
           <CardContent className="py-4 flex items-center justify-between">
             <span className="text-sm text-destructive">{error}</span>
-            <Button size="sm" variant="outline" onClick={loadData}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                void loadData();
+              }}
+            >
               {t("retry")}
             </Button>
           </CardContent>
@@ -110,12 +153,12 @@ export function CompetitorsSection({ locationId }: CompetitorsSectionProps) {
       )}
 
       {/* Your Business Stats Highlight */}
-      {data?.yourBusiness && (
+      {hasBusiness && (
         <Card className="bg-primary/5 border-primary/20">
           <CardHeader className="pb-2">
             <CardTitle className="text-base">
               {t("your_business_label", {
-                name: data.yourBusiness.name || t("not_available"),
+                name: displayBusinessName,
               })}
             </CardTitle>
           </CardHeader>
@@ -123,7 +166,11 @@ export function CompetitorsSection({ locationId }: CompetitorsSectionProps) {
             <div className="flex gap-6">
               <div>
                 <div className="text-2xl font-bold">
-                  {data.yourBusiness.rating || "N/A"}
+                  {data.yourBusiness?.rating !== null &&
+                  data.yourBusiness?.rating !== undefined &&
+                  data.yourBusiness.rating !== ""
+                    ? ratingFormat.format(Number(data.yourBusiness?.rating))
+                    : t("not_available")}
                 </div>
                 <div className="text-xs text-muted-foreground">
                   {t("avg_rating")}
@@ -131,7 +178,7 @@ export function CompetitorsSection({ locationId }: CompetitorsSectionProps) {
               </div>
               <div>
                 <div className="text-2xl font-bold">
-                  {data.yourBusiness.reviews || 0}
+                  {reviewsFormat.format(data.yourBusiness?.reviews ?? 0)}
                 </div>
                 <div className="text-xs text-muted-foreground">
                   {t("total_reviews")}
@@ -144,16 +191,18 @@ export function CompetitorsSection({ locationId }: CompetitorsSectionProps) {
 
       {/* Competitors Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {data?.competitors?.map((comp) => (
+        {competitors.map((comp) => (
           <CompetitorCard
             key={comp.id}
             competitor={comp}
             locationId={locationId}
-            onRefresh={loadData}
+            onRefresh={() => {
+              void loadData();
+            }}
           />
         ))}
 
-        {(!data?.competitors || data?.competitors?.length === 0) && (
+        {!hasCompetitors && (
           <div className="col-span-full border-2 border-dashed rounded-lg p-12 text-center text-muted-foreground">
             {t("competitors_empty_state")}
           </div>

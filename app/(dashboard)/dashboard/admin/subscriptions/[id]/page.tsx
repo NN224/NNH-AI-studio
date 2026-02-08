@@ -23,20 +23,26 @@ export const metadata = {
   description: "View and manage subscription",
 };
 
+const hasValue = (value: string | null | undefined): value is string =>
+  value !== null && value !== undefined && value.trim() !== "";
+
 interface PageProps {
   params: Promise<{
     id: string;
   }>;
 }
 
-export default async function SubscriptionDetailPage({ params }: PageProps) {
-  const supabase = createClient();
+export default async function SubscriptionDetailPage({
+  params,
+}: PageProps): Promise<React.JSX.Element> {
+  const supabase = await createClient();
   const {
     data: { user },
     error,
   } = await supabase.auth.getUser();
 
-  if (error || !user?.email || !isOwnerEmail(user.email)) {
+  const userEmail = user?.email ?? null;
+  if (error || !hasValue(userEmail) || !isOwnerEmail(userEmail)) {
     redirect("/dashboard");
   }
 
@@ -60,8 +66,11 @@ export default async function SubscriptionDetailPage({ params }: PageProps) {
   }
 
   const sub = result.data;
+  const avatarUrl = hasValue(sub.avatarUrl) ? sub.avatarUrl : undefined;
+  const displayName = hasValue(sub.fullName) ? sub.fullName : "No Name";
+  const monthlyAmount = sub.amount ?? 0;
 
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status: string): string => {
     switch (status) {
       case "active":
         return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300";
@@ -76,7 +85,7 @@ export default async function SubscriptionDetailPage({ params }: PageProps) {
     }
   };
 
-  const getTierColor = (tier: string) => {
+  const getTierColor = (tier: string): string => {
     switch (tier.toLowerCase()) {
       case "agency":
         return "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300";
@@ -89,7 +98,7 @@ export default async function SubscriptionDetailPage({ params }: PageProps) {
     }
   };
 
-  const formatCurrency = (amount: number) => {
+  const formatCurrency = (amount: number): string => {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
       currency: "USD",
@@ -97,7 +106,7 @@ export default async function SubscriptionDetailPage({ params }: PageProps) {
     }).format(amount);
   };
 
-  const formatDate = (date: Date) => {
+  const formatDate = (date: Date): string => {
     return new Date(date).toLocaleDateString("en-US", {
       month: "long",
       day: "numeric",
@@ -107,7 +116,7 @@ export default async function SubscriptionDetailPage({ params }: PageProps) {
     });
   };
 
-  const formatDateShort = (date: Date) => {
+  const formatDateShort = (date: Date): string => {
     return new Date(date).toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
@@ -147,7 +156,7 @@ export default async function SubscriptionDetailPage({ params }: PageProps) {
         <CardContent>
           <div className="flex items-start gap-4">
             <Avatar className="h-16 w-16">
-              <AvatarImage src={sub.avatarUrl || undefined} />
+              <AvatarImage src={avatarUrl} />
               <AvatarFallback>
                 <User className="h-8 w-8" />
               </AvatarFallback>
@@ -155,9 +164,7 @@ export default async function SubscriptionDetailPage({ params }: PageProps) {
             <div className="flex-1 space-y-3">
               <div>
                 <div className="flex items-center gap-3">
-                  <h3 className="text-xl font-semibold">
-                    {sub.fullName || "No Name"}
-                  </h3>
+                  <h3 className="text-xl font-semibold">{displayName}</h3>
                   <Badge
                     variant="outline"
                     className={getStatusColor(sub.status)}
@@ -203,7 +210,7 @@ export default async function SubscriptionDetailPage({ params }: PageProps) {
                 Monthly Recurring Revenue
               </div>
               <div className="text-2xl font-bold">
-                {formatCurrency(sub.amount || 0)}
+                {formatCurrency(monthlyAmount)}
               </div>
               <div className="text-xs text-muted-foreground mt-1">
                 Billed monthly
@@ -338,14 +345,14 @@ export default async function SubscriptionDetailPage({ params }: PageProps) {
             <div>
               <div className="text-sm text-muted-foreground">Monthly Value</div>
               <div className="text-2xl font-bold">
-                {formatCurrency(sub.amount || 0)}
+                {formatCurrency(monthlyAmount)}
               </div>
             </div>
 
             <div>
               <div className="text-sm text-muted-foreground">Annual Value</div>
               <div className="text-2xl font-bold">
-                {formatCurrency((sub.amount || 0) * 12)}
+                {formatCurrency(monthlyAmount * 12)}
               </div>
             </div>
 
@@ -355,7 +362,7 @@ export default async function SubscriptionDetailPage({ params }: PageProps) {
               </div>
               <div className="text-2xl font-bold">
                 {formatCurrency(
-                  (sub.amount || 0) *
+                  monthlyAmount *
                     Math.max(
                       1,
                       Math.floor(

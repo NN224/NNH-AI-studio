@@ -3,7 +3,7 @@
 import { useState } from "react";
 import {
   Select,
-  SelectContent,
+  CustomSelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -46,21 +46,34 @@ export function LocationSelectorWrapper({
     <div className="space-y-6">
       {/* Location Selector */}
       <div className="flex items-center gap-4">
-        <label className="text-sm font-medium">{displayLabel}</label>
+        <label htmlFor="location-select" className="text-sm font-medium">
+          {displayLabel}
+        </label>
         <Select
           value={selectedLocationId}
           onValueChange={setSelectedLocationId}
         >
-          <SelectTrigger style={{ width: triggerWidth }}>
-            <SelectValue placeholder={t("select_a_location")} />
+          <SelectTrigger
+            id="location-select"
+            className={triggerWidth === "400px" ? "w-[400px]" : "w-[350px]"}
+            data-testid="location-select-trigger"
+          >
+            <SelectValue
+              placeholder={t("select_a_location")}
+              data-testid="location-select-value"
+            />
           </SelectTrigger>
-          <SelectContent>
+          <CustomSelectContent data-testid="location-select-content">
             {locations.map((location) => (
-              <SelectItem key={location.id} value={location.id}>
+              <SelectItem
+                key={location.id}
+                value={location.id}
+                data-testid={`location-select-item-${location.id}`}
+              >
                 {location.name}
               </SelectItem>
             ))}
-          </SelectContent>
+          </CustomSelectContent>
         </Select>
       </div>
 

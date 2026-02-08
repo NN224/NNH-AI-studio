@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { SystemStatus } from "./system-status";
 
-export function CompactFooter() {
+export function CompactFooter(): React.JSX.Element {
   const t = useTranslations("location_layout");
   const tCommon = useTranslations("common");
   const currentYear = new Date().getFullYear();

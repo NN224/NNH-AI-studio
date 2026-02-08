@@ -66,7 +66,7 @@ export function AlertsCard({ alerts }: AlertsCardProps) {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => resolve({ alertId: alert.id })}
+                  onClick={() => void resolve({ alertId: alert.id })}
                   disabled={isPending}
                 >
                   Resolve

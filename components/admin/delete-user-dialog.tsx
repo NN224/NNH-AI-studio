@@ -116,7 +116,7 @@ export function DeleteUserDialog({
           <AlertDialogAction
             onClick={(e) => {
               e.preventDefault();
-              handleDelete();
+              void handleDelete();
             }}
             disabled={isLoading || reason.trim().length < 10}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"

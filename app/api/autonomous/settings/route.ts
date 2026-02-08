@@ -13,6 +13,7 @@ import {
   DEFAULT_AUTONOMOUS_SETTINGS,
   type AutonomousSettings,
 } from "@/lib/ai/autonomous";
+import { logError } from '@/lib/logger/newrelic';
 
 export const dynamic = "force-dynamic";
 
@@ -69,7 +70,7 @@ export async function GET(request: NextRequest) {
       settings,
     });
   } catch (error) {
-    console.error("[API] GET /api/autonomous/settings error:", error);
+    logError("[API] GET /api/autonomous/settings error:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },
@@ -150,7 +151,7 @@ export async function PUT(request: NextRequest) {
         : "Autonomous agent is disabled",
     });
   } catch (error) {
-    console.error("[API] PUT /api/autonomous/settings error:", error);
+    logError("[API] PUT /api/autonomous/settings error:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },

@@ -9,6 +9,7 @@ import {
   setPreference,
   getPreference,
 } from "../memory";
+import { logError } from '@/lib/logger/newrelic';
 
 export const memoryTools = {
   remember_preference: tool({
@@ -44,7 +45,7 @@ export const memoryTools = {
           locationId,
         };
       } catch (error) {
-        console.error("[remember_preference] Error:", error);
+        logError("[remember_preference] Error:", error);
         return {
           success: false,
           message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
@@ -80,7 +81,7 @@ export const memoryTools = {
           count: memories.length,
         };
       } catch (error) {
-        console.error("[recall_context] Error:", error);
+        logError("[recall_context] Error:", error);
         return {
           success: false,
           message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
@@ -113,7 +114,7 @@ export const memoryTools = {
           sourceType: preference.sourceType,
         };
       } catch (error) {
-        console.error("[get_preference] Error:", error);
+        logError("[get_preference] Error:", error);
         return {
           success: false,
           message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,

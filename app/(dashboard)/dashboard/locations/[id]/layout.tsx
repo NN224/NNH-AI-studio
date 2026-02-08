@@ -35,7 +35,7 @@ function isValidUUID(id: string): boolean {
 export default async function LocationDetailLayout({
   children,
   params,
-}: LayoutProps) {
+}: LayoutProps): Promise<React.JSX.Element> {
   const { id: locationId } = await params;
 
   // Early validation

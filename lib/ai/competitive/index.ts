@@ -20,6 +20,7 @@ import {
 import { eq, and, desc, sql } from "drizzle-orm";
 import { generateText } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
+import { logError } from '@/lib/logger/newrelic';
 
 // Types
 export type CompetitorChangeType =
@@ -467,7 +468,7 @@ Provide 2-3 strategic insights in JSON format:
 
     return insights;
   } catch (error) {
-    console.error("[Competitive] Error generating insights:", error);
+    logError("[Competitive] Error generating insights:", error);
     return [];
   }
 }
@@ -990,7 +991,7 @@ Write a 2-3 sentence executive summary of competitive position.`;
     });
     summary = text;
   } catch (error) {
-    console.error("[Competitive] Error generating summary:", error);
+    logError("[Competitive] Error generating summary:", error);
   }
 
   // Generate action plan

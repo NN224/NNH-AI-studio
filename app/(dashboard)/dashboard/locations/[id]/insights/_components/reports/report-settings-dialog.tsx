@@ -18,6 +18,7 @@ import { Switch } from "@/components/ui/switch";
 import { Mail, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { saveReportSettings } from "@/app/actions/reports";
+import { logError } from "@/lib/logger/newrelic";
 
 interface ReportSettingsDialogProps {
   locationId: string;
@@ -30,7 +31,7 @@ interface ReportSettingsDialogProps {
 export function ReportSettingsDialog({
   locationId,
   currentSettings,
-}: ReportSettingsDialogProps) {
+}: ReportSettingsDialogProps): React.JSX.Element {
   const t = useTranslations("insights");
   const [open, setOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -38,15 +39,16 @@ export function ReportSettingsDialog({
     currentSettings?.isActive ?? false,
   );
   const [emails, setEmails] = useState(
-    currentSettings?.recipients?.join(", ") || "",
+    currentSettings?.recipients?.join(", ") ?? "",
   );
   const [emailError, setEmailError] = useState<string | null>(null);
+  const hasEmailError = emailError !== null && emailError !== "";
 
   // Sync local state only when dialog opens (not on every currentSettings change)
   useEffect(() => {
     if (open) {
       setIsEnabled(currentSettings?.isActive ?? false);
-      setEmails(currentSettings?.recipients?.join(", ") || "");
+      setEmails(currentSettings?.recipients?.join(", ") ?? "");
       setEmailError(null);
     }
   }, [open, currentSettings]);
@@ -57,7 +59,7 @@ export function ReportSettingsDialog({
     return emailRegex.test(email);
   };
 
-  const handleSave = async () => {
+  const handleSave = async (): Promise<void> => {
     setIsLoading(true);
     setEmailError(null);
 
@@ -65,12 +67,12 @@ export function ReportSettingsDialog({
       const recipientList = emails
         .split(",")
         .map((e) => e.trim())
-        .filter((e) => e);
+        .filter((e) => e.length > 0);
 
       // Ensure enabled reports have at least one recipient
       if (isEnabled && recipientList.length === 0) {
         setEmailError(
-          t("no_recipients") || "Please provide at least one recipient",
+          t("no_recipients") ?? "Please provide at least one recipient",
         );
         setIsLoading(false);
         return;
@@ -83,7 +85,7 @@ export function ReportSettingsDialog({
 
       if (invalidEmails.length > 0) {
         setEmailError(
-          t("invalid_emails", { emails: invalidEmails.join(", ") }) ||
+          t("invalid_emails", { emails: invalidEmails.join(", ") }) ??
             `Invalid email addresses: ${invalidEmails.join(", ")}`,
         );
         setIsLoading(false);
@@ -102,14 +104,14 @@ export function ReportSettingsDialog({
         frequency: "weekly",
       });
 
-      if (result?.success) {
+      if (result?.success === true) {
         toast.success(t("report_settings_saved"));
         setOpen(false);
       } else {
         toast.error(t("report_settings_save_failed"));
       }
     } catch (error) {
-      console.error("[ReportSettingsDialog] Failed to save settings", error);
+      logError("[ReportSettingsDialog] Failed to save settings", error);
       toast.error(t("report_settings_save_failed"));
     } finally {
       setIsLoading(false);
@@ -163,12 +165,12 @@ export function ReportSettingsDialog({
                 setEmailError(null); // Clear error on change
               }}
               disabled={!isEnabled}
-              className={emailError ? "border-destructive" : ""}
+              className={hasEmailError ? "border-destructive" : ""}
             />
-            {emailError && (
+            {hasEmailError && (
               <p className="text-xs text-destructive">{emailError}</p>
             )}
-            {!emailError && (
+            {!hasEmailError && (
               <p className="text-xs text-muted-foreground">
                 {t("recipients_hint")}
               </p>
@@ -180,7 +182,12 @@ export function ReportSettingsDialog({
           <Button variant="outline" onClick={() => setOpen(false)}>
             {t("cancel")}
           </Button>
-          <Button onClick={handleSave} disabled={isLoading}>
+          <Button
+            onClick={() => {
+              void handleSave();
+            }}
+            disabled={isLoading}
+          >
             {isLoading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
             {t("save_settings")}
           </Button>

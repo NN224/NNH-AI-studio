@@ -4,7 +4,7 @@ export const SUPPORTED_LOCALES: Locale[] = ["en", "ar"];
 export const DEFAULT_LOCALE: Locale = "en";
 export const LOCALE_COOKIE_NAME = "locale";
 
-export const LOCALE_MAP: Record<Locale, string> = {
+const LOCALE_MAP: Record<Locale, string> = {
   en: "en-US",
   ar: "ar-SA",
 };

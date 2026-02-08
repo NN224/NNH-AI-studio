@@ -28,7 +28,7 @@ const updateNotificationSettingsSchema = z.object({
  * Notification settings are user-scoped, so ownership is implicit via auth
  */
 function verifyOwnership(userId: string): boolean {
-  return !!userId; // Auth is handled by createSafeAction
+  return Boolean(userId); // Auth is handled by createSafeAction
 }
 
 // ============================================================================

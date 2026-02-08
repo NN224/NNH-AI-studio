@@ -22,9 +22,9 @@ export const AI_CONFIG = {
   // For tasks requiring distinctive language styling
   fastModel: anthropic("claude-haiku-4-5-20251001"),
 
-  // Memory Core: Gemini Text Embedding 004
-  // Best model for semantic search vectors
-  embeddingModel: google.textEmbeddingModel("text-embedding-004"),
+  // Memory Core: Google Embedding 004
+  // 768 dimensions for semantic search; use providerOptions in embed() for outputDimensionality
+  embeddingModel: google.embedding("text-embedding-004"),
 
   // Settings
   maxRetries: 3,

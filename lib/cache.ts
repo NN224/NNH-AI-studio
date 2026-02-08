@@ -14,7 +14,7 @@ const redis =
     : null;
 
 // Check if caching is enabled
-export const isCacheEnabled = !!redis;
+export const isCacheEnabled = Boolean(redis);
 
 /**
  * Cache key prefixes for different data types

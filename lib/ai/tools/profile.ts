@@ -27,6 +27,7 @@ import {
   type UpdateLocationInfoResult,
   formatCategoryDisplayName,
 } from "./types";
+import { logError } from '@/lib/logger/newrelic';
 
 export const profileTools = {
   get_business_stats: tool({
@@ -187,7 +188,7 @@ export const profileTools = {
               : "Everything looks good! ✅",
         };
       } catch (error) {
-        console.error("[get_location_health] Error:", error);
+        logError("[get_location_health] Error:", error);
         return {
           success: false,
           locationId,
@@ -409,7 +410,7 @@ export const profileTools = {
           },
         };
       } catch (error) {
-        console.error("[get_daily_briefing] Error:", error);
+        logError("[get_daily_briefing] Error:", error);
         return {
           success: false,
           locationId,
@@ -475,7 +476,7 @@ export const profileTools = {
           requiresConfirmation: true,
         };
       } catch (error) {
-        console.error("[update_location_info] Error:", error);
+        logError("[update_location_info] Error:", error);
         return {
           success: false,
           locationId,
@@ -559,7 +560,7 @@ export const profileTools = {
           message: `Updated ${updatedFields.join(", ")} successfully.`,
         };
       } catch (error) {
-        console.error("[execute_location_update] Error:", error);
+        logError("[execute_location_update] Error:", error);
         return {
           success: false,
           locationId,
@@ -598,7 +599,7 @@ export const profileTools = {
               : `No categories found for "${query}"`,
         };
       } catch (error) {
-        console.error("[search_google_categories] Error:", error);
+        logError("[search_google_categories] Error:", error);
         return {
           success: false,
           message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
@@ -628,7 +629,7 @@ export const profileTools = {
           message: `Updated ${field} successfully.`,
         };
       } catch (error) {
-        console.error("[update_profile_field] Error:", error);
+        logError("[update_profile_field] Error:", error);
         return {
           success: false,
           message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,

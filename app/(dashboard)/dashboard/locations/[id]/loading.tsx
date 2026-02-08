@@ -15,7 +15,7 @@ const CHAT_MESSAGE_COUNT = 3; // AI → User → AI pattern
  * New users will see EmptyStateOnboarding instead, which loads quickly
  * since it has minimal data requirements.
  */
-export default function OverviewLoading() {
+export default function OverviewLoading(): React.JSX.Element {
   return (
     <div className="h-full flex flex-col lg:flex-row gap-6 p-4 lg:p-6 overflow-hidden">
       {/* Main Content Area */}

@@ -5,6 +5,7 @@ import { AlertCircle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useTranslations } from "next-intl";
+import { logError } from "@/lib/logger/newrelic";
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -39,9 +40,11 @@ class ErrorBoundaryClass extends Component<ErrorBoundaryProps, State> {
     return { hasError: true, error };
   }
 
-  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo): void {
     // Log to console for local debugging
-    console.error("[OverviewErrorBoundary] Caught error:", error, errorInfo);
+    logError("[OverviewErrorBoundary] Caught error:", error, {
+      componentStack: errorInfo.componentStack,
+    });
 
     // Report to error monitoring service
     // In a real app, this would be Sentry.captureException or similar
@@ -64,7 +67,7 @@ class ErrorBoundaryClass extends Component<ErrorBoundaryProps, State> {
           }),
         }).catch((reportError) => {
           // Fail silently if error reporting fails
-          console.error(
+          logError(
             "[OverviewErrorBoundary] Failed to report error:",
             reportError,
           );
@@ -72,23 +75,25 @@ class ErrorBoundaryClass extends Component<ErrorBoundaryProps, State> {
       }
     } catch (reportError) {
       // Ensure error reporting never crashes the app
-      console.error(
-        "[OverviewErrorBoundary] Failed to report error:",
-        reportError,
-      );
+      logError("[OverviewErrorBoundary] Failed to report error:", reportError);
     }
   }
 
-  handleReset = () => {
+  handleReset = (): void => {
     this.setState({ hasError: false, error: null });
     this.props.onReset?.();
   };
 
-  render() {
+  render(): ReactNode {
     const translations = this.props.translations;
+    const errorMessage = this.state.error?.message;
+    const displayMessage =
+      errorMessage !== undefined && errorMessage !== ""
+        ? errorMessage
+        : translations.unexpectedError;
 
     if (this.state.hasError) {
-      if (this.props.fallback) {
+      if (this.props.fallback !== undefined) {
         return this.props.fallback;
       }
 
@@ -105,7 +110,7 @@ class ErrorBoundaryClass extends Component<ErrorBoundaryProps, State> {
               {translations.somethingWentWrong}
             </h3>
             <p className="text-sm text-muted-foreground mb-4 max-w-md">
-              {this.state.error?.message || translations.unexpectedError}
+              {displayMessage}
             </p>
             <Button
               variant="outline"
@@ -135,7 +140,7 @@ export function OverviewErrorBoundary({
   children,
   fallback,
   onReset,
-}: Omit<ErrorBoundaryProps, "translations">) {
+}: Omit<ErrorBoundaryProps, "translations">): React.JSX.Element {
   const t = useTranslations("common");
 
   const translations = {

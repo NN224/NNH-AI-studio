@@ -67,7 +67,7 @@ export function ReactivateUserDialog({
           <AlertDialogAction
             onClick={(e) => {
               e.preventDefault();
-              handleReactivate();
+              void handleReactivate();
             }}
             disabled={isLoading}
           >

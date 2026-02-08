@@ -39,7 +39,7 @@ type TrendDirection = "up" | "down" | "stable";
 // ============================================================================
 
 /** Animated number counter with spring physics */
-function AnimatedNumber({ value }: { value: number }) {
+function AnimatedNumber({ value }: { value: number }): React.JSX.Element {
   const locale = useLocale();
   const spring = useSpring(0, {
     stiffness: 100,
@@ -70,7 +70,7 @@ function TrendBadge({
 }: {
   value: number;
   direction: TrendDirection;
-}) {
+}): React.JSX.Element {
   const t = useTranslations("insights");
   const isPositive = direction === "up";
   const isNegative = direction === "down";
@@ -110,7 +110,7 @@ function TrendBadge({
   );
 }
 
-function StatCardSkeleton() {
+function StatCardSkeleton(): React.JSX.Element {
   return (
     <Card
       className="relative overflow-hidden"
@@ -148,7 +148,7 @@ function StatCardPlaceholder({
   icon: React.ElementType;
   label: string;
   hint: string;
-}) {
+}): React.JSX.Element {
   return (
     <Card className="relative overflow-hidden border-dashed border-white/10 bg-white/5">
       <CardContent className="pt-6">
@@ -173,10 +173,10 @@ function StatCardPlaceholder({
 
 export function StatsCards({
   stats,
-  isLoading,
+  isLoading = false,
   lastUpdatedAt,
   isRefreshing = false,
-}: StatsCardsProps) {
+}: StatsCardsProps): React.JSX.Element {
   const t = useTranslations("insights");
   const locale = useLocale();
   const formattedUpdatedAt = lastUpdatedAt
@@ -188,7 +188,7 @@ export function StatsCards({
 
   // Memoize cards array to prevent recreation on every render
   const cards = useMemo(() => {
-    if (!stats) return [];
+    if (stats === null) return [];
 
     return [
       {
@@ -234,12 +234,12 @@ export function StatsCards({
     ];
   }, [stats, t]);
 
-  if (isLoading || !stats) {
+  if (isLoading || stats === null) {
     return (
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-muted-foreground">
           <span>{isLoading ? t("loading") : t("stats_unavailable")}</span>
-          {formattedUpdatedAt && (
+          {formattedUpdatedAt !== null && (
             <span className="shrink-0">
               {t("last_updated_at", { time: formattedUpdatedAt })}
             </span>
@@ -291,7 +291,7 @@ export function StatsCards({
             </span>
           )}
         </div>
-        {formattedUpdatedAt && (
+        {formattedUpdatedAt !== null && (
           <span className="shrink-0">
             {t("last_updated_at", { time: formattedUpdatedAt })}
           </span>

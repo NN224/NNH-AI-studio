@@ -5,6 +5,8 @@
 // Constants - Google Business Profile Requirements
 // ============================================================================
 
+import { logError } from '@/lib/logger/newrelic';
+
 export const MEDIA_REQUIREMENTS = {
   video: {
     maxDurationSeconds: 30,
@@ -174,7 +176,7 @@ export async function validateVideo(
       });
     }
   } catch (error) {
-    console.error("Failed to read video metadata:", error);
+    logError("Failed to read video metadata:", error);
     // Don't fail validation if we can't read metadata - Google will catch it
   }
 

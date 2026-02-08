@@ -63,7 +63,7 @@ export function AIUpgradePrompt({
           </DialogHeader>
           <div className="flex flex-col gap-2 mt-4">
             <Button
-              onClick={handleUpgrade}
+              onClick={() => void handleUpgrade()}
               className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700"
             >
               <Sparkles className="h-4 w-4 mr-2" />
@@ -108,7 +108,7 @@ export function AIUpgradePrompt({
             <div className="flex gap-2">
               <Button
                 size="sm"
-                onClick={handleUpgrade}
+                onClick={() => void handleUpgrade()}
                 className="h-7 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700"
               >
                 <Sparkles className="h-3 w-3 mr-1.5" />
@@ -136,7 +136,7 @@ export function AIUpgradePrompt({
       <Button
         size="sm"
         variant="outline"
-        onClick={handleUpgrade}
+        onClick={() => void handleUpgrade()}
         className={cn(
           "h-7 px-2.5 text-xs border-purple-500/30 bg-purple-500/5 hover:bg-purple-500/10 text-purple-600 dark:text-purple-400",
           className,
@@ -149,20 +149,4 @@ export function AIUpgradePrompt({
   }
 
   return null;
-}
-
-export function useAIUpgradeToast() {
-  const t = useTranslations("billing");
-  const router = useRouter();
-
-  return {
-    title: t("upgrade_required") || "Upgrade Required",
-    description:
-      t("ai_requires_upgrade") ||
-      "AI features require a Starter plan or higher.",
-    action: {
-      label: t("upgrade") || "Upgrade",
-      onClick: () => router.push("/pricing"),
-    },
-  };
 }

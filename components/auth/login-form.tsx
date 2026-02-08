@@ -32,6 +32,7 @@ import {
   type TranslateFn,
 } from "./auth-components";
 import { useTranslations } from "next-intl";
+import { logError } from "@/lib/logger/newrelic";
 
 function createLoginSchema(t: TranslateFn) {
   return z.object({
@@ -198,7 +199,7 @@ function SignInForm({
         },
       });
     } catch (error) {
-      console.error("Google login error:", error);
+      logError("Google login error:", error);
       setIsGoogleLoading(false);
     }
   };
@@ -231,7 +232,7 @@ function SignInForm({
 
       {/* Google Sign In */}
       <button
-        onClick={handleGoogleLogin}
+        onClick={() => void handleGoogleLogin()}
         disabled={isGoogleLoading || isPending}
         className="w-full flex items-center justify-center gap-2 bg-zinc-900 hover:bg-zinc-800 disabled:opacity-50 disabled:cursor-not-allowed border border-zinc-800 text-white text-sm font-medium h-10 rounded-md transition-colors"
       >
@@ -256,7 +257,13 @@ function SignInForm({
       </div>
 
       {/* Sign In Form */}
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void handleSubmit(onSubmit)(e);
+        }}
+        className="space-y-4"
+      >
         <div className="space-y-1">
           <Label htmlFor="email" className="text-xs font-medium text-zinc-400">
             {t("email")}
@@ -419,7 +426,7 @@ function SignUpForm({
         },
       });
     } catch (error) {
-      console.error("Google signup error:", error);
+      logError("Google signup error:", error);
       setIsGoogleLoading(false);
     }
   };
@@ -452,7 +459,7 @@ function SignUpForm({
 
       {/* Google Sign Up */}
       <button
-        onClick={handleGoogleSignup}
+        onClick={() => void handleGoogleSignup()}
         disabled={isGoogleLoading || isPending}
         className="w-full flex items-center justify-center gap-2 bg-zinc-900 hover:bg-zinc-800 disabled:opacity-50 disabled:cursor-not-allowed border border-zinc-800 text-white text-sm font-medium h-10 rounded-md transition-colors"
       >
@@ -477,7 +484,13 @@ function SignUpForm({
       </div>
 
       {/* Sign Up Form */}
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void handleSubmit(onSubmit)(e);
+        }}
+        className="space-y-4"
+      >
         <div className="space-y-1">
           <Label
             htmlFor="fullName"

@@ -16,9 +16,13 @@ interface UsersPageProps {
   };
 }
 
-export default async function UsersPage({ searchParams }: UsersPageProps) {
-  const page = Number(searchParams.page) || 1;
-  const search = searchParams.search || "";
+export default async function UsersPage({
+  searchParams,
+}: UsersPageProps): Promise<React.JSX.Element> {
+  const pageParam = searchParams.page ?? "1";
+  const parsedPage = Number.parseInt(pageParam, 10);
+  const page = Number.isNaN(parsedPage) ? 1 : parsedPage;
+  const search = searchParams.search ?? "";
 
   const result = await listUsers({ page, limit: 20, search });
 

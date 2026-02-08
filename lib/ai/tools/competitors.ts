@@ -6,6 +6,7 @@ import { tool } from "ai";
 import { db } from "@/lib/db";
 import { competitors } from "@/lib/db/schema";
 import { eq, desc } from "drizzle-orm";
+import { logError } from '@/lib/logger/newrelic';
 
 export const competitorTools = {
   search_competitors: tool({
@@ -36,7 +37,7 @@ export const competitorTools = {
               : "No competitors tracked yet",
         };
       } catch (error) {
-        console.error("[search_competitors] Error:", error);
+        logError("[search_competitors] Error:", error);
         return {
           success: false,
           message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
@@ -66,7 +67,7 @@ export const competitorTools = {
           message: `Now tracking "${name}" as a competitor.`,
         };
       } catch (error) {
-        console.error("[add_competitor] Error:", error);
+        logError("[add_competitor] Error:", error);
         return {
           success: false,
           message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
@@ -105,7 +106,7 @@ export const competitorTools = {
           })),
         };
       } catch (error) {
-        console.error("[get_competitor_analysis] Error:", error);
+        logError("[get_competitor_analysis] Error:", error);
         return {
           success: false,
           message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,
@@ -134,7 +135,7 @@ export const competitorTools = {
               : "No competitors tracked",
         };
       } catch (error) {
-        console.error("[get_competitive_insights] Error:", error);
+        logError("[get_competitive_insights] Error:", error);
         return {
           success: false,
           message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,

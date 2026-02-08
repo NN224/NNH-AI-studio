@@ -6,6 +6,7 @@
 
 import { Resend } from "resend";
 import { getTranslations } from "next-intl/server";
+import { logError } from "@/lib/logger/newrelic";
 
 // Lazy-loaded Resend client to avoid build-time initialization
 let resend: Resend | null = null;
@@ -235,7 +236,7 @@ export async function sendNotificationEmail(
 
     return true;
   } catch (error) {
-    console.error("[Email] Failed to send notification email:", error);
+    logError("[Email] Failed to send notification email:", error);
     return false;
   }
 }
@@ -387,7 +388,7 @@ export async function sendDigestEmail(
 
     return true;
   } catch (error) {
-    console.error("[Email] Failed to send digest email:", error);
+    logError("[Email] Failed to send digest email:", error);
     return false;
   }
 }
@@ -396,5 +397,5 @@ export async function sendDigestEmail(
  * Check if email sending is configured
  */
 export function isEmailConfigured(): boolean {
-  return !!process.env.RESEND_API_KEY;
+  return Boolean(process.env.RESEND_API_KEY);
 }

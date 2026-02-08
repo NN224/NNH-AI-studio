@@ -26,6 +26,7 @@ import {
   updateImprovementPlanAction,
 } from "@/app/actions/improvement-plans";
 import { useTranslations } from "next-intl";
+import { logError } from "@/lib/logger/newrelic";
 
 interface ImprovementStep {
   id: string;
@@ -118,7 +119,7 @@ export function ViewPlanDialog({
         setCompletedSteps(new Set(result.data.completedSteps));
       }
     } catch (error) {
-      console.error("Failed to load improvement plan:", error);
+      logError("Failed to load improvement plan:", error);
     } finally {
       setIsLoading(false);
     }
@@ -126,7 +127,7 @@ export function ViewPlanDialog({
 
   useEffect(() => {
     if (open && locationId && issue.topic) {
-      loadProgress();
+      void loadProgress();
     }
   }, [open, locationId, issue.topic, loadProgress]);
 
@@ -145,7 +146,7 @@ export function ViewPlanDialog({
         // Reset to idle after 2 seconds
         setTimeout(() => setSaveStatus("idle"), 2000);
       } catch (error) {
-        console.error("Failed to save improvement plan:", error);
+        logError("Failed to save improvement plan:", error);
         setSaveStatus("idle");
       } finally {
         setIsSaving(false);
@@ -170,7 +171,7 @@ export function ViewPlanDialog({
 
       // Debounce save (500ms)
       saveTimeoutRef.current = setTimeout(() => {
-        saveProgress(newSet);
+        void saveProgress(newSet);
       }, 500);
 
       return newSet;
@@ -380,7 +381,9 @@ export function ViewPlanDialog({
         {/* Footer */}
         <div className="flex justify-between pt-4 border-t border-white/5">
           <div className="text-xs text-zinc-500">{t("click_to_complete")}</div>
-          <Button onClick={() => onOpenChange(false)}>{t("got_it")}</Button>
+          <Button onClick={() => void onOpenChange(false)}>
+            {t("got_it")}
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

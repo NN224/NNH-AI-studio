@@ -35,6 +35,7 @@ import { useRouter } from "next/navigation";
 import { BetaBadge } from "./beta-banner";
 import { useTranslations } from "next-intl";
 import { LanguageSwitcherMenuItem } from "@/components/ui/language-switcher";
+import { logError } from "@/lib/logger/newrelic";
 
 // Search Command Dialog
 function SearchCommand({
@@ -63,43 +64,45 @@ function SearchCommand({
       return;
     }
 
-    const searchTimeout = setTimeout(async () => {
-      setIsSearching(true);
-      try {
-        const supabase = createClient();
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
+    const searchTimeout = setTimeout(() => {
+      void (async () => {
+        setIsSearching(true);
+        try {
+          const supabase = createClient();
+          const {
+            data: { user },
+          } = await supabase.auth.getUser();
 
-        if (user) {
-          // Search locations
-          const { data: locations } = await supabase
-            .from("locations")
-            .select("id, location_name, address, average_rating")
-            .ilike("location_name", `%${query}%`)
-            .limit(5);
+          if (user) {
+            // Search locations
+            const { data: locations } = await supabase
+              .from("locations")
+              .select("id, location_name, address, average_rating")
+              .ilike("location_name", `%${query}%`)
+              .limit(5);
 
-          setResults({
-            locations: (locations || []).map(
-              (loc: {
-                id: string;
-                location_name: string;
-                address: unknown;
-                average_rating: unknown;
-              }) => ({
-                id: loc.id,
-                name: loc.location_name,
-                type: "location" as const,
-              }),
-            ),
-            reviews: [],
-          });
+            setResults({
+              locations: (locations || []).map(
+                (loc: {
+                  id: string;
+                  location_name: string;
+                  address: unknown;
+                  average_rating: unknown;
+                }) => ({
+                  id: loc.id,
+                  name: loc.location_name,
+                  type: "location" as const,
+                }),
+              ),
+              reviews: [],
+            });
+          }
+        } catch (error) {
+          logError("Search error:", error);
+        } finally {
+          setIsSearching(false);
         }
-      } catch (error) {
-        console.error("Search error:", error);
-      } finally {
-        setIsSearching(false);
-      }
+      })();
     }, 300);
 
     return () => clearTimeout(searchTimeout);
@@ -250,11 +253,11 @@ function NotificationsDropdown() {
           setUnreadCount(count || 0);
         }
       } catch (error) {
-        console.error("Failed to fetch notifications:", error);
+        logError("Failed to fetch notifications:", error);
       }
     }
 
-    fetchNotifications();
+    void fetchNotifications();
   }, []);
 
   return (
@@ -527,7 +530,7 @@ export function Header({ user }: HeaderProps) {
               <LanguageSwitcherMenuItem />
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={handleSignOut}
+                onClick={() => void handleSignOut()}
                 className="cursor-pointer text-destructive focus:text-destructive"
               >
                 <LogOut className="mr-2 h-4 w-4" />

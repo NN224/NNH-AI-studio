@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { getLocationAttributesAction } from "@/app/actions/attributes";
+import { logError } from "@/lib/logger/newrelic";
 
 // Social platform configuration
 const SOCIAL_PLATFORMS = [
@@ -190,13 +191,13 @@ export function SocialProfilesEditor({
           }
         }
       } catch (err) {
-        console.error("Failed to load social profiles from attributes:", err);
+        logError("Failed to load social profiles from attributes:", err);
       } finally {
         setIsLoading(false);
       }
     };
 
-    loadFromAttributes();
+    void loadFromAttributes();
     // onChange and value are intentionally included to satisfy exhaustive-deps
     // The effect should re-run if these change, but the logic prevents infinite loops
   }, [locationId, onChange, value]);
@@ -319,7 +320,7 @@ export function SocialProfilesEditor({
                           type="button"
                           size="icon"
                           variant="ghost"
-                          onClick={handleCancel}
+                          onClick={() => void handleCancel()}
                           disabled={disabled}
                           className="h-9 w-9 text-zinc-400 hover:bg-zinc-700 hover:text-white"
                         >
@@ -443,7 +444,7 @@ export function SocialProfilesEditor({
                           type="button"
                           size="icon"
                           variant="ghost"
-                          onClick={handleCancel}
+                          onClick={() => void handleCancel()}
                           className="h-8 w-8 text-zinc-400 hover:bg-zinc-700"
                         >
                           <X className="h-4 w-4" />
@@ -479,46 +480,6 @@ export function SocialProfilesEditor({
           )}
         </>
       )}
-    </div>
-  );
-}
-
-// Display-only component for overview
-export function SocialProfilesDisplay({
-  profiles,
-}: {
-  profiles: SocialProfiles | null;
-}) {
-  if (!profiles) return null;
-
-  const activeProfiles = SOCIAL_PLATFORMS.filter(
-    (p) => profiles[p.id as keyof SocialProfiles],
-  );
-
-  if (activeProfiles.length === 0) return null;
-
-  return (
-    <div className="flex flex-wrap gap-2">
-      {activeProfiles.map((platform) => {
-        const Icon = platform.icon;
-        const url = profiles[platform.id as keyof SocialProfiles];
-
-        return (
-          <a
-            key={platform.id}
-            href={url || "#"}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn(
-              "flex h-8 w-8 items-center justify-center rounded-lg text-white transition-transform hover:scale-110",
-              platform.color,
-            )}
-            title={platform.name}
-          >
-            <Icon className="h-4 w-4" />
-          </a>
-        );
-      })}
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { createSafeAction, createPublicAction } from "@/lib/safe-action";
 import { exchangeCodeForTokens, getGoogleUserInfo } from "@/lib/google/auth";
 import { getAppUrl } from "@/lib/utils";
 import { checkRateLimitOrThrow } from "@/lib/rate-limit";
+import { logError } from "@/lib/logger/newrelic";
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Ownership Verification
@@ -19,7 +20,7 @@ import { checkRateLimitOrThrow } from "@/lib/rate-limit";
  * Auth actions are user-scoped, so ownership is implicit via auth
  */
 function verifyOwnership(userId: string): boolean {
-  return !!userId; // Auth is handled by createSafeAction
+  return Boolean(userId); // Auth is handled by createSafeAction
 }
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -95,7 +96,7 @@ export const forgotPasswordAction = createPublicAction(
 
     if (error) {
       // Don't reveal if email exists or not for security
-      console.error("[Auth] Reset password error:", error.message);
+      logError("[Auth] Reset password error:", error.message);
     }
 
     // Always return success to prevent email enumeration
@@ -166,10 +167,11 @@ const signupSchema = z.object({
 export const signupAction = createPublicAction(
   signupSchema,
   async (input, ctx) => {
-    const { error } = await ctx.supabase.auth.signUp({
+    const { data, error } = await ctx.supabase.auth.signUp({
       email: input.email,
       password: input.password,
       options: {
+        emailRedirectTo: `${getAppUrl()}/auth/supabase`,
         data: {
           full_name: input.fullName,
         },
@@ -178,6 +180,26 @@ export const signupAction = createPublicAction(
 
     if (error) {
       throw new Error(error.message);
+    }
+
+    // DEV: Log confirmation details for development
+    if (process.env.NODE_ENV === "development" && data?.user) {
+      console.log("\n🔐 SIGNUP SUCCESS - Development Info:");
+      console.log("📧 Email:", input.email);
+      console.log("👤 User ID:", data.user.id);
+      console.log(
+        "✅ Email Confirmed:",
+        data.user.email_confirmed_at ? "Yes" : "No (check email)",
+      );
+      console.log("🔗 Redirect URL:", `${getAppUrl()}/auth/supabase`);
+      if (!data.user.email_confirmed_at) {
+        console.log("\n⚠️  EMAIL CONFIRMATION REQUIRED");
+        console.log("If email doesn't arrive, check Supabase Dashboard:");
+        console.log(
+          "   Authentication → Users → Find the user → Copy confirmation link",
+        );
+      }
+      console.log("\n");
     }
 
     return {

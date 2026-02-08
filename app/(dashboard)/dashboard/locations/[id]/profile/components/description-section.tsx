@@ -24,6 +24,7 @@ import { generateDescription } from "@/app/actions/ai-description";
 import type { ProfileData } from "../hooks/use-profile-data";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
+import { logError } from "@/lib/logger/newrelic";
 
 // ============================================================================
 // Constants
@@ -73,39 +74,44 @@ export function DescriptionSection({
   isUpdating,
   canUseAI = true,
   onUpgradeClick,
-}: DescriptionSectionProps) {
+}: DescriptionSectionProps): React.JSX.Element {
   const t = useTranslations("profile");
   const [isEditing, setIsEditing] = useState(false);
-  const [description, setDescription] = useState(data.description || "");
+  const [description, setDescription] = useState(data.description ?? "");
   const [isGenerating, setIsGenerating] = useState(false);
 
+  const descriptionValue = data.description ?? "";
+  const descriptionLength = descriptionValue.length;
+  const hasDescription = descriptionValue !== "";
+
   // Reset form when data changes
-  useEffect(() => {
-    setDescription(data.description || "");
+  useEffect((): void => {
+    setDescription(data.description ?? "");
   }, [data.description]);
 
   // Calculate completion
-  const hasDescription = !!data.description;
-  const isLongEnough =
-    (data.description?.length || 0) >= RECOMMENDED_MIN_LENGTH;
+  const isLongEnough = descriptionLength >= RECOMMENDED_MIN_LENGTH;
   const isComplete = hasDescription && isLongEnough;
   const percentage = !hasDescription ? 0 : isLongEnough ? 100 : 50;
 
   // Handle AI generation
   const handleGenerate = async (
     tone: "professional" | "friendly" | "luxury",
-  ) => {
+  ): Promise<void> => {
     setIsGenerating(true);
     try {
       const result = await generateDescription({ locationId, tone });
-      if (result.success && result.data?.description) {
-        setDescription(result.data.description);
+      const generatedDescription = result.data?.description ?? "";
+      if (result.success && generatedDescription !== "") {
+        setDescription(generatedDescription);
         toast.success(t("description_generated", { tone: t(`tone_${tone}`) }));
       } else {
-        toast.error(result.error || t("failed_to_generate_description"));
+        const errorMessage =
+          result.error ?? t("failed_to_generate_description");
+        toast.error(errorMessage);
       }
     } catch (error) {
-      console.error("Generate description error:", error);
+      logError("Generate description error:", error);
       toast.error(t("failed_to_generate_description"));
     } finally {
       setIsGenerating(false);
@@ -113,16 +119,19 @@ export function DescriptionSection({
   };
 
   // Handle save
-  const handleSave = async () => {
-    const success = await onUpdate({ description: description || null });
+  const handleSave = async (): Promise<void> => {
+    const trimmedDescription = description.trim();
+    const success = await onUpdate({
+      description: trimmedDescription !== "" ? trimmedDescription : null,
+    });
     if (success) {
       setIsEditing(false);
     }
   };
 
   // Handle cancel
-  const handleCancel = () => {
-    setDescription(data.description || "");
+  const handleCancel = (): void => {
+    setDescription(data.description ?? "");
     setIsEditing(false);
   };
 
@@ -134,7 +143,7 @@ export function DescriptionSection({
       title={t("business_description")}
       subtitle={
         hasDescription
-          ? t("characters_count", { count: data.description!.length })
+          ? t("characters_count", { count: descriptionLength })
           : t("not_set")
       }
       icon={FileText}
@@ -181,7 +190,9 @@ export function DescriptionSection({
                   {TONE_OPTIONS.map((tone) => (
                     <DropdownMenuItem
                       key={tone.value}
-                      onClick={() => handleGenerate(tone.value)}
+                      onClick={() => {
+                        void handleGenerate(tone.value);
+                      }}
                       className="cursor-pointer text-zinc-300 hover:text-white focus:text-white"
                     >
                       <span className="mr-2">{tone.icon}</span>
@@ -270,15 +281,14 @@ export function DescriptionSection({
           {/* Description Text */}
           <div className="bg-muted/50 rounded-xl p-4" dir="auto">
             <p className="text-foreground/80 text-sm leading-relaxed whitespace-pre-wrap">
-              {data.description}
+              {descriptionValue}
             </p>
           </div>
 
           {/* Character Count */}
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>
-              📝 {data.description!.length}/{MAX_DESCRIPTION_LENGTH}{" "}
-              {t("characters")}
+              📝 {descriptionLength}/{MAX_DESCRIPTION_LENGTH} {t("characters")}
             </span>
             {!isLongEnough && (
               <span className="text-warning flex items-center gap-1">
@@ -289,7 +299,7 @@ export function DescriptionSection({
           </div>
 
           {/* AI Improvement Suggestion */}
-          {data.description!.length < 400 && (
+          {descriptionLength < 400 && (
             <div className="p-3 bg-purple-500/10 border border-purple-500/20 rounded-xl">
               <div className="flex items-start gap-3">
                 <div className="w-8 h-8 bg-purple-500/20 rounded-lg flex items-center justify-center flex-shrink-0">

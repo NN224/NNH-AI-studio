@@ -673,6 +673,7 @@ export const reviews = pgTable(
       .references(() => locations.id, { onDelete: "cascade" })
       .notNull(),
     googleReviewId: text("google_review_id").unique().notNull(),
+    googleReviewName: text("google_review_name"), // Full resource name from Google: accounts/.../locations/.../reviews/...
     reviewerName: text("reviewer_name").notNull(),
     reviewerPhotoUrl: text("reviewer_photo_url"),
     starRating: integer("star_rating").notNull(),

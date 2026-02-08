@@ -11,6 +11,7 @@ import {
   type DailyMetricTimeSeries,
 } from "@/lib/google/api-client";
 import { performanceCache } from "@/lib/cache";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Schema
@@ -316,7 +317,7 @@ export const getPerformanceMetrics = createSafeAction(
 
       return result;
     } catch (apiError) {
-      console.error("[Performance] API Error:", apiError);
+      logError("[Performance] API Error:", apiError);
       throw apiError;
     }
   },

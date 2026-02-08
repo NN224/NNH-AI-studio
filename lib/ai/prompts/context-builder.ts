@@ -2,7 +2,7 @@
 
 /**
  * Context Builder - Injects location and Business DNA into prompts
- * 
+ *
  * This handles all the dynamic business-specific context.
  */
 
@@ -109,21 +109,29 @@ Use Emojis: ${dna.useEmojis ? "Yes" : "No"}${dna.signature ? `\nSignature: "${dn
 
     // Business Knowledge
     const knowledgeParts: string[] = [`Business Type: ${dna.businessType}`];
-    
+
     if (dna.keyServices.length > 0) {
-      knowledgeParts.push(`\nKey Services (mention naturally when relevant):\n${dna.keyServices.map(s => `- ${s}`).join("\n")}`);
+      knowledgeParts.push(
+        `\nKey Services (mention naturally when relevant):\n${dna.keyServices.map((s) => `- ${s}`).join("\n")}`,
+      );
     }
 
     if (dna.keywords.length > 0) {
-      knowledgeParts.push(`\nKeywords (use naturally for SEO): ${dna.keywords.join(", ")}`);
+      knowledgeParts.push(
+        `\nKeywords (use naturally for SEO): ${dna.keywords.join(", ")}`,
+      );
     }
 
     if (dna.contactPhone || dna.contactEmail) {
-      knowledgeParts.push(`\nEmergency Contact:${dna.contactPhone ? ` Phone: ${dna.contactPhone}` : ""}${dna.contactEmail ? ` Email: ${dna.contactEmail}` : ""}`);
+      knowledgeParts.push(
+        `\nEmergency Contact:${dna.contactPhone ? ` Phone: ${dna.contactPhone}` : ""}${dna.contactEmail ? ` Email: ${dna.contactEmail}` : ""}`,
+      );
     }
 
     if (dna.refundPolicy || dna.bookingPolicy) {
-      knowledgeParts.push(`\nPolicies:${dna.refundPolicy ? `\n- Refund: ${dna.refundPolicy}` : ""}${dna.bookingPolicy ? `\n- Booking: ${dna.bookingPolicy}` : ""}`);
+      knowledgeParts.push(
+        `\nPolicies:${dna.refundPolicy ? `\n- Refund: ${dna.refundPolicy}` : ""}${dna.bookingPolicy ? `\n- Booking: ${dna.bookingPolicy}` : ""}`,
+      );
     }
 
     sections.push(`
@@ -136,7 +144,9 @@ ${knowledgeParts.join("")}
     if (dna.neverMention.length > 0) {
       rules.push(`NEVER MENTION: ${dna.neverMention.join(", ")}`);
     }
-    rules.push(`Can offer discounts: ${dna.allowDiscountOffers ? "Yes" : "No"}`);
+    rules.push(
+      `Can offer discounts: ${dna.allowDiscountOffers ? "Yes" : "No"}`,
+    );
 
     sections.push(`
 <business_rules>
@@ -145,9 +155,12 @@ ${rules.join("\n")}
 
     // FAQ Knowledge Base (compact format)
     if (dna.faq.length > 0) {
-      const faqText = dna.faq.map((entry, i) => 
-        `${i + 1}. Q: ${entry.question}\n   A: ${entry.answer}${entry.category ? ` [${entry.category}]` : ""}`
-      ).join("\n");
+      const faqText = dna.faq
+        .map(
+          (entry, i) =>
+            `${i + 1}. Q: ${entry.question}\n   A: ${entry.answer}${entry.category ? ` [${entry.category}]` : ""}`,
+        )
+        .join("\n");
 
       sections.push(`
 <knowledge_base>
@@ -205,7 +218,9 @@ ${i + 1}. [${imp.priority.toUpperCase()}] ${imp.title} (+${imp.points} points)
 /**
  * Builds minimal location context (for modes that don't need full DNA)
  */
-export function buildMinimalLocationContext(locationData: LocationContext): string {
+export function buildMinimalLocationContext(
+  locationData: LocationContext,
+): string {
   return `<location_context>
 Location ID: ${locationData.id}
 Business Name: ${locationData.name}
@@ -217,7 +232,11 @@ IMPORTANT: Always use this Location ID for tool calls.
 // MEMORY CONTEXT
 // =============================================================================
 
-import { loadMemoryContext, buildMemorySection, type MemoryInjectionOptions } from "../memory/memory-injector";
+import {
+  loadMemoryContext,
+  buildMemorySection,
+  type MemoryInjectionOptions,
+} from "../memory/memory-injector";
 
 /**
  * Build memory context section for the system prompt
@@ -227,14 +246,14 @@ import { loadMemoryContext, buildMemorySection, type MemoryInjectionOptions } fr
  */
 export async function buildMemoryContextSection(
   locationId: string,
-  options?: MemoryInjectionOptions
+  options?: MemoryInjectionOptions,
 ): Promise<string> {
   const context = await loadMemoryContext(locationId, {
     includePreferences: true,
     includePatterns: true,
     includeInsights: true,
     includeDecisions: false, // Usually not needed in prompts
-    includeRelevant: !!options?.userMessage,
+    includeRelevant: Boolean(options?.userMessage),
     userMessage: options?.userMessage,
     maxPerSection: options?.maxPerSection ?? 5,
     language: options?.language ?? "en",
@@ -251,7 +270,7 @@ export async function buildMemoryContextSection(
  */
 export async function buildFullContext(
   locationData: LocationContext,
-  memoryOptions?: MemoryInjectionOptions
+  memoryOptions?: MemoryInjectionOptions,
 ): Promise<string> {
   const sections: string[] = [];
 
@@ -260,7 +279,10 @@ export async function buildFullContext(
 
   // Add memory context if location has an ID
   if (locationData.id) {
-    const memorySection = await buildMemoryContextSection(locationData.id, memoryOptions);
+    const memorySection = await buildMemoryContextSection(
+      locationData.id,
+      memoryOptions,
+    );
     if (memorySection) {
       sections.push(memorySection);
     }

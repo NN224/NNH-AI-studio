@@ -28,6 +28,7 @@ import type { Period } from "../insights-header";
 import { PerformanceChart } from "./performance-chart";
 import { PredictionsWidget } from "./predictions-widget";
 import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
+import { logError } from "@/lib/logger/newrelic";
 
 // ============================================================================
 // Types
@@ -95,7 +96,7 @@ function ActionRow({
   value: number;
   percentage: number;
   color: "cyan" | "blue" | "purple" | "amber";
-}) {
+}): React.JSX.Element {
   const colorClasses = {
     cyan: "bg-cyan-500",
     blue: "bg-blue-500",
@@ -163,7 +164,7 @@ function AIInsightCard({
   type: "success" | "warning" | "info";
   title: string;
   description: string;
-}) {
+}): React.JSX.Element {
   const colors = {
     success: {
       bg: "from-emerald-500/5 to-emerald-500/10",
@@ -207,7 +208,7 @@ function AIInsightCard({
 // Loading Skeleton
 // ============================================================================
 
-function PerformanceSkeleton() {
+function PerformanceSkeleton(): React.JSX.Element {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -273,7 +274,7 @@ export function PerformanceSection({
   locationId,
   period,
   onDataLoaded,
-}: PerformanceSectionProps) {
+}: PerformanceSectionProps): React.JSX.Element {
   const t = useTranslations("insights");
   const [data, setData] = useState<InsightsPerformanceResult | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -289,12 +290,15 @@ export function PerformanceSection({
   >([]);
   const [eventsLoading, setEventsLoading] = useState(false);
 
-  useEffect(() => {
+  const hasError = error !== null && error !== undefined && error !== "";
+  const hasData = data !== null && data !== undefined;
+
+  useEffect((): (() => void) => {
     let mounted = true;
     let controller: AbortController | null = null;
     let eventsController: AbortController | null = null;
 
-    async function fetchData() {
+    async function fetchData(): Promise<void> {
       // Create AbortController for this fetch
       controller = new AbortController();
       setIsLoading(true);
@@ -310,9 +314,13 @@ export function PerformanceSection({
         // Check if component is still mounted AND request wasn't aborted
         if (!mounted || controller.signal.aborted) return;
 
-        if (result.success && result.data) {
+        if (
+          result.success &&
+          result.data !== null &&
+          result.data !== undefined
+        ) {
           setData(result.data);
-          if (onDataLoaded) {
+          if (onDataLoaded !== undefined) {
             onDataLoaded({
               views: result.data.views,
               actions: result.data.actions,
@@ -320,14 +328,14 @@ export function PerformanceSection({
             });
           }
         } else {
-          setError(result.error || "Failed to load performance data");
+          setError(result.error ?? "Failed to load performance data");
         }
       } catch (err) {
         // Don't update state if unmounted or aborted
         if (!mounted || controller?.signal.aborted) return;
 
         // Log full error for debugging, but only show generic message to user
-        console.error("[PerformanceSection] Error:", err);
+        logError("[PerformanceSection] Error:", err);
         setError(err instanceof Error ? err.message : "Unknown error occurred");
       } finally {
         // Only update loading state if still valid and not aborted
@@ -337,7 +345,7 @@ export function PerformanceSection({
       }
     }
 
-    async function fetchEvents() {
+    async function fetchEvents(): Promise<void> {
       eventsController = new AbortController();
       setEventsLoading(true);
       try {
@@ -346,12 +354,13 @@ export function PerformanceSection({
           days: 30,
         });
         if (!mounted || eventsController.signal.aborted) return;
-        if (result.success && result.data?.events) {
-          setEvents(result.data.events);
+        const eventsPayload = result.data?.events;
+        if (result.success && Array.isArray(eventsPayload)) {
+          setEvents(eventsPayload);
         }
       } catch (err) {
         if (!mounted || eventsController?.signal.aborted) return;
-        console.error("[PerformanceSection] events error:", err);
+        logError("[PerformanceSection] events error:", err);
       } finally {
         if (mounted && !eventsController?.signal.aborted) {
           setEventsLoading(false);
@@ -359,8 +368,8 @@ export function PerformanceSection({
       }
     }
 
-    fetchData();
-    fetchEvents();
+    void fetchData();
+    void fetchEvents();
 
     return () => {
       mounted = false;
@@ -370,9 +379,14 @@ export function PerformanceSection({
   }, [locationId, period, onDataLoaded]);
 
   // Memoize insights - MUST be before any conditional returns (Rules of Hooks)
-  const insights = useMemo(() => {
+  const insights = useMemo((): Array<{
+    id: string;
+    type: "success" | "warning" | "info";
+    title: string;
+    description: string;
+  }> => {
     // Return empty array if no data yet
-    if (!data) return [];
+    if (data === null) return [];
 
     const result: Array<{
       id: string;
@@ -383,9 +397,9 @@ export function PerformanceSection({
 
     // Calculate maps and search views
     const mapsViews =
-      (data.views.maps_desktop || 0) + (data.views.maps_mobile || 0);
+      (data.views.maps_desktop ?? 0) + (data.views.maps_mobile ?? 0);
     const searchViews =
-      (data.views.search_desktop || 0) + (data.views.search_mobile || 0);
+      (data.views.search_desktop ?? 0) + (data.views.search_mobile ?? 0);
 
     // Insight: Views trend
     if (data.views.total > HIGH_VISIBILITY_THRESHOLD) {
@@ -439,8 +453,15 @@ export function PerformanceSection({
   }, [data, t]);
 
   // Calculate action percentages - also memoized to prevent recalculation
-  const actionPercentages = useMemo(() => {
-    if (!data) return { directions: 0, calls: 0, website: 0, bookings: 0 };
+  const actionPercentages = useMemo((): {
+    directions: number;
+    calls: number;
+    website: number;
+    bookings: number;
+  } => {
+    if (data === null) {
+      return { directions: 0, calls: 0, website: 0, bookings: 0 };
+    }
     return {
       directions: calculatePercentage(
         data.actions.directions,
@@ -457,7 +478,7 @@ export function PerformanceSection({
     return <PerformanceSkeleton />;
   }
 
-  if (error || !data) {
+  if (hasError || !hasData) {
     // CRITICAL: Don't expose raw error object to user
     // Send detailed error to logging/monitoring in fetchData; render generic message only
     return (
@@ -588,7 +609,7 @@ export function PerformanceSection({
                   })}
                 </p>
               </div>
-              {data.cached && (
+              {data.cached === true && (
                 <Badge variant="outline" className="text-xs">
                   {t("cached")}
                 </Badge>
@@ -657,6 +678,10 @@ export function PerformanceSection({
                   event.eventDate instanceof Date
                     ? event.eventDate
                     : new Date(event.eventDate);
+                const hasDescription =
+                  event.description !== null &&
+                  event.description !== undefined &&
+                  event.description.trim() !== "";
                 return (
                   <div
                     key={event.id}
@@ -664,7 +689,7 @@ export function PerformanceSection({
                   >
                     <div className="flex-1">
                       <div className="text-sm font-medium">{event.title}</div>
-                      {event.description && (
+                      {hasDescription && (
                         <div className="text-xs text-muted-foreground line-clamp-2">
                           {event.description}
                         </div>

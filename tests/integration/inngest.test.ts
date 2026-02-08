@@ -1,5 +1,4 @@
 import { describe, it, expect, jest, beforeEach } from "@jest/globals";
-import { Inngest } from "inngest";
 
 // Mock the inngest client
 jest.mock("@/lib/inngest/client", () => ({

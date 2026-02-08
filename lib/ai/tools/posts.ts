@@ -4,6 +4,7 @@
 import { z } from "zod";
 import { tool } from "ai";
 import { createPostAction } from "@/app/actions/posts";
+import { logError } from '@/lib/logger/newrelic';
 
 export const postTools = {
   create_post: tool({
@@ -57,7 +58,7 @@ export const postTools = {
           postId: result.data?.post?.id,
         };
       } catch (error) {
-        console.error("[execute_post] Error:", error);
+        logError("[execute_post] Error:", error);
         return {
           success: false,
           message: `Failed: ${error instanceof Error ? error.message : "Unknown error"}`,

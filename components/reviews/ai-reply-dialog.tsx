@@ -47,7 +47,7 @@ export function AIReplyDialog({
 }: AIReplyDialogProps) {
   const [replyText, setReplyText] = useState(existingReply || "");
   const [hasGenerated, setHasGenerated] = useState(false);
-  const isEditing = !!existingReply;
+  const isEditing = Boolean(existingReply);
 
   // Sync replyText when existingReply changes (e.g., editing a different review)
   useEffect(() => {
@@ -123,7 +123,7 @@ export function AIReplyDialog({
   const handleRegenerate = () => {
     setReplyText("");
     setHasGenerated(false);
-    handleGenerateAI();
+    void handleGenerateAI();
   };
 
   return (
@@ -182,7 +182,7 @@ export function AIReplyDialog({
                 {!hasGenerated ? (
                   <Button
                     type="button"
-                    onClick={handleGenerateAI}
+                    onClick={() => void handleGenerateAI()}
                     disabled={isSubmitting}
                     isLoading={isGenerating}
                     loadingText="Generating..."
@@ -200,7 +200,7 @@ export function AIReplyDialog({
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={handleRegenerate}
+                    onClick={() => void handleRegenerate()}
                     disabled={isGenerating || isSubmitting}
                     className="gap-2"
                   >
@@ -240,7 +240,7 @@ export function AIReplyDialog({
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={handleGenerateAI}
+                  onClick={() => void handleGenerateAI()}
                   disabled={isGenerating}
                   className="ml-2 border-red-300 hover:bg-red-50 dark:border-red-800 dark:hover:bg-red-950"
                 >
@@ -286,14 +286,14 @@ export function AIReplyDialog({
           <Button
             type="button"
             variant="outline"
-            onClick={() => handleOpenChange(false)}
+            onClick={() => void handleOpenChange(false)}
             disabled={isSubmitting || isGenerating}
           >
             <X className="h-4 w-4 mr-2" />
             Cancel
           </Button>
           <Button
-            onClick={handleSubmit}
+            onClick={() => void handleSubmit()}
             disabled={isGenerating || !replyText.trim()}
             isLoading={isSubmitting}
             loadingText={isEditing ? "Updating..." : "Posting..."}

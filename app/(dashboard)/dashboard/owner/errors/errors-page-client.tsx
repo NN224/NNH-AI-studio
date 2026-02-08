@@ -38,6 +38,7 @@ import {
 } from "lucide-react";
 import { useState, useCallback } from "react";
 import { toast } from "sonner";
+import { logError } from "@/lib/logger/newrelic";
 
 function formatTimeAgo(dateString: string): string {
   const date = new Date(dateString);
@@ -76,7 +77,7 @@ export function ErrorsPageClient({ initialResult }: ErrorsPageClientProps) {
         setResult(response.data);
       }
     } catch (error) {
-      console.error("[ErrorLogs] Error:", error);
+      logError("[ErrorLogs] Error:", error);
       toast.error("Failed to fetch errors from Sentry");
     } finally {
       setLoading(false);
@@ -93,7 +94,7 @@ export function ErrorsPageClient({ initialResult }: ErrorsPageClientProps) {
         warnings: "level:warning",
         resolved: "is:resolved",
       };
-      fetchIssues(queries[tab]);
+      void fetchIssues(queries[tab]);
     },
     [fetchIssues],
   );
@@ -249,7 +250,7 @@ export function ErrorsPageClient({ initialResult }: ErrorsPageClientProps) {
               </div>
               <div className="flex gap-2">
                 <Button
-                  onClick={() => fetchIssues()}
+                  onClick={() => void fetchIssues()}
                   variant="outline"
                   size="sm"
                   disabled={loading}
@@ -290,7 +291,7 @@ export function ErrorsPageClient({ initialResult }: ErrorsPageClientProps) {
         <div className="flex gap-2">
           {hasIssues && (
             <Button
-              onClick={copyAllForAI}
+              onClick={() => void copyAllForAI()}
               className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
             >
               <Wand2 className="h-4 w-4 mr-2" />
@@ -298,7 +299,7 @@ export function ErrorsPageClient({ initialResult }: ErrorsPageClientProps) {
             </Button>
           )}
           <Button
-            onClick={() => fetchIssues()}
+            onClick={() => void fetchIssues()}
             variant="outline"
             disabled={loading}
           >
@@ -523,7 +524,7 @@ function IssueCard({
   copied,
 }: {
   issue: SentryIssue;
-  onCopy: (issue: SentryIssue) => void;
+  onCopy: (issue: SentryIssue) => Promise<void>;
   copied: boolean;
 }) {
   const levelConfig = {
@@ -611,7 +612,7 @@ function IssueCard({
 
       <div className="flex items-center gap-2">
         <Button
-          onClick={() => onCopy(issue)}
+          onClick={() => void onCopy(issue)}
           variant="ghost"
           size="sm"
           className="opacity-0 group-hover:opacity-100 transition-opacity"

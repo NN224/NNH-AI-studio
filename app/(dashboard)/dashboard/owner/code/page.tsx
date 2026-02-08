@@ -2,7 +2,13 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -27,21 +33,62 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { logError } from "@/lib/logger/newrelic";
 
-const categoryConfig: Record<string, { icon: React.ReactNode; label: string; color: string }> = {
-  security: { icon: <Shield className="h-4 w-4" />, label: "Security", color: "text-red-500" },
-  "error-handling": { icon: <AlertTriangle className="h-4 w-4" />, label: "Error Handling", color: "text-orange-500" },
-  typescript: { icon: <Code2 className="h-4 w-4" />, label: "TypeScript", color: "text-blue-500" },
-  react: { icon: <Zap className="h-4 w-4" />, label: "React", color: "text-cyan-500" },
-  api: { icon: <Globe className="h-4 w-4" />, label: "API", color: "text-green-500" },
-  database: { icon: <Database className="h-4 w-4" />, label: "Database", color: "text-yellow-500" },
-  backend: { icon: <FileCode className="h-4 w-4" />, label: "Backend", color: "text-purple-500" },
+const categoryConfig: Record<
+  string,
+  { icon: React.ReactNode; label: string; color: string }
+> = {
+  security: {
+    icon: <Shield className="h-4 w-4" />,
+    label: "Security",
+    color: "text-red-500",
+  },
+  "error-handling": {
+    icon: <AlertTriangle className="h-4 w-4" />,
+    label: "Error Handling",
+    color: "text-orange-500",
+  },
+  typescript: {
+    icon: <Code2 className="h-4 w-4" />,
+    label: "TypeScript",
+    color: "text-blue-500",
+  },
+  react: {
+    icon: <Zap className="h-4 w-4" />,
+    label: "React",
+    color: "text-cyan-500",
+  },
+  api: {
+    icon: <Globe className="h-4 w-4" />,
+    label: "API",
+    color: "text-green-500",
+  },
+  database: {
+    icon: <Database className="h-4 w-4" />,
+    label: "Database",
+    color: "text-yellow-500",
+  },
+  backend: {
+    icon: <FileCode className="h-4 w-4" />,
+    label: "Backend",
+    color: "text-purple-500",
+  },
 };
 
 const severityConfig = {
-  critical: { color: "bg-red-600 text-white", icon: <AlertOctagon className="h-3 w-3" /> },
-  high: { color: "bg-orange-500 text-white", icon: <AlertTriangle className="h-3 w-3" /> },
-  medium: { color: "bg-yellow-500 text-white", icon: <AlertTriangle className="h-3 w-3" /> },
+  critical: {
+    color: "bg-red-600 text-white",
+    icon: <AlertOctagon className="h-3 w-3" />,
+  },
+  high: {
+    color: "bg-orange-500 text-white",
+    icon: <AlertTriangle className="h-3 w-3" />,
+  },
+  medium: {
+    color: "bg-yellow-500 text-white",
+    icon: <AlertTriangle className="h-3 w-3" />,
+  },
   low: { color: "bg-blue-500 text-white", icon: <Code2 className="h-3 w-3" /> },
 };
 
@@ -58,7 +105,7 @@ export default function CodeQualityPage() {
         setResult(response.data);
       }
     } catch (error) {
-      console.error("[CodeAudit] Error:", error);
+      logError("[CodeAudit] Error:", error);
       toast.error("Failed to run code audit");
     } finally {
       setLoading(false);
@@ -66,7 +113,7 @@ export default function CodeQualityPage() {
   };
 
   useEffect(() => {
-    runAudit();
+    void runAudit();
   }, []);
 
   const copyToClipboard = async (issue: CodeIssue) => {
@@ -102,11 +149,14 @@ ${issue.fix || "Review and fix the issue"}`;
   };
 
   const groupByCategory = (issues: CodeIssue[]) => {
-    return issues.reduce((acc, issue) => {
-      if (!acc[issue.category]) acc[issue.category] = [];
-      acc[issue.category].push(issue);
-      return acc;
-    }, {} as Record<string, CodeIssue[]>);
+    return issues.reduce(
+      (acc, issue) => {
+        if (!acc[issue.category]) acc[issue.category] = [];
+        acc[issue.category].push(issue);
+        return acc;
+      },
+      {} as Record<string, CodeIssue[]>,
+    );
   };
 
   if (loading && !result) {
@@ -132,8 +182,14 @@ ${issue.fix || "Review and fix the issue"}`;
             Security, best practices, and code audit results
           </p>
         </div>
-        <Button onClick={runAudit} variant="outline" disabled={loading}>
-          <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />
+        <Button
+          onClick={() => void runAudit()}
+          variant="outline"
+          disabled={loading}
+        >
+          <RefreshCw
+            className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`}
+          />
           {loading ? "Scanning..." : "Run Audit"}
         </Button>
       </div>
@@ -145,7 +201,8 @@ ${issue.fix || "Review and fix the issue"}`;
             <div>
               <CardTitle>Code Quality Score</CardTitle>
               <CardDescription>
-                Scanned {result?.summary.filesScanned || 0} files, {result?.summary.linesScanned?.toLocaleString() || 0} lines
+                Scanned {result?.summary.filesScanned || 0} files,{" "}
+                {result?.summary.linesScanned?.toLocaleString() || 0} lines
               </CardDescription>
             </div>
             <Badge
@@ -153,21 +210,23 @@ ${issue.fix || "Review and fix the issue"}`;
                 (result?.score || 0) >= 90
                   ? "default"
                   : (result?.score || 0) >= 70
-                  ? "secondary"
-                  : "destructive"
+                    ? "secondary"
+                    : "destructive"
               }
             >
               {(result?.score || 0) >= 90
                 ? "Excellent"
                 : (result?.score || 0) >= 70
-                ? "Good"
-                : "Needs Work"}
+                  ? "Good"
+                  : "Needs Work"}
             </Badge>
           </div>
         </CardHeader>
         <CardContent>
           <div className="flex items-center gap-6">
-            <div className={`text-6xl font-bold ${getHealthColor(result?.score || 0)}`}>
+            <div
+              className={`text-6xl font-bold ${getHealthColor(result?.score || 0)}`}
+            >
               {result?.score || 0}
             </div>
             <Progress value={result?.score || 0} className="flex-1 h-4" />
@@ -240,7 +299,9 @@ ${issue.fix || "Review and fix the issue"}`;
           <CardContent className="flex items-center justify-center py-12">
             <div className="text-center">
               <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold text-green-600">All Clear!</h3>
+              <h3 className="text-xl font-semibold text-green-600">
+                All Clear!
+              </h3>
               <p className="text-muted-foreground">No code issues detected</p>
             </div>
           </CardContent>
@@ -266,7 +327,9 @@ ${issue.fix || "Review and fix the issue"}`;
             <Card>
               <CardHeader>
                 <CardTitle>All Issues</CardTitle>
-                <CardDescription>{result.summary.total} issues found</CardDescription>
+                <CardDescription>
+                  {result.summary.total} issues found
+                </CardDescription>
               </CardHeader>
               <CardContent>
                 <ScrollArea className="h-[500px]">
@@ -324,7 +387,7 @@ function IssueCard({
   copied,
 }: {
   issue: CodeIssue;
-  onCopy: (issue: CodeIssue) => void;
+  onCopy: (issue: CodeIssue) => Promise<void>;
   copied: boolean;
 }) {
   const severity = severityConfig[issue.severity];
@@ -345,7 +408,9 @@ function IssueCard({
           </div>
 
           <h4 className="font-medium text-sm mb-1">{issue.title}</h4>
-          <p className="text-xs text-muted-foreground mb-2">{issue.description}</p>
+          <p className="text-xs text-muted-foreground mb-2">
+            {issue.description}
+          </p>
 
           <div className="text-xs text-muted-foreground font-mono">
             {issue.file}:{issue.line}
@@ -368,7 +433,7 @@ function IssueCard({
           variant="ghost"
           size="icon"
           className="shrink-0"
-          onClick={() => onCopy(issue)}
+          onClick={() => void onCopy(issue)}
         >
           {copied ? (
             <CheckCircle className="h-4 w-4 text-green-500" />

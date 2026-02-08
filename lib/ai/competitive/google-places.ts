@@ -4,6 +4,8 @@
  * Fetches competitor data from Google Places API
  */
 
+import { logError } from "@/lib/logger/newrelic";
+
 const GOOGLE_PLACES_API_KEY = process.env.GOOGLE_PLACES_API_KEY;
 
 interface PlaceSearchResult {
@@ -39,7 +41,7 @@ export async function searchNearbyPlaces(
   latitude: number,
   longitude: number,
   keyword: string,
-  radius: number = 5000
+  radius: number = 5000,
 ): Promise<PlaceSearchResult[]> {
   if (!GOOGLE_PLACES_API_KEY) {
     console.warn("[GooglePlaces] API key not configured");
@@ -48,7 +50,7 @@ export async function searchNearbyPlaces(
 
   try {
     const url = new URL(
-      "https://maps.googleapis.com/maps/api/place/nearbysearch/json"
+      "https://maps.googleapis.com/maps/api/place/nearbysearch/json",
     );
     url.searchParams.set("location", `${latitude},${longitude}`);
     url.searchParams.set("radius", radius.toString());
@@ -59,7 +61,7 @@ export async function searchNearbyPlaces(
     const data = await response.json();
 
     if (data.status !== "OK" && data.status !== "ZERO_RESULTS") {
-      console.error("[GooglePlaces] Search error:", data.status, data.error_message);
+      logError("[GooglePlaces] Search error:", data.status, data.error_message);
       return [];
     }
 
@@ -74,7 +76,7 @@ export async function searchNearbyPlaces(
       types: place.types as string[] | undefined,
     }));
   } catch (error) {
-    console.error("[GooglePlaces] Search failed:", error);
+    logError("[GooglePlaces] Search failed:", error);
     return [];
   }
 }
@@ -84,7 +86,7 @@ export async function searchNearbyPlaces(
  */
 export async function searchPlacesByText(
   query: string,
-  location?: { lat: number; lng: number }
+  location?: { lat: number; lng: number },
 ): Promise<PlaceSearchResult[]> {
   if (!GOOGLE_PLACES_API_KEY) {
     console.warn("[GooglePlaces] API key not configured");
@@ -93,7 +95,7 @@ export async function searchPlacesByText(
 
   try {
     const url = new URL(
-      "https://maps.googleapis.com/maps/api/place/textsearch/json"
+      "https://maps.googleapis.com/maps/api/place/textsearch/json",
     );
     url.searchParams.set("query", query);
     url.searchParams.set("key", GOOGLE_PLACES_API_KEY);
@@ -107,7 +109,7 @@ export async function searchPlacesByText(
     const data = await response.json();
 
     if (data.status !== "OK" && data.status !== "ZERO_RESULTS") {
-      console.error("[GooglePlaces] Text search error:", data.status);
+      logError("[GooglePlaces] Text search error:", data.status);
       return [];
     }
 
@@ -122,7 +124,7 @@ export async function searchPlacesByText(
       types: place.types as string[] | undefined,
     }));
   } catch (error) {
-    console.error("[GooglePlaces] Text search failed:", error);
+    logError("[GooglePlaces] Text search failed:", error);
     return [];
   }
 }
@@ -130,7 +132,9 @@ export async function searchPlacesByText(
 /**
  * Get detailed place information
  */
-export async function getPlaceDetails(placeId: string): Promise<PlaceDetails | null> {
+export async function getPlaceDetails(
+  placeId: string,
+): Promise<PlaceDetails | null> {
   if (!GOOGLE_PLACES_API_KEY) {
     console.warn("[GooglePlaces] API key not configured");
     return null;
@@ -138,12 +142,12 @@ export async function getPlaceDetails(placeId: string): Promise<PlaceDetails | n
 
   try {
     const url = new URL(
-      "https://maps.googleapis.com/maps/api/place/details/json"
+      "https://maps.googleapis.com/maps/api/place/details/json",
     );
     url.searchParams.set("place_id", placeId);
     url.searchParams.set(
       "fields",
-      "name,place_id,formatted_address,formatted_phone_number,website,rating,user_ratings_total,price_level,business_status,photos,opening_hours,types"
+      "name,place_id,formatted_address,formatted_phone_number,website,rating,user_ratings_total,price_level,business_status,photos,opening_hours,types",
     );
     url.searchParams.set("key", GOOGLE_PLACES_API_KEY);
 
@@ -151,7 +155,7 @@ export async function getPlaceDetails(placeId: string): Promise<PlaceDetails | n
     const data = await response.json();
 
     if (data.status !== "OK") {
-      console.error("[GooglePlaces] Details error:", data.status);
+      logError("[GooglePlaces] Details error:", data.status);
       return null;
     }
 
@@ -181,7 +185,7 @@ export async function getPlaceDetails(placeId: string): Promise<PlaceDetails | n
       types: result.types,
     };
   } catch (error) {
-    console.error("[GooglePlaces] Get details failed:", error);
+    logError("[GooglePlaces] Get details failed:", error);
     return null;
   }
 }
@@ -193,7 +197,7 @@ export async function findCompetitors(
   businessName: string,
   businessAddress: string,
   category?: string,
-  maxResults: number = 10
+  maxResults: number = 10,
 ): Promise<PlaceSearchResult[]> {
   // Extract location from address (simplified - in production, use Geocoding API)
   const searchQuery = category
@@ -207,7 +211,7 @@ export async function findCompetitors(
     .filter(
       (place) =>
         place.name.toLowerCase() !== businessName.toLowerCase() &&
-        place.rating !== undefined
+        place.rating !== undefined,
     )
     .slice(0, maxResults);
 }
@@ -216,7 +220,7 @@ export async function findCompetitors(
  * Batch fetch place details
  */
 export async function batchGetPlaceDetails(
-  placeIds: string[]
+  placeIds: string[],
 ): Promise<Map<string, PlaceDetails | null>> {
   const results = new Map<string, PlaceDetails | null>();
 
@@ -244,5 +248,5 @@ export async function batchGetPlaceDetails(
  * Check if Google Places API is configured
  */
 export function isGooglePlacesConfigured(): boolean {
-  return !!GOOGLE_PLACES_API_KEY;
+  return Boolean(GOOGLE_PLACES_API_KEY);
 }

@@ -229,7 +229,7 @@ export function BulkActionToolbar({
             <AlertDialogAction
               onClick={(e) => {
                 e.preventDefault();
-                handleBulkSuspend();
+                void handleBulkSuspend();
               }}
               disabled={isProcessing || suspendReason.trim().length < 10}
               className="bg-yellow-600 hover:bg-yellow-700"
@@ -299,7 +299,7 @@ export function BulkActionToolbar({
             <AlertDialogAction
               onClick={(e) => {
                 e.preventDefault();
-                handleBulkDelete();
+                void handleBulkDelete();
               }}
               disabled={isProcessing || deleteReason.trim().length < 10}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"

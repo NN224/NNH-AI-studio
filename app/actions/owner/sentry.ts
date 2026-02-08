@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { createSafeAction } from "@/lib/safe-action";
 import { isOwnerEmail } from "@/lib/config/owner";
+import { logError } from '@/lib/logger/newrelic';
 
 export interface SentryIssue {
   id: string;
@@ -93,7 +94,7 @@ export const getSentryIssuesAction = createSafeAction(
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error("Sentry API error:", response.status, errorText);
+        logError("Sentry API error", new Error(errorText), { status: response.status });
         
         // Check for specific error types
         if (response.status === 401 || response.status === 403) {
@@ -143,7 +144,7 @@ export const getSentryIssuesAction = createSafeAction(
         checkedAt: new Date().toISOString(),
       };
     } catch (error) {
-      console.error("Failed to fetch Sentry issues:", error);
+      logError("Failed to fetch Sentry issues:", error);
       return {
         status: "error",
         score: 0,

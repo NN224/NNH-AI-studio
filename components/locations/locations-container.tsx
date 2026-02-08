@@ -31,6 +31,7 @@ import {
 import { useServerAction } from "@/hooks/use-server-action";
 import type { LocationData } from "./location-card";
 import Link from "next/link";
+import { logError } from "@/lib/logger/newrelic";
 
 interface LocationsContainerProps {
   initialLocations: LocationData[];
@@ -127,15 +128,17 @@ export function LocationsContainer({
           }
         }
       } catch (err) {
-        console.error("Failed to check sync status:", err);
+        logError("Failed to check sync status:", err);
       }
     };
 
     // Start polling every 3 seconds
-    pollIntervalRef.current = setInterval(pollSyncStatus, 3000);
+    pollIntervalRef.current = setInterval(() => {
+      void pollSyncStatus();
+    }, 3000);
 
     // Also check immediately
-    pollSyncStatus();
+    void pollSyncStatus();
 
     // Cleanup on unmount or when isSyncing changes
     return () => {
@@ -175,7 +178,7 @@ export function LocationsContainer({
 
       // Small delay to avoid race conditions with page load
       const timeoutId = setTimeout(() => {
-        triggerInitialSyncAction({});
+        void triggerInitialSyncAction({});
         toast.info(
           t("sync_started") ||
             "Initial sync started. Your locations will appear shortly.",
@@ -200,7 +203,7 @@ export function LocationsContainer({
       await disconnectGoogleAction();
       window.location.href = "/onboarding";
     } catch (err) {
-      console.error("Failed to disconnect:", err);
+      logError("Failed to disconnect:", err);
       toast.error(t("failed_to_disconnect"));
     }
   }, [t]);
@@ -226,7 +229,7 @@ export function LocationsContainer({
         setIsSyncing(false); // Only stop on error
       }
     } catch (err) {
-      console.error("Sync failed:", err);
+      logError("Sync failed:", err);
       toast.error(t("failed_to_start_sync"));
       setIsSyncing(false); // Only stop on error
     }
@@ -304,7 +307,7 @@ export function LocationsContainer({
           <Button
             variant="outline"
             className="border-white/10 text-zinc-300 hover:bg-white/5"
-            onClick={handleSyncAll}
+            onClick={() => void handleSyncAll()}
             disabled={isSyncing}
           >
             <RefreshCw

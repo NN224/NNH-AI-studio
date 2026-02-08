@@ -14,7 +14,7 @@ interface InngestJob {
   description: string;
 }
 
-export default async function JobsPage() {
+export default async function JobsPage(): Promise<React.JSX.Element> {
   // In production, you would fetch this from Inngest API
   // For now, we'll use static data with realistic timestamps
   const jobs: InngestJob[] = [
@@ -84,7 +84,7 @@ export default async function JobsPage() {
   );
 }
 
-function JobCard({ job }: { job: InngestJob }) {
+function JobCard({ job }: { job: InngestJob }): React.JSX.Element {
   const StatusIcon = {
     success: CheckCircle,
     failed: XCircle,

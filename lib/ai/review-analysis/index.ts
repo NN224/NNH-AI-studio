@@ -11,6 +11,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { reviews, type Review } from "@/lib/db/schema";
 import { eq, and, sql } from "drizzle-orm";
+import { logError } from '@/lib/logger/newrelic';
 
 // =============================================================================
 // TYPES
@@ -126,7 +127,7 @@ Be thorough but concise. Focus on actionable insights.`,
 
     return object;
   } catch (error) {
-    console.error("[SentimentAnalysis] Error:", error);
+    logError("[SentimentAnalysis] Error:", error);
     return getDefaultSentiment(starRating);
   }
 }
@@ -198,7 +199,7 @@ Also provide 1-3 key insights for the business owner.`,
 
     return object;
   } catch (error) {
-    console.error("[IssueCategorizaton] Error:", error);
+    logError("[IssueCategorizaton] Error:", error);
     return { issues: [], keyInsights: [] };
   }
 }
@@ -340,7 +341,7 @@ export async function analyzeAndSaveReview(reviewId: string): Promise<ReviewAnal
     .limit(1);
 
   if (!review) {
-    console.error(`[AnalyzeReview] Review not found: ${reviewId}`);
+    logError(`[AnalyzeReview] Review not found: ${reviewId}`);
     return null;
   }
 
@@ -380,7 +381,7 @@ export async function batchAnalyzeReviews(
         results.set(reviewId, analysis);
       }
     } catch (error) {
-      console.error(`[BatchAnalyze] Error analyzing review ${reviewId}:`, error);
+      logError(`[BatchAnalyze] Error analyzing review ${reviewId}:`, error);
     }
   }
 

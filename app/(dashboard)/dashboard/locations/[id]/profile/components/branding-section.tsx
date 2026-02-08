@@ -17,10 +17,15 @@ interface BrandingSectionProps {
   locationId: string;
 }
 
-export function BrandingSection({ data, locationId }: BrandingSectionProps) {
+export function BrandingSection({
+  data,
+  locationId,
+}: BrandingSectionProps): React.JSX.Element {
   const t = useTranslations("profile");
-  const hasLogo = !!data.metadata?.logoUrl;
-  const hasCover = !!data.metadata?.coverUrl;
+  const logoUrl = data.metadata?.logoUrl ?? "";
+  const coverUrl = data.metadata?.coverUrl ?? "";
+  const hasLogo = logoUrl !== "";
+  const hasCover = coverUrl !== "";
 
   // Calculate completion
   const completedFields = [hasLogo, hasCover].filter(Boolean).length;
@@ -43,18 +48,18 @@ export function BrandingSection({ data, locationId }: BrandingSectionProps) {
       percentage={percentage}
       preview={
         <div className="flex -space-x-2">
-          {data.metadata?.logoUrl && (
+          {hasLogo && (
             <Image
-              src={data.metadata.logoUrl}
+              src={logoUrl}
               alt={t("logo")}
               width={24}
               height={24}
               className="w-6 h-6 rounded border-2 border-card object-cover"
             />
           )}
-          {data.metadata?.coverUrl && (
+          {hasCover && (
             <Image
-              src={data.metadata.coverUrl}
+              src={coverUrl}
               alt={t("cover")}
               width={24}
               height={24}
@@ -73,9 +78,9 @@ export function BrandingSection({ data, locationId }: BrandingSectionProps) {
           )}
         >
           <div className="w-16 h-16 rounded-xl overflow-hidden border border-white/10 bg-muted flex items-center justify-center shrink-0">
-            {data.metadata?.logoUrl ? (
+            {hasLogo ? (
               <Image
-                src={data.metadata.logoUrl}
+                src={logoUrl}
                 alt={t("logo")}
                 width={64}
                 height={64}
@@ -103,7 +108,7 @@ export function BrandingSection({ data, locationId }: BrandingSectionProps) {
           <MediaUploader
             locationId={locationId}
             category="LOGO"
-            currentImageUrl={data.metadata?.logoUrl}
+            currentImageUrl={hasLogo ? logoUrl : null}
             title={t("upload_logo")}
             description={t("upload_logo_description")}
             aspectRatio="square"
@@ -125,9 +130,9 @@ export function BrandingSection({ data, locationId }: BrandingSectionProps) {
           )}
         >
           <div className="w-24 h-16 rounded-lg overflow-hidden border border-white/10 bg-muted flex items-center justify-center shrink-0">
-            {data.metadata?.coverUrl ? (
+            {hasCover ? (
               <Image
-                src={data.metadata.coverUrl}
+                src={coverUrl}
                 alt={t("cover")}
                 width={96}
                 height={64}
@@ -155,7 +160,7 @@ export function BrandingSection({ data, locationId }: BrandingSectionProps) {
           <MediaUploader
             locationId={locationId}
             category="COVER"
-            currentImageUrl={data.metadata?.coverUrl}
+            currentImageUrl={hasCover ? coverUrl : null}
             title={t("upload_cover")}
             description={t("upload_cover_description")}
             aspectRatio="video"

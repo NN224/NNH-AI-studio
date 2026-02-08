@@ -22,17 +22,19 @@ declare global {
 export function SentryToolbar() {
   const [isOwner, setIsOwner] = useState(false);
   const isDev = process.env.NODE_ENV === "development";
-  
+
   // Check if current user is owner
   useEffect(() => {
     const checkUser = async () => {
       const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (isOwnerEmail(user?.email)) {
         setIsOwner(true);
       }
     };
-    checkUser();
+    void checkUser();
   }, []);
 
   // Only show toolbar to owner in dev
@@ -45,7 +47,8 @@ export function SentryToolbar() {
 
     // Load Sentry Toolbar from CDN
     const script = document.createElement("script");
-    script.src = "https://browser.sentry-cdn.com/sentry-toolbar/latest/toolbar.min.js";
+    script.src =
+      "https://browser.sentry-cdn.com/sentry-toolbar/latest/toolbar.min.js";
     script.async = true;
     script.onload = () => {
       if (window.SentryToolbar) {
@@ -65,7 +68,7 @@ export function SentryToolbar() {
       // Cleanup
       if (unmount) unmount();
       const existingScript = document.querySelector(
-        'script[src*="sentry-toolbar"]'
+        'script[src*="sentry-toolbar"]',
       );
       if (existingScript) {
         existingScript.remove();

@@ -37,7 +37,7 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import {
   Select,
-  SelectContent,
+  CustomSelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -56,6 +56,7 @@ import {
 } from "@/app/actions/attributes";
 import { getLocationAction } from "@/app/actions/locations";
 import { useServerAction } from "@/hooks/use-server-action";
+import { logError } from "@/lib/logger/newrelic";
 
 // ============================================================================
 // Icons for attribute groups
@@ -107,7 +108,7 @@ function AttributeItem({
   isSet,
   isModified,
   onChange,
-}: AttributeItemProps) {
+}: AttributeItemProps): React.JSX.Element {
   const t = useTranslations("attributes");
   const [showOptions, setShowOptions] = useState(false);
 
@@ -158,82 +159,99 @@ function AttributeItem({
           />
         )}
 
-        {metadata.valueType === "ENUM" && metadata.valueMetadata && (
-          <Select
-            value={(value as string) || "__not_set__"}
-            onValueChange={(v) => onChange(v === "__not_set__" ? "" : v)}
-          >
-            <SelectTrigger className="w-[160px] h-9 bg-zinc-800/50 border-zinc-700 text-sm">
-              <SelectValue placeholder={t("select")} />
-            </SelectTrigger>
-            <SelectContent className="bg-zinc-900 border-zinc-700">
-              <SelectItem value="__not_set__">{t("not_set")}</SelectItem>
-              {metadata.valueMetadata
-                .filter((opt) => opt.value && String(opt.value) !== "")
-                .map((opt) => (
-                  <SelectItem key={String(opt.value)} value={String(opt.value)}>
-                    {opt.displayName}
-                  </SelectItem>
-                ))}
-            </SelectContent>
-          </Select>
-        )}
-
-        {metadata.valueType === "REPEATED_ENUM" && metadata.valueMetadata && (
-          <Popover open={showOptions} onOpenChange={setShowOptions}>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-9 border-zinc-700 bg-zinc-800/50 gap-2"
-              >
-                <span>
-                  {t("n_selected", { count: (value as string[]).length })}
-                </span>
-                <ChevronDown className="h-3.5 w-3.5" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent
-              className="w-72 p-2 bg-zinc-900 border-zinc-700"
-              align="end"
+        {metadata.valueType === "ENUM" &&
+          metadata.valueMetadata !== null &&
+          metadata.valueMetadata !== undefined && (
+            <Select
+              value={(value as string) || "__not_set__"}
+              onValueChange={(v) => onChange(v === "__not_set__" ? "" : v)}
             >
-              <div className="space-y-1 max-h-64 overflow-y-auto">
+              <SelectTrigger className="w-[160px] h-9 bg-zinc-800/50 border-zinc-700 text-sm">
+                <SelectValue placeholder={t("select")} />
+              </SelectTrigger>
+              <CustomSelectContent className="bg-zinc-900 border-zinc-700">
+                <SelectItem value="__not_set__">{t("not_set")}</SelectItem>
                 {metadata.valueMetadata
-                  .filter((opt) => opt.value && String(opt.value) !== "")
-                  .map((opt) => {
-                    const optValue = String(opt.value);
-                    const isSelected = (value as string[]).includes(optValue);
-                    return (
-                      <button
-                        key={optValue}
-                        onClick={() => {
-                          const current = value as string[];
-                          if (isSelected) {
-                            onChange(current.filter((v) => v !== optValue));
-                          } else {
-                            onChange([...current, optValue]);
-                          }
-                        }}
-                        className={cn(
-                          "w-full flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-left transition-colors",
-                          isSelected
-                            ? "bg-emerald-500/20 text-emerald-300"
-                            : "text-zinc-400 hover:bg-zinc-800",
-                        )}
-                      >
-                        {isSelected ? (
-                          <Check className="h-4 w-4 shrink-0" />
-                        ) : (
-                          <div className="w-4 h-4" />
-                        )}
-                        <span className="truncate">{opt.displayName}</span>
-                      </button>
-                    );
-                  })}
-              </div>
-            </PopoverContent>
-          </Popover>
-        )}
+                  .filter(
+                    (opt) =>
+                      opt.value !== null &&
+                      opt.value !== undefined &&
+                      String(opt.value) !== "",
+                  )
+                  .map((opt) => (
+                    <SelectItem
+                      key={String(opt.value)}
+                      value={String(opt.value)}
+                    >
+                      {opt.displayName}
+                    </SelectItem>
+                  ))}
+              </CustomSelectContent>
+            </Select>
+          )}
+
+        {metadata.valueType === "REPEATED_ENUM" &&
+          metadata.valueMetadata !== null &&
+          metadata.valueMetadata !== undefined && (
+            <Popover open={showOptions} onOpenChange={setShowOptions}>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-9 border-zinc-700 bg-zinc-800/50 gap-2"
+                >
+                  <span>
+                    {t("n_selected", { count: (value as string[]).length })}
+                  </span>
+                  <ChevronDown className="h-3.5 w-3.5" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent
+                className="w-72 p-2 bg-zinc-900 border-zinc-700"
+                align="end"
+              >
+                <div className="space-y-1 max-h-64 overflow-y-auto">
+                  {metadata.valueMetadata
+                    .filter(
+                      (opt) =>
+                        opt.value !== null &&
+                        opt.value !== undefined &&
+                        String(opt.value) !== "",
+                    )
+                    .map((opt) => {
+                      const optValue = String(opt.value);
+                      const isSelected = (value as string[]).includes(optValue);
+                      return (
+                        <button
+                          key={optValue}
+                          onClick={() => {
+                            const current = value as string[];
+                            if (isSelected) {
+                              onChange(current.filter((v) => v !== optValue));
+                            } else {
+                              onChange([...current, optValue]);
+                            }
+                          }}
+                          className={cn(
+                            "w-full flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-left transition-colors",
+                            isSelected
+                              ? "bg-emerald-500/20 text-emerald-300"
+                              : "text-zinc-400 hover:bg-zinc-800",
+                          )}
+                        >
+                          {isSelected ? (
+                            <Check className="h-4 w-4 shrink-0" />
+                          ) : (
+                            <div className="w-4 h-4" />
+                          )}
+                          <span className="truncate">{opt.displayName}</span>
+                        </button>
+                      );
+                    })}
+                </div>
+              </PopoverContent>
+            </Popover>
+          )}
 
         {metadata.valueType === "URL" && (
           <Input
@@ -274,11 +292,11 @@ function AttributeGroupCard({
   getCurrentValue,
   onAttributeChange,
   defaultExpanded = false,
-}: AttributeGroupCardProps) {
+}: AttributeGroupCardProps): React.JSX.Element {
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
 
-  const Icon = groupIcons[group.groupName] || groupIcons.default;
-  const colorClass = groupColors[group.groupName] || groupColors.default;
+  const Icon = groupIcons[group.groupName] ?? groupIcons.default;
+  const colorClass = groupColors[group.groupName] ?? groupColors.default;
 
   const setCount = group.attributes.filter((a) => a.value !== null).length;
   const modifiedCount = group.attributes.filter((a) =>
@@ -365,7 +383,7 @@ function AttributeGroupCard({
 // Main Component
 // ============================================================================
 
-export default function AttributesPage() {
+export default function AttributesPage(): React.JSX.Element {
   const params = useParams();
   const locationId = params.id as string;
   const t = useTranslations("attributes");
@@ -402,13 +420,24 @@ export default function AttributesPage() {
     { successMessage: "Attributes saved!" },
   );
 
+  const primaryCategoryId = location?.primaryCategoryId;
+  const hasPrimaryCategoryId =
+    primaryCategoryId !== null && primaryCategoryId !== undefined;
+  const hasSearchQuery = searchQuery.trim() !== "";
+  const hasFetchError =
+    fetchError !== null && fetchError !== undefined && fetchError !== "";
+
   // Fetch location data
   useEffect(() => {
-    async function fetchLocation() {
+    async function fetchLocation(): Promise<void> {
       try {
         const result = await getLocationAction({ locationId });
-        if (!result.success || !result.data?.location) {
-          throw new Error(result.error || "Failed to fetch location");
+        if (
+          !result.success ||
+          result.data?.location === null ||
+          result.data?.location === undefined
+        ) {
+          throw new Error(result.error ?? "Failed to fetch location");
         }
         const loc = result.data.location;
         setLocation({
@@ -418,44 +447,50 @@ export default function AttributesPage() {
           address: loc.address as { regionCode?: string | null } | null,
         });
       } catch (error) {
-        console.error("Error:", error);
+        logError("Error:", error);
         toast.error("Failed to load location");
       } finally {
         setIsLocationLoading(false);
       }
     }
-    fetchLocation();
+    void fetchLocation();
   }, [locationId]);
 
   // Load attributes
-  const loadAttributes = useCallback(async () => {
-    if (!location?.primaryCategoryId) return;
+  const loadAttributes = useCallback(async (): Promise<void> => {
+    if (primaryCategoryId === null || primaryCategoryId === undefined) return;
 
     const result = await executeFetch({
       locationId,
-      categoryId: location.primaryCategoryId,
-      regionCode: location.address?.regionCode || "AE",
+      categoryId: primaryCategoryId,
+      regionCode: location?.address?.regionCode ?? "AE",
       languageCode: "en",
     });
 
-    if (result?.success && result.data?.groups) {
-      setGroups(result.data.groups);
+    const groupsData = result?.data?.groups;
+    if (result?.success && Array.isArray(groupsData)) {
+      setGroups(groupsData);
     }
-  }, [executeFetch, locationId, location]);
+  }, [
+    executeFetch,
+    locationId,
+    primaryCategoryId,
+    location?.address?.regionCode,
+  ]);
 
   // Load attributes when location is ready
   useEffect(() => {
-    if (location?.primaryCategoryId) {
-      loadAttributes();
+    if (hasPrimaryCategoryId) {
+      void loadAttributes();
     }
-  }, [location, loadAttributes]);
+  }, [hasPrimaryCategoryId, loadAttributes]);
 
   // Handle attribute change
   const handleAttributeChange = (
     attributeId: string,
     valueType: string,
     value: boolean | string | string[],
-  ) => {
+  ): void => {
     setModifiedAttributes((prev) => {
       const next = new Map(prev);
 
@@ -465,7 +500,8 @@ export default function AttributesPage() {
       };
 
       if (valueType === "BOOL") {
-        attr.values = value ? ["true"] : ["false"];
+        const boolValue = value === true || value === "true";
+        attr.values = boolValue ? ["true"] : ["false"];
       } else if (valueType === "ENUM") {
         attr.values = [value as string];
       } else if (valueType === "REPEATED_ENUM") {
@@ -485,18 +521,18 @@ export default function AttributesPage() {
     existingValue: LocationAttribute | null,
   ): boolean | string | string[] => {
     const modified = modifiedAttributes.get(metadata.attributeId);
-    const source = modified || existingValue;
+    const source = modified ?? existingValue;
 
-    if (source) {
+    if (source !== null && source !== undefined) {
       if (metadata.valueType === "BOOL") {
         const val = source.values?.[0];
         return val === true || val === "true";
       } else if (metadata.valueType === "ENUM") {
-        return source.values?.[0] || "";
+        return source.values?.[0] ?? "";
       } else if (metadata.valueType === "REPEATED_ENUM") {
-        return source.repeatedEnumValue?.setValues || [];
+        return source.repeatedEnumValue?.setValues ?? [];
       } else if (metadata.valueType === "URL") {
-        return source.uriValues?.[0]?.uri || "";
+        return source.uriValues?.[0]?.uri ?? "";
       }
     }
 
@@ -506,7 +542,7 @@ export default function AttributesPage() {
   };
 
   // Save changes
-  const handleSave = async () => {
+  const handleSave = async (): Promise<void> => {
     if (modifiedAttributes.size === 0) {
       toast.info("No changes to save");
       return;
@@ -528,7 +564,7 @@ export default function AttributesPage() {
   };
 
   // Discard changes
-  const handleDiscard = () => {
+  const handleDiscard = (): void => {
     setModifiedAttributes(new Map());
     toast.info("Changes discarded");
   };
@@ -595,7 +631,9 @@ export default function AttributesPage() {
               {t("discard")}
             </Button>
             <Button
-              onClick={handleSave}
+              onClick={() => {
+                void handleSave();
+              }}
               isLoading={isUpdating}
               loadingText="Saving..."
               className="bg-primary text-black hover:bg-primary/90"
@@ -672,14 +710,16 @@ export default function AttributesPage() {
           <Loader2 className="h-10 w-10 animate-spin text-primary mb-4" />
           <p className="text-sm text-zinc-400">{t("loading_attributes")}</p>
         </div>
-      ) : fetchError ? (
+      ) : hasFetchError ? (
         <Card>
           <div className="flex flex-col items-center justify-center py-12">
             <AlertCircle className="h-12 w-12 text-red-400 mb-4" />
             <p className="text-sm text-red-400 mb-4">{fetchError}</p>
             <Button
               variant="outline"
-              onClick={loadAttributes}
+              onClick={() => {
+                void loadAttributes();
+              }}
               className="border-zinc-700"
             >
               <RefreshCw className="h-4 w-4 mr-2" />
@@ -687,7 +727,7 @@ export default function AttributesPage() {
             </Button>
           </div>
         </Card>
-      ) : !location?.primaryCategoryId ? (
+      ) : !hasPrimaryCategoryId ? (
         <Card>
           <EmptyState
             icon={AlertCircle}
@@ -698,15 +738,15 @@ export default function AttributesPage() {
       ) : filteredGroups.length === 0 ? (
         <Card>
           <EmptyState
-            icon={searchQuery ? Search : Tags}
-            title={searchQuery ? t("no_results") : t("no_attributes")}
+            icon={hasSearchQuery ? Search : Tags}
+            title={hasSearchQuery ? t("no_results") : t("no_attributes")}
             description={
-              searchQuery
+              hasSearchQuery
                 ? t("no_attributes_match", { query: searchQuery })
                 : t("no_attributes_available")
             }
             action={
-              searchQuery
+              hasSearchQuery
                 ? {
                     label: t("clear_search"),
                     onClick: () => setSearchQuery(""),

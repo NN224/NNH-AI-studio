@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { profiles } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { getAppUrl } from "@/lib/utils";
+import { logError } from '@/lib/logger/newrelic';
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const searchParams = request.nextUrl.searchParams;
@@ -39,7 +40,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
     // Always redirect to onboarding after Google OAuth to ensure sync flow runs
     // This guarantees users see the sync progress and empty state handling
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user: authUser },
     } = await supabase.auth.getUser();
@@ -60,7 +61,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       `${baseUrl}/dashboard/settings?success=google_connected`,
     );
   } catch (err) {
-    console.error("Callback route error:", err);
+    logError("Callback route error:", err);
     return NextResponse.redirect(
       `${baseUrl}/dashboard/settings?error=server_error`,
     );

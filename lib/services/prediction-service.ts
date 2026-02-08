@@ -51,7 +51,7 @@ export async function generatePredictions(
   trainingCount: number;
 }> {
   const endDate = new Date();
-  const startDate = new Date();
+  const startDate = new Date(endDate);
   startDate.setDate(startDate.getDate() - 30);
 
   const performance = await getLocationPerformance(
@@ -93,8 +93,8 @@ export async function generatePredictions(
   const predictions: Array<{ date: Date; value: number; confidence: number }> =
     [];
   for (let i = 1; i <= daysAhead; i++) {
-    const futureDate = new Date(lastDate);
-    futureDate.setDate(futureDate.getDate() + i);
+    // Use immutable date calculation to avoid mutation issues
+    const futureDate = new Date(lastDate.getTime() + i * 24 * 60 * 60 * 1000);
     const predictedValue = Math.max(
       0,
       Math.round(intercept + slope * (lastX + i)),
@@ -152,7 +152,7 @@ export async function savePredictions(
       confidenceScore: confidence.toString(),
       modelType: "linear_regression",
       trainingDataPoints: trainingDataPoints ?? predictions.length,
-      isWarning: !!warning,
+      isWarning: Boolean(warning),
       warningMessage: warning,
       createdAt: new Date(),
     });

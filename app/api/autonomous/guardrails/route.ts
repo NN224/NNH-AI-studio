@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import { agentGuardrails, locations, googleAccounts } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
+import { logError } from '@/lib/logger/newrelic';
 
 export const dynamic = "force-dynamic";
 
@@ -69,7 +70,7 @@ export async function GET(request: NextRequest) {
       })),
     });
   } catch (error) {
-    console.error("[API] GET /api/autonomous/guardrails error:", error);
+    logError("[API] GET /api/autonomous/guardrails error:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },
@@ -166,7 +167,7 @@ export async function PUT(request: NextRequest) {
       message: `Guardrail ${existing ? "updated" : "created"} successfully`,
     });
   } catch (error) {
-    console.error("[API] PUT /api/autonomous/guardrails error:", error);
+    logError("[API] PUT /api/autonomous/guardrails error:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },

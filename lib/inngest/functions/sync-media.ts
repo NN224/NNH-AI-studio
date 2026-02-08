@@ -223,7 +223,7 @@ export const syncLocationMedia = inngest.createFunction(
 
       if (hasLogoOrCover) {
         logger.info(
-          `Updated location ${locationId}: logo=${!!mediaData.logoUrl}, cover=${!!mediaData.coverUrl}`,
+          `Updated location ${locationId}: logo=${Boolean(mediaData.logoUrl)}, cover=${Boolean(mediaData.coverUrl)}`,
         );
       }
 
@@ -406,7 +406,7 @@ export const syncLocationMedia = inngest.createFunction(
           .where(eq(locations.id, locationId));
 
         logger.info(
-          `Updated location ${locationId} with Supabase URLs: logo=${!!supabaseUrls.logoUrl}, cover=${!!supabaseUrls.coverUrl}`,
+          `Updated location ${locationId} with Supabase URLs: logo=${Boolean(supabaseUrls.logoUrl)}, cover=${Boolean(supabaseUrls.coverUrl)}`,
         );
       });
     }

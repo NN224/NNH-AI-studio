@@ -92,16 +92,8 @@ export function useUserPlan(): UserPlanState {
       }
     }
 
-    fetchUserPlan();
+    void fetchUserPlan();
   }, []);
 
   return state;
-}
-
-/**
- * Simple hook that just returns if AI is available
- */
-export function useCanUseAI(): { canUse: boolean; isLoading: boolean } {
-  const { canUseAI, isLoading } = useUserPlan();
-  return { canUse: canUseAI, isLoading };
 }

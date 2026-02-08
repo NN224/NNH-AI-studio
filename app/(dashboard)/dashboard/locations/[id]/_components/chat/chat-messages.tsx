@@ -54,15 +54,15 @@ export interface ChatMessagesProps {
  */
 function getMessageText(message: UIMessage): string {
   // Try parts first
-  if (message.parts && Array.isArray(message.parts)) {
+  if (Array.isArray(message.parts)) {
     const textParts = message.parts
       .filter(
         (part): part is { type: "text"; text?: string } => part.type === "text",
       )
-      .map((part) => part.text || "")
-      .filter(Boolean)
+      .map((part) => part.text ?? "")
+      .filter((text) => text !== "")
       .join("");
-    if (textParts) return textParts;
+    if (textParts.trim() !== "") return textParts;
   }
 
   // Fallback to content property
@@ -96,7 +96,7 @@ export function ChatMessages({
   onApproveReply,
   onPublishPost,
   className,
-}: ChatMessagesProps) {
+}: ChatMessagesProps): React.JSX.Element {
   return (
     <div className={cn("space-y-4", className)}>
       <AnimatePresence initial={false}>

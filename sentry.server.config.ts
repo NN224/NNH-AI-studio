@@ -1,20 +1,11 @@
 import * as Sentry from "@sentry/nextjs";
 
 Sentry.init({
-  dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
-
-  // Performance Monitoring
-  tracesSampleRate: 1.0,
-
-  // Debug mode
-  debug: false,
-
-  // Environment
-  environment: process.env.NODE_ENV,
-
-  // Send ALL errors (including development for testing)
-  beforeSend(event) {
-    console.warn("📤 Sending server error to Sentry:", event.exception?.values?.[0]?.value);
-    return event;
-  },
+  dsn: "https://a480fb71e549c5af533f9f0150bdc7a4@o4510397720690688.ingest.de.sentry.io/4510622524047440",
+  sendDefaultPii: true,
+  tracesSampleRate: process.env.NODE_ENV === "development" ? 1.0 : 0.1,
+  enableLogs: true,
+  integrations: [
+    Sentry.consoleLoggingIntegration({ levels: ["error", "warn"] }),
+  ],
 });

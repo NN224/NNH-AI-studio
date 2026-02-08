@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
+import { logError } from "@/lib/logger/newrelic";
 
 // ============================================================================
 // Validation Schemas
@@ -234,7 +235,7 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
   onActionClick,
 }: ToolResultRendererProps) {
   const t = useTranslations("agent");
-  if (result == null) {
+  if (result === null || result === undefined) {
     return (
       <Card className="p-3 border-red-500/20 bg-red-950/10">
         <div className="flex items-center gap-2">
@@ -328,7 +329,7 @@ const ToolResultRenderer = memo(function ToolResultRenderer({
       const insightsResult = InsightsSchema.safeParse(data.insights);
 
       if (!summaryResult.success) {
-        console.error(
+        logError(
           "[ToolMessageRenderer] Invalid summary data:",
           summaryResult.error,
         );
@@ -540,4 +541,3 @@ export const ToolMessageRenderer = memo(
 );
 
 ToolMessageRenderer.displayName = "ToolMessageRenderer";
-export const MemoToolMessageRenderer = ToolMessageRenderer;

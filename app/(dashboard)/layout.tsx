@@ -5,13 +5,14 @@ import { db } from "@/lib/db";
 import { profiles, googleAccounts } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { DashboardLayoutClient } from "./layout-client";
+import { logError, logWarn } from "@/lib/logger/newrelic";
 
 export default async function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
     error,
@@ -32,13 +33,15 @@ export default async function DashboardLayout({
       },
     });
   } catch (dbError) {
-    console.error("[Dashboard Layout] Database query failed:", dbError);
+    logError("[Dashboard Layout] Database query failed:", dbError);
     // If database is unavailable, redirect to login with error
     redirect("/login?error=database_unavailable");
   }
 
   if (!profile) {
-    console.warn("[Dashboard Layout] Profile not found for user:", user.id);
+    logWarn("[Dashboard Layout] Profile not found for user", {
+      userId: user.id,
+    });
     redirect("/login?error=profile_not_found");
   }
 
@@ -59,15 +62,21 @@ export default async function DashboardLayout({
       },
     });
   } catch (dbError) {
-    console.error("[Dashboard Layout] Google account query failed:", dbError);
+    logError("[Dashboard Layout] Google account query failed:", dbError);
     // Continue without Google account info - will redirect to onboarding
     googleAccount = null;
   }
 
   const hasConnectedAccount =
-    !!googleAccount && googleAccount.status === "connected";
+    Boolean(googleAccount) &&
+    googleAccount !== null &&
+    googleAccount !== undefined &&
+    googleAccount.status === "connected";
   const hasExpiredAccount =
-    !!googleAccount && googleAccount.status === "expired";
+    Boolean(googleAccount) &&
+    googleAccount !== null &&
+    googleAccount !== undefined &&
+    googleAccount.status === "expired";
 
   // STRICT MODE: Require both connected account AND completed onboarding
   // This ensures users go through the sync flow before accessing dashboard

@@ -90,7 +90,7 @@ export function ReplyApprovalCard({
   // 📋 Allow copying text (even for free users)
   const handleCopy = () => {
     const textToCopy = isEditing ? editedReply : replyText;
-    navigator.clipboard.writeText(textToCopy);
+    void navigator.clipboard.writeText(textToCopy);
     toast.success(t("reply_copied_to_clipboard"), {
       description: canUseAI ? "" : t("upgrade_to_post_automatically"),
       icon: canUseAI ? "✅" : "🔒",
@@ -180,7 +180,7 @@ export function ReplyApprovalCard({
             <Button
               variant="outline"
               size="sm"
-              onClick={handleCopy}
+              onClick={() => void handleCopy()}
               className="border-white/10 text-gray-400 hover:text-white hover:bg-white/5 gap-1"
               aria-label={t("copy_message")}
             >
@@ -193,7 +193,7 @@ export function ReplyApprovalCard({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={handleCancelEdit}
+                onClick={() => void handleCancelEdit()}
                 className="border-white/10 text-gray-400 hover:text-white hover:bg-white/5 gap-1"
                 aria-label={t("cancel_editing_label")}
               >
@@ -204,7 +204,7 @@ export function ReplyApprovalCard({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={handleEdit}
+                onClick={() => void handleEdit()}
                 className="border-white/10 text-gray-400 hover:text-white hover:bg-white/5 gap-1"
                 aria-label={t("edit_reply_aria")}
               >
@@ -215,7 +215,7 @@ export function ReplyApprovalCard({
 
             {/* 🚀 Post Button (Locked for Free Users) */}
             <Button
-              onClick={handleApprove}
+              onClick={() => void handleApprove()}
               disabled={isApproving || (isEditing && !editedReply.trim())}
               className={cn(
                 "flex-1 bg-brand hover:bg-brand-hover text-white gap-2",

@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/card";
 import { Home, RefreshCw, AlertTriangle } from "lucide-react";
 import Image from "next/image";
+import { logError } from '@/lib/logger/newrelic';
 
 // Note: Error boundaries render outside the provider context,
 // so we use hardcoded strings instead of useTranslations
@@ -33,7 +34,7 @@ export default function Error({
 }) {
   useEffect(() => {
     // Always log the full error for debugging (goes to Sentry in production)
-    console.error("Application error", error);
+    logError("Application error", error);
   }, [error]);
 
   // Security: Sanitize error messages in production

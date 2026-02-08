@@ -12,6 +12,7 @@ import {
   getMemoriesByType,
   type MemoryType,
 } from "@/lib/ai/memory";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Levenshtein Distance Algorithm
@@ -287,7 +288,7 @@ export async function learnFromEdit(
     );
     if (failures.length > 0) {
       failures.forEach((failure) =>
-        console.error("[AI Learning] Memory write failed:", failure.reason),
+        logError("[AI Learning] Memory write failed:", failure.reason),
       );
     }
 
@@ -300,7 +301,7 @@ export async function learnFromEdit(
       },
     };
   } catch (error) {
-    console.error("[AI Learning] Error:", error);
+    logError("[AI Learning] Error:", error);
     return {
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",
@@ -339,7 +340,7 @@ export async function getLocationPreferences(locationId: string) {
       })
       .sort((a, b) => b.confidence - a.confidence);
   } catch (error) {
-    console.error("[AI Learning] Error getting preferences:", error);
+    logError("[AI Learning] Error getting preferences:", error);
     return [];
   }
 }

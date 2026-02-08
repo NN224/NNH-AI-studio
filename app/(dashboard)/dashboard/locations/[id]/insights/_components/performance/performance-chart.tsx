@@ -22,6 +22,7 @@ import type {
   ActionMetrics,
 } from "@/lib/google/types/performance";
 import { getBcp47Locale } from "@/lib/i18n/locale";
+import { logError } from "@/lib/logger/newrelic";
 
 // ============================================================================
 // Types
@@ -45,12 +46,15 @@ interface PerformanceChartProps {
 export const PerformanceChart = memo(function PerformanceChart({
   data,
   period,
-}: PerformanceChartProps) {
+}: PerformanceChartProps): React.JSX.Element {
   const t = useTranslations("insights");
   const locale = useLocale(); // "en" or "ar"
 
   // Cached date formatter to avoid repeated formatting of same values
-  const dateFormatter = useMemo(() => {
+  const dateFormatter = useMemo((): ((
+    dateString: string,
+    periodValue: Period,
+  ) => string) => {
     const cache = new Map<string, string>();
     const MAX_CACHE_SIZE = 200;
 
@@ -75,7 +79,7 @@ export const PerformanceChart = memo(function PerformanceChart({
 
   // Transform data for chart with early return for empty data
   const chartData = useMemo(() => {
-    if (!data || data.length === 0) return [];
+    if (data.length === 0) return [];
 
     return data.map((item, index) => {
       const mapsViews =
@@ -222,15 +226,16 @@ const CustomTooltip = memo(function CustomTooltip({
 }: {
   active?: boolean;
   payload?: TooltipPayload[];
-}) {
+}): React.JSX.Element {
   const t = useTranslations("insights");
 
-  const isVisible = active && payload && payload.length > 0;
+  const hasPayload = Array.isArray(payload) && payload.length > 0;
+  const isVisible = active === true && hasPayload;
   const data = isVisible ? payload[0].payload : null;
 
   return (
     <AnimatePresence>
-      {isVisible && data && (
+      {isVisible && data !== null && (
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -294,7 +299,7 @@ function formatDate(
   // in timezones behind UTC. Manual parsing ensures local timezone.
   const parts = dateString.split("-");
   if (parts.length !== 3) {
-    console.error(`[PerformanceChart] Invalid date format: ${dateString}`);
+    logError(`[PerformanceChart] Invalid date format: ${dateString}`);
     return dateString;
   }
 
@@ -303,7 +308,7 @@ function formatDate(
 
   // Validate date - check for Invalid Date
   if (isNaN(date.getTime())) {
-    console.error(`[PerformanceChart] Invalid date: ${dateString}`);
+    logError(`[PerformanceChart] Invalid date: ${dateString}`);
     return dateString; // Fallback to original string
   }
 
@@ -323,7 +328,7 @@ function formatDate(
     }
     return dateString;
   } catch (error) {
-    console.error(`[PerformanceChart] Date formatting error:`, error);
+    logError(`[PerformanceChart] Date formatting error:`, error);
     return dateString; // Fallback to original string
   }
 }

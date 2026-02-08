@@ -107,7 +107,8 @@ export const monitorSystemHealth = inngest.createFunction(
       try {
         // Simple check: verify Inngest client is configured
         const configured =
-          !!process.env.INNGEST_EVENT_KEY && !!process.env.INNGEST_SIGNING_KEY;
+          Boolean(process.env.INNGEST_EVENT_KEY) &&
+          Boolean(process.env.INNGEST_SIGNING_KEY);
 
         const status = configured ? "healthy" : "warning";
 

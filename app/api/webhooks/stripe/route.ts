@@ -10,6 +10,7 @@ import {
   type PlanId,
   SUBSCRIPTION_PLANS,
 } from "@/lib/config/subscription-plans";
+import { logError, logWarn } from "@/lib/logger/newrelic";
 
 /**
  * Stripe Webhook Handler
@@ -46,7 +47,7 @@ function mapPriceIdToTier(priceId: string): PlanId {
   }
 
   // Default to starter for unknown prices
-  console.warn("[Stripe Webhook] Unknown price ID, defaulting to starter", {
+  logWarn("[Stripe Webhook] Unknown price ID, defaulting to starter", {
     priceId,
     availablePrices: Object.values(SUBSCRIPTION_PLANS).map((p) => ({
       id: p.id,
@@ -73,13 +74,13 @@ type StripeEventType = (typeof HANDLED_EVENTS)[number];
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const startTime = Date.now();
 
-  console.warn("[Stripe Webhook] Received request", {
+  logWarn("[Stripe Webhook] Received request", {
     timestamp: new Date().toISOString(),
   });
 
   // Validate webhook secret is configured
   if (!WEBHOOK_SECRET) {
-    console.error("[Stripe Webhook] STRIPE_WEBHOOK_SECRET is not configured");
+    logError("[Stripe Webhook] STRIPE_WEBHOOK_SECRET is not configured");
     return NextResponse.json(
       { error: "Webhook secret not configured" },
       { status: 500 },
@@ -92,7 +93,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const signature = headersList.get("stripe-signature");
 
   if (!signature) {
-    console.error("[Stripe Webhook] Missing stripe-signature header");
+    logError("[Stripe Webhook] Missing stripe-signature header");
     return NextResponse.json(
       { error: "Missing stripe-signature header" },
       { status: 400 },
@@ -105,7 +106,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     event = stripe.webhooks.constructEvent(body, signature, WEBHOOK_SECRET);
   } catch (err) {
     const errorMessage = err instanceof Error ? err.message : "Unknown error";
-    console.error("[Stripe Webhook] Signature verification failed", {
+    logError("[Stripe Webhook] Signature verification failed", {
       error: errorMessage,
     });
     return NextResponse.json(
@@ -114,14 +115,14 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
   }
 
-  console.warn("[Stripe Webhook] Event verified", {
+  logWarn("[Stripe Webhook] Event verified", {
     type: event.type,
     id: event.id,
   });
 
   // Skip unhandled event types
   if (!HANDLED_EVENTS.includes(event.type as StripeEventType)) {
-    console.warn("[Stripe Webhook] Skipping unhandled event type", {
+    logWarn("[Stripe Webhook] Skipping unhandled event type", {
       type: event.type,
     });
     return NextResponse.json({ received: true, handled: false });
@@ -143,7 +144,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
 
     const duration = Date.now() - startTime;
-    console.warn("[Stripe Webhook] Event processed successfully", {
+    logWarn("[Stripe Webhook] Event processed successfully", {
       type: event.type,
       id: event.id,
       duration: `${duration}ms`,
@@ -155,7 +156,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const errorMessage = error instanceof Error ? error.message : String(error);
     const errorStack = error instanceof Error ? error.stack : undefined;
 
-    console.error("[Stripe Webhook] Failed to process event", {
+    logError("[Stripe Webhook] Failed to process event", {
       type: event.type,
       id: event.id,
       error: errorMessage,
@@ -179,7 +180,7 @@ async function handleCheckoutSessionCompleted(
 ): Promise<void> {
   const session = event.data.object as Stripe.Checkout.Session;
 
-  console.warn("[Stripe Webhook] Processing checkout.session.completed", {
+  logWarn("[Stripe Webhook] Processing checkout.session.completed", {
     sessionId: session.id,
     customerId: session.customer,
     subscriptionId: session.subscription,
@@ -225,7 +226,7 @@ async function handleCheckoutSessionCompleted(
   });
 
   if (!existingProfile) {
-    console.error("[Stripe Webhook] Profile not found for email", {
+    logError("[Stripe Webhook] Profile not found for email", {
       email: customerEmail,
     });
     throw new Error(`Profile not found for email: ${customerEmail}`);
@@ -244,7 +245,7 @@ async function handleCheckoutSessionCompleted(
     })
     .where(eq(profiles.id, existingProfile.id));
 
-  console.warn(`[Stripe Webhook] Profile upgraded to ${planTier}`, {
+  logWarn(`[Stripe Webhook] Profile upgraded to ${planTier}`, {
     profileId: existingProfile.id,
     email: customerEmail,
     customerId,
@@ -268,7 +269,7 @@ async function handleInvoicePaymentSucceeded(
   const subscriptionDetails = invoice.parent?.subscription_details;
   const subscriptionId = subscriptionDetails?.subscription;
 
-  console.warn("[Stripe Webhook] Processing invoice.payment_succeeded", {
+  logWarn("[Stripe Webhook] Processing invoice.payment_succeeded", {
     invoiceId: invoice.id,
     customerId: invoice.customer,
     subscriptionId:
@@ -295,12 +296,9 @@ async function handleInvoicePaymentSucceeded(
 
   if (!subscriptionIdStr) {
     // This might be a one-time payment, not a subscription
-    console.warn(
-      "[Stripe Webhook] Invoice is not for a subscription, skipping",
-      {
-        invoiceId: invoice.id,
-      },
-    );
+    logWarn("[Stripe Webhook] Invoice is not for a subscription, skipping", {
+      invoiceId: invoice.id,
+    });
     return;
   }
 
@@ -325,7 +323,7 @@ async function handleInvoicePaymentSucceeded(
   });
 
   if (!existingProfile) {
-    console.error("[Stripe Webhook] Profile not found for customer ID", {
+    logError("[Stripe Webhook] Profile not found for customer ID", {
       customerId,
     });
     throw new Error(`Profile not found for Stripe customer: ${customerId}`);
@@ -342,7 +340,7 @@ async function handleInvoicePaymentSucceeded(
     })
     .where(eq(profiles.id, existingProfile.id));
 
-  console.warn("[Stripe Webhook] Subscription renewed/updated", {
+  logWarn("[Stripe Webhook] Subscription renewed/updated", {
     profileId: existingProfile.id,
     planTier,
     priceId,
@@ -357,7 +355,7 @@ async function handleInvoicePaymentSucceeded(
 async function handleSubscriptionDeleted(event: Stripe.Event): Promise<void> {
   const subscription = event.data.object as Stripe.Subscription;
 
-  console.warn("[Stripe Webhook] Processing customer.subscription.deleted", {
+  logWarn("[Stripe Webhook] Processing customer.subscription.deleted", {
     subscriptionId: subscription.id,
     customerId: subscription.customer,
   });
@@ -374,7 +372,7 @@ async function handleSubscriptionDeleted(event: Stripe.Event): Promise<void> {
   });
 
   if (!existingProfile) {
-    console.error("[Stripe Webhook] Profile not found for customer ID", {
+    logError("[Stripe Webhook] Profile not found for customer ID", {
       customerId,
     });
     throw new Error(`Profile not found for Stripe customer: ${customerId}`);
@@ -392,7 +390,7 @@ async function handleSubscriptionDeleted(event: Stripe.Event): Promise<void> {
     })
     .where(eq(profiles.id, existingProfile.id));
 
-  console.warn("[Stripe Webhook] Profile downgraded to free", {
+  logWarn("[Stripe Webhook] Profile downgraded to free", {
     profileId: existingProfile.id,
     email: existingProfile.email,
   });

@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import {
   Select,
-  SelectContent,
+  CustomSelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -176,12 +176,14 @@ export function SubscriptionActions({
                   <SelectTrigger>
                     <SelectValue placeholder="Keep current tier" />
                   </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">Keep current</SelectItem>
+                  <CustomSelectContent>
+                    <SelectItem value="__KEEP_CURRENT__">
+                      Keep current
+                    </SelectItem>
                     <SelectItem value="starter">Starter</SelectItem>
                     <SelectItem value="pro">Pro</SelectItem>
                     <SelectItem value="agency">Agency</SelectItem>
-                  </SelectContent>
+                  </CustomSelectContent>
                 </Select>
               </div>
 
@@ -203,13 +205,15 @@ export function SubscriptionActions({
                   <SelectTrigger>
                     <SelectValue placeholder="Keep current status" />
                   </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">Keep current</SelectItem>
+                  <CustomSelectContent>
+                    <SelectItem value="__KEEP_CURRENT__">
+                      Keep current
+                    </SelectItem>
                     <SelectItem value="active">Active</SelectItem>
                     <SelectItem value="past_due">Past Due</SelectItem>
                     <SelectItem value="trialing">Trialing</SelectItem>
                     <SelectItem value="canceled">Canceled</SelectItem>
-                  </SelectContent>
+                  </CustomSelectContent>
                 </Select>
               </div>
             </div>
@@ -222,7 +226,7 @@ export function SubscriptionActions({
               >
                 Cancel
               </Button>
-              <Button onClick={handleUpdate} disabled={loading}>
+              <Button onClick={() => void handleUpdate()} disabled={loading}>
                 {loading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                 Update Subscription
               </Button>
@@ -287,7 +291,7 @@ export function SubscriptionActions({
               </Button>
               <Button
                 variant="destructive"
-                onClick={handleCancel}
+                onClick={() => void handleCancel()}
                 disabled={loading}
               >
                 {loading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}

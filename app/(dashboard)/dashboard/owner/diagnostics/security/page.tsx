@@ -2,7 +2,13 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
@@ -23,17 +29,18 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { logError } from "@/lib/logger/newrelic";
 
 const copyError = async (test: DiagnosticTestResult) => {
   const errorText = test.error || test.message;
   await navigator.clipboard.writeText(
-    `## ${test.name} - FAILED\n\n${errorText}`
+    `## ${test.name} - FAILED\n\n${errorText}`,
   );
   toast.success("Error copied! Paste to AI to fix");
 };
 
 const copyAllErrors = async (tests: DiagnosticTestResult[]) => {
-  const failedTests = tests.filter(t => t.status === "fail" && t.error);
+  const failedTests = tests.filter((t) => t.status === "fail" && t.error);
   if (failedTests.length === 0) {
     toast.info("No errors to copy");
     return;
@@ -69,7 +76,7 @@ export default function SecurityDiagnosticsPage() {
         }
       }
     } catch (error) {
-      console.error("[SecurityDiagnostics] Error:", error);
+      logError("[SecurityDiagnostics] Error:", error);
       toast.error("Failed to run diagnostics");
     } finally {
       setLoading(false);
@@ -117,7 +124,9 @@ export default function SecurityDiagnosticsPage() {
             <Shield className="h-6 w-6 text-red-500" />
           </div>
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Security Tests</h1>
+            <h1 className="text-3xl font-bold tracking-tight">
+              Security Tests
+            </h1>
             <p className="text-muted-foreground">
               RLS policies, auth configuration, and rate limiting
             </p>
@@ -126,14 +135,14 @@ export default function SecurityDiagnosticsPage() {
         <div className="flex gap-2">
           {result && result.summary.failed > 0 && (
             <Button
-              onClick={() => copyAllErrors(result.tests)}
+              onClick={() => void copyAllErrors(result.tests)}
               variant="destructive"
             >
               <Copy className="h-4 w-4 mr-2" />
               Copy All Errors
             </Button>
           )}
-          <Button onClick={runTests} disabled={loading} size="lg">
+          <Button onClick={() => void runTests()} disabled={loading} size="lg">
             {loading ? (
               <>
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -159,22 +168,29 @@ export default function SecurityDiagnosticsPage() {
                 <div>
                   <CardTitle>Security Score</CardTitle>
                   <CardDescription>
-                    Executed at {new Date(result.executedAt).toLocaleTimeString()}
+                    Executed at{" "}
+                    {new Date(result.executedAt).toLocaleTimeString()}
                   </CardDescription>
                 </div>
                 <Badge
                   variant={
-                    result.score >= 80 ? "default" :
-                    result.score >= 60 ? "secondary" : "destructive"
+                    result.score >= 80
+                      ? "default"
+                      : result.score >= 60
+                        ? "secondary"
+                        : "destructive"
                   }
                 >
-                  {result.summary.passed}/{result.summary.total - result.summary.skipped} Passed
+                  {result.summary.passed}/
+                  {result.summary.total - result.summary.skipped} Passed
                 </Badge>
               </div>
             </CardHeader>
             <CardContent>
               <div className="flex items-center gap-6">
-                <div className={`text-5xl font-bold ${getScoreColor(result.score)}`}>
+                <div
+                  className={`text-5xl font-bold ${getScoreColor(result.score)}`}
+                >
                   {result.score}%
                 </div>
                 <Progress value={result.score} className="flex-1 h-3" />
@@ -184,7 +200,9 @@ export default function SecurityDiagnosticsPage() {
 
           {/* Summary Stats */}
           <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-            <Card className={result.summary.passed > 0 ? "border-green-500/30" : ""}>
+            <Card
+              className={result.summary.passed > 0 ? "border-green-500/30" : ""}
+            >
               <CardContent className="pt-6">
                 <div className="flex items-center gap-3">
                   <CheckCircle className="h-8 w-8 text-green-500" />
@@ -198,7 +216,9 @@ export default function SecurityDiagnosticsPage() {
               </CardContent>
             </Card>
 
-            <Card className={result.summary.failed > 0 ? "border-red-500/30" : ""}>
+            <Card
+              className={result.summary.failed > 0 ? "border-red-500/30" : ""}
+            >
               <CardContent className="pt-6">
                 <div className="flex items-center gap-3">
                   <XCircle className="h-8 w-8 text-red-500" />
@@ -212,7 +232,11 @@ export default function SecurityDiagnosticsPage() {
               </CardContent>
             </Card>
 
-            <Card className={result.summary.warnings > 0 ? "border-yellow-500/30" : ""}>
+            <Card
+              className={
+                result.summary.warnings > 0 ? "border-yellow-500/30" : ""
+              }
+            >
               <CardContent className="pt-6">
                 <div className="flex items-center gap-3">
                   <AlertCircle className="h-8 w-8 text-yellow-500" />
@@ -220,7 +244,9 @@ export default function SecurityDiagnosticsPage() {
                     <div className="text-2xl font-bold text-yellow-500">
                       {result.summary.warnings}
                     </div>
-                    <div className="text-xs text-muted-foreground">Warnings</div>
+                    <div className="text-xs text-muted-foreground">
+                      Warnings
+                    </div>
                   </div>
                 </div>
               </CardContent>
@@ -248,7 +274,9 @@ export default function SecurityDiagnosticsPage() {
                     <div className="text-2xl font-bold">
                       {result.tests.reduce((sum, t) => sum + t.latency, 0)}ms
                     </div>
-                    <div className="text-xs text-muted-foreground">Total Time</div>
+                    <div className="text-xs text-muted-foreground">
+                      Total Time
+                    </div>
                   </div>
                 </div>
               </CardContent>
@@ -273,14 +301,16 @@ export default function SecurityDiagnosticsPage() {
                         test.status === "fail"
                           ? "bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-800"
                           : test.status === "warning"
-                          ? "bg-yellow-50 dark:bg-yellow-950/20 border-yellow-200 dark:border-yellow-800"
-                          : test.status === "skipped"
-                          ? "bg-gray-50 dark:bg-gray-950/20 border-gray-200 dark:border-gray-800"
-                          : "bg-card"
+                            ? "bg-yellow-50 dark:bg-yellow-950/20 border-yellow-200 dark:border-yellow-800"
+                            : test.status === "skipped"
+                              ? "bg-gray-50 dark:bg-gray-950/20 border-gray-200 dark:border-gray-800"
+                              : "bg-card"
                       }`}
                     >
                       <div className="flex items-start gap-3">
-                        <div className="mt-0.5">{getStatusIcon(test.status)}</div>
+                        <div className="mt-0.5">
+                          {getStatusIcon(test.status)}
+                        </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-1">
                             <h4 className="font-medium text-sm">{test.name}</h4>
@@ -291,12 +321,17 @@ export default function SecurityDiagnosticsPage() {
                               </span>
                             )}
                           </div>
-                          <p className={`text-sm ${
-                            test.status === "fail" ? "text-red-600 dark:text-red-400" :
-                            test.status === "warning" ? "text-yellow-600 dark:text-yellow-400" :
-                            test.status === "skipped" ? "text-gray-500" :
-                            "text-muted-foreground"
-                          }`}>
+                          <p
+                            className={`text-sm ${
+                              test.status === "fail"
+                                ? "text-red-600 dark:text-red-400"
+                                : test.status === "warning"
+                                  ? "text-yellow-600 dark:text-yellow-400"
+                                  : test.status === "skipped"
+                                    ? "text-gray-500"
+                                    : "text-muted-foreground"
+                            }`}
+                          >
                             {test.message}
                           </p>
 
@@ -310,7 +345,7 @@ export default function SecurityDiagnosticsPage() {
                                   size="sm"
                                   variant="ghost"
                                   className="h-6 text-xs"
-                                  onClick={() => copyError(test)}
+                                  onClick={() => void copyError(test)}
                                 >
                                   <Copy className="h-3 w-3 mr-1" />
                                   Copy
@@ -350,10 +385,10 @@ export default function SecurityDiagnosticsPage() {
             <Shield className="h-16 w-16 text-muted-foreground/50 mb-4" />
             <h3 className="text-lg font-medium mb-2">No Tests Run Yet</h3>
             <p className="text-sm text-muted-foreground mb-6 text-center max-w-md">
-              Click &quot;Run All Tests&quot; to check RLS policies, auth configuration,
-              rate limiting, and other security settings.
+              Click &quot;Run All Tests&quot; to check RLS policies, auth
+              configuration, rate limiting, and other security settings.
             </p>
-            <Button onClick={runTests} size="lg">
+            <Button onClick={() => void runTests()} size="lg">
               <PlayCircle className="h-4 w-4 mr-2" />
               Run All Tests
             </Button>

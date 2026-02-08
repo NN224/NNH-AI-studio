@@ -1,7 +1,10 @@
 "use client";
 
+/// <reference types="@types/google.maps" />
+
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { logError } from "@/lib/logger/newrelic";
 
 interface Location {
   id: string;
@@ -150,7 +153,7 @@ export function LocationsMap({
         });
         setIsLoading(false);
       } catch (err) {
-        console.error("Map init error:", err);
+        logError("Map init error:", err);
         setError(t("map_init_failed"));
         setIsLoading(false);
       }
@@ -208,65 +211,67 @@ export function LocationsMap({
     let processed = 0;
     const total = locations.length;
 
-    locations.forEach(async (location) => {
-      // Skip existing
-      if (markersMap.has(location.id)) {
-        const m = markersMap.get(location.id)!;
-        if (m.getPosition()) bounds.extend(m.getPosition()!);
-        processed++;
-        if (processed === total) fitBounds();
-        return;
-      }
-
-      const parts = [
-        ...(location.address?.addressLines || []),
-        location.address?.locality,
-        location.address?.administrativeArea,
-        location.address?.regionCode,
-      ].filter(Boolean);
-
-      if (!parts.length) {
-        processed++;
-        if (processed === total) fitBounds();
-        return;
-      }
-
-      try {
-        const { results } = await geocoder.geocode({
-          address: parts.join(", "),
-        });
-        if (!results?.[0]) {
+    locations.forEach((location) => {
+      void (async () => {
+        // Skip existing
+        if (markersMap.has(location.id)) {
+          const m = markersMap.get(location.id)!;
+          if (m.getPosition()) bounds.extend(m.getPosition()!);
           processed++;
           if (processed === total) fitBounds();
           return;
         }
 
-        const position = results[0].geometry.location;
-        bounds.extend(position);
+        const parts = [
+          ...(location.address?.addressLines || []),
+          location.address?.locality,
+          location.address?.administrativeArea,
+          location.address?.regionCode,
+        ].filter(Boolean);
 
-        const color = getMarkerColor(location.averageRating);
-        const rating = location.averageRating
-          ? parseFloat(location.averageRating).toFixed(1)
-          : "—";
+        if (!parts.length) {
+          processed++;
+          if (processed === total) fitBounds();
+          return;
+        }
 
-        const marker = new google.maps.Marker({
-          position,
-          map: mapInstance,
-          title: location.locationName,
-          icon: createMarkerIcon(color, rating, false),
-        });
+        try {
+          const { results } = await geocoder.geocode({
+            address: parts.join(", "),
+          });
+          if (!results?.[0]) {
+            processed++;
+            if (processed === total) fitBounds();
+            return;
+          }
 
-        marker.addListener("click", () => onLocationSelect(location.id));
-        marker.addListener("mouseover", () => onLocationHover(location.id));
-        marker.addListener("mouseout", () => onLocationHover(null));
+          const position = results[0].geometry.location;
+          bounds.extend(position);
 
-        markersMap.set(location.id, marker);
-        processed++;
-        if (processed === total) fitBounds();
-      } catch {
-        processed++;
-        if (processed === total) fitBounds();
-      }
+          const color = getMarkerColor(location.averageRating);
+          const rating = location.averageRating
+            ? parseFloat(location.averageRating).toFixed(1)
+            : "—";
+
+          const marker = new google.maps.Marker({
+            position,
+            map: mapInstance,
+            title: location.locationName,
+            icon: createMarkerIcon(color, rating, false),
+          });
+
+          marker.addListener("click", () => onLocationSelect(location.id));
+          marker.addListener("mouseover", () => onLocationHover(location.id));
+          marker.addListener("mouseout", () => onLocationHover(null));
+
+          markersMap.set(location.id, marker);
+          processed++;
+          if (processed === total) fitBounds();
+        } catch {
+          processed++;
+          if (processed === total) fitBounds();
+        }
+      })();
     });
 
     function fitBounds() {

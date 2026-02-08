@@ -11,6 +11,7 @@ import {
   locations,
 } from "@/lib/db/schema";
 import { eq, desc } from "drizzle-orm";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // CONSTANTS
@@ -298,7 +299,7 @@ async function checkRankingAtPoint(
       competitors,
     };
   } catch (error) {
-    console.error(
+    logError(
       `[Geo-Grid] Error at point (${point.lat}, ${point.lng}):`,
       error,
     );
@@ -559,7 +560,7 @@ export async function runGeoGridCheck(
       checkDurationMs: Date.now() - startTime,
     };
   } catch (error) {
-    console.error("[Geo-Grid] Error running check:", error);
+    logError("[Geo-Grid] Error running check:", error);
     return {
       success: false,
       configId,

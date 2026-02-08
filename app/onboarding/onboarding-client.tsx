@@ -35,6 +35,7 @@ import { EmptyLocationsState } from "@/components/locations/empty-state";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
+import { logError } from "@/lib/logger/newrelic";
 
 interface TerminalLog {
   text: string;
@@ -282,7 +283,7 @@ export function OnboardingClient() {
         // Handle checkSyncStatus errors
         if (status?.error) {
           pollingState.consecutiveErrors++;
-          console.error("Sync status check failed:", status.error);
+          logError("Sync status check failed:", status.error);
 
           if (
             pollingState.consecutiveErrors >=
@@ -698,11 +699,11 @@ export function OnboardingClient() {
       if (hasCode || isConnectedParam || hasConnectedAccount) {
         setOnboardingStep("connect-google"); // Ensure we're on Step 2
         setIsConnected(true);
-        startSyncProcess(googleAccount?.google_email || "your account");
+        void startSyncProcess(googleAccount?.google_email || "your account");
       }
     };
 
-    checkStatus();
+    void checkStatus();
   }, [router, searchParams, startSyncProcess]);
 
   // Handle disconnect and reconnect with different account
@@ -729,7 +730,7 @@ export function OnboardingClient() {
       // This ensures the dashboard layout re-evaluates the connection status
       window.location.href = "/onboarding";
     } catch (error) {
-      console.error("Disconnect failed:", error);
+      logError("Disconnect failed:", error);
       addLog(
         `  ✗ ${t("terminal_disconnect_error") || "Failed to disconnect. Please try again."}`,
         "error",
@@ -774,7 +775,7 @@ export function OnboardingClient() {
         window.location.href = "/dashboard";
       }, 500);
     } catch (error) {
-      console.error("Complete onboarding failed:", error);
+      logError("Complete onboarding failed:", error);
       addLog(
         `  ✗ ${t("terminal_complete_error") || "Failed to complete onboarding. Please try again."}`,
         "error",
@@ -816,7 +817,7 @@ export function OnboardingClient() {
         );
       }
     } catch (error) {
-      console.error("Failed to save business type:", error);
+      logError("Failed to save business type:", error);
       addLog(`  ✗ Failed to save business type`, "error");
     } finally {
       setIsSavingType(false);
@@ -954,7 +955,7 @@ export function OnboardingClient() {
                         key={type.id}
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
-                        onClick={() => handleBusinessTypeSelect(type.id)}
+                        onClick={() => void handleBusinessTypeSelect(type.id)}
                         className={cn(
                           "relative cursor-pointer rounded-xl border p-4 transition-all",
                           isSelected
@@ -992,7 +993,7 @@ export function OnboardingClient() {
 
                 {/* Continue Button */}
                 <Button
-                  onClick={handleContinueToConnect}
+                  onClick={() => void handleContinueToConnect()}
                   disabled={!selectedBusinessType || isSavingType}
                   size="lg"
                   className="w-full bg-white hover:bg-zinc-100 text-black font-medium h-12 text-base mt-6"
@@ -1200,9 +1201,9 @@ export function OnboardingClient() {
               >
                 <EmptyLocationsState
                   hasGoogleAccount={true}
-                  onDisconnect={handleDisconnect}
-                  onContactSupport={handleContactSupport}
-                  onContinue={handleContinue}
+                  onDisconnect={() => void handleDisconnect()}
+                  onContactSupport={() => void handleContactSupport()}
+                  onContinue={() => void handleContinue()}
                   showContinueOption={true}
                   isDisconnecting={isDisconnecting}
                   isContinuing={isContinuing}
@@ -1214,7 +1215,7 @@ export function OnboardingClient() {
           {/* Connect Button - Only show on Step 2 */}
           {onboardingStep === "connect-google" && !isConnected && (
             <Button
-              onClick={handleConnectGoogle}
+              onClick={() => void handleConnectGoogle()}
               isLoading={isConnecting}
               loadingText={t("connecting")}
               size="lg"

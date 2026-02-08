@@ -21,6 +21,7 @@ import {
 import { eq, and, sql } from "drizzle-orm";
 import { generateText } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Helper: Generate AI Reply Draft
@@ -92,7 +93,7 @@ Reply:`;
 
     return { reply, confidence };
   } catch (error) {
-    console.error("[Overview] Error generating reply draft:", error);
+    logError("[Overview] Error generating reply draft:", error);
     return null;
   }
 }
@@ -470,7 +471,7 @@ Post:`;
 
         return result.text.trim();
       } catch (error) {
-        console.error("[Post Gen] Error generating post:", error);
+        logError("[Post Gen] Error generating post:", error);
         return null;
       }
     });

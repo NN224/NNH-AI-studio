@@ -154,8 +154,6 @@ test.describe("Performance Tests", () => {
 
   test.describe("JavaScript Performance", () => {
     test("No long tasks over 50ms on homepage", async ({ page }) => {
-      const longTasks: number[] = [];
-
       await page.addInitScript(() => {
         new PerformanceObserver((list) => {
           for (const entry of list.getEntries()) {

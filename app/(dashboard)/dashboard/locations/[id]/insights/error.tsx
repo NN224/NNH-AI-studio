@@ -10,28 +10,33 @@ import * as Sentry from "@sentry/nextjs";
 import { AlertTriangle, RefreshCw, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { logError } from "@/lib/logger/newrelic";
 
 interface InsightsErrorProps {
   error: Error & { digest?: string };
   reset: () => void;
 }
 
-export default function InsightsError({ error, reset }: InsightsErrorProps) {
+export default function InsightsError({
+  error,
+  reset,
+}: InsightsErrorProps): React.JSX.Element {
   const t = useTranslations("insights");
   const router = useRouter();
+  const hasDigest = typeof error.digest === "string" && error.digest !== "";
 
   useEffect(() => {
     const isDev = process.env.NODE_ENV !== "production";
 
     if (isDev) {
-      console.error("[Insights Page Error]", {
+      logError("[Insights Page Error]", {
         message: error.message,
         digest: error.digest,
         stack: error.stack,
       });
-    } else if (error.digest) {
+    } else if (hasDigest) {
       // Log minimal info in production
-      console.error("[Insights Page Error]", { digest: error.digest });
+      logError("[Insights Page Error]", { digest: error.digest });
     }
 
     // Report to Sentry for production monitoring
@@ -44,7 +49,7 @@ export default function InsightsError({ error, reset }: InsightsErrorProps) {
         digest: error.digest,
       },
     });
-  }, [error]);
+  }, [error, hasDigest]);
 
   return (
     <div className="flex flex-col h-full items-center justify-center p-8">
@@ -60,9 +65,9 @@ export default function InsightsError({ error, reset }: InsightsErrorProps) {
             {t("error.description")}
           </p>
 
-          {error.digest && (
+          {hasDigest && (
             <p className="text-xs text-muted-foreground/60 mb-6 font-mono">
-              {t("error.error_id", { id: error.digest })}
+              {t("error.error_id", { id: error.digest ?? "unknown" })}
             </p>
           )}
 

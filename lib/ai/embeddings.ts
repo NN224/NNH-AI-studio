@@ -1,6 +1,7 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { createHash } from "crypto";
 import { generateEmbedding as generateEmbeddingViaAdapter } from "./adapter";
+import { logError } from '@/lib/logger/newrelic';
 
 // Initialize Gemini AI for multimodal features only (image analysis)
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
@@ -37,7 +38,7 @@ export async function generateEmbedding(text: string): Promise<number[]> {
 
     return embedding;
   } catch (error) {
-    console.error("[Embeddings] Failed to generate embedding:", error);
+    logError("[Embeddings] Failed to generate embedding:", error);
     return [];
   }
 }
@@ -253,7 +254,7 @@ export async function analyzeImageForSearch(imageUrl: string): Promise<{
 
     return JSON.parse(jsonMatch[0]);
   } catch (error) {
-    console.error("Error analyzing image:", error);
+    logError("Error analyzing image:", error);
     return {
       description: "Image analysis failed",
       objects: [],

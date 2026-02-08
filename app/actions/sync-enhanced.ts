@@ -5,8 +5,9 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { eq, sql } from "drizzle-orm";
 import { locations, googleAccounts } from "@/lib/db/schema";
-import { createSafeAction, createEnhancedAction } from "@/lib/safe-action";
-import { syncProgressCache, type SyncProgress } from "@/lib/cache";
+import { createSafeAction } from "@/lib/safe-action";
+import { syncProgressCache } from "@/lib/cache";
+import { logError } from "@/lib/logger/newrelic";
 
 /**
  * Example: Migrating sync actions to Safe Action Factory
@@ -104,7 +105,7 @@ export const triggerInitialSync = createSafeAction(
         triggeredAt: new Date(),
       };
     } catch (error) {
-      console.error("❌ [Trigger Initial Sync] Failed", {
+      logError("❌ [Trigger Initial Sync] Failed", {
         userId: user.id,
         error: error instanceof Error ? error.message : String(error),
         duration: `${Date.now() - startTime}ms`,
@@ -123,7 +124,7 @@ export const triggerInitialSync = createSafeAction(
  * Trigger global sync for all user's accounts
  * This is the primary entry point that triggers the Inngest orchestrator
  */
-export const triggerGlobalSync = createEnhancedAction(
+export const triggerGlobalSync = createSafeAction(
   triggerGlobalSyncSchema,
   async (input, ctx) => {
     // Get user's Google account
@@ -169,7 +170,7 @@ export const triggerGlobalSync = createEnhancedAction(
  * Trigger sync for a specific location
  * Useful for immediate updates after user actions
  */
-export const triggerLocationSync = createEnhancedAction(
+export const triggerLocationSync = createSafeAction(
   triggerLocationSyncSchema,
   async (input, ctx) => {
     const { locationId, syncReviews, syncMedia } = input;
@@ -241,7 +242,7 @@ export const triggerLocationSync = createEnhancedAction(
  * Batch sync multiple locations
  * Useful for selective sync after bulk operations
  */
-export const batchSyncLocations = createEnhancedAction(
+export const batchSyncLocations = createSafeAction(
   batchSyncLocationsSchema,
   async (input, ctx) => {
     const results = {
@@ -257,53 +258,62 @@ export const batchSyncLocations = createEnhancedAction(
     for (let i = 0; i < input.locationIds.length; i += batchSize) {
       const batch = input.locationIds.slice(i, i + batchSize);
 
-      await Promise.all(
+      // Use Promise.allSettled to handle individual failures gracefully
+      const batchResults = await Promise.allSettled(
         batch.map(async (locationId) => {
-          try {
-            // Verify ownership for each location
-            if (!(await ctx.helpers.verifyLocationOwnership(locationId))) {
-              results.failed++;
-              results.errors.push({
-                locationId,
-                error: "No permission",
-              });
-              return;
-            }
+          // Verify ownership for each location
+          if (!(await ctx.helpers.verifyLocationOwnership(locationId))) {
+            throw new Error("No permission");
+          }
 
-            // Get location's account ID
-            const location = await ctx.db
-              .select({ accountId: locations.accountId })
-              .from(locations)
-              .where(eq(locations.id, locationId))
-              .limit(1);
+          // Get location's account ID
+          const location = await ctx.db
+            .select({ accountId: locations.accountId })
+            .from(locations)
+            .where(eq(locations.id, locationId))
+            .limit(1);
 
-            if (location.length === 0) {
-              results.failed++;
-              results.errors.push({
-                locationId,
-                error: "Not found",
-              });
-              return;
-            }
+          if (location.length === 0) {
+            throw new Error("Not found");
+          }
 
-            // Trigger sync events
-            if (input.options?.syncReviews) {
-              await ctx.helpers.triggerEvent("app/sync.location_reviews", {
-                locationId,
-                accountId: location[0].accountId,
-              });
-            }
-
-            results.synced++;
-          } catch (error) {
-            results.failed++;
-            results.errors.push({
+          // Trigger sync events
+          const shouldSync = input.options?.syncReviews ?? true;
+          if (shouldSync) {
+            await ctx.helpers.triggerEvent("app/sync.location_reviews", {
               locationId,
-              error: error instanceof Error ? error.message : "Unknown error",
+              accountId: location[0].accountId,
             });
           }
+
+          const shouldSyncMedia = input.options?.syncMedia ?? false;
+          if (shouldSyncMedia) {
+            await ctx.helpers.triggerEvent("app/sync.location_media", {
+              locationId,
+              accountId: location[0].accountId,
+            });
+          }
+
+          return { locationId, success: true };
         }),
       );
+
+      // Process results
+      batchResults.forEach((result, index) => {
+        const locationId = batch[index];
+        if (result.status === "fulfilled") {
+          results.synced++;
+        } else {
+          results.failed++;
+          results.errors.push({
+            locationId,
+            error:
+              result.reason instanceof Error
+                ? result.reason.message
+                : "Unknown error",
+          });
+        }
+      });
     }
 
     // Revalidate pages
@@ -552,7 +562,7 @@ export const syncLocationAction = createSafeAction(
         syncedAt: new Date().toISOString(),
       };
     } catch (error) {
-      console.error("❌ [Sync Location Action] Failed", {
+      logError("❌ [Sync Location Action] Failed", {
         requestId,
         userId: user.id,
         locationId,
@@ -627,4 +637,4 @@ export type BatchSyncResult = Awaited<ReturnType<typeof batchSyncLocations>>;
 export type CheckSyncStatusResult = Awaited<ReturnType<typeof checkSyncStatus>>;
 export type SyncStatusResult = Awaited<ReturnType<typeof getSyncStatus>>;
 export type SyncProgressResult = Awaited<ReturnType<typeof getSyncProgress>>;
-export type { SyncProgress };
+// Note: Import SyncProgress directly from "@/lib/cache" when needed

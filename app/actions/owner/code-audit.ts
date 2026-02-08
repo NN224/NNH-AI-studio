@@ -6,6 +6,7 @@ import { exec } from "child_process";
 import { promisify } from "util";
 
 import { isOwnerEmail } from "@/lib/config/owner";
+import { logError } from '@/lib/logger/newrelic';
 
 const execAsync = promisify(exec);
 const PROJECT_ROOT = process.cwd();
@@ -69,7 +70,7 @@ async function runESLint(): Promise<CodeIssue[]> {
       }
     }
   } catch (error) {
-    console.error("ESLint check failed:", error);
+    logError("ESLint check failed:", error);
   }
   
   return issues;
@@ -107,7 +108,7 @@ async function runTypeScript(): Promise<CodeIssue[]> {
       }
     }
   } catch (error) {
-    console.error("TypeScript check failed:", error);
+    logError("TypeScript check failed:", error);
   }
   
   return issues;
@@ -145,7 +146,7 @@ async function scanTodos(): Promise<CodeIssue[]> {
       }
     }
   } catch (error) {
-    console.error("TODO scan failed:", error);
+    logError("TODO scan failed:", error);
   }
   
   return issues;
@@ -225,7 +226,7 @@ async function scanSilentCatches(): Promise<CodeIssue[]> {
       }
     }
   } catch (error) {
-    console.error("Silent catch scan failed:", error);
+    logError("Silent catch scan failed:", error);
   }
   
   return issues;
@@ -273,7 +274,7 @@ async function checkUnusedDeps(): Promise<CodeIssue[]> {
       }
     }
   } catch (error) {
-    console.error("Dependency check failed:", error);
+    logError("Dependency check failed:", error);
   }
   
   return issues;

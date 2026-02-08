@@ -493,7 +493,7 @@ export const syncLocations = inngest.createFunction(
                 coverUrl = media.coverUrl;
                 if (logoUrl || coverUrl) {
                   logger.info(
-                    `Fetched media for ${loc.title}: logo=${!!logoUrl}, cover=${!!coverUrl}`,
+                    `Fetched media for ${loc.title}: logo=${Boolean(logoUrl)}, cover=${Boolean(coverUrl)}`,
                   );
                 }
               } catch (mediaError) {

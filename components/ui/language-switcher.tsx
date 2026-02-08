@@ -30,7 +30,7 @@ interface LanguageSwitcherProps {
   className?: string;
 }
 
-export function LanguageSwitcher({
+function LanguageSwitcher({
   variant = "default",
   size = "default",
   showLabel = false,
@@ -147,7 +147,7 @@ export function LanguageSwitcherMenuItem() {
 
   return (
     <button
-      onClick={handleToggle}
+      onClick={() => void handleToggle()}
       disabled={isPending}
       className={cn(
         "flex w-full items-center gap-2 px-2 py-1.5 text-sm rounded-sm",

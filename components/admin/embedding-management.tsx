@@ -1,7 +1,13 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -13,15 +19,16 @@ import {
   RefreshCw,
   Trash2,
   AlertCircle,
-  CheckCircle
+  CheckCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
   getEmbeddingStatsAction,
   generateReviewEmbeddingsAction,
   generateKnowledgeBaseEmbeddingsAction,
-  cleanupSearchCacheAction
+  cleanupSearchCacheAction,
 } from "@/app/actions/embeddings";
+import { logError } from "@/lib/logger/newrelic";
 
 interface EmbeddingStats {
   reviews: {
@@ -54,7 +61,9 @@ interface EmbeddingManagementProps {
 export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
   const [stats, setStats] = useState<EmbeddingStats>(defaultStats);
   const [isLoading, setIsLoading] = useState(true);
-  const [isGenerating, setIsGenerating] = useState<"reviews" | "knowledge-base" | null>(null);
+  const [isGenerating, setIsGenerating] = useState<
+    "reviews" | "knowledge-base" | null
+  >(null);
   const [isCleaning, setIsCleaning] = useState(false);
 
   const fetchStats = useCallback(async () => {
@@ -63,12 +72,20 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
       const result = await getEmbeddingStatsAction({ locationId });
       if (result.success && result.data) {
         // Safely extract stats with defaults
-        const data = result.data as { 
-          reviews?: { total?: number; withEmbeddings?: number; withoutEmbeddings?: number };
-          knowledgeBase?: { total?: number; withEmbeddings?: number; withoutEmbeddings?: number };
+        const data = result.data as {
+          reviews?: {
+            total?: number;
+            withEmbeddings?: number;
+            withoutEmbeddings?: number;
+          };
+          knowledgeBase?: {
+            total?: number;
+            withEmbeddings?: number;
+            withoutEmbeddings?: number;
+          };
           cache?: { total?: number; expired?: number; active?: number };
         };
-        
+
         setStats({
           reviews: {
             total: data.reviews?.total ?? 0,
@@ -91,7 +108,7 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
         setStats(defaultStats);
       }
     } catch (error) {
-      console.error("Error fetching stats:", error);
+      logError("Error fetching stats:", error);
       toast.error("Failed to fetch embedding statistics");
       setStats(defaultStats);
     } finally {
@@ -102,13 +119,14 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
   const generateEmbeddings = async (type: "reviews" | "knowledge-base") => {
     setIsGenerating(type);
     try {
-      const action = type === "reviews"
-        ? generateReviewEmbeddingsAction
-        : generateKnowledgeBaseEmbeddingsAction;
+      const action =
+        type === "reviews"
+          ? generateReviewEmbeddingsAction
+          : generateKnowledgeBaseEmbeddingsAction;
 
       const result = await action({
         locationId,
-        batchSize: 10
+        batchSize: 10,
       });
 
       if (result.success && result.data) {
@@ -119,7 +137,7 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
         toast.error(result.error || "Failed to generate embeddings");
       }
     } catch (error) {
-      console.error("Error generating embeddings:", error);
+      logError("Error generating embeddings:", error);
       toast.error("Failed to generate embeddings");
     } finally {
       setIsGenerating(null);
@@ -138,7 +156,7 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
         toast.error(result.error || "Failed to cleanup cache");
       }
     } catch (error) {
-      console.error("Error cleaning cache:", error);
+      logError("Error cleaning cache:", error);
       toast.error("Failed to cleanup cache");
     } finally {
       setIsCleaning(false);
@@ -147,7 +165,7 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
 
   useEffect(() => {
     if (locationId) {
-      fetchStats();
+      void fetchStats();
     }
   }, [locationId, fetchStats]);
 
@@ -179,8 +197,14 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
     );
   }
 
-  const reviewPercentage = getProgressPercentage(stats.reviews.withEmbeddings, stats.reviews.total);
-  const kbPercentage = getProgressPercentage(stats.knowledgeBase.withEmbeddings, stats.knowledgeBase.total);
+  const reviewPercentage = getProgressPercentage(
+    stats.reviews.withEmbeddings,
+    stats.reviews.total,
+  );
+  const kbPercentage = getProgressPercentage(
+    stats.knowledgeBase.withEmbeddings,
+    stats.knowledgeBase.total,
+  );
 
   return (
     <div className="space-y-6">
@@ -193,10 +217,12 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
         </div>
         <Button
           variant="outline"
-          onClick={fetchStats}
+          onClick={() => void fetchStats()}
           disabled={isLoading}
         >
-          <RefreshCw className={`w-4 h-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
+          <RefreshCw
+            className={`w-4 h-4 mr-2 ${isLoading ? "animate-spin" : ""}`}
+          />
           Refresh
         </Button>
       </div>
@@ -210,49 +236,51 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{stats.reviews.total}</div>
-            <p className="text-xs text-muted-foreground">
-              Total reviews
-            </p>
+            <p className="text-xs text-muted-foreground">Total reviews</p>
             <div className="mt-4 space-y-2">
               <div className="flex justify-between text-sm">
                 <span>With embeddings:</span>
-                <span className="text-green-600">{stats.reviews.withEmbeddings}</span>
+                <span className="text-green-600">
+                  {stats.reviews.withEmbeddings}
+                </span>
               </div>
               <div className="flex justify-between text-sm">
                 <span>Without embeddings:</span>
-                <span className="text-orange-600">{stats.reviews.withoutEmbeddings}</span>
+                <span className="text-orange-600">
+                  {stats.reviews.withoutEmbeddings}
+                </span>
               </div>
-              <Progress
-                value={reviewPercentage}
-                className="mt-2"
-              />
+              <Progress value={reviewPercentage} className="mt-2" />
             </div>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Knowledge Base</CardTitle>
+            <CardTitle className="text-sm font-medium">
+              Knowledge Base
+            </CardTitle>
             <Brain className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.knowledgeBase.total}</div>
-            <p className="text-xs text-muted-foreground">
-              Total entries
-            </p>
+            <div className="text-2xl font-bold">
+              {stats.knowledgeBase.total}
+            </div>
+            <p className="text-xs text-muted-foreground">Total entries</p>
             <div className="mt-4 space-y-2">
               <div className="flex justify-between text-sm">
                 <span>With embeddings:</span>
-                <span className="text-green-600">{stats.knowledgeBase.withEmbeddings}</span>
+                <span className="text-green-600">
+                  {stats.knowledgeBase.withEmbeddings}
+                </span>
               </div>
               <div className="flex justify-between text-sm">
                 <span>Without embeddings:</span>
-                <span className="text-orange-600">{stats.knowledgeBase.withoutEmbeddings}</span>
+                <span className="text-orange-600">
+                  {stats.knowledgeBase.withoutEmbeddings}
+                </span>
               </div>
-              <Progress
-                value={kbPercentage}
-                className="mt-2"
-              />
+              <Progress value={kbPercentage} className="mt-2" />
             </div>
           </CardContent>
         </Card>
@@ -264,9 +292,7 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{stats.cache.total}</div>
-            <p className="text-xs text-muted-foreground">
-              Cached searches
-            </p>
+            <p className="text-xs text-muted-foreground">Cached searches</p>
             <div className="mt-4 space-y-2">
               <div className="flex justify-between text-sm">
                 <span>Active:</span>
@@ -303,15 +329,20 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
                     <CardTitle className="text-base">Reviews</CardTitle>
                     <div className="flex items-center gap-2">
                       {getStatusIcon(reviewPercentage)}
-                      <span className={`text-sm ${getStatusColor(reviewPercentage)}`}>
+                      <span
+                        className={`text-sm ${getStatusColor(reviewPercentage)}`}
+                      >
                         {reviewPercentage}% Complete
                       </span>
                     </div>
                   </CardHeader>
                   <CardContent className="pt-0">
                     <Button
-                      onClick={() => generateEmbeddings("reviews")}
-                      disabled={isGenerating === "reviews" || stats.reviews.withoutEmbeddings === 0}
+                      onClick={() => void generateEmbeddings("reviews")}
+                      disabled={
+                        isGenerating === "reviews" ||
+                        stats.reviews.withoutEmbeddings === 0
+                      }
                       className="w-full"
                     >
                       {isGenerating === "reviews" ? (
@@ -321,11 +352,16 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
                       )}
                       Generate Review Embeddings
                     </Button>
-                    {stats.reviews.withoutEmbeddings === 0 && stats.reviews.total > 0 && (
-                      <p className="text-sm text-green-600 mt-2">All reviews have embeddings ✓</p>
-                    )}
+                    {stats.reviews.withoutEmbeddings === 0 &&
+                      stats.reviews.total > 0 && (
+                        <p className="text-sm text-green-600 mt-2">
+                          All reviews have embeddings ✓
+                        </p>
+                      )}
                     {stats.reviews.total === 0 && (
-                      <p className="text-sm text-muted-foreground mt-2">No reviews found</p>
+                      <p className="text-sm text-muted-foreground mt-2">
+                        No reviews found
+                      </p>
                     )}
                   </CardContent>
                 </Card>
@@ -335,15 +371,20 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
                     <CardTitle className="text-base">Knowledge Base</CardTitle>
                     <div className="flex items-center gap-2">
                       {getStatusIcon(kbPercentage)}
-                      <span className={`text-sm ${getStatusColor(kbPercentage)}`}>
+                      <span
+                        className={`text-sm ${getStatusColor(kbPercentage)}`}
+                      >
                         {kbPercentage}% Complete
                       </span>
                     </div>
                   </CardHeader>
                   <CardContent className="pt-0">
                     <Button
-                      onClick={() => generateEmbeddings("knowledge-base")}
-                      disabled={isGenerating === "knowledge-base" || stats.knowledgeBase.withoutEmbeddings === 0}
+                      onClick={() => void generateEmbeddings("knowledge-base")}
+                      disabled={
+                        isGenerating === "knowledge-base" ||
+                        stats.knowledgeBase.withoutEmbeddings === 0
+                      }
                       className="w-full"
                     >
                       {isGenerating === "knowledge-base" ? (
@@ -353,11 +394,16 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
                       )}
                       Generate KB Embeddings
                     </Button>
-                    {stats.knowledgeBase.withoutEmbeddings === 0 && stats.knowledgeBase.total > 0 && (
-                      <p className="text-sm text-green-600 mt-2">All entries have embeddings ✓</p>
-                    )}
+                    {stats.knowledgeBase.withoutEmbeddings === 0 &&
+                      stats.knowledgeBase.total > 0 && (
+                        <p className="text-sm text-green-600 mt-2">
+                          All entries have embeddings ✓
+                        </p>
+                      )}
                     {stats.knowledgeBase.total === 0 && (
-                      <p className="text-sm text-muted-foreground mt-2">No knowledge base entries found</p>
+                      <p className="text-sm text-muted-foreground mt-2">
+                        No knowledge base entries found
+                      </p>
                     )}
                   </CardContent>
                 </Card>
@@ -376,11 +422,13 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-sm font-medium">Expired entries</p>
-                      <p className="text-2xl font-bold text-red-600">{stats.cache.expired}</p>
+                      <p className="text-2xl font-bold text-red-600">
+                        {stats.cache.expired}
+                      </p>
                     </div>
                     <Button
                       variant="destructive"
-                      onClick={cleanupCache}
+                      onClick={() => void cleanupCache()}
                       disabled={isCleaning || stats.cache.expired === 0}
                     >
                       {isCleaning ? (
@@ -392,7 +440,9 @@ export function EmbeddingManagement({ locationId }: EmbeddingManagementProps) {
                     </Button>
                   </div>
                   {stats.cache.expired === 0 && (
-                    <p className="text-sm text-green-600">No expired cache entries ✓</p>
+                    <p className="text-sm text-green-600">
+                      No expired cache entries ✓
+                    </p>
                   )}
                 </CardContent>
               </Card>

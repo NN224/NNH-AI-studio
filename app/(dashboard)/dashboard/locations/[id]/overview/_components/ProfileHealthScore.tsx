@@ -73,35 +73,38 @@ function calculateHealthScore(location: LocationDetail): {
       key: "phone",
       label: "phone_number",
       icon: Phone,
-      completed: !!location.phone,
+      completed: Boolean(location.phone),
       priority: "high",
     },
     {
       key: "website",
       label: "website",
       icon: Globe,
-      completed: !!location.websiteUrl,
+      completed: Boolean(location.websiteUrl),
       priority: "high",
     },
     {
       key: "description",
       label: "description",
       icon: FileText,
-      completed: !!location.description && location.description.length > 50,
+      completed:
+        Boolean(location.description) &&
+        location.description !== null &&
+        location.description.length > 50,
       priority: "high",
     },
     {
       key: "hours",
       label: "business_hours",
       icon: Clock,
-      completed: !!location.regularHours,
+      completed: Boolean(location.regularHours),
       priority: "high",
     },
     {
       key: "address",
       label: "address",
       icon: MapPin,
-      completed: !!location.address?.addressLines?.length,
+      completed: Boolean(location.address?.addressLines?.length),
       priority: "high",
     },
 
@@ -110,21 +113,21 @@ function calculateHealthScore(location: LocationDetail): {
       key: "logo",
       label: "logo",
       icon: Image,
-      completed: !!location.logoUrl,
+      completed: Boolean(location.logoUrl),
       priority: "medium",
     },
     {
       key: "cover",
       label: "cover_photo",
       icon: Image,
-      completed: !!location.coverUrl,
+      completed: Boolean(location.coverUrl),
       priority: "medium",
     },
     {
       key: "category",
       label: "primary_category",
       icon: Tag,
-      completed: !!location.primaryCategory,
+      completed: Boolean(location.primaryCategory),
       priority: "medium",
     },
 
@@ -134,7 +137,8 @@ function calculateHealthScore(location: LocationDetail): {
       label: "additional_categories",
       icon: Tag,
       completed:
-        !!location.additionalCategories &&
+        Boolean(location.additionalCategories) &&
+        location.additionalCategories !== null &&
         location.additionalCategories.length > 0,
       priority: "low",
     },
@@ -143,8 +147,9 @@ function calculateHealthScore(location: LocationDetail): {
       label: "social_profiles",
       icon: Share2,
       completed:
-        !!location.socialProfiles &&
-        Object.values(location.socialProfiles).some((v) => !!v),
+        Boolean(location.socialProfiles) &&
+        location.socialProfiles !== null &&
+        Object.values(location.socialProfiles).some((v) => Boolean(v)),
       priority: "low",
     },
   ];
@@ -189,19 +194,19 @@ function CircularProgress({
   label: string;
   size?: number;
   strokeWidth?: number;
-}) {
+}): React.JSX.Element {
   const radius = (size - strokeWidth) / 2;
   const circumference = radius * 2 * Math.PI;
   const offset = circumference - (score / 100) * circumference;
 
   // Color based on score
-  const getColor = (score: number) => {
+  const getColor = (score: number): string => {
     if (score >= SCORE_GREAT) return "text-emerald-500";
     if (score >= SCORE_GOOD) return "text-amber-500";
     return "text-red-500";
   };
 
-  const getGradientId = (score: number) => {
+  const getGradientId = (score: number): string => {
     if (score >= SCORE_GREAT) return "gradient-green";
     if (score >= SCORE_GOOD) return "gradient-amber";
     return "gradient-red";
@@ -286,7 +291,7 @@ function CircularProgress({
 export function ProfileHealthScore({
   location,
   className,
-}: ProfileHealthScoreProps) {
+}: ProfileHealthScoreProps): React.JSX.Element {
   const t = useTranslations("profile_health");
 
   const { score, items, completedCount, totalCount } = useMemo(
@@ -304,7 +309,7 @@ export function ProfileHealthScore({
   );
 
   // Get status message based on score
-  const getStatusMessage = (score: number) => {
+  const getStatusMessage = (score: number): string => {
     if (score >= SCORE_EXCELLENT) return t("status_excellent");
     if (score >= SCORE_GREAT) return t("status_great");
     if (score >= SCORE_GOOD) return t("status_good");

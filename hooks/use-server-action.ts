@@ -4,6 +4,7 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import type { ActionState } from "@/lib/safe-action";
+import { logError } from '@/lib/logger/newrelic';
 
 /**
  * Configuration for useServerAction hook
@@ -236,7 +237,7 @@ export function useServerAction<TInput, TOutput>(
         setError(errorMsg);
         setData(undefined);
 
-        console.error("[useServerAction] Unexpected error:", unexpectedError);
+        logError("[useServerAction] Unexpected error:", unexpectedError);
 
         if (showErrorToastRef.current) {
           toast.error(errorMsg);
@@ -275,89 +276,4 @@ export function useServerAction<TInput, TOutput>(
   );
 }
 
-/**
- * Simplified hook for actions without return data (void actions)
- *
- * Use this for actions like "delete", "logout", etc. that don't return meaningful data.
- *
- * @example
- * ```tsx
- * const { execute, isPending } = useVoidAction(deleteLocation, {
- *   successMessage: "Location deleted successfully!",
- * });
- *
- * <button onClick={() => execute({ locationId })} disabled={isPending}>
- *   {isPending ? "Deleting..." : "Delete"}
- * </button>
- * ```
- */
-export function useVoidAction<TInput>(
-  action: (input: TInput) => Promise<ActionState<void>>,
-  options: Omit<UseServerActionOptions<void>, "onSuccess"> & {
-    onSuccess?: () => void;
-  } = {},
-) {
-  return useServerAction(action, {
-    ...options,
-    onSuccess: options.onSuccess ? () => options.onSuccess!() : undefined,
-  });
-}
 
-/**
- * Hook for optimistic updates (advanced use case)
- *
- * Immediately updates the UI before the server responds, then reverts on error.
- *
- * @example
- * ```tsx
- * const { execute, isPending, optimisticData } = useOptimisticAction(
- *   updateProfile,
- *   { name: "John Doe" }, // Current data
- *   {
- *     onSuccess: (data) => {}, // Success handler
- *   }
- * );
- *
- * // UI shows optimisticData immediately
- * <p>Name: {optimisticData.name}</p>
- *
- * // Update triggers immediate UI update
- * execute({ name: "Jane Doe" }); // UI updates instantly, then confirms
- * ```
- */
-export function useOptimisticAction<TInput, TOutput>(
-  action: (input: TInput) => Promise<ActionState<TOutput>>,
-  initialData: TOutput,
-  options: UseServerActionOptions<TOutput> = {},
-): UseServerActionReturn<TInput, TOutput> & {
-  optimisticData: TOutput;
-} {
-  const [optimisticData, setOptimisticData] = useState<TOutput>(initialData);
-  const baseHook = useServerAction(action, {
-    ...options,
-    onSuccess: (data) => {
-      setOptimisticData(data);
-      if (options.onSuccess) options.onSuccess(data);
-    },
-    onError: (error, fieldErrors) => {
-      // Revert to initial data on error
-      setOptimisticData(initialData);
-      if (options.onError) options.onError(error, fieldErrors);
-    },
-  });
-
-  const optimisticExecute = useCallback(
-    async (input: TInput): Promise<ActionState<TOutput>> => {
-      // Optimistically update UI with input (you can customize this logic)
-      // For now, we just call the base execute
-      return baseHook.execute(input);
-    },
-    [baseHook],
-  );
-
-  return {
-    ...baseHook,
-    execute: optimisticExecute,
-    optimisticData,
-  };
-}

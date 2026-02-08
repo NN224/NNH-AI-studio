@@ -183,7 +183,7 @@ const featureVariants = {
 // ============================================================================
 interface PricingCardProps {
   plan: Plan;
-  onSubscribe: (priceId: string) => void;
+  onSubscribe: (priceId: string) => void | Promise<void>;
   isLoading: boolean;
   loadingPlanId: string | null;
   t: (key: string) => string;
@@ -304,7 +304,7 @@ function PricingCard({
             disabled={isLoading}
             onClick={() => {
               if (plan.stripePriceId) {
-                onSubscribe(plan.id);
+                void onSubscribe(plan.id);
               } else if (plan.id === "free") {
                 window.location.href = "/signup";
               }

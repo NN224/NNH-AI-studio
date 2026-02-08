@@ -6,12 +6,15 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   Select,
-  SelectContent,
+  CustomSelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
 import type { Chat } from "../../_hooks/use-chat-management";
+
+const hasValue = (value: string | null | undefined): value is string =>
+  value !== null && value !== undefined && value.trim() !== "";
 
 // ============================================================================
 // Types
@@ -106,7 +109,7 @@ export function ChatHeader({
   onChatSelect,
   onNewChat,
   className,
-}: ChatHeaderProps) {
+}: ChatHeaderProps): React.JSX.Element {
   const t = useTranslations("overview_page");
   const tTabs = useTranslations("location_layout");
 
@@ -121,19 +124,20 @@ export function ChatHeader({
     settings: "tab_settings",
   };
 
-  const getChatTitle = (chat: Chat) => {
+  const getChatTitle = (chat: Chat): string => {
     const metadata = chat.metadata as { tabName?: string } | null;
-    const tabName = metadata?.tabName;
-    const labelKey = tabName ? TAB_LABEL_KEYS[tabName] : undefined;
-    const chatTitle = chat.title || "";
+    const tabName = metadata?.tabName ?? "";
+    const hasTabName = hasValue(tabName);
+    const labelKey = hasTabName ? TAB_LABEL_KEYS[tabName] : undefined;
+    const chatTitle = chat.title ?? "";
     const normalizedTitle = chatTitle.trim().toLowerCase();
-    const normalizedTab = tabName?.toLowerCase();
+    const normalizedTab = hasTabName ? tabName.trim().toLowerCase() : "";
     const isTabTitle =
-      normalizedTab &&
+      hasTabName &&
       (normalizedTitle === normalizedTab ||
         normalizedTitle === `${normalizedTab} chat`);
 
-    if (labelKey && isTabTitle) {
+    if (labelKey !== undefined && isTabTitle) {
       return tTabs(labelKey);
     }
     return chatTitle;
@@ -163,7 +167,11 @@ export function ChatHeader({
         <div className="flex items-center gap-2">
           <Select
             value={currentChatId ?? undefined}
-            onValueChange={onChatSelect}
+            onValueChange={(value) => {
+              if (hasValue(value)) {
+                onChatSelect?.(value);
+              }
+            }}
             disabled={isLoadingChats || chatList.length === 0}
           >
             <SelectTrigger className="h-8 w-[180px] text-xs bg-zinc-900/50 border-white/10 hover:border-brand/30 transition-colors">
@@ -173,13 +181,13 @@ export function ChatHeader({
                 }
               />
             </SelectTrigger>
-            <SelectContent>
+            <CustomSelectContent>
               {chatList.map((chat) => (
                 <SelectItem key={chat.id} value={chat.id}>
                   {getChatTitle(chat)}
                 </SelectItem>
               ))}
-            </SelectContent>
+            </CustomSelectContent>
           </Select>
 
           <Button

@@ -242,7 +242,7 @@ describe("AI Tools Integration Tests", () => {
 
       try {
         await mockGenerateText({ model: "gpt-4", prompt: "test" });
-      } catch (error) {
+      } catch {
         // Fallback to Anthropic
         const fallbackResult = await mockGenerateText({
           model: "claude-3-sonnet",

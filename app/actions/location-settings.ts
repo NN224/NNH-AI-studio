@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { locations, type LocationSettings } from "@/lib/db/schema";
-import { createSafeAction, createEnhancedAction } from "@/lib/safe-action";
+import { createSafeAction } from "@/lib/safe-action";
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // LOCATION SETTINGS ACTIONS (With Ownership Verification)
@@ -209,7 +209,7 @@ const updateLocationSettingsSchema = z.object({
   }),
 });
 
-export const updateLocationSettings = createEnhancedAction(
+export const updateLocationSettings = createSafeAction(
   updateLocationSettingsSchema,
   async (input, ctx) => {
     // التحقق من الملكية

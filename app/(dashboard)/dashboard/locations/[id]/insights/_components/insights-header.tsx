@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   Select,
-  SelectContent,
+  CustomSelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -25,6 +25,13 @@ import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
 
 export type Period = "7d" | "30d" | "90d";
 
+/**
+ * Type guard to check if a string is a valid Period
+ */
+function isPeriod(value: string): value is Period {
+  return ["7d", "30d", "90d"].includes(value);
+}
+
 export interface InsightsHeaderProps {
   period: Period;
   onPeriodChange: (period: Period) => void;
@@ -34,6 +41,8 @@ export interface InsightsHeaderProps {
   locationId: string;
   locationName?: string;
   performanceData?: CachedPerformanceMetrics | null;
+  /** Optional content between title and actions (e.g. section tabs) to consolidate into one toolbar row */
+  middleContent?: React.ReactNode;
 }
 
 // ============================================================================
@@ -55,35 +64,48 @@ export function InsightsHeader({
   locationId,
   locationName = "Location",
   performanceData = null,
-}: InsightsHeaderProps) {
+  middleContent,
+}: InsightsHeaderProps): React.JSX.Element {
   const t = useTranslations("insights");
 
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-center gap-3 min-w-0">
-        <h1 className="text-lg sm:text-2xl font-bold truncate">
-          {t("insights_and_rankings")}
-        </h1>
-        <Badge variant="secondary" className="gap-1.5 hidden sm:inline-flex">
-          <BarChart3 className="h-3 w-3" />
-          {t("beta")}
-        </Badge>
+      <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
+        <div className="flex items-center gap-3 shrink-0">
+          <h1 className="text-lg sm:text-2xl font-bold truncate">
+            {t("insights_and_rankings")}
+          </h1>
+          <Badge variant="secondary" className="gap-1.5 hidden sm:inline-flex">
+            <BarChart3 className="h-3 w-3" />
+            {t("beta")}
+          </Badge>
+        </div>
+        {middleContent !== null && middleContent !== undefined && (
+          <div className="w-full sm:w-auto sm:flex-1 sm:min-w-0 sm:flex sm:justify-center">
+            {middleContent}
+          </div>
+        )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto justify-start sm:justify-end">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto justify-start sm:justify-end shrink-0">
         {/* Period Selector */}
-        <Select value={period} onValueChange={onPeriodChange}>
+        <Select
+          value={period}
+          onValueChange={(v) => {
+            if (isPeriod(v)) onPeriodChange(v);
+          }}
+        >
           <SelectTrigger className="w-[120px] sm:w-[140px]">
             <Calendar className="h-4 w-4 mr-2" />
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <CustomSelectContent>
             {periodOptions.map((option) => (
               <SelectItem key={option.value} value={option.value}>
                 {t(option.labelKey)}
               </SelectItem>
             ))}
-          </SelectContent>
+          </CustomSelectContent>
         </Select>
 
         {/* Export Menu */}

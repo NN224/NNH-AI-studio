@@ -20,6 +20,7 @@ import {
   getNotificationSettings,
   updateNotificationSettings,
 } from "@/lib/services/notification-service";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Schemas
@@ -111,7 +112,7 @@ export const getDailyBriefAction = createSafeAction(
         },
       };
     } catch (error) {
-      console.error("[Dashboard Bridge] Error:", error);
+      logError("[Dashboard Bridge] Error:", error);
       throw error;
     }
   },
@@ -157,7 +158,7 @@ export const approveAllDraftsAction = createSafeAction(
         approvedCount: input.draftIds.length,
       };
     } catch (error) {
-      console.error("[Dashboard Bridge] Approve all drafts error:", error);
+      logError("[Dashboard Bridge] Approve all drafts error:", error);
       throw error;
     }
   },
@@ -212,7 +213,7 @@ export const approvePostAction = createSafeAction(
         postId: input.postId,
       };
     } catch (error) {
-      console.error("[Dashboard Bridge] Approve post error:", error);
+      logError("[Dashboard Bridge] Approve post error:", error);
       throw error;
     }
   },
@@ -282,7 +283,7 @@ export const getAILearningStatsAction = createSafeAction(
         preferences: [],
       };
     } catch (error) {
-      console.error("[Dashboard Bridge] Get AI stats error:", error);
+      logError("[Dashboard Bridge] Get AI stats error:", error);
       throw error;
     }
   },
@@ -309,7 +310,7 @@ export const getNotificationSettingsAction = createSafeAction(
 
       return result.data;
     } catch (error) {
-      console.error(
+      logError(
         "[Dashboard Bridge] Get notification settings error:",
         error,
       );
@@ -348,7 +349,7 @@ export const updateNotificationSettingsAction = createSafeAction(
 
       return result.data;
     } catch (error) {
-      console.error(
+      logError(
         "[Dashboard Bridge] Update notification settings error:",
         error,
       );

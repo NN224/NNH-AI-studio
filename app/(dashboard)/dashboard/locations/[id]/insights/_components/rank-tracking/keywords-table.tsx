@@ -35,6 +35,7 @@ import type { KeywordData } from "@/app/data/insights";
 import { formatTimeAgo, type TranslateFn } from "@/lib/format-time-ago";
 import { useLocale } from "next-intl";
 import { deleteKeyword } from "@/app/actions/keywords";
+import { logError } from "@/lib/logger/newrelic";
 
 // ============================================================================
 // Types
@@ -64,7 +65,7 @@ const PAGINATION_THRESHOLD = 25;
 // Rank Badge Component
 // ============================================================================
 
-function RankBadge({ rank }: { rank: number | null }) {
+function RankBadge({ rank }: { rank: number | null }): React.JSX.Element {
   if (rank === null || rank > 100) {
     return (
       <span className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-zinc-700 text-zinc-400 font-bold text-sm">
@@ -104,7 +105,7 @@ function ChangeBadge({
 }: {
   currentRank: number | null;
   previousRank: number | null;
-}) {
+}): React.JSX.Element {
   const t = useTranslations("insights");
 
   if (currentRank === null || previousRank === null) {
@@ -159,7 +160,11 @@ function ChangeBadge({
 // Coverage Bar Component
 // ============================================================================
 
-function CoverageBar({ percentage }: { percentage: number }) {
+function CoverageBar({
+  percentage,
+}: {
+  percentage: number;
+}): React.JSX.Element {
   const color =
     percentage >= 80
       ? "bg-emerald-500"
@@ -196,7 +201,7 @@ export function KeywordsTable({
   onRefreshKeyword,
   onViewGeoGrid,
   onKeywordDeleted,
-}: KeywordsTableProps) {
+}: KeywordsTableProps): React.JSX.Element {
   const t = useTranslations("insights");
   const locale = useLocale();
   const router = useRouter();
@@ -207,6 +212,9 @@ export function KeywordsTable({
   const [keywordToDelete, setKeywordToDelete] = useState<string | null>(null);
   // Pagination state (only used for large lists)
   const [currentPage, setCurrentPage] = useState(0);
+
+  const hasLocationId =
+    locationId !== null && locationId !== undefined && locationId !== "";
 
   // Determine if pagination is needed
   const needsPagination = keywords.length > PAGINATION_THRESHOLD;
@@ -224,9 +232,9 @@ export function KeywordsTable({
     setCurrentPage(0);
   }, [keywords.length]);
 
-  const handleRefreshKeyword = async (keywordId: string) => {
+  const handleRefreshKeyword = async (keywordId: string): Promise<void> => {
     // Skip if no handler or this keyword is already refreshing
-    if (!onRefreshKeyword || refreshingIds.has(keywordId)) return;
+    if (onRefreshKeyword === undefined || refreshingIds.has(keywordId)) return;
 
     // Add to refreshing set
     setRefreshingIds((prev) => new Set(prev).add(keywordId));
@@ -235,7 +243,7 @@ export function KeywordsTable({
       await onRefreshKeyword(keywordId);
       toast.success(t("keyword_refreshed"));
     } catch (error) {
-      console.error("[KeywordsTable] Refresh error:", error);
+      logError("[KeywordsTable] Refresh error:", error);
       toast.error(t("keyword_refresh_failed"));
     } finally {
       // Remove from refreshing set
@@ -247,8 +255,8 @@ export function KeywordsTable({
     }
   };
 
-  const handleDeleteKeyword = (keywordId: string) => {
-    if (!locationId) {
+  const handleDeleteKeyword = (keywordId: string): void => {
+    if (!hasLocationId) {
       toast.error(t("keyword_missing_location"));
       return;
     }
@@ -258,8 +266,8 @@ export function KeywordsTable({
     setDeleteConfirmOpen(true);
   };
 
-  const confirmDelete = async () => {
-    if (!keywordToDelete || !locationId) return;
+  const confirmDelete = async (): Promise<void> => {
+    if (keywordToDelete === null || !hasLocationId) return;
 
     setDeletingId(keywordToDelete);
     setDeleteConfirmOpen(false);
@@ -274,10 +282,10 @@ export function KeywordsTable({
         onKeywordDeleted?.(keywordToDelete);
         router.refresh();
       } else {
-        toast.error(result.error || t("keyword_delete_failed"));
+        toast.error(result.error ?? t("keyword_delete_failed"));
       }
     } catch (error) {
-      console.error("[KeywordsTable] Delete error:", error);
+      logError("[KeywordsTable] Delete error:", error);
       toast.error(t("keyword_delete_failed"));
     } finally {
       setDeletingId(null);
@@ -341,7 +349,8 @@ export function KeywordsTable({
                     <div className="font-medium mb-1">{keyword.term}</div>
                     <div className="text-xs text-zinc-500">
                       {t("last_checked")}{" "}
-                      {keyword.lastCheck
+                      {keyword.lastCheck !== null &&
+                      keyword.lastCheck !== undefined
                         ? formatTimeAgo(
                             new Date(keyword.lastCheck),
                             t as TranslateFn,
@@ -402,7 +411,7 @@ export function KeywordsTable({
                         className="text-zinc-400 hover:text-white"
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleRefreshKeyword(keyword.id);
+                          void handleRefreshKeyword(keyword.id);
                         }}
                         disabled={refreshingIds.has(keyword.id)}
                         aria-label={t("refresh_keyword")}
@@ -414,7 +423,7 @@ export function KeywordsTable({
                           )}
                         />
                       </Button>
-                      {locationId && (
+                      {hasLocationId && (
                         <Button
                           variant="ghost"
                           size="icon-sm"
@@ -492,7 +501,11 @@ export function KeywordsTable({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDelete}>
+            <AlertDialogAction
+              onClick={() => {
+                void confirmDelete();
+              }}
+            >
               {t("delete")}
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -1,11 +1,69 @@
 import { getLocation } from "@/app/data/locations";
-import { getDailyBriefData, getAiLearningStats } from "@/app/data/overview";
+import {
+  getDailyBriefData,
+  getAiLearningStats,
+  type DailyBriefData,
+} from "@/app/data/overview";
 import { notFound } from "next/navigation";
 import { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { LocationOverviewClient } from "./overview-client";
+import { OverviewHeader } from "./_components/overview-header";
 import { createClient } from "@/lib/supabase/server";
 import { Suspense } from "react";
 import { OverviewLoading } from "./_components/skeletons";
+import type { PendingAction } from "@/components/agent/pending-approvals-banner";
+
+// Constants for review actions
+const TRUNCATION_LENGTH = 100;
+const STAR_LOW_THRESHOLD = 2;
+const STAR_HIGH_THRESHOLD = 4;
+
+function buildPendingReviewActions(
+  briefData: DailyBriefData | null,
+  anonymousLabel: string,
+): PendingAction[] {
+  return (
+    briefData?.reviewDrafts
+      .filter((draft) => draft.status === "pending")
+      .map((draft) => {
+        const review = draft.review;
+        const reviewerName = review?.reviewerName?.trim();
+        const hasReviewerName =
+          reviewerName !== undefined && reviewerName !== "";
+        const displayReviewerName = hasReviewerName
+          ? reviewerName
+          : anonymousLabel;
+        const draftReplyText = draft.draftReply ?? "";
+        const description =
+          draftReplyText.length > TRUNCATION_LENGTH
+            ? `${draftReplyText.slice(0, TRUNCATION_LENGTH)}…`
+            : draftReplyText;
+        let priority: PendingAction["priority"] = "medium";
+        if (
+          review?.starRating !== null &&
+          review?.starRating !== undefined &&
+          review.starRating <= STAR_LOW_THRESHOLD
+        ) {
+          priority = "high";
+        } else if (
+          review?.starRating !== null &&
+          review?.starRating !== undefined &&
+          review.starRating >= STAR_HIGH_THRESHOLD
+        ) {
+          priority = "low";
+        }
+        return {
+          id: draft.id,
+          type: "review_reply",
+          title: displayReviewerName,
+          description,
+          createdAt: draft.createdAt,
+          priority,
+        };
+      }) ?? []
+  );
+}
 
 interface PageProps {
   params: Promise<{
@@ -20,7 +78,7 @@ export async function generateMetadata({
   const { id } = await params;
 
   // SECURITY: Avoid leaking location data to unauthenticated users
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -44,22 +102,36 @@ export async function generateMetadata({
   };
 }
 
-async function OverviewDataFetcher({ locationId }: { locationId: string }) {
-  // Fetch all data in parallel for optimal performance
-  const [location, briefData, learningStats] = await Promise.all([
+async function OverviewDataFetcher({
+  locationId,
+}: {
+  locationId: string;
+}): Promise<React.JSX.Element> {
+  const [location, briefData, learningStats, tDailyBrief] = await Promise.all([
     getLocation(locationId),
     getDailyBriefData(locationId),
     getAiLearningStats(),
+    getTranslations("daily_brief"),
   ]);
 
-  // Handle not found - Next.js will display 404 page
   if (!location) {
     notFound();
   }
 
-  // Pass data to Client Component for interactivity
+  const pendingReviewActions = buildPendingReviewActions(
+    briefData,
+    tDailyBrief("anonymous_reviewer"),
+  );
+  const headerSlot = (
+    <OverviewHeader
+      locationId={location.id}
+      pendingReviewActions={pendingReviewActions}
+    />
+  );
+
   return (
     <LocationOverviewClient
+      headerSlot={headerSlot}
       location={location}
       briefData={briefData}
       learningStats={learningStats}
@@ -67,7 +139,9 @@ async function OverviewDataFetcher({ locationId }: { locationId: string }) {
   );
 }
 
-export default async function LocationDashboardPage({ params }: PageProps) {
+export default async function LocationDashboardPage({
+  params,
+}: PageProps): Promise<React.JSX.Element> {
   const { id: locationId } = await params;
 
   return (

@@ -3,6 +3,7 @@ import { eq, and, desc, count, or, ilike } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { googleAccounts, locations, reviews } from "@/lib/db/schema";
 import { createClient } from "@/lib/supabase/server";
+import { logError } from '@/lib/logger/newrelic';
 
 export async function GET(
   request: NextRequest,
@@ -22,7 +23,7 @@ export async function GET(
     const search = searchParams.get("search");
 
     // Verify user is authenticated
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
       error: authError,
@@ -166,7 +167,7 @@ export async function GET(
       hasMore: offset + locationReviews.length < Number(filteredCount),
     });
   } catch (error) {
-    console.error("Error fetching reviews:", error);
+    logError("Error fetching reviews:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },

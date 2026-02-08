@@ -8,14 +8,12 @@ import { QuickActions } from "./QuickActions";
 import { OverviewErrorBoundary } from "./OverviewErrorBoundary";
 import { ChatInterface } from "../../_components/chat";
 import { type LocationStats } from "@/components/agent/empty-chat-state";
-import { OverviewHeader } from "./overview-header";
 import type { LocationDetail } from "@/app/data/locations";
 import type {
   DailyBriefData,
   DraftStatus,
   PostStatus,
 } from "@/app/data/overview";
-import type { PendingAction } from "@/components/agent/pending-approvals-banner";
 import type { Chat, UIMessage } from "../../_hooks/use-chat-management";
 
 /**
@@ -30,6 +28,8 @@ import type { Chat, UIMessage } from "../../_hooks/use-chat-management";
  * - handleSelectChat, createNewChat, loadChatHistory, scrollRef, textareaRef
  */
 interface OverviewContentProps {
+  /** Server-rendered header slot (OverviewHeader) */
+  headerSlot: React.ReactNode;
   location: LocationDetail;
   briefData: DailyBriefData | null;
   memoizedDrafts: Array<{
@@ -49,7 +49,6 @@ interface OverviewContentProps {
     createdAt: Date;
   }>;
   agentStats: LocationStats;
-  pendingReviewActions: PendingAction[];
   handleRefresh: () => void;
   handleBatchApproveDrafts?: (ids: string[]) => Promise<void>;
   onPublishPost: (
@@ -80,17 +79,17 @@ interface OverviewContentProps {
   createNewChat: () => Promise<void>;
   loadChatHistory: (id?: string | null) => Promise<void>;
   features: { ai: boolean };
-  scrollRef: React.RefObject<HTMLDivElement>;
-  textareaRef: React.RefObject<HTMLTextAreaElement>;
+  scrollRef: React.RefObject<HTMLDivElement | null>;
+  textareaRef: React.RefObject<HTMLTextAreaElement | null>;
 }
 
 export function OverviewContent({
+  headerSlot,
   location,
   briefData,
   memoizedDrafts,
   memoizedPosts,
   agentStats,
-  pendingReviewActions,
   handleRefresh,
   handleBatchApproveDrafts,
   onPublishPost,
@@ -115,42 +114,79 @@ export function OverviewContent({
   features,
   scrollRef,
   textareaRef,
-}: OverviewContentProps) {
+}: OverviewContentProps): React.JSX.Element {
   const tDailyBrief = useTranslations("daily_brief");
   const locationId = location.id;
+  const locationName = location.locationName ?? "";
+  const primaryName = locationName.trim().split(" ")[0] ?? "";
+  const displayName =
+    primaryName !== "" ? primaryName : tDailyBrief("default_name");
+
+  const handleBatchApproveDraftsSafe = async (ids: string[]): Promise<void> => {
+    if (handleBatchApproveDrafts === undefined) return;
+    await handleBatchApproveDrafts(ids);
+  };
+
+  const handleSendSafe = async (): Promise<void> => {
+    await handleSend();
+  };
+
+  const handleSuggestedPromptSafe = async (prompt: string): Promise<void> => {
+    await handleSuggestedPrompt(prompt);
+  };
+
+  const handleSelectChatSafe = async (id: string): Promise<void> => {
+    await handleSelectChat(id);
+  };
+
+  const createNewChatSafe = async (): Promise<void> => {
+    await createNewChat();
+  };
+
+  const loadChatHistorySafe = async (id?: string | null): Promise<void> => {
+    await loadChatHistory(id);
+  };
+
+  const handleAgentApproveReplySafe = async (
+    reviewId: string,
+    replyText: string,
+  ): Promise<void> => {
+    await handleAgentApproveReply(reviewId, replyText);
+  };
+
+  const onPublishPostSafe = async (
+    targetLocationId: string,
+    content: string,
+    callToAction?: string,
+  ): Promise<void> => {
+    await onPublishPost(targetLocationId, content, callToAction);
+  };
 
   return (
     <div className="flex-1 flex flex-col gap-6 p-4 lg:p-6 overflow-auto bg-mesh scrollbar-thin">
-      {/* Pending Approvals Banner */}
-      <OverviewHeader
-        locationId={locationId}
-        pendingReviewActions={pendingReviewActions}
-      />
+      {headerSlot}
 
       {/* Daily Brief - Only show if there are pending drafts */}
-      {briefData && memoizedDrafts.length > 0 && (
+      {briefData !== null && memoizedDrafts.length > 0 && (
         <DailyBriefCard
-          userName={
-            location.locationName?.trim().split(" ")[0] ||
-            tDailyBrief("default_name")
-          }
+          userName={displayName}
           locationId={locationId}
           drafts={memoizedDrafts}
           posts={[]}
           onRefresh={handleRefresh}
-          onBatchApprove={handleBatchApproveDrafts}
+          onBatchApprove={handleBatchApproveDraftsSafe}
         />
       )}
 
       {/* Profile Health + Tonight's Brief */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
         <ProfileHealthScore location={location} />
-        {briefData && (
+        {briefData !== null && (
           <TonightsBrief
             stats={briefData.quickStats}
             pendingDrafts={memoizedDrafts.length}
             pendingPosts={memoizedPosts.length}
-            locationName={location.locationName}
+            locationName={locationName}
           />
         )}
       </div>
@@ -177,18 +213,18 @@ export function OverviewContent({
           isLoading={isLoading}
           input={input}
           setInput={setInput}
-          handleSend={handleSend}
+          handleSend={handleSendSafe}
           handleKeyDown={handleKeyDown}
-          handleSuggestedPrompt={handleSuggestedPrompt}
-          handleSelectChat={handleSelectChat}
-          createNewChat={createNewChat}
-          loadChatHistory={loadChatHistory}
+          handleSuggestedPrompt={handleSuggestedPromptSafe}
+          handleSelectChat={handleSelectChatSafe}
+          createNewChat={createNewChatSafe}
+          loadChatHistory={loadChatHistorySafe}
           scrollRef={scrollRef}
           textareaRef={textareaRef}
           agentStats={agentStats}
           features={features}
-          onApproveReply={handleAgentApproveReply}
-          onPublishPost={onPublishPost}
+          onApproveReply={handleAgentApproveReplySafe}
+          onPublishPost={onPublishPostSafe}
         />
       </OverviewErrorBoundary>
     </div>

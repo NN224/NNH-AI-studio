@@ -3,6 +3,7 @@
 import { Component, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import Link from "next/link";
+import { logError } from '@/lib/logger/newrelic';
 
 interface MarkdownRendererProps {
   content: string;
@@ -43,7 +44,9 @@ class MarkdownErrorBoundary extends Component<
   }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo): void {
-    console.error("[MarkdownRenderer] Error:", error, errorInfo);
+    logError("[MarkdownRenderer] Error:", error, {
+      componentStack: errorInfo.componentStack,
+    });
   }
 
   render(): ReactNode {

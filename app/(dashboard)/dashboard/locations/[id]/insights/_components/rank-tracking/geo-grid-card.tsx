@@ -27,6 +27,7 @@ import type {
 } from "@/app/actions/geo-grid";
 import { toast } from "sonner";
 import { GeoGridSetup } from "./geo-grid-setup";
+import { logError } from "@/lib/logger/newrelic";
 
 // ============================================================================
 // Types
@@ -69,7 +70,11 @@ function getRankColor(rank: number | null): string {
   return "bg-red-500/80 text-white";
 }
 
-const GridCell = memo(function GridCell({ rank }: { rank: number | null }) {
+const GridCell = memo(function GridCell({
+  rank,
+}: {
+  rank: number | null;
+}): React.JSX.Element {
   const t = useTranslations("insights");
 
   return (
@@ -100,7 +105,7 @@ const GridCell = memo(function GridCell({ rank }: { rank: number | null }) {
 // Legend Component
 // ============================================================================
 
-function GridLegend() {
+function GridLegend(): React.JSX.Element {
   const t = useTranslations("insights");
 
   const items = [
@@ -127,8 +132,18 @@ function GridLegend() {
 // Stats Sidebar Component
 // ============================================================================
 
-function GridStats({ result }: { result: GeoGridDetailedResult }) {
+function GridStats({
+  result,
+}: {
+  result: GeoGridDetailedResult;
+}): React.JSX.Element {
   const t = useTranslations("insights");
+  const hasComparison =
+    result.comparison !== null && result.comparison !== undefined;
+  const avgRankLabel =
+    result.stats.avgRank !== null && result.stats.avgRank !== undefined
+      ? result.stats.avgRank.toFixed(1)
+      : "-";
 
   return (
     <div className="w-64 space-y-4">
@@ -138,16 +153,16 @@ function GridStats({ result }: { result: GeoGridDetailedResult }) {
         <div className="text-4xl font-bold mb-2">
           {result.stats.coverageScore}%
         </div>
-        {result.comparison && (
+        {hasComparison && (
           <div className="flex items-center gap-2 text-sm">
-            {result.comparison.coverageChange >= 0 ? (
+            {(result.comparison?.coverageChange ?? 0) >= 0 ? (
               <TrendingUp className="w-4 h-4" />
             ) : (
               <TrendingUp className="w-4 h-4 rotate-180" />
             )}
             <span>
-              {result.comparison.coverageChange >= 0 ? "+" : ""}
-              {result.comparison.coverageChange}% {t("from_last_check")}
+              {(result.comparison?.coverageChange ?? 0) >= 0 ? "+" : ""}
+              {result.comparison?.coverageChange ?? 0}% {t("from_last_check")}
             </span>
           </div>
         )}
@@ -168,9 +183,7 @@ function GridStats({ result }: { result: GeoGridDetailedResult }) {
           <div className="text-xs text-zinc-500">{t("top_10")}</div>
         </div>
         <div className="p-4 bg-blue-500/10 border border-blue-500/20 rounded-lg text-center">
-          <div className="text-2xl font-bold text-blue-400">
-            {result.stats.avgRank?.toFixed(1) || "-"}
-          </div>
+          <div className="text-2xl font-bold text-blue-400">{avgRankLabel}</div>
           <div className="text-xs text-zinc-500">{t("avg_rank")}</div>
         </div>
         <div className="p-4 bg-purple-500/10 border border-purple-500/20 rounded-lg text-center">
@@ -204,7 +217,7 @@ function GridStats({ result }: { result: GeoGridDetailedResult }) {
 // Loading Skeleton
 // ============================================================================
 
-function GeoGridSkeleton() {
+function GeoGridSkeleton(): React.JSX.Element {
   return (
     <Card className="border-indigo-500/20">
       <CardHeader className="border-b border-zinc-800">
@@ -251,9 +264,10 @@ function NoConfigState({
   keywordTerm: string;
   mapsUri?: string | null;
   onConfigured: () => void;
-}) {
+}): React.JSX.Element {
   const t = useTranslations("insights");
   const safeMapsUri = sanitizeUrl(mapsUri);
+  const hasMapsUri = typeof safeMapsUri === "string" && safeMapsUri !== "";
 
   return (
     <Card className="border-indigo-500/20">
@@ -270,7 +284,7 @@ function NoConfigState({
           keywordTerm={keywordTerm}
           onSetupComplete={onConfigured}
         />
-        {safeMapsUri && (
+        {hasMapsUri && (
           <div className="pt-4 flex justify-center">
             <Button asChild variant="outline" size="sm" className="gap-2">
               <a href={safeMapsUri} target="_blank" rel="noopener noreferrer">
@@ -293,19 +307,20 @@ export function GeoGridCard({
   keywordId,
   keywordTerm,
   mapsUri,
-}: GeoGridCardProps) {
+}: GeoGridCardProps): React.JSX.Element {
   const t = useTranslations("insights");
   const safeMapsUri = sanitizeUrl(mapsUri);
+  const hasMapsUri = typeof safeMapsUri === "string" && safeMapsUri !== "";
   const [config, setConfig] = useState<GeoGridConfig | null>(null);
   const [result, setResult] = useState<GeoGridDetailedResult | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRunning, setIsRunning] = useState(false);
 
   // Fetch geo-grid results with abort support
-  useEffect(() => {
+  useEffect((): (() => void) => {
     const controller = new AbortController();
 
-    async function fetchResults() {
+    async function fetchResults(): Promise<void> {
       setIsLoading(true);
 
       try {
@@ -316,7 +331,11 @@ export function GeoGridCard({
         // Skip if request was aborted (user switched keywords)
         if (controller.signal.aborted) return;
 
-        if (response.success && response.data) {
+        if (
+          response.success &&
+          response.data !== null &&
+          response.data !== undefined
+        ) {
           setConfig(response.data.config);
           setResult(response.data.result);
         }
@@ -324,7 +343,7 @@ export function GeoGridCard({
         // Skip error handling if aborted
         if (controller.signal.aborted) return;
 
-        console.error("[GeoGrid] Fetch error:", error);
+        logError("[GeoGrid] Fetch error:", error);
         toast.error(t("failed_load_geo_grid"));
       } finally {
         // Only update loading state if not aborted
@@ -334,7 +353,7 @@ export function GeoGridCard({
       }
     }
 
-    fetchResults();
+    void fetchResults();
 
     // Abort on cleanup (unmount or keywordId change)
     return () => {
@@ -343,8 +362,8 @@ export function GeoGridCard({
   }, [keywordId, t]);
 
   // Run new geo-grid check
-  const handleRunCheck = async () => {
-    if (!config) {
+  const handleRunCheck = async (): Promise<void> => {
+    if (config === null) {
       toast.error(t("no_config_found"));
       return;
     }
@@ -354,23 +373,31 @@ export function GeoGridCard({
     try {
       const response = await runGeoGridCheckAction({ configId: config.id });
 
-      if (response.success && response.data) {
+      if (
+        response.success &&
+        response.data !== null &&
+        response.data !== undefined
+      ) {
         // Refetch results after check
         const newResults = await getGeoGridResultsAction({ keywordId });
 
-        if (newResults.success && newResults.data) {
+        if (
+          newResults.success &&
+          newResults.data !== null &&
+          newResults.data !== undefined
+        ) {
           setResult(newResults.data.result);
           toast.success(t("geo_grid_check_complete"));
         } else {
           throw new Error(
-            newResults.error || "Failed to fetch updated results",
+            newResults.error ?? "Failed to fetch updated results",
           );
         }
       } else {
-        throw new Error(response.error || "Geo-grid check failed");
+        throw new Error(response.error ?? "Geo-grid check failed");
       }
     } catch (error) {
-      console.error("[GeoGrid] Run check error:", error);
+      logError("[GeoGrid] Run check error:", error);
       toast.error(
         error instanceof Error ? error.message : t("geo_grid_check_failed"),
       );
@@ -380,16 +407,20 @@ export function GeoGridCard({
   };
 
   // Refetch results after configuration (must be before early returns for hook rules)
-  const handleConfigured = useCallback(async () => {
+  const handleConfigured = useCallback(async (): Promise<void> => {
     setIsLoading(true);
     try {
       const response = await getGeoGridResultsAction({ keywordId });
-      if (response.success && response.data) {
+      if (
+        response.success &&
+        response.data !== null &&
+        response.data !== undefined
+      ) {
         setConfig(response.data.config);
         setResult(response.data.result);
       }
     } catch (error) {
-      console.error("[GeoGrid] Refetch error:", error);
+      logError("[GeoGrid] Refetch error:", error);
     } finally {
       setIsLoading(false);
     }
@@ -399,18 +430,20 @@ export function GeoGridCard({
     return <GeoGridSkeleton />;
   }
 
-  if (!config) {
+  if (config === null) {
     return (
       <NoConfigState
         keywordId={keywordId}
         keywordTerm={keywordTerm}
         mapsUri={mapsUri}
-        onConfigured={handleConfigured}
+        onConfigured={() => {
+          void handleConfigured();
+        }}
       />
     );
   }
 
-  if (!result) {
+  if (result === null) {
     return (
       <Card className="border-indigo-500/20">
         <CardHeader className="border-b border-zinc-800">
@@ -429,7 +462,9 @@ export function GeoGridCard({
               </div>
             </div>
             <Button
-              onClick={handleRunCheck}
+              onClick={() => {
+                void handleRunCheck();
+              }}
               disabled={isRunning}
               className="bg-indigo-500 hover:bg-indigo-600"
             >
@@ -439,7 +474,7 @@ export function GeoGridCard({
               {t("run_check")}
             </Button>
           </div>
-          {safeMapsUri && (
+          {hasMapsUri && (
             <div className="pt-4">
               <Button asChild variant="outline" size="sm" className="gap-2">
                 <a href={safeMapsUri} target="_blank" rel="noopener noreferrer">
@@ -487,7 +522,9 @@ export function GeoGridCard({
               <div className="text-xs text-zinc-500">{t("coverage_score")}</div>
             </div>
             <Button
-              onClick={handleRunCheck}
+              onClick={() => {
+                void handleRunCheck();
+              }}
               disabled={isRunning}
               className="bg-indigo-500 hover:bg-indigo-600"
             >
@@ -498,7 +535,7 @@ export function GeoGridCard({
             </Button>
           </div>
         </div>
-        {safeMapsUri && (
+        {hasMapsUri && (
           <div className="pt-4">
             <Button asChild variant="outline" size="sm" className="gap-2">
               <a href={safeMapsUri} target="_blank" rel="noopener noreferrer">
@@ -533,11 +570,12 @@ export function GeoGridCard({
                   <div role="row" key={`row-${rowIndex}`} className="contents">
                     {Array.from({ length: gridSize }).map((__, colIndex) => {
                       const pointIndex = rowIndex * gridSize + colIndex;
-                      const point = points[pointIndex];
+                      const hasPoint = pointIndex < points.length;
+                      const point = hasPoint ? points[pointIndex] : null;
                       return (
                         <GridCell
                           key={
-                            point
+                            point !== null
                               ? `${point.lat}-${point.lng}`
                               : `cell-${rowIndex}-${colIndex}`
                           }

@@ -25,6 +25,8 @@ interface SectionTabsProps {
   activeSection: InsightsSection;
   onSectionChange: (section: InsightsSection) => void;
   keywordsCount?: number;
+  /** Optional: called when user hovers/focuses a tab (for prefetching section data) */
+  onSectionHover?: (section: InsightsSection) => void;
 }
 
 // ============================================================================
@@ -35,7 +37,8 @@ export function SectionTabs({
   activeSection,
   onSectionChange,
   keywordsCount = 0,
-}: SectionTabsProps) {
+  onSectionHover,
+}: SectionTabsProps): React.JSX.Element {
   const t = useTranslations("insights");
   const tabsRef = useRef<HTMLDivElement>(null);
 
@@ -64,7 +67,10 @@ export function SectionTabs({
   ];
 
   // Handle keyboard navigation for tabs (WCAG 2.1 compliance)
-  const handleKeyDown = (e: React.KeyboardEvent, currentIndex: number) => {
+  const handleKeyDown = (
+    e: React.KeyboardEvent,
+    currentIndex: number,
+  ): void => {
     let newIndex = currentIndex;
 
     switch (e.key) {
@@ -132,6 +138,8 @@ export function SectionTabs({
             tabIndex={activeSection === tab.id ? 0 : -1}
             onKeyDown={(e) => handleKeyDown(e, index)}
             onClick={() => !tab.disabled && onSectionChange(tab.id)}
+            onMouseEnter={() => !tab.disabled && onSectionHover?.(tab.id)}
+            onFocus={() => !tab.disabled && onSectionHover?.(tab.id)}
             disabled={tab.disabled}
             className={cn(
               "flex items-center gap-2 px-4 sm:px-6 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all whitespace-nowrap shrink-0",

@@ -16,7 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
-  SelectContent,
+  CustomSelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -24,6 +24,7 @@ import {
 import { toast } from "sonner";
 import { exportUsers } from "@/app/actions/admin/users";
 import Papa from "papaparse";
+import { logError } from "@/lib/logger/newrelic";
 
 interface ExportDialogProps {
   selectedUserIds?: string[];
@@ -130,7 +131,7 @@ export function ExportDialog({ selectedUserIds, trigger }: ExportDialogProps) {
       }
     } catch (error) {
       toast.error("An error occurred while exporting");
-      console.error("Export error:", error);
+      logError("Export error:", error);
     } finally {
       setIsExporting(false);
     }
@@ -173,7 +174,7 @@ export function ExportDialog({ selectedUserIds, trigger }: ExportDialogProps) {
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <CustomSelectContent>
                 <SelectItem value="csv">
                   <div className="flex items-center">
                     <File className="h-4 w-4 mr-2" />
@@ -186,7 +187,7 @@ export function ExportDialog({ selectedUserIds, trigger }: ExportDialogProps) {
                     Excel (XLSX)
                   </div>
                 </SelectItem>
-              </SelectContent>
+              </CustomSelectContent>
             </Select>
           </div>
 
@@ -241,7 +242,7 @@ export function ExportDialog({ selectedUserIds, trigger }: ExportDialogProps) {
             Cancel
           </Button>
           <Button
-            onClick={handleExport}
+            onClick={() => void handleExport()}
             disabled={isExporting || selectedFields.length === 0}
           >
             {isExporting ? (

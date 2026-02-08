@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import { agentActions, locations, googleAccounts } from "@/lib/db/schema";
 import { eq, and, desc } from "drizzle-orm";
+import { logError } from '@/lib/logger/newrelic';
 
 export const dynamic = "force-dynamic";
 
@@ -89,7 +90,7 @@ export async function GET(request: NextRequest) {
       total: actions.length,
     });
   } catch (error) {
-    console.error("[API] GET /api/autonomous/actions error:", error);
+    logError("[API] GET /api/autonomous/actions error:", error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },

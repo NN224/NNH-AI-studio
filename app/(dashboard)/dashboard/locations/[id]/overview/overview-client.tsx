@@ -40,7 +40,6 @@ import type {
   PostStatus,
 } from "@/app/data/overview";
 import type { LocationStats } from "@/components/agent/empty-chat-state";
-import type { PendingAction } from "@/components/agent/pending-approvals-banner";
 import { useUserPlan } from "@/hooks/use-user-plan";
 import { useChatManagement } from "../_hooks/use-chat-management";
 import { AIUpgradePrompt } from "@/components/billing";
@@ -78,6 +77,8 @@ function isValidPostStatus(s: string): s is PostStatus {
 }
 
 interface LocationOverviewClientProps {
+  /** Server-rendered header (OverviewHeader); shown above main content */
+  headerSlot: React.ReactNode;
   location: LocationDetail;
   briefData: DailyBriefData | null;
   learningStats: AiLearningStats | null;
@@ -88,13 +89,13 @@ interface LocationOverviewClientProps {
 // ============================================================================
 
 export function LocationOverviewClient({
+  headerSlot,
   location,
   briefData,
   learningStats,
-}: LocationOverviewClientProps) {
+}: LocationOverviewClientProps): React.JSX.Element {
   const t = useTranslations("overview_page");
   const tErrors = useTranslations("errors");
-  const tDailyBrief = useTranslations("daily_brief");
   const router = useRouter();
   const locationId = location.id;
   const { features } = useUserPlan();
@@ -141,12 +142,12 @@ export function LocationOverviewClient({
   const handleSendRef = useRef(handleSend);
 
   // Keep handleSendRef in sync
-  useEffect(() => {
+  useEffect((): void => {
     handleSendRef.current = handleSend;
   }, [handleSend]);
 
   // Auto-initiate daily briefing
-  useEffect(() => {
+  useEffect((): void | (() => void) => {
     if (
       isChatEmpty &&
       historyLoaded &&
@@ -157,10 +158,11 @@ export function LocationOverviewClient({
       hasAutoBriefedRef.current = true;
       // We use a small delay to ensure everything is ready
       const timer = setTimeout(() => {
-        handleSendRef.current(t("prompt_daily_briefing"));
+        void handleSendRef.current(t("prompt_daily_briefing"));
       }, AUTO_BRIEF_DELAY_MS);
       return () => clearTimeout(timer);
     }
+    return undefined;
   }, [isChatEmpty, historyLoaded, isLoading, t]);
 
   // Optimistic UI for drafts and posts
@@ -223,7 +225,7 @@ export function LocationOverviewClient({
             d.id === action.id
               ? {
                   ...d,
-                  status: (() => {
+                  status: ((): DraftStatus => {
                     if (action.type === "approve") return "approved" as const;
                     if (action.type === "reject") return "rejected" as const;
                     return "edited" as const;
@@ -253,12 +255,12 @@ export function LocationOverviewClient({
   );
 
   // Refresh callback for components
-  const handleRefresh = useCallback(() => {
+  const handleRefresh = useCallback((): void => {
     router.refresh();
   }, [router]);
 
   const handleBatchApproveDrafts = useCallback(
-    async (ids: string[]) => {
+    async (ids: string[]): Promise<void> => {
       setOptimisticBriefData({ type: "batch_approve_drafts", ids });
       handleRefresh();
     },
@@ -274,12 +276,19 @@ export function LocationOverviewClient({
 
   // Memoize transformed arrays
   const memoizedDrafts = useMemo(
-    () =>
+    (): Array<{
+      id: string;
+      reviewId: string;
+      draftReply: string;
+      confidence: string;
+      status: DraftStatus;
+      createdAt: Date;
+    }> =>
       optimisticBriefData?.reviewDrafts.map((d) => ({
         id: d.id,
         reviewId: d.reviewId,
         draftReply: d.draftReply,
-        confidence: d.confidence || "0.5",
+        confidence: d.confidence ?? "0.5",
         status: isValidDraftStatus(d.status) ? d.status : ("pending" as const),
         createdAt: d.createdAt,
       })) ?? [],
@@ -287,7 +296,14 @@ export function LocationOverviewClient({
   );
 
   const memoizedPosts = useMemo(
-    () =>
+    (): Array<{
+      id: string;
+      content: string;
+      status: PostStatus;
+      scheduledFor: string | null;
+      topicType: string | null;
+      createdAt: Date;
+    }> =>
       optimisticBriefData?.suggestedPosts.map((p) => ({
         id: p.id,
         content: p.content,
@@ -319,50 +335,18 @@ export function LocationOverviewClient({
     ],
   );
 
-  const pendingReviewActions = useMemo<PendingAction[]>(
-    () =>
-      optimisticBriefData?.reviewDrafts
-        .filter((draft) => draft.status === "pending")
-        .map((draft) => {
-          const review = draft.review;
-          const reviewerName = review?.reviewerName?.trim();
-          const draftReplyText = draft.draftReply ?? "";
-          const description =
-            draftReplyText.length > 100
-              ? `${draftReplyText.slice(0, 100)}…`
-              : draftReplyText;
-
-          let priority: PendingAction["priority"] = "medium";
-          if (review?.starRating && review.starRating <= 2) {
-            priority = "high";
-          } else if (review?.starRating && review.starRating >= 4) {
-            priority = "low";
-          }
-
-          return {
-            id: draft.id,
-            type: "review_reply",
-            title: reviewerName || tDailyBrief("anonymous_reviewer"),
-            description,
-            createdAt: draft.createdAt,
-            priority,
-          };
-        }) ?? [],
-    [optimisticBriefData?.reviewDrafts, tDailyBrief],
-  );
-
   const getErrorMessage = useCallback(
-    (error?: string | null) => {
-      if (!error) return "";
+    (error?: string | null): string => {
+      if (error === null || error === undefined || error === "") return "";
       return isErrorCode(error) ? tErrors(error) : error;
     },
     [tErrors],
   );
 
   // Cleanup timeouts on unmount to prevent memory leaks
-  useEffect(() => {
+  useEffect((): (() => void) => {
     return () => {
-      if (analysisTimeoutRef.current) {
+      if (analysisTimeoutRef.current !== null) {
         clearTimeout(analysisTimeoutRef.current);
         analysisTimeoutRef.current = null;
       }
@@ -371,14 +355,15 @@ export function LocationOverviewClient({
 
   // Handle AI-generated reply approval
   const handleAgentApproveReply = useCallback(
-    async (reviewId: string, replyText: string) => {
+    async (reviewId: string, replyText: string): Promise<void> => {
       const result = await postReply({ reviewId, replyText });
       if (result.success) {
         toast.success(t("reply_posted"));
         router.refresh();
       } else {
+        const errorMessage = getErrorMessage(result.error);
         throw new Error(
-          getErrorMessage(result.error) || t("failed_post_reply"),
+          errorMessage !== "" ? errorMessage : t("failed_post_reply"),
         );
       }
     },
@@ -391,12 +376,13 @@ export function LocationOverviewClient({
       targetLocationId: string,
       content: string,
       callToAction?: string,
-    ) => {
+    ): Promise<void> => {
+      const hasCallToAction = callToAction !== undefined && callToAction !== "";
       const result = await createPostAction({
         locationId: targetLocationId,
         summary: content,
         topicType: "STANDARD",
-        callToAction: callToAction
+        callToAction: hasCallToAction
           ? {
               actionType: callToAction as
                 | "BOOK"
@@ -412,8 +398,9 @@ export function LocationOverviewClient({
         toast.success(t("post_published"));
         router.refresh();
       } else {
+        const errorMessage = getErrorMessage(result.error);
         throw new Error(
-          getErrorMessage(result.error) || t("failed_publish_post"),
+          errorMessage !== "" ? errorMessage : t("failed_publish_post"),
         );
       }
     },
@@ -421,13 +408,13 @@ export function LocationOverviewClient({
   );
 
   // Handle Start AI Analysis
-  const handleStartAnalysis = async () => {
+  const handleStartAnalysis = async (): Promise<void> => {
     setIsAnalyzing(true);
 
     try {
       const result = await triggerDailyBrief({ locationId });
 
-      if (result.success && result.data) {
+      if (result.success && result.data !== null && result.data !== undefined) {
         const { draftsCreated, postsCreated } = result.data;
 
         toast.success(
@@ -447,14 +434,15 @@ export function LocationOverviewClient({
           setIsAnalyzing(false);
         }, 1500);
       } else {
+        // Check for AI not available error (free tier users)
         if (result.code === "AI_NOT_AVAILABLE") {
           setShowUpgradeDialog(true);
           setIsAnalyzing(false);
           return;
         }
-        const errorMessage =
-          getErrorMessage(result.error) || t("failed_generate");
-        toast.error(errorMessage);
+
+        const errorMessage = getErrorMessage(result.error);
+        toast.error(errorMessage !== "" ? errorMessage : t("failed_generate"));
         setIsAnalyzing(false);
       }
     } catch (error) {
@@ -471,75 +459,107 @@ export function LocationOverviewClient({
 
   const [, startActionTransition] = useTransition();
 
-  const handleApproveDraft = (draftId: string) => {
-    startActionTransition(async () => {
-      setOptimisticBriefData({
-        type: "approve",
-        id: draftId,
-        itemType: "draft",
-      });
-      const result = await approveReviewDraft({ draftId });
-      if (!result.success) {
-        throw new Error(
-          getErrorMessage(result.error) || t("failed_to_approve"),
-        );
-      }
-      handleRefresh();
+  const handleApproveDraft = (draftId: string): void => {
+    startActionTransition(() => {
+      void (async (): Promise<void> => {
+        setOptimisticBriefData({
+          type: "approve",
+          id: draftId,
+          itemType: "draft",
+        });
+        const result = await approveReviewDraft({ draftId });
+        if (!result.success) {
+          const errorMessage = getErrorMessage(result.error);
+          throw new Error(
+            errorMessage !== "" ? errorMessage : t("failed_to_approve"),
+          );
+        }
+        handleRefresh();
+      })();
     });
   };
 
-  const handleRejectDraft = (draftId: string) => {
-    startActionTransition(async () => {
-      setOptimisticBriefData({
-        type: "reject",
-        id: draftId,
-        itemType: "draft",
-      });
-      const result = await rejectReviewDraft({ draftId });
-      if (!result.success) {
-        throw new Error(getErrorMessage(result.error) || t("failed_to_reject"));
-      }
-      handleRefresh();
+  const handleRejectDraft = (draftId: string): void => {
+    startActionTransition(() => {
+      void (async (): Promise<void> => {
+        setOptimisticBriefData({
+          type: "reject",
+          id: draftId,
+          itemType: "draft",
+        });
+        const result = await rejectReviewDraft({ draftId });
+        if (!result.success) {
+          const errorMessage = getErrorMessage(result.error);
+          throw new Error(
+            errorMessage !== "" ? errorMessage : t("failed_to_reject"),
+          );
+        }
+        handleRefresh();
+      })();
     });
   };
 
-  const handleEditDraft = (draftId: string, newReply: string) => {
-    startActionTransition(async () => {
-      setOptimisticBriefData({
-        type: "edit",
-        id: draftId,
-        itemType: "draft",
-        data: { draftReply: newReply },
-      });
-      const result = await updateReviewDraft({ draftId, draftReply: newReply });
-      if (!result.success) {
-        throw new Error(getErrorMessage(result.error) || t("failed_to_update"));
-      }
-      handleRefresh();
+  const handleEditDraft = (draftId: string, newReply: string): void => {
+    startActionTransition(() => {
+      void (async (): Promise<void> => {
+        setOptimisticBriefData({
+          type: "edit",
+          id: draftId,
+          itemType: "draft",
+          data: { draftReply: newReply },
+        });
+        const result = await updateReviewDraft({
+          draftId,
+          draftReply: newReply,
+        });
+        if (!result.success) {
+          const errorMessage = getErrorMessage(result.error);
+          throw new Error(
+            errorMessage !== "" ? errorMessage : t("failed_to_update"),
+          );
+        }
+        handleRefresh();
+      })();
     });
   };
 
-  const handleApprovePost = (postId: string) => {
-    startActionTransition(async () => {
-      setOptimisticBriefData({ type: "approve", id: postId, itemType: "post" });
-      const result = await approveSuggestedPost({ postId });
-      if (!result.success) {
-        throw new Error(
-          getErrorMessage(result.error) || t("failed_to_approve"),
-        );
-      }
-      handleRefresh();
+  const handleApprovePost = (postId: string): void => {
+    startActionTransition(() => {
+      void (async (): Promise<void> => {
+        setOptimisticBriefData({
+          type: "approve",
+          id: postId,
+          itemType: "post",
+        });
+        const result = await approveSuggestedPost({ postId });
+        if (!result.success) {
+          const errorMessage = getErrorMessage(result.error);
+          throw new Error(
+            errorMessage !== "" ? errorMessage : t("failed_to_approve"),
+          );
+        }
+        handleRefresh();
+      })();
     });
   };
 
-  const handleRejectPost = (postId: string) => {
-    startActionTransition(async () => {
-      setOptimisticBriefData({ type: "reject", id: postId, itemType: "post" });
-      const result = await rejectSuggestedPost({ postId });
-      if (!result.success) {
-        throw new Error(getErrorMessage(result.error) || t("failed_to_reject"));
-      }
-      handleRefresh();
+  const handleRejectPost = (postId: string): void => {
+    startActionTransition(() => {
+      void (async (): Promise<void> => {
+        setOptimisticBriefData({
+          type: "reject",
+          id: postId,
+          itemType: "post",
+        });
+        const result = await rejectSuggestedPost({ postId });
+        if (!result.success) {
+          const errorMessage = getErrorMessage(result.error);
+          throw new Error(
+            errorMessage !== "" ? errorMessage : t("failed_to_reject"),
+          );
+        }
+        handleRefresh();
+      })();
     });
   };
 
@@ -550,11 +570,21 @@ export function LocationOverviewClient({
   // ONBOARDING: Show empty state with "Start Analysis" button
   if (isNewUserNeedingOnboarding || isAnalyzing) {
     return (
-      <EmptyStateOnboarding
-        locationName={location.locationName}
-        onStartAnalysis={handleStartAnalysis}
-        isAnalyzing={isAnalyzing}
-      />
+      <>
+        <EmptyStateOnboarding
+          locationName={location.locationName}
+          onStartAnalysis={handleStartAnalysis}
+          isAnalyzing={isAnalyzing}
+        />
+        {/* AI Upgrade Dialog - also needed during onboarding */}
+        <AIUpgradePrompt
+          variant="dialog"
+          open={showUpgradeDialog}
+          onOpenChange={setShowUpgradeDialog}
+          onDismiss={dismissUpgrade}
+          feature="AI Chat"
+        />
+      </>
     );
   }
 
@@ -564,12 +594,12 @@ export function LocationOverviewClient({
       <div className="flex-1 flex overflow-hidden">
         {/* Left Column: Main Content */}
         <OverviewContent
+          headerSlot={headerSlot}
           location={location}
           briefData={optimisticBriefData}
           memoizedDrafts={memoizedDrafts}
           memoizedPosts={memoizedPosts}
           agentStats={agentStats}
-          pendingReviewActions={pendingReviewActions}
           handleRefresh={handleRefresh}
           handleBatchApproveDrafts={handleBatchApproveDrafts}
           currentChatId={currentChatId}

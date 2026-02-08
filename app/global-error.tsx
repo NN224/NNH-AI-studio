@@ -2,6 +2,7 @@
 
 import * as Sentry from "@sentry/nextjs";
 import { useEffect } from "react";
+import { logError } from '@/lib/logger/newrelic';
 
 /**
  * Global Error Boundary
@@ -11,7 +12,6 @@ import { useEffect } from "react";
  *
  * Note: Next.js requires default export for global-error.tsx
  */
-// eslint-disable-next-line import/no-default-export
 export default function GlobalError({
   error,
   reset,
@@ -30,13 +30,14 @@ export default function GlobalError({
       },
     });
 
-    console.error("Global error:", error);
+    logError("Global error:", error);
   }, [error]);
 
   // Get safe message (sanitized in production)
-  const safeMessage = process.env.NODE_ENV === 'production'
-    ? 'An unexpected error occurred. Please try again.'
-    : error.message || 'An unexpected error occurred.';
+  const safeMessage =
+    process.env.NODE_ENV === "production"
+      ? "An unexpected error occurred. Please try again."
+      : error.message || "An unexpected error occurred.";
 
   return (
     <html lang="en">

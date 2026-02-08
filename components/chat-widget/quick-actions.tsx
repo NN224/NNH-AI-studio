@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 interface QuickActionsProps {
   locale: "en" | "ar";
-  onActionClick: (prompt: string) => void;
+  onActionClick: (prompt: string) => void | Promise<void>;
 }
 
 const actions = [
@@ -74,7 +74,7 @@ export function QuickActions({ locale, onActionClick }: QuickActionsProps) {
         {actions.map((action) => (
           <button
             key={action.key}
-            onClick={() => onActionClick(action.prompt[locale])}
+            onClick={() => void onActionClick(action.prompt[locale])}
             className={cn(
               "flex items-center gap-2 p-3 rounded-xl",
               "bg-zinc-800/50 hover:bg-zinc-800 border border-zinc-700/50",

@@ -20,7 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import {
   Select,
-  SelectContent,
+  CustomSelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -29,6 +29,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
 import { setupGeoGridAction, previewGridAction } from "@/app/actions/geo-grid";
 import { toast } from "sonner";
+import { logError } from "@/lib/logger/newrelic";
 
 // ============================================================================
 // Types
@@ -64,7 +65,7 @@ function GridSizeVisual({
 }: {
   size: GridSize;
   selected: boolean;
-}) {
+}): React.JSX.Element {
   return (
     <div
       className={cn(
@@ -102,7 +103,7 @@ function PreviewGrid({
 }: {
   points: PreviewPoint[];
   gridSize: GridSize;
-}) {
+}): React.JSX.Element | null {
   const t = useTranslations("insights");
 
   if (points.length === 0) return null;
@@ -141,7 +142,7 @@ export function GeoGridSetup({
   defaultCenter,
   onSetupComplete,
   trigger,
-}: GeoGridSetupProps) {
+}: GeoGridSetupProps): React.JSX.Element {
   const t = useTranslations("insights");
   const [open, setOpen] = useState(false);
 
@@ -177,8 +178,15 @@ export function GeoGridSetup({
   const abortControllerRef = useRef<AbortController | null>(null);
 
   // Load preview
-  const loadPreview = useCallback(async () => {
-    if (!hasValidCenter || centerLat == null || centerLng == null) return;
+  const loadPreview = useCallback(async (): Promise<void> => {
+    if (
+      !hasValidCenter ||
+      centerLat === null ||
+      centerLat === undefined ||
+      centerLng === null ||
+      centerLng === undefined
+    )
+      return;
     // Cancel any in-flight request
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
@@ -197,7 +205,7 @@ export function GeoGridSetup({
 
       if (controller.signal.aborted) return;
 
-      if (result.success && result.data) {
+      if (result.success && result.data !== null && result.data !== undefined) {
         setPreviewPoints(
           result.data.points.map(
             (p: { lat: number; lng: number }, i: number) => ({
@@ -208,12 +216,12 @@ export function GeoGridSetup({
         );
       } else {
         setPreviewPoints([]);
-        console.error("[GeoGridSetup] Preview failed:", result.error);
+        logError("[GeoGridSetup] Preview failed:", result.error);
         toast.error(t("failed_preview_grid"));
       }
     } catch (error) {
       if (controller.signal.aborted) return;
-      console.error("[GeoGridSetup] Preview error:", error);
+      logError("[GeoGridSetup] Preview error:", error);
       setPreviewPoints([]);
       toast.error(t("failed_preview_grid"));
     } finally {
@@ -223,16 +231,21 @@ export function GeoGridSetup({
     }
   }, [centerLat, centerLng, gridSize, radiusKm, t, hasValidCenter]);
 
-  useEffect(
-    () => () => {
+  useEffect((): (() => void) => {
+    return () => {
       abortControllerRef.current?.abort();
-    },
-    [],
-  );
+    };
+  }, []);
 
   // Handle submit
-  const handleSubmit = async () => {
-    if (!hasValidCenter || centerLat == null || centerLng == null) {
+  const handleSubmit = async (): Promise<void> => {
+    if (
+      !hasValidCenter ||
+      centerLat === null ||
+      centerLat === undefined ||
+      centerLng === null ||
+      centerLng === undefined
+    ) {
       toast.error(t("failed_configure_geo_grid"));
       return;
     }
@@ -251,12 +264,14 @@ export function GeoGridSetup({
       if (result.success) {
         toast.success(t("geo_grid_configured"));
         setOpen(false);
-        onSetupComplete?.();
+        if (onSetupComplete !== undefined) {
+          onSetupComplete();
+        }
       } else {
-        toast.error(result.error || t("failed_configure_geo_grid"));
+        toast.error(result.error ?? t("failed_configure_geo_grid"));
       }
     } catch (error) {
-      console.error("[GeoGridSetup] Submit error:", error);
+      logError("[GeoGridSetup] Submit error:", error);
       toast.error(t("failed_configure_geo_grid"));
     } finally {
       setIsSubmitting(false);
@@ -266,7 +281,7 @@ export function GeoGridSetup({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        {trigger || (
+        {trigger ?? (
           <Button>
             <MapIcon className="h-4 w-4 mr-2" />
             {t("configure_geo_grid")}
@@ -356,13 +371,13 @@ export function GeoGridSetup({
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <CustomSelectContent>
                 <SelectItem value="daily">{t("frequency_daily")}</SelectItem>
                 <SelectItem value="twice_weekly">
                   {t("frequency_twice_weekly")}
                 </SelectItem>
                 <SelectItem value="weekly">{t("frequency_weekly")}</SelectItem>
-              </SelectContent>
+              </CustomSelectContent>
             </Select>
           </div>
 
@@ -402,7 +417,9 @@ export function GeoGridSetup({
             type="button"
             variant="outline"
             size="sm"
-            onClick={loadPreview}
+            onClick={() => {
+              void loadPreview();
+            }}
             disabled={isLoadingPreview || !hasValidCenter}
             className="w-full"
           >
@@ -423,7 +440,9 @@ export function GeoGridSetup({
             {t("cancel")}
           </Button>
           <Button
-            onClick={handleSubmit}
+            onClick={() => {
+              void handleSubmit();
+            }}
             disabled={isSubmitting || !hasValidCenter}
             className="bg-indigo-500 hover:bg-indigo-600"
           >

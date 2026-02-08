@@ -49,6 +49,246 @@ global.ReadableStream = ReadableStream;
 // @ts-expect-error - Mock DB for testing
 global.WritableStream = WritableStream;
 
+// Polyfills for Next.js 15 Web APIs (Headers first, then Request/Response/FormData)
+// WHATWG-compatible minimal implementations for Server Actions and Next.js 15 in tests
+if (typeof global.Headers === "undefined") {
+  // @ts-expect-error - Polyfill for Next.js 15 (Headers-compatible: get returns string | null)
+  global.Headers = class Headers {
+    private _map = new Map<string, string>();
+
+    constructor(init?: HeadersInit) {
+      if (
+        init &&
+        typeof init === "object" &&
+        !Array.isArray(init) &&
+        !("forEach" in init)
+      ) {
+        for (const [k, v] of Object.entries(init))
+          if (v !== null) this._map.set(k.toLowerCase(), String(v));
+      } else if (Array.isArray(init)) {
+        for (const [k, v] of init) this._map.set(k.toLowerCase(), String(v));
+      } else if (init && typeof init === "object" && "forEach" in init) {
+        (init as unknown as Headers).forEach((v: string, k: string) => {
+          this._map.set(k.toLowerCase(), v);
+        });
+      }
+    }
+
+    get(name: string): string | null {
+      return this._map.get(name.toLowerCase()) ?? null;
+    }
+
+    set(name: string, value: string): void {
+      this._map.set(name.toLowerCase(), value);
+    }
+
+    append(name: string, value: string): void {
+      const key = name.toLowerCase();
+      const prev = this._map.get(key);
+      this._map.set(key, prev !== null ? `${prev}, ${value}` : value);
+    }
+
+    has(name: string): boolean {
+      return this._map.has(name.toLowerCase());
+    }
+
+    delete(name: string): void {
+      this._map.delete(name.toLowerCase());
+    }
+
+    entries(): IterableIterator<[string, string]> {
+      return this._map.entries();
+    }
+
+    forEach(
+      callback: (
+        value: string,
+        key: string,
+        parent: globalThis.Headers,
+      ) => void,
+    ): void {
+      this._map.forEach((value, key) => {
+        callback(value, key, this as unknown as globalThis.Headers);
+      });
+    }
+
+    keys(): IterableIterator<string> {
+      return this._map.keys();
+    }
+
+    values(): IterableIterator<string> {
+      return this._map.values();
+    }
+  };
+}
+
+if (typeof global.Request === "undefined") {
+  const PolyfillHeaders = global.Headers as typeof Headers;
+  // @ts-expect-error - Polyfill for Next.js 15
+  global.Request = class Request {
+    url: string;
+    method: string;
+    headers: InstanceType<typeof PolyfillHeaders>;
+    body: unknown;
+    private _init?: RequestInit;
+
+    constructor(input: string | URL, init?: RequestInit) {
+      this.url = typeof input === "string" ? input : input.href;
+      this._init = init;
+      this.method = init?.method ?? "GET";
+      this.headers = new PolyfillHeaders(init?.headers as HeadersInit);
+      this.body = init?.body;
+    }
+
+    async json(): Promise<unknown> {
+      if (this.body === null) throw new TypeError("Body is null");
+      if (typeof this.body === "string") return JSON.parse(this.body);
+      if (this.body instanceof ArrayBuffer) {
+        return JSON.parse(new TextDecoder().decode(this.body));
+      }
+      throw new TypeError("Unsupported body type for json()");
+    }
+
+    async text(): Promise<string> {
+      if (this.body === null) return "";
+      if (typeof this.body === "string") return this.body;
+      if (this.body instanceof ArrayBuffer) {
+        return new TextDecoder().decode(this.body);
+      }
+      return String(this.body);
+    }
+
+    async arrayBuffer(): Promise<ArrayBuffer> {
+      if (this.body === null) return new ArrayBuffer(0);
+      if (this.body instanceof ArrayBuffer) return this.body;
+      if (typeof this.body === "string") {
+        return new TextEncoder().encode(this.body).buffer;
+      }
+      return new ArrayBuffer(0);
+    }
+
+    clone(): Request {
+      return new (global.Request as typeof Request)(this.url, {
+        ...this._init,
+        body: this.body as BodyInit | null,
+      });
+    }
+  };
+}
+
+if (typeof global.Response === "undefined") {
+  // @ts-expect-error - Polyfill for Next.js 15
+  global.Response = class Response {
+    body: unknown;
+    status: number;
+    statusText: string;
+    headers: Headers;
+    ok: boolean;
+
+    constructor(body?: BodyInit | null, init?: ResponseInit) {
+      this.body = body ?? null;
+      this.status = init?.status ?? 200;
+      this.statusText = init?.statusText ?? "OK";
+      this.headers = new Headers(init?.headers as HeadersInit);
+      this.ok = this.status >= 200 && this.status < 300;
+    }
+
+    async json(): Promise<unknown> {
+      if (this.body === null) throw new TypeError("Body is null");
+      if (typeof this.body === "string") return JSON.parse(this.body);
+      if (this.body instanceof ArrayBuffer) {
+        return JSON.parse(new TextDecoder().decode(this.body));
+      }
+      return this.body as unknown;
+    }
+
+    async text(): Promise<string> {
+      if (this.body === null) return "";
+      if (typeof this.body === "string") return this.body;
+      if (this.body instanceof ArrayBuffer) {
+        return new TextDecoder().decode(this.body);
+      }
+      return String(this.body);
+    }
+
+    clone(): Response {
+      return new Response(this.body as BodyInit | null, {
+        status: this.status,
+        statusText: this.statusText,
+        headers: this.headers,
+      });
+    }
+
+    static json(data: unknown, init?: ResponseInit): Response {
+      return new Response(JSON.stringify(data), {
+        ...init,
+        headers: {
+          "Content-Type": "application/json",
+          ...(init?.headers as Record<string, string>),
+        },
+      });
+    }
+  };
+}
+
+if (typeof global.FormData === "undefined") {
+  // @ts-expect-error - Polyfill for Next.js 15 (WHATWG FormData: get returns FormDataEntryValue | null, getAll returns array)
+  global.FormData = class FormData {
+    private _entries: Array<[string, string | Blob]> = [];
+
+    append(name: string, value: string | Blob): void {
+      this._entries.push([name, value]);
+    }
+
+    set(name: string, value: string | Blob): void {
+      this.delete(name);
+      this._entries.push([name, value]);
+    }
+
+    get(name: string): string | Blob | null {
+      const v = this._entries.find(([k]) => k === name);
+      return v ? v[1] : null;
+    }
+
+    getAll(name: string): (string | Blob)[] {
+      return this._entries.filter(([k]) => k === name).map(([, v]) => v);
+    }
+
+    has(name: string): boolean {
+      return this._entries.some(([k]) => k === name);
+    }
+
+    delete(name: string): void {
+      this._entries = this._entries.filter(([k]) => k !== name);
+    }
+
+    forEach(
+      callback: (value: string | File, key: string, parent: FormData) => void,
+    ): void {
+      this._entries.forEach(([k, v]) => {
+        callback(v as string | File, k, this);
+      });
+    }
+
+    keys(): IterableIterator<string> {
+      const arr = this._entries.map(([k]) => k);
+      return arr[Symbol.iterator]();
+    }
+
+    values(): IterableIterator<string | File> {
+      const arr = this._entries.map(([, v]) => v as string | File);
+      return arr[Symbol.iterator]();
+    }
+
+    entries(): IterableIterator<[string, string | File]> {
+      const arr = this._entries.map(
+        ([k, v]) => [k, v as string | File] as [string, string | File],
+      );
+      return arr[Symbol.iterator]();
+    }
+  };
+}
+
 // =============================================================================
 // Mock Environment Variables
 // =============================================================================
@@ -227,12 +467,10 @@ jest.mock("next-intl", () => ({
 jest.mock("@/lib/supabase/client", () => ({
   createClient: jest.fn(() => ({
     auth: {
-      getUser: jest
-        .fn()
-        .mockResolvedValue({
-          data: { user: { ...mockUser, id: "test-user-id" } },
-          error: null,
-        }),
+      getUser: jest.fn().mockResolvedValue({
+        data: { user: { ...mockUser, id: "test-user-id" } },
+        error: null,
+      }),
       getSession: jest
         .fn()
         .mockResolvedValue({ data: { session: mockSession }, error: null }),
@@ -265,12 +503,10 @@ jest.mock("@/lib/supabase/client", () => ({
 jest.mock("@/lib/supabase/server", () => ({
   createClient: jest.fn(() => ({
     auth: {
-      getUser: jest
-        .fn()
-        .mockResolvedValue({
-          data: { user: { ...mockUser, id: "test-user-id" } },
-          error: null,
-        }),
+      getUser: jest.fn().mockResolvedValue({
+        data: { user: { ...mockUser, id: "test-user-id" } },
+        error: null,
+      }),
       getSession: jest
         .fn()
         .mockResolvedValue({ data: { session: mockSession }, error: null }),

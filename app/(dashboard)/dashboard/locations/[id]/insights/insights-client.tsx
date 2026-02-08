@@ -13,9 +13,13 @@ import {
   CompetitorsSection,
 } from "./_components";
 import type { LocationInsightsResult } from "@/app/data/insights";
+import { getCompetitors } from "@/app/actions/competitors";
 import { useInsightsState } from "./_hooks/use-insights-state";
 import type { CachedPerformanceMetrics } from "@/lib/google/types/performance";
-import { useState } from "react";
+import { useState, useCallback, useRef, useEffect, useTransition } from "react";
+import { useTranslations } from "next-intl";
+import { CompetitorsSectionErrorBoundary } from "./_components/competitors/competitors-error-boundary";
+import { logError } from "@/lib/logger/newrelic";
 
 // ============================================================================
 // Types
@@ -33,11 +37,12 @@ interface InsightsClientProps {
 export function InsightsClient({
   locationId,
   initialData,
-}: InsightsClientProps) {
+}: InsightsClientProps): React.JSX.Element {
   // Extract data from initialData
   const { keywords, location } = initialData;
   const [currentPerformanceData, setCurrentPerformanceData] =
     useState<CachedPerformanceMetrics | null>(null);
+  const tCommon = useTranslations("common");
 
   const {
     period,
@@ -52,17 +57,41 @@ export function InsightsClient({
     refresh,
   } = useInsightsState({ locationId });
 
+  const hasPrefetchedCompetitors = useRef(false);
+  const [, startTransition] = useTransition();
+
+  useEffect(() => {
+    hasPrefetchedCompetitors.current = false;
+  }, [locationId]);
+
+  const handleSectionHover = useCallback(
+    (section: "performance" | "rankings" | "competitors") => {
+      if (section === "competitors" && !hasPrefetchedCompetitors.current) {
+        hasPrefetchedCompetitors.current = true;
+        startTransition(() => {
+          getCompetitors({ locationId }).catch((error) => {
+            logError("Failed to prefetch competitors:", error);
+            hasPrefetchedCompetitors.current = false;
+          });
+        });
+      }
+    },
+    [locationId],
+  );
+
   return (
     <div
       className="flex flex-col h-full overflow-auto bg-background"
       id="insights-dashboard-content"
     >
-      {/* Page Header */}
+      {/* Insights toolbar: title + section tabs + actions (single row, 3 nav bars total) */}
       <div className="shrink-0 px-4 sm:px-6 py-4 sm:py-5 border-b border-white/5">
         <InsightsHeader
           period={period}
           onPeriodChange={handlePeriodChange}
-          onRefresh={refresh}
+          onRefresh={() => {
+            void refresh();
+          }}
           locationId={locationId}
           locationName={location?.name ?? "Location"}
           performanceData={currentPerformanceData}
@@ -70,15 +99,14 @@ export function InsightsClient({
             activeSection === "rankings" ? handleAddKeyword : undefined
           }
           isRefreshing={isAnyRefreshing}
-        />
-      </div>
-
-      {/* Section Tabs */}
-      <div className="shrink-0 px-4 sm:px-6 py-3 sm:py-4 border-b border-white/5">
-        <SectionTabs
-          activeSection={activeSection}
-          onSectionChange={handleSectionChange}
-          keywordsCount={keywords.length}
+          middleContent={
+            <SectionTabs
+              activeSection={activeSection}
+              onSectionChange={handleSectionChange}
+              keywordsCount={keywords.length}
+              onSectionHover={handleSectionHover}
+            />
+          }
         />
       </div>
 
@@ -112,11 +140,21 @@ export function InsightsClient({
             keywords={keywords}
             mapsUri={location?.mapsUri ?? null}
             onAddKeyword={handleAddKeyword}
-            onRefreshAll={refresh}
+            onRefreshAll={async () => {
+              await refresh();
+            }}
           />
         )}
         {activeSection === "competitors" && (
-          <CompetitorsSection locationId={locationId} />
+          <CompetitorsSectionErrorBoundary
+            translations={{
+              somethingWentWrong: tCommon("something_went_wrong"),
+              unexpectedError: tCommon("unexpected_error"),
+              tryAgain: tCommon("try_again"),
+            }}
+          >
+            <CompetitorsSection locationId={locationId} />
+          </CompetitorsSectionErrorBoundary>
         )}
       </div>
     </div>

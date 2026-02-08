@@ -6,18 +6,25 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { logError } from "@/lib/logger/newrelic";
 
 interface ErrorProps {
   error: Error & { digest?: string };
   reset: () => void;
 }
 
-export default function LocationOverviewError({ error, reset }: ErrorProps) {
+export default function LocationOverviewError({
+  error,
+  reset,
+}: ErrorProps): React.JSX.Element {
   const t = useTranslations("common");
+  const hasDigest = typeof error.digest === "string" && error.digest !== "";
+  const errorMessage =
+    error.message.trim() !== "" ? error.message : t("unexpected_error");
 
   useEffect(() => {
     // Log error for debugging (will be captured by error tracking in production)
-    console.error("[LocationOverview] Error:", error);
+    logError("[LocationOverview] Error:", error);
   }, [error]);
 
   return (
@@ -36,7 +43,7 @@ export default function LocationOverviewError({ error, reset }: ErrorProps) {
 
           {/* Message */}
           <p className="text-sm text-muted-foreground mb-6 max-w-sm">
-            {error.message || t("unexpected_error")}
+            {errorMessage}
           </p>
 
           {/* Actions */}
@@ -54,9 +61,9 @@ export default function LocationOverviewError({ error, reset }: ErrorProps) {
           </div>
 
           {/* Error ID for support */}
-          {error.digest && (
+          {hasDigest && (
             <p className="mt-4 text-xs text-muted-foreground">
-              {t("error_id", { id: error.digest })}
+              {t("error_id", { id: error.digest ?? "unknown" })}
             </p>
           )}
         </CardContent>

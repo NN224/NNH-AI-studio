@@ -20,6 +20,7 @@ import { ReviewCardNew } from "@/components/reviews/review-card-new";
 import { AIReplyDialog } from "@/components/reviews/ai-reply-dialog";
 import { InfiniteList } from "@/components/ui/infinite-list";
 import type { SelectedReview } from "@/lib/types/reviews";
+import { logWarn } from "@/lib/logger/newrelic";
 
 // New components for Rating Recovery design
 import { RatingRecoveryHero } from "@/components/reviews/rating-recovery-hero";
@@ -41,6 +42,7 @@ import {
   getReviewsPageAction,
 } from "@/app/actions/reviews";
 import { getSubscriptionStatus } from "@/app/actions/subscription";
+import { logError } from "@/lib/logger/newrelic";
 
 // ============================================================================
 // Types
@@ -122,7 +124,7 @@ function useInfiniteReviews(
 
           if (isFeatureError) {
             // Handle gracefully - reviews page should still work without AI features
-            console.warn(
+            logWarn(
               "AI features require upgrade - reviews page available in basic mode",
             );
             // Show empty state with upgrade prompt instead of throwing error
@@ -180,7 +182,7 @@ function useInfiniteReviews(
     setReviews([]);
     setPage(1);
     setHasMore(true);
-    fetchReviews(1, true);
+    void fetchReviews(1, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locationId]);
 
@@ -196,13 +198,13 @@ function useInfiniteReviews(
       setReviews([]);
       setPage(1);
       setHasMore(true);
-      fetchReviews(1, true);
+      void fetchReviews(1, true);
     }
   }, [filter, searchQuery, fetchReviews]);
 
   const fetchNextPage = useCallback(() => {
     if (!isFetching && hasMore) {
-      fetchReviews(page + 1);
+      void fetchReviews(page + 1);
     }
   }, [fetchReviews, isFetching, hasMore, page]);
 
@@ -211,7 +213,7 @@ function useInfiniteReviews(
     setReviews([]);
     setPage(1);
     setHasMore(true);
-    fetchReviews(1, true);
+    void fetchReviews(1, true);
   }, [fetchReviews]);
 
   return {
@@ -322,11 +324,11 @@ export default function LocationReviewsPage() {
           setCanUseAI(result.data.canUseAI);
         }
       } catch (error) {
-        console.error("Failed to load subscription status:", error);
+        logError("Failed to load subscription status:", error);
         setCanUseAI(false);
       }
     }
-    loadSubscriptionStatus();
+    void loadSubscriptionStatus();
   }, []);
 
   // Load location data for review link/poster
@@ -349,10 +351,10 @@ export default function LocationReviewsPage() {
           });
         }
       } catch (error) {
-        console.error("Failed to load location data:", error);
+        logError("Failed to load location data:", error);
       }
     }
-    loadLocationData();
+    void loadLocationData();
   }, [locationId]);
 
   // Load review topics from pattern analysis
@@ -374,20 +376,18 @@ export default function LocationReviewsPage() {
           if (isFeatureError) {
             // Silently handle - topics are optional, page should still work
             // User can still view reviews without AI insights
-            console.warn(
-              "AI features require upgrade - review topics unavailable",
-            );
+            logWarn("AI features require upgrade - review topics unavailable");
           } else {
-            console.error("Failed to load review topics:", result.error);
+            logError("Failed to load review topics:", result.error);
           }
         }
       } catch (error) {
-        console.error("Failed to load review topics:", error);
+        logError("Failed to load review topics:", error);
       } finally {
         setIsLoadingTopics(false);
       }
     }
-    loadTopics();
+    void loadTopics();
   }, [locationId]);
 
   // Clear selection when leaving selection mode
@@ -470,7 +470,7 @@ export default function LocationReviewsPage() {
           reviewerName: review.reviewerName,
           starRating: review.starRating,
           comment: review.comment,
-          isReplied: !!review.reply,
+          isReplied: Boolean(review.reply),
         };
         toggleReviewSelection(selectedReview);
       };
@@ -518,7 +518,7 @@ export default function LocationReviewsPage() {
         toast.error(result.error || t("failed_batch_reply"));
       }
     } catch (error) {
-      console.error("Batch reply error:", error);
+      logError("Batch reply error:", error);
       toast.error(t("failed_generate_replies"));
     } finally {
       setIsBatchGenerating(false);
@@ -761,7 +761,7 @@ export default function LocationReviewsPage() {
                   <Button
                     size="sm"
                     className="text-xs bg-primary hover:bg-primary/80"
-                    onClick={handleBatchGenerateReplies}
+                    onClick={() => void handleBatchGenerateReplies()}
                     disabled={isBatchGenerating}
                   >
                     {isBatchGenerating ? (
@@ -847,7 +847,7 @@ export default function LocationReviewsPage() {
                             starRating: review.starRating,
                             comment: review.comment,
                             reply: review.reply ?? null,
-                            isReplied: !!review.reply,
+                            isReplied: Boolean(review.reply),
                             reviewDate: new Date(review.createTime),
                           }}
                           compact={true}

@@ -9,8 +9,8 @@ const redis = new Redis({
 });
 
 // Check if rate limiting is enabled (has valid Redis config)
-const isRateLimitEnabled = !!(
-  process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
+const isRateLimitEnabled = Boolean(
+  process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN,
 );
 
 /**

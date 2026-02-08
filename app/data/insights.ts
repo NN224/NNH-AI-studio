@@ -19,6 +19,7 @@ import {
   getPerformanceComparison,
   getDateRange,
 } from "@/lib/google/performance-service";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Constants
@@ -162,7 +163,7 @@ export const getLocationInsights = cache(
 
     try {
       // 1. Verify authentication
-      const supabase = createClient();
+      const supabase = await createClient();
       const {
         data: { user },
         error: authError,
@@ -510,7 +511,7 @@ export const getLocationInsights = cache(
         alerts,
       };
     } catch (error) {
-      console.error(
+      logError(
         "[Insights DAL] Error fetching location insights:",
         error instanceof Error ? error.message : error,
       );

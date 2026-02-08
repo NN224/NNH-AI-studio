@@ -82,7 +82,7 @@ export function PostPreviewCard({
 
   // 📋 Allow copying text (even for free users)
   const handleCopy = () => {
-    navigator.clipboard.writeText(content);
+    void navigator.clipboard.writeText(content);
     toast.success(t("post_copied_to_clipboard"), {
       description: canUseAI ? "" : t("upgrade_to_publish_automatically"),
       icon: canUseAI ? "✅" : "🔒",
@@ -179,7 +179,7 @@ export function PostPreviewCard({
             <Button
               variant="outline"
               size="sm"
-              onClick={handleCopy}
+              onClick={() => void handleCopy()}
               className="border-white/10 text-gray-400 hover:text-white hover:bg-white/5 gap-1"
               aria-label={t("copy_message")}
             >
@@ -198,7 +198,7 @@ export function PostPreviewCard({
                   {t("cancel")}
                 </Button>
                 <Button
-                  onClick={handlePublish}
+                  onClick={() => void handlePublish()}
                   disabled={isPublishing || !content.trim()}
                   className={cn(
                     "flex-1 bg-brand hover:bg-brand-hover text-white gap-2",
@@ -238,7 +238,7 @@ export function PostPreviewCard({
                   {t("edit")}
                 </Button>
                 <Button
-                  onClick={handlePublish}
+                  onClick={() => void handlePublish()}
                   disabled={isPublishing}
                   className={cn(
                     "flex-1 bg-brand hover:bg-brand-hover text-white gap-2",

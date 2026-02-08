@@ -63,7 +63,7 @@ export function SelectedReviewsBar({
 
             {/* Remove button */}
             <button
-              onClick={() => onRemove(review.id)}
+              onClick={() => void onRemove(review.id)}
               className="p-0.5 hover:bg-white/10 rounded transition-colors"
             >
               <X className="w-3 h-3 text-zinc-400 hover:text-white" />
@@ -82,46 +82,6 @@ export function SelectedReviewsBar({
           {t("clear_all")}
         </Button>
       )}
-    </div>
-  );
-}
-
-/**
- * Compact version for inline display in chat input
- */
-export function SelectedReviewsChips({
-  selectedReviews,
-  onRemove,
-  className,
-}: {
-  selectedReviews: SelectedReview[];
-  onRemove: (reviewId: string) => void;
-  className?: string;
-}) {
-  if (selectedReviews.length === 0) return null;
-
-  return (
-    <div className={cn("flex flex-wrap gap-1", className)}>
-      {selectedReviews.map((review) => (
-        <div
-          key={review.id}
-          className={cn(
-            "flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px]",
-            "bg-primary/20 text-primary border border-primary/30",
-          )}
-        >
-          <span className="font-medium">
-            @{review.reviewerName.split(" ")[0]}
-          </span>
-          <span className="text-primary/70">{review.starRating}★</span>
-          <button
-            onClick={() => onRemove(review.id)}
-            className="p-0.5 hover:bg-primary/20 rounded"
-          >
-            <X className="w-2.5 h-2.5" />
-          </button>
-        </div>
-      ))}
     </div>
   );
 }

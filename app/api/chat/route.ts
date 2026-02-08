@@ -12,6 +12,7 @@ import {
   businessDna,
   dnaPerformanceMetrics,
   learnedPatterns,
+  type Chat,
 } from "@/lib/db/schema";
 import { randomUUID } from "crypto";
 import { agentTools } from "@/lib/ai/tools";
@@ -45,6 +46,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { applyRateLimit } from "@/lib/rate-limit";
 import { checkAIAccess, FeatureNotAvailableError } from "@/lib/billing-gate";
 import { trackAIUsage } from "@/lib/ai/track-usage";
+import { logError } from '@/lib/logger/newrelic';
 
 // Allow streaming responses up to 30 seconds
 export const maxDuration = 30;
@@ -57,11 +59,20 @@ interface ProviderConfig {
   available: boolean;
 }
 
+const hasValue = (value: string | null | undefined): value is string =>
+  typeof value === "string" && value.trim().length > 0;
+
+const isDefined = <T>(value: T | null | undefined): value is T =>
+  value !== null && value !== undefined;
+
+const toNullableString = (value: string | null | undefined): string | null =>
+  (hasValue(value) ? value : null);
+
 function getAvailableProviders(): ProviderConfig[] {
   const providers: ProviderConfig[] = [];
 
   // 1. Google Gemini (Primary)
-  if (process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
+  if (hasValue(process.env.GOOGLE_GENERATIVE_AI_API_KEY)) {
     providers.push({
       name: "gemini",
       model: google("gemini-2.0-flash"),
@@ -70,7 +81,7 @@ function getAvailableProviders(): ProviderConfig[] {
   }
 
   // 2. Anthropic Claude (Fallback)
-  if (process.env.ANTHROPIC_API_KEY) {
+  if (hasValue(process.env.ANTHROPIC_API_KEY)) {
     providers.push({
       name: "claude",
       model: anthropic("claude-haiku-4-5-20251001"),
@@ -129,11 +140,11 @@ function extractTextContent(message: IncomingMessage): string {
       .map((part) => part.text)
       .join("");
   }
-  return message.content || "";
+  return message.content ?? "";
 }
 
 function isUuid(value: string | undefined): value is string {
-  if (!value) return false;
+  if (!hasValue(value)) return false;
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
     value,
   );
@@ -158,7 +169,8 @@ function convertToModelMessages(messages: IncomingMessage[]): ModelMessage[] {
 
 function generateChatTitle(firstMessage: string): string {
   const cleaned = firstMessage.replace(/\s+/g, " ").trim().slice(0, 50);
-  if (cleaned.length <= 40) return cleaned || "New Chat";
+  if (cleaned.length <= 40)
+    return cleaned.length > 0 ? cleaned : "New Chat";
   const truncated = cleaned.slice(0, 40);
   const lastSpace = truncated.lastIndexOf(" ");
   return (lastSpace > 20 ? truncated.slice(0, lastSpace) : truncated) + "...";
@@ -169,8 +181,8 @@ async function getOrCreateChat(
   chatId?: string,
   locationId?: string,
   firstMessage?: string,
-) {
-  if (chatId) {
+): Promise<Chat> {
+  if (hasValue(chatId)) {
     const existingChat = await db
       .select()
       .from(chats)
@@ -180,10 +192,12 @@ async function getOrCreateChat(
     if (existingChat.length > 0) return existingChat[0];
   }
 
-  const title = firstMessage ? generateChatTitle(firstMessage) : "New Chat";
+  const title = hasValue(firstMessage)
+    ? generateChatTitle(firstMessage)
+    : "New Chat";
   const [newChat] = await db
     .insert(chats)
-    .values({ userId, locationId: locationId || null, title })
+    .values({ userId, locationId: hasValue(locationId) ? locationId : null, title })
     .returning();
 
   return newChat;
@@ -197,15 +211,17 @@ async function saveMessage(
   role: "user" | "assistant" | "system",
   content: string,
   toolCalls?: unknown,
-) {
+): Promise<void> {
   // Don't save empty noise unless it's a tool call
-  if (!content.trim() && !toolCalls) return;
+  if (content.trim().length === 0 && !isDefined(toolCalls)) return;
 
   await db.insert(messages).values({
     chatId,
     role,
     content,
-    toolCalls: toolCalls ? (toolCalls as Record<string, unknown>) : null,
+    toolCalls: isDefined(toolCalls)
+      ? (toolCalls as Record<string, unknown>)
+      : null,
   });
 }
 
@@ -227,7 +243,7 @@ async function loadChatHistory(
     .reverse()
     .map((msg) => ({
       role: msg.role as "user" | "assistant" | "system",
-      content: msg.content || "",
+      content: msg.content ?? "",
     }))
     .filter((msg) => msg.content.trim() !== ""); // Remove empty history
 }
@@ -294,7 +310,8 @@ async function fetchLocationContext(
     },
   })) as LocationWithRelations | undefined;
 
-  if (!locationData || locationData?.account?.profileId !== userId) return null;
+  if (!isDefined(locationData) || locationData.account?.profileId !== userId)
+    return null;
 
   // Calculate profile score for AI awareness
   const profileScoreResult = calculateProfileScore({
@@ -328,14 +345,14 @@ async function fetchLocationContext(
     stats: profileScoreResult.stats,
   };
 
-  if (!locationData.businessDna) {
+  if (!isDefined(locationData.businessDna)) {
     return {
       id: locationId, // CRITICAL: Include location ID for tool calls
       name: locationData.locationName,
-      category: locationData.primaryCategory || null,
-      description: locationData.description || null,
-      phone: locationData.phone || null,
-      websiteUrl: locationData.websiteUrl || null,
+      category: toNullableString(locationData.primaryCategory),
+      description: toNullableString(locationData.description),
+      phone: toNullableString(locationData.phone),
+      websiteUrl: toNullableString(locationData.websiteUrl),
       dna: null,
       profileScore,
     };
@@ -345,25 +362,25 @@ async function fetchLocationContext(
   return {
     id: locationId, // CRITICAL: Include location ID for tool calls
     name: locationData.locationName,
-    category: locationData.primaryCategory || null,
-    description: locationData.description || null,
-    phone: locationData.phone || null,
-    websiteUrl: locationData.websiteUrl || null,
+    category: toNullableString(locationData.primaryCategory),
+    description: toNullableString(locationData.description),
+    phone: toNullableString(locationData.phone),
+    websiteUrl: toNullableString(locationData.websiteUrl),
     dna: {
       voiceTone: dna.voiceTone,
       languageStyle: dna.languageStyle,
       useEmojis: dna.useEmojis,
-      signature: dna.signature || null,
+      signature: toNullableString(dna.signature),
       businessType: dna.businessType,
       keyServices: dna.keyServices as string[],
       keywords: dna.keyServices as string[],
-      contactPhone: dna.contactPhone || null,
-      contactEmail: dna.contactEmail || null,
-      refundPolicy: dna.refundPolicy || null,
-      bookingPolicy: dna.bookingPolicy || null,
+      contactPhone: toNullableString(dna.contactPhone),
+      contactEmail: toNullableString(dna.contactEmail),
+      refundPolicy: toNullableString(dna.refundPolicy),
+      bookingPolicy: toNullableString(dna.bookingPolicy),
       neverMention: dna.neverMention as string[],
       allowDiscountOffers: dna.allowDiscountOffers,
-      knowledgeBase: dna.knowledgeBase || null,
+      knowledgeBase: toNullableString(dna.knowledgeBase),
       faq:
         (
           dna.knowledgeBase as Array<{
@@ -379,9 +396,9 @@ async function fetchLocationContext(
           }) => ({
             question: kb.question,
             answer: kb.answer,
-            category: kb.category || null,
+            category: toNullableString(kb.category),
           }),
-        ) || [],
+        ) ?? [],
     },
     profileScore,
   };
@@ -438,7 +455,7 @@ async function fetchLearnedPatterns(
   { pattern: string; answer: string; tools: string[]; successCount: number }[]
 > {
   try {
-    if (!userQuestion || userQuestion.length < 10) return [];
+    if (!hasValue(userQuestion) || userQuestion.length < 10) return [];
 
     // Generate embedding for user question
     const questionEmbedding = await generateEmbedding(userQuestion);
@@ -471,7 +488,7 @@ async function fetchLearnedPatterns(
     return similarPatterns.map((p) => ({
       pattern: p.questionPattern,
       answer: p.goodAnswer,
-      tools: (p.toolsUsed as string[]) || [],
+      tools: (p.toolsUsed as string[] | null | undefined) ?? [],
       successCount: p.successCount,
     }));
   } catch {
@@ -562,8 +579,10 @@ async function generateResponseWithFallback(
             await saveMessage(
               chatId,
               "assistant",
-              text || "",
-              toolCalls && toolCalls.length > 0 ? toolCalls : undefined,
+              text ?? "",
+              Array.isArray(toolCalls) && toolCalls.length > 0
+                ? toolCalls
+                : undefined,
             );
             await db
               .update(chats)
@@ -571,32 +590,32 @@ async function generateResponseWithFallback(
               .where(eq(chats.id, chatId));
 
             // Track AI usage
-            if (usage && user) {
+            if (isDefined(usage) && isDefined(user)) {
               await trackAIUsage({
                 userId: user.id,
                 locationId: trackingContext?.locationId,
                 actionType: "chat",
-                modelName: provider.name || "gemini-2.0-flash-exp",
-                tokensInput: usage.totalTokens || 0,
+                modelName: provider.name,
+                tokensInput: usage.totalTokens ?? 0,
                 tokensOutput: 0, // Not available in this format
                 metadata: {
                   chatId,
                   finishReason,
-                  toolCallsCount: toolCalls?.length || 0,
+                  toolCallsCount: toolCalls?.length ?? 0,
                   provider: provider.name,
                 },
               });
             }
 
             // Track interaction if we have location context
-            if (trackingContext?.locationId) {
+            if (hasValue(trackingContext?.locationId)) {
               const responseTime = Date.now() - trackingContext.startTime;
               // Extract tool calls - AI SDK uses 'input' not 'args'
               const extractedToolCalls =
                 toolCalls?.map((tc) => ({
                   name: tc.toolName,
                   input: tc.input,
-                })) || [];
+                })) ?? [];
 
               // Calculate engagement level based on message count
               const engagementLevel =
@@ -671,7 +690,7 @@ async function generateResponseWithFallback(
       const fullStreamIterator = result.fullStream[Symbol.asyncIterator]();
       const firstChunk = await fullStreamIterator.next();
 
-      if (!firstChunk.done && firstChunk.value.type === "error") {
+      if (firstChunk.done === false && firstChunk.value.type === "error") {
         const errorChunk = firstChunk.value as {
           type: "error";
           error: unknown;
@@ -683,12 +702,14 @@ async function generateResponseWithFallback(
         headers: {
           "X-Chat-Id": chatId,
           "X-AI-Provider": provider.name,
-          ...(trackingContext?.routedAgent && {
-            "X-Routed-Agent": trackingContext.routedAgent,
-          }),
-          ...(trackingContext?.routeConfidence && {
-            "X-Route-Confidence": trackingContext.routeConfidence.toFixed(2),
-          }),
+          ...(isDefined(trackingContext?.routedAgent)
+            ? { "X-Routed-Agent": trackingContext.routedAgent }
+            : {}),
+          ...(isDefined(trackingContext?.routeConfidence)
+            ? {
+                "X-Route-Confidence": trackingContext.routeConfidence.toFixed(2),
+              }
+            : {}),
         },
       });
 
@@ -707,15 +728,15 @@ async function generateResponseWithFallback(
 
 // ==================== POST HANDLER ====================
 
-export async function POST(req: Request) {
+export async function POST(req: Request): Promise<Response> {
   const startTime = Date.now(); // Track response time
 
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user) return new Response("Unauthorized", { status: 401 });
+    if (!isDefined(user)) return new Response("Unauthorized", { status: 401 });
 
     // Check AI access based on subscription plan
     try {
@@ -737,7 +758,7 @@ export async function POST(req: Request) {
 
     // Rate limiting for chat (AI calls are expensive)
     const rateLimitResponse = await applyRateLimit(user.id, "chat");
-    if (rateLimitResponse) return rateLimitResponse;
+    if (isDefined(rateLimitResponse)) return rateLimitResponse;
 
     const body: ChatRequestBody = await req.json();
     const {
@@ -755,21 +776,30 @@ export async function POST(req: Request) {
       : [];
 
     const firstUserMessage = safeMessages.find((m) => m.role === "user");
-    const firstMessageContent = firstUserMessage
+    const firstMessageContent = isDefined(firstUserMessage)
       ? extractTextContent(firstUserMessage)
       : undefined;
     const lastUserMessage = [...safeMessages]
       .reverse()
       .find((m) => m.role === "user");
-    const lastMessageContent = lastUserMessage
+    const lastMessageContent = isDefined(lastUserMessage)
       ? extractTextContent(lastUserMessage)
       : undefined;
+
+    // Reject empty or whitespace-only user messages to avoid embedding + AI errors
+    const lastContentTrimmed = (lastMessageContent ?? "").trim();
+    if (lastContentTrimmed.length === 0) {
+      return NextResponse.json(
+        { error: "Message cannot be empty", code: "EMPTY_MESSAGE" },
+        { status: 400 },
+      );
+    }
 
     const chat = await getOrCreateChat(
       user.id,
       resolvedChatId,
       locationId,
-      !resolvedChatId ? firstMessageContent : undefined,
+      !isDefined(resolvedChatId) ? firstMessageContent : undefined,
     );
 
     // ========================================
@@ -778,11 +808,11 @@ export async function POST(req: Request) {
     // Run independent queries in parallel to reduce latency
     const [locationContext, , historyMessages] = await Promise.all([
       // Fetch location context if locationId provided
-      locationId ? fetchLocationContext(locationId, user.id) : null,
+      hasValue(locationId) ? fetchLocationContext(locationId, user.id) : null,
       // Initialize intent embeddings (lazy, cached after first call)
       initializeIntentEmbeddings(),
       // Load chat history once (reuse for routing + full context)
-      chatId ? loadChatHistory(chat.id, 50) : Promise.resolve([]),
+      hasValue(chatId) ? loadChatHistory(chat.id, 50) : Promise.resolve([]),
     ]);
     const chatHistoryForRouter: ChatMessage[] = historyMessages
       .slice(-10)
@@ -794,7 +824,7 @@ export async function POST(req: Request) {
       .filter((m) => m.content.length > 0);
 
     // Route the message to appropriate agent
-    const routeResult = await smartRoute(lastMessageContent || "", activeTab, {
+    const routeResult = await smartRoute(lastMessageContent ?? "", activeTab, {
       preferCurrentTab: true,
       minConfidence: 0.65,
       chatHistory: chatHistoryForRouter,
@@ -854,7 +884,7 @@ export async function POST(req: Request) {
 
     // Handle clarification for low confidence
     let clarificationPrefix = "";
-    if (routeResult.clarification?.needsClarification) {
+    if (routeResult.clarification?.needsClarification === true) {
       clarificationPrefix = `\n\n**Important:** The user's intent is unclear. Before proceeding, consider asking:
 "${routeResult.clarification.clarificationPrompt}"
 
@@ -866,7 +896,7 @@ Only ask for clarification if you truly cannot determine what the user needs.`;
     // ========================================
     // Build page-specific context instructions
     let pageContextPrompt = "";
-    if (pageContext) {
+    if (isDefined(pageContext)) {
       switch (pageContext.pageType) {
         case "reviews": {
           // Build a more structured review context for better AI understanding
@@ -886,8 +916,8 @@ Only ask for clarification if you truly cannot determine what the user needs.`;
               isReplied: boolean;
             }>;
           } | null;
-          const visibleReviews = reviewsData?.reviews || [];
-          const selectedReviews = reviewsData?.selectedReviews || [];
+          const visibleReviews = reviewsData?.reviews ?? [];
+          const selectedReviews = reviewsData?.selectedReviews ?? [];
           const unrepliedReviews = visibleReviews.filter((r) => !r.isReplied);
           const firstUnreplied = unrepliedReviews[0];
           const mostRecentReview = visibleReviews[0]; // Already sorted by date desc
@@ -901,7 +931,7 @@ ${selectedReviews
   .map(
     (r, i) =>
       `${i + 1}. ${r.starRating}⭐ by ${r.reviewerName} (ID: ${r.id}) ${r.isReplied ? "[REPLIED]" : "[NEEDS REPLY]"}
-   "${(r.comment || "No comment").slice(0, 150)}${(r.comment?.length || 0) > 150 ? "..." : ""}"`,
+   "${(r.comment ?? "No comment").slice(0, 150)}${(r.comment?.length ?? 0) > 150 ? "..." : ""}"`,
   )
   .join("\n")}
 
@@ -915,7 +945,7 @@ ${selectedReviews
               .slice(0, 10)
               .map(
                 (r, i) =>
-                  `${i + 1}. [${r.isReplied ? "REPLIED" : "NEEDS REPLY"}] ${r.starRating}⭐ by ${r.reviewerName} (ID: ${r.id})\n   "${(r.comment || "No comment").slice(0, 100)}${(r.comment?.length || 0) > 100 ? "..." : ""}"`,
+                  `${i + 1}. [${r.isReplied ? "REPLIED" : "NEEDS REPLY"}] ${r.starRating}⭐ by ${r.reviewerName} (ID: ${r.id})\n   "${(r.comment ?? "No comment").slice(0, 100)}${(r.comment?.length ?? 0) > 100 ? "..." : ""}"`,
               )
               .join("\n");
           }
@@ -924,18 +954,18 @@ ${selectedReviews
           const targetReview =
             selectedReviews.length > 0
               ? selectedReviews[0]
-              : firstUnreplied || mostRecentReview;
+              : firstUnreplied ?? mostRecentReview;
 
           pageContextPrompt = `\n\n## CURRENT PAGE CONTEXT: Reviews Management
 
 You are currently assisting the user on the Reviews page.
 ${selectedReviewsText}
 **VISIBLE REVIEWS (${visibleReviews.length} total, ${unrepliedReviews.length} need replies):**
-${reviewListText || "No reviews currently visible."}
+${hasValue(reviewListText) ? reviewListText : "No reviews currently visible."}
 
 **SMART REPLY BEHAVIOR:**
 When the user asks to "reply to this review", "write a reply", or similar WITHOUT specifying which review:
-${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length > 0 ? "first selected review" : firstUnreplied ? "first unreplied review" : "most recent review"} by ${targetReview.reviewerName}, ${targetReview.starRating}⭐)` : "- Ask which review they want to reply to"}
+${isDefined(targetReview) ? `- Use review ID: ${targetReview.id} (${selectedReviews.length > 0 ? "first selected review" : isDefined(firstUnreplied) ? "first unreplied review" : "most recent review"} by ${targetReview.reviewerName}, ${targetReview.starRating}⭐)` : "- Ask which review they want to reply to"}
 
 **IMPORTANT:** You have the review IDs above. Use the \`get_review_context\` tool with the appropriate reviewId, then generate the reply yourself using the returned context. Do NOT ask the user for the review ID!
 
@@ -950,15 +980,15 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
         }
 
         case "rankings":
-          pageContextPrompt = `\n\n## CURRENT PAGE CONTEXT: SEO Rankings\n\nYou are currently assisting the user on the Rankings page. The user is monitoring their local SEO performance.\n\n**Your Role:** Act as an SEO Specialist focusing on local search optimization.\n\n**Available Data:**\n${pageContext.data ? `\`\`\`json\n${JSON.stringify(pageContext.data, null, 2)}\n\`\`\`` : "No ranking data currently visible."}\n\n**Focus Areas:**\n- Analyze keyword performance and trends\n- Suggest optimization strategies\n- Explain ranking changes\n- Recommend new keywords to target\n- Provide actionable SEO improvements\n\n**Tone:** Data-driven, strategic, educational`;
+          pageContextPrompt = `\n\n## CURRENT PAGE CONTEXT: SEO Rankings\n\nYou are currently assisting the user on the Rankings page. The user is monitoring their local SEO performance.\n\n**Your Role:** Act as an SEO Specialist focusing on local search optimization.\n\n**Available Data:**\n${isDefined(pageContext.data) ? `\`\`\`json\n${JSON.stringify(pageContext.data, null, 2)}\n\`\`\`` : "No ranking data currently visible."}\n\n**Focus Areas:**\n- Analyze keyword performance and trends\n- Suggest optimization strategies\n- Explain ranking changes\n- Recommend new keywords to target\n- Provide actionable SEO improvements\n\n**Tone:** Data-driven, strategic, educational`;
           break;
 
         case "locations":
-          pageContextPrompt = `\n\n## CURRENT PAGE CONTEXT: Locations Management\n\nYou are currently assisting the user on the Locations page. The user is managing their Google Business Profile locations.\n\n**Your Role:** Act as a Business Profile Optimization Expert.\n\n**Available Data:**\n${pageContext.data ? `\`\`\`json\n${JSON.stringify(pageContext.data, null, 2)}\n\`\`\`` : "No location data currently visible."}\n\n**Focus Areas:**\n- Help optimize business profile information\n- Suggest improvements to location descriptions\n- Advise on category selection\n- Recommend best practices for profile completeness\n- Guide on multi-location management\n\n**Tone:** Consultative, detail-oriented, best-practice focused`;
+          pageContextPrompt = `\n\n## CURRENT PAGE CONTEXT: Locations Management\n\nYou are currently assisting the user on the Locations page. The user is managing their Google Business Profile locations.\n\n**Your Role:** Act as a Business Profile Optimization Expert.\n\n**Available Data:**\n${isDefined(pageContext.data) ? `\`\`\`json\n${JSON.stringify(pageContext.data, null, 2)}\n\`\`\`` : "No location data currently visible."}\n\n**Focus Areas:**\n- Help optimize business profile information\n- Suggest improvements to location descriptions\n- Advise on category selection\n- Recommend best practices for profile completeness\n- Guide on multi-location management\n\n**Tone:** Consultative, detail-oriented, best-practice focused`;
           break;
 
         case "posts":
-          pageContextPrompt = `\n\n## CURRENT PAGE CONTEXT: Posts Management\n\nYou are currently assisting the user on the Posts page. The user is creating and managing Google Business Profile posts.\n\n**Your Role:** Act as a Content Marketing Specialist for local businesses.\n\n**Available Data:**\n${pageContext.data ? `\`\`\`json\n${JSON.stringify(pageContext.data, null, 2)}\n\`\`\`` : "No post data currently visible."}\n\n**Focus Areas:**\n- Help create engaging post content\n- Suggest post ideas and themes\n- Optimize calls-to-action\n- Recommend posting schedules\n- Analyze post performance\n\n**Tone:** Creative, engaging, marketing-focused`;
+          pageContextPrompt = `\n\n## CURRENT PAGE CONTEXT: Posts Management\n\nYou are currently assisting the user on the Posts page. The user is creating and managing Google Business Profile posts.\n\n**Your Role:** Act as a Content Marketing Specialist for local businesses.\n\n**Available Data:**\n${isDefined(pageContext.data) ? `\`\`\`json\n${JSON.stringify(pageContext.data, null, 2)}\n\`\`\`` : "No post data currently visible."}\n\n**Focus Areas:**\n- Help create engaging post content\n- Suggest post ideas and themes\n- Optimize calls-to-action\n- Recommend posting schedules\n- Analyze post performance\n\n**Tone:** Creative, engaging, marketing-focused`;
           break;
 
         case "general":
@@ -998,7 +1028,7 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
     let memoryContext: string | undefined;
     let learnedPatternsContext: string | undefined;
 
-    if (locationId) {
+    if (hasValue(locationId)) {
       // Run memory and learned patterns queries in parallel
       const [memoryResult, learnedPatsResult] = await Promise.all([
         // Memory context for personalization
@@ -1009,7 +1039,7 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
         }).catch(() => undefined), // Silent fail - not critical
 
         // Learned patterns for self-learning
-        lastMessageContent
+        hasValue(lastMessageContent)
           ? fetchLearnedPatterns(locationId, lastMessageContent, 3).catch(
               () => [],
             )
@@ -1027,19 +1057,21 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
     // BUILD FINAL SYSTEM PROMPT with all context
     // ========================================
     // Use specialist mode if activeTab is provided, otherwise use general owner-assistant
-    const agentMode: AgentMode = activeTab ? "specialist" : "owner-assistant";
-    const specialistMode = activeTab
+    const agentMode: AgentMode = hasValue(activeTab)
+      ? "specialist"
+      : "owner-assistant";
+    const specialistMode = hasValue(activeTab)
       ? getSpecialistModeFromTab(activeTab)
       : undefined;
 
     // Rebuild prompt with memory + learned patterns + agent context + clarification + page context
     let systemPrompt = "";
-    if (memoryContext || learnedPatternsContext) {
+    if (hasValue(memoryContext) || hasValue(learnedPatternsContext)) {
       systemPrompt =
         buildSystemPrompt({
           mode: agentMode,
           specialistMode,
-          locationContext: locationContext || undefined,
+          locationContext: locationContext ?? undefined,
           includeToolsGuide: true,
           learnedPatternsContext,
           memoryContext,
@@ -1053,7 +1085,7 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
         buildSystemPrompt({
           mode: agentMode,
           specialistMode,
-          locationContext: locationContext || undefined,
+          locationContext: locationContext ?? undefined,
           includeToolsGuide: true,
         }) +
         agentContextPrompt +
@@ -1062,8 +1094,11 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
     }
 
     // Inject tab-specific context if activeTab is provided (legacy support)
-    if (activeTab && TAB_CONTEXT_PROMPTS[activeTab]) {
-      systemPrompt += `\n\nCURRENT CONTEXT: ${TAB_CONTEXT_PROMPTS[activeTab]}`;
+    const tabContext = hasValue(activeTab)
+      ? TAB_CONTEXT_PROMPTS[activeTab]
+      : undefined;
+    if (hasValue(tabContext)) {
+      systemPrompt += `\n\nCURRENT CONTEXT: ${tabContext}`;
     }
 
     const convertedIncoming = convertToModelMessages(safeMessages);
@@ -1076,6 +1111,14 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
       if (typeof m.content === "string") return m.content.trim() !== "";
       return Array.isArray(m.content) && m.content.length > 0;
     });
+
+    // Guard: AI SDK requires at least one message (prevents AI_InvalidPromptError)
+    if (allMessages.length === 0) {
+      return NextResponse.json(
+        { error: "No valid messages to process", code: "NO_VALID_MESSAGES" },
+        { status: 400 },
+      );
+    }
 
     // Save incoming user messages
     for (const msg of safeMessages) {
@@ -1096,7 +1139,7 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
     // Build tracking context for agent interactions (includes route info)
     const trackingContext: InteractionTrackingContext = {
       startTime,
-      locationId: locationId || undefined,
+      locationId: hasValue(locationId) ? locationId : undefined,
       messageCount: allMessages.length,
       routedAgent: routeResult.agent,
       routeConfidence: routeResult.confidence,
@@ -1111,7 +1154,7 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
       user,
     );
 
-    if (result) return result.response;
+    if (isDefined(result)) return result.response;
 
     await saveMessage(chat.id, "assistant", GRACEFUL_FALLBACK_RESPONSES.chat);
     return new Response(GRACEFUL_FALLBACK_RESPONSES.chat, {
@@ -1122,7 +1165,7 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
       },
     });
   } catch (error) {
-    console.error("[Chat API] Unhandled error", error);
+    logError("[Chat API] Unhandled error", error);
     return new Response(GRACEFUL_FALLBACK_RESPONSES.chat, {
       headers: { "Content-Type": "text/plain" },
     });
@@ -1131,18 +1174,18 @@ ${targetReview ? `- Use review ID: ${targetReview.id} (${selectedReviews.length 
 
 // ==================== PATCH & DELETE & GET HANDLERS ====================
 
-export async function PATCH(req: NextRequest) {
+export async function PATCH(req: NextRequest): Promise<Response> {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user)
+    if (!isDefined(user))
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
 
     const { searchParams } = new URL(req.url);
     const chatId = searchParams.get("chatId");
-    if (!chatId)
+    if (!hasValue(chatId))
       return NextResponse.json(
         { error: "Chat ID is required" },
         { status: 400 },
@@ -1150,7 +1193,7 @@ export async function PATCH(req: NextRequest) {
 
     const body = await req.json();
     const { title } = body;
-    if (!title || typeof title !== "string" || !title.trim()) {
+    if (typeof title !== "string" || title.trim().length === 0) {
       return NextResponse.json(
         { error: "Valid title is required" },
         { status: 400 },
@@ -1181,18 +1224,18 @@ export async function PATCH(req: NextRequest) {
   }
 }
 
-export async function DELETE(req: NextRequest) {
+export async function DELETE(req: NextRequest): Promise<Response> {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user)
+    if (!isDefined(user))
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
 
     const { searchParams } = new URL(req.url);
     const chatId = searchParams.get("chatId");
-    if (!chatId)
+    if (!hasValue(chatId))
       return NextResponse.json(
         { error: "Chat ID is required" },
         { status: 400 },
@@ -1221,19 +1264,19 @@ export async function DELETE(req: NextRequest) {
   }
 }
 
-export async function GET(req: NextRequest) {
+export async function GET(req: NextRequest): Promise<Response> {
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    if (!user)
+    if (!isDefined(user))
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
 
     const { searchParams } = new URL(req.url);
     const chatId = searchParams.get("chatId");
 
-    if (!chatId) {
+    if (!hasValue(chatId)) {
       const userChats = await db
         .select({
           id: chats.id,

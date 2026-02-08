@@ -19,7 +19,9 @@ interface MediaPageProps {
   }>;
 }
 
-export default async function MediaPage({ params }: MediaPageProps) {
+export default async function MediaPage({
+  params,
+}: MediaPageProps): Promise<React.JSX.Element> {
   const { id } = await params;
   const t = await getTranslations("media");
 
@@ -39,7 +41,7 @@ export default async function MediaPage({ params }: MediaPageProps) {
   }
 
   return (
-    <div className="p-6 pb-20 space-y-6 max-w-[1800px] mx-auto">
+    <div className="p-6 pb-20 space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2">
         <div className="flex items-center gap-4">

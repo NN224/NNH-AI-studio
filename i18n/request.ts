@@ -8,7 +8,6 @@ import {
 } from "@/lib/i18n/locale";
 
 // next-intl requires default export
-// eslint-disable-next-line import/no-default-export
 export default getRequestConfig(async () => {
   let locale: Locale = DEFAULT_LOCALE;
 

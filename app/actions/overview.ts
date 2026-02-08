@@ -8,6 +8,7 @@ import { z } from "zod";
 import {
   reviewDrafts,
   suggestedPosts,
+  posts,
   locations,
   googleAccounts,
 } from "@/lib/db/schema";
@@ -327,57 +328,101 @@ export const updateReviewDraft = createSafeAction(
 /**
  * Approve a suggested post
  *
- * Changes status from 'pending' to 'approved'.
- * NOTE: This does NOT publish to Google - it only marks as approved.
+ * This creates a real post in the posts table and publishes it to Google.
+ *
+ * Flow:
+ * 1. Fetch the suggested post
+ * 2. Create a new post record in posts table
+ * 3. Trigger Inngest to publish to Google
+ * 4. Mark suggested post as approved
  */
 export const approveSuggestedPost = createSafeAction(
   approveSuggestedPostSchema,
   async (input, ctx) => {
-    const { user, db, requestId } = ctx;
+    const { user, db, requestId, helpers } = ctx;
 
     try {
-      // 1. Verify ownership
-      const { isOwner, locationId } = await verifyOwnership(
-        db,
-        user.id,
-        input.postId,
-        "posts",
-      );
+      // 1. Fetch the suggested post with ownership verification
+      const suggestedPost = await db.query.suggestedPosts.findFirst({
+        where: eq(suggestedPosts.id, input.postId),
+        with: {
+          location: {
+            with: {
+              account: {
+                columns: {
+                  profileId: true,
+                },
+              },
+            },
+          },
+        },
+      });
 
-      if (!isOwner) {
+      if (!suggestedPost) {
         throw new Error(ERROR_CODES.POST_NOT_FOUND);
       }
 
-      // 2. Update post status to 'approved' (atomic - only if still pending)
-      const [updatedPost] = await db
+      // Verify ownership
+      if (suggestedPost.location.account.profileId !== user.id) {
+        throw new Error(ERROR_CODES.PERMISSION_DENIED);
+      }
+
+      // Check if already processed
+      if (suggestedPost.status !== "pending") {
+        throw new Error(ERROR_CODES.POST_ALREADY_PROCESSED);
+      }
+
+      const locationId = suggestedPost.locationId;
+
+      // 2. Create a real post in posts table
+      const [newPost] = await db
+        .insert(posts)
+        .values({
+          locationId: locationId,
+          summary: suggestedPost.content,
+          topicType: suggestedPost.topicType || "STANDARD",
+          callToAction: null,
+          event: null,
+          offer: null,
+          mediaItems: suggestedPost.imageUrl
+            ? [
+                {
+                  googleUrl: suggestedPost.imageUrl,
+                  mediaFormat: "PHOTO",
+                },
+              ]
+            : [],
+          state: "PROCESSING",
+          scheduledAt: null,
+        })
+        .returning();
+
+      // 3. Mark suggested post as approved (keep it for history)
+      await db
         .update(suggestedPosts)
         .set({
           status: "approved",
           updatedAt: new Date(),
         })
-        .where(
-          and(
-            eq(suggestedPosts.id, input.postId),
-            eq(suggestedPosts.status, "pending"),
-          ),
-        )
-        .returning();
+        .where(eq(suggestedPosts.id, input.postId));
 
-      if (!updatedPost) {
-        throw new Error(ERROR_CODES.POST_ALREADY_PROCESSED);
-      }
+      // 4. Trigger Inngest to publish to Google
+      await helpers.triggerEvent("resource/post.publish", {
+        postId: newPost.id,
+        locationId: locationId,
+      });
 
-      // 3. Revalidate cache for location-specific pages
-      if (locationId) {
-        revalidatePath(`/dashboard/locations/${locationId}`);
-        revalidatePath(`/dashboard/locations/${locationId}/posts`);
-      }
+      // 5. Revalidate cache
+      revalidatePath(`/dashboard/locations/${locationId}`);
+      revalidatePath(`/dashboard/locations/${locationId}/overview`);
+      revalidatePath(`/dashboard/locations/${locationId}/posts`);
 
       return {
         success: true,
         data: {
-          postId: updatedPost.id,
-          status: updatedPost.status,
+          postId: newPost.id,
+          suggestedPostId: input.postId,
+          status: "approved",
         },
       };
     } catch (error) {
@@ -402,7 +447,7 @@ export const approveSuggestedPost = createSafeAction(
  * Reject a suggested post
  *
  * Changes status from 'pending' to 'rejected'.
- * Optionally stores a reason for rejection for future AI learning.
+ * This does NOT create a post or publish to Google - just marks as rejected.
  */
 export const rejectSuggestedPost = createSafeAction(
   rejectSuggestedPostSchema,
@@ -410,42 +455,52 @@ export const rejectSuggestedPost = createSafeAction(
     const { user, db, requestId } = ctx;
 
     try {
-      // 1. Verify ownership
-      const { isOwner, locationId } = await verifyOwnership(
-        db,
-        user.id,
-        input.postId,
-        "posts",
-      );
+      // 1. Fetch the suggested post with ownership verification
+      const suggestedPost = await db.query.suggestedPosts.findFirst({
+        where: eq(suggestedPosts.id, input.postId),
+        with: {
+          location: {
+            with: {
+              account: {
+                columns: {
+                  profileId: true,
+                },
+              },
+            },
+          },
+        },
+      });
 
-      if (!isOwner) {
+      if (!suggestedPost) {
         throw new Error(ERROR_CODES.POST_NOT_FOUND);
       }
 
-      // 2. Update post status to 'rejected' (atomic - only if still pending)
+      // Verify ownership
+      if (suggestedPost.location.account.profileId !== user.id) {
+        throw new Error(ERROR_CODES.PERMISSION_DENIED);
+      }
+
+      // Check if already processed
+      if (suggestedPost.status !== "pending") {
+        throw new Error(ERROR_CODES.POST_ALREADY_PROCESSED);
+      }
+
+      const locationId = suggestedPost.locationId;
+
+      // 2. Mark as rejected
       const [updatedPost] = await db
         .update(suggestedPosts)
         .set({
           status: "rejected",
           updatedAt: new Date(),
         })
-        .where(
-          and(
-            eq(suggestedPosts.id, input.postId),
-            eq(suggestedPosts.status, "pending"),
-          ),
-        )
+        .where(eq(suggestedPosts.id, input.postId))
         .returning();
 
-      if (!updatedPost) {
-        throw new Error(ERROR_CODES.POST_ALREADY_PROCESSED);
-      }
-
       // 3. Revalidate cache
-      if (locationId) {
-        revalidatePath(`/dashboard/locations/${locationId}`);
-        revalidatePath(`/dashboard/locations/${locationId}/posts`);
-      }
+      revalidatePath(`/dashboard/locations/${locationId}`);
+      revalidatePath(`/dashboard/locations/${locationId}/overview`);
+      revalidatePath(`/dashboard/locations/${locationId}/posts`);
 
       return {
         success: true,

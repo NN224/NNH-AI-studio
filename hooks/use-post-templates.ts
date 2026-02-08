@@ -10,6 +10,7 @@ import {
   deleteTemplateAction,
   incrementTemplateUsageAction,
 } from "@/app/actions/post-templates";
+import { logError } from "@/lib/logger/newrelic";
 
 export interface PostTemplate {
   id: string;
@@ -59,13 +60,13 @@ interface UsePostTemplatesReturn {
 
 /**
  * Hook for managing post templates
- * 
+ *
  * @param locationId - Optional location ID to filter templates
- * 
+ *
  * @example
  * ```tsx
  * const { templates, createTemplate, isLoading } = usePostTemplates(locationId);
- * 
+ *
  * // Load a template into form
  * const handleLoadTemplate = (template: PostTemplate) => {
  *   form.setValue("topicType", template.topicType);
@@ -112,58 +113,62 @@ export function usePostTemplates(locationId?: string): UsePostTemplatesReturn {
       }));
       setTemplates(mappedTemplates);
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to load templates";
+      const message =
+        err instanceof Error ? err.message : "Failed to load templates";
       setError(message);
-      console.error("Error fetching templates:", err);
+      logError("Error fetching templates:", err);
     } finally {
       setIsLoading(false);
     }
   }, [locationId]);
 
-  const createTemplate = useCallback(async (data: CreateTemplateData): Promise<PostTemplate> => {
-    const result = await createTemplateAction({
-      ...data,
-      locationId,
-      icon: data.icon || "📝",
-      ctaUrl: data.ctaUrl || "",
-      offerRedeemUrl: data.offerRedeemUrl || "",
-    });
+  const createTemplate = useCallback(
+    async (data: CreateTemplateData): Promise<PostTemplate> => {
+      const result = await createTemplateAction({
+        ...data,
+        locationId,
+        icon: data.icon || "📝",
+        ctaUrl: data.ctaUrl || "",
+        offerRedeemUrl: data.offerRedeemUrl || "",
+      });
 
-    if (!result.success) {
-      throw new Error(result.error || "Failed to create template");
-    }
+      if (!result.success) {
+        throw new Error(result.error || "Failed to create template");
+      }
 
-    const t = result.data?.template;
-    if (!t) {
-      throw new Error("No template returned");
-    }
+      const t = result.data?.template;
+      if (!t) {
+        throw new Error("No template returned");
+      }
 
-    // Map DB types to interface types
-    const mappedTemplate: PostTemplate = {
-      id: t.id,
-      name: t.name,
-      description: t.description ?? undefined,
-      icon: t.icon ?? "📝",
-      topicType: t.topicType as PostTopicType,
-      summary: t.summary ?? undefined,
-      ctaType: t.ctaType as CTAType | undefined,
-      ctaUrl: t.ctaUrl ?? undefined,
-      eventTitle: t.eventTitle ?? undefined,
-      eventDuration: t.eventDuration ?? undefined,
-      offerCouponCode: t.offerCouponCode ?? undefined,
-      offerTerms: t.offerTerms ?? undefined,
-      offerRedeemUrl: t.offerRedeemUrl ?? undefined,
-      aiTone: t.aiTone as AITone | undefined,
-      usageCount: t.usageCount ?? 0,
-      lastUsedAt: t.lastUsedAt?.toISOString(),
-      createdAt: t.createdAt.toISOString(),
-    };
+      // Map DB types to interface types
+      const mappedTemplate: PostTemplate = {
+        id: t.id,
+        name: t.name,
+        description: t.description ?? undefined,
+        icon: t.icon ?? "📝",
+        topicType: t.topicType as PostTopicType,
+        summary: t.summary ?? undefined,
+        ctaType: t.ctaType as CTAType | undefined,
+        ctaUrl: t.ctaUrl ?? undefined,
+        eventTitle: t.eventTitle ?? undefined,
+        eventDuration: t.eventDuration ?? undefined,
+        offerCouponCode: t.offerCouponCode ?? undefined,
+        offerTerms: t.offerTerms ?? undefined,
+        offerRedeemUrl: t.offerRedeemUrl ?? undefined,
+        aiTone: t.aiTone as AITone | undefined,
+        usageCount: t.usageCount ?? 0,
+        lastUsedAt: t.lastUsedAt?.toISOString(),
+        createdAt: t.createdAt.toISOString(),
+      };
 
-    setTemplates((prev) => [mappedTemplate, ...prev]);
-    toast.success("Template saved successfully");
+      setTemplates((prev) => [mappedTemplate, ...prev]);
+      toast.success("Template saved successfully");
 
-    return mappedTemplate;
-  }, [locationId]);
+      return mappedTemplate;
+    },
+    [locationId],
+  );
 
   const deleteTemplate = useCallback(async (id: string) => {
     const result = await deleteTemplateAction({ id });
@@ -184,19 +189,23 @@ export function usePostTemplates(locationId?: string): UsePostTemplatesReturn {
         setTemplates((prev) =>
           prev.map((t) =>
             t.id === id
-              ? { ...t, usageCount: t.usageCount + 1, lastUsedAt: new Date().toISOString() }
-              : t
-          )
+              ? {
+                  ...t,
+                  usageCount: t.usageCount + 1,
+                  lastUsedAt: new Date().toISOString(),
+                }
+              : t,
+          ),
         );
       }
     } catch (err) {
-      console.error("Error incrementing usage:", err);
+      logError("Error incrementing usage:", err);
     }
   }, []);
 
   // Fetch templates on mount
   useEffect(() => {
-    fetchTemplates();
+    void fetchTemplates();
   }, [fetchTemplates]);
 
   return {
@@ -218,7 +227,8 @@ export const DEFAULT_TEMPLATES: PostTemplate[] = [
     description: "Announce your weekly deals",
     icon: "🎉",
     topicType: "OFFER",
-    summary: "This week's special is here! Don't miss out on amazing deals available for a limited time only.",
+    summary:
+      "This week's special is here! Don't miss out on amazing deals available for a limited time only.",
     ctaType: "GET_OFFER",
     usageCount: 0,
     createdAt: new Date().toISOString(),
@@ -229,7 +239,8 @@ export const DEFAULT_TEMPLATES: PostTemplate[] = [
     description: "Promote upcoming events",
     icon: "📅",
     topicType: "EVENT",
-    summary: "Join us for an exciting event! Mark your calendars and be part of something special.",
+    summary:
+      "Join us for an exciting event! Mark your calendars and be part of something special.",
     eventTitle: "Special Event",
     usageCount: 0,
     createdAt: new Date().toISOString(),
@@ -240,7 +251,8 @@ export const DEFAULT_TEMPLATES: PostTemplate[] = [
     description: "Showcase new products or services",
     icon: "✨",
     topicType: "STANDARD",
-    summary: "Exciting news! We've just added something new that we can't wait to share with you.",
+    summary:
+      "Exciting news! We've just added something new that we can't wait to share with you.",
     ctaType: "LEARN_MORE",
     usageCount: 0,
     createdAt: new Date().toISOString(),
@@ -251,7 +263,8 @@ export const DEFAULT_TEMPLATES: PostTemplate[] = [
     description: "Show appreciation to customers",
     icon: "💝",
     topicType: "STANDARD",
-    summary: "Thank you for your continued support! We truly appreciate each and every one of you.",
+    summary:
+      "Thank you for your continued support! We truly appreciate each and every one of you.",
     usageCount: 0,
     createdAt: new Date().toISOString(),
   },

@@ -3,7 +3,21 @@ import { google, mybusinessbusinessinformation_v1 } from "googleapis";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { googleAccounts } from "@/lib/db/schema";
+import { logger } from "@/lib/logger";
 import { getOAuth2Client } from "./auth";
+import { logError } from "@/lib/logger/newrelic";
+
+const hasValue = (value: string | null | undefined): value is string =>
+  typeof value === "string" && value.trim().length > 0;
+
+const isDefined = <T>(value: T | null | undefined): value is T =>
+  value !== null && value !== undefined;
+
+const hasErrorCode = (value: unknown): value is { code: number } =>
+  typeof value === "object" &&
+  value !== null &&
+  "code" in value &&
+  typeof (value as { code: unknown }).code === "number";
 
 // ============================================================================
 // Google API Error Handling
@@ -57,13 +71,14 @@ export class GoogleApiError extends Error {
       isRetryable?: boolean;
       retryAfterMs?: number;
       responseBody?: string;
-    }
+    },
   ) {
     super(message);
     this.name = "GoogleApiError";
     this.status = status;
     this.code = options?.code ?? GoogleApiError.inferCode(status);
-    this.isRetryable = options?.isRetryable ?? GoogleApiError.inferRetryable(status);
+    this.isRetryable =
+      options?.isRetryable ?? GoogleApiError.inferRetryable(status);
     this.retryAfterMs = options?.retryAfterMs;
     this.responseBody = options?.responseBody;
 
@@ -167,7 +182,7 @@ interface GoogleErrorResponse {
  */
 export async function safeGoogleFetch<T = unknown>(
   url: string,
-  options: RequestInit
+  options: RequestInit,
 ): Promise<T> {
   let response: Response;
 
@@ -181,7 +196,7 @@ export async function safeGoogleFetch<T = unknown>(
       {
         code: "NETWORK_ERROR",
         isRetryable: true,
-      }
+      },
     );
   }
 
@@ -199,7 +214,7 @@ export async function safeGoogleFetch<T = unknown>(
         {
           code: "PARSE_ERROR",
           isRetryable: false,
-        }
+        },
       );
     }
   }
@@ -212,13 +227,16 @@ export async function safeGoogleFetch<T = unknown>(
     responseBody = await response.text();
     const errorData: GoogleErrorResponse = JSON.parse(responseBody);
 
-    if (errorData.error?.message) {
-      errorMessage = errorData.error.message;
+    const apiMessage = errorData.error?.message;
+    if (hasValue(apiMessage)) {
+      errorMessage = apiMessage;
 
       // Check for quota exceeded in the error details
-      const isQuotaError = errorData.error.details?.some(
-        (d) => d.reason === "RATE_LIMIT_EXCEEDED" || d.reason === "QUOTA_EXCEEDED"
-      );
+      const isQuotaError =
+        errorData.error?.details?.some(
+          (d) =>
+            d.reason === "RATE_LIMIT_EXCEEDED" || d.reason === "QUOTA_EXCEEDED",
+        ) ?? false;
       if (isQuotaError) {
         throw new GoogleApiError(errorMessage, response.status, {
           code: "QUOTA_EXCEEDED",
@@ -236,7 +254,7 @@ export async function safeGoogleFetch<T = unknown>(
   // Parse Retry-After header if present (for 429 responses)
   let retryAfterMs: number | undefined;
   const retryAfter = response.headers.get("Retry-After");
-  if (retryAfter) {
+  if (hasValue(retryAfter)) {
     const seconds = parseInt(retryAfter, 10);
     if (!isNaN(seconds)) {
       retryAfterMs = seconds * 1000;
@@ -341,15 +359,16 @@ export interface TokenRefreshResult {
  */
 export async function refreshAccessToken(
   accountId: string,
-  refreshToken: string
+  refreshToken: string,
 ): Promise<TokenRefreshResult> {
   try {
     const oauth2Client = getOAuth2Client();
     oauth2Client.setCredentials({ refresh_token: refreshToken });
 
     const { credentials } = await oauth2Client.refreshAccessToken();
+    const accessToken = credentials.access_token;
 
-    if (!credentials.access_token) {
+    if (!hasValue(accessToken)) {
       return { success: false, error: "No access token received" };
     }
 
@@ -357,17 +376,17 @@ export async function refreshAccessToken(
     await db
       .update(googleAccounts)
       .set({
-        accessToken: credentials.access_token,
-        tokenExpiresAt: credentials.expiry_date
+        accessToken,
+        tokenExpiresAt: isDefined(credentials.expiry_date)
           ? new Date(credentials.expiry_date)
           : null,
         updatedAt: new Date(),
       })
       .where(eq(googleAccounts.id, accountId));
 
-    return { success: true, accessToken: credentials.access_token };
+    return { success: true, accessToken };
   } catch (error) {
-    console.error("Token refresh error:", error);
+    logError("Token refresh error:", error);
     return {
       success: false,
       error: error instanceof Error ? error.message : "Token refresh failed",
@@ -402,7 +421,9 @@ export async function getValidAccessToken(account: {
 /**
  * Create an authenticated Google My Business API client
  */
-export function createBusinessInfoClient(accessToken: string) {
+export function createBusinessInfoClient(
+  accessToken: string,
+): ReturnType<typeof google.mybusinessbusinessinformation> {
   const oauth2Client = getOAuth2Client();
   oauth2Client.setCredentials({ access_token: accessToken });
 
@@ -415,7 +436,9 @@ export function createBusinessInfoClient(accessToken: string) {
 /**
  * Create an authenticated Google My Business Account Management client
  */
-export function createAccountManagementClient(accessToken: string) {
+export function createAccountManagementClient(
+  accessToken: string,
+): ReturnType<typeof google.mybusinessaccountmanagement> {
   const oauth2Client = getOAuth2Client();
   oauth2Client.setCredentials({ access_token: accessToken });
 
@@ -488,6 +511,41 @@ export interface ListLocalPostsResponse {
   nextPageToken?: string | null;
 }
 
+export interface MyBusinessClient {
+  accounts: {
+    locations: {
+      reviews: {
+        list: (params: {
+          parent: string;
+          pageSize?: number;
+          pageToken?: string;
+        }) => Promise<{ data: ListReviewsResponse }>;
+        updateReply: (params: {
+          name: string;
+          requestBody: { comment: string };
+        }) => Promise<{ data: ReviewReplyResponse }>;
+        deleteReply: (params: {
+          name: string;
+        }) => Promise<{ data: Record<string, never> }>;
+      };
+      localPosts: {
+        create: (params: {
+          parent: string;
+          requestBody: LocalPostRequestBody;
+        }) => Promise<{ data: LocalPostResponse }>;
+        list: (params: {
+          parent: string;
+          pageSize?: number;
+          pageToken?: string;
+        }) => Promise<{ data: ListLocalPostsResponse }>;
+        delete: (params: {
+          name: string;
+        }) => Promise<{ data: Record<string, never> }>;
+      };
+    };
+  };
+}
+
 /**
  * CUSTOM IMPLEMENTATION FOR REVIEWS AND POSTS
  * Uses safeGoogleFetch for standardized error handling.
@@ -497,7 +555,7 @@ export interface ListLocalPostsResponse {
  * - code: Semantic error code (RATE_LIMITED, UNAUTHORIZED, etc.)
  * - isRetryable: Whether Inngest should retry this error
  */
-export function createMyBusinessClient(accessToken: string) {
+export function createMyBusinessClient(accessToken: string): MyBusinessClient {
   const baseUrl = "https://mybusiness.googleapis.com/v4";
   const headers: HeadersInit = {
     Authorization: `Bearer ${accessToken}`,
@@ -518,16 +576,16 @@ export function createMyBusinessClient(accessToken: string) {
             pageToken?: string;
           }): Promise<{ data: ListReviewsResponse }> => {
             const url = new URL(`${baseUrl}/${params.parent}/reviews`);
-            if (params.pageSize) {
+            if (isDefined(params.pageSize)) {
               url.searchParams.append("pageSize", params.pageSize.toString());
             }
-            if (params.pageToken) {
+            if (hasValue(params.pageToken)) {
               url.searchParams.append("pageToken", params.pageToken);
             }
 
             const data = await safeGoogleFetch<ListReviewsResponse>(
               url.toString(),
-              { method: "GET", headers }
+              { method: "GET", headers },
             );
             return { data };
           },
@@ -596,16 +654,16 @@ export function createMyBusinessClient(accessToken: string) {
             pageToken?: string;
           }): Promise<{ data: ListLocalPostsResponse }> => {
             const url = new URL(`${baseUrl}/${params.parent}/localPosts`);
-            if (params.pageSize) {
+            if (isDefined(params.pageSize)) {
               url.searchParams.append("pageSize", params.pageSize.toString());
             }
-            if (params.pageToken) {
+            if (hasValue(params.pageToken)) {
               url.searchParams.append("pageToken", params.pageToken);
             }
 
             const data = await safeGoogleFetch<ListLocalPostsResponse>(
               url.toString(),
-              { method: "GET", headers }
+              { method: "GET", headers },
             );
             return { data };
           },
@@ -649,29 +707,38 @@ export function parseStarRating(rating: string | null | undefined): number {
  * Format Google address object to readable string
  */
 export function formatAddress(
-  address: GoogleLocation["storefrontAddress"]
+  address: GoogleLocation["storefrontAddress"],
 ): string {
   if (!address) return "";
 
   const parts: string[] = [];
 
-  if (address.addressLines?.length) {
-    parts.push(...address.addressLines);
-  }
-  if (address.locality) {
-    parts.push(address.locality);
-  }
-  if (address.administrativeArea) {
-    parts.push(address.administrativeArea);
-  }
-  if (address.postalCode) {
-    parts.push(address.postalCode);
-  }
-  if (address.regionCode) {
-    parts.push(address.regionCode);
+  const addressLines = address.addressLines ?? [];
+  if (addressLines.length > 0) {
+    parts.push(...addressLines);
   }
 
-  return parts.filter(Boolean).join(", ");
+  const locality = address.locality;
+  if (hasValue(locality)) {
+    parts.push(locality);
+  }
+
+  const administrativeArea = address.administrativeArea;
+  if (hasValue(administrativeArea)) {
+    parts.push(administrativeArea);
+  }
+
+  const postalCode = address.postalCode;
+  if (hasValue(postalCode)) {
+    parts.push(postalCode);
+  }
+
+  const regionCode = address.regionCode;
+  if (hasValue(regionCode)) {
+    parts.push(regionCode);
+  }
+
+  return parts.join(", ");
 }
 
 /**
@@ -685,8 +752,8 @@ export function isRateLimitError(error: unknown): boolean {
   }
 
   // Legacy: check for numeric code property
-  if (error && typeof error === "object" && "code" in error) {
-    return (error as { code: number }).code === 429;
+  if (hasErrorCode(error)) {
+    return error.code === 429;
   }
 
   // Legacy: check error message
@@ -711,9 +778,8 @@ export function isAuthError(error: unknown): boolean {
   }
 
   // Legacy: check for numeric code property
-  if (error && typeof error === "object" && "code" in error) {
-    const code = (error as { code: number }).code;
-    return code === 401 || code === 403;
+  if (hasErrorCode(error)) {
+    return error.code === 401 || error.code === 403;
   }
 
   // Legacy: check error message
@@ -742,13 +808,22 @@ export function delay(ms: number): Promise<void> {
  * Fallback when Google Business Profile API doesn't return latlng
  */
 export async function fetchCoordinatesFromPlaceId(
-  placeId: string
+  placeId: string,
 ): Promise<{ latitude: number; longitude: number } | null> {
   try {
-    const apiKey = process.env.GOOGLE_PLACES_API_KEY || process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+    const placesKey = process.env.GOOGLE_PLACES_API_KEY;
+    const mapsKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+    const apiKey = hasValue(placesKey)
+      ? placesKey
+      : hasValue(mapsKey)
+        ? mapsKey
+        : null;
 
-    if (!apiKey) {
-      console.warn("[API Client] No Google Places/Maps API key found for coordinates lookup");
+    if (!hasValue(apiKey)) {
+      logger.warn({
+        action: "getCoordinatesFromPlaceId",
+        error: "No Google Places/Maps API key found for coordinates lookup",
+      });
       return null;
     }
 
@@ -757,23 +832,40 @@ export async function fetchCoordinatesFromPlaceId(
     const response = await fetch(url);
 
     if (!response.ok) {
-      console.warn(`[API Client] Places API error: ${response.status}`);
+      logger.warn({
+        action: "getCoordinatesFromPlaceId",
+        error: `Places API error: ${response.status}`,
+        placeId,
+      });
       return null;
     }
 
-    const data = await response.json();
+    const data: {
+      status?: string;
+      result?: { geometry?: { location?: { lat?: number; lng?: number } } };
+    } = await response.json();
 
-    if (data.status === "OK" && data.result?.geometry?.location) {
+    const location = data.result?.geometry?.location;
+    if (
+      data.status === "OK" &&
+      isDefined(location?.lat) &&
+      isDefined(location?.lng)
+    ) {
       return {
-        latitude: data.result.geometry.location.lat,
-        longitude: data.result.geometry.location.lng,
+        latitude: location.lat,
+        longitude: location.lng,
       };
     }
 
-    console.warn(`[API Client] Places API returned status: ${data.status}`);
+    const status = hasValue(data.status) ? data.status : "unknown";
+    logger.warn({
+      action: "getCoordinatesFromPlaceId",
+      error: `Places API returned status: ${status}`,
+      placeId,
+    });
     return null;
   } catch (error) {
-    console.error("[API Client] Failed to fetch coordinates:", error);
+    logError("[API Client] Failed to fetch coordinates:", error);
     return null;
   }
 }
@@ -816,10 +908,13 @@ export function parseResourceName(resourceName: string): {
  * Build a full Google resource name from account and location IDs
  * Output: "accounts/123456789/locations/987654321"
  */
-export function buildResourceName(accountId: string, locationId: string): string {
+export function buildResourceName(
+  accountId: string,
+  locationId: string,
+): string {
   // If locationId already contains "locations/", extract just the ID
-  const locId = locationId.replace(/^locations\//, '');
-  const accId = accountId.replace(/^accounts\//, '');
+  const locId = locationId.replace(/^locations\//, "");
+  const accId = accountId.replace(/^accounts\//, "");
 
   return `accounts/${accId}/locations/${locId}`;
 }
@@ -833,7 +928,21 @@ export interface MediaItem {
   googleUrl?: string | null;
   thumbnailUrl?: string | null;
   locationAssociation?: {
-    category?: "COVER" | "PROFILE" | "LOGO" | "EXTERIOR" | "INTERIOR" | "PRODUCT" | "AT_WORK" | "FOOD_AND_DRINK" | "MENU" | "COMMON_AREA" | "ROOMS" | "TEAMS" | "ADDITIONAL" | null;
+    category?:
+      | "COVER"
+      | "PROFILE"
+      | "LOGO"
+      | "EXTERIOR"
+      | "INTERIOR"
+      | "PRODUCT"
+      | "AT_WORK"
+      | "FOOD_AND_DRINK"
+      | "MENU"
+      | "COMMON_AREA"
+      | "ROOMS"
+      | "TEAMS"
+      | "ADDITIONAL"
+      | null;
   } | null;
 }
 
@@ -854,12 +963,18 @@ interface ListMediaResponse {
  */
 export async function fetchLocationMedia(
   locationResourceName: string,
-  accessToken: string
-): Promise<{ logoUrl: string | null; coverUrl: string | null; mediaItems: MediaItem[] }> {
+  accessToken: string,
+): Promise<{
+  logoUrl: string | null;
+  coverUrl: string | null;
+  mediaItems: MediaItem[];
+}> {
   // Ensure we have the full resource name
   if (!locationResourceName.startsWith("accounts/")) {
-    console.error(`❌ [API Client] Invalid resource name format: ${locationResourceName}`);
-    console.error(`   Expected: "accounts/{accountId}/locations/{locationId}"`);
+    logError(
+      `❌ [API Client] Invalid resource name format: ${locationResourceName}`,
+    );
+    logError(`   Expected: "accounts/{accountId}/locations/{locationId}"`);
     return { logoUrl: null, coverUrl: null, mediaItems: [] };
   }
 
@@ -874,7 +989,7 @@ export async function fetchLocationMedia(
       },
     });
 
-    const mediaItems: MediaItem[] = data.mediaItems || [];
+    const mediaItems: MediaItem[] = data.mediaItems ?? [];
 
     // Extract logo and cover URLs
     let logoUrl: string | null = null;
@@ -883,42 +998,44 @@ export async function fetchLocationMedia(
 
     mediaItems.forEach((item) => {
       const category = item.locationAssociation?.category;
-      const url = item.googleUrl || item.thumbnailUrl;
+      const url = item.googleUrl ?? item.thumbnailUrl ?? null;
 
-      if (!url) return;
+      if (!hasValue(url)) return;
 
       if (category === "PROFILE" || category === "LOGO") {
         logoUrl = url;
       } else if (category === "COVER") {
         coverUrl = url;
-      } else if (!fallbackUrl) {
+      } else if (!hasValue(fallbackUrl)) {
         fallbackUrl = url;
       }
     });
 
     // Use fallback if no specific images found
-    if (!logoUrl && fallbackUrl) {
+    if (!hasValue(logoUrl) && hasValue(fallbackUrl)) {
       logoUrl = fallbackUrl;
     }
-    if (!coverUrl && fallbackUrl) {
+    if (!hasValue(coverUrl) && hasValue(fallbackUrl)) {
       coverUrl = fallbackUrl;
     }
 
     const formatGoogleImageUrl = (url: string, size: string): string => {
-      let normalized = url.replace(/=s\d+$/, `=${size}`).replace(/=s0$/, `=${size}`);
+      let normalized = url
+        .replace(/=s\d+$/, `=${size}`)
+        .replace(/=s0$/, `=${size}`);
       if (!normalized.includes("=s")) {
         normalized = `${normalized}=${size}`;
       }
       return normalized;
     };
 
-    if (logoUrl && typeof logoUrl === "string") {
+    if (hasValue(logoUrl)) {
       logoUrl = formatGoogleImageUrl(logoUrl, "s200");
     } else {
       logoUrl = null;
     }
 
-    if (coverUrl && typeof coverUrl === "string") {
+    if (hasValue(coverUrl)) {
       coverUrl = formatGoogleImageUrl(coverUrl, "s800");
     } else {
       coverUrl = null;
@@ -928,7 +1045,9 @@ export async function fetchLocationMedia(
   } catch (error) {
     // Log with context but return empty results
     if (isGoogleApiError(error)) {
-      console.warn(`⚠️ [API Client] Media fetch failed (${error.status} ${error.code}):`, {
+      logger.warn({
+        action: "getMediaPhotosFromGoogleAPI",
+        error: `Media fetch failed (${error.status} ${error.code})`,
         message: error.message,
         isRetryable: error.isRetryable,
         url: mediaUrl,
@@ -936,14 +1055,23 @@ export async function fetchLocationMedia(
 
       // Provide helpful context for common errors
       if (error.code === "NOT_FOUND") {
-        console.warn(`   → Location not found or media API not available`);
+        logger.warn({
+          action: "getMediaPhotosFromGoogleAPI",
+          error: "Location not found or media API not available",
+        });
       } else if (error.code === "FORBIDDEN") {
-        console.warn(`   → Permission denied. Check API scopes and account access`);
+        logger.warn({
+          action: "getMediaPhotosFromGoogleAPI",
+          error: "Permission denied. Check API scopes and account access",
+        });
       } else if (error.code === "UNAUTHORIZED") {
-        console.warn(`   → Token may be expired`);
+        logger.warn({
+          action: "getMediaPhotosFromGoogleAPI",
+          error: "Token may be expired",
+        });
       }
     } else {
-      console.error(`❌ [API Client] Media fetch error:`, {
+      logError(`❌ [API Client] Media fetch error:`, {
         error: error instanceof Error ? error.message : String(error),
       });
     }
@@ -967,14 +1095,26 @@ interface UploadMediaResponse {
  */
 export async function uploadLocationMedia(
   locationResourceName: string,
-  category: "COVER" | "PROFILE" | "LOGO" | "EXTERIOR" | "INTERIOR" | "PRODUCT" | "ADDITIONAL",
+  category:
+    | "COVER"
+    | "PROFILE"
+    | "LOGO"
+    | "EXTERIOR"
+    | "INTERIOR"
+    | "PRODUCT"
+    | "ADDITIONAL",
   base64Data: string,
-  accessToken: string
-): Promise<{ success: boolean; url?: string; error?: string; isRetryable?: boolean }> {
+  accessToken: string,
+): Promise<{
+  success: boolean;
+  url?: string;
+  error?: string;
+  isRetryable?: boolean;
+}> {
   // Ensure we have the full resource name
   if (!locationResourceName.startsWith("accounts/")) {
     const error = `Invalid resource name format: ${locationResourceName}. Expected: "accounts/{accountId}/locations/{locationId}"`;
-    console.error(`❌ [API Client] ${error}`);
+    logError(`❌ [API Client] ${error}`);
     return { success: false, error, isRetryable: false };
   }
 
@@ -996,11 +1136,11 @@ export async function uploadLocationMedia(
       }),
     });
 
-    const uploadedUrl = data.googleUrl || data.thumbnailUrl;
+    const uploadedUrl = data.googleUrl ?? data.thumbnailUrl ?? null;
 
     // Fix the URL with proper size parameters
     let finalUrl = uploadedUrl;
-    if (finalUrl) {
+    if (hasValue(finalUrl)) {
       if (category === "LOGO" || category === "PROFILE") {
         finalUrl = finalUrl.replace(/=s\d+$/, "=s200").replace(/=s0$/, "=s200");
         if (!finalUrl.includes("=s")) finalUrl += "=s200";
@@ -1008,15 +1148,20 @@ export async function uploadLocationMedia(
         finalUrl = finalUrl.replace(/=s\d+$/, "=s800").replace(/=s0$/, "=s800");
         if (!finalUrl.includes("=s")) finalUrl += "=s800";
       }
+    } else {
+      finalUrl = null;
     }
 
-    return { success: true, url: finalUrl ?? undefined };
+    return { success: true, url: hasValue(finalUrl) ? finalUrl : undefined };
   } catch (error) {
     if (isGoogleApiError(error)) {
-      console.error(`❌ [API Client] Upload failed (${error.status} ${error.code}):`, {
-        message: error.message,
-        isRetryable: error.isRetryable,
-      });
+      logError(
+        `❌ [API Client] Upload failed (${error.status} ${error.code}):`,
+        {
+          message: error.message,
+          isRetryable: error.isRetryable,
+        },
+      );
       return {
         success: false,
         error: error.toUserMessage(),
@@ -1024,7 +1169,7 @@ export async function uploadLocationMedia(
       };
     }
 
-    console.error(`❌ [API Client] Upload error:`, {
+    logError(`❌ [API Client] Upload error:`, {
       error: error instanceof Error ? error.message : String(error),
     });
     return {
@@ -1054,8 +1199,13 @@ export async function uploadImageToGoogle(
   locationResourceName: string,
   accessToken: string,
   publicImageUrl: string,
-  category: "PROFILE" | "COVER" | "LOGO" | "ADDITIONAL" = "ADDITIONAL"
-): Promise<{ success: boolean; googleUrl?: string; error?: string; isRetryable?: boolean }> {
+  category: "PROFILE" | "COVER" | "LOGO" | "ADDITIONAL" = "ADDITIONAL",
+): Promise<{
+  success: boolean;
+  googleUrl?: string;
+  error?: string;
+  isRetryable?: boolean;
+}> {
   // Validate resource name format
   if (!locationResourceName.startsWith("accounts/")) {
     return {
@@ -1083,24 +1233,35 @@ export async function uploadImageToGoogle(
       }),
     });
 
-    let googleUrl = data.googleUrl || data.thumbnailUrl;
+    const fetchedUrl = data.googleUrl ?? data.thumbnailUrl ?? null;
+    let googleUrl = fetchedUrl;
 
     // Apply size parameters based on category
-    if (googleUrl) {
+    if (hasValue(googleUrl)) {
       const size = category === "COVER" ? "s800" : "s200";
-      googleUrl = googleUrl.replace(/=s\d+$/, `=${size}`).replace(/=s0$/, `=${size}`);
+      googleUrl = googleUrl
+        .replace(/=s\d+$/, `=${size}`)
+        .replace(/=s0$/, `=${size}`);
       if (!googleUrl.includes("=s")) {
         googleUrl = `${googleUrl}=${size}`;
       }
+    } else {
+      googleUrl = null;
     }
 
-    return { success: true, googleUrl: googleUrl ?? undefined };
+    return {
+      success: true,
+      googleUrl: hasValue(googleUrl) ? googleUrl : undefined,
+    };
   } catch (error) {
     if (isGoogleApiError(error)) {
-      console.error(`[uploadImageToGoogle] Failed (${error.status} ${error.code}):`, {
-        message: error.message,
-        isRetryable: error.isRetryable,
-      });
+      logError(
+        `[uploadImageToGoogle] Failed (${error.status} ${error.code}):`,
+        {
+          message: error.message,
+          isRetryable: error.isRetryable,
+        },
+      );
       return {
         success: false,
         error: error.toUserMessage(),
@@ -1108,7 +1269,7 @@ export async function uploadImageToGoogle(
       };
     }
 
-    console.error("[uploadImageToGoogle] Error:", error);
+    logError("[uploadImageToGoogle] Error:", error);
     return {
       success: false,
       error: error instanceof Error ? error.message : "Upload failed",
@@ -1147,13 +1308,28 @@ export interface PerformanceMetricsResponse {
   multiDailyMetricTimeSeries?: DailyMetricTimeSeries[];
 }
 
+export interface PerformanceClient {
+  locations: {
+    fetchMultiDailyMetricsTimeSeries: (params: {
+      location: string;
+      dailyMetrics: DailyMetric[];
+      dailyRange: {
+        startDate: { year: number; month: number; day: number };
+        endDate: { year: number; month: number; day: number };
+      };
+    }) => Promise<{ data: PerformanceMetricsResponse }>;
+  };
+}
+
 /**
  * Create Business Profile Performance API client
  * For fetching metrics like views, clicks, calls, etc.
  *
  * All methods throw GoogleApiError with proper retry information.
  */
-export function createPerformanceClient(accessToken: string) {
+export function createPerformanceClient(
+  accessToken: string,
+): PerformanceClient {
   const baseUrl = "https://businessprofileperformance.googleapis.com/v1";
   const headers: HeadersInit = {
     Authorization: `Bearer ${accessToken}`,
@@ -1179,7 +1355,7 @@ export function createPerformanceClient(accessToken: string) {
           : `locations/${params.location}`;
 
         const url = new URL(
-          `${baseUrl}/${locationName}:fetchMultiDailyMetricsTimeSeries`
+          `${baseUrl}/${locationName}:fetchMultiDailyMetricsTimeSeries`,
         );
 
         // Add query parameters
@@ -1188,32 +1364,32 @@ export function createPerformanceClient(accessToken: string) {
         });
         url.searchParams.append(
           "dailyRange.startDate.year",
-          params.dailyRange.startDate.year.toString()
+          params.dailyRange.startDate.year.toString(),
         );
         url.searchParams.append(
           "dailyRange.startDate.month",
-          params.dailyRange.startDate.month.toString()
+          params.dailyRange.startDate.month.toString(),
         );
         url.searchParams.append(
           "dailyRange.startDate.day",
-          params.dailyRange.startDate.day.toString()
+          params.dailyRange.startDate.day.toString(),
         );
         url.searchParams.append(
           "dailyRange.endDate.year",
-          params.dailyRange.endDate.year.toString()
+          params.dailyRange.endDate.year.toString(),
         );
         url.searchParams.append(
           "dailyRange.endDate.month",
-          params.dailyRange.endDate.month.toString()
+          params.dailyRange.endDate.month.toString(),
         );
         url.searchParams.append(
           "dailyRange.endDate.day",
-          params.dailyRange.endDate.day.toString()
+          params.dailyRange.endDate.day.toString(),
         );
 
         const data = await safeGoogleFetch<PerformanceMetricsResponse>(
           url.toString(),
-          { method: "GET", headers }
+          { method: "GET", headers },
         );
         return { data };
       },

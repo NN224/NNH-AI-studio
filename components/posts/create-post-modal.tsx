@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { createPostAction } from "@/app/actions/posts";
 import { useTranslations } from "next-intl";
+import { logWarn } from "@/lib/logger/newrelic";
 import {
   Dialog,
   DialogContent,
@@ -23,7 +24,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select,
-  SelectContent,
+  CustomSelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -93,6 +94,13 @@ import {
   Film,
   Check,
 } from "lucide-react";
+import { logError } from "@/lib/logger/newrelic";
+
+const isDefined = <T,>(value: T | null | undefined): value is T =>
+  value !== null && value !== undefined;
+
+const hasValue = (value: string | null | undefined): value is string =>
+  value !== null && value !== undefined && value.trim() !== "";
 
 interface CreatePostModalProps {
   locationId: string;
@@ -112,7 +120,7 @@ export function CreatePostModal({
   onUpgradeClick,
   onSuccess,
   trigger,
-}: CreatePostModalProps) {
+}: CreatePostModalProps): React.JSX.Element {
   const t = useTranslations("create_post");
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -153,9 +161,21 @@ export function CreatePostModal({
   // Watch form values for live preview
   const watchedValues = watch();
   const topicType = watch("topicType");
-  const summary = watch("summary");
+  const summary = watch("summary") ?? "";
   const ctaType = watch("ctaType");
   const scheduleMode = watch("scheduleMode");
+  const hasSummary = hasValue(summary);
+  const scheduledAtValue = watchedValues.scheduledAt;
+  const hasScheduledAt = hasValue(scheduledAtValue);
+  const shouldTruncateSummary = hasSummary && summary.length > 60;
+  const eventTitleValue = watchedValues.eventTitle;
+  const hasEventTitle = hasValue(eventTitleValue);
+  const eventStartDate = watchedValues.eventSchedule?.startDate;
+  const eventStartTime = watchedValues.eventSchedule?.startTime;
+  const hasEventStartDate = hasValue(eventStartDate);
+  const hasEventStartTime = hasValue(eventStartTime);
+  const offerCouponCode = watchedValues.offer?.couponCode;
+  const hasOfferCouponCode = hasValue(offerCouponCode);
 
   // Media upload with Google Business Profile requirements
   const uploadProps = useSupabaseUpload({
@@ -172,9 +192,15 @@ export function CreatePostModal({
     upsert: true, // Allow overwriting existing files with same name
   });
 
+  const primaryFile =
+    uploadProps.files.length > 0 ? uploadProps.files[0] : undefined;
+  const primaryPreview = primaryFile?.preview;
+  const hasPrimaryPreview = hasValue(primaryPreview);
+  const isPrimaryVideo = primaryFile?.type.startsWith("video/") ?? false;
+
   // Validate media files when they are added
   useEffect(() => {
-    const validateFiles = async () => {
+    const validateFiles = async (): Promise<void> => {
       if (uploadProps.files.length === 0) {
         setMediaValidationErrors([]);
         return;
@@ -203,18 +229,22 @@ export function CreatePostModal({
       }
     };
 
-    validateFiles();
+    void validateFiles().catch((error) => {
+      logError("Failed to validate media files:", error);
+      setMediaValidationErrors([]);
+      setIsValidatingMedia(false);
+    });
   }, [uploadProps.files, t]);
 
   // Extract frames from video when uploaded
   useEffect(() => {
-    const extractFrames = async () => {
+    const extractFrames = async (): Promise<void> => {
       // Find video files
       const videoFile = uploadProps.files.find((f) =>
         f.type.startsWith("video/"),
       );
 
-      if (!videoFile) {
+      if (videoFile === undefined) {
         setVideoFrames([]);
         setSelectedFrame(null);
         return;
@@ -229,14 +259,14 @@ export function CreatePostModal({
           setSelectedFrame(frames[0]);
         }
       } catch (error) {
-        console.error("Failed to extract video frames:", error);
+        logError("Failed to extract video frames:", error);
         toast.error("Could not extract frames from video");
       } finally {
         setIsExtractingFrames(false);
       }
     };
 
-    extractFrames();
+    void extractFrames();
   }, [uploadProps.files]);
 
   // Reset form when modal closes
@@ -255,14 +285,14 @@ export function CreatePostModal({
   }, [open]);
 
   // Handle AI content generation
-  const handleAIGenerate = async () => {
+  const handleAIGenerate = async (): Promise<void> => {
     try {
       const content = await generate({
         locationId,
         topicType,
         tone: aiTone,
-        eventTitle: watch("eventTitle"),
-        offerDetails: watch("offer.couponCode"),
+        eventTitle: watchedValues.eventTitle,
+        offerDetails: watchedValues.offer?.couponCode,
       });
       setValue("summary", content);
       toast.success(t("content_generated"));
@@ -272,8 +302,8 @@ export function CreatePostModal({
   };
 
   // Handle AI improve
-  const handleAIImprove = async () => {
-    if (!summary) {
+  const handleAIImprove = async (): Promise<void> => {
+    if (!hasSummary) {
       toast.error(t("write_content_first"));
       return;
     }
@@ -290,48 +320,63 @@ export function CreatePostModal({
     }
   };
 
+  const handlePreviewToggle = (): void => {
+    if (shouldTruncateSummary) {
+      setIsPreviewExpanded((prev) => !prev);
+    }
+  };
+
   // Handle template load
-  const handleLoadTemplate = (template: PostTemplate) => {
+  const handleLoadTemplate = (template: PostTemplate): void => {
     setValue("topicType", template.topicType);
-    if (template.summary) setValue("summary", template.summary);
-    if (template.ctaType) setValue("ctaType", template.ctaType as CTAType);
-    if (template.ctaUrl) setValue("ctaUrl", template.ctaUrl);
-    if (template.eventTitle) setValue("eventTitle", template.eventTitle);
-    if (template.offerCouponCode)
+    if (hasValue(template.summary)) setValue("summary", template.summary);
+    if (isDefined(template.ctaType)) setValue("ctaType", template.ctaType);
+    if (hasValue(template.ctaUrl)) setValue("ctaUrl", template.ctaUrl);
+    if (hasValue(template.eventTitle))
+      setValue("eventTitle", template.eventTitle);
+    if (hasValue(template.offerCouponCode))
       setValue("offer.couponCode", template.offerCouponCode);
-    if (template.offerTerms)
+    if (hasValue(template.offerTerms))
       setValue("offer.termsConditions", template.offerTerms);
-    if (template.offerRedeemUrl)
+    if (hasValue(template.offerRedeemUrl))
       setValue("offer.redeemOnlineUrl", template.offerRedeemUrl);
-    if (template.aiTone) setAiTone(template.aiTone);
+    if (isDefined(template.aiTone)) setAiTone(template.aiTone);
 
     // Increment usage for non-default templates
     if (!template.id.startsWith("default-")) {
-      incrementUsage(template.id);
+      void incrementUsage(template.id);
     }
 
     toast.success(t("template_loaded", { name: template.name }));
   };
 
   // Handle save as template
-  const handleSaveAsTemplate = async () => {
-    const templateName = watch("templateName");
-    if (!templateName) {
+  const handleSaveAsTemplate = async (): Promise<void> => {
+    const templateName = watchedValues.templateName ?? "";
+    if (!hasValue(templateName)) {
       toast.error(t("enter_template_name"));
       return;
     }
+
+    const ctaUrl = watchedValues.ctaUrl;
+    const eventTitle = watchedValues.eventTitle;
+    const offerCouponCode = watchedValues.offer?.couponCode;
+    const offerTerms = watchedValues.offer?.termsConditions;
+    const offerRedeemUrl = watchedValues.offer?.redeemOnlineUrl;
 
     try {
       await createTemplate({
         name: templateName,
         topicType,
-        summary: summary || undefined,
+        summary: hasSummary ? summary : undefined,
         ctaType: ctaType !== "NONE" ? ctaType : undefined,
-        ctaUrl: watch("ctaUrl") || undefined,
-        eventTitle: watch("eventTitle") || undefined,
-        offerCouponCode: watch("offer.couponCode") || undefined,
-        offerTerms: watch("offer.termsConditions") || undefined,
-        offerRedeemUrl: watch("offer.redeemOnlineUrl") || undefined,
+        ctaUrl: hasValue(ctaUrl) ? ctaUrl : undefined,
+        eventTitle: hasValue(eventTitle) ? eventTitle : undefined,
+        offerCouponCode: hasValue(offerCouponCode)
+          ? offerCouponCode
+          : undefined,
+        offerTerms: hasValue(offerTerms) ? offerTerms : undefined,
+        offerRedeemUrl: hasValue(offerRedeemUrl) ? offerRedeemUrl : undefined,
         aiTone,
       });
       setValue("saveAsTemplate", false);
@@ -342,7 +387,7 @@ export function CreatePostModal({
   };
 
   // Handle form submission
-  const onSubmit = async (data: CreatePostFormData) => {
+  const onSubmit = async (data: CreatePostFormData): Promise<void> => {
     setIsSubmitting(true);
 
     try {
@@ -354,18 +399,16 @@ export function CreatePostModal({
         f.type.startsWith("video/"),
       );
 
-      if (hasVideo && selectedFrame) {
+      if (hasVideo && isDefined(selectedFrame)) {
         // Upload the selected frame as an image instead of video
-        console.warn("[Post] Video detected, uploading selected frame instead");
+        logWarn("[Post] Video detected, uploading selected frame instead");
 
         // Find the video file to get its name
         const videoFile = uploadProps.files.find((f) =>
           f.type.startsWith("video/"),
         );
-        const frameFile = frameToFile(
-          selectedFrame,
-          videoFile?.name || "video.mp4",
-        );
+        const videoFileName = videoFile?.name ?? "video.mp4";
+        const frameFile = frameToFile(selectedFrame, videoFileName);
 
         // Get other non-video files (photos)
         const photoFiles = uploadProps.files.filter(
@@ -377,7 +420,7 @@ export function CreatePostModal({
 
         // Upload using the same bucket path
         const uploadPromises = filesToUpload.map(async (file) => {
-          const ext = file.name.split(".").pop() || "jpg";
+          const ext = file.name.split(".").pop() ?? "jpg";
           const baseName = file.name
             .replace(/\.[^/.]+$/, "")
             .replace(/[^a-zA-Z0-9-_]/g, "_")
@@ -394,7 +437,7 @@ export function CreatePostModal({
             .upload(uploadPath, file, { cacheControl: "3600", upsert: true });
 
           if (error) {
-            console.error("[Post] Frame upload failed:", error);
+            logError("[Post] Frame upload failed:", error);
             throw error;
           }
 
@@ -402,33 +445,31 @@ export function CreatePostModal({
         });
 
         const uploadedFiles = await Promise.all(uploadPromises);
-        console.warn("[Post] Frame upload returned:", uploadedFiles);
+        logWarn("[Post] Frame upload returned", { uploadedFiles });
 
         mediaUrls = uploadedFiles.map(
           (name) =>
             `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/post-media/locations/${locationId}/posts/${name}`,
         );
-        console.warn("[Post] Media URLs (from frame):", mediaUrls);
+        logWarn("[Post] Media URLs (from frame)", { mediaUrls });
       } else if (uploadProps.files.length > 0) {
         // No video or no selected frame - use regular upload
-        console.warn(
-          "[Post] Starting upload for",
-          uploadProps.files.length,
-          "files",
-        );
+        logWarn("[Post] Starting upload for files", {
+          fileCount: uploadProps.files.length,
+        });
         const uploadedFiles = await uploadProps.onUpload();
-        console.warn("[Post] Upload returned:", uploadedFiles);
+        logWarn("[Post] Upload returned", { uploadedFiles });
 
         mediaUrls = uploadedFiles.map(
           (name) =>
             `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/post-media/locations/${locationId}/posts/${name}`,
         );
-        console.warn("[Post] Media URLs:", mediaUrls);
+        logWarn("[Post] Media URLs", { mediaUrls });
       }
 
       // Build scheduled datetime with location timezone
       let scheduledAt: string | undefined;
-      if (data.scheduleMode === "scheduled" && data.scheduledAt) {
+      if (data.scheduleMode === "scheduled" && hasValue(data.scheduledAt)) {
         scheduledAt = data.scheduledAt;
       }
 
@@ -438,11 +479,16 @@ export function CreatePostModal({
         topicType: data.topicType,
         summary: data.summary,
         callToAction:
-          data.ctaType && data.ctaType !== "NONE"
-            ? { actionType: data.ctaType, url: data.ctaUrl || undefined }
+          data.ctaType !== "NONE"
+            ? {
+                actionType: data.ctaType,
+                url: hasValue(data.ctaUrl) ? data.ctaUrl : undefined,
+              }
             : undefined,
         event:
-          data.topicType === "EVENT" && data.eventTitle && data.eventSchedule
+          data.topicType === "EVENT" &&
+          hasValue(data.eventTitle) &&
+          isDefined(data.eventSchedule)
             ? {
                 title: data.eventTitle,
                 schedule: data.eventSchedule,
@@ -451,45 +497,49 @@ export function CreatePostModal({
         offer:
           data.topicType === "OFFER"
             ? {
-                couponCode: data.offer?.couponCode || undefined,
-                redeemOnlineUrl: data.offer?.redeemOnlineUrl || undefined,
-                termsConditions: data.offer?.termsConditions || undefined,
+                couponCode: hasValue(data.offer?.couponCode)
+                  ? data.offer?.couponCode
+                  : undefined,
+                redeemOnlineUrl: hasValue(data.offer?.redeemOnlineUrl)
+                  ? data.offer?.redeemOnlineUrl
+                  : undefined,
+                termsConditions: hasValue(data.offer?.termsConditions)
+                  ? data.offer?.termsConditions
+                  : undefined,
               }
             : undefined,
         scheduledAt,
         mediaUrls: mediaUrls.length > 0 ? mediaUrls : undefined,
       };
 
-      console.warn(
-        "[Post] Sending to createPostAction:",
-        JSON.stringify(postData, null, 2),
-      );
+      logWarn("[Post] Sending to createPostAction", {
+        postData: JSON.stringify(postData, null, 2),
+      });
 
       // Use server action to create post
       const result = await createPostAction(postData);
 
-      console.warn("[Post] Create action result:", result);
+      logWarn("[Post] Create action result", { result });
 
       if (!result.success) {
-        console.error(
-          "[Post] Create failed:",
-          result.error,
-          "fieldErrors:",
-          JSON.stringify(result.fieldErrors, null, 2),
-        );
-        throw new Error(result.error || "Failed to create post");
+        logError("[Post] Create failed", new Error(result.error), {
+          fieldErrors: result.fieldErrors,
+        });
+        throw new Error(result.error ?? "Failed to create post");
       }
 
       // Save as template if requested
-      if (data.saveAsTemplate && data.templateName) {
+      if (data.saveAsTemplate && hasValue(data.templateName)) {
         await handleSaveAsTemplate();
       }
 
-      toast.success(scheduledAt ? t("post_scheduled") : t("post_published"));
+      toast.success(
+        hasValue(scheduledAt) ? t("post_scheduled") : t("post_published"),
+      );
       setOpen(false);
       onSuccess?.();
     } catch (error) {
-      console.error("[Post] Error during submission:", error);
+      logError("[Post] Error during submission:", error);
       toast.error(
         error instanceof Error ? error.message : t("failed_create_post"),
       );
@@ -501,7 +551,7 @@ export function CreatePostModal({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        {trigger || (
+        {trigger ?? (
           <Button className="gap-2">
             <Plus className="h-4 w-4" />
             {t("create_post")}
@@ -517,7 +567,9 @@ export function CreatePostModal({
         </DialogHeader>
 
         <form
-          onSubmit={handleSubmit(onSubmit)}
+          onSubmit={(event) => {
+            void handleSubmit(onSubmit)(event);
+          }}
           className="flex-1 flex flex-col overflow-hidden"
         >
           {/* Mobile Tabs */}
@@ -708,13 +760,13 @@ export function CreatePostModal({
                       <SelectTrigger className="w-[130px] h-8 text-xs bg-zinc-800/50">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
+                      <CustomSelectContent>
                         {aiTones.map((tone) => (
                           <SelectItem key={tone} value={tone}>
                             {getAIToneLabel(tone)}
                           </SelectItem>
                         ))}
-                      </SelectContent>
+                      </CustomSelectContent>
                     </Select>
 
                     {/* AI Actions Dropdown or Upgrade Button */}
@@ -735,13 +787,19 @@ export function CreatePostModal({
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={handleAIGenerate}>
+                          <DropdownMenuItem
+                            onClick={() => {
+                              void handleAIGenerate();
+                            }}
+                          >
                             <Wand2 className="w-4 h-4 mr-2" />
                             {t("generate_from_dna")}
                           </DropdownMenuItem>
                           <DropdownMenuItem
-                            onClick={handleAIImprove}
-                            disabled={!summary}
+                            onClick={() => {
+                              void handleAIImprove();
+                            }}
+                            disabled={!hasSummary}
                           >
                             <RefreshCw className="w-4 h-4 mr-2" />
                             {t("improve_my_text")}
@@ -770,7 +828,7 @@ export function CreatePostModal({
                 />
                 <div className="flex justify-between mt-2">
                   <p className="text-xs text-zinc-500">
-                    {summary?.length || 0} / 1,500 {t("characters")}
+                    {summary.length} / 1,500 {t("characters")}
                   </p>
                   {errors.summary && (
                     <p className="text-xs text-red-400">
@@ -899,21 +957,23 @@ export function CreatePostModal({
                     <SelectTrigger className="flex-1 bg-zinc-800/50 border-white/10">
                       <SelectValue placeholder="No button" />
                     </SelectTrigger>
-                    <SelectContent>
+                    <CustomSelectContent>
                       {ctaTypes.map((type) => (
                         <SelectItem key={type} value={type}>
                           {getCTALabel(type)}
                         </SelectItem>
                       ))}
-                    </SelectContent>
+                    </CustomSelectContent>
                   </Select>
-                  {ctaType && ctaType !== "NONE" && ctaType !== "CALL" && (
-                    <Input
-                      {...form.register("ctaUrl")}
-                      placeholder="https://..."
-                      className="flex-1 bg-zinc-800/50 border-white/10"
-                    />
-                  )}
+                  {isDefined(ctaType) &&
+                    ctaType !== "NONE" &&
+                    ctaType !== "CALL" && (
+                      <Input
+                        {...form.register("ctaUrl")}
+                        placeholder="https://..."
+                        className="flex-1 bg-zinc-800/50 border-white/10"
+                      />
+                    )}
                 </div>
                 {errors.ctaUrl && (
                   <p className="text-xs text-red-400 mt-1">
@@ -1133,10 +1193,9 @@ export function CreatePostModal({
                               {locationName}
                             </p>
                             <p className="text-[10px] text-gray-500">
-                              {scheduleMode === "scheduled" &&
-                              watchedValues.scheduledAt
+                              {scheduleMode === "scheduled" && hasScheduledAt
                                 ? format(
-                                    new Date(watchedValues.scheduledAt),
+                                    new Date(scheduledAtValue),
                                     "MMM d 'at' h:mm a",
                                   )
                                 : "Just now"}
@@ -1149,7 +1208,7 @@ export function CreatePostModal({
                       {uploadProps.files.length > 0 ? (
                         <div className="aspect-[4/3] bg-zinc-100 relative">
                           {/* Show selected frame if available, otherwise show video/image */}
-                          {selectedFrame ? (
+                          {isDefined(selectedFrame) ? (
                             <>
                               <img
                                 src={selectedFrame.dataUrl}
@@ -1161,11 +1220,10 @@ export function CreatePostModal({
                                 Frame {selectedFrame.timestamp.toFixed(1)}s
                               </div>
                             </>
-                          ) : (
-                            uploadProps.files[0].preview &&
-                            (uploadProps.files[0].type.startsWith("video/") ? (
+                          ) : hasPrimaryPreview ? (
+                            isPrimaryVideo ? (
                               <video
-                                src={uploadProps.files[0].preview}
+                                src={primaryPreview}
                                 className="w-full h-full object-cover"
                                 muted
                                 playsInline
@@ -1174,12 +1232,12 @@ export function CreatePostModal({
                               />
                             ) : (
                               <img
-                                src={uploadProps.files[0].preview}
+                                src={primaryPreview}
                                 alt="Preview"
                                 className="w-full h-full object-cover"
                               />
-                            ))
-                          )}
+                            )
+                          ) : null}
                           {uploadProps.files.length > 1 && (
                             <div className="absolute bottom-2 right-2 bg-black/70 text-white text-[10px] px-1.5 py-0.5 rounded-full">
                               +{uploadProps.files.length - 1}
@@ -1235,22 +1293,18 @@ export function CreatePostModal({
                         )}
 
                         {/* Event Title */}
-                        {topicType === "EVENT" && watchedValues.eventTitle && (
+                        {topicType === "EVENT" && hasEventTitle && (
                           <h4 className="font-semibold text-gray-900 mb-1 text-sm">
-                            {watchedValues.eventTitle}
+                            {eventTitleValue}
                           </h4>
                         )}
 
                         {/* Post Content */}
                         <div
                           className="text-xs text-gray-700 leading-relaxed cursor-pointer group"
-                          onClick={() =>
-                            summary &&
-                            summary.length > 60 &&
-                            setIsPreviewExpanded(!isPreviewExpanded)
-                          }
+                          onClick={() => void handlePreviewToggle()}
                         >
-                          {summary ? (
+                          {hasSummary ? (
                             <>
                               <p
                                 className={cn(
@@ -1260,12 +1314,12 @@ export function CreatePostModal({
                               >
                                 {summary}
                               </p>
-                              {!isPreviewExpanded && summary.length > 60 && (
+                              {!isPreviewExpanded && shouldTruncateSummary && (
                                 <span className="text-blue-600 text-[10px] font-medium mt-0.5 inline-block group-hover:underline">
                                   ... {t("more")}
                                 </span>
                               )}
-                              {isPreviewExpanded && summary.length > 60 && (
+                              {isPreviewExpanded && shouldTruncateSummary && (
                                 <span className="text-blue-600 text-[10px] font-medium mt-0.5 inline-block group-hover:underline">
                                   {t("show_less")}
                                 </span>
@@ -1279,38 +1333,32 @@ export function CreatePostModal({
                         </div>
 
                         {/* Event Date */}
-                        {topicType === "EVENT" &&
-                          watchedValues.eventSchedule?.startDate && (
-                            <div className="mt-2 p-1.5 bg-purple-50 rounded flex items-center gap-1.5 text-[10px] text-purple-700">
-                              <Calendar className="w-3 h-3" />
-                              <span>
-                                {format(
-                                  new Date(
-                                    watchedValues.eventSchedule.startDate,
-                                  ),
-                                  "EEE, MMM d",
-                                )}
-                                {watchedValues.eventSchedule.startTime &&
-                                  ` at ${watchedValues.eventSchedule.startTime}`}
-                              </span>
-                            </div>
-                          )}
+                        {topicType === "EVENT" && hasEventStartDate && (
+                          <div className="mt-2 p-1.5 bg-purple-50 rounded flex items-center gap-1.5 text-[10px] text-purple-700">
+                            <Calendar className="w-3 h-3" />
+                            <span>
+                              {format(new Date(eventStartDate), "EEE, MMM d")}
+                              {hasEventStartTime
+                                ? ` at ${eventStartTime ?? ""}`
+                                : ""}
+                            </span>
+                          </div>
+                        )}
 
                         {/* Offer Badge */}
-                        {topicType === "OFFER" &&
-                          watchedValues.offer?.couponCode && (
-                            <div className="mt-2 p-1.5 bg-green-50 rounded flex items-center justify-between">
-                              <span className="text-[10px] text-green-700 font-medium">
-                                {t("code_label")}
-                              </span>
-                              <code className="bg-green-100 px-1.5 py-0.5 rounded text-green-800 font-mono text-[10px]">
-                                {watchedValues.offer.couponCode}
-                              </code>
-                            </div>
-                          )}
+                        {topicType === "OFFER" && hasOfferCouponCode && (
+                          <div className="mt-2 p-1.5 bg-green-50 rounded flex items-center justify-between">
+                            <span className="text-[10px] text-green-700 font-medium">
+                              {t("code_label")}
+                            </span>
+                            <code className="bg-green-100 px-1.5 py-0.5 rounded text-green-800 font-mono text-[10px]">
+                              {offerCouponCode}
+                            </code>
+                          </div>
+                        )}
 
                         {/* CTA Button */}
-                        {ctaType && ctaType !== "NONE" && (
+                        {isDefined(ctaType) && ctaType !== "NONE" && (
                           <button className="mt-3 w-full py-2 bg-blue-600 text-white text-xs font-medium rounded-lg flex items-center justify-center gap-1">
                             {getCTALabel(ctaType)}
                             <svg
@@ -1364,7 +1412,7 @@ export function CreatePostModal({
             <Button
               type="submit"
               disabled={
-                !summary ||
+                !hasSummary ||
                 mediaValidationErrors.length > 0 ||
                 isValidatingMedia
               }

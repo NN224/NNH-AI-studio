@@ -22,8 +22,8 @@ import {
 } from "lucide-react";
 import { CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
-import { useTranslations } from "next-intl";
+import { cn, formatLocaleNumber } from "@/lib/utils";
+import { useTranslations, useLocale } from "next-intl";
 
 // ============================================================================
 // Types
@@ -82,7 +82,7 @@ function generateTip(
   }
 
   // Default: General positive tip
-  if (stats.averageRating24h && stats.averageRating24h >= 4.5) {
+  if (stats.averageRating24h !== null && stats.averageRating24h >= 4.5) {
     return { key: "tip_great_rating", emoji: "⭐" };
   }
 
@@ -99,8 +99,9 @@ export function TonightsBrief({
   pendingPosts,
   businessType,
   locationName,
-}: TonightsBriefProps) {
+}: TonightsBriefProps): React.JSX.Element {
   const t = useTranslations("tonights_brief");
+  const locale = useLocale();
 
   // Generate insights
   const insights = useMemo(() => {
@@ -117,7 +118,7 @@ export function TonightsBrief({
       items.push({
         icon: MessageSquare,
         label: t("new_reviews"),
-        value: stats.newReviews24h,
+        value: formatLocaleNumber(stats.newReviews24h, locale),
         color: "text-blue-400",
         highlight: stats.newReviews24h >= 3,
       });
@@ -125,7 +126,10 @@ export function TonightsBrief({
 
     // Average rating insight
     if (stats.averageRating24h !== null) {
-      const rating = stats.averageRating24h.toFixed(1);
+      const rating = formatLocaleNumber(stats.averageRating24h, locale, {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      });
       items.push({
         icon: Star,
         label: t("avg_rating_today"),
@@ -145,7 +149,7 @@ export function TonightsBrief({
       items.push({
         icon: TrendingDown,
         label: t("needs_attention"),
-        value: stats.urgentReviews,
+        value: formatLocaleNumber(stats.urgentReviews, locale),
         color: "text-red-400",
         highlight: true,
       });
@@ -157,13 +161,13 @@ export function TonightsBrief({
       items.push({
         icon: Eye,
         label: t("ready_to_review"),
-        value: totalPending,
+        value: formatLocaleNumber(totalPending, locale),
         color: "text-orange-400",
       });
     }
 
     return items;
-  }, [stats, pendingDrafts, pendingPosts, t]);
+  }, [stats, pendingDrafts, pendingPosts, t, locale]);
 
   // Generate contextual tip
   const tip = useMemo(
@@ -227,35 +231,39 @@ export function TonightsBrief({
 
           {/* Insights Grid */}
           <div className="grid grid-cols-2 gap-3">
-            {insights.map((insight, idx) => (
-              <motion.div
-                key={insight.label}
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: idx * 0.1 }}
-                className={cn(
-                  "p-3 rounded-xl bg-zinc-900/50 border backdrop-blur-md transition-all duration-300",
-                  insight.highlight
-                    ? "border-indigo-500/30 shadow-lg shadow-indigo-500/10 bg-indigo-500/5"
-                    : "border-white/5",
-                )}
-              >
-                <div className="flex items-center gap-2 mb-1">
-                  <insight.icon className={cn("size-4", insight.color)} />
-                  <span className="text-[10px] uppercase font-bold tracking-wider text-zinc-500">
-                    {insight.label}
-                  </span>
-                </div>
-                <p
+            {insights.map((insight, idx) => {
+              const isHighlighted = insight.highlight === true;
+
+              return (
+                <motion.div
+                  key={insight.label}
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: idx * 0.1 }}
                   className={cn(
-                    "text-lg font-bold",
-                    insight.highlight ? "text-white" : "text-zinc-300",
+                    "p-3 rounded-xl bg-zinc-900/50 border backdrop-blur-md transition-all duration-300",
+                    isHighlighted
+                      ? "border-indigo-500/30 shadow-lg shadow-indigo-500/10 bg-indigo-500/5"
+                      : "border-white/5",
                   )}
                 >
-                  {insight.value}
-                </p>
-              </motion.div>
-            ))}
+                  <div className="flex items-center gap-2 mb-1">
+                    <insight.icon className={cn("size-4", insight.color)} />
+                    <span className="text-[10px] uppercase font-bold tracking-wider text-zinc-500">
+                      {insight.label}
+                    </span>
+                  </div>
+                  <p
+                    className={cn(
+                      "text-lg font-bold",
+                      isHighlighted ? "text-white" : "text-zinc-300",
+                    )}
+                  >
+                    {insight.value}
+                  </p>
+                </motion.div>
+              );
+            })}
           </div>
 
           {/* Contextual Tip */}

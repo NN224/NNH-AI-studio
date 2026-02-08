@@ -7,6 +7,7 @@ import { and, eq } from "drizzle-orm";
 import { generateObject } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
 import { recordMemory, recordInsight, type MemoryType } from "@/lib/ai/memory";
+import { logError } from '@/lib/logger/newrelic';
 
 // ============================================================================
 // Schemas
@@ -80,9 +81,29 @@ function calculateSimilarity(text1: string, text2: string): number {
 }
 
 /**
- * Levenshtein distance algorithm
+ * Maximum string length to prevent performance issues in string comparison
+ */
+const MAX_LENGTH = 10000;
+
+/**
+ * Levenshtein distance algorithm with bounds checking
+ * Prevents performance issues and stack overflow with very long strings
  */
 function levenshteinDistance(str1: string, str2: string): number {
+
+  // Validate string lengths
+  if (str1.length > MAX_LENGTH || str2.length > MAX_LENGTH) {
+    const err = new Error(
+      `String length exceeds maximum of ${MAX_LENGTH} characters`,
+    );
+    (err as { code?: string }).code = "ERR_INPUT_TOO_LONG";
+    throw err;
+  }
+
+  // Handle empty strings
+  if (str1.length === 0) return str2.length;
+  if (str2.length === 0) return str1.length;
+
   const matrix: number[][] = [];
 
   for (let i = 0; i <= str2.length; i++) {
@@ -185,7 +206,7 @@ Identify specific patterns in the user's edits. Focus on:
 
     return result.object as LearningAnalysis;
   } catch (error) {
-    console.error("[AI Learning] Analysis failed:", error);
+    logError("[AI Learning] Analysis failed:", error);
 
     // Fallback: simple similarity-based analysis
     const similarity = calculateSimilarity(originalText, editedText);
@@ -362,7 +383,7 @@ export const learnFromEdit = createSafeAction(
         finalConfidence: parseFloat((finalConfidence * 100).toFixed(1)),
       };
     } catch (error) {
-      console.error("❌ [AI Learning] Error:", {
+      logError("❌ [AI Learning] Error:", {
         requestId,
         error: error instanceof Error ? error.message : String(error),
       });

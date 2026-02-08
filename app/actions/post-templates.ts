@@ -65,7 +65,7 @@ const incrementUsageSchema = z.object({
  * Post templates are user-scoped, so ownership is verified by profileId
  */
 function verifyOwnership(userId: string): boolean {
-  return !!userId; // Auth is handled by createSafeAction
+  return Boolean(userId); // Auth is handled by createSafeAction
 }
 
 // ============================================================================

@@ -16,6 +16,7 @@ import {
 import { eq, and, desc, gte } from "drizzle-orm";
 import { generateText } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
+import { logError } from '@/lib/logger/newrelic';
 
 /**
  * Helper: Generate AI Reply Draft
@@ -86,7 +87,7 @@ Reply:`;
 
     return { reply, confidence };
   } catch (error) {
-    console.error("Error generating reply draft:", error);
+    logError("Error generating reply draft:", error);
     return null;
   }
 }
@@ -128,7 +129,7 @@ Post:`;
 
     return result.text.trim();
   } catch (error) {
-    console.error("Error generating post suggestion:", error);
+    logError("Error generating post suggestion:", error);
     return null;
   }
 }
@@ -295,7 +296,7 @@ export async function generateDailyBrief(
       },
     };
   } catch (error) {
-    console.error("[Daily Brief Service] Error:", error);
+    logError("[Daily Brief Service] Error:", error);
     return {
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",

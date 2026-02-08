@@ -6,6 +6,7 @@ import { generateReviewReply } from "@/lib/ai/generate-reply";
 import { locations, businessDna } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { checkAIAccess } from "@/lib/billing-gate";
+import { logError } from '@/lib/logger/newrelic';
 
 const generateReplySchema = z.object({
   locationId: z.string().uuid("Location ID is required"),
@@ -69,7 +70,7 @@ export const generateAIResponse = createSafeAction(
 
       return { reply: result.reply };
     } catch (error) {
-      console.error("❌ [AI Reply] Generation failed", {
+      logError("❌ [AI Reply] Generation failed", {
         userId: user.id,
         error,
       });

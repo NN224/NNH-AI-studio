@@ -1,0 +1,362 @@
+
+> nnh-ai-studio@1.1.0-beta knip /Users/nabel/Projects/nnh-ai-studio
+> knip
+
+[dotenv@17.2.3] injecting env (43) from .env.local -- tip: ⚙️  override existing env vars with { override: true }
+Unused files (1)
+components/ui/hover-card.tsx  
+Unused dependencies (9)
+@anthropic-ai/claude-agent-sdk  package.json:86:6 
+@fkadev/prompts.chat-mcp        package.json:89:6 
+@newrelic/browser-agent         package.json:92:6 
+@newrelic/next                  package.json:93:6 
+@radix-ui/react-hover-card      package.json:101:6
+@theprompteditor/mcp-server     package.json:122:6
+mcp-framework                   package.json:146:6
+newrelic                        package.json:147:6
+prompts.chat                    package.json:154:6
+Unused devDependencies (7)
+@types/google.maps                package.json:180:6
+@typescript-eslint/eslint-plugin  package.json:188:6
+@typescript-eslint/parser         package.json:189:6
+@typescript-eslint/types          package.json:190:6
+lint-staged                       package.json:204:6
+tailwindcss                       package.json:212:6
+ts-node                           package.json:213:6
+Unused exports (228)
+createAlertSchema                                               app/actions/admin/types.ts:35:14                 
+suspendUserSchema                                               app/actions/admin/types.ts:59:14                 
+deleteUserSchema                                                app/actions/admin/types.ts:65:14                 
+bulkSuspendUsersSchema                                          app/actions/admin/types.ts:71:14                 
+bulkDeleteUsersSchema                                           app/actions/admin/types.ts:79:14                 
+exportUsersSchema                                               app/actions/admin/types.ts:87:14                 
+generateDescriptionVariationsAction                             app/actions/ai-description.ts:271:14             
+getAvailableAttributesAction                                    app/actions/attributes.ts:116:14                 
+signOutAction                                                   app/actions/auth.ts:200:14                       
+getBusinessTypeAction                                           app/actions/auth.ts:493:14                       
+createBrandDnaAction                                            app/actions/brand-dna.ts:73:14                   
+updateBrandDnaAction                                            app/actions/brand-dna.ts:125:14                  
+updateChatTitleAction                                           app/actions/chat.ts:411:14                       
+getDailyBriefAction                                             app/actions/dashboard-bridge.ts:52:14            
+getAILearningStatsAction                                        app/actions/dashboard-bridge.ts:232:14           
+getNotificationSettingsAction                                   app/actions/dashboard-bridge.ts:299:14           
+updateNotificationSettingsAction                                app/actions/dashboard-bridge.ts:333:14           
+getDnaVersionHistoryAction                                      app/actions/dna-versions.ts:65:14                
+restoreDnaVersionAction                                         app/actions/dna-versions.ts:114:14               
+hybridSearchKnowledgeBaseAction                                 app/actions/embeddings.ts:752:14                 
+keywordSearchReviewsAction                                      app/actions/embeddings.ts:827:14                 
+findSimilarKBEntriesAction                                      app/actions/embeddings.ts:975:14                 
+getGeoGridHistoryAction                                         app/actions/geo-grid.ts:372:14                   
+getGeoGridConfigAction                                          app/actions/geo-grid.ts:438:14                   
+deleteGeoGridConfigAction                                       app/actions/geo-grid.ts:481:14                   
+getInsightsComparison                                           app/actions/insights.ts:238:14                   
+getInsightsCustomRange                                          app/actions/insights.ts:298:14                   
+addKeyword                                                      app/actions/keywords.ts:19:14                    
+saveLocationSettings                                            app/actions/location-settings.ts:128:14          
+updateLocationSettings                                          app/actions/location-settings.ts:212:14          
+deleteLocationAction                                            app/actions/locations.ts:868:14                  
+uploadMediaAction                                               app/actions/media.ts:20:14                       
+getNotificationSettings                                         app/actions/notification-settings.ts:51:14       
+updateTemplateAction                                            app/actions/post-templates.ts:151:14             
+updatePostAction                                                app/actions/posts.ts:347:14                      
+syncPostsAction                                                 app/actions/posts.ts:611:14                      
+submitChatFeedbackAction                                        app/actions/public-chat.ts:140:14                
+getPatternSummaryAction                                         app/actions/review-patterns.ts:174:14            
+getUnaddressedComplaintsAction                                  app/actions/review-patterns.ts:195:14            
+createCheckoutAndRedirect                             function  app/actions/stripe.ts:130:23                     
+openCustomerPortal                                    function  app/actions/stripe.ts:223:23                     
+batchSyncLocations                                              app/actions/sync-enhanced.ts:245:14              
+getSyncStatus                                                   app/actions/sync-enhanced.ts:438:14              
+getLocationsPaginated                                           app/data/locations.ts:263:14                     
+MAX_PENDING_DRAFTS                                              app/data/overview.ts:31:14                       
+MAX_PENDING_POSTS                                               app/data/overview.ts:37:14                       
+STATS_LOOKBACK_HOURS                                            app/data/overview.ts:43:14                       
+MAX_DISPLAYED_PREFERENCES                                       app/data/overview.ts:49:14                       
+AppSidebar                                            function  components/layout/app-sidebar.tsx:66:17          
+FloatingSidebar                                       function  components/layout/app-sidebar.tsx:231:17         
+getLatestVersion                                      function  config/changelog.ts:942:17                       
+executeApprovedActions                                function  lib/ai/autonomous/action-executor.ts:280:23      
+checkActionRequiresApproval                           function  lib/ai/autonomous/index.ts:107:23                
+getPendingActions                                     function  lib/ai/autonomous/index.ts:516:23                
+approveAction                                         function  lib/ai/autonomous/index.ts:534:23                
+rejectAction                                          function  lib/ai/autonomous/index.ts:578:23                
+searchNearbyPlaces                                    function  lib/ai/competitive/google-places.ts:40:23        
+searchPlacesByText                                    function  lib/ai/competitive/google-places.ts:87:23        
+findCompetitors                                       function  lib/ai/competitive/google-places.ts:196:23       
+batchGetPlaceDetails                                  function  lib/ai/competitive/google-places.ts:222:23       
+addCompetitor                                         function  lib/ai/competitive/index.ts:77:23                
+getCompetitors                                        function  lib/ai/competitive/index.ts:107:23               
+removeCompetitor                                      function  lib/ai/competitive/index.ts:266:23               
+getUnreviewedChanges                                  function  lib/ai/competitive/index.ts:285:23               
+markChangeReviewed                                    function  lib/ai/competitive/index.ts:303:23               
+getOpportunities                                      function  lib/ai/competitive/index.ts:320:23               
+getThreats                                            function  lib/ai/competitive/index.ts:339:23               
+getActiveInsights                                     function  lib/ai/competitive/index.ts:479:23               
+markInsightActedUpon                                  function  lib/ai/competitive/index.ts:500:23               
+dismissInsight                                        function  lib/ai/competitive/index.ts:513:23               
+getCompetitivePosition                                function  lib/ai/competitive/index.ts:529:23               
+generateSWOTAnalysis                                  function  lib/ai/competitive/index.ts:675:23               
+generateBenchmarkScorecard                            function  lib/ai/competitive/index.ts:824:23               
+generateCompetitiveReport                             function  lib/ai/competitive/index.ts:956:23               
+estimateMarketShare                                   function  lib/ai/competitive/index.ts:1034:23              
+DEFAULT_SEARCH_OPTIONS                                          lib/ai/embeddings.ts:193:14                      
+analyzeImageForSearch                                 function  lib/ai/embeddings.ts:209:23                      
+generateMultimodalEmbedding                           function  lib/ai/embeddings.ts:274:23                      
+compareImages                                         function  lib/ai/embeddings.ts:331:23                      
+getMemory                                             function  lib/ai/memory/index.ts:60:23                     
+updateMemoryUsage                                     function  lib/ai/memory/index.ts:185:23                    
+deleteMemory                                          function  lib/ai/memory/index.ts:199:23                    
+getAllPreferences                                     function  lib/ai/memory/index.ts:306:23                    
+observePattern                                        function  lib/ai/memory/index.ts:326:23                    
+recordDecision                                        function  lib/ai/memory/index.ts:342:23                    
+learnFromCorrection                                   function  lib/ai/memory/index.ts:430:23                    
+cleanupOldMemories                                    function  lib/ai/memory/index.ts:474:23                    
+storeConversationSummary                              function  lib/ai/memory/index.ts:507:23                    
+getRecentConversations                                function  lib/ai/memory/index.ts:538:23                    
+storeKeyFact                                          function  lib/ai/memory/index.ts:554:23                    
+getRecommendations                                    function  lib/ai/memory/index.ts:602:23                    
+getContentSuggestions                                 function  lib/ai/memory/index.ts:692:23                    
+getMemoryPromptSection                                function  lib/ai/memory/memory-injector.ts:346:23          
+getAllMemories                                                  lib/ai/memory/memory-injector.ts:362:3           
+getMemoriesByType                                               lib/ai/memory/memory-injector.ts:363:3           
+getRelevantMemories                                             lib/ai/memory/memory-injector.ts:364:3           
+recordDailyMetrics                                    function  lib/ai/predictions/index.ts:70:23                
+getHistoricalMetrics                                  function  lib/ai/predictions/index.ts:202:23               
+predictRating                                         function  lib/ai/predictions/index.ts:266:23               
+predictReviewVolume                                   function  lib/ai/predictions/index.ts:376:23               
+predictSentimentTrend                                 function  lib/ai/predictions/index.ts:449:23               
+savePrediction                                        function  lib/ai/predictions/index.ts:569:23               
+generatePredictions                                   function  lib/ai/predictions/index.ts:597:23               
+evaluatePredictions                                   function  lib/ai/predictions/index.ts:651:23               
+buildFullContext                                      function  lib/ai/prompts/context-builder.ts:271:23         
+getTodayISO                                           function  lib/ai/prompts/helpers.ts:43:17                  
+getDaysAgoDate                                        function  lib/ai/prompts/helpers.ts:50:17                  
+getVisitorModePrompt                                            lib/ai/prompts/index.ts:50:3                     
+getUserModePrompt                                               lib/ai/prompts/index.ts:51:3                     
+getWelcomeMessage                                               lib/ai/prompts/index.ts:52:3                     
+getQuickActions                                                 lib/ai/prompts/index.ts:53:3                     
+shouldOfferHandoff                                              lib/ai/prompts/index.ts:54:3                     
+getHandoffMessage                                               lib/ai/prompts/index.ts:55:3                     
+buildSystemPromptLegacy                               function  lib/ai/prompts/index.ts:201:17                   
+ISSUE_CATEGORIES                                                lib/ai/review-analysis/index.ts:53:14            
+analyzeSentiment                                      function  lib/ai/review-analysis/index.ts:100:23           
+categorizeIssues                                      function  lib/ai/review-analysis/index.ts:168:23           
+calculatePriority                                     function  lib/ai/review-analysis/index.ts:214:17           
+suggestResponseType                                   function  lib/ai/review-analysis/index.ts:263:17           
+analyzeAndSaveReview                                  function  lib/ai/review-analysis/index.ts:335:23           
+batchAnalyzeReviews                                   function  lib/ai/review-analysis/index.ts:372:23           
+getUnanalyzedReviews                                  function  lib/ai/review-analysis/index.ts:394:23           
+PATTERN_TOPICS                                                  lib/ai/review-analysis/pattern-detector.ts:40:14 
+findMatchingPatterns                                  function  lib/ai/review-analysis/pattern-detector.ts:91:23 
+getTrendingPatterns                                   function  lib/ai/review-analysis/pattern-detector.ts:381:23
+INTENT_DEFINITIONS                                              lib/ai/semantic-router.ts:58:14                  
+routeMessage                                          function  lib/ai/semantic-router.ts:531:23                 
+isCacheReady                                          function  lib/ai/semantic-router.ts:743:17                 
+getCacheStats                                         function  lib/ai/semantic-router.ts:750:17                 
+refreshCache                                          function  lib/ai/semantic-router.ts:765:23                 
+getIntentDefinitions                                  function  lib/ai/semantic-router.ts:775:17                 
+TAB_TO_AGENT                                                    lib/ai/semantic-router.ts:786:14                 
+getAgentFromTab                                       function  lib/ai/semantic-router.ts:806:17                 
+buildSharedContext                                    function  lib/ai/semantic-router.ts:838:17                 
+generateClarification                                 function  lib/ai/semantic-router.ts:899:17                 
+AuditProfileSchema                                              lib/ai/tools/types.ts:26:14                      
+BusinessHoursPeriodSchema                                       lib/ai/tools/types.ts:33:14                      
+RegularHoursSchema                                              lib/ai/tools/types.ts:66:14                      
+getUserMonthlyCost                                    function  lib/ai/track-usage.ts:73:23                      
+getAIUsageThisMonth                                   function  lib/ai/track-usage.ts:92:23                      
+getLocationUsageThisMonth                             function  lib/ai/track-usage.ts:119:23                     
+getDailyUsageLast30Days                               function  lib/ai/track-usage.ts:146:23                     
+getUsageByActionType                                  function  lib/ai/track-usage.ts:177:23                     
+BillingLimitError                                     class     lib/billing-gate.ts:36:14                        
+checkLocationLimit                                    function  lib/billing-gate.ts:162:23                       
+checkAIResponseLimit                                  function  lib/billing-gate.ts:213:23                       
+checkCompetitorAccess                                 function  lib/billing-gate.ts:253:23                       
+checkCompetitorLimit                                  function  lib/billing-gate.ts:275:23                       
+checkAutoSyncAccess                                   function  lib/billing-gate.ts:315:23                       
+isBillingError                                        function  lib/billing-gate.ts:337:17                       
+formatBillingError                                    function  lib/billing-gate.ts:349:17                       
+getUserLimitStatus                                    function  lib/billing-gate.ts:375:23                       
+extractBusinessType                                   function  lib/business-dna/extractors.ts:18:17             
+extractKeyServices                                    function  lib/business-dna/extractors.ts:138:17            
+inferVoiceTone                                        function  lib/business-dna/extractors.ts:358:17            
+shouldUseEmojis                                       function  lib/business-dna/extractors.ts:412:17            
+getRecommendedSettings                                function  lib/business-dna/extractors.ts:1502:17           
+generateDefaultSignature                              function  lib/business-dna/extractors.ts:1511:17           
+isCacheEnabled                                                  lib/cache.ts:17:14                               
+CachePrefix                                                     lib/cache.ts:22:14                               
+CacheTTL                                                        lib/cache.ts:32:14                               
+getCache                                              function  lib/cache.ts:44:23                               
+setCache                                              function  lib/cache.ts:62:23                               
+deleteCache                                           function  lib/cache.ts:80:23                               
+deleteCachePattern                                    function  lib/cache.ts:94:23                               
+getOrSetCache                                         function  lib/cache.ts:116:23                              
+createCacheKey                                        function  lib/cache.ts:143:17                              
+getRemainingLocations                                 function  lib/config/subscription-plans.ts:250:17          
+getRemainingAIResponses                               function  lib/config/subscription-plans.ts:281:17          
+canUseAutoSync                                        function  lib/config/subscription-plans.ts:294:17          
+canUseBulkPosting                                     function  lib/config/subscription-plans.ts:320:17          
+canAccessAPI                                          function  lib/config/subscription-plans.ts:327:17          
+canUseWhiteLabel                                      function  lib/config/subscription-plans.ts:334:17          
+hasFeature                                            function  lib/config/subscription-plans.ts:341:17          
+comparePlans                                          function  lib/config/subscription-plans.ts:351:17          
+needsUpgradeFor                                       function  lib/config/subscription-plans.ts:360:17          
+getPublicPlans                                        function  lib/config/subscription-plans.ts:381:17          
+getStripePriceId                                      function  lib/config/subscription-plans.ts:390:17          
+isValidPlanId                                         function  lib/config/subscription-plans.ts:411:17          
+checkAllLimits                                        function  lib/config/subscription-plans.ts:430:17          
+getRecentHealthLogs                                   function  lib/db/admin-helpers.ts:65:23                    
+getUnresolvedAlerts                                   function  lib/db/admin-helpers.ts:76:23                    
+refreshAccessToken                   googleApiClient  function  lib/google/api-client.ts:343:23                  
+createBusinessInfoClient             googleApiClient  function  lib/google/api-client.ts:406:17                  
+createAccountManagementClient        googleApiClient  function  lib/google/api-client.ts:419:17                  
+parseStarRating                      googleApiClient  function  lib/google/api-client.ts:638:17                  
+formatAddress                        googleApiClient  function  lib/google/api-client.ts:652:17                  
+isAuthError                          googleApiClient  function  lib/google/api-client.ts:708:17                  
+delay                                googleApiClient  function  lib/google/api-client.ts:737:17                  
+parseResourceName                    googleApiClient  function  lib/google/api-client.ts:787:17                  
+uploadImageToGoogle                  googleApiClient  function  lib/google/api-client.ts:1054:23                 
+clearExpiredCache                                     function  lib/google/performance-service.ts:546:23         
+GoogleApiError                                                  lib/google/posts.ts:18:10                        
+isGoogleApiError                                                lib/google/posts.ts:18:26                        
+toGoogleDate                                          function  lib/google/posts.ts:111:17                       
+toGoogleTime                                          function  lib/google/posts.ts:123:17                       
+getPost                                               function  lib/google/posts.ts:239:23                       
+updatePost                                            function  lib/google/posts.ts:284:23                       
+METRIC_NAME_MAP                                                 lib/google/types/performance.ts:100:14           
+dateToGoogleDate                                      function  lib/google/types/performance.ts:293:17           
+MAX_DATE_RANGE_DAYS                                             lib/google/types/performance.ts:343:14           
+processPositiveFeedback                                         lib/inngest/functions/memory-processor.ts:78:14  
+refreshAccessToken                                    function  lib/inngest/utils/auth.ts:13:23                  
+deleteOldNotifications                                function  lib/notifications/index.ts:400:23                
+getUnreadCount                                        function  lib/notifications/index.ts:414:23                
+getScoreColor                                         function  lib/profile/score-calculator.ts:426:17           
+getScoreBgColor                                       function  lib/profile/score-calculator.ts:433:17           
+checkRateLimit                                        function  lib/rate-limit.ts:107:23                         
+createRateLimitHeaders                                function  lib/rate-limit.ts:192:17                         
+createServiceRoleAction                               function  lib/safe-action.ts:404:17                        
+GRID_SIZES                                                      lib/seo/geo-grid-service.ts:26:14                
+getLatestGeoGridResult                                function  lib/seo/geo-grid-service.ts:720:23               
+learnFromEdit                                         function  lib/services/ai-learning-service.ts:224:23       
+getUserPreferences                                    function  lib/services/ai-learning-service.ts:352:23       
+applyUserPreferences                                  function  lib/services/ai-learning-service.ts:365:17       
+refreshCompetitorData                                 function  lib/services/competitor-service.ts:93:23         
+shouldNotifyForReview                                 function  lib/services/notification-service.ts:205:23      
+getUsersForDailyDigest                                function  lib/services/notification-service.ts:245:23      
+getActiveScheduledReports                             function  lib/services/report-service.ts:149:23            
+uploadMediaToStorage                                  function  lib/supabase/media-storage.ts:182:23             
+deleteMediaFromStorage                                function  lib/supabase/media-storage.ts:275:23             
+getStoragePublicUrl                                   function  lib/supabase/media-storage.ts:300:17             
+validatePhoto                                         function  lib/validations/media.ts:65:17                   
+validateVideo                                         function  lib/validations/media.ts:115:23                  
+formatBytes                                           function  lib/validations/media.ts:257:17                  
+getMaxFileSize                                        function  lib/validations/media.ts:280:17                  
+scheduleModes                                                   lib/validations/post.ts:32:14                    
+postTemplateSchema                                              lib/validations/post.ts:149:14                   
+Unused exported types (99)
+UIMessage                               type       …d)/dashboard/locations/[id]/_components/chat/chat-messages.tsx:15:13
+ChatSidebarProps                        type       …/(dashboard)/dashboard/locations/[id]/_components/chat/index.ts:6:15
+ChatHeaderProps                         type       …/(dashboard)/dashboard/locations/[id]/_components/chat/index.ts:7:15
+ChatMessagesProps                       type       …/(dashboard)/dashboard/locations/[id]/_components/chat/index.ts:8:15
+ChatInterfaceProps                      type       …/(dashboard)/dashboard/locations/[id]/_components/chat/index.ts:9:15
+HealthCheckInput                        type       app/actions/admin/types.ts:14:13                                     
+CreateAlertInput                        type       app/actions/admin/types.ts:46:13                                     
+ResolveAlertInput                       type       app/actions/admin/types.ts:47:13                                     
+ListUsersInput                          type       app/actions/admin/types.ts:95:13                                     
+SuspendUserInput                        type       app/actions/admin/types.ts:96:13                                     
+DeleteUserInput                         type       app/actions/admin/types.ts:97:13                                     
+BulkSuspendUsersInput                   type       app/actions/admin/types.ts:98:13                                     
+BulkDeleteUsersInput                    type       app/actions/admin/types.ts:99:13                                     
+ExportUsersInput                        type       app/actions/admin/types.ts:100:13                                    
+SentimentSummary                        type       app/actions/analytics/index.ts:8:3                                   
+TopIssue                                type       app/actions/analytics/index.ts:9:3                                   
+RatingAnomaly                           type       app/actions/analytics/index.ts:10:3                                  
+VolumeAnomaly                           type       app/actions/analytics/index.ts:11:3                                  
+NegativeCluster                         type       app/actions/analytics/index.ts:12:3                                  
+LocationInsights                        type       app/actions/analytics/index.ts:13:3                                  
+WeeklyComparisonMetric                  type       app/actions/analytics/index.ts:14:3                                  
+DnaVersion                              type       app/actions/dna-versions.ts:47:13                                    
+EmbeddingStatsResult                    type       app/actions/embeddings.ts:37:13                                      
+HybridReviewResult                      interface  app/actions/embeddings.ts:603:18                                     
+HybridKBResult                          interface  app/actions/embeddings.ts:743:18                                     
+ReviewCluster                           interface  app/actions/embeddings.ts:1035:18                                    
+GeoGridResultSummary                    interface  app/actions/geo-grid.ts:119:18                                       
+InsightsComparisonResu…                 interface  app/actions/insights.ts:148:18                                       
+PerformanceMetrics                      interface  app/actions/performance.ts:29:18                                     
+AutoReplySettings                       type       app/actions/reviews.ts:419:13                                        
+GlobalSyncResult                        type       app/actions/sync-enhanced.ts:632:13                                  
+LocationSyncResult                      type       app/actions/sync-enhanced.ts:633:13                                  
+BatchSyncResult                         type       app/actions/sync-enhanced.ts:636:13                                  
+CheckSyncStatusResult                   type       app/actions/sync-enhanced.ts:637:13                                  
+SyncStatusResult                        type       app/actions/sync-enhanced.ts:638:13                                  
+SyncProgressResult                      type       app/actions/sync-enhanced.ts:639:13                                  
+LocationInsightsOptions                 type       app/data/insights.ts:124:13                                          
+LocationWithStats                       type       app/data/locations.ts:45:13                                          
+LocationsResult                         type       app/data/locations.ts:80:13                                          
+LocationsPaginationOpt…                 type       app/data/locations.ts:88:13                                          
+PaginatedLocationsResu…                 type       app/data/locations.ts:99:13                                          
+UserPreferenceData                      type       app/data/overview.ts:128:13                                          
+PostTopicType                           type       app/data/posts.ts:19:13                                              
+PostState                               type       app/data/posts.ts:24:13                                              
+LocationPostsOptions                    type       app/data/posts.ts:98:13                                              
+LocationSettingsData                    type       app/data/settings.ts:20:13                                           
+LocationSettingsResult                  type       app/data/settings.ts:51:13                                           
+AIUpgradeVariant                        type       components/billing/ai-upgrade-prompt.tsx:17:13                       
+AIUpgradeVariant                        type       components/billing/index.ts:2:15                                     
+LocationData                            type       components/locations/index.ts:1:15                                   
+ChangeType                              type       config/changelog.ts:1:13                                             
+UseSupabaseUploadOptio…                 type       hooks/use-supabase-upload.ts:241:8                                   
+UseSupabaseUploadReturn                 type       hooks/use-supabase-upload.ts:242:8                                   
+ResourceType                            type       lib/admin-logger.ts:26:13                                            
+CompetitorChangeType                    type       lib/ai/competitive/index.ts:26:13                                    
+SWOTAnalysis                            interface  lib/ai/competitive/index.ts:647:18                                   
+BenchmarkScorecard                      interface  lib/ai/competitive/index.ts:795:18                                   
+ResponsePatternAnalysis                 interface  lib/ai/competitive/index.ts:940:18                                   
+CompetitorSentimentTre…                 interface  lib/ai/competitive/index.ts:1019:18                                  
+SemanticSearchResult                    interface  lib/ai/embeddings.ts:164:18                                          
+SemanticSearchOptions                   interface  lib/ai/embeddings.ts:184:18                                          
+ImageSearchResult                       interface  lib/ai/embeddings.ts:317:18                                          
+Recommendation                          interface  lib/ai/memory/index.ts:588:18                                        
+PredictionType                          type       lib/ai/predictions/index.ts:23:13                                    
+MetricType                              type       lib/ai/predictions/index.ts:32:13                                    
+Timeframe                               type       lib/ai/predictions/index.ts:39:13                                    
+EnhancedBusinessDNA                     type       lib/ai/prompts/index.ts:42:3                                         
+ProfileScoreContext                     type       lib/ai/prompts/index.ts:43:3                                         
+SpecialistMode                          type       lib/ai/prompts/index.ts:44:3                                         
+PatternMatch                            interface  lib/ai/review-analysis/pattern-detector.ts:18:18                     
+DetectedPattern                         interface  lib/ai/review-analysis/pattern-detector.ts:26:18                     
+IntentExample                           interface  lib/ai/semantic-router.ts:37:18                                      
+IntentDefinition                        interface  lib/ai/semantic-router.ts:42:18                                      
+AgentToolName                           type       lib/ai/tools/index.ts:48:13                                          
+RegularHours                            type       lib/ai/tools/types.ts:219:13                                         
+UsageStats                              interface  lib/config/subscription-plans.ts:419:18                              
+GoogleReview             googleApiCli…  interface  lib/google/api-client.ts:309:18                                      
+GoogleAccount            googleApiCli…  interface  lib/google/api-client.ts:326:18                                      
+TokenRefreshResult       googleApiCli…  interface  lib/google/api-client.ts:334:18                                      
+LocalPostCallToAction    googleApiCli…  interface  lib/google/api-client.ts:454:18                                      
+GoogleDate                              interface  lib/google/posts.ts:52:18                                            
+GoogleTime                              interface  lib/google/posts.ts:58:18                                            
+GoogleTimeRange                         interface  lib/google/types/performance.ts:21:18                                
+GoogleMetricValue                       interface  lib/google/types/performance.ts:29:18                                
+GoogleTimeSeriesRespon…                 interface  lib/google/types/performance.ts:67:18                                
+SearchMetrics                           interface  lib/google/types/performance.ts:143:18                               
+PerformanceCacheEntry                   interface  lib/google/types/performance.ts:198:18                               
+FetchPerformanceParams                  interface  lib/google/types/performance.ts:218:18                               
+GoogleDailyMetricsRequ…                 interface  lib/google/types/performance.ts:230:18                               
+FetchSearchKeywordsPar…                 interface  lib/google/types/performance.ts:418:18                               
+InngestEvents                           type       lib/inngest/client.ts:451:13                                         
+LearnFromEditOptions                    interface  lib/services/ai-learning-service.ts:199:18                           
+LearnFromEditResult                     interface  lib/services/ai-learning-service.ts:206:18                           
+ReportConfig                            interface  lib/services/report-service.ts:8:18                                  
+Address                                 type       lib/types/location.ts:147:34                                         
+BusinessHours                           type       lib/types/location.ts:147:59                                         
+MediaValidationError                    interface  lib/validations/media.ts:31:18                                       
+ScheduleMode                            type       lib/validations/post.ts:33:13                                        
+PostTemplateFormData                    type       lib/validations/post.ts:165:13                                       
+Configuration hints (6)
+tailwindcss-animate    knip.json  Remove from ignoreDependencies   
+postcss                knip.json  Remove from ignoreDependencies   
+tailwind.config.ts     knip.json  Refine entry pattern (no matches)
+middleware.ts          knip.json  Remove redundant entry pattern   
+next.config.mjs        knip.json  Remove redundant entry pattern   
+postcss.config.mjs     knip.json  Remove redundant entry pattern   
+ ELIFECYCLE  Command failed with exit code 1.

@@ -6,6 +6,7 @@ import {
   generateReportPDF,
   sendReportEmail,
 } from "@/lib/services/report-service";
+import { logError } from '@/lib/logger/newrelic';
 
 export const generateReportsJob = inngest.createFunction(
   { id: "generate-scheduled-reports", name: "Generate Scheduled Reports" },
@@ -61,7 +62,7 @@ export const generateReportsJob = inngest.createFunction(
 
           return { success: true, reportId: report.id };
         } catch (error) {
-          console.error(`Failed to generate report ${report.id}`, error);
+          logError(`Failed to generate report ${report.id}`, error);
           return { success: false, reportId: report.id, error };
         }
       });

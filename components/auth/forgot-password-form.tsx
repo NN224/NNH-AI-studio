@@ -146,7 +146,13 @@ function ForgotPasswordFormContent({
       )}
 
       {/* Form */}
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void handleSubmit(onSubmit)(e);
+        }}
+        className="space-y-4"
+      >
         <div className="space-y-1">
           <Label htmlFor="email" className="text-xs font-medium text-zinc-400">
             {t("email")}

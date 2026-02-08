@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import type { ReactElement } from "react";
 import { useTranslations } from "next-intl";
 import { motion } from "framer-motion";
 import Image from "next/image";
@@ -27,6 +28,7 @@ import { triggerLocationSync } from "@/app/actions/sync-enhanced";
 import { getPerformanceMetrics } from "@/app/actions/performance";
 import { toast } from "sonner";
 import type { LocationData } from "./location-card";
+import { logError } from "@/lib/logger/newrelic";
 
 interface CommandCenterCardProps {
   readonly location: LocationData;
@@ -131,7 +133,7 @@ function formatAddress(address: LocationData["address"]): string {
 }
 
 // Helper to render rating stars
-function renderStars(rating: number): JSX.Element[] {
+function renderStars(rating: number): ReactElement[] {
   const fullStars = Math.floor(rating);
   return Array.from({ length: 5 }, (_, i) => (
     <Star
@@ -248,12 +250,12 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
           });
         }
       } catch (err) {
-        console.error("Failed to fetch performance:", err);
+        logError("Failed to fetch performance:", err);
       } finally {
         setIsLoadingPerformance(false);
       }
     }
-    fetchPerformance();
+    void fetchPerformance();
   }, [location.id]);
 
   // Handle sync for this location
@@ -272,7 +274,7 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
         toast.error(result.error || "Sync failed");
       }
     } catch (err) {
-      console.error("Sync failed:", err);
+      logError("Sync failed:", err);
       toast.error("Failed to start sync");
     } finally {
       setIsSyncing(false);
@@ -382,7 +384,7 @@ export function CommandCenterCard({ location }: CommandCenterCardProps) {
             variant="ghost"
             size="icon"
             className="h-9 w-9 text-zinc-400 hover:text-white hover:bg-white/5"
-            onClick={handleSync}
+            onClick={() => void handleSync()}
             disabled={isSyncing}
             title="Sync this location"
           >

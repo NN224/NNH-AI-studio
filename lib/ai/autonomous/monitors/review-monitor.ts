@@ -13,6 +13,7 @@ import { eq, and, desc, sql } from "drizzle-orm";
 import { generateText } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
 import type { SuggestedAction, AutonomousSettings } from "../index";
+import { logError } from '@/lib/logger/newrelic';
 
 interface ReviewMonitorResult {
   reviewId?: string;
@@ -83,7 +84,7 @@ Reply:`;
       confidence: isPositive ? 0.85 : 0.7, // Lower confidence for negative reviews
     };
   } catch (error) {
-    console.error("[ReviewMonitor] Error generating reply:", error);
+    logError("[ReviewMonitor] Error generating reply:", error);
     return {
       reply: "",
       confidence: 0,

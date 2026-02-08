@@ -24,8 +24,13 @@ export const ERROR_CODES = {
   POST_NOT_FOUND: "post_not_found",
   POST_ALREADY_PROCESSED: "post_already_processed",
 
+  // Resource not found errors
+  REVIEW_NOT_FOUND: "review_not_found",
+  LOCATION_NOT_FOUND: "location_not_found",
+
   // Permission errors
   PERMISSION_DENIED: "permission_denied",
+  ACCOUNT_DISCONNECTED: "connection_expired",
 
   // Generic errors
   UPDATE_FAILED: "update_failed",
@@ -39,3 +44,15 @@ export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
 export function isErrorCode(code: string): code is ErrorCode {
   return Object.values(ERROR_CODES).includes(code as ErrorCode);
 }
+
+/**
+ * Configuration error thrown when required environment variables are missing
+ */
+export class ConfigurationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ConfigurationError";
+  }
+}
+
+

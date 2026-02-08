@@ -9,8 +9,9 @@ import { Progress } from "@/components/ui/progress";
 import {
   getSyncProgress,
   clearSyncProgress,
-  type SyncProgress,
 } from "@/app/actions/sync-enhanced";
+import type { SyncProgress } from "@/lib/cache";
+import { logError } from "@/lib/logger/newrelic";
 
 interface SyncProgressBarProps {
   isSyncing: boolean;
@@ -49,13 +50,15 @@ export function SyncProgressBar({
           setPercentage(0);
         }
       } catch (err) {
-        console.error("Failed to get sync progress:", err);
+        logError("Failed to get sync progress:", err);
       }
     };
 
     // Poll every 2 seconds
-    const intervalId = setInterval(pollProgress, 2000);
-    pollProgress(); // Initial check
+    const intervalId = setInterval(() => {
+      void pollProgress();
+    }, 2000);
+    void pollProgress(); // Initial check
 
     return () => clearInterval(intervalId);
   }, [isSyncing, dismissed, onComplete]);
@@ -66,7 +69,7 @@ export function SyncProgressBar({
     try {
       await clearSyncProgress();
     } catch (err) {
-      console.error("Failed to clear sync progress:", err);
+      logError("Failed to clear sync progress:", err);
     }
   }, []);
 
@@ -108,7 +111,7 @@ export function SyncProgressBar({
             variant="ghost"
             size="icon"
             className="absolute top-2 right-2 h-6 w-6"
-            onClick={handleDismiss}
+            onClick={() => void handleDismiss()}
           >
             <X className="h-4 w-4" />
           </Button>

@@ -32,6 +32,13 @@ import { learnFromEdit } from "@/app/actions/ai-learning";
 type DraftStatus = "pending" | "approved" | "rejected" | "edited";
 type PostStatus = "pending" | "approved" | "rejected";
 
+type DraftActionHandler = (draftId: string) => void | Promise<void>;
+type DraftEditHandler = (
+  draftId: string,
+  newReply: string,
+) => void | Promise<void>;
+type PostActionHandler = (postId: string) => void | Promise<void>;
+
 interface ReviewDraft {
   id: string;
   reviewId: string;
@@ -63,11 +70,11 @@ interface SuggestedPost {
 interface ActionItemsProps {
   reviewDrafts: ReviewDraft[];
   suggestedPosts: SuggestedPost[];
-  onApproveDraft?: (draftId: string) => void;
-  onRejectDraft?: (draftId: string) => void;
-  onEditDraft?: (draftId: string, newReply: string) => void;
-  onApprovePost?: (postId: string) => void;
-  onRejectPost?: (postId: string) => void;
+  onApproveDraft?: DraftActionHandler;
+  onRejectDraft?: DraftActionHandler;
+  onEditDraft?: DraftEditHandler;
+  onApprovePost?: PostActionHandler;
+  onRejectPost?: PostActionHandler;
 }
 
 // ==================== COMPONENTS ====================
@@ -82,52 +89,68 @@ function ReviewDraftCard({
   onEdit,
 }: {
   draft: ReviewDraft;
-  onApprove?: (draftId: string) => void;
-  onReject?: (draftId: string) => void;
-  onEdit?: (draftId: string, newReply: string) => void;
-}) {
+  onApprove?: DraftActionHandler;
+  onReject?: DraftActionHandler;
+  onEdit?: DraftEditHandler;
+}): React.JSX.Element {
   const t = useTranslations("daily_brief");
   const [isEditing, setIsEditing] = useState(false);
   const [editedReply, setEditedReply] = useState(draft.draftReply);
   const [isLoading, setIsLoading] = useState(false);
   const [isPending, startTransition] = useTransition();
   const originalAiText = useMemo(
-    () => draft.draftReply.trim(),
+    (): string => draft.draftReply.trim(),
     [draft.draftReply],
   );
 
-  const confidence = draft.confidence ? Number.parseFloat(draft.confidence) : 0;
+  const reviewerName = draft.review?.reviewerName ?? "";
+  const hasReviewerName = reviewerName !== "";
+  const reviewerInitial = hasReviewerName ? reviewerName.charAt(0) : "?";
+  const displayReviewerName = hasReviewerName ? reviewerName : t("anonymous");
+  const starRating = draft.review?.starRating ?? null;
+  const hasStarRating = starRating !== null && starRating !== undefined;
+  const commentText = draft.review?.comment ?? "";
+  const hasComment = commentText.trim().length > 0;
+
+  const confidence =
+    draft.confidence !== null && draft.confidence !== ""
+      ? Number.parseFloat(draft.confidence)
+      : 0;
   const isHighConfidence = confidence >= 0.85;
 
-  const handleApprove = () => {
-    if (!onApprove) return;
-    startTransition(async () => {
-      try {
-        await onApprove(draft.id);
-        toast.success(t("draft_approved"));
-      } catch {
-        toast.error(t("failed_to_approve"));
-      }
+  const handleApprove = (): void => {
+    if (onApprove === undefined) return;
+    startTransition(() => {
+      void (async (): Promise<void> => {
+        try {
+          await Promise.resolve(onApprove(draft.id));
+          toast.success(t("draft_approved"));
+        } catch {
+          toast.error(t("failed_to_approve"));
+        }
+      })();
     });
   };
 
-  const handleReject = () => {
-    if (!onReject) return;
-    startTransition(async () => {
-      try {
-        await onReject(draft.id);
-        toast.success(t("draft_rejected"));
-      } catch {
-        toast.error(t("failed_to_reject"));
-      }
+  const handleReject = (): void => {
+    if (onReject === undefined) return;
+    startTransition(() => {
+      void (async (): Promise<void> => {
+        try {
+          await Promise.resolve(onReject(draft.id));
+          toast.success(t("draft_rejected"));
+        } catch {
+          toast.error(t("failed_to_reject"));
+        }
+      })();
     });
   };
 
-  const handleSaveEdit = async () => {
-    if (!onEdit) return;
+  const handleSaveEdit = async (): Promise<void> => {
+    if (onEdit === undefined) return;
     setIsLoading(true);
     try {
-      onEdit(draft.id, editedReply);
+      await Promise.resolve(onEdit(draft.id, editedReply));
       const hasUserEdits = editedReply.trim() !== originalAiText;
       if (hasUserEdits) {
         await learnFromEdit({
@@ -158,15 +181,15 @@ function ReviewDraftCard({
           <div className="flex items-center gap-3">
             <Avatar className="size-10">
               <AvatarFallback className="bg-zinc-800 text-zinc-400">
-                {draft.review?.reviewerName?.charAt(0) || "?"}
+                {reviewerInitial}
               </AvatarFallback>
             </Avatar>
             <div>
               <CardTitle className="text-sm font-medium">
-                {draft.review?.reviewerName || t("anonymous")}
+                {displayReviewerName}
               </CardTitle>
-              {draft.review?.starRating && (
-                <StarRating rating={draft.review.starRating} size="sm" />
+              {hasStarRating && (
+                <StarRating rating={starRating ?? 0} size="sm" />
               )}
             </div>
           </div>
@@ -183,9 +206,9 @@ function ReviewDraftCard({
             {Math.round(confidence * 100)}%
           </Badge>
         </div>
-        {draft.review?.comment && (
+        {hasComment && (
           <CardDescription className="mt-2 text-zinc-400 italic">
-            &ldquo;{draft.review.comment}&rdquo;
+            &ldquo;{commentText}&rdquo;
           </CardDescription>
         )}
       </div>
@@ -206,7 +229,9 @@ function ReviewDraftCard({
           <>
             <Button
               size="sm"
-              onClick={handleSaveEdit}
+              onClick={() => {
+                void handleSaveEdit();
+              }}
               disabled={isLoading}
               className="bg-green-600 hover:bg-green-700"
             >
@@ -279,17 +304,31 @@ function SuggestedPostCard({
   onReject,
 }: {
   post: SuggestedPost;
-  onApprove?: (postId: string) => void;
-  onReject?: (postId: string) => void;
-}) {
+  onApprove?: PostActionHandler;
+  onReject?: PostActionHandler;
+}): React.JSX.Element {
   const t = useTranslations("daily_brief");
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleApprove = () => {
-    if (!onApprove) return;
+  const topicType = post.topicType ?? "";
+  const hasTopicType = topicType !== "";
+  const displayTopic = hasTopicType ? topicType : t("suggested_post");
+  const scheduledFor = post.scheduledFor ?? "";
+  const hasScheduledFor = scheduledFor !== "";
+  const imageUrl = post.imageUrl ?? "";
+  const hasImageUrl = imageUrl !== "";
+  const imagePrompt = post.imagePrompt ?? "";
+  const hasImagePrompt = imagePrompt !== "";
+  const imageAlt = post.imageAlt ?? "";
+  const title = post.title ?? "";
+  const altContext = title !== "" ? title : hasTopicType ? topicType : "post";
+  const imageAltText = imageAlt !== "" ? imageAlt : `Image for ${altContext}`;
+
+  const handleApprove = async (): Promise<void> => {
+    if (onApprove === undefined) return;
     setIsLoading(true);
     try {
-      onApprove(post.id);
+      await Promise.resolve(onApprove(post.id));
       toast.success(t("post_approved"));
     } catch {
       toast.error(t("failed_to_approve_post"));
@@ -298,11 +337,11 @@ function SuggestedPostCard({
     }
   };
 
-  const handleReject = () => {
-    if (!onReject) return;
+  const handleReject = async (): Promise<void> => {
+    if (onReject === undefined) return;
     setIsLoading(true);
     try {
-      onReject(post.id);
+      await Promise.resolve(onReject(post.id));
       toast.success(t("post_rejected"));
     } catch {
       toast.error(t("failed_to_reject_post"));
@@ -323,36 +362,33 @@ function SuggestedPostCard({
           <div className="flex items-center gap-2">
             <FileText className="size-4 text-blue-400" />
             <CardTitle className="text-sm font-medium">
-              {post.topicType || t("suggested_post")}
+              {displayTopic}
             </CardTitle>
           </div>
-          {post.scheduledFor && (
+          {hasScheduledFor && (
             <Badge variant="outline" className="text-xs">
               <Calendar className="size-3 mr-1" />
-              {format(new Date(post.scheduledFor), "MMM d")}
+              {format(new Date(scheduledFor), "MMM d")}
             </Badge>
           )}
         </div>
       </div>
       <div className="space-y-3 relative z-10">
         <p className="text-sm text-zinc-300">{post.content}</p>
-        {post.imageUrl && (
+        {hasImageUrl && (
           <div className="relative aspect-video rounded-lg overflow-hidden bg-zinc-800">
             <Image
-              src={post.imageUrl}
-              alt={
-                post.imageAlt ||
-                `Image for ${post.title || post.topicType || "post"}`
-              }
+              src={imageUrl}
+              alt={imageAltText}
               fill
               className="object-cover"
             />
           </div>
         )}
-        {post.imagePrompt && !post.imageUrl && (
+        {hasImagePrompt && !hasImageUrl && (
           <div className="flex items-center gap-2 p-3 rounded-lg bg-zinc-800/50 border border-zinc-700">
             <ImageIcon className="size-4 text-zinc-500" />
-            <span className="text-xs text-zinc-500">{post.imagePrompt}</span>
+            <span className="text-xs text-zinc-500">{imagePrompt}</span>
           </div>
         )}
       </div>
@@ -360,7 +396,9 @@ function SuggestedPostCard({
       <div className="pt-1 flex flex-wrap gap-2 relative z-10">
         <Button
           size="sm"
-          onClick={handleApprove}
+          onClick={() => {
+            void handleApprove();
+          }}
           disabled={isLoading}
           className="bg-green-600 hover:bg-green-700"
         >
@@ -376,7 +414,9 @@ function SuggestedPostCard({
         <Button
           size="sm"
           variant="ghost"
-          onClick={handleReject}
+          onClick={() => {
+            void handleReject();
+          }}
           disabled={isLoading}
           className="text-red-400 hover:text-red-300"
         >
@@ -402,7 +442,7 @@ export function ActionItems({
   onEditDraft,
   onApprovePost,
   onRejectPost,
-}: ActionItemsProps) {
+}: ActionItemsProps): React.JSX.Element {
   const t = useTranslations("daily_brief");
   const hasDrafts = reviewDrafts.length > 0;
   const hasPosts = suggestedPosts.length > 0;

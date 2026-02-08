@@ -28,6 +28,7 @@ import {
 } from "drizzle-orm";
 import { inngest } from "@/lib/inngest/client";
 import { isOwnerEmail } from "@/lib/config/owner";
+import { logError } from '@/lib/logger/newrelic';
 
 const execAsync = promisify(exec);
 
@@ -1256,7 +1257,7 @@ export const fixDataIntegrityAction = createSafeAction(
             generated++;
             await new Promise((resolve) => setTimeout(resolve, 200));
           } catch (error) {
-            console.error(`Failed KB embedding ${entry.id}:`, error);
+            logError(`Failed KB embedding ${entry.id}:`, error);
           }
         }
         return {
@@ -1338,9 +1339,6 @@ export interface SimpleSystemHealthResult {
   missingVars: string[];
   checkedAt: string;
 }
-
-// Legacy alias for backwards compatibility
-export type { SimpleSystemHealthResult as SystemHealthResult_Legacy };
 
 export const checkSystemHealthAction = createSafeAction(
   z.object({}),
