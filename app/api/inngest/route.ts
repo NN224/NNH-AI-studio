@@ -33,13 +33,6 @@ import {
   analyzeReviewJob,
   batchAnalyzeReviews,
   batchGenerateReplies,
-  // Phase 3: Autonomous Agent
-  autonomousAgentScheduler,
-  autonomousLocationCheck,
-  autonomousActionExecutor,
-  triggerAutonomousCheck,
-  handleNewReview,
-  // Phase 8: Overview Automation
   generateDailyBrief,
 } from "@/lib/inngest/functions";
 
@@ -115,13 +108,6 @@ export const { GET, POST, PUT } = serve({
     analyzeReviewJob, // Review: Analyze sentiment & patterns
     batchAnalyzeReviews, // Review: Batch analysis
     batchGenerateReplies, // Review: Batch generate AI replies
-    // Phase 3: Autonomous Agent
-    autonomousAgentScheduler, // Autonomous: Scheduler (15 min cron)
-    autonomousLocationCheck, // Autonomous: Per-location check
-    autonomousActionExecutor, // Autonomous: Execute approved actions
-    triggerAutonomousCheck, // Autonomous: Manual trigger
-    handleNewReview, // Autonomous: Handle new reviews (event-driven)
-    // Phase 8: Overview Automation
     generateDailyBrief, // Overview: Generate daily brief (7 AM cron)
   ],
   servePath: "/api/inngest",

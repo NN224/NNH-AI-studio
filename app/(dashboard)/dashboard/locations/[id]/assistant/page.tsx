@@ -1,0 +1,132 @@
+import { getLocation } from "@/app/data/locations";
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { createClient } from "@/lib/supabase/server";
+import { AssistantClient } from "./assistant-client";
+import { db } from "@/lib/db";
+import { reviews } from "@/lib/db/schema";
+import { eq, and, sql } from "drizzle-orm";
+
+interface PageProps {
+  params: Promise<{ id: string }>;
+}
+
+/**
+ * Compute agent stats for the assistant page
+ * Fetches real data for unreplied reviews and recent review counts
+ */
+async function computeAgentStats(locationId: string) {
+  const now = new Date();
+  const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+  const [unrepliedStats, weekStats, ratingTrend] = await Promise.all([
+    // Get unreplied reviews by sentiment
+    db
+      .select({
+        total: sql<number>`count(*)::int`,
+        positive: sql<number>`count(*) FILTER (WHERE ${reviews.starRating} >= 4)::int`,
+        negative: sql<number>`count(*) FILTER (WHERE ${reviews.starRating} <= 2)::int`,
+        neutral: sql<number>`count(*) FILTER (WHERE ${reviews.starRating} = 3)::int`,
+      })
+      .from(reviews)
+      .where(
+        and(eq(reviews.locationId, locationId), eq(reviews.isReplied, false)),
+      ),
+
+    // Get reviews from this week
+    db
+      .select({
+        count: sql<number>`count(*)::int`,
+      })
+      .from(reviews)
+      .where(
+        and(
+          eq(reviews.locationId, locationId),
+          sql`${reviews.reviewDate} >= ${weekAgo.toISOString()}`,
+        ),
+      ),
+
+    // Get rating change (last 7 days vs previous 7 days)
+    db
+      .select({
+        recentAvg: sql<number>`avg(${reviews.starRating}) FILTER (WHERE ${reviews.reviewDate} >= ${weekAgo.toISOString()})`,
+        previousAvg: sql<number>`avg(${reviews.starRating}) FILTER (WHERE ${reviews.reviewDate} >= ${thirtyDaysAgo.toISOString()} AND ${reviews.reviewDate} < ${weekAgo.toISOString()})`,
+      })
+      .from(reviews)
+      .where(eq(reviews.locationId, locationId)),
+  ]);
+
+  const unreplied = unrepliedStats[0] || {
+    total: 0,
+    positive: 0,
+    negative: 0,
+    neutral: 0,
+  };
+  const weekCount = weekStats[0]?.count || 0;
+  const trend = ratingTrend[0] || { recentAvg: null, previousAvg: null };
+
+  const ratingChange =
+    trend.recentAvg && trend.previousAvg
+      ? Number(trend.recentAvg) - Number(trend.previousAvg)
+      : 0;
+
+  return {
+    pendingReplies: unreplied.total,
+    ratingChange: Math.round(ratingChange * 100) / 100,
+    positiveUnreplied: unreplied.positive,
+    negativeUnreplied: unreplied.negative,
+    neutralUnreplied: unreplied.neutral,
+    newReviewsThisWeek: weekCount,
+  };
+}
+
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const { id } = await params;
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { title: "AI Assistant | NNH AI Studio" };
+  }
+
+  const location = await getLocation(id);
+  return {
+    title: location
+      ? `AI Assistant - ${location.locationName} | NNH AI Studio`
+      : "AI Assistant | NNH AI Studio",
+  };
+}
+
+export default async function AssistantPage({
+  params,
+}: PageProps): Promise<React.JSX.Element> {
+  const { id: locationId } = await params;
+  const location = await getLocation(locationId);
+
+  if (!location) {
+    notFound();
+  }
+
+  // Compute real agent stats
+  const computedStats = await computeAgentStats(locationId);
+
+  return (
+    <AssistantClient
+      locationId={location.id}
+      locationName={location.locationName ?? ""}
+      averageRating={Number(location.averageRating ?? 0)}
+      totalReviewCount={Number(location.totalReviewCount ?? 0)}
+      pendingReplies={computedStats.pendingReplies}
+      ratingChange={computedStats.ratingChange}
+      positiveUnreplied={computedStats.positiveUnreplied}
+      negativeUnreplied={computedStats.negativeUnreplied}
+      neutralUnreplied={computedStats.neutralUnreplied}
+      newReviewsThisWeek={computedStats.newReviewsThisWeek}
+    />
+  );
+}

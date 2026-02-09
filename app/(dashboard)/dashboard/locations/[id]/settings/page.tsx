@@ -31,10 +31,6 @@ export default async function SettingsPage({ params }: SettingsPageProps) {
       locationId={locationId}
       initialSettings={data.location.settings}
       initialDna={data.dna}
-      autonomousState={{
-        enabled: data.location.autonomousEnabled ?? false,
-        settings: data.location.autonomousSettings,
-      }}
       locationName={data.location.locationName}
       lastSyncAt={data.location.lastSyncAt}
     />

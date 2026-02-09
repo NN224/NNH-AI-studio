@@ -1,34 +1,23 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { Bot, ArrowRight } from "lucide-react";
+import Link from "next/link";
 import { DailyBriefCard } from "./DailyBriefCard";
-import { ProfileHealthScore } from "./ProfileHealthScore";
-import { TonightsBrief } from "./TonightsBrief";
-import { QuickActions } from "./QuickActions";
-import { OverviewErrorBoundary } from "./OverviewErrorBoundary";
-import { ChatInterface } from "../../_components/chat";
-import { type LocationStats } from "@/components/agent/empty-chat-state";
+import { NarrativeHero } from "./NarrativeHero";
+import { CompactProfileHealth } from "./CompactProfileHealth";
+import { MetricsStrip } from "./MetricsStrip";
+import { SmartSuggestions } from "./SmartSuggestions";
+import { LocationInfoCard } from "./LocationInfoCard";
 import type { LocationDetail } from "@/app/data/locations";
 import type {
   DailyBriefData,
   DraftStatus,
   PostStatus,
+  OverviewPerformanceData,
 } from "@/app/data/overview";
-import type { Chat, UIMessage } from "../../_hooks/use-chat-management";
 
-/**
- * TODO: Refactor to reduce prop drilling
- * Consider extracting chat-related props into a dedicated ChatContext or custom useChat hook
- * to avoid passing ~20 individual props through the component tree.
- *
- * Chat props that could be extracted:
- * - currentChatId, chatList, isLoadingChats, isCreatingChat
- * - isLoadingHistory, historyError, isChatEmpty, messages, isLoading
- * - input, setInput, handleSend, handleKeyDown, handleSuggestedPrompt
- * - handleSelectChat, createNewChat, loadChatHistory, scrollRef, textareaRef
- */
 interface OverviewContentProps {
-  /** Server-rendered header slot (OverviewHeader) */
   headerSlot: React.ReactNode;
   location: LocationDetail;
   briefData: DailyBriefData | null;
@@ -48,39 +37,9 @@ interface OverviewContentProps {
     topicType: string | null;
     createdAt: Date;
   }>;
-  agentStats: LocationStats;
+  performanceData: OverviewPerformanceData;
   handleRefresh: () => void;
   handleBatchApproveDrafts?: (ids: string[]) => Promise<void>;
-  onPublishPost: (
-    locationId: string,
-    content: string,
-    callToAction?: string,
-  ) => Promise<void>;
-  // Chat props
-  currentChatId: string | null;
-  chatList: Chat[];
-  isLoadingChats: boolean;
-  isCreatingChat: boolean;
-  isLoadingHistory: boolean;
-  historyError: string | null;
-  isChatEmpty: boolean;
-  messages: UIMessage[];
-  isLoading: boolean;
-  input: string;
-  setInput: (val: string) => void;
-  handleSend: () => Promise<void>;
-  handleKeyDown: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
-  handleSuggestedPrompt: (prompt: string) => Promise<void>;
-  handleAgentApproveReply: (
-    reviewId: string,
-    replyText: string,
-  ) => Promise<void>;
-  handleSelectChat: (id: string) => Promise<void>;
-  createNewChat: () => Promise<void>;
-  loadChatHistory: (id?: string | null) => Promise<void>;
-  features: { ai: boolean };
-  scrollRef: React.RefObject<HTMLDivElement | null>;
-  textareaRef: React.RefObject<HTMLTextAreaElement | null>;
 }
 
 export function OverviewContent({
@@ -89,144 +48,84 @@ export function OverviewContent({
   briefData,
   memoizedDrafts,
   memoizedPosts,
-  agentStats,
+  performanceData,
   handleRefresh,
   handleBatchApproveDrafts,
-  onPublishPost,
-  currentChatId,
-  chatList,
-  isLoadingChats,
-  isCreatingChat,
-  isLoadingHistory,
-  historyError,
-  isChatEmpty,
-  messages,
-  isLoading,
-  input,
-  setInput,
-  handleSend,
-  handleKeyDown,
-  handleSuggestedPrompt,
-  handleAgentApproveReply,
-  handleSelectChat,
-  createNewChat,
-  loadChatHistory,
-  features,
-  scrollRef,
-  textareaRef,
 }: OverviewContentProps): React.JSX.Element {
   const tDailyBrief = useTranslations("daily_brief");
+  const t = useTranslations("overview_page");
   const locationId = location.id;
   const locationName = location.locationName ?? "";
   const primaryName = locationName.trim().split(" ")[0] ?? "";
   const displayName =
     primaryName !== "" ? primaryName : tDailyBrief("default_name");
 
+  const comparison = performanceData?.comparison ?? null;
+  const averageRating = location.averageRating
+    ? parseFloat(location.averageRating)
+    : 0;
+
   const handleBatchApproveDraftsSafe = async (ids: string[]): Promise<void> => {
     if (handleBatchApproveDrafts === undefined) return;
     await handleBatchApproveDrafts(ids);
   };
 
-  const handleSendSafe = async (): Promise<void> => {
-    await handleSend();
-  };
-
-  const handleSuggestedPromptSafe = async (prompt: string): Promise<void> => {
-    await handleSuggestedPrompt(prompt);
-  };
-
-  const handleSelectChatSafe = async (id: string): Promise<void> => {
-    await handleSelectChat(id);
-  };
-
-  const createNewChatSafe = async (): Promise<void> => {
-    await createNewChat();
-  };
-
-  const loadChatHistorySafe = async (id?: string | null): Promise<void> => {
-    await loadChatHistory(id);
-  };
-
-  const handleAgentApproveReplySafe = async (
-    reviewId: string,
-    replyText: string,
-  ): Promise<void> => {
-    await handleAgentApproveReply(reviewId, replyText);
-  };
-
-  const onPublishPostSafe = async (
-    targetLocationId: string,
-    content: string,
-    callToAction?: string,
-  ): Promise<void> => {
-    await onPublishPost(targetLocationId, content, callToAction);
-  };
-
   return (
-    <div className="flex-1 flex flex-col gap-6 p-4 lg:p-6 overflow-auto bg-mesh scrollbar-thin">
+    <div className="flex-1 flex flex-col gap-4 p-4 lg:p-6 overflow-auto bg-mesh scrollbar-thin">
       {headerSlot}
 
       {/* Daily Brief - Only show if there are pending drafts */}
-      {briefData !== null && memoizedDrafts.length > 0 && (
-        <DailyBriefCard
-          userName={displayName}
-          locationId={locationId}
-          drafts={memoizedDrafts}
-          posts={[]}
-          onRefresh={handleRefresh}
-          onBatchApprove={handleBatchApproveDraftsSafe}
-        />
-      )}
-
-      {/* Profile Health + Tonight's Brief */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-        <ProfileHealthScore location={location} />
-        {briefData !== null && (
-          <TonightsBrief
-            stats={briefData.quickStats}
-            pendingDrafts={memoizedDrafts.length}
-            pendingPosts={memoizedPosts.length}
-            locationName={locationName}
+      {briefData !== null &&
+        memoizedDrafts.filter((d) => d.status === "pending").length > 0 && (
+          <DailyBriefCard
+            userName={displayName}
+            locationId={locationId}
+            drafts={memoizedDrafts}
+            posts={[]}
+            onRefresh={handleRefresh}
+            onBatchApprove={handleBatchApproveDraftsSafe}
           />
         )}
-      </div>
 
-      {/* Quick Actions */}
-      <QuickActions
-        locationId={locationId}
-        pendingReviewsCount={location.pendingReviewsCount}
+      {/* 1. The Narrative — what happened this week */}
+      <NarrativeHero
+        location={location}
+        comparison={comparison}
+        pendingReviews={location.pendingReviewsCount ?? 0}
       />
 
-      {/* Chat Interface */}
-      <OverviewErrorBoundary>
-        <ChatInterface
-          locationId={locationId}
-          locationName={location.locationName}
-          currentChatId={currentChatId}
-          chatList={chatList}
-          isLoadingChats={isLoadingChats}
-          isCreatingChat={isCreatingChat}
-          isLoadingHistory={isLoadingHistory}
-          historyError={historyError}
-          isChatEmpty={isChatEmpty}
-          messages={messages}
-          isLoading={isLoading}
-          input={input}
-          setInput={setInput}
-          handleSend={handleSendSafe}
-          handleKeyDown={handleKeyDown}
-          handleSuggestedPrompt={handleSuggestedPromptSafe}
-          handleSelectChat={handleSelectChatSafe}
-          createNewChat={createNewChatSafe}
-          loadChatHistory={loadChatHistorySafe}
-          scrollRef={scrollRef}
-          textareaRef={textareaRef}
-          agentStats={agentStats}
-          features={features}
-          onApproveReply={handleAgentApproveReplySafe}
-          onPublishPost={onPublishPostSafe}
-        />
-      </OverviewErrorBoundary>
+      {/* 2. Profile Health — compact one-liner or expandable */}
+      <CompactProfileHealth location={location} />
+
+      {/* 3. Metrics Strip — numbers with context */}
+      <MetricsStrip comparison={comparison} averageRating={averageRating} />
+
+      {/* 4. Smart Suggestions + Location Info */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="lg:col-span-2">
+          <SmartSuggestions location={location} comparison={comparison} />
+        </div>
+        <LocationInfoCard location={location} />
+      </div>
+
+      {/* 5. AI Assistant CTA */}
+      <Link
+        href={`/dashboard/locations/${locationId}/assistant`}
+        className="group flex items-center gap-4 p-4 rounded-xl border border-white/10 bg-zinc-900/30 hover:border-brand/30 hover:bg-brand/5 transition-all duration-300"
+      >
+        <div className="p-3 rounded-xl bg-brand/10 group-hover:bg-brand/20 transition-colors">
+          <Bot className="h-6 w-6 text-brand" />
+        </div>
+        <div className="flex-1">
+          <h3 className="text-sm font-medium text-white">
+            {t("assistant_cta_title")}
+          </h3>
+          <p className="text-xs text-zinc-400 mt-0.5">
+            {t("assistant_cta_desc")}
+          </p>
+        </div>
+        <ArrowRight className="h-5 w-5 text-zinc-500 group-hover:text-brand group-hover:translate-x-1 transition-all" />
+      </Link>
     </div>
   );
 }

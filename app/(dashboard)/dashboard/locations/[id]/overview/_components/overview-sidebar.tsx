@@ -1,32 +1,113 @@
 "use client";
 
 import { ActionItems } from "./ActionItems";
-import { AILearningIndicator } from "./ai-learning-indicator";
-import { NotificationSettings } from "./NotificationSettings";
 import { OverviewErrorBoundary } from "./OverviewErrorBoundary";
-import { ChatSidebar } from "../../_components/chat";
-import type { DailyBriefData, AiLearningStats } from "@/app/data/overview";
-import type { Chat } from "../../_hooks/use-chat-management";
+import { AIUpgradePrompt } from "@/components/billing/ai-upgrade-prompt";
+import { Sparkles, Lock } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import type { DailyBriefData } from "@/app/data/overview";
 
-interface NotificationSettingsData {
-  urgentReviewsEnabled: boolean;
-  dailyDigestEnabled: boolean;
-  digestTime: string;
-  weeklyReportEnabled: boolean;
+// ============================================================================
+// Mock Data for Free Tier Preview
+// ============================================================================
+
+const MOCK_REVIEW_DRAFTS = [
+  {
+    id: "mock-1",
+    reviewId: "mock-r1",
+    draftReply:
+      "Thank you so much for your wonderful review! We're thrilled to hear you had a great experience with us. Your feedback means the world to our team. We look forward to serving you again soon!",
+    confidence: "0.92",
+    status: "pending" as const,
+    createdAt: new Date(),
+    review: {
+      reviewerName: "Sarah M.",
+      starRating: 5,
+      comment: "Amazing service! The team was very professional and helpful.",
+      reviewDate: new Date(),
+    },
+  },
+  {
+    id: "mock-2",
+    reviewId: "mock-r2",
+    draftReply:
+      "We sincerely apologize for the inconvenience you experienced. We take your feedback seriously and have already taken steps to address this issue. Please reach out to us directly so we can make things right.",
+    confidence: "0.87",
+    status: "pending" as const,
+    createdAt: new Date(),
+    review: {
+      reviewerName: "Ahmed K.",
+      starRating: 2,
+      comment: "Waited too long for my appointment. Not happy with the delay.",
+      reviewDate: new Date(),
+    },
+  },
+];
+
+const MOCK_SUGGESTED_POSTS = [
+  {
+    id: "mock-p1",
+    content:
+      "🎉 Thank you for making us your trusted choice! We're proud to serve our amazing community with dedication and excellence every single day.",
+    imageUrl: null,
+    imagePrompt: "A warm, inviting business storefront with happy customers",
+    status: "pending" as const,
+    scheduledFor: null,
+    topicType: "engagement",
+    createdAt: new Date(),
+  },
+];
+
+// ============================================================================
+// Free Tier Overlay
+// ============================================================================
+
+function FreeTierOverlay(): React.JSX.Element {
+  const router = useRouter();
+  const t = useTranslations("billing");
+
+  return (
+    <div className="absolute inset-0 z-20 flex items-center justify-center">
+      {/* Blur backdrop */}
+      <div className="absolute inset-0 backdrop-blur-[3px] bg-zinc-950/40" />
+
+      {/* CTA Card */}
+      <div className="relative z-10 mx-6 p-6 rounded-2xl border border-purple-500/20 bg-zinc-950/90 backdrop-blur-xl text-center space-y-4 shadow-2xl shadow-purple-500/10">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-purple-500/20 to-indigo-500/20 ring-1 ring-purple-500/30">
+          <Sparkles className="h-7 w-7 text-purple-400" />
+        </div>
+        <div className="space-y-2">
+          <h3 className="text-lg font-semibold text-white flex items-center justify-center gap-2">
+            <Lock className="h-4 w-4 text-purple-400" />
+            {t("ai_assistant_title") || "AI Assistant"}
+          </h3>
+          <p className="text-sm text-zinc-400 leading-relaxed max-w-[260px] mx-auto">
+            {t("ai_sidebar_preview_desc") ||
+              "AI automatically drafts review replies & suggests posts. Approve with one click."}
+          </p>
+        </div>
+        <Button
+          onClick={() => router.push("/pricing")}
+          className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 shadow-lg shadow-purple-500/20"
+        >
+          <Sparkles className="h-4 w-4 mr-2" />
+          {t("unlock_ai") || "Unlock AI Features"}
+        </Button>
+      </div>
+    </div>
+  );
 }
+
+// ============================================================================
+// Main Sidebar Component
+// ============================================================================
 
 interface OverviewSidebarProps {
   briefData: DailyBriefData | null;
-  learningStats: AiLearningStats | null;
-  notificationSettings?: NotificationSettingsData;
-  currentChatId: string | null;
-  chatList: Chat[];
-  isLoadingChats: boolean;
-  isDeleting: boolean;
-  handleSelectChat: (id: string) => Promise<void>;
-  createNewChat: () => Promise<void>;
-  deleteAllChats: () => Promise<void>;
-  refreshChatList: () => Promise<void>;
+  isFreeTier: boolean;
+  locationId: string;
   handleApproveDraft: (id: string) => void;
   handleRejectDraft: (id: string) => void;
   handleEditDraft: (id: string, reply: string) => void;
@@ -34,103 +115,38 @@ interface OverviewSidebarProps {
   handleRejectPost: (id: string) => void;
 }
 
-/**
- * OverviewSidebar Component
- *
- * Desktop-only sidebar that displays chat history, pending action items,
- * AI learning progress, and notification settings.
- *
- * @param props - OverviewSidebarProps
- * @param props.briefData - Daily brief data containing review drafts and suggested posts
- * @param props.learningStats - AI learning statistics for the learning indicator
- * @param props.notificationSettings - Optional initial notification settings from server (defaults to standard values)
- * @param props.currentChatId - Currently selected chat ID for highlighting
- * @param props.chatList - Array of available chat conversations
- * @param props.isLoadingChats - Whether chat list is loading
- * @param props.isDeleting - Whether delete operation is in progress
- * @param props.handleSelectChat - Handler for chat selection
- * @param props.createNewChat - Handler to create a new chat
- * @param props.deleteAllChats - Handler to delete all chats
- * @param props.refreshChatList - Handler to refresh the chat list
- * @param props.handleApproveDraft - Handler for approving a review draft
- * @param props.handleRejectDraft - Handler for rejecting a review draft
- * @param props.handleEditDraft - Handler for editing a review draft
- * @param props.handleApprovePost - Handler for approving a suggested post
- * @param props.handleRejectPost - Handler for rejecting a suggested post
- * @returns React element rendering the sidebar with chat, actions, learning indicator, and settings
- *
- * @example
- * ```tsx
- * <OverviewSidebar
- *   briefData={dailyBriefData}
- *   learningStats={aiStats}
- *   currentChatId={chatId}
- *   chatList={chats}
- *   isLoadingChats={false}
- *   isDeleting={false}
- *   handleSelectChat={handleSelect}
- *   createNewChat={createChat}
- *   deleteAllChats={deleteAll}
- *   refreshChatList={refresh}
- *   handleApproveDraft={approveDraft}
- *   handleRejectDraft={rejectDraft}
- *   handleEditDraft={editDraft}
- *   handleApprovePost={approvePost}
- *   handleRejectPost={rejectPost}
- * />
- * ```
- */
 export function OverviewSidebar({
   briefData,
-  learningStats,
-  notificationSettings,
-  currentChatId,
-  chatList,
-  isLoadingChats,
-  isDeleting,
-  handleSelectChat,
-  createNewChat,
-  deleteAllChats,
-  refreshChatList,
+  isFreeTier,
+  locationId,
   handleApproveDraft,
   handleRejectDraft,
   handleEditDraft,
   handleApprovePost,
   handleRejectPost,
 }: OverviewSidebarProps): React.JSX.Element {
-  const handleSelectChatSafe = async (id: string): Promise<void> => {
-    await handleSelectChat(id);
-  };
-
-  const createNewChatSafe = async (): Promise<void> => {
-    await createNewChat();
-  };
-
-  const deleteAllChatsSafe = async (): Promise<void> => {
-    await deleteAllChats();
-  };
-
-  const refreshChatListSafe = async (): Promise<void> => {
-    await refreshChatList();
-  };
-
   return (
     <aside className="hidden lg:flex lg:w-96 flex-col border-l border-border bg-card backdrop-blur-xl overflow-auto scrollbar-thin relative">
       <div className="absolute inset-0 bg-mesh opacity-50 pointer-events-none" />
-      {/* Chat Sidebar */}
-      <ChatSidebar
-        currentChatId={currentChatId}
-        chatList={chatList}
-        isLoadingChats={isLoadingChats}
-        onChatSelect={handleSelectChatSafe}
-        onNewChat={createNewChatSafe}
-        onDeleteAll={deleteAllChatsSafe}
-        onRefresh={refreshChatListSafe}
-        isDeleting={isDeleting}
-      />
 
-      {/* Action Items */}
-      {briefData !== null && (
+      {/* Free tier: show mock data with blur overlay */}
+      {isFreeTier && (
+        <>
+          <FreeTierOverlay />
+          <div
+            className="p-4 pointer-events-none select-none"
+            aria-hidden="true"
+          >
+            <ActionItems
+              reviewDrafts={MOCK_REVIEW_DRAFTS}
+              suggestedPosts={MOCK_SUGGESTED_POSTS}
+            />
+          </div>
+        </>
+      )}
+
+      {/* Paid tier: real action items or empty state */}
+      {!isFreeTier && briefData !== null && (
         <OverviewErrorBoundary>
           <ActionItems
             reviewDrafts={briefData.reviewDrafts.filter(
@@ -139,6 +155,7 @@ export function OverviewSidebar({
             suggestedPosts={briefData.suggestedPosts.filter(
               (p) => p.status === "pending",
             )}
+            locationId={locationId}
             onApproveDraft={handleApproveDraft}
             onRejectDraft={handleRejectDraft}
             onEditDraft={handleEditDraft}
@@ -148,24 +165,16 @@ export function OverviewSidebar({
         </OverviewErrorBoundary>
       )}
 
-      {/* AI Learning Indicator */}
-      <OverviewErrorBoundary>
-        <AILearningIndicator data={learningStats ?? undefined} />
-      </OverviewErrorBoundary>
-
-      {/* Notification Settings */}
-      <OverviewErrorBoundary>
-        <NotificationSettings
-          initialSettings={
-            notificationSettings ?? {
-              urgentReviewsEnabled: true,
-              dailyDigestEnabled: true,
-              digestTime: "08:00",
-              weeklyReportEnabled: true,
-            }
-          }
-        />
-      </OverviewErrorBoundary>
+      {/* Paid tier: no brief data yet */}
+      {!isFreeTier && briefData === null && (
+        <div className="p-4 relative z-10">
+          <ActionItems
+            reviewDrafts={[]}
+            suggestedPosts={[]}
+            locationId={locationId}
+          />
+        </div>
+      )}
     </aside>
   );
 }

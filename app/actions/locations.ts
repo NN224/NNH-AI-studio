@@ -890,8 +890,6 @@ export const getLocationAction = createSafeAction(
         lastSyncAt: locations.lastSyncAt,
         latitude: locations.latitude,
         longitude: locations.longitude,
-        autonomousEnabled: locations.autonomousEnabled,
-        autonomousSettings: locations.autonomousSettings,
         // Supabase cached URLs (preferred over Google CDN)
         logoUrl: locations.logoUrl,
         coverUrl: locations.coverUrl,
@@ -912,60 +910,6 @@ export const getLocationAction = createSafeAction(
 
 // ==================== SAVE AUTONOMOUS SETTINGS ACTION ====================
 // NOTE: syncLocationAction has been moved to sync-enhanced.ts to avoid duplication
-
-const saveAutonomousSettingsSchema = z.object({
-  locationId: z.string().uuid("Invalid location ID"),
-  enabled: z.boolean(),
-  settings: z
-    .object({
-      autoReplyPositive: z.boolean().optional(),
-      autoReplyNegative: z.boolean().optional(),
-      monitorRatings: z.boolean().optional(),
-      createTickets: z.boolean().optional(),
-      notifyOnAnomaly: z.boolean().optional(),
-      maxActionsPerDay: z.number().int().min(0).optional(),
-      requireApprovalFor: z.array(z.string()).optional(),
-    })
-    .optional(),
-});
-
-/**
- * Save autonomous AI agent settings for a location
- */
-export const saveAutonomousSettingsAction = createSafeAction(
-  saveAutonomousSettingsSchema,
-  async (input, ctx) => {
-    const { db, helpers } = ctx;
-
-    // Verify ownership
-    const isOwner = await helpers.verifyLocationOwnership(input.locationId);
-    if (!isOwner) {
-      throw new Error("Location not found or access denied");
-    }
-
-    // Build settings object with defaults
-    const settings = {
-      autoReplyPositive: input.settings?.autoReplyPositive ?? false,
-      autoReplyNegative: input.settings?.autoReplyNegative ?? false,
-      monitorRatings: input.settings?.monitorRatings ?? true,
-      createTickets: input.settings?.createTickets ?? true,
-      notifyOnAnomaly: input.settings?.notifyOnAnomaly ?? true,
-      maxActionsPerDay: input.settings?.maxActionsPerDay ?? 10,
-      requireApprovalFor: input.settings?.requireApprovalFor ?? [],
-    };
-
-    // Update autonomous settings
-    await db
-      .update(locations)
-      .set({
-        autonomousEnabled: input.enabled,
-        autonomousSettings: settings,
-      })
-      .where(eq(locations.id, input.locationId));
-
-    return { success: true };
-  },
-);
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // DELETE LOCATION
