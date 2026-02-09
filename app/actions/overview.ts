@@ -2,7 +2,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { eq, and, inArray } from "drizzle-orm";
+import { eq, and, inArray, ne } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { z } from "zod";
 import {
@@ -11,6 +11,7 @@ import {
   posts,
   locations,
   googleAccounts,
+  media,
 } from "@/lib/db/schema";
 import type * as schema from "@/lib/db/schema";
 import { createSafeAction } from "@/lib/safe-action";
@@ -516,6 +517,155 @@ export const rejectSuggestedPost = createSafeAction(
         postId: input.postId,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
+      });
+
+      return {
+        success: false,
+        error:
+          error instanceof Error ? error.message : ERROR_CODES.UPDATE_FAILED,
+      };
+    }
+  },
+);
+
+// ==================== PHOTO PICKER ACTIONS ====================
+
+const getLocationPhotosSchema = z.object({
+  locationId: z.uuid({ message: "Invalid location ID" }),
+});
+
+const updateSuggestedPostImageSchema = z.object({
+  postId: z.uuid({ message: "Invalid post ID" }),
+  imageUrl: z.string().url().nullable(),
+});
+
+/**
+ * Get all photos for a location (excluding LOGO)
+ * Used by the photo picker in the suggested post card
+ */
+export const getLocationPhotos = createSafeAction(
+  getLocationPhotosSchema,
+  async (input, ctx) => {
+    const { user, db, requestId } = ctx;
+
+    try {
+      // Verify ownership
+      const ownershipCheck = await db
+        .select({ id: locations.id })
+        .from(locations)
+        .innerJoin(googleAccounts, eq(locations.accountId, googleAccounts.id))
+        .where(
+          and(
+            eq(locations.id, input.locationId),
+            eq(googleAccounts.profileId, user.id),
+          ),
+        )
+        .limit(1);
+
+      if (ownershipCheck.length === 0) {
+        throw new Error(ERROR_CODES.PERMISSION_DENIED);
+      }
+
+      const photos = await db
+        .select({
+          id: media.id,
+          googleUrl: media.googleUrl,
+          supabaseUrl: media.supabaseUrl,
+          category: media.category,
+        })
+        .from(media)
+        .where(
+          and(
+            eq(media.locationId, input.locationId),
+            eq(media.mediaFormat, "PHOTO"),
+            ne(media.category, "LOGO"),
+          ),
+        )
+        .orderBy(media.createdAt);
+
+      return {
+        success: true,
+        data: photos.map((p) => ({
+          id: p.id,
+          url: p.supabaseUrl ?? p.googleUrl,
+          category: p.category,
+        })),
+      };
+    } catch (error) {
+      logger.error({
+        action: "getLocationPhotos",
+        requestId,
+        locationId: input.locationId,
+        error: error instanceof Error ? error.message : String(error),
+      });
+
+      return {
+        success: false,
+        error:
+          error instanceof Error ? error.message : ERROR_CODES.UPDATE_FAILED,
+      };
+    }
+  },
+);
+
+/**
+ * Update the image of a suggested post
+ * Allows users to pick a different photo from their business media
+ */
+export const updateSuggestedPostImage = createSafeAction(
+  updateSuggestedPostImageSchema,
+  async (input, ctx) => {
+    const { user, db, requestId } = ctx;
+
+    try {
+      // Verify ownership
+      const { isOwner, locationId } = await verifyOwnership(
+        db,
+        user.id,
+        input.postId,
+        "posts",
+      );
+
+      if (!isOwner) {
+        throw new Error(ERROR_CODES.POST_NOT_FOUND);
+      }
+
+      // Update the image
+      const [updated] = await db
+        .update(suggestedPosts)
+        .set({
+          imageUrl: input.imageUrl,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(suggestedPosts.id, input.postId),
+            eq(suggestedPosts.status, "pending"),
+          ),
+        )
+        .returning();
+
+      if (!updated) {
+        throw new Error(ERROR_CODES.POST_ALREADY_PROCESSED);
+      }
+
+      if (locationId) {
+        revalidatePath(`/dashboard/locations/${locationId}/overview`);
+      }
+
+      return {
+        success: true,
+        data: {
+          postId: updated.id,
+          imageUrl: updated.imageUrl,
+        },
+      };
+    } catch (error) {
+      logger.error({
+        action: "updateSuggestedPostImage",
+        requestId,
+        postId: input.postId,
+        error: error instanceof Error ? error.message : String(error),
       });
 
       return {

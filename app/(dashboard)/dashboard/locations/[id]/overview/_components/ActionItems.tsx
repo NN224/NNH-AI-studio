@@ -20,12 +20,25 @@ import {
   Calendar,
   Image as ImageIcon,
   Brain,
+  RefreshCw,
+  Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { learnFromEdit } from "@/app/actions/ai-learning";
+import {
+  getLocationPhotos,
+  updateSuggestedPostImage,
+} from "@/app/actions/overview";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 // ==================== TYPES ====================
 
@@ -70,6 +83,7 @@ interface SuggestedPost {
 interface ActionItemsProps {
   reviewDrafts: ReviewDraft[];
   suggestedPosts: SuggestedPost[];
+  locationId?: string;
   onApproveDraft?: DraftActionHandler;
   onRejectDraft?: DraftActionHandler;
   onEditDraft?: DraftEditHandler;
@@ -296,33 +310,172 @@ function ReviewDraftCard({
 }
 
 /**
+ * Photo Picker Dialog
+ */
+function PhotoPickerDialog({
+  locationId,
+  currentImageUrl,
+  onSelect,
+}: {
+  locationId: string;
+  currentImageUrl: string | null;
+  onSelect: (url: string | null) => void;
+}): React.JSX.Element {
+  const t = useTranslations("daily_brief");
+  const [photos, setPhotos] = useState<
+    { id: string; url: string; category: string | null }[]
+  >([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+
+  const loadPhotos = async (): Promise<void> => {
+    setIsLoading(true);
+    try {
+      const result = await getLocationPhotos({ locationId });
+      if (result.success && "data" in result && Array.isArray(result.data)) {
+        setPhotos(result.data);
+      }
+    } catch {
+      toast.error(t("failed_to_load_photos") || "Failed to load photos");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSelect = (url: string): void => {
+    onSelect(url);
+    setIsOpen(false);
+  };
+
+  return (
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        setIsOpen(open);
+        if (open) {
+          void loadPhotos();
+        }
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button size="sm" variant="outline" className="text-xs gap-1.5">
+          <RefreshCw className="size-3" />
+          {currentImageUrl
+            ? t("change_photo") || "Change Photo"
+            : t("add_photo") || "Add Photo"}
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{t("pick_photo") || "Pick a Photo"}</DialogTitle>
+        </DialogHeader>
+        {isLoading ? (
+          <div className="flex items-center justify-center py-8">
+            <Loader2 className="size-6 animate-spin text-zinc-500" />
+          </div>
+        ) : photos.length === 0 ? (
+          <div className="text-center py-8 text-sm text-zinc-500">
+            {t("no_photos_available") ||
+              "No photos available for this location"}
+          </div>
+        ) : (
+          <div className="grid grid-cols-3 gap-2 max-h-[300px] overflow-y-auto p-1">
+            {photos.map((photo) => (
+              <button
+                key={photo.id}
+                type="button"
+                onClick={() => handleSelect(photo.url)}
+                className={cn(
+                  "relative aspect-square rounded-lg overflow-hidden bg-zinc-800 border-2 transition-all hover:opacity-90",
+                  currentImageUrl === photo.url
+                    ? "border-brand ring-1 ring-brand/50"
+                    : "border-transparent hover:border-zinc-600",
+                )}
+              >
+                <Image
+                  src={photo.url}
+                  alt={photo.category ?? "Business photo"}
+                  fill
+                  className="object-cover"
+                />
+                {photo.category && (
+                  <span className="absolute bottom-0 inset-x-0 text-[10px] bg-black/60 text-zinc-300 px-1 py-0.5 text-center truncate">
+                    {photo.category}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+        {currentImageUrl && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-red-400 hover:text-red-300 w-full"
+            onClick={() => {
+              onSelect(null);
+              setIsOpen(false);
+            }}
+          >
+            <Trash2 className="size-3 mr-1.5" />
+            {t("remove_photo") || "Remove Photo"}
+          </Button>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
  * Suggested Post Card
  */
 function SuggestedPostCard({
   post,
+  locationId,
   onApprove,
   onReject,
 }: {
   post: SuggestedPost;
+  locationId?: string;
   onApprove?: PostActionHandler;
   onReject?: PostActionHandler;
 }): React.JSX.Element {
   const t = useTranslations("daily_brief");
   const [isLoading, setIsLoading] = useState(false);
+  const [currentImageUrl, setCurrentImageUrl] = useState<string | null>(
+    post.imageUrl ?? null,
+  );
 
   const topicType = post.topicType ?? "";
   const hasTopicType = topicType !== "";
   const displayTopic = hasTopicType ? topicType : t("suggested_post");
   const scheduledFor = post.scheduledFor ?? "";
   const hasScheduledFor = scheduledFor !== "";
-  const imageUrl = post.imageUrl ?? "";
-  const hasImageUrl = imageUrl !== "";
+  const hasImageUrl = currentImageUrl !== null && currentImageUrl !== "";
   const imagePrompt = post.imagePrompt ?? "";
   const hasImagePrompt = imagePrompt !== "";
   const imageAlt = post.imageAlt ?? "";
   const title = post.title ?? "";
   const altContext = title !== "" ? title : hasTopicType ? topicType : "post";
   const imageAltText = imageAlt !== "" ? imageAlt : `Image for ${altContext}`;
+
+  const handlePhotoChange = async (url: string | null): Promise<void> => {
+    if (locationId === undefined) return;
+    setCurrentImageUrl(url);
+    try {
+      const result = await updateSuggestedPostImage({
+        postId: post.id,
+        imageUrl: url,
+      });
+      if (!result.success) {
+        setCurrentImageUrl(post.imageUrl ?? null);
+        toast.error(t("failed_to_update") || "Failed to update");
+      }
+    } catch {
+      setCurrentImageUrl(post.imageUrl ?? null);
+      toast.error(t("failed_to_update") || "Failed to update");
+    }
+  };
 
   const handleApprove = async (): Promise<void> => {
     if (onApprove === undefined) return;
@@ -375,17 +528,52 @@ function SuggestedPostCard({
       </div>
       <div className="space-y-3 relative z-10">
         <p className="text-sm text-zinc-300">{post.content}</p>
+
+        {/* Photo Section */}
         {hasImageUrl && (
-          <div className="relative aspect-video rounded-lg overflow-hidden bg-zinc-800">
+          <div className="relative aspect-video rounded-lg overflow-hidden bg-zinc-800 group">
             <Image
-              src={imageUrl}
+              src={currentImageUrl!}
               alt={imageAltText}
               fill
               className="object-cover"
             />
+            {/* Change photo overlay */}
+            {locationId !== undefined && (
+              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
+                <PhotoPickerDialog
+                  locationId={locationId}
+                  currentImageUrl={currentImageUrl}
+                  onSelect={(url) => {
+                    void handlePhotoChange(url);
+                  }}
+                />
+              </div>
+            )}
           </div>
         )}
-        {hasImagePrompt && !hasImageUrl && (
+
+        {/* No photo yet — show add button */}
+        {!hasImageUrl && locationId !== undefined && (
+          <div className="flex items-center gap-2 p-3 rounded-lg bg-zinc-800/50 border border-zinc-700/50">
+            <ImageIcon className="size-4 text-zinc-500 shrink-0" />
+            <span className="text-xs text-zinc-500 flex-1">
+              {hasImagePrompt
+                ? imagePrompt
+                : t("no_photo_selected") || "No photo selected"}
+            </span>
+            <PhotoPickerDialog
+              locationId={locationId}
+              currentImageUrl={currentImageUrl}
+              onSelect={(url) => {
+                void handlePhotoChange(url);
+              }}
+            />
+          </div>
+        )}
+
+        {/* Fallback for mock/preview (no locationId) */}
+        {!hasImageUrl && locationId === undefined && hasImagePrompt && (
           <div className="flex items-center gap-2 p-3 rounded-lg bg-zinc-800/50 border border-zinc-700">
             <ImageIcon className="size-4 text-zinc-500" />
             <span className="text-xs text-zinc-500">{imagePrompt}</span>
@@ -437,6 +625,7 @@ function SuggestedPostCard({
 export function ActionItems({
   reviewDrafts,
   suggestedPosts,
+  locationId,
   onApproveDraft,
   onRejectDraft,
   onEditDraft,
@@ -497,6 +686,7 @@ export function ActionItems({
             <SuggestedPostCard
               key={post.id}
               post={post}
+              locationId={locationId}
               onApprove={onApprovePost}
               onReject={onRejectPost}
             />

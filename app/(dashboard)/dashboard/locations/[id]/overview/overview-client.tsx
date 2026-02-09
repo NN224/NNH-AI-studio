@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  useMemo,
-  useCallback,
-  useOptimistic,
-  useTransition,
-} from "react";
+import { useMemo, useCallback, useOptimistic, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -58,6 +53,7 @@ interface LocationOverviewClientProps {
   location: LocationDetail;
   briefData: DailyBriefData | null;
   performanceData: OverviewPerformanceData;
+  isFreeTier: boolean;
 }
 
 // ============================================================================
@@ -69,6 +65,7 @@ export function LocationOverviewClient({
   location,
   briefData,
   performanceData,
+  isFreeTier,
 }: LocationOverviewClientProps): React.JSX.Element {
   const t = useTranslations("overview_page");
   const tErrors = useTranslations("errors");
@@ -231,11 +228,17 @@ export function LocationOverviewClient({
   const handleApproveDraft = (draftId: string): void => {
     startActionTransition(() => {
       void (async (): Promise<void> => {
-        setOptimisticBriefData({ type: "approve", id: draftId, itemType: "draft" });
+        setOptimisticBriefData({
+          type: "approve",
+          id: draftId,
+          itemType: "draft",
+        });
         const result = await approveReviewDraft({ draftId });
         if (!result.success) {
           const errorMessage = getErrorMessage(result.error);
-          throw new Error(errorMessage !== "" ? errorMessage : t("failed_to_approve"));
+          throw new Error(
+            errorMessage !== "" ? errorMessage : t("failed_to_approve"),
+          );
         }
         handleRefresh();
       })();
@@ -245,11 +248,17 @@ export function LocationOverviewClient({
   const handleRejectDraft = (draftId: string): void => {
     startActionTransition(() => {
       void (async (): Promise<void> => {
-        setOptimisticBriefData({ type: "reject", id: draftId, itemType: "draft" });
+        setOptimisticBriefData({
+          type: "reject",
+          id: draftId,
+          itemType: "draft",
+        });
         const result = await rejectReviewDraft({ draftId });
         if (!result.success) {
           const errorMessage = getErrorMessage(result.error);
-          throw new Error(errorMessage !== "" ? errorMessage : t("failed_to_reject"));
+          throw new Error(
+            errorMessage !== "" ? errorMessage : t("failed_to_reject"),
+          );
         }
         handleRefresh();
       })();
@@ -259,11 +268,21 @@ export function LocationOverviewClient({
   const handleEditDraft = (draftId: string, newReply: string): void => {
     startActionTransition(() => {
       void (async (): Promise<void> => {
-        setOptimisticBriefData({ type: "edit", id: draftId, itemType: "draft", data: { draftReply: newReply } });
-        const result = await updateReviewDraft({ draftId, draftReply: newReply });
+        setOptimisticBriefData({
+          type: "edit",
+          id: draftId,
+          itemType: "draft",
+          data: { draftReply: newReply },
+        });
+        const result = await updateReviewDraft({
+          draftId,
+          draftReply: newReply,
+        });
         if (!result.success) {
           const errorMessage = getErrorMessage(result.error);
-          throw new Error(errorMessage !== "" ? errorMessage : t("failed_to_update"));
+          throw new Error(
+            errorMessage !== "" ? errorMessage : t("failed_to_update"),
+          );
         }
         handleRefresh();
       })();
@@ -273,11 +292,17 @@ export function LocationOverviewClient({
   const handleApprovePost = (postId: string): void => {
     startActionTransition(() => {
       void (async (): Promise<void> => {
-        setOptimisticBriefData({ type: "approve", id: postId, itemType: "post" });
+        setOptimisticBriefData({
+          type: "approve",
+          id: postId,
+          itemType: "post",
+        });
         const result = await approveSuggestedPost({ postId });
         if (!result.success) {
           const errorMessage = getErrorMessage(result.error);
-          throw new Error(errorMessage !== "" ? errorMessage : t("failed_to_approve"));
+          throw new Error(
+            errorMessage !== "" ? errorMessage : t("failed_to_approve"),
+          );
         }
         handleRefresh();
       })();
@@ -287,11 +312,17 @@ export function LocationOverviewClient({
   const handleRejectPost = (postId: string): void => {
     startActionTransition(() => {
       void (async (): Promise<void> => {
-        setOptimisticBriefData({ type: "reject", id: postId, itemType: "post" });
+        setOptimisticBriefData({
+          type: "reject",
+          id: postId,
+          itemType: "post",
+        });
         const result = await rejectSuggestedPost({ postId });
         if (!result.success) {
           const errorMessage = getErrorMessage(result.error);
-          throw new Error(errorMessage !== "" ? errorMessage : t("failed_to_reject"));
+          throw new Error(
+            errorMessage !== "" ? errorMessage : t("failed_to_reject"),
+          );
         }
         handleRefresh();
       })();
@@ -301,6 +332,9 @@ export function LocationOverviewClient({
   // ============================================================================
   // Render
   // ============================================================================
+
+  // Always show sidebar: free tier sees paywall, paid tier sees action items or empty state
+  const showSidebar = true;
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
@@ -316,14 +350,18 @@ export function LocationOverviewClient({
           handleBatchApproveDrafts={handleBatchApproveDrafts}
         />
 
-        <OverviewSidebar
-          briefData={optimisticBriefData}
-          handleApproveDraft={handleApproveDraft}
-          handleRejectDraft={handleRejectDraft}
-          handleEditDraft={handleEditDraft}
-          handleApprovePost={handleApprovePost}
-          handleRejectPost={handleRejectPost}
-        />
+        {showSidebar && (
+          <OverviewSidebar
+            briefData={optimisticBriefData}
+            isFreeTier={isFreeTier}
+            locationId={locationId}
+            handleApproveDraft={handleApproveDraft}
+            handleRejectDraft={handleRejectDraft}
+            handleEditDraft={handleEditDraft}
+            handleApprovePost={handleApprovePost}
+            handleRejectPost={handleRejectPost}
+          />
+        )}
       </div>
     </div>
   );

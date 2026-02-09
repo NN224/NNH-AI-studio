@@ -14,6 +14,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Suspense } from "react";
 import { OverviewLoading } from "./_components/skeletons";
 import type { PendingAction } from "@/components/agent/pending-approvals-banner";
+import type { PlanId } from "@/lib/config/subscription-plans";
 
 // Constants for review actions
 const TRUNCATION_LENGTH = 100;
@@ -108,16 +109,37 @@ async function OverviewDataFetcher({
 }: {
   locationId: string;
 }): Promise<React.JSX.Element> {
-  const [location, briefData, performanceData, tDailyBrief] = await Promise.all([
-    getLocation(locationId),
-    getDailyBriefData(locationId),
-    getOverviewPerformance(locationId),
-    getTranslations("daily_brief"),
-  ]);
+  const supabaseClient = await createClient();
+  const {
+    data: { user },
+  } = await supabaseClient.auth.getUser();
+
+  const [location, briefData, performanceData, tDailyBrief] = await Promise.all(
+    [
+      getLocation(locationId),
+      getDailyBriefData(locationId),
+      getOverviewPerformance(locationId),
+      getTranslations("daily_brief"),
+    ],
+  );
 
   if (!location) {
     notFound();
   }
+
+  // Fetch subscription tier for paywall logic
+  let subscriptionTier: PlanId = "free";
+  if (user) {
+    const { data: profileData } = await supabaseClient
+      .from("profiles")
+      .select("subscription_tier")
+      .eq("id", user.id)
+      .single();
+    if (profileData?.subscription_tier) {
+      subscriptionTier = profileData.subscription_tier as PlanId;
+    }
+  }
+  const isFreeTier = subscriptionTier === "free";
 
   const pendingReviewActions = buildPendingReviewActions(
     briefData,
@@ -136,6 +158,7 @@ async function OverviewDataFetcher({
       location={location}
       briefData={briefData}
       performanceData={performanceData}
+      isFreeTier={isFreeTier}
     />
   );
 }

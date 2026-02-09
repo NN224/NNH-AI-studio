@@ -20,11 +20,12 @@ import {
   businessDna,
   profiles,
   googleAccounts,
+  media,
 } from "@/lib/db/schema";
-import { eq, and, desc, gte } from "drizzle-orm";
+import { eq, and, desc, gte, ne, sql } from "drizzle-orm";
 import { generateText } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 // ============================================================================
 // Types
@@ -341,7 +342,7 @@ export const generateDailyBrief = inngest.createFunction(
       limit: 5, // Process 5 locations at a time
     },
   },
-  { cron: "0 7 * * *" }, // Daily at 7 AM (before users wake up)
+  { cron: "0 3 * * *" }, // Daily at 7 AM Dubai time (UTC+4)
   async ({ step }) => {
     console.warn("🌅 [Daily Brief] Starting generation...");
 
@@ -401,11 +402,32 @@ export const generateDailyBrief = inngest.createFunction(
           const postSuggestion = await generatePostSuggestion(location);
 
           if (postSuggestion) {
+            // Pick a random photo from the location's media (exclude LOGO)
+            const [randomPhoto] = await db
+              .select({
+                googleUrl: media.googleUrl,
+                supabaseUrl: media.supabaseUrl,
+              })
+              .from(media)
+              .where(
+                and(
+                  eq(media.locationId, location.id),
+                  eq(media.mediaFormat, "PHOTO"),
+                  ne(media.category, "LOGO"),
+                ),
+              )
+              .orderBy(sql`RANDOM()`)
+              .limit(1);
+
+            const imageUrl =
+              randomPhoto?.supabaseUrl ?? randomPhoto?.googleUrl ?? null;
+
             await db.insert(suggestedPosts).values({
               locationId: location.id,
               content: postSuggestion.content,
               topicType: postSuggestion.topicType,
               imagePrompt: postSuggestion.imagePrompt,
+              imageUrl,
               status: "pending",
               scheduledFor: null, // User can set this when approving
             });

@@ -12,11 +12,12 @@ import {
   reviewDrafts,
   suggestedPosts,
   businessDna,
+  media,
 } from "@/lib/db/schema";
-import { eq, and, desc, gte } from "drizzle-orm";
+import { eq, and, desc, gte, ne, sql } from "drizzle-orm";
 import { generateText } from "ai";
 import { AI_CONFIG } from "@/lib/ai/config";
-import { logError } from '@/lib/logger/newrelic';
+import { logError } from "@/lib/logger/newrelic";
 
 /**
  * Helper: Generate AI Reply Draft
@@ -262,7 +263,7 @@ export async function generateDailyBrief(
       draftsCreated++;
     }
 
-    // 4. Generate one post suggestion
+    // 4. Generate one post suggestion with a random business photo
     let postsCreated = 0;
     const postContent = await generatePostSuggestion(
       locationData.locationName,
@@ -275,9 +276,31 @@ export async function generateDailyBrief(
       tomorrow.setDate(tomorrow.getDate() + 1);
       tomorrow.setHours(10, 0, 0, 0);
 
+      // Pick a random photo from the location's media (exclude LOGO)
+      const [randomPhoto] = await db
+        .select({
+          googleUrl: media.googleUrl,
+          supabaseUrl: media.supabaseUrl,
+          category: media.category,
+        })
+        .from(media)
+        .where(
+          and(
+            eq(media.locationId, locationId),
+            eq(media.mediaFormat, "PHOTO"),
+            ne(media.category, "LOGO"),
+          ),
+        )
+        .orderBy(sql`RANDOM()`)
+        .limit(1);
+
+      const imageUrl =
+        randomPhoto?.supabaseUrl ?? randomPhoto?.googleUrl ?? null;
+
       await db.insert(suggestedPosts).values({
         locationId: locationId,
         content: postContent,
+        imageUrl,
         topicType: "STANDARD",
         scheduledFor: tomorrow.toISOString().split("T")[0], // Date only (YYYY-MM-DD)
         status: "pending",

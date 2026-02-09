@@ -4,11 +4,10 @@ import { useTranslations } from "next-intl";
 import { Bot, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { DailyBriefCard } from "./DailyBriefCard";
-import { ProfileHealthScore } from "./ProfileHealthScore";
-import { BusinessHealthHero } from "./BusinessHealthHero";
-import { WeeklyComparison } from "./WeeklyComparison";
-import { CustomerInteractions } from "./CustomerInteractions";
-import { PriorityActions } from "./PriorityActions";
+import { NarrativeHero } from "./NarrativeHero";
+import { CompactProfileHealth } from "./CompactProfileHealth";
+import { MetricsStrip } from "./MetricsStrip";
+import { SmartSuggestions } from "./SmartSuggestions";
 import { LocationInfoCard } from "./LocationInfoCard";
 import type { LocationDetail } from "@/app/data/locations";
 import type {
@@ -72,52 +71,44 @@ export function OverviewContent({
   };
 
   return (
-    <div className="flex-1 flex flex-col gap-5 p-4 lg:p-6 overflow-auto bg-mesh scrollbar-thin">
+    <div className="flex-1 flex flex-col gap-4 p-4 lg:p-6 overflow-auto bg-mesh scrollbar-thin">
       {headerSlot}
 
       {/* Daily Brief - Only show if there are pending drafts */}
-      {briefData !== null && memoizedDrafts.length > 0 && (
-        <DailyBriefCard
-          userName={displayName}
-          locationId={locationId}
-          drafts={memoizedDrafts}
-          posts={[]}
-          onRefresh={handleRefresh}
-          onBatchApprove={handleBatchApproveDraftsSafe}
-        />
-      )}
-
-      {/* ROW 1: Business Health Hero + Profile Completeness */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-5">
-        <div className="lg:col-span-2">
-          <BusinessHealthHero
-            location={location}
-            comparison={comparison}
+      {briefData !== null &&
+        memoizedDrafts.filter((d) => d.status === "pending").length > 0 && (
+          <DailyBriefCard
+            userName={displayName}
+            locationId={locationId}
+            drafts={memoizedDrafts}
+            posts={[]}
+            onRefresh={handleRefresh}
+            onBatchApprove={handleBatchApproveDraftsSafe}
           />
-        </div>
-        <ProfileHealthScore location={location} />
-      </div>
+        )}
 
-      {/* ROW 2: Priority Actions + Weekly Comparison */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-5">
-        <PriorityActions location={location} />
-        <div className="lg:col-span-2">
-          <WeeklyComparison
-            comparison={comparison}
-            averageRating={averageRating}
-          />
-        </div>
-      </div>
+      {/* 1. The Narrative — what happened this week */}
+      <NarrativeHero
+        location={location}
+        comparison={comparison}
+        pendingReviews={location.pendingReviewsCount ?? 0}
+      />
 
-      {/* ROW 3: Customer Interactions + Location Info */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-5">
+      {/* 2. Profile Health — compact one-liner or expandable */}
+      <CompactProfileHealth location={location} />
+
+      {/* 3. Metrics Strip — numbers with context */}
+      <MetricsStrip comparison={comparison} averageRating={averageRating} />
+
+      {/* 4. Smart Suggestions + Location Info */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2">
-          <CustomerInteractions comparison={comparison} />
+          <SmartSuggestions location={location} comparison={comparison} />
         </div>
         <LocationInfoCard location={location} />
       </div>
 
-      {/* AI Assistant CTA */}
+      {/* 5. AI Assistant CTA */}
       <Link
         href={`/dashboard/locations/${locationId}/assistant`}
         className="group flex items-center gap-4 p-4 rounded-xl border border-white/10 bg-zinc-900/30 hover:border-brand/30 hover:bg-brand/5 transition-all duration-300"
