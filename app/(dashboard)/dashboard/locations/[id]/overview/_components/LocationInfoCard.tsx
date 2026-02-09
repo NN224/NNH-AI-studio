@@ -23,22 +23,15 @@ export function LocationInfoCard({
   const addressLine = [locality, area].filter(Boolean).join(", ");
   const logoUrl = location.logoUrl ?? location.metadata?.logoUrl ?? null;
   const coverUrl = location.coverUrl ?? null;
-  const mapsUri =
-    (location.metadata as Record<string, unknown> | null)?.mapsUri as
-      | string
-      | null;
+  const mapsUri = (location.metadata as Record<string, unknown> | null)
+    ?.mapsUri as string | null;
 
   return (
     <div className="bg-zinc-900/50 border border-white/10 rounded-2xl overflow-hidden">
       {/* Cover image or gradient */}
       <div className="h-20 lg:h-24 relative">
         {coverUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={coverUrl}
-            alt=""
-            className="w-full h-full object-cover"
-          />
+          <img src={coverUrl} alt="" className="w-full h-full object-cover" />
         ) : (
           <div className="w-full h-full bg-gradient-to-br from-brand/20 to-zinc-900" />
         )}
@@ -46,7 +39,6 @@ export function LocationInfoCard({
         <div className="absolute bottom-2 left-3 flex items-center gap-2">
           {logoUrl ? (
             <div className="w-9 h-9 rounded-lg bg-zinc-900/80 border border-white/20 overflow-hidden">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={logoUrl}
                 alt=""
